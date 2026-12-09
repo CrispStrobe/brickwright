@@ -14,12 +14,12 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const ctx = loadContext(ROOT);
 const LIGHT_PROOFS = ['lightcad1', 'lightcad2', 'lightcad3', 'lightartwork'];
 const ROBOT = ['robotlab', 'robotdraw', 'robotlink', 'robotmotion', 'robotbench', 'robotlink2', 'robotbench2', 'robotdraw2', 'robotdraw3', 'robotmotion2', 'robotaddon1', 'robotaddon2', 'robotaddon3', 'robotaddon4', 'robotaddon5', 'robotaddon6', 'robotaddon7', 'robotaddon8', 'robotaddon9', 'robotaddon10', 'robotaddon11', 'robotaddon12', 'robotaddon13', 'robotaddon14', 'robotaddon15', 'robotaddon16', 'robotaddon18', 'robotaddon19', 'robotaddon22', 'robotaddon24', 'robotview'];
-const ALL = ['heavy', 'light', ...LIGHT_PROOFS, ...ROBOT, 'fpga'];
+const ALL = ['heavy', 'heavy2', 'light', 'light2', 'light3', 'light4', ...LIGHT_PROOFS, ...ROBOT, 'fpga'];
 const run = files => decide(files, ctx).needed;
 
 test('the shards are the browser matrix plus fpga', () => {
     assert.deepEqual(ctx.shards, ALL);
-    assert.deepEqual(ctx.browserShards, ['heavy', 'light', ...LIGHT_PROOFS, ...ROBOT]);
+    assert.deepEqual(ctx.browserShards, ['heavy', 'heavy2', 'light', 'light2', 'light3', 'light4', ...LIGHT_PROOFS, ...ROBOT]);
 });
 
 test('no browser shard: docs, tests, Tauri/Rust', () => {

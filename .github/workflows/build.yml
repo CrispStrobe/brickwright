@@ -216,6 +216,10 @@ jobs:
           NEED_LIGHT: ${{ steps.files.outputs.scope_light }}
           NEED_ROBOTLAB: ${{ steps.files.outputs.scope_robotlab }}
           NEED_FPGA: ${{ steps.files.outputs.scope_fpga }}
+          NEED_HEAVY2: ${{ steps.files.outputs.scope_heavy2 }}
+          NEED_LIGHT2: ${{ steps.files.outputs.scope_light2 }}
+          NEED_LIGHT3: ${{ steps.files.outputs.scope_light3 }}
+          NEED_LIGHT4: ${{ steps.files.outputs.scope_light4 }}
           NEED_LIGHTCAD1: ${{ steps.files.outputs.scope_lightcad1 }}
           NEED_LIGHTCAD2: ${{ steps.files.outputs.scope_lightcad2 }}
           NEED_LIGHTCAD3: ${{ steps.files.outputs.scope_lightcad3 }}
@@ -224,6 +228,8 @@ jobs:
         run: |
           set -euo pipefail
           basic=false; fast=true; thorough=true
+          if [ "$NEED_HEAVY2" = "true" ]; then NEED_HEAVY=true; fi
+          if [ "$NEED_LIGHT2" = "true" ] || [ "$NEED_LIGHT3" = "true" ] || [ "$NEED_LIGHT4" = "true" ]; then NEED_LIGHT=true; fi
           if [ "$NEED_LIGHTCAD1" = "true" ] || [ "$NEED_LIGHTCAD2" = "true" ] || [ "$NEED_LIGHTCAD3" = "true" ] || [ "$NEED_LIGHTARTWORK" = "true" ]; then NEED_LIGHT=true; fi
           if [ "$NEED_ROBOTVIEW" = "true" ]; then NEED_ROBOTLAB=true; fi
           heavy=true; light=true; robotlab=true; fpga=true
@@ -1745,18 +1751,29 @@ jobs:
     # cancelling light would (a) report light as `cancelled` — the very signal
     # this fleet misread for a day when the job was hitting its own ceiling —
     # and (b) leave light's gates neither run nor cleanly skipped for the audit.
-    # The Measure step (workflow_dispatch only, ~90 s) is on light; on a manual
-    # run that is instrumentation, not a regression in the light shard's time.
+    # The Measure step (workflow_dispatch only, ~90 s) is on light4; on a manual
+    # run that is instrumentation, not a regression in that shard's time.
+    #
+    # SPLIT 2026-12-09: heavy became heavy + heavy2 and light became light +
+    # light2..light4. Run 48399075797 hit the 30-min ceiling in both, with 24
+    # heavy and 113 light gate clauses never reached. Each cut sits at a gate, so
+    # its companions moved with it; no moved step reads a step left behind. The
+    # scope job folds NEED_HEAVY2 into heavy and NEED_LIGHT2..4 into light, and
+    # verify-vercel-main-checks requires the new jobs too.
     name: browser (${{ matrix.shard }})
     strategy:
       fail-fast: false
       matrix:
-        shard: [heavy, light, lightcad1, lightcad2, lightcad3, lightartwork, robotlab, robotdraw, robotlink, robotmotion, robotbench, robotlink2, robotbench2, robotdraw2, robotdraw3, robotmotion2, robotaddon1, robotaddon2, robotaddon3, robotaddon4, robotaddon5, robotaddon6, robotaddon7, robotaddon8, robotaddon9, robotaddon10, robotaddon11, robotaddon12, robotaddon13, robotaddon14, robotaddon15, robotaddon16, robotaddon18, robotaddon19, robotaddon22, robotaddon24, robotview]
+        shard: [heavy, heavy2, light, light2, light3, light4, lightcad1, lightcad2, lightcad3, lightartwork, robotlab, robotdraw, robotlink, robotmotion, robotbench, robotlink2, robotbench2, robotdraw2, robotdraw3, robotmotion2, robotaddon1, robotaddon2, robotaddon3, robotaddon4, robotaddon5, robotaddon6, robotaddon7, robotaddon8, robotaddon9, robotaddon10, robotaddon11, robotaddon12, robotaddon13, robotaddon14, robotaddon15, robotaddon16, robotaddon18, robotaddon19, robotaddon22, robotaddon24, robotview]
         # Path-aware PR runs (scripts/ci-browser-scope.mjs): a shard the changed
         # files do not reach is left out. Non-PR events set every shard true.
         exclude:
           - shard: ${{ needs.scope.outputs.heavy != 'true' && 'heavy' || 'none' }}
+          - shard: ${{ needs.scope.outputs.heavy != 'true' && 'heavy2' || 'none' }}
           - shard: ${{ needs.scope.outputs.light != 'true' && 'light' || 'none' }}
+          - shard: ${{ needs.scope.outputs.light != 'true' && 'light2' || 'none' }}
+          - shard: ${{ needs.scope.outputs.light != 'true' && 'light3' || 'none' }}
+          - shard: ${{ needs.scope.outputs.light != 'true' && 'light4' || 'none' }}
           - shard: ${{ needs.scope.outputs.light != 'true' && 'lightcad1' || 'none' }}
           - shard: ${{ needs.scope.outputs.light != 'true' && 'lightcad2' || 'none' }}
           - shard: ${{ needs.scope.outputs.light != 'true' && 'lightcad3' || 'none' }}
@@ -3259,11 +3276,11 @@ jobs:
       - name: Browser gate — Arcade animation resources across Pixel Code Blocks and original export
         id: bw_browser_audit_0109
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-arcade-animation-resource-browser.mjs --out test-results/arcade-animation-resource-browser/current.json
       - name: Upload arcade-animation-resource-browser authoring observations
         id: bw_browser_audit_0110
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: arcade-animation-resource-browser
@@ -3277,7 +3294,7 @@ jobs:
       - name: Browser gate — the debugger-only pane and its round trip
         id: bw_browser_audit_0111
         timeout-minutes: 3  # derived: p95 12 s × 3 → 3 min over 20 green runs to 36823340082; max 14 s in run 34119648099 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: BW_STEP_BUDGET_MIN=3 node scripts/verify-debugger-solo.mjs
 
       - name: Browser gate — debugger recording, reverse and fork history
@@ -3304,12 +3321,12 @@ jobs:
         id: example_journey
         # Direct `node`, not `npm run`: gate-coverage's aliasInvokes accepts an
         # env prefix only for this form (lego-ac, 2026-09-06).
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-example-journey.mjs
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0115
-        if: always() && steps.example_journey.outcome != 'skipped' && matrix.shard == 'light'
+        if: always() && steps.example_journey.outcome != 'skipped' && matrix.shard == 'light2'
         with:
           name: example-journey-proof
           path: artifacts/example-journey/*
@@ -3329,12 +3346,12 @@ jobs:
         id: stage_after_load
         # Direct `node`, not `npm run`: gate-coverage's aliasInvokes accepts an
         # env prefix only for this form (lego-ac, 2026-09-06).
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-stage-after-load.mjs
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0117
-        if: always() && steps.stage_after_load.outcome != 'skipped' && matrix.shard == 'light'
+        if: always() && steps.stage_after_load.outcome != 'skipped' && matrix.shard == 'light2'
         with:
           name: stage-after-load-proof
           path: artifacts/stage-after-load/*
@@ -3395,7 +3412,7 @@ jobs:
       - name: Browser gate — the Machine Manager library modal
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 36254753283 (gen-gate-budgets.mjs)
         id: machine_manager_ui
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-machine-manager-ui.mjs
 
       # The same modal at PHONE size, which is a different question. The page
@@ -3412,7 +3429,7 @@ jobs:
       - name: Browser gate — a modal is reachable on a phone-sized screen
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 4 s in run 36477775870 (gen-gate-budgets.mjs)
         id: phone_modal
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-phone-modal.mjs
 
       # Controls are big enough to hit, AND the floor that makes them so costs
@@ -3426,13 +3443,13 @@ jobs:
       - name: Browser gate — the controller pane works on a phone
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 5 s in run 36477775870 (gen-gate-budgets.mjs)
         id: controller_pane
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-controller-pane.mjs
 
       - name: Browser gate — controls are hittable on a phone
         timeout-minutes: 3  # derived: p95 7 s × 3 → 3 min over 20 green runs to 36823340082; max 8 s in run 36477775870 (gen-gate-budgets.mjs)
         id: tap_targets
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-tap-targets.mjs
 
       # And the whole editor, not just its modals. This app is 1024 CSS px wide
@@ -3444,7 +3461,7 @@ jobs:
       - name: Browser gate — the editor fits a phone in both orientations
         timeout-minutes: 3  # derived: p95 5 s × 3 → 3 min over 20 green runs to 36823340082; max 6 s in run 36584298315 (gen-gate-budgets.mjs)
         id: phone_fit
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-phone-fit.mjs
 
       # The same modal, carried all the way to a booted operating system: import
@@ -3469,14 +3486,14 @@ jobs:
       - name: Browser gate — CP/M 2.2 boots from the Machine Manager to A>
         timeout-minutes: 3  # derived: p95 18 s × 3 → 3 min over 20 green runs to 36823340082; max 18 s in run 36813284730 (gen-gate-budgets.mjs)
         id: cpm_system
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         env:
           BW_CPM_REQUIRE: '1'
         run: node scripts/verify-cpm-system.mjs
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0128
-        if: always() && steps.cpm_system.outcome != 'skipped' && matrix.shard == 'light'
+        if: always() && steps.cpm_system.outcome != 'skipped' && matrix.shard == 'light2'
         with:
           name: cpm-system-proof
           path: |
@@ -3487,12 +3504,12 @@ jobs:
       - name: Browser gate — debugger run-to and synchronized inspection
         timeout-minutes: 3  # derived: p95 4 s × 3 → 3 min over 20 green runs to 36823340082; max 4 s in run 34115247607 (gen-gate-budgets.mjs)
         id: debug_inspection
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ npm run verify:debug-inspection
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0130
-        if: always() && steps.debug_inspection.outcome != 'skipped' && matrix.shard == 'light'
+        if: always() && steps.debug_inspection.outcome != 'skipped' && matrix.shard == 'light2'
         with:
           name: debugger-inspection-browser-proof
           path: artifacts/debug-run-to-inspection/*
@@ -3507,27 +3524,27 @@ jobs:
       - name: Browser gate — service worker failure modes
         id: bw_browser_audit_0131
         timeout-minutes: 3  # derived: p95 25 s × 3 → 3 min over 20 green runs to 36823340082; max 26 s in run 34112210638 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: node scripts/verify-service-worker.mjs
       - name: Browser gate — independent vector handles drag separately on desktop and iPad
         id: bw_browser_audit_0132
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 5 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-vector-independent-handles.mjs
       - name: Browser gate — paint recent colors
         id: bw_browser_audit_0133
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 4 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-paint-recent-colors.mjs
       - name: Browser gate — pixel crop
         id: bw_browser_audit_0134
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 4 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-pixel-crop.mjs
       - name: Browser gate — pixel colour slots
         id: bw_browser_audit_0135
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 5 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: |
           PROOF_URL=http://localhost:8617/ node scripts/verify-pixel-colour-slots.mjs
           node scripts/verify-project-palette-editor.mjs
@@ -3535,7 +3552,7 @@ jobs:
       - name: Browser gate — circuit UX
         id: bw_browser_audit_0136
         timeout-minutes: 3  # derived: p95 21 s × 3 → 3 min over 20 green runs to 36823340082; max 22 s in run 34050397009 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-circuit-ux.mjs
       # Task B7: a program's first pin write survives every green flag. The
       # designer cleared its board after the VM's first step (a setTimeout race),
@@ -3548,7 +3565,7 @@ jobs:
       - name: Browser gate — the green flag keeps a program's first pin write
         id: bw_browser_audit_0137
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-green-flag-first-write.mjs
       # ROADMAP §2.4: the render fonts are fetched by the first SVG with text,
       # not at first paint. Both halves are asserted — no fetch on a fresh load,
@@ -3556,12 +3573,12 @@ jobs:
       - name: Browser gate — render fonts arrive with the first text costume, not before
         id: bw_browser_audit_0138
         timeout-minutes: 3  # derived: p95 4 s × 3 → 3 min over 20 green runs to 36823340082; max 4 s in run 34118997841 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-text-costume-fonts.mjs
       - name: Browser gate — circuit rendering and placement
         id: bw_browser_audit_0139
         timeout-minutes: 3  # derived: p95 6 s × 3 → 3 min over 20 green runs to 36823340082; max 7 s in run 36320241654 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-circuit-rendering.mjs
 
       # Physical product proof for the 74C922 gallery bench. This deliberately
@@ -3571,12 +3588,12 @@ jobs:
       - name: Browser gate — physical 74C922 keypad encoder
         id: bw_browser_audit_0140
         timeout-minutes: 3  # derived: p95 4 s × 3 → 3 min over 20 green runs to 36823340082; max 4 s in run 34118997841 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-74c922-keypad.mjs
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0141
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
         with:
           name: 74c922-keypad-browser-proof
           path: artifacts/74c922-keypad/
@@ -3602,7 +3619,7 @@ jobs:
       - name: Browser gate — the DRC can sum chip current
         id: bw_browser_audit_0142
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34119648099 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-drc-current.mjs
 
       # Same reasoning as the labwired and debugger shots below: a screenshot
@@ -3611,7 +3628,7 @@ jobs:
       # check by eye rather than by trusting a green tick.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0143
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
         with:
           name: drc-current-screenshots
           path: artifacts/drc-current-*.png
@@ -3619,41 +3636,41 @@ jobs:
       - name: Browser gate — view buttons
         id: bw_browser_audit_0144
         timeout-minutes: 3  # derived: p95 15 s × 3 → 3 min over 20 green runs to 36823340082; max 16 s in run 34098323626 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-view-buttons.mjs
       - name: Browser gate — editor
         id: bw_browser_audit_0145
         timeout-minutes: 3  # derived: p95 19 s × 3 → 3 min over 20 green runs to 36823340082; max 24 s in run 35791932891 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-editor.mjs
       - name: Browser gate — unpinned extension sandbox
         id: bw_browser_audit_0146
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 2 s in run 34117114146 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-extension-sandbox.mjs
       - name: Browser gate — game gallery and hardware examples
         id: bw_browser_audit_0147
         timeout-minutes: 3  # derived: p95 6 s × 3 → 3 min over 20 green runs to 36823340082; max 6 s in run 36099957738 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-example-selector.mjs
       - name: Browser gate — Scratch game picker and Pseudocode notices
         id: bw_browser_scratch_game_picker
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: node scripts/verify-scratch-game-picker.mjs http://127.0.0.1:8617/
       - name: Browser gate — Controller example routing and Arcade output
         id: bw_browser_code_example_controller
         timeout-minutes: 5  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: node scripts/verify-code-example-controller.mjs http://127.0.0.1:8617/
       - name: Browser gate — both BASIC profiles execute on real machines
         id: bw_browser_audit_0148
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34117114146 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-basic-run.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0149
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
         with:
           name: basic-run-proof
           path: artifacts/basic-run/*
@@ -3665,11 +3682,11 @@ jobs:
       - name: Browser gate — fe and Tcl tabs convert through blocks and run on DOS
         id: bw_browser_audit_0150
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-code-tab-fe-tcl.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0151
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
         with:
           name: code-tab-fe-tcl-proof
           path: artifacts/code-tab-fe-tcl/*
@@ -3682,17 +3699,17 @@ jobs:
       - name: Browser gate — 8086 local assembly, CGA, keyboard and 8255
         id: bw_browser_audit_0152
         timeout-minutes: 3  # derived: p95 8 s × 3 → 3 min over 20 green runs to 36823340082; max 9 s in run 36154379521 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-i8086-browser.mjs
       - name: Browser gate — 386 local DOSBox HDD boot in Widgets
         id: bw_browser_audit_0153
         timeout-minutes: 3  # derived: p95 7 s × 3 → 3 min over 20 green runs to 36823340082; max 12 s in run 36544779088 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-i80386-local-hdd-gui.mjs
       - name: Browser gate — Code BASIC profiles and guest keyboard
         id: bw_browser_code_basic_profiles
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: node scripts/verify-code-basic-profiles.mjs http://127.0.0.1:8617/
       - name: Browser gate — ASM Blink 0 machine selection and Code overflow
         id: bw_browser_code_asm_blink
@@ -3702,7 +3719,7 @@ jobs:
       - name: Browser gate — Code machine switching and reload
         id: bw_browser_code_machine_recovery
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: |
           node scripts/verify-code-machine-recovery.mjs http://127.0.0.1:8617/
           node scripts/verify-code-m68k-serial.mjs http://127.0.0.1:8617/
@@ -3719,7 +3736,7 @@ jobs:
       - name: Browser gate — CPU groups and PicoBB LittleFS
         id: bw_browser_machine_pico_littlefs
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: node scripts/verify-machine-groups-picobb.mjs http://127.0.0.1:8617/
       - name: Browser gate — Microtronic through Circuits, Code and Controller
         id: bw_browser_microtronic_controller
@@ -3737,16 +3754,16 @@ jobs:
       - name: Browser gate — debugger Pause is clickable beside the x86 Widgets
         id: bw_browser_audit_0264
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-debugger-pause-hit.mjs
       - name: Browser gate — machine Widgets keyboard, mouse and fullscreen
         id: bw_browser_audit_0154
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 36327909922 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-machine-widgets.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0155
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: i8086-production-browser-proof
           path: artifacts/i8086-browser/*
@@ -3757,7 +3774,7 @@ jobs:
       - name: Browser gate — 8086 .COM / .img export (N10)
         id: bw_browser_audit_0156
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34118997841 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         # Direct `node scripts/…`, not `npm run …`: gate-coverage.test.mjs's alias
         # regex does not accept an env prefix before `npm run`. (The npm alias
         # verify:i8086-export stays for humans.)
@@ -3773,7 +3790,7 @@ jobs:
       - name: Browser gate — micro:bit WebUSB flash button (N9)
         id: bw_browser_audit_0157
         timeout-minutes: 3  # derived: p95 4 s × 3 → 3 min over 20 green runs to 36823340082; max 5 s in run 34097534401 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         # Direct `node scripts/…`, not `npm run …`: gate-coverage.test.mjs's alias
         # regex does not accept an env prefix before `npm run`. (The npm alias
         # verify:microbit-flash stays for humans.)
@@ -3843,7 +3860,7 @@ jobs:
       - name: Browser gate — declared extension capability broker
         id: bw_browser_audit_0160
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34117114146 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: |
           mkdir -p artifacts/capability-broker
           PROOF_URL=http://localhost:8617/ \
@@ -3852,7 +3869,7 @@ jobs:
             node scripts/verify-capability-broker.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0161
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: capability-broker-proof
           path: artifacts/capability-broker/*
@@ -3860,7 +3877,7 @@ jobs:
       - name: Browser gate — first-run chooser and guided journeys
         id: bw_browser_audit_0162
         timeout-minutes: 3  # derived: p95 8 s × 3 → 3 min over 20 green runs to 36823340082; max 9 s in run 34060543504 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-starter-journeys.mjs
       # SPIKE App 3 Python: Code tab -> Run on SPIKE 3 (Python) ->
       # the hub's port-A motor at the commanded speed, print() in the console, Stop.
@@ -3868,17 +3885,17 @@ jobs:
       - name: Browser gate — LEGO SPIKE archive and Code-tab round trip
         id: bw_browser_audit_0163
         timeout-minutes: 3  # derived: p95 17 s × 3 → 3 min over 20 green runs to 36823340082; max 18 s in run 36695659953 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-lego-spike-roundtrip.mjs
       - name: Browser gate — SPIKE Prime German palette renders without a Blockly index error
         id: bw_browser_audit_0164
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 36320241654 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-spikeprime-palette.mjs
       - name: Browser gate — four-surface project save, reopen and vanilla replacement
         id: bw_browser_audit_0165
         timeout-minutes: 3  # derived: p95 7 s × 3 → 3 min over 20 green runs to 36823340082; max 8 s in run 36357001392 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-project-bundle-integrity.mjs
       # The costume half of the same question. The gate above proves the four
       # Brickwright surfaces round-trip; nothing proved the ARTWORK did, and the
@@ -3888,41 +3905,41 @@ jobs:
       - name: Browser gate — costume artwork survives save/reload and records first-open performance
         id: bw_browser_audit_0166
         timeout-minutes: 3  # derived: p95 5 s × 3 → 3 min over 20 green runs to 36823340082; max 6 s in run 36407872441 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-costume-roundtrip.mjs
       - name: Browser gate — paint workspace and bitmap brush opacity
         id: bw_browser_audit_0167
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 7 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-paint-workspace.mjs
       - name: Browser gate — vector path topology survives save and reopen
         id: bw_browser_audit_0168
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 4 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-vector-path-operations.mjs
       - name: Browser gate — vector pen creates curves on desktop and closes paths on iPad
         id: bw_browser_audit_0169
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 7 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-vector-pen.mjs
       - name: Browser gate — bitmap layers preserve independent pixels and flatten for Scratch
         id: bw_browser_audit_0170
         timeout-minutes: 3  # PROVISIONAL — 1 reading(s), fewer than 5; derived once 5 green runs exist; max 10 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-bitmap-layers.mjs
       - name: Browser gate — editable pixel source survives save and reopen
         id: bw_browser_audit_0171
         timeout-minutes: 3  # derived: p95 15 s × 3 → 3 min over 20 green runs to 36823340082; max 22 s in run 36823340082 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-pixel-source-roundtrip.mjs
       - name: Browser gate — first Sounds-tab interactivity
         id: bw_browser_audit_0172
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 6 s in run 34290727032 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-sound-tab-activation.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0173
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: sound-tab-activation
           path: artifacts/sound-tab-activation/*
@@ -3930,11 +3947,11 @@ jobs:
       - name: Browser gate — P21 Code importer activation, retry and state
         id: bw_browser_audit_0174
         timeout-minutes: 3  # derived: p95 12 s × 3 → 3 min over 20 green runs to 36823340082; max 13 s in run 34097534401 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-pseudocode-importer-activation.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0175
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: pseudocode-importer-activation
           path: artifacts/pseudocode-importer-activation/*
@@ -3949,17 +3966,17 @@ jobs:
       - name: Browser gate — the renderer accepts the table the arrays blocks describe
         id: bw_browser_audit_0176
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 2 s in run 34118997841 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-arrays-table-display.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0177
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: arrays-table-display-proof
           path: artifacts/arrays-table-display/*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0178
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: costume-roundtrip-proof
           path: artifacts/costume-roundtrip/*
@@ -3975,32 +3992,32 @@ jobs:
       - name: Browser gate — a missing extension chunk costs its blocks, not the project
         id: bw_browser_audit_0179
         timeout-minutes: 3  # derived: p95 5 s × 3 → 3 min over 20 green runs to 36823340082; max 5 s in run 34102511627 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-lazy-extension-degradation.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0180
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: lazy-degradation-proof
           path: artifacts/lazy-extension-degradation/*
           if-no-files-found: warn
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0181
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: project-bundle-integrity-proof
           path: artifacts/project-bundle-integrity/*
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0182
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: lego-spike-roundtrip-proof
           path: artifacts/lego-spike-roundtrip/*
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0183
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: starter-journey-screenshots
           path: artifacts/starter-journeys/*.png
@@ -4008,7 +4025,7 @@ jobs:
       - name: Browser gates — About, intro, interaction, and schematic rendering
         id: bw_browser_audit_0184
         timeout-minutes: 3  # derived: p95 19 s × 3 → 3 min over 20 green runs to 36823340082; max 20 s in run 36357001392 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: |
           PROOF_URL=http://localhost:8617/ node scripts/verify-about-dialog.mjs
           PROOF_URL=http://localhost:8617/ node scripts/verify-intro.mjs
@@ -4016,7 +4033,7 @@ jobs:
           PROOF_URL=http://localhost:8617/ node scripts/verify-schematic.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0185
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: rehabilitated-browser-gate-artifacts
           path: |
@@ -4027,7 +4044,7 @@ jobs:
       - name: Browser gates — Code chrome, Controller, faceplates, and Instruments
         id: bw_browser_audit_0186
         timeout-minutes: 3  # derived: p95 26 s × 3 → 3 min over 20 green runs to 36823340082; max 30 s in run 36376830969 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: |
           PROOF_URL=http://localhost:8617/ node scripts/verify-chrome-sweep.mjs
           PROOF_URL=http://localhost:8617/ node scripts/verify-controller-panel.mjs
@@ -4038,7 +4055,7 @@ jobs:
           PROOF_URL=http://localhost:8617/ node scripts/verify-circuit-operating-point.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0187
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
         with:
           name: chrome-controller-faceplate-instruments-artifacts
           path: |
@@ -4051,7 +4068,7 @@ jobs:
       - name: Browser gate — Aurora-65 keyboard, OLED and VGA workstation
         id: bw_browser_audit_0188
         timeout-minutes: 3  # derived: p95 8 s × 3 → 3 min over 20 green runs to 36823340082; max 10 s in run 36099957738 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-aurora65-workstation.mjs
       # The debugger dock has now regressed to a blank pane twice, and the
       # serial console was output-only for as long as it existed. Both are
@@ -4060,7 +4077,7 @@ jobs:
       - name: Browser gate — debugger dock and serial input
         id: bw_browser_audit_0189
         timeout-minutes: 3  # derived: p95 28 s × 3 → 3 min over 20 green runs to 36823340082; max 30 s in run 36181504066 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-debug-dock.mjs
       # The language x device matrix: the badge beside the device picker and
       # the "What runs where" panel both read lib/bw-matrix/capabilities.js,
@@ -4069,7 +4086,7 @@ jobs:
       - name: Browser gate — language x device matrix badge and panel
         id: bw_browser_audit_0190
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 36324084932 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-matrix-ui.mjs
 
       # The heavy simulation tier. Everything else about it — the adapter, the
@@ -4089,11 +4106,11 @@ jobs:
       - name: Browser gate — the heavy engine is not downloaded on first load
         id: bw_browser_audit_0191
         timeout-minutes: 3  # derived: p95 3 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 34112210638 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-first-load-weight.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0192
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light4'
         with:
           name: first-load-weight
           path: artifacts/first-load-weight/*
@@ -4169,7 +4186,7 @@ jobs:
       - name: Browser gate — offline 8051 compile and debugger evidence
         id: bw_browser_audit_0196
         timeout-minutes: 3  # derived: p95 6 s × 3 → 3 min over 20 green runs to 36823340082; max 8 s in run 35584668446 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-debug-frames-watch.mjs
 
       # THE OTHER HALF OF THE SAME CONTRACT. The step above proves that a user
@@ -4187,7 +4204,7 @@ jobs:
       - name: Browser gate — the DEFAULT route is hosted, and says so (Lane GPL)
         id: default_route
         timeout-minutes: 3  # derived: p95 5 s × 3 → 3 min over 20 green runs to 36823340082; max 5 s in run 35913115719 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: BW_DEFAULT_ROUTE=1 PROOF_URL=http://localhost:8617/ node scripts/verify-debug-frames-watch.mjs
 
       # Listing mode shares the compiler but not the consumer path above. This
@@ -4196,12 +4213,12 @@ jobs:
       - name: Browser gate — offline linked 8051 assembly listings
         id: bw_browser_audit_0198
         timeout-minutes: 3  # derived: p95 7 s × 3 → 3 min over 20 green runs to 36823340082; max 8 s in run 35996961815 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-local-asm-listing.mjs
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0199
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light4'
         with:
           name: offline-8051-debug-proof
           path: artifacts/debug-proof/*
@@ -4209,7 +4226,7 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0200
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light4'
         with:
           name: offline-8051-listing-proof
           path: artifacts/local-asm-listing/*
@@ -4242,7 +4259,7 @@ jobs:
       - name: Browser gate — promoted pinned extension worker
         id: bw_browser_audit_0203
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 2 s in run 34119648099 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: |
           mkdir -p artifacts/pinned-worker
           PROOF_URL=http://localhost:8617/ \
@@ -4251,7 +4268,7 @@ jobs:
             node scripts/verify-pinned-worker.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0204
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light4'
         with:
           name: pinned-worker-proof
           path: artifacts/pinned-worker/*
@@ -4264,7 +4281,7 @@ jobs:
       - name: Browser gate — the native Web Bluetooth shim
         id: bw_browser_audit_0205
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 5 s in run 36255443250 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node scripts/verify-bluetooth.mjs
 
       # The MakeCode importer lives behind a dynamic import(), so a webpack
@@ -4273,12 +4290,12 @@ jobs:
       - name: Browser gate — MakeCode import
         id: bw_browser_audit_0206
         timeout-minutes: 3  # derived: p95 12 s × 3 → 3 min over 20 green runs to 36823340082; max 13 s in run 36375211475 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-makecode.mjs
       - name: Browser gate — Code runs a minimal Arcade project and reports unsupported blocks
         id: bw_browser_code_arcade_run
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: |
           if [ ! -s packages/scratch-gui/build/static/makecode/arcade/target.json ]; then
             echo "::warning::Skipping the Code Arcade browser check because the Arcade runtime is unavailable"
@@ -4291,11 +4308,11 @@ jobs:
       - name: Browser gate — CPX native program and live circuit face
         id: cpx_circuit_face
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ CPX_FACE_REPORT=artifacts/cpx-circuit-face/current.json node scripts/verify-cpx-circuit-face.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0208
-        if: always() && steps.cpx_circuit_face.outcome != 'skipped' && matrix.shard == 'light'
+        if: always() && steps.cpx_circuit_face.outcome != 'skipped' && matrix.shard == 'light4'
         with:
           name: cpx-circuit-face-proof
           path: artifacts/cpx-circuit-face/*
@@ -4311,7 +4328,7 @@ jobs:
       - name: Browser gate — micro:bit MicroPython tab and simulator
         id: bw_browser_audit_0209
         timeout-minutes: 3  # derived: p95 18 s × 3 → 3 min over 20 green runs to 36823340082; max 19 s in run 36335345419 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-microbit.mjs
 
       # Pico ▶ Run in the simulator (N3c): boot MicroPython in rp2040js, run the
@@ -4321,7 +4338,7 @@ jobs:
       - name: Browser gate — Pico MicroPython simulator Run lights the LED (N3c)
         id: bw_browser_audit_0210
         timeout-minutes: 3  # derived: p95 10 s × 3 → 3 min over 20 green runs to 36823340082; max 12 s in run 34108111864 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: BW_STEP_BUDGET_MIN=3 PROOF_URL=http://localhost:8617/ npm run verify:pico-micropython
       # The other half: with the firmware WITHHELD (its own server 404s it), the
       # Run must refuse BY NAME — a Run button with nothing behind it is the
@@ -4330,13 +4347,13 @@ jobs:
       - name: Browser gate — Pico ▶ Run refuses by name with no firmware (N3c)
         id: bw_browser_audit_0211
         timeout-minutes: 3  # derived: p95 4 s × 3 → 3 min over 20 green runs to 36823340082; max 4 s in run 34117114146 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.build_editor_browser.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.build_editor_browser.outcome == 'success' && matrix.shard == 'light4' }}
         run: BW_STEP_BUDGET_MIN=3 npm run verify:pico-micropython-absent
 
       - name: Browser gate — micro:bit debugger, block and line stepping
         id: bw_browser_audit_0212
         timeout-minutes: 3  # derived: p95 18 s × 3 → 3 min over 20 green runs to 36823340082; max 18 s in run 34119648099 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-microbit-debug-toggle.mjs
       # The Arduboy console is the only thing in the app that RUNS a
       # compiled binary rather than translating source, so "the unit tests
@@ -4346,7 +4363,7 @@ jobs:
       - name: Browser gate — Arduboy console runs a compiled game
         id: bw_browser_audit_0213
         timeout-minutes: 3  # derived: p95 6 s × 3 → 3 min over 20 green runs to 36823340082; max 7 s in run 36405371611 (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-arduboy.mjs
       # Arcade journeys ported from the parked WIP (task F3 of
       # docs/OPEN-TASKS-2026-09-29.md). Each serves packages/scratch-gui/build
@@ -4355,27 +4372,27 @@ jobs:
       - name: Browser gate — Arcade callback completion and elapsed frame clock
         id: bw_browser_audit_0214
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-callback-completion-browser.mjs
       - name: Browser gate — Arcade nested frame registration and live captures
         id: bw_browser_audit_0215
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-update-registration-browser.mjs
       - name: Browser gate — Arcade controller registration, replacement and repeats
         id: bw_browser_audit_0216
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-button-registration-browser.mjs
       - name: Browser gate — Arcade life-zero and countdown registration with revival
         id: bw_browser_audit_0217
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-info-registration-browser.mjs
       - name: Browser gate — Arcade carnival dialogs, controller restart and saved records
         id: arcade_carnival
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         # Documented known-open (scripts/lib/browser-known-open.json): the gate
         # still runs and prints; a failure is reported, a pass fails as stale.
         run: |
@@ -4385,7 +4402,7 @@ jobs:
       - name: Upload Arcade carnival browser receipts
         id: bw_browser_audit_0219
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ always() && matrix.shard == 'heavy' && steps.arcade_carnival.outcome != 'skipped' }}
+        if: ${{ always() && matrix.shard == 'heavy2' && steps.arcade_carnival.outcome != 'skipped' }}
         with:
           name: arcade-carnival-browser
           path: test-results/arcade-carnival-browser/
@@ -4393,73 +4410,73 @@ jobs:
       - name: Browser gate — Arcade forever registration with live captures and yielding
         id: bw_browser_audit_0220
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-forever-registration-browser.mjs
       - name: Browser gate — Arcade sprite registrations, live captures and yielding destruction
         id: bw_browser_audit_0221
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-sprite-registration-browser.mjs
       - name: Browser gate — Arcade instance destruction live captures and yielding order
         id: bw_browser_audit_0222
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-instance-registration-browser.mjs
       - name: Browser gate — Arcade parallel launches with nested live captures
         id: bw_browser_audit_0223
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: BW_BASE_URL=http://localhost:8617/ node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-arcade-parallel-registration-browser.mjs
       - name: Browser gate — Arcade animation frames through Code, Blocks and the controller
         id: bw_browser_audit_0224
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-animation-browser.mjs
       - name: Browser gate — Arcade camera follow, centre and reset draw sprites, tiles and HUD
         id: bw_browser_audit_0225
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-camera-browser.mjs
       - name: Browser gate — Arcade friction and velocity under the controller
         id: bw_browser_audit_0226
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-friction-browser.mjs
       - name: Browser gate — Arcade image reads and writes stay inside their bounds
         id: bw_browser_audit_0227
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-image-bounds.mjs
       - name: Browser gate — Arcade physics for several sprites at once
         id: bw_browser_audit_0228
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-multi-physics-browser.mjs
       - name: Browser gate — Arcade physics engine settings and the no-progress diagnostic
         id: bw_browser_audit_0229
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-physics-engine-browser.mjs
       - name: Browser gate — Arcade Buffer editor controller and original export
         id: bw_browser_audit_0230
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-arcade-buffer-browser.mjs
       - name: Upload arcade-buffer-browser observations
         id: bw_browser_audit_0231
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: arcade-buffer-browser
@@ -4468,63 +4485,63 @@ jobs:
       - name: Browser gate — Arcade sprite scaling through the controller
         id: bw_browser_audit_0232
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-scaling-browser.mjs
       - name: Browser gate — Arcade scene push and pop keep each world and its retained diagnostic
         id: bw_browser_audit_0233
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-scenes-browser.mjs
       - name: Browser gate — Arcade speech bubbles render on the stage
         id: bw_browser_audit_0234
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-speech.mjs
       - name: Browser gate — Arcade splash screen shows on the stage and a button dismisses it
         id: bw_browser_audit_0235
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-splash.mjs
       - name: Browser gate — Arcade sprite values agree with the pinned simulator
         id: bw_browser_audit_0236
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-sprite-values.mjs
       - name: Browser gate — Arcade terrain collisions under the controller
         id: bw_browser_audit_0237
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-terrain-browser.mjs
       - name: Browser gate — Arcade terrain wall-hit events
         id: bw_browser_audit_0238
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-terrain-events-browser.mjs
       - name: Browser gate — Arcade tile data reads and writes
         id: bw_browser_audit_0239
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-tile-data-browser.mjs
       - name: Browser gate — Arcade viewport and camera clamping
         id: bw_browser_audit_0240
         timeout-minutes: 3  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy2' }}
         run: |
           mkdir -p test-results
           node scripts/verify-arcade-viewport-browser.mjs
@@ -4554,7 +4571,7 @@ jobs:
       # keeps that observation instead of discarding the run that produced it.
       - name: Measure — time every browser wait (manual runs only)
         id: waits
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: |
           for g in verify-circuit-ux verify-circuit-rendering verify-view-buttons \
                    verify-editor verify-debug-dock; do
@@ -4570,7 +4587,7 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0242
-        if: always() && steps.waits.outcome != 'skipped' && matrix.shard == 'light'
+        if: always() && steps.waits.outcome != 'skipped' && matrix.shard == 'light4'
         with:
           name: wait-observations
           path: |
@@ -4582,12 +4599,12 @@ jobs:
       - name: Browser gate — Code machine consent, history and undo
         id: bw_browser_code_history
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-machine-history.mjs http://127.0.0.1:8617/
       - name: Browser gate — Cowgol CP/M and EM profiles
         id: bw_browser_cowgol_cpm
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: |
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-cpm.mjs http://127.0.0.1:8617/
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-em.mjs http://127.0.0.1:8617/ em22
@@ -4595,32 +4612,32 @@ jobs:
       - name: Browser gate — Cowgol Code panes and CP/M downloads
         id: bw_browser_cowgol_code_panes
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-cowgol-code-panes.mjs http://127.0.0.1:8617/
       - name: Browser gate — Editor diagnostic log lifecycle
         id: bw_browser_code_debug_log
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-debug-log.mjs http://127.0.0.1:8617/
       - name: Browser gate — PicoBB example profiles and plain output
         id: bw_browser_picobb_example_profiles
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-picobb-example-profiles.mjs http://127.0.0.1:8617/
       - name: Browser gate — C execution and CP1 Code controls
         id: bw_browser_code_c_cp1_routes
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-c-cp1-routes.mjs http://127.0.0.1:8617/
       - name: Browser gate — Code example grouping and profile selection
         id: bw_browser_code_example_profiles
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-example-profile-picker.mjs http://127.0.0.1:8617/
       - name: Browser gate — Packaged ACK and Cowgol in-app execution
         id: bw_browser_code_in_app_compilers
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: |
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://127.0.0.1:8617/ --ack-cowgol-separate-crc
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-crc.mjs http://127.0.0.1:8617/
@@ -4630,19 +4647,19 @@ jobs:
       - name: Browser gate — edited Pascal-P5 on Stage
         id: bw_browser_code_pascal_p5
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: |
           python3 services/pascal-variants/p5/stage.py --check --emitted --destination packages/scratch-gui/build/static/pascal-p5
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
       - name: Browser gate — ATtiny88 thermostat and Arduboy examples
         id: bw_browser_thermostat_arduboy
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-thermostat-arduboy.mjs http://127.0.0.1:8617/
       - name: Browser gate — Packaged CrispBASIC on CP/M
         id: bw_browser_crispbasic_packaged_cpm
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
         run: node scripts/verify-code-crispbasic-cpm.mjs http://127.0.0.1:8617/
 
       # A GREEN JOB MUST NOT HIDE A SKIPPED GATE. Twice on 2026-09-05 a job
