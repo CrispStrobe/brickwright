@@ -9,9 +9,13 @@
     "CpcVm.js": "ac1fffdb03917368bf04bdcaa31cdd417ec776b4641328e13875e7021bc0081c",
     "CpcVmRsx.js": "f567a252a4a153683226c951257124f1b033f4cfbd39bd7e07b13736cd171f85",
     "LICENSE": "8dcaaef89b7147e41f2a54f4e7dfc2e143ee2d38c48f1c9e8ba7868385d4a109",
+    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
     "Random.js": "9031741075d42d87222f017f79f2d364e4c805431dd8f453a96367285ab611b7",
     "Utils.js": "368a564e9f8252e0f3be439013dfaad6223917a19a117282b9b879295e6afa6f",
     "Variables.js": "deda29bc5dd34b97adab34b8d3b7dc7866c607512f46982c95bfc0a5f65b62b2",
-    "cpcCharset.js": "3007d6282d2428f00edeabec2b5b8017dbeda4192606c7d24a692aa3b47fac1d"
+    "cpcCharset.js": "a993ddbff8d0c7d2d472dbae5edff4f6fa13c8c7aa0c4be52c06ebe555ea9471"
+  },
+  "replaced": {
+    "cpcCharset.js": "Brickwright font from scripts/cpcbasic-charset.py: Spleen 5x8 (BSD-2-Clause, fcambus/spleen 64aa9c9e106206d4b37d132d1dc6ee4336bf917e) plus own drawings; the upstream file copies the Amstrad ROM font."
   }
 }
