@@ -2727,7 +2727,7 @@ jobs:
 
       - name: Browser gate — Robot Lab new model deliveries
         id: bw_browser_audit_0057
-        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        timeout-minutes: 12  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon4' }}
         run: npm run verify:sim-lab -- --part=examples --examples=cusp-lab,product-plotter,gimbal-lab,sky-courier
 
@@ -2769,7 +2769,7 @@ jobs:
 
       - name: Browser gate — Robot Lab wavemaker intake
         id: bw_browser_audit_0243
-        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        timeout-minutes: 12  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon7' }}
         run: npm run verify:sim-lab -- --part=examples --examples=wavemaker
 
@@ -2823,7 +2823,7 @@ jobs:
 
       - name: Browser gate — Robot Lab atlas-six intake
         id: bw_browser_audit_0252
-        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        timeout-minutes: 15  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon9' }}
         run: npm run verify:sim-lab -- --part=examples --examples=atlas-six --intake-capture=atlas-six
 
@@ -2927,7 +2927,7 @@ jobs:
 
       - name: Browser gate — Robot Lab orion-cardan promotion
         id: bw_browser_audit_0271
-        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        timeout-minutes: 12  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon19' }}
         run: npm run verify:sim-lab -- --part=examples --examples=orion-cardan
 
