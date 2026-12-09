@@ -5179,6 +5179,9 @@ jobs:
     if: needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request')
     needs: build
     runs-on: ubuntu-latest
+    # A normal run takes 7-9 minutes; a hung browser step otherwise holds
+    # main's single Build slot for GitHub's 6-hour default (2026-12-09).
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
