@@ -1,0 +1,174 @@
+name: Toolchain-gated BASIC tests
+# Three tests skip in the unit shards because their compilers are not on the
+# runner. This lane installs the pinned toolchains and runs them, so their
+# CI-POINTERS.md lines point at a real run:
+#   test/avr-basic-source-debug.test.mjs   avr-gcc 14.1.0 (64-bit double)
+#   test/esp8266-basic-gallery.test.mjs    Xtensa LX106 GCC 10.3.0 + esp8266js
+#   test/calliope-basic-gallery.test.mjs   ARM GNU 13.2.rel1 + LabWired
+# Every download is pinned by version and sha256, verified before extraction.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/toolchain-gated-tests.yml'
+      - 'test/avr-basic-source-debug.test.mjs'
+      - 'test/esp8266-basic-gallery.test.mjs'
+      - 'test/calliope-basic-gallery.test.mjs'
+      - 'test/helpers/package-source.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vendor-pins.json'
+      - 'crispbasic-compiler.lock.json'
+      - 'packages/scratch-gui/package.json'
+      - 'packages/scratch-gui/package-lock.json'
+      - 'packages/crisp-basic/**'
+      - 'services/basic-firmware-lines.mjs'
+      - 'services/pybadge-crispbasic/**'
+      - 'services/esp8266-crispbasic/**'
+      - 'services/calliope-crispbasic/**'
+      - 'scripts/lib/makecode-run.mjs'
+      - 'scripts/lib/makecode-run-boards.mjs'
+      - 'scripts/sync-arm-toolchain.mjs'
+      - 'scripts/sync-labwired-wasm.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-debug/**'
+      - 'overlay/scratch-gui/src/lib/basic-source-lines.js'
+      - 'overlay/scratch-gui/src/lib/code-debug-info.js'
+      - 'overlay/scratch-gui/src/lib/code-example-library.js'
+      - 'overlay/scratch-gui/src/lib/code-example-esp8266-basic.js'
+      - 'overlay/scratch-gui/src/lib/code-example-calliope-basic.js'
+      - 'packages/scratch-gui/src/lib/bw-debug/**'
+      - 'packages/scratch-gui/src/lib/basic-source-lines.js'
+      - 'packages/scratch-gui/src/lib/code-debug-info.js'
+      - 'packages/scratch-gui/src/lib/code-example-library.js'
+      - 'packages/scratch-gui/src/lib/code-example-esp8266-basic.js'
+      - 'packages/scratch-gui/src/lib/code-example-calliope-basic.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toolchain-gated-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  toolchain_gated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      AVR_GCC_SHA256: 4e9c6edf520765cdefa2d9af3304681296de24c3e095750e3be5504c12d3b224
+      XTENSA_GCC_SHA256: 89d21f38a516e34e0bb44df7e30ef6b1bc2f7f125aae3b7986e5cae545a3ed83
+      TOOLS: ${{ github.workspace }}/.toolchains
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install locked root dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Vendor the pinned permissive Scratch sources
+        run: npm run vendor
+      - name: Integrate the owned app sources
+        run: node scripts/integrate.mjs
+      - name: Install locked GUI dependencies
+        run: |
+          set -euo pipefail
+          (cd packages/scratch-gui && npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund)
+          git diff --exit-code -- package.json package-lock.json packages/scratch-gui/package.json packages/scratch-gui/package-lock.json
+      - name: Fetch the sha-pinned LabWired engine
+        run: node scripts/sync-labwired-wasm.mjs
+      - name: Restore the sha-pinned ARM toolchain from cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: artifacts/arm-toolchain
+          key: arm-toolchain-6cd1bbc1d9ae57312bcd169ae283153a9572bd6a8e4eeae2fedfbc33b115fdbb
+      - name: Fetch the sha-pinned ARM GNU toolchain 13.2.rel1
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          node scripts/sync-arm-toolchain.mjs | tee "$RUNNER_TEMP/arm.out"
+          bin_dir=$(grep -oE '^BIN_DIR=.*' "$RUNNER_TEMP/arm.out" | tail -1 | cut -d= -f2)
+          test -x "$bin_dir/arm-none-eabi-gcc"
+          echo "$bin_dir" >> "$GITHUB_PATH"
+      - name: Fetch the sha-pinned avr-gcc 14.1.0
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          mkdir -p "$TOOLS"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/avr-gcc.tar.bz2" \
+            "https://github.com/ZakKemble/avr-gcc-build/releases/download/v14.1.0-1/avr-gcc-14.1.0-x64-linux.tar.bz2"
+          echo "$AVR_GCC_SHA256  $RUNNER_TEMP/avr-gcc.tar.bz2" | sha256sum -c -
+          tar -xjf "$RUNNER_TEMP/avr-gcc.tar.bz2" -C "$TOOLS"
+          rm "$RUNNER_TEMP/avr-gcc.tar.bz2"
+          bin="$TOOLS/avr-gcc-14.1.0-x64-linux/bin"
+          "$bin/avr-gcc" --version | head -1 | grep -F ' 14.1.0'
+          {
+            echo "AVR_CC=$bin/avr-gcc"
+            echo "AVR_OBJCOPY=$bin/avr-objcopy"
+            echo "AVR_OBJDUMP=$bin/avr-objdump"
+            echo "AVR_SIZE=$bin/avr-size"
+          } >> "$GITHUB_ENV"
+      - name: Fetch the sha-pinned Xtensa LX106 GCC 10.3.0
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          mkdir -p "$TOOLS"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xtensa.tar.gz" \
+            "https://github.com/earlephilhower/esp-quick-toolchain/releases/download/3.1.0-gcc10.3/x86_64-linux-gnu.xtensa-lx106-elf-e5f9fec.220621.tar.gz"
+          echo "$XTENSA_GCC_SHA256  $RUNNER_TEMP/xtensa.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/xtensa.tar.gz" -C "$TOOLS"
+          rm "$RUNNER_TEMP/xtensa.tar.gz"
+          cc="$TOOLS/xtensa-lx106-elf/bin/xtensa-lx106-elf-gcc"
+          "$cc" --version | head -1 | grep -F ' 10.3.0'
+          echo "XTENSA_CC=$cc" >> "$GITHUB_ENV"
+      - name: Resolve the pinned esp8266js runtime commit
+        id: esp8266
+        run: |
+          set -euo pipefail
+          runtime=$(sed -nE "s/^export const ESP8266_OPEN_RUNTIME = '([0-9a-f]{40})';$/\1/p" services/esp8266-crispbasic/build.mjs)
+          test "${#runtime}" = 40
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/esp8266js
+          ref: ${{ steps.esp8266.outputs.runtime }}
+          path: .esp8266js
+          persist-credentials: false
+      - name: AVR BASIC source debugging (avr-basic-source-debug)
+        env:
+          BW_TEST_AVR_BASIC: '1'
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap test/avr-basic-source-debug.test.mjs | tee "$RUNNER_TEMP/avr.tap"
+          ! grep -F 'requires BW_TEST_AVR_BASIC=1 and avr-gcc 10+ (AVR_CC)' "$RUNNER_TEMP/avr.tap"
+      - name: ESP8266 BASIC gallery (esp8266-basic-gallery)
+        env:
+          BW_ENABLE_ESP8266_BASIC: '1'
+          BW_ESP8266_RUNTIME: ${{ github.workspace }}/.esp8266js
+          BW_PYBADGE_EDITOR_ORIGINS: http://127.0.0.1:4197
+          BW_TEST_ESP8266_COMPILER: http://127.0.0.1:8788/compile/esp8266-simulator
+          BW_TEST_EDITOR_ORIGIN: http://127.0.0.1:4197
+        run: |
+          set -euo pipefail
+          node services/pybadge-crispbasic/server.mjs > "$RUNNER_TEMP/esp8266-compiler.log" 2>&1 &
+          compiler_pid=$!
+          trap 'kill "$compiler_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/esp8266-compiler.log"' EXIT
+          node --input-type=module <<'NODE'
+          const deadline = Date.now() + 15000;
+          for (;;) {
+            try {
+              const response = await fetch(process.env.BW_TEST_ESP8266_COMPILER, {method: 'OPTIONS',
+                headers: {Origin: process.env.BW_TEST_EDITOR_ORIGIN}, signal: AbortSignal.timeout(1000)});
+              if (response.status === 204) break;
+            } catch {}
+            if (Date.now() > deadline) throw new Error('ESP8266 BASIC compiler did not become ready');
+            await new Promise(resolve => setTimeout(resolve, 250));
+          }
+          NODE
+          node --test --test-reporter=tap test/esp8266-basic-gallery.test.mjs | tee "$RUNNER_TEMP/esp8266.tap"
+          ! grep -F 'SKIP' "$RUNNER_TEMP/esp8266.tap"
+      - name: Calliope mini BASIC gallery (calliope-basic-gallery)
+        env:
+          BW_TEST_CALLIOPE_COMPILER_ENTRY: packages/crisp-basic/src/compiler/index.mjs
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap test/calliope-basic-gallery.test.mjs | tee "$RUNNER_TEMP/calliope.tap"
+          ! grep -F 'SKIP' "$RUNNER_TEMP/calliope.tap"
