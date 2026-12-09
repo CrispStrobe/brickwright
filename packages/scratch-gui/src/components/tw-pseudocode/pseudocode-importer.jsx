@@ -15715,7 +15715,7 @@ ${document.code}` : document.code;
                     </div>
                 ) : null}
 
-                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label="CPC display"
+                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label={german ? 'CPC-Anzeige' : 'CPC display'}
                     width={cpcFrame.width} height={cpcFrame.height}
                     tabIndex={cpcFrame.aspect ? 0 : undefined}
                     data-retro-screen={cpcFrame.aspect ? cpcFrameProfile : undefined}

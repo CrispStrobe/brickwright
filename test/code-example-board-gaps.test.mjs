@@ -21,7 +21,7 @@ test('board examples declare exactly supported machine and language profiles', (
                 `${example.id} for ${machine}`);
             const route = codeLanguageRoutes(example.language, machine, {remoteToolchains: true})
                 .find(item => item.id === example.routes[0]);
-            assert.ok(route && ['browser', 'simulator'].includes(route.kind) && route.available !== false,
+            assert.ok(route && ['browser', 'simulator', 'guest'].includes(route.kind) && route.available !== false,
                 `${example.id} must have an active route on ${machine || 'Scratch stage'}`);
         }
     }

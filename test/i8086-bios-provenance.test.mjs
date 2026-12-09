@@ -44,9 +44,9 @@ const PINS = join(repo, 'vendor-pins.json');
 // re-running --record after the pin moved: pinAtBuild would be updated, ancestry
 // would still hold, and the gap would have grown with nothing to show for it.
 //
-// The sensor-fixture update keeps the existing ROM. Its assembly predates
-// the upstream XT BIOS Alt-letter shortcut translation by one source change.
-const BEHIND_PIN_BY = 1;
+// Rebuilt at the pin (bw-board d3143a8) on 2026-12-09, which brings in the
+// upstream XT BIOS Alt-letter shortcut translation it had been one change behind.
+const BEHIND_PIN_BY = 0;
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 

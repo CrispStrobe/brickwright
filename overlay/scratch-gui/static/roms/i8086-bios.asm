@@ -874,6 +874,19 @@ k9_capsup:
     add  al, 20h
 
 k9_ctrl:
+    ; BIOS Alt-letter codes have a zero ASCII byte and the original
+    ; scancode in the high byte. Leave nonletters on the base BIOS path.
+    test byte ptr [BDA_KBFLAG], KF_ALT
+    jz   k9_control_character
+    mov  ah, al
+    or   ah, 20h
+    cmp  ah, 'a'
+    jb   k9_control_character
+    cmp  ah, 'z'
+    ja   k9_control_character
+    xor  al, al
+    jmp  k9_insert
+k9_control_character:
     ; Ctrl clears bits 6 and 5, which is not a lookup but the actual
     ; definition of a control character: Ctrl-A is 01h because 'A' is 41h.
     test byte ptr [BDA_KBFLAG], KF_CTRL

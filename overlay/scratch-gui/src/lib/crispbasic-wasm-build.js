@@ -7,11 +7,15 @@ export const CRISPBASIC_WASM_TARGETS = ['wasm32-wasi', 'wasm32-brickwright'];
 // when the page is cross-origin isolated, the WASI display otherwise). The
 // Brickwright I/O ABI drives a loaded Arduino Uno circuit and needs isolation
 // for its synchronous pin replies.
+const RUN_LABELS = {
+    en: {run: 'Build Wasm and run', circuit: 'Build Wasm and run on Arduino Uno circuit'},
+    de: {run: 'Wasm bauen und ausführen', circuit: 'Wasm auf Arduino-Uno-Schaltung ausführen'}
+};
 export const CRISPBASIC_WASM_RUNS = Object.freeze([
-    {target: 'wasm32-wasi', id: 'bw-crispbasic-wasm-build-run', label: 'Build Wasm and run',
-        german: 'Wasm bauen und ausführen', isolated: false},
-    {target: 'wasm32-brickwright', id: 'bw-crispbasic-wasm-circuit', label: 'Build Wasm and run on Arduino Uno circuit',
-        german: 'Wasm auf Arduino-Uno-Schaltung ausführen', isolated: true}
+    {target: 'wasm32-wasi', id: 'bw-crispbasic-wasm-build-run', label: RUN_LABELS.en.run,
+        german: RUN_LABELS.de.run, isolated: false},
+    {target: 'wasm32-brickwright', id: 'bw-crispbasic-wasm-circuit', label: RUN_LABELS.en.circuit,
+        german: RUN_LABELS.de.circuit, isolated: true}
 ]);
 const MAX_ARTIFACT_BYTES = 2 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 128 * 1024;
