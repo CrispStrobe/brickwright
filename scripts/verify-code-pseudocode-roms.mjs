@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {clickGreenFlag} from './lib/right-pane-view.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -36,8 +37,8 @@ try {
             // gate-shapes-allow (EVENT-AS-STATE): the clicked example's own source appearing IS the verdict that it loaded.
             await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(/WHEN flag clicked/i).first().waitFor();
             await page.getByTestId(action).waitFor();
-            const start = useFlag ? page.locator('[class*="green-flag_green-flag"]:visible').first() : page.getByTestId(action);
-            await start.click();
+            if (useFlag) await clickGreenFlag(page);
+            else await page.getByTestId(action).click();
             if (machine === 'z80') {
                 await page.waitForFunction(() => {
                     const board = window.__activeBoard || window.__circuit?.board;

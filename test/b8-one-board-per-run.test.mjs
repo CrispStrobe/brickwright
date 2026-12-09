@@ -200,7 +200,7 @@ test('the circuit tab shows a runner\'s board only while its run lives', () => {
         'applyBenchTemperature', `return function (runner, ui) {${body}};`)(
         () => ({next: null, dispatch: false}), () => true, 250, applyBenchTemperature);
     // eslint-disable-next-line no-new-func
-    const clearDesignerRunner = new Function(method(tab, 'clearDesignerRunner ()'));
+    const clearDesignerRunner = new Function('replacementBoard = null', method(tab, 'clearDesignerRunner (replacementBoard = null)'));
     const runnerBoard = {id: 'runner'};
     const host = (state) => {
         const self = {state: {...state}, _markReactUpdate () {}, labelForBlock: () => 'x',
@@ -224,14 +224,22 @@ test('the circuit tab shows a runner\'s board only while its run lives', () => {
         assert.equal(self.state.designerStopToken, 1);
     }
     // A runner torn down without a stop (new program, reboot, unmount).
-    const gone = method(tab, 'handleRunnerGone ()');
+    const gone = method(tab, 'handleRunnerGone (replacementBoard = null)');
     const self = host(shown.state);
     // eslint-disable-next-line no-new-func
-    new Function(gone).call(self);
+    new Function('replacementBoard = null', gone).call(self);
     assert.equal(self.state.board, null);
     assert.equal(self.state.designerStopToken, 1);
+    const replacement = host({...shown.state, designerStopToken: 0});
+    new Function('replacementBoard = null', gone).call(replacement, runnerBoard);
+    assert.equal(replacement.state.board, null, 'the retired runner gives up the board');
+    assert.equal(replacement.state.designerStopToken, 0, 'keep power on for the next ROM on the same board');
+    const changedBoard = host({...shown.state, designerStopToken: 0});
+    new Function('replacementBoard = null', gone).call(changedBoard, {id: 'different'});
+    assert.equal(changedBoard.state.designerStopToken, 1, 'turn off the old board when the board changes');
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
-    assert.match(method(panel, '_teardownRunner (mediaBoot = null)'), /this\.props\.onRunnerGone\(\)/);
+    assert.match(method(panel, '_teardownRunner (mediaBoot = null, replacementBoard = null)'),
+        /this\.props\.onRunnerGone\(replacementBoard\)/);
     assert.match(tab, /onRunnerGone=\{this\.handleRunnerGone\}/);
 });
 

@@ -133,7 +133,7 @@ function bindCircuitDebugger (f, {media, machine, runner}) {
     const callback = new Function('event', scopeAfter(debuggerSource, '_onCircuitReplaced = event => {').slice(1, -1));
     f.host.releaseEsp32S040Input = () => {};
     for (const method of ['handleRunnerGone', 'clearDesignerRunner']) {
-        f.host[method] = new Function(scopeAfter(source, `${method} () {`).slice(1, -1));
+        f.host[method] = new Function('replacementBoard = null', scopeAfter(source, `${method} (replacementBoard = null) {`).slice(1, -1));
     }
     const panel = {
         props: {vm: f.vm},

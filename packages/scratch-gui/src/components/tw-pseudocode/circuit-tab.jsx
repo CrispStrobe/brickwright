@@ -3205,19 +3205,21 @@ class CircuitTab extends React.Component {
     /** The Debug pane tore its runner down (new program, new firmware, a
      *  reboot, unmount): its board is no longer anything's, so the designer
      *  takes its own back (task B8). */
-    handleRunnerGone () {
+    handleRunnerGone (replacementBoard = null) {
         this.releaseEsp32S040Input();
         this._lastDebugRunner = null;
         this._lastDebugPhase = null;
         if (this.state.board === null && this.state.debugState === null) return;
         this._markReactUpdate('host:runner-state');
-        this.clearDesignerRunner();
+        this.clearDesignerRunner(replacementBoard);
     }
 
-    clearDesignerRunner () {
+    clearDesignerRunner (replacementBoard = null) {
         this.setState(state => ({
             board: null, debugState: null, designerExternalRun: false,
-            ...(state.designerExternalRun && {designerStopToken: (state.designerStopToken || 0) + 1})
+            // A new ROM on the same board replaces the runner without a power cycle.
+            ...(state.designerExternalRun && (!replacementBoard || replacementBoard !== state.board) &&
+                {designerStopToken: (state.designerStopToken || 0) + 1})
         }));
     }
 
