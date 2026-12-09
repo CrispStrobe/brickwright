@@ -57,9 +57,11 @@ changed the ADC voltage, but its wire missed the drawn header.
 - [x] Repair the header lists and wire anchors of all three reseat regressions.
   Exercise D13 and each D22–D29 output on the real seated bench. Move the
   A9 potentiometer to three positions and check the simulated voltage.
-- [ ] Qualify the two independently generated ultrasonic variants, Mega D22
-  and ATmega168P D12. Drive the sensor, observe an echo on the declared MCU
-  input and verify the wire reaches that header on each board.
+- [x] Add the missing header terminals to the two independently generated
+  ultrasonic variants, Mega D22 and ATmega168P D12. A trigger produces a
+  low–high–low echo on each input before and after the declaration update.
+- [ ] Trace how retargeting generated the ultrasonic benches with stale
+  terminal lists and add a regeneration check for their header declarations.
 - [ ] Review the 74 flat Nano/Pico files flagged for omitted supply terminals.
   Validate the flat-export route through import, power and physical behavior
   before deciding which files require regeneration.

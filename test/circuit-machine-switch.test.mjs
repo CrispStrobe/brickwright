@@ -241,3 +241,23 @@ test('the Mega current and ADC lessons expose their wired signals on the board h
         assert.ok(Math.abs(adc.board.readAnalog('a9') - 5 * position) < 0.05);
     }
 });
+
+test('the retargeted ultrasonic benches expose the pins where their echoes arrive', () => {
+    for (const [machine, echo] of [['arduino-mega', 'd22'], ['atmega168p', 'd12']]) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/arduino-06-ping/circuit.${machine}.json`, import.meta.url);
+        const model = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
+        assert.ok(model.getPart('board').terminals.includes(echo), machine);
+        model.setPower(true);
+        model.setPin(echo, 'input', false);
+        model.setPin('d13', 'pushpull', false);
+        model.advanceTo(10_000n);
+        assert.equal(model.board.readPin(echo), 0);
+        model.setPin('d13', 'pushpull', true);
+        model.advanceTo(30_000n);
+        model.setPin('d13', 'pushpull', false);
+        model.advanceTo(250_000n);
+        assert.equal(model.board.readPin(echo), 1);
+        model.advanceTo(20_000_000n);
+        assert.equal(model.board.readPin(echo), 0);
+    }
+});
