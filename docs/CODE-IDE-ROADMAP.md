@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated: 2026-12-09. Status: approved; first IDE-01 slice implemented.
+Updated: 2026-12-09. Status: approved; first IDE-01 and IDE-02 slices implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -53,7 +53,7 @@ Pascal dialect validator.
 
 ## IDE-02 — Problems
 
-**Planned.** Normalize compiler/parser diagnostics into document, revision,
+**In progress; first slice implemented and locally qualified.** Normalize compiler/parser diagnostics into document, revision,
 profile, severity, range and message. Add a Problems list, editor markers and
 navigation while retaining raw build output.
 
@@ -61,6 +61,21 @@ navigation while retaining raw build output.
 source range; edits, profile changes and late replies cannot publish stale
 results. Generated locations are mapped only with producer evidence; otherwise
 the diagnostic names generated output without inventing an authored location.
+
+**Implemented:** Python → Blocks, pseudocode → Blocks and CrispBASIC compiler
+failures feed a keyboard-accessible Problems list and CodeMirror's native lint
+markers and range navigation. Results belong to the exact document, buffer
+revision and language/profile; edits, replacement, cancellation and late replies
+cannot revive stale markers or navigation. Build logs remain available and
+diagnostic markers stay separate from execution-line highlighting. Numbered
+BASIC uses physical line markers when compiler columns refer to prepared text;
+generated C and other unmapped output have no authored-source link.
+
+**Remaining:** qualify additional compiler/parser providers and migrate legacy
+runtime error highlighting into Problems. Hosted qualification is pending in
+[integration PR #2609](https://github.com/CrispStrobe/brickwright/pull/2609).
+The [lane record](../lanes/2026-12-09-code-ide-problems.md) contains the bounded
+slice's Node, browser and dependency evidence.
 
 ## IDE-03 — Completion and navigation
 

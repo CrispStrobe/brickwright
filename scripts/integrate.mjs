@@ -161,6 +161,7 @@ pkg.dependencies['@codemirror/lang-python'] = pkg.dependencies['@codemirror/lang
 pkg.dependencies['@codemirror/lang-javascript'] = pkg.dependencies['@codemirror/lang-javascript'] || '^6.2.2'; // MIT
 pkg.dependencies['@codemirror/language'] = pkg.dependencies['@codemirror/language'] || '^6.10.8';   // MIT
 pkg.dependencies['@codemirror/search'] = pkg.dependencies['@codemirror/search'] || '^6.5.8';       // MIT
+pkg.dependencies['@codemirror/lint'] = pkg.dependencies['@codemirror/lint'] || '^6.9.7';           // MIT
 pkg.dependencies['@codemirror/theme-one-dark'] = pkg.dependencies['@codemirror/theme-one-dark'] || '^6.1.2'; // MIT
 writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 console.log('  ensured deps (skulpt, jszip, lit + wokwi elements, codemirror, digitaljs + yosys2digitaljs, bw-board + bw-circuit-ui at vendor-pins.json) + avr8js at the bw-board fork commit, rp2040js@1.3.3, scratch-vm@4.8.115, scratch-paint@2.2.518');

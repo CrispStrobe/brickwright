@@ -326,3 +326,115 @@ test('pasting a newline into pseudocode preserves the pasted text exactly', () =
         assert.deepEqual(changes, ['WHEN flag clicked:\\n']);
     `, {value: 'WHEN flag clicked:', lang: 'pseudocode', highlightedLine: null});
 });
+
+test('native diagnostics navigate exact ranges independently of paused lines, breakpoints and history', () => {
+    inEditor(`
+        const {diagnosticCount, forEachDiagnostic} = gui('@codemirror/lint');
+        const {undoDepth, redoDepth} = gui('@codemirror/commands');
+        const problem = {id: 'bad-word', sourceIdentity: 'first:1', language: 'basic',
+            producer: 'crispbasic-compiler', severity: 'error', message: 'Unknown statement', from: 8, to: 13};
+        update({diagnostics: [problem], breakpoints: [1], onBreakpointsChange () {}});
+        const view = instance._view;
+        // jsdom 9 does not treat contenteditable as focusable by default.
+        // The real-browser proof uses the unmodified shipping DOM.
+        view.contentDOM.tabIndex = 0;
+        const before = {text: view.state.doc.toString(), undo: undoDepth(view.state), redo: redoDepth(view.state)};
+        assert.equal(diagnosticCount(view.state), 1);
+        const actual = [];
+        forEachDiagnostic(view.state, (row, from, to) => actual.push({message: row.message, from, to}));
+        assert.deepEqual(actual, [{message: 'Unknown statement', from: 8, to: 13}]);
+        assert.equal(app.querySelector('.cm-lintRange-error').textContent, 'three');
+        assert.ok(app.querySelector('.cm-lint-marker-error'));
+        assert.equal(instance.revealDiagnostic(problem), true);
+        assert.deepEqual([view.state.selection.main.from, view.state.selection.main.to], [8, 13]);
+        assert.equal(document.activeElement === view.contentDOM, true, 'navigation focuses the source editor');
+        assert.deepEqual(highlighted(), ['two'], 'error navigation must not become a paused execution location');
+        assert.deepEqual(instance.getBreakpoints(), [1]);
+        assert.deepEqual({text: view.state.doc.toString(), undo: undoDepth(view.state), redo: redoDepth(view.state)}, before);
+        update({diagnostics: []});
+        assert.equal(diagnosticCount(view.state), 0);
+        assert.deepEqual(highlighted(), ['two']);
+        assert.equal(instance.revealDiagnostic(problem), false, 'a removed result is not navigable');
+    `);
+});
+
+test('editing clears diagnostics in the editing transaction and undo cannot revive obsolete batches', () => {
+    inEditor(`
+        const {diagnosticCount} = gui('@codemirror/lint');
+        const {undo, undoDepth} = gui('@codemirror/commands');
+        const {StateEffect} = gui('@codemirror/state');
+        const {EditorView} = gui('@codemirror/view');
+        const problem = {sourceIdentity: 'first:1', message: 'Bad statement', severity: 'error', from: 4, to: 7};
+        const batch = [problem];
+        update({diagnostics: batch});
+        const view = instance._view;
+        const updates = [];
+        view.dispatch({effects: StateEffect.appendConfig.of(EditorView.updateListener.of(value => updates.push(value)))});
+        updates.length = 0;
+        view.dispatch({changes: {from: 0, insert: 'X'}, userEvent: 'input.type'});
+        assert.equal(updates.length, 1, 'clearing lint must not dispatch another transaction');
+        assert.equal(updates[0].transactions.length, 1);
+        assert.equal(diagnosticCount(updates[0].state), 0, 'the same update already has no stale markers');
+        assert.equal(undoDepth(view.state), 1);
+        assert.equal(instance.revealDiagnostic(problem), false);
+        assert.equal(undo(view), true);
+        assert.equal(view.state.doc.toString(), 'one\\ntwo\\nthree');
+        assert.equal(diagnosticCount(view.state), 0);
+        update({diagnostics: undefined});
+        update({diagnostics: batch});
+        assert.equal(diagnosticCount(view.state), 0, 'an unrelated rerender cannot republish the invalidated array');
+        update({diagnostics: [...batch]});
+        assert.equal(diagnosticCount(view.state), 0, 'copying the array cannot revive the same obsolete rows');
+        const fresh = {...problem, id: 'checked-again'};
+        update({diagnostics: [fresh]});
+        assert.equal(diagnosticCount(view.state), 1, 'a fresh result for the current source can be published');
+        assert.equal(instance.revealDiagnostic(fresh), true);
+    `, {highlightedLine: null});
+});
+
+test('source and language changes reject stale diagnostics but accept a new replacement result', () => {
+    inEditor(`
+        const {diagnosticCount} = gui('@codemirror/lint');
+        const old = {sourceIdentity: 'first:1', language: 'basic', message: 'Old result', from: 4, to: 7};
+        const batch = [old];
+        update({diagnostics: batch});
+        update({lang: 'asm'});
+        assert.equal(diagnosticCount(instance._view.state), 0);
+        assert.equal(instance.revealDiagnostic(old), false);
+        update({lang: 'basic', diagnostics: [...batch]});
+        assert.equal(diagnosticCount(instance._view.state), 0);
+        const next = {sourceIdentity: 'replacement:1', language: 'python', message: 'Fresh result', from: 0, to: 3};
+        update({value: 'bad\\npass', sourceIdentity: 'replacement:1', lang: 'python', diagnostics: [next]});
+        assert.equal(diagnosticCount(instance._view.state), 1,
+            'replacing the source and publishing its result together must not invalidate the new batch');
+        assert.equal(instance.revealDiagnostic(next), true);
+        assert.equal(instance._view.state.sliceDoc(0, 3), 'bad');
+        update({sourceIdentity: 'replacement:2', diagnostics: [{...next}]});
+        assert.equal(diagnosticCount(instance._view.state), 0, 'the old source identity is not current');
+    `);
+});
+
+test('diagnostic ranges are validated and navigation remains available in a read-only visible editor', () => {
+    inEditor(`
+        const {diagnosticCount} = gui('@codemirror/lint');
+        const base = {sourceIdentity: 'first:1', message: 'Point location', from: 7, to: 7};
+        const invalid = [
+            {from: null, to: null}, {from: -1}, {to: 99}, {from: 9, to: 8}, {from: '4'},
+            {to: NaN}, {from: Infinity}, {sourceIdentity: 'old'}, {sourceIdentity: undefined}, {language: 'python'}
+        ].map(patch => ({...base, ...patch}));
+        update({diagnostics: [...invalid, base], readOnly: true});
+        const view = instance._view;
+        assert.equal(diagnosticCount(view.state), 1, 'only a current bounded UTF-16 range reaches native lint');
+        for (const problem of invalid) assert.equal(instance.revealDiagnostic(problem), false);
+        assert.equal(instance.revealDiagnostic({...base}), false, 'an unpublished object cannot claim a current range');
+        assert.equal(instance.revealDiagnostic(base), true);
+        assert.equal(view.state.selection.main.head, 7);
+        assert.ok(app.querySelector('.cm-lintPoint-error'));
+        view.dispatch({selection: {anchor: 0}});
+        update({isVisible: false});
+        assert.equal(instance.revealDiagnostic(base), false);
+        assert.equal(view.state.selection.main.head, 0, 'a hidden editor keeps its selection');
+        update({isVisible: true});
+        assert.equal(instance.revealDiagnostic(base), true);
+    `);
+});
