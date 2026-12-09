@@ -64,7 +64,7 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     };
     const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'loadStarterJourney', 'selectKim1',
         'retireCircuitDebugger'].map(method);
-    const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
+    const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection', '_onKim1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
         'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
         'confirmTrainerDraftReplacement',
@@ -348,6 +348,42 @@ test('opening a CP1 circuit from CARDIAC cannot restore a phantom CARDIAC core o
     fixture.host._onCp1CodeSelection({detail: {active: false}});
     assert.equal(fixture.host.props.vm.runtime.bwDeviceCore, 'avr',
         'CARDIAC must be released before CP1 remembers the normal device core');
+});
+
+test('selecting CP1 activates the already seated circuit even without a suspended runner', () => {
+    const parts = [{id: 'parked', kind: 'kosmos-cp1', params: {expansion: true}}];
+    const f = routingFixture({initialCircuit: {parts, wires: []}});
+    f.host._onCp1CodeSelection({detail: {active: true}});
+    assert.equal(f.browser.__bwMachineExtracted?.kind, 'cp1');
+    assert.equal(f.browser.__bwMachineExtracted?.config.partId, 'parked');
+    assert.equal(f.browser.__bwMachineExtracted?.config.expansion, true);
+});
+
+test('a CARDIAC history selection reconnects the named part on the current board', () => {
+    const f = routingFixture();
+    const board = {getParts: () => [{id: 'restored', kind: 'cardiac'}]};
+    f.host.props.vm.runtime.circuitBoard = board;
+    f.host.activateCardiac();
+    f.host._onCardiacCodeSelection({detail: {active: true, partId: 'restored'}});
+    assert.equal(f.browser.__bwMachineExtracted?.config.partId, 'restored');
+    assert.equal(f.host._cardiacAttachedBoard, board);
+    f.host._onCardiacCodeSelection({detail: {active: true, partId: null}});
+    assert.equal(f.browser.__bwMachineExtracted?.config.partId, undefined);
+    assert.equal(f.host._cardiacAttachedBoard, null);
+});
+
+test('the KIM-1 selection is scoped to the current VM and the restored part', () => {
+    const {host, browser, events} = routingFixture();
+    const part = {id: 'mounted', kind: 'kim-1'};
+    const vm = host.props.vm;
+    vm.runtime.circuitModel = {getPart: id => id === part.id ? part : null};
+
+    host._onKim1CodeSelection({detail: {vm: {}, partId: part.id}});
+    assert.deepEqual(events, []);
+    host._onKim1CodeSelection({detail: {vm, partId: part.id}});
+    assert.equal(browser.__bwMachineExtracted?.config.partId, part.id);
+    host._onKim1CodeSelection({detail: {vm, partId: null}});
+    assert.equal(browser.__bwMachineExtracted, undefined);
 });
 
 test('extracting another machine releases a stale CARDIAC core but preserves a newly assigned core', () => {

@@ -662,6 +662,7 @@ const runBoardOwners = new WeakMap();
 
 export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', ownsRunner = () => true, onChange = () => {} }) {
     let session = null;
+    let speed = 1;
     // Invalidate stop/start even when target and session references are reused.
     let sessionOperationOwner = {};
     let target = null;
@@ -3332,8 +3333,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function wiredCircuitError(wiredBoard, cpu) {
-        return wiredBoard && vm?.runtime?.circuitBoard !== wiredBoard
-            ? new Error(`The ${cpu} circuit changed before boot.`) : null;
+        if (!wiredBoard) return null;
+        const changed = vm?.runtime?.circuitBoard !== wiredBoard || bootMedia?.wiredCircuitCurrent?.() === false ||
+            (cpu === '8086' && bootMedia?.wired8086CircuitCurrent?.() === false);
+        return changed ? new Error(`The ${cpu} circuit changed before boot.`) : null;
     }
 
     // Factories reset adapters while loading the debug target. Keep that
@@ -3473,6 +3476,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const wiredBoard = bootMedia?.wired6502Board;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+        const wiringError = wiredCircuitError(wiredBoard, '65C02');
+        if (wiringError) throw wiringError;
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
         if (db.board && !wiredBoard) {
             // The adapter timestamps each VIA edge. Keep those edges in the
@@ -3690,6 +3695,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             !wiredBoard && (spectrum || declaredMachine) ?
                 {board: null, why: spectrum ? 'virtual Spectrum' : 'library machine map'} : designerBoard();
+        const wiringError = wiredCircuitError(wiredBoard, 'Z80');
+        if (wiringError) throw wiringError;
         if (wiredBoard && (db.board !== wiredBoard || !(declaredMachine || machineConfig))) {
             throw new Error('The Z80 circuit changed before boot.');
         }
@@ -4167,6 +4174,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const db = virtualHardware || floppyBoot ? {board: null, why: 'virtual PC'} : designerBoard();
         const wiredBoard = bootMedia?.wired8086Board;
+        const wiringError = wiredCircuitError(wiredBoard, '8086');
+        if (wiringError) throw wiringError;
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 8086 circuit changed before boot.');
         if (typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board && !wiredBoard) {
@@ -5247,6 +5256,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
                 session.start();
                 if (runBoardUnavailable()) return circuitMutationRefusal();
+                if (speed !== 1) session.setSpeed(speed);
                 if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;
@@ -5409,7 +5419,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             setStatus('idle');
         },
 
-        setSpeed(x) { if (session) session.setSpeed(x); },
+        setSpeed(value) {
+            if (!Number.isFinite(value) || value < 0 || speed === value) return;
+            speed = value;
+            if (session) session.setSpeed(speed);
+        },
 
         /**
          * Is this block a place the program can be stopped at?

@@ -35,28 +35,57 @@ import boards from './code-example-board-gaps.js';
 import runtimes from './code-example-runtime-gaps.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
-import {normalizeDeviceId} from './example-bench.js';
+import {isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench} from './example-bench.js';
 import {pythonCodeProfiles} from './python-code-profiles.js';
 import {isCrispBasicConsoleRunProfile} from './crispbasic-compiler.js';
+
+const stringList = value => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+
+const galleryTarget = id => {
+    const target = normalizeDeviceId(typeof id === 'string' ? id : '');
+    return ['scratch-stage', 'in-app'].includes(target) ? 'stage' : target;
+};
+
+const declaredTargets = example => [
+    ...stringList(example.machines), ...stringList(example.devices), example.machine, example.device, example.authored
+].map(galleryTarget).filter(Boolean);
 
 export const codeExampleBasicProfile = example => example.language === 'basic' ?
     (example.profile === 'bbc' && example.engine === 'crispbasic' ? 'crispbasic' : example.profile) : undefined;
 
-export const codeExampleMachines = example => [...new Set([
-    ...(example.machines || []), ...(example.devices || []), example.machine, example.device, example.authored
-].filter(Boolean).map(normalizeDeviceId))];
+export const codeExampleMachines = example => {
+    const targets = [...new Set(declaredTargets(example))].filter(target => target !== 'stage');
+    const authored = galleryTarget(example.authored || example.device);
+    const refused = Object.keys(example.transformRefused || {}).map(galleryTarget);
+    return targets.filter(target => !refused.includes(target) &&
+        (!authored || authored === 'stage' || !example.files?.circuit || target === authored ||
+            !resolveExampleBench(example, target, authored).error));
+};
+
+const declaresStage = example => declaredTargets(example).includes('stage');
+
+export const codeExampleSupportsStage = example => {
+    if (declaresStage(example)) return true;
+    if (codeExampleMachines(example).length) return false;
+    const surfaces = codeExampleSurfaces(example);
+    return surfaces.includes('stage') || Boolean(example.source && !surfaces.length) ||
+        Boolean(example.deviceOnly && example.files?.program && example.files?.controller && !example.files.circuit);
+};
 
 /** Prefer the requested machine, then keep the editor machine if the example supports it. */
 export const resolveCodeExampleTarget = (example, requested, current) => {
+    const requestedTarget = galleryTarget(requested);
     const targets = codeExampleMachines(example);
-    return [requested, current, example.machine, ...targets]
-        .filter(Boolean).map(normalizeDeviceId).find(id => targets.includes(id)) || null;
+    if (requestedTarget) return targets.includes(requestedTarget) ? requestedTarget : null;
+    if ((!galleryTarget(current) || galleryTarget(current) === 'stage') && declaresStage(example)) return null;
+    return [current, example.authored, example.machine, ...targets]
+        .map(galleryTarget).find(id => targets.includes(id)) || null;
 };
 
 export const codeExampleSurfaces = example => [...new Set([
-    ...(example.surfaces || []),
-    ...(example.kind === 'stage' ? ['stage'] : []),
-    ...(example.kind === 'simulator' ? ['simulator'] : []),
+    ...stringList(example.surfaces),
+    ...(example.kind === 'stage' || declaredTargets(example).includes('stage') ? ['stage'] : []),
+    ...(example.kind === 'simulator' || (example.files?.controller && !example.files.circuit) ? ['simulator'] : []),
     ...(example.kind === 'circuit' || example.files?.circuit ? ['circuit'] : []),
     ...(example.language === 'nqc' ? ['robots'] : [])
 ])];
@@ -65,13 +94,15 @@ export const codeExampleLanguages = example => codeExampleLanguagesForMachine(ex
 
 export function codeExampleLanguagesForMachine (example, machine) {
     const {language} = example;
-    if (!language) return example.files?.program ? ['pseudocode'] : [];
+    if (!language) return example.files?.program && !isDrawingOnlyExample(example) ? ['pseudocode'] : [];
     const alternate = {python: 'micropython', micropython: 'python'}[language];
     if (!alternate) return [language];
 
     // A board can expose the same interpreter through both editor tabs.
     // Scope the alias to a supported example machine to keep board APIs out of Skulpt.
-    const machines = codeExampleMachines(example).filter(target => !machine || machine === target);
+    const requestedTarget = galleryTarget(machine);
+    const machines = typeof example.source === 'string' ?
+        codeExampleMachines(example).filter(target => !requestedTarget || requestedTarget === target) : [];
     const sharesRuntime = machines.some(target => {
         const authored = pythonCodeProfiles(language, target, false)[0];
         return authored && authored.id === pythonCodeProfiles(alternate, target, false)[0]?.id;
@@ -80,26 +111,58 @@ export function codeExampleLanguagesForMachine (example, machine) {
 }
 
 export function matchesCodeExampleScope (example, {machine, language, tags = [], basicProfile, runProfile,
-    riscvCompiler}) {
-    const targets = codeExampleMachines(example);
-    const surfaces = codeExampleSurfaces(example);
-    const stage = !targets.length && (surfaces.includes('stage') || example.source && !surfaces.length);
+    riscvCompiler, includeBasicDialects = false}) {
     const profile = codeExampleBasicProfile(example);
-    return (!machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
-        (!language || codeExampleLanguagesForMachine(example, machine).includes(language)) &&
-        tags.every(tag => surfaces.includes(tag)) &&
-        (!basicProfile || !profile || profile === basicProfile) &&
-        (!runProfile || example.runProfile === runProfile || (!example.runProfile && !isCrispBasicConsoleRunProfile(runProfile))) &&
-        (!riscvCompiler || !example.riscvCompiler || example.riscvCompiler === riscvCompiler);
+    if ((basicProfile && profile && profile !== basicProfile) ||
+        (riscvCompiler && example.riscvCompiler && example.riscvCompiler !== riscvCompiler) ||
+        (runProfile && example.runProfile !== runProfile &&
+            (example.runProfile || isCrispBasicConsoleRunProfile(runProfile)))) return false;
+    const requestedLanguage = includeBasicDialects && language === 'basic' && example.language === 'ack-basic' ?
+        'ack-basic' : language;
+    if (requestedLanguage && !codeExampleLanguagesForMachine(example, machine).includes(requestedLanguage)) return false;
+
+    const target = galleryTarget(machine);
+    if (target === 'stage' && !codeExampleSupportsStage(example)) return false;
+    if (target && target !== 'stage' && !codeExampleMachines(example).includes(target)) return false;
+    if (!tags.length) return true;
+    const surfaces = codeExampleSurfaces(example);
+    return tags.some(tag => surfaces.includes(tag));
+}
+
+const searchable = text => String(text ?? '').normalize('NFKD').replace(/\p{M}/gu, '')
+    .toLowerCase().replace(/ß/g, 'ss').replace(/[-_:/]+/g, ' ');
+
+export function matchesCodeExampleSearch (query, fields) {
+    const terms = searchable(query).trim().split(/\s+/).filter(Boolean);
+    const haystack = fields.filter(field => typeof field === 'string').map(searchable).join(' ');
+    return terms.every(term => haystack.includes(term));
+}
+
+export function codeExampleVariantKey (example) {
+    return JSON.stringify([example.key || example.id, example.language, codeExampleMachines(example).sort(),
+        codeExampleBasicProfile(example), example.runProfile, example.compilerTarget, example.riscvCompiler,
+        example.origin, example.authored, example.device, example.connectCircuit, declaresStage(example),
+        stringList(example.routes).sort(), codeExampleSurfaces(example).sort(), example.files?.program, example.files?.circuit, example.files?.controller]);
 }
 
 export function groupCodeExamples (examples, getTitle) {
     const groups = new Map();
+    const seen = new Map();
     for (const example of examples) {
         const title = getTitle(example);
         const key = title.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-        if (!groups.has(key)) groups.set(key, {key, title, variants: []});
-        groups.get(key).variants.push(example);
+        if (!groups.has(key)) {
+            groups.set(key, {key, title, variants: []});
+            seen.set(key, new Map());
+        }
+        const identity = example.key || example.id ? codeExampleVariantKey(example) : example;
+        const variants = seen.get(key);
+        if (!variants.has(identity)) variants.set(identity, new Set());
+        const sources = variants.get(identity);
+        if (!sources.has(example.source)) {
+            sources.add(example.source);
+            groups.get(key).variants.push(example);
+        }
     }
     return [...groups.values()];
 }

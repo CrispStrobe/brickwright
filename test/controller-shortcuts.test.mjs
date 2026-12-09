@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {readFileSync} from 'node:fs';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {ControllerExtension} from 'bw-board/controller-extension.js';
 import {bindPanelToBoard} from 'bw-board/controller-binding.js';
 import {clearControllerPanel,connectControllerBoard,createWidgetButtonInputs,releaseMomentaryButtons,
- serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+ exampleControllerNames, installControllerLayout, retireExampleController, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 class Events {
  listeners=new Map(); hidden=false;
  addEventListener(type,fn){if(!this.listeners.has(type))this.listeners.set(type,new Set());this.listeners.get(type).add(fn);}
@@ -167,4 +168,114 @@ test('musical keys work while tuning a range slider, while its own navigation ke
   f.panel.getWidget('key1').config.key='ArrowLeft';
   assert.equal(f.window.send('keydown',{key:'ArrowLeft',target:range}).defaultPrevented,undefined);assert.equal(f.panel.isPressed('key1'),false);
  }finally{f.close();}
+});
+
+test('overlapping keyboard and pointer presses latch a toggle once until both are released', () => {
+    const f = fixture(true);
+    try {
+        f.window.send('keydown');
+        f.inputs.press('key1', 'pointer:1');
+        assert.equal(f.panel.isPressed('key1'), true);
+        f.window.send('keyup');
+        f.inputs.release('key1', 'pointer:1');
+        f.inputs.press('key1', 'pointer:2');
+        assert.equal(f.panel.isPressed('key1'), false);
+    } finally { f.close(); }
+});
+
+test('composing text never activates a Controller shortcut', () => {
+    const f = fixture();
+    try {
+        const event = f.window.send('keydown', {isComposing: true});
+        assert.equal(event.defaultPrevented, undefined);
+        assert.equal(f.panel.isPressed('key1'), false);
+    } finally { f.close(); }
+});
+
+test('disabling a held button releases the circuit and permits that shortcut when re-enabled', () => {
+    const f = fixture();
+    try {
+        f.window.send('keydown');
+        f.panel.setWidgetConfig('key1', {inputDisabled: true});
+        assert.equal(f.panel.isPressed('key1'), false);
+        assert.deepEqual(f.writes.at(-1), ['switch1', 0]);
+        f.panel.setWidgetConfig('key1', {inputDisabled: false});
+        f.window.send('keydown');
+        assert.equal(f.panel.isPressed('key1'), true);
+    } finally { f.close(); }
+});
+
+test('renaming a held switch releases its circuit binding across the rename', () => {
+    const f = fixture();
+    try {
+        f.window.send('keydown');
+        assert.equal(f.panel.renameWidget('key1', 'renamed').name, 'renamed');
+        assert.equal(f.panel.isPressed('renamed'), false);
+        assert.deepEqual(f.writes.at(-1), ['switch1', 0]);
+        f.window.send('keydown');
+        assert.equal(f.panel.isPressed('renamed'), true);
+    } finally { f.close(); }
+});
+
+test('Controller rejects entirely invalid and unsupported layouts before removing any live controls', () => {
+    const panel = new ControllerPanel();
+    const previous = panel.addWidget('Existing', 'button');
+    const runtime = {controllerPanel: panel, stc: {controller: panel.toJSON()}};
+    assert.throws(() => installControllerLayout(runtime, {version: 2, widgets: []}), /version/);
+    assert.throws(() => installControllerLayout(runtime, {widgets: [
+        {name: 'Prototype', type: 'constructor'}, {name: ' ', type: 'button'}, null
+    ]}), /skipped/);
+    assert.equal(panel.getWidget('Existing'), previous);
+    assert.equal(runtime.stc.controller.widgets[0].name, 'Existing');
+});
+
+test('Controller keeps valid records of a partial layout and saves only those records', () => {
+    const panel = new ControllerPanel();
+    const runtime = {controllerPanel: panel, stc: {}};
+    const layout = {mode: 'unsupported', hideBindings: 'false', widgets: [
+        {name: 'Button', type: 'button'},
+        {name: 'Button', type: 'text'},
+        {name: 'Bad options', type: 'text', config: []},
+        {name: 'Display', type: 'terminal'}
+    ]};
+    const result = installControllerLayout(runtime, layout);
+    assert.equal(result.applied, true);
+    assert.match(result.warning, /Button, Bad options/);
+    assert.deepEqual(panel.getWidgetNames(), ['Button', 'Display']);
+    assert.deepEqual(runtime.stc.controller.widgets.map(widget => widget.name), ['Button', 'Display']);
+    assert.equal(panel.mode, 'edit');
+    assert.equal(panel.hideBindings, false);
+});
+
+test('retiring a faceplate leaves manually added and same-name replacement widgets in Play', () => {
+    const example = {id: 'faceplate', files: {controller: 'faceplate/controller.json'}};
+    const panel = new ControllerPanel();
+    const runtime = {controllerPanel: panel, stc: {}};
+    installControllerLayout(runtime, {mode: 'play', widgets: [
+        {name: 'Owned', type: 'button'}, {name: 'Replace me', type: 'text'}
+    ]}, {example});
+    panel.removeWidget('Replace me');
+    const replacement = panel.addWidget('Replace me', 'terminal');
+    panel.addWidget('My scope', 'simplevga');
+    assert.deepEqual(exampleControllerNames(runtime, example), ['Owned']);
+    assert.equal(retireExampleController(runtime, structuredClone(example)), true);
+    assert.equal(panel.getWidget('Replace me'), replacement);
+    assert.deepEqual(panel.getWidgetNames(), ['Replace me', 'My scope']);
+    assert.equal(panel.mode, 'play');
+    assert.deepEqual(runtime.stc.controller.widgets.map(widget => widget.name), panel.getWidgetNames());
+});
+
+test('every shipped gallery Controller layout validates and installs in Play', () => {
+    const examples = new URL('../overlay/scratch-gui/examples/', import.meta.url);
+    const index = JSON.parse(readFileSync(new URL('index.json', examples), 'utf8'));
+    const paths = new Set(index.map(entry => entry.files?.controller).filter(Boolean));
+    assert.ok(paths.size >= 17);
+    for (const path of paths) {
+        const panel = new ControllerPanel();
+        const layout = JSON.parse(readFileSync(new URL(path, examples), 'utf8'));
+        const runtime = {controllerPanel: panel, stc: {}};
+        assert.deepEqual(installControllerLayout(runtime, layout, {required: true}), {applied: true, warning: ''}, path);
+        assert.equal(panel.mode, 'play', path);
+        assert.deepEqual(panel.getWidgetNames(), layout.widgets.map(widget => widget.name), path);
+    }
 });

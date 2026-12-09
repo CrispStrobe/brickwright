@@ -850,8 +850,9 @@ export async function requestBasicBuild ({source, device}, seams = {}) {
  *   format: 'rom'|'com'|'exe', slotId: string, profile: string|null,
  *   org: number|null, warnings: string[], listing: any}>}
  */
-export async function requestAssembly ({source, device, dialect = 'auto'}, seams = {}) {
+export async function requestAssembly ({source, device, dialect = 'auto', signal}, seams = {}) {
     const {assembleLocal = assembleLocal8086, hostedFetch = globalThis.fetch} = seams;
+    signal?.throwIfAborted();
     const target = asmTargetForDevice(device);
     // A dialect choice is an 8086 thing: sdas8051, ca65, sdasz80 and avr-as
     // each read one syntax. Asking a hosted target for NASM is refused by
@@ -870,8 +871,10 @@ export async function requestAssembly ({source, device, dialect = 'auto'}, seams
         try {
             out = await assembleLocalRiscv(source);
         } catch (e) {
+            signal?.throwIfAborted();
             throw new AsmRouteError(e.message, {route: 'local', target, reason: 'source'});
         }
+        signal?.throwIfAborted();
         if (!out || !out.image || !out.image.segments || !out.image.segments.length) {
             throw new AsmRouteError('the local RISC-V assembler produced no image',
                 {route: 'local', target, reason: 'source'});
@@ -892,8 +895,10 @@ export async function requestAssembly ({source, device, dialect = 'auto'}, seams
             // AsmError already names the line and the construct; re-wrapping
             // it would only bury that. `reason: 'source'` tells the tab this
             // is the user's program, not a broken toolchain.
+            signal?.throwIfAborted();
             throw new AsmRouteError(e.message, {route: 'local', target, reason: 'source'});
         }
+        signal?.throwIfAborted();
         if (!out || !out.bytes || !out.bytes.length) {
             throw new AsmRouteError(
                 'the local 8086 assembler produced no image',
@@ -925,16 +930,20 @@ export async function requestAssembly ({source, device, dialect = 'auto'}, seams
         res = await hostedFetch(HOSTED_ASSEMBLER, {
             method: 'POST',
             headers: {'content-type': 'application/json'},
-            body: JSON.stringify({asm: source, target})
+            body: JSON.stringify({asm: source, target}),
+            ...(signal && {signal})
         });
     } catch (e) {
+        signal?.throwIfAborted();
         throw new AsmRouteError(e.message, {route: 'hosted', target, reason: 'transport'});
     }
+    signal?.throwIfAborted();
     if (!res.ok) {
         throw new AsmRouteError(`Assembler HTTP ${res.status}`,
             {route: 'hosted', target, reason: 'transport'});
     }
     const result = await res.json();
+    signal?.throwIfAborted();
     if (!result.success) {
         const msgs = (result.errors || []).map(e => (e.line ? `L${e.line}: ` : '') + e.message);
         throw new AsmRouteError(msgs.join('; ') || result.error || 'assembly failed',

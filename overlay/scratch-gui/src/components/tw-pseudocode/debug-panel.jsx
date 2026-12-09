@@ -84,7 +84,8 @@ const L10N = {
         hddDownloadHint: 'Download a detached paused master-disk copy and its geometry/hash metadata',
         hddDownloadPreparing: 'Preparing HDD image and metadata…',
         hddDownloadInitiated: 'HDD image and JSON downloads initiated; check browser downloads. This is not a guest flush.',
-        stepHint: 'Run to the next block boundary',
+        stepHint: 'Run to the next block boundary', stepInstructionHint: 'Execute one instruction',
+        stepUnavailable: 'This target has no forward step',
         serialHint: 'type a line, Enter sends it',
         xv6TerminalHint: 'At the $ prompt, try bwlesson. Save at the prompt and reopen the .img from Machines.',
         xv6Save: 'Save filesystem',
@@ -151,6 +152,7 @@ const L10N = {
         sessionHelp: 'History contains recording and reverse controls. Session files preserve recordings. Mark a good and a bad history point to look for the first divergence.',
         valuesHelp: 'Run a program with inspectable variables to show their values.',
         history: 'History', target: 'Target', firmwareFile: 'Load firmware file',
+        emptyFirmware: 'The firmware file is empty.', invalidHexFirmware: 'Expected Intel HEX records in this firmware file.',
         timelineGoSelectedHint: 'Restore and replay to the selected event boundary',
         actionActivity: 'Breakpoint actions', actionFailures: 'Failures',
         actionLog: 'Log', actionCounters: 'Counters', actionEvent: 'event'
@@ -169,7 +171,8 @@ const L10N = {
         speed: 'Tempo', idle: 'läuft nicht', building: 'wird gebaut…', attaching: 'startet…',
         ready: 'bereit', running: 'läuft', paused: 'angehalten', stepping: 'Schritt…',
         error: 'Fehler',
-        stepHint: 'Bis zur nächsten Blockgrenze laufen',
+        stepHint: 'Bis zur nächsten Blockgrenze laufen', stepInstructionHint: 'Einen Befehl ausführen',
+        stepUnavailable: 'Dieses Ziel unterstützt keinen Vorwärtsschritt',
         serialHint: 'Zeile eingeben, Enter sendet',
         xv6TerminalHint: 'Am $-Prompt bwlesson eingeben. Dort das Dateisystem speichern und das .img unter Maschinen öffnen.',
         xv6Save: 'Dateisystem speichern',
@@ -237,6 +240,7 @@ const L10N = {
         sessionHelp: 'Der Verlauf enthält Aufnahme und Rückwärtssteuerung. Sitzungsdateien speichern Aufnahmen. Markiere zwei Verlaufspunkte, um die erste Abweichung zu suchen.',
         valuesHelp: 'Starte ein Programm mit inspizierbaren Variablen, um ihre Werte anzuzeigen.',
         history: 'Verlauf', target: 'Zielsystem', firmwareFile: 'Firmwaredatei laden',
+        emptyFirmware: 'Die Firmwaredatei ist leer.', invalidHexFirmware: 'Diese Firmwaredatei muss Intel-HEX-Datensätze enthalten.',
         timelineGoSelectedHint: 'Bis zur ausgewählten Ereignisgrenze wiederherstellen und abspielen',
         actionActivity: 'Haltepunkt-Aktionen', actionFailures: 'Fehler',
         actionLog: 'Protokoll', actionCounters: 'Zähler', actionEvent: 'Ereignis'
@@ -256,7 +260,7 @@ class DebugPanel extends React.Component {
         // The target is chosen BEFORE a runner exists, so it lives here rather
         // than in the runner: picking "Live board" and then pressing Run is the
         // order a user works in.
-        this.state = {runner: null, ui: {phase: 'idle', message: ''}, kind: 'emulator', kinds: null,
+        this.state = {runner: null, ui: {phase: 'idle', message: ''}, kind: 'emulator', kinds: null, speed: 1,
             labwiredChip: '', labwiredChips: null, esp32S040McuId: '', esp32s3Console: 'uart0', samdInputError: null,
             machineConfig: null, consoleDestination: 'controller', modemInput: '', modemStatus: null,
             firmwareName: null,
@@ -445,7 +449,8 @@ class DebugPanel extends React.Component {
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
         const stopGeneration = this._stopGeneration;
         const runToken = this.props?.runToken || 0;
-        const ownsLaunch = () => stopGeneration === this._stopGeneration && !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
+        const ownsLaunch = () => stopGeneration === this._stopGeneration && completion?.isCurrent?.() !== false &&
+            !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
             (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
                 (!launchControl.isCurrent || launchControl.isCurrent())));
         let cancelled = false;
@@ -484,15 +489,26 @@ class DebugPanel extends React.Component {
         previous?.cancel();
         if (!boot.isCurrent()) return cancelLaunch();
         let i8086Hardware;
-        let i8086WiredConfig;
-        let i8086WiredBoard;
+        let i8086WiredCircuit;
+        let wired8086CircuitCurrent;
         if (['i8086', 'i8088', '8086', '8088'].includes(kind) && slotId === 'rom') {
             const {i8086CanUseBreadboard, isI8086Rom} =
                 await import('../../lib/bw-debug/i8086-media-hardware.js');
             if (!boot.isCurrent()) return cancelLaunch();
             if (isI8086Rom({kind, slotId, profile})) {
                 const machine = window.__bwMachineExtracted;
-                const board = ['i8086', '8086', 'i8088', '8088'].includes(machine?.kind) ? machine.config : null;
+                const cpuKinds = ['i8086', '8086', 'i8088', '8088'];
+                const board = cpuKinds.includes(machine?.kind) ? machine.config : null;
+                const circuitBoard = this.props.vm?.runtime?.circuitBoard;
+                const circuit = {board: circuitBoard, parts: circuitBoard?.parts,
+                    nets: circuitBoard?.getNets?.(), config: board};
+                const matchesWiredCircuit = saved => {
+                    const live = this.props.vm?.runtime?.circuitBoard;
+                    const extracted = window.__bwMachineExtracted;
+                    return live === saved.board && live?.parts === saved.parts && live?.getNets?.() === saved.nets &&
+                        cpuKinds.includes(extracted?.kind) && extracted.config === saved.config &&
+                        live?.getParts?.().some(part => cpuKinds.includes(part.kind));
+                };
                 let image = {profile, romAt, bytes, machineConfig8086};
                 if (board && bytes?.[0] === 0x3a) {
                     try {
@@ -502,28 +518,25 @@ class DebugPanel extends React.Component {
                     } catch { /* The runner reports malformed Intel HEX in the Debugger. */ }
                 }
                 if (!boot.isCurrent()) return cancelLaunch();
-                const circuitBoard = this.props.vm?.runtime?.circuitBoard;
-                if (e.detail?.wired8086Board && circuitBoard !== e.detail.wired8086Board) {
+                if (e.detail?.wired8086Board && this.props.vm?.runtime?.circuitBoard !== e.detail.wired8086Board) {
                     throw new Error('The 8086 circuit changed before boot.');
                 }
-                const currentParts = circuitBoard?.getParts?.() || [];
-                const hasWiredRoute = currentParts.some(part => ['i8086', '8086', 'i8088', '8088'].includes(part.kind)) &&
-                    i8086CanUseBreadboard(board, image);
+                const hasWiredRoute = matchesWiredCircuit(circuit) && i8086CanUseBreadboard(board, image);
                 const wiredExample = e.detail.wiredExample === true;
                 if (wiredExample && !hasWiredRoute) throw new Error('The example ROM requires its wired 8086 breadboard.');
                 const hardware = retained?.i8086Hardware;
-                if (hardware?.kind === 'wired' && (!hasWiredRoute || circuitBoard !== hardware.board)) {
+                if (hardware?.kind === 'wired' && (!hasWiredRoute || !matchesWiredCircuit(hardware))) {
                     throw new Error('The 8086 circuit changed before boot.');
                 }
                 // A retained ROM keeps its original hardware choice when the panel remounts.
                 const useWired = hardware ? hardware.kind === 'wired' : hasWiredRoute && (wiredExample ||
                     await confirmAsync('Run on the wired breadboard? Choose Cancel to use the virtual PC.'));
                 if (!boot.isCurrent()) return cancelLaunch();
-                if (useWired && this.props.vm?.runtime?.circuitBoard !== circuitBoard) {
-                    throw new Error('The 8086 circuit changed before boot.');
+                if (useWired && !matchesWiredCircuit(circuit)) throw new Error('The 8086 circuit changed before boot.');
+                if (useWired) {
+                    i8086WiredCircuit = circuit;
+                    wired8086CircuitCurrent = () => matchesWiredCircuit(circuit);
                 }
-                i8086WiredBoard = useWired ? circuitBoard : null;
-                i8086WiredConfig = useWired ? board : null;
                 i8086Hardware = useWired ? 'wired' : 'virtual';
             }
             if (!boot.isCurrent()) return cancelLaunch();
@@ -544,7 +557,8 @@ class DebugPanel extends React.Component {
                 ? (linuxSnapshot instanceof Uint8Array ? linuxSnapshot : new Uint8Array(linuxSnapshot)) : null,
             profile: profile || null,
             i8086Hardware,
-            wired8086Board: i8086WiredBoard ?? e.detail?.wired8086Board,
+            wired8086Board: i8086Hardware ? i8086WiredCircuit?.board : e.detail?.wired8086Board,
+            wired8086CircuitCurrent,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
             codeRoute: e.detail?.codeRoute || null,
@@ -576,6 +590,7 @@ class DebugPanel extends React.Component {
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
             machineConfig6502: kind === 'eater6502' ? machineConfig6502 || null : null,
             sdImage: kind === 'eater6502' ? e.detail?.sdImage : undefined,
+            wiredCircuitCurrent: e.detail?.wiredCircuitCurrent,
             wired6502Board: kind === 'eater6502' ? e.detail?.wired6502Board : null,
             machineConfigZ80: kind === 'z80' ? e.detail?.machineConfigZ80 : null,
             wiredZ80Board: kind === 'z80' ? e.detail?.wiredZ80Board : null,
@@ -617,7 +632,7 @@ class DebugPanel extends React.Component {
                         : this.state.kind;
         await new Promise(resolve => this.setState(() => boot.isCurrent() ?
             {kind: nextKind, runner: null, ui: {phase: 'attaching', message: ''},
-                ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})} : null, resolve));
+                ...(i8086WiredCircuit ? {machineConfig: i8086WiredCircuit.config} : {})} : null, resolve));
         if (!boot.isCurrent()) return cancelLaunch();
         if (this._userFirmware?.blinkOutputOnly) this._userFirmware = null;
         // Restore the widgets while leaving the selected pane in focus.
@@ -764,7 +779,7 @@ class DebugPanel extends React.Component {
                 retained.attached = true;
                 retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
             }
-            if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
+            if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, ...i8086WiredCircuit};
         }
         if (boot.queuedRunToken && (started?.accepted === false || runner.state()?.phase === 'error')) {
             boot.queuedRunToken = null;
@@ -783,7 +798,7 @@ class DebugPanel extends React.Component {
      * build behaves as it always did.
      */
     _onAsmRomReady (e) {
-        if (!this._ownsCodeMedia(e.detail)) return false;
+        if (!this._ownsCodeMedia(e.detail) || e.detail?.bootCompletion?.isCurrent?.() === false) return false;
         // THE SAME PROGRAM, DELIVERED TWICE — the media-load guard in
         // _bootFromMedia, for the ASM hand-off. circuit-tab re-dispatches the
         // stashed detail a frame later (machineBooted / re-entering Circuit),
@@ -841,6 +856,7 @@ class DebugPanel extends React.Component {
             // it through the ASM event so an older extracted circuit cannot
             // move the image or its console to different addresses.
             ...(e.detail?.machineConfig6502 ? {machineConfig6502: e.detail.machineConfig6502} : {}),
+            wiredCircuitCurrent: e.detail?.wiredCircuitCurrent,
             ...(e.detail?.wired6502Board ? {wired6502Board: e.detail.wired6502Board} : {}),
             ...(e.detail?.wiredZ80Board ? {
                 wiredZ80Board: e.detail.wiredZ80Board, machineConfigZ80: e.detail.machineConfigZ80
@@ -1146,16 +1162,20 @@ class DebugPanel extends React.Component {
 
     _beginFirmwareRead () {
         const {vm} = this.props;
-        const {kind, machineConfig, ui} = this.state;
+        const {kind, machineConfig, labwiredChip, esp32S040McuId, esp32s3Console, ui} = this.state;
         const runnerPromise = this._runnerPromise;
         const current = () => this._firmwareRead === current && this.props.vm === vm &&
             this.state.kind === kind && this.state.machineConfig === machineConfig &&
-            this.state.ui.phase === ui.phase && this._runnerPromise === runnerPromise && !this._startingRunner;
+            this.state.labwiredChip === labwiredChip && this.state.esp32S040McuId === esp32S040McuId &&
+            this.state.esp32s3Console === esp32s3Console && this.state.ui.phase === ui.phase &&
+            !['running', 'paused', 'stepping', 'building', 'attaching'].includes(ui.phase) &&
+            this._runnerPromise === runnerPromise && !this._startingRunner;
         this._firmwareRead = current;
         return current;
     }
 
     _openFirmwarePicker () {
+        if (!this.firmwareInput || this.firmwareInput.disabled) return;
         this._firmwarePick = this._beginFirmwareRead();
         this.firmwareInput.click();
     }
@@ -1165,20 +1185,32 @@ class DebugPanel extends React.Component {
         e.target.value = ''; // same file again should re-trigger
         const picked = this._firmwarePick;
         this._firmwarePick = null;
-        if (!file) return;
+        if (!file) {
+            if (picked && this._firmwareRead === picked) this._firmwareRead = null;
+            return;
+        }
         const current = picked || this._beginFirmwareRead();
         if (!current()) return;
         try {
             const buf = new Uint8Array(await file.arrayBuffer());
             if (!current()) return;
-            const isText = /\.(hex|ihx)$/i.test(file.name) || (buf.length && buf[0] === 0x3a);
+            if (!buf.length) throw new Error(this.tx('emptyFirmware'));
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            const isText = ['hex', 'ihx'].includes(ext) ||
+                (!['bin', 'elf', 'uf2'].includes(ext) && buf[0] === 0x3a);
+            const text = isText ? new TextDecoder().decode(buf).trim() : null;
+            if (isText && !text.startsWith(':')) throw new Error(this.tx('invalidHexFirmware'));
             this._keepFirmwareView = false;
-            this._userFirmware = {
-                name: file.name,
-                bytes: isText ? null : buf,
-                text: isText ? new TextDecoder().decode(buf) : null
-            };
+            this._userFirmware = {name: file.name, bytes: isText ? null : buf, text};
+            this._bootMedia = null;
+            this._codeFirmware = false;
             this._codeFirmwareRoute = null;
+            const pending = globalThis.window?.__bwPendingMedia;
+            if (pending?.detail && [this._lastMediaDetail, this._lastAsmDetail].includes(pending.detail)) {
+                delete window.__bwPendingMedia;
+            }
+            this._lastAsmDetail = null;
+            this._lastMediaDetail = null;
         } catch (error) {
             if (current()) {
                 this._firmwareRead = null;
@@ -1215,7 +1247,7 @@ class DebugPanel extends React.Component {
         let accepted = false;
         const boot = {
             isCurrent: () => this._mediaBoot === boot && !cancelled && this.props?.vm === vm &&
-                this._stopGeneration === stopGeneration && this._ownsCodeMedia(detail),
+                this._stopGeneration === stopGeneration && bootCompletion?.isCurrent?.() !== false && this._ownsCodeMedia(detail),
             cancel: () => {
                 if (!cancelled) {
                     cancelled = true;
@@ -1399,6 +1431,7 @@ class DebugPanel extends React.Component {
             previousMediaBoot?.cancel();
         }
         this._firmwareRead = null;
+        this._stepRequest = null;
         const sql = this._sqliteSession;
         if (sql && sql.runtime.bwSqliteSession === sql) delete sql.runtime.bwSqliteSession;
         this._sqliteSession = null;
@@ -1518,6 +1551,7 @@ class DebugPanel extends React.Component {
             onStop: () => this.onStop(),
             beforeCommand: () => this._invalidateHddDownload()
         }));
+        runner.setSpeed?.(this.state.speed ?? 1);
         this._ideDebug = idePublication;
         if (this.props.onRunnerChange) this.props.onRunnerChange(runner, this.state.ui);
         // setState is async, so hand the instance back directly rather than
@@ -2051,8 +2085,38 @@ class DebugPanel extends React.Component {
     };
 
     async onStep () {
+        const {phase} = this.state.ui;
+        if (this._stepRequest || ['running', 'stepping', 'building', 'attaching'].includes(phase)) return;
+        const vm = this.props.vm;
+        const generation = this._stopGeneration;
+        const request = this._stepRequest = {};
+        const current = () => this._stepRequest === request && this.props.vm === vm &&
+            this._stopGeneration === generation;
         this._invalidateHddDownload();
-        (await this.runner()).step('block');
+        try {
+            if (phase !== 'paused' && !await this.onStart({paused: true, isCurrent: current})) return;
+            if (!current()) return;
+            const pending = this.runner();
+            const owner = this._runnerPromise;
+            const runner = await pending;
+            if (!current() || this._runnerPromise !== owner) return;
+            const snapshot = runner.state();
+            if (snapshot.phase !== 'paused') return;
+            const kind = this.stepKind(snapshot.capabilities);
+            if (kind) runner.step(kind);
+        } catch (error) {
+            if (current()) this.setState({ui: {phase: 'error', message: error.message}});
+        } finally {
+            if (this._stepRequest === request) this._stepRequest = null;
+        }
+    }
+
+    stepKind (capabilities) {
+        const steps = capabilities?.steps;
+        const machineCode = Boolean(this._userFirmware || this._bootMedia);
+        if (!steps) return machineCode ? 'insn' : 'block';
+        if (steps.includes('insn') && (machineCode || !steps.includes('block'))) return 'insn';
+        return steps.includes('block') ? 'block' : null;
     }
     onReverseStep () {
         this._invalidateHddDownload();
@@ -2077,7 +2141,12 @@ class DebugPanel extends React.Component {
         const result = runner.reverseContinueDebug();
         this.setState({reverseStatus: result.accepted ? null : result});
     }
-    onSpeed (e) { if (this.state.runner) this.state.runner.setSpeed(Number(e.target.value)); }
+    onSpeed (e) {
+        const speed = Number(e.target.value);
+        if (![0.1, 0.5, 1, 4].includes(speed)) return;
+        this.setState({speed});
+        this.state.runner?.setSpeed(speed);
+    }
 
     onRecord () {
         const runner = this.state.runner;
@@ -2303,7 +2372,8 @@ class DebugPanel extends React.Component {
         // target is attached. Before one is attached there is nothing to ask,
         // so the buttons reflect the phase alone.
         const caps = ui.capabilities;
-        const canStep = !caps || caps.steps.includes('block');
+        const stepKind = this.stepKind(caps);
+        const canStep = Boolean(stepKind) && !running && !busy;
         const consoleMonitors = this.state.runner?.console6502Source ?
             (this.props.vm?.runtime?.controllerPanel?.getWidgets().filter(isConsoleMonitor) || []) : [];
         const consoleDestination = consoleMonitors.some(widget => widget.name === this.state.consoleDestination) ?
@@ -2448,11 +2518,10 @@ class DebugPanel extends React.Component {
                     >{'⏸'}</button>
 
                     <button
-                        style={canStep && !busy ? BTN : OFF}
-                        disabled={!canStep || busy}
+                        style={canStep ? BTN : OFF}
+                        disabled={!canStep}
                         onClick={this.onStep}
-                        title={canStep ? this.tx('stepHint')
-                            : 'This target cannot step one block'}
+                        title={this.tx(stepKind === 'insn' ? 'stepInstructionHint' : stepKind ? 'stepHint' : 'stepUnavailable')}
                         aria-label={this.tx('step')}
                     >{'⏭'}</button>
 
@@ -2584,7 +2653,7 @@ class DebugPanel extends React.Component {
                             id="bw-debug-speed"
                             aria-label={this.tx('speed')}
                             title={this.tx('speed')}
-                            defaultValue="1"
+                            value={this.state.speed}
                             onChange={this.onSpeed}
                             style={{...BTN, padding: '3px 6px'}}
                         >

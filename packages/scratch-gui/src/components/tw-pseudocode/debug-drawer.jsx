@@ -8,7 +8,7 @@ import {PSW_BITS, sfrName} from '../../lib/bw-debug/opcodes.js';
 import {downloadTraceCsv} from '../../lib/bw-debug/trace-csv.js';
 import {promptAsync} from '../../lib/native-dialog.js';
 import {memorySpaces, memoryPage, memoryJump, readMemoryPage, formatMemoryAddress,
-    memorySessionCurrent, memoryWritable, memorySpacesDeclared}
+    memorySessionCurrent, memoryWritable, memorySpacesDeclared, parseDebugHex}
     from '../../lib/bw-debug/memory-view.js';
 import {memoryByteHelp, memoryByteMarkerStyle} from '../../lib/bw-debug/memory-byte-help.js';
 
@@ -100,7 +100,9 @@ const L10N = {
         bank: 'bank', cycles: 'cycles', ms: 'ms',
         spaceNote: 'SFR and internal RAM share these addresses and are different memories.',
         memoryMarkers: 'Yellow: SP · purple: DPTR · green: PC · blue: active register bank. Hover for byte values.',
-        editHint: 'Click a byte to edit it.'
+        editHint: 'Edit value', invalidHex: 'Enter a hexadecimal value within the supported range.',
+        memorySpace: 'Memory space', previousPage: 'Previous memory page', nextPage: 'Next memory page',
+        memoryUnavailable: 'Memory inspection is unavailable for this target.', readOnly: 'Read-only memory'
     },
     de: {
         title: 'Unter der Haube', hide: 'Verbergen', show: 'Zeigen',
@@ -141,7 +143,9 @@ const L10N = {
         spaceNote: 'Spezialregister und internes RAM teilen sich diese Adressen und sind ' +
             'verschiedene Speicher.',
         memoryMarkers: 'Gelb: SP · violett: DPTR · grün: PC · blau: aktive Registerbank. Bytewerte beim Zeigen.',
-        editHint: 'Auf ein Byte klicken zum Ändern.'
+        editHint: 'Wert ändern', invalidHex: 'Gib einen Hexadezimalwert im gültigen Bereich ein.',
+        memorySpace: 'Speicherbereich', previousPage: 'Vorherige Speicherseite', nextPage: 'Nächste Speicherseite',
+        memoryUnavailable: 'Für dieses Ziel ist keine Speicheransicht verfügbar.', readOnly: 'Schreibgeschützter Speicher'
     }
 };
 
@@ -165,6 +169,25 @@ const DebugNote = ({children}) => (
     </details>
 );
 
+const activateOnKey = event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) event.currentTarget.click();
+};
+
+const memoryKey = event => {
+    const delta = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16}[event.key];
+    if (!Number.isInteger(delta)) {
+        activateOnKey(event);
+        return;
+    }
+    const cells = [...event.currentTarget.closest('[data-debug-memory-grid]').querySelectorAll('[data-memory-byte]')];
+    const next = cells[cells.indexOf(event.currentTarget) + delta];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+};
+
 class DebugDrawer extends React.Component {
     constructor (props) {
         super(props);
@@ -181,6 +204,11 @@ class DebugDrawer extends React.Component {
 
     componentDidMount () { this.memoryViewMounted = true; }
 
+    componentDidUpdate (prevProps) {
+        if (prevProps.runner === this.props.runner) return;
+        this.setState({space: 'iram', page: 0, memoryError: null, regWriteError: null});
+    }
+
     componentWillUnmount () { this.memoryViewMounted = false; }
 
     tx (key) {
@@ -192,7 +220,8 @@ class DebugDrawer extends React.Component {
 
     /** Is a prompt opened for `runner` at `identity` still the current edit target? */
     promptCurrent (runner, identity) {
-        return this.memoryViewMounted && identity && this.props.runner === runner &&
+        return this.memoryViewMounted && this.state?.open !== false && identity && this.props.runner === runner &&
+            !['running', 'stepping', 'building', 'attaching'].includes(this.props.ui?.phase) &&
             runner.debugEditIdentity() === identity;
     }
 
@@ -203,19 +232,26 @@ class DebugDrawer extends React.Component {
     async askAddress (runner, label, fallback, apply, maximum = 0xFFFF) {
         const identity = runner?.debugEditIdentity();
         if (!this.promptCurrent(runner, identity)) return;
-        const initial = Math.max(0, Number(fallback) || 0).toString(16).toUpperCase()
-            .padStart(maximum > 0xFFFF ? 5 : 4, '0');
+        const digits = Math.max(4, maximum.toString(16).length);
+        const initial = Math.max(0, Number(fallback) || 0).toString(16).toUpperCase().padStart(digits, '0');
         const raw = await promptAsync(`${label} (hex)`, initial);
         if (raw === null || !this.promptCurrent(runner, identity)) return;
-        const n = parseInt(String(raw).replace(/^0x/i, ''), 16);
-        if (Number.isSafeInteger(n) && n >= 0 && n <= maximum) apply(n, identity);
+        const n = parseDebugHex(raw, maximum);
+        if (n === null) this.setState({regWriteError: this.tx('invalidHex')});
+        else {
+            this.setState({regWriteError: null});
+            const result = apply(n, identity);
+            const refusal = result?.refused || result?.unsupported || (result?.accepted === false && result.reason);
+            if (refusal && this.promptCurrent(runner, identity)) this.setState({regWriteError: refusal});
+        }
     }
 
     renderControls () {
         const {runner} = this.props;
         const caps = (this.props.ui && this.props.ui.capabilities) || null;
         const debugCaps = (this.props.ui && this.props.ui.debugCapabilities) || null;
-        const can = kind => !caps || caps.steps.includes(kind);
+        const locked = !memoryWritable({writable: true}, this.props.ui?.phase);
+        const can = kind => !locked && (!caps || (caps.steps || []).includes(kind));
         // `can` defaults to TRUE when capabilities have not arrived, which is
         // right for the controls every engine has and wrong for one that must
         // be ASSERTED. A cycle step is the second kind: absent capabilities
@@ -225,21 +261,21 @@ class DebugDrawer extends React.Component {
         const runToAddress = debugCaps && (debugCaps.runTo || []).find(item =>
             item.kind === 'address' && item.space === 'code' &&
             item.stopSides.includes('before'));
-        const runToDisabled = !runToAddress || ['running', 'stepping', 'building', 'attaching']
-            .includes(this.props.ui?.phase);
-        const hasWatch = !!(caps && (caps.breakpoints || []).includes('write'));
+        const runToDisabled = !runToAddress || locked;
         // Set PC and Wipe are NOT capability flags — only the 8051 target
         // implements them at all. These two buttons were ungated while their
         // neighbours were, so on any other engine they threw a TypeError
         // rather than being visibly unavailable.
-        const has = name => !runner.supports || runner.supports(name);
+        const has = name => !locked && (!runner.supports || runner.supports(name));
         const off = {...BTN, color: '#4a5568', cursor: 'not-allowed'};
         return (
             <div style={{display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8}}>
                 <button
-                    style={BTN}
+                    style={can('insn') ? BTN : off}
+                    disabled={!can('insn')}
                     onClick={() => runner.stepInstruction(1)}
-                >{this.tx('stepInsn')}</button>
+                    aria-label={this.tx('stepInsn')} title={this.tx('stepInsn')}
+                >⏭</button>
                 {/* One CPU clock — offered ONLY where the engine says it has
                     one. Every core here except emu8051 executes a whole
                     instruction per call, so on those this button would be the
@@ -249,50 +285,56 @@ class DebugDrawer extends React.Component {
                     `noCycle` sentence explains it in the drawer's note line. */}
                 {hasCycle ? (
                     <button
-                        style={BTN}
+                        style={can('cycle') ? BTN : off}
+                        disabled={!can('cycle')}
+                        aria-label={this.tx('stepCycle')}
                         data-step-cycle
                         title={this.tx('cycleHint')}
                         onClick={() => runner.stepCycle(1)}
-                    >{this.tx('stepCycle')}</button>
+                    >↦</button>
                 ) : null}
                 <button
                     style={can('over') ? BTN : off}
                     disabled={!can('over')}
                     title={can('over') ? 'Run until SP returns to its current depth'
                         : 'This target cannot step over'}
-                    onClick={() => runner.stepOver()}
-                >{this.tx('over')}</button>
+                    aria-label={this.tx('over')} onClick={() => runner.stepOver()}
+                >↷</button>
                 <button
                     style={can('out') ? BTN : off}
                     disabled={!can('out')}
-                    onClick={() => runner.stepOut()}
-                >{this.tx('out')}</button>
+                    aria-label={this.tx('out')} title={this.tx('out')} onClick={() => runner.stepOut()}
+                >↥</button>
                 {runToAddress ? <button
                     style={runToDisabled ? off : BTN}
                     disabled={runToDisabled}
                     data-run-to-address
+                    aria-label={this.tx('runTo')}
                     title={this.tx('runToHint')}
                     onClick={() => this.askAddress(runner, this.tx('runTo'), this.currentPc(),
                         address => runner.runToAddress(address), runToAddress.addressMax)}
-                >{this.tx('runTo')}</button> : null}
+                >⇥</button> : null}
                 <button
                     style={has('setPc') ? BTN : off}
                     disabled={!has('setPc')}
-                    title={has('setPc') ? undefined : this.tx('noSetPc')}
-                    onClick={() => this.askAddress(runner, this.tx('setPc'), this.currentPc(), address => runner.setPc(address))}
-                >{this.tx('setPc')}</button>
-                <button style={BTN} onClick={() => runner.resetCpu()}>{this.tx('reset')}</button>
+                    aria-label={this.tx('setPc')} title={has('setPc') ? this.tx('setPc') : this.tx('noSetPc')}
+                    onClick={() => this.askAddress(runner, this.tx('setPc'), this.currentPc(),
+                        address => runner.setPc(address), runToAddress?.addressMax)}
+                >PC</button>
+                <button style={locked ? off : BTN} disabled={locked} onClick={() => runner.resetCpu()}
+                    aria-label={this.tx('reset')} title={this.tx('reset')}>↺</button>
                 <button
                     style={has('wipe') ? BTN : off}
                     disabled={!has('wipe')}
-                    title={has('wipe') ? undefined : this.tx('noWipe')}
+                    aria-label={this.tx('wipe')} title={has('wipe') ? this.tx('wipe') : this.tx('noWipe')}
                     onClick={() => runner.wipe()}
-                >{this.tx('wipe')}</button>
+                >⌫</button>
                 <button
-                    style={BTN}
-                    title={this.tx('tenHint')}
+                    style={can('insn') ? BTN : off}
+                    disabled={!can('insn')}
+                    aria-label={this.tx('stepTen')} title={this.tx('tenHint')}
                     onClick={() => runner.stepInstruction(10)}
-                >{this.tx('stepTen')}</button>
+                >⏭×10</button>
                 {!hasCycle && <DebugNote>{this.tx('noCycle')}</DebugNote>}
             </div>
         );
@@ -453,16 +495,19 @@ class DebugDrawer extends React.Component {
         if (!this.promptCurrent(runner, identity)) return;
         const raw = await promptAsync(`${name}`, where.wide ? hex16(value) : hex8(value));
         if (raw === null || !this.promptCurrent(runner, identity)) return;
-        const v = parseInt(String(raw).replace(/^0x/i, ''), 16);
-        if (!Number.isFinite(v)) return;
-        if (where.wide) {
-            runner.writeMem(where.space, where.addr, (v >> 8) & 0xFF);
-            if (!this.promptCurrent(runner, identity)) return;
-            runner.writeMem(where.space, where.addr + 1, v & 0xFF);
-        } else {
-            runner.writeMem(where.space, where.addr, v);
+        const v = parseDebugHex(raw, where.wide ? 0xFFFF : 0xFF);
+        if (v === null) {
+            this.setState({regWriteError: this.tx('invalidHex')});
+            return;
         }
-        if (this.promptCurrent(runner, identity)) this.forceUpdate();
+        let outcome = runner.writeMem(where.space, where.addr, where.wide ? v >> 8 : v);
+        if (!this.promptCurrent(runner, identity)) return;
+        if (where.wide && !outcome?.unsupported && !outcome?.refused) {
+            outcome = runner.writeMem(where.space, where.addr - 1, v & 0xFF);
+        }
+        if (this.promptCurrent(runner, identity)) {
+            this.setState({regWriteError: outcome?.unsupported || outcome?.refused || null});
+        }
     }
 
     /**
@@ -505,7 +550,8 @@ class DebugDrawer extends React.Component {
                         <div
                             key={r.addr}
                             role="button"
-                            tabIndex={-1}
+                            tabIndex={0} aria-pressed={marked}
+                            onKeyDown={activateOnKey}
                             title={this.tx('clickBreak')}
                             onClick={() => { runner.toggleAddressBreakpoint(r.addr); this.forceUpdate(); }}
                             style={{
@@ -546,7 +592,7 @@ class DebugDrawer extends React.Component {
             <span
                 key={name}
                 role="button"
-                tabIndex={-1}
+                tabIndex={0} onKeyDown={activateOnKey}
                 title={this.tx('editHint')}
                 style={{cursor: 'pointer'}}
                 onClick={() => this.editRegister(name, value, where, runner)}
@@ -558,14 +604,14 @@ class DebugDrawer extends React.Component {
             </span>
         );
         // DPH is 0x83 and DPL 0x82, so a 16-bit DPTR is written high byte first
-        // at 0x83 — hence `wide` writing addr then addr+1 with DPH given first.
+        // at 0x83 and then its adjacent lower address.
         return (
             <div style={PANE}>
                 <div style={TITLE}>{this.tx('now')}</div>
                 <div style={{display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 6}}>
                     <span
                         role="button"
-                        tabIndex={-1}
+                        tabIndex={0} onKeyDown={activateOnKey}
                         title={this.tx('setPc')}
                         style={{cursor: 'pointer'}}
                         onClick={() => this.askAddress(runner, this.tx('setPc'), regs.pc, address => runner.setPc(address))}
@@ -620,6 +666,11 @@ class DebugDrawer extends React.Component {
     renderNowGeneric (regs) {
         const {runner} = this.props;
         const WIDE = new Set(['pc', 'sp', 'bc', 'de', 'hl', 'ix', 'iy', 'af_', 'bc_', 'de_', 'hl_', 'dptr']);
+        const code = this.props.ui?.debugCapabilities?.runTo?.find(item =>
+            item.kind === 'address' && item.space === 'code');
+        const unlocked = memoryWritable({writable: true}, this.props.ui?.phase);
+        const canSetPc = unlocked && (!runner.supports || runner.supports('setPc'));
+        const canWriteRegisters = unlocked && runner.canWriteRegs?.();
         const entries = Object.entries(regs).filter(([k, v]) =>
             k !== 'cycles' && (typeof v === 'number' || typeof v === 'boolean'));
         return (
@@ -627,11 +678,12 @@ class DebugDrawer extends React.Component {
                 <div style={TITLE}>{this.tx('now')}</div>
                 <div style={{display: 'flex', gap: 12, flexWrap: 'wrap'}}>
                     <span
-                        role="button"
-                        tabIndex={-1}
-                        title={this.tx('setPc')}
-                        style={{cursor: 'pointer'}}
-                        onClick={() => this.askAddress(runner, this.tx('setPc'), regs.pc, address => runner.setPc(address))}
+                        role={canSetPc ? 'button' : undefined}
+                        tabIndex={canSetPc ? 0 : undefined} onKeyDown={canSetPc ? activateOnKey : undefined}
+                        title={canSetPc ? this.tx('setPc') : undefined}
+                        style={canSetPc ? {cursor: 'pointer'} : undefined}
+                        onClick={canSetPc ? () => this.askAddress(runner, this.tx('setPc'), regs.pc,
+                            address => runner.setPc(address), code?.addressMax) : undefined}
                     >
                         <span style={{color: '#7f8c8d'}}>{'PC '}</span>
                         <span style={{color: '#ecf0f1', borderBottom: '1px dotted #2c3e50'}}>
@@ -641,19 +693,18 @@ class DebugDrawer extends React.Component {
                     {entries.filter(([k]) => k !== 'pc').map(([k, v]) => (
                         <span
                             key={k}
-                            role={this.props.runner.canWriteRegs && this.props.runner.canWriteRegs() ? 'button' : undefined}
-                            tabIndex={-1}
-                            style={this.props.runner.canWriteRegs && this.props.runner.canWriteRegs() &&
-                                typeof v === 'number' ? {cursor: 'pointer'} : undefined}
-                            onClick={() => {
-                                if (!runner.canWriteRegs?.() || typeof v !== 'number') return;
+                            role={canWriteRegisters && typeof v === 'number' ? 'button' : undefined}
+                            tabIndex={canWriteRegisters && typeof v === 'number' ? 0 : undefined}
+                            onKeyDown={canWriteRegisters && typeof v === 'number' ? activateOnKey : undefined}
+                            style={canWriteRegisters && typeof v === 'number' ? {cursor: 'pointer'} : undefined}
+                            onClick={canWriteRegisters && typeof v === 'number' ? () => {
                                 return this.askAddress(runner, `${k.toUpperCase()} =`, v, (value, identity) => {
                                     const result = runner.writeReg(k, value);
                                     if (this.promptCurrent(runner, identity)) {
                                         this.setState({regWriteError: result?.unsupported || null});
                                     }
                                 });
-                            }}
+                            } : undefined}
                         >
                             <span style={{color: '#7f8c8d'}}>{`${k.toUpperCase().replace(/_$/, "'")} `}</span>
                             <span style={{color: '#ecf0f1'}}>
@@ -667,9 +718,6 @@ class DebugDrawer extends React.Component {
                         </span>
                     ))}
                 </div>
-                {this.state && this.state.regWriteError ? (
-                    <div style={{color: '#e74c3c', fontSize: 11}}>{this.state.regWriteError}</div>
-                ) : null}
             </div>
         );
     }
@@ -725,26 +773,29 @@ class DebugDrawer extends React.Component {
         const spaces = memorySpaces(capabilities,
             snap && snap.flavor === 'generic' ? MACHINE_SPACES : SPACES, spacesDeclared);
         const spec = spaces.find(s => s.id === this.state.space) || spaces[0];
-        if (!spec) return <div style={PANE}>Memory inspection is unavailable for this target.</div>;
-        const page = memoryPage(spec, this.state.page) ? this.state.page : 0;
+        const bounds = memoryPage(spec, this.state.page) || memoryPage(spec);
+        if (!bounds) return <div style={PANE}>{this.tx('memoryUnavailable')}</div>;
+        const {start, length, pages, page} = bounds;
         const result = readMemoryPage(runner, spec, page);
-        const {start, length, pages} = memoryPage(spec, page);
         const rows = [];
         for (let i = 0; i < result.bytes.length; i += 16) {
             rows.push({addr: start + i, data: result.bytes.slice(i, i + 16)});
         }
         const address = value => formatMemoryAddress(value, spec);
         const writable = memoryWritable(spec, this.props.ui && this.props.ui.phase);
-        const session = {runner, capabilities, spacesDeclared};
+        const selection = () => ({space: this.state.space, page: this.state.page,
+            visible: this.state.open && this.state['detail-memory']});
+        const session = {runner, capabilities, spacesDeclared, ...selection()};
         const current = () => ({runner: this.props.runner, capabilities: this.props.ui?.debugCapabilities,
-            spacesDeclared: memorySpacesDeclared(this.props.ui?.capabilities), mounted: this.memoryViewMounted === true});
+            spacesDeclared: memorySpacesDeclared(this.props.ui?.capabilities), mounted: this.memoryViewMounted === true,
+            ...selection()});
 
         return (
             <div style={{...PANE, maxHeight: 240}}>
                 <div style={{...TITLE, display: 'flex', gap: 8, alignItems: 'center'}}>
                     <span>{this.tx('memory')}</span>
                     <select
-                        value={spec.id}
+                        value={spec.id} aria-label={this.tx('memorySpace')}
                         onChange={e => this.setState({space: e.target.value, page: 0, memoryError: null})}
                         style={{...BTN, textTransform: 'none'}}
                     >
@@ -752,7 +803,7 @@ class DebugDrawer extends React.Component {
                     </select>
                     <button
                         style={BTN}
-                        disabled={page === 0}
+                        disabled={page === 0} title={this.tx('previousPage')} aria-label={this.tx('previousPage')}
                         onClick={() => this.setState({page: Math.max(0, page - 1), memoryError: null})}
                     >{'◀'}</button>
                     <span>{`${address(start)}–${address(start + length - 1)}`}</span>
@@ -765,20 +816,21 @@ class DebugDrawer extends React.Component {
                     }}>Go to address</button>
                     <button
                         style={BTN}
-                        disabled={page >= pages - 1}
+                        disabled={page >= pages - 1} title={this.tx('nextPage')} aria-label={this.tx('nextPage')}
                         onClick={() => this.setState({page: Math.min(pages - 1, page + 1), memoryError: null})}
                     >{'▶'}</button>
                 </div>
                 {result.error || this.state.memoryError ? <div role="alert" style={{color: '#e74c3c'}}>
                     {result.error || this.state.memoryError}
                 </div> : null}
-                {!writable ? <div>Read-only memory</div> : null}
+                {!writable ? <div>{this.tx('readOnly')}</div> : null}
                 {snap?.flavor === '8051' && (
                     <DebugNote>
                         {this.tx('memoryMarkers')}
                         {(spec.id === 'sfr' || spec.id === 'iram') && <p>{this.tx('spaceNote')}</p>}
                     </DebugNote>
                 )}
+                <div data-debug-memory-grid>
                 {rows.map(row => (
                     <div key={row.addr} style={{whiteSpace: 'nowrap'}}>
                         <span style={{color: '#3498db'}}>{`${address(row.addr)}  `}</span>
@@ -789,7 +841,9 @@ class DebugDrawer extends React.Component {
                             <span
                                 key={i}
                                 role={writable ? 'button' : undefined}
-                                tabIndex={-1}
+                                tabIndex={writable ? (row.addr === start && i === 0 ? 0 : -1) : undefined}
+                                onKeyDown={writable ? memoryKey : undefined}
+                                aria-label={writable ? `${spec.label} ${address(row.addr + i)}: ${hex8(b)}` : undefined}
                                 data-memory-byte={`${spec.id}:${address(row.addr + i)}`}
                                 data-memory-markers={help.markers.join(' ')}
                                 title={`${help.title}\n${writable ? this.tx('editHint') : 'read-only'}`}
@@ -803,9 +857,9 @@ class DebugDrawer extends React.Component {
                                         `${spec.label} ${address(row.addr + i)}`, hex8(b));
                                     if (raw === null || !this.promptCurrent(runner, identity) ||
                                         !memorySessionCurrent(session, current()) || !memoryWritable(spec, this.props.ui?.phase)) return;
-                                    const v = /^[0-9a-f]{1,2}$/i.test(String(raw).replace(/^0x/i, '')) ?
-                                        parseInt(String(raw).replace(/^0x/i, ''), 16) : NaN;
-                                    if (Number.isFinite(v)) {
+                                    const v = parseDebugHex(raw, 0xFF);
+                                    if (v === null) this.setState({memoryError: this.tx('invalidHex')});
+                                    else {
                                         const outcome = runner.writeMem(spec.id, row.addr + i, v);
                                         if (!this.promptCurrent(runner, identity)) return;
                                         this.setState({memoryError: outcome && (outcome.unsupported || outcome.refused) || null});
@@ -817,7 +871,7 @@ class DebugDrawer extends React.Component {
                         })}
                     </div>
                 ))}
-
+                </div>
             </div>
         );
     }
@@ -859,6 +913,9 @@ class DebugDrawer extends React.Component {
                 {!open ? null : (
                     <div style={{display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8}}>
                         {this.renderControls()}
+                        {this.state.regWriteError && <div role="alert" style={{color: '#e74c3c'}}>
+                            {this.state.regWriteError}
+                        </div>}
                         {this.renderNow()}
                         {[
                             ['code', () => this.renderCode()],

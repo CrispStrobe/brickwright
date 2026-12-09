@@ -22,16 +22,26 @@ export function memorySpaces (capabilities, legacy, spacesDeclared = !!capabilit
 export function memoryPage (spec, page = 0) {
     if (!spec || !Number.isSafeInteger(page) || page < 0) return null;
     const size = Math.min(128, spec.maxReadBytes);
-    const pages = Math.ceil((spec.addressMax - spec.addressMin + 1) / size);
+    const length = spec.addressMax - spec.addressMin + 1;
+    if (!Number.isSafeInteger(spec.addressMin) || spec.addressMin < 0 ||
+        !Number.isSafeInteger(spec.addressMax) || !Number.isSafeInteger(length) || length < 1 ||
+        !Number.isSafeInteger(size) || size < 1) return null;
+    const pages = Math.ceil(length / size);
     if (page >= pages) return null;
     const start = spec.addressMin + page * size;
     return {start, length: Math.min(size, spec.addressMax - start + 1), pages, page};
 }
 
+export function parseDebugHex (text, maximum = Number.MAX_SAFE_INTEGER) {
+    if (typeof text !== 'string' || !/^(?:0x)?[0-9a-f]+$/i.test(text.trim())) return null;
+    const value = Number.parseInt(text.trim().replace(/^0x/i, ''), 16);
+    return Number.isSafeInteger(value) && value <= maximum ? value : null;
+}
+
 export function memoryJump (spec, text) {
-    if (!spec || typeof text !== 'string' || !/^(?:0x)?[0-9a-f]+$/i.test(text.trim())) return null;
-    const address = Number.parseInt(text.trim().replace(/^0x/i, ''), 16);
-    if (!Number.isSafeInteger(address) || address < spec.addressMin || address > spec.addressMax) return null;
+    if (!memoryPage(spec)) return null;
+    const address = parseDebugHex(text, spec.addressMax);
+    if (address === null || address < spec.addressMin) return null;
     return Math.floor((address - spec.addressMin) / Math.min(128, spec.maxReadBytes));
 }
 
@@ -62,7 +72,8 @@ export function formatMemoryAddress (address, spec) {
 // must still be current. A new normalized descriptor cannot inherit old rights.
 export function memorySessionCurrent (expected, current) {
     return current.mounted !== false && expected.runner === current.runner &&
-        expected.capabilities === current.capabilities && expected.spacesDeclared === current.spacesDeclared;
+        expected.capabilities === current.capabilities && expected.spacesDeclared === current.spacesDeclared &&
+        expected.space === current.space && expected.page === current.page && expected.visible === current.visible;
 }
 
 export function memoryWritable (spec, phase) {

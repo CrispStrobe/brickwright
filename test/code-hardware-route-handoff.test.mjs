@@ -11,6 +11,8 @@ const methods = [
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'syncCodeRunRoute () {',
     'async deployToPico (pythonSource = null) {',
+    'async writePicoProgram (build, transport, createPicoRepl, source) {',
+    'async writeFirmwareWhenAvailable (build, write) {',
     'async deployPicoUf2 () {',
     'async runSpikeUsb (probeOnly = false) {',
     'async downloadPicoBasicFirmware (profile) {',
@@ -251,3 +253,89 @@ test('a late Pico BASIC UART picker cannot open an adapter after a machine switc
     assert.equal(editor.state.busy, true);
     assert.equal(editor.state.status, 'Z80 loading');
 });
+
+test('cancelling the middle firmware upload releases its caller without letting a later write pass', async () => {
+    const {editor} = fixture({lang: 'python', code: 'print(42)'});
+    const release = deferred();
+    const owner = () => {
+        const controller = new AbortController();
+        const {signal} = controller;
+        return {signal, current: () => !signal.aborted, cancel: () => controller.abort()};
+    };
+    const first = editor.writeFirmwareWhenAvailable(owner(), () => release.promise);
+    const middle = owner();
+    const second = editor.writeFirmwareWhenAvailable(middle, () => assert.fail('cancelled upload started'));
+    let started = false;
+    const third = editor.writeFirmwareWhenAvailable(owner(), () => { started = true; return 'new'; });
+    middle.cancel();
+    assert.equal(await second, null);
+    assert.equal(started, false);
+    release.resolve('old');
+    assert.equal(await first, 'old');
+    assert.equal(await third, 'new');
+});
+
+test('Pico main.py waits for a previous connection to close before opening its replacement', async () => {
+    const closing = deferred();
+    const reached = deferred();
+    let opens = 0;
+    const uploads = [];
+    const {editor} = fixture({lang: 'python', code: 'print(1)', state: {pythonRunProfile: 'pico-usb'},
+        modules: {
+            'pico-tauri-transport.js': {available: () => true, listPorts: async () => ['port'],
+                openTransport: async () => {
+                    const number = ++opens;
+                    return {close: async () => {
+                        if (number === 1) { reached.resolve(); await closing.promise; }
+                    }};
+                }},
+            'pico-repl.js': {createPicoRepl: () => ({deployMainPy: async source => uploads.push(source)})}
+        }});
+    const first = editor.deployToPico('print(1)');
+    await reached.promise;
+    editor.setState({pythonRunProfile: 'pico-simulator'});
+    editor.setState({pythonRunProfile: 'pico-usb', buffers: {python: 'print(2)'}});
+    const second = editor.deployToPico('print(2)');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(uploads, ['print(1)']);
+    assert.equal(opens, 1);
+    closing.resolve();
+    await Promise.all([first, second]);
+    assert.deepEqual(uploads, ['print(1)', 'print(2)']);
+});
+
+test('Pico UF2 build rejects a successful conversion response with no bytes', async () => {
+    const {editor, downloads} = fixture({lang: 'c', code: 'int main(void) {}',
+        bindings: {fetch: async () => ({json: async () => ({success: true, base64: ''})})}});
+    editor.hostedCompileC = async () => ({base64: 'AQ=='});
+    await editor.deployPicoUf2();
+    assert.match(editor.state.status, /empty image/);
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(downloads, []);
+});
+
+for (const firmware of [false, true]) {
+    test(`Pico ${firmware ? 'UF2' : 'main.py'} fallback save follows the owning Code selection`, async () => {
+        const picked = deferred();
+        const finish = deferred();
+        const {editor} = fixture({lang: firmware ? 'c' : 'python', native: false,
+            code: firmware ? 'int main(void) {}' : 'print(42)',
+            modules: {'pico-tauri-transport.js': {available: () => false}},
+            bindings: {navigator: {},
+                fetch: async () => ({json: async () => ({success: true, base64: 'AQ=='})}),
+                downloadBlob: async (name, blob, {isCurrent}) => {
+                    picked.resolve({name, blob, isCurrent});
+                    return finish.promise;
+                }}});
+        editor.hostedCompileC = async () => ({base64: 'AQ=='});
+        const pending = firmware ? editor.deployPicoUf2() : editor.deployToPico('print(42)');
+        const file = await picked.promise;
+        assert.equal(file.name, firmware ? 'firmware.uf2' : 'main.py');
+        assert.equal(file.isCurrent(), true);
+        editor.setState({libraryTarget: 'stm32f030'});
+        assert.equal(file.isCurrent(), false);
+        finish.resolve();
+        await pending;
+        assert.equal(editor.state.busy, false);
+    });
+}

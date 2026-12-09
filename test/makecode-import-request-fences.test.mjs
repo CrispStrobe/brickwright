@@ -19,7 +19,7 @@ function fixture() {
  const receiver=Object.assign(new Editor(),{state:{lang:'pseudocode',buffers:{pseudocode:'before'},uploads:[],status:'before',
   driverMode:'shim',asyncMode:false,eventsMode:false,jsExecution:'classic',basicProfile:'bbc',basicLineNumbers:true},
   props:{vm:{runtime:{getTargetForStage:()=>stage}}},
-  L:{mcReading:name=>'reading '+name,mcFailed:(name,error)=>'failed '+name+': '+error,mcNoSource:name=>'missing '+name,mcSharePrompt:'share?',mcShareLoading:'loading',mcArcade:(_label,name)=>'loaded '+name,toBlocks:'To blocks'},
+  L:{mcReading:name=>'reading '+name,openUnreadable:()=>'read error',mcFailed:(name,error)=>'failed '+name+': '+error,mcNoSource:name=>'missing '+name,mcSharePrompt:'share?',mcShareLoading:'loading',mcArcade:(_label,name)=>'loaded '+name,toBlocks:'To blocks'},
   setState:update=>{const patch=typeof update==='function'?update(receiver.state):update;if(patch){receiver.state={...receiver.state,...patch};effects.push(patch);}},
   publishGameControls:value=>effects.push({controls:value}),loadArcadeBoards:()=>effects.push({boards:true}),
   makeCodeImportModule:async()=>({importArtefact:async(_bytes,opts)=>{requests.push(opts);return waits.get(opts.name).promise;},importShareLink:async(input,opts)=>{requests.push(opts);return waits.get(input).promise;}})});
@@ -59,7 +59,10 @@ test('superseded lazy module load cannot start package preparation',async()=>{
 
 test('current file failures and reader errors remain visible',async()=>{
  const f=fixture();f.waits.set('a',later());f.receiver.openArtefactFile({name:'a'});const pending=f.readers[0].onload();await Promise.resolve();f.waits.get('a').reject(Error('current refusal'));await pending;
- assert.equal(f.receiver.state.status,'failed a: current refusal');f.readers[0].onerror();assert.equal(f.receiver.state.status,'failed a: read error');assert.equal(f.receiver.state.buffers.pseudocode,'before');
+ assert.equal(f.receiver.state.status,'failed a: current refusal');
+ f.readers[0].onerror();assert.equal(f.receiver.state.status,'failed a: current refusal');
+ f.receiver.openArtefactFile({name:'b'});f.readers[1].onerror();
+ assert.equal(f.receiver.state.status,'failed b: read error');assert.equal(f.receiver.state.buffers.pseudocode,'before');
 });
 
 test('share preparation has the same success, stale error and replaced-stage fences',async()=>{
@@ -110,3 +113,20 @@ test('current share prompt rejection remains visible without starting preparatio
  const pending=open.call(f.receiver);prompt.reject(Error('current prompt failure'));await pending;
  assert.equal(f.receiver.state.status,'failed share?: current prompt failure');assert.equal(f.receiver.state.buffers.pseudocode,'before');assert.equal(f.requests.length,0);
 });
+
+for (const change of ['route', 'edit', 'VM']) {
+    test(`a stale MakeCode file cannot overwrite a ${change} change on the same stage`, async () => {
+        const f = fixture();
+        f.waits.set('a', later());
+        f.receiver.openArtefactFile({name: 'a'});
+        const pending = f.readers[0].onload();
+        await Promise.resolve();
+        if (change === 'route') f.receiver._codeRunRoute = {};
+        if (change === 'edit') f.receiver.setState({buffers: {pseudocode: 'kept edit'}});
+        if (change === 'VM') f.receiver.props.vm = {...f.receiver.props.vm};
+        const before = structuredClone(f.receiver.state);
+        f.waits.get('a').resolve(f.result('a'));
+        await pending;
+        assert.deepEqual(f.receiver.state, before);
+    });
+}

@@ -360,3 +360,13 @@ test('Stop in the debugger remembers the current image until explicit Run resume
     assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, undefined);
     assert.equal(f.window.__bwPendingMedia.lastRunToken, 4);
 });
+
+test('a late ASM event cannot restash an explicitly cancelled Blink boot', () => {
+    const f = deliveryFixture();
+    const detail = {target: 'z80', rom: Uint8Array.of(42), bootCompletion: {isCurrent: () => false}};
+    f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.equal(f.host.state.machineBooted, undefined);
+    assert.equal(f.deliver(detail), false);
+    assert.deepEqual(f.deliveries, []);
+});

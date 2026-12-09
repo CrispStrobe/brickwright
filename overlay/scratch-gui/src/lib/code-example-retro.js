@@ -2,6 +2,7 @@
 
 import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
 import {OPENSE_BASIC_PROFILE} from './bw-machines/opense-code.js';
+import {logoEmProfile, logoEmTargets} from './logo-compact-compiler.js';
 import {retroConsoleExamples} from './code-example-retro-console.js';
 import {sqliteExamples} from './code-example-sqlite.js';
 import {cowgolAvrBoardLessons} from './code-example-cowgol-avr.js';
@@ -41,6 +42,34 @@ const logo = [
     ['dash-pattern', 'Draw a dashed line with the pen', 'Eine gestrichelte Linie mit dem Stift zeichnen',
         'cs\nrt 90\nrepeat 8 [pd fd 8 pu fd 5]\nht']
 ].map(example('logo', 'i8086', 'simulator', ['berkeley-logo-dos']));
+
+export const compactLogoExamples = [
+    ['compact-greeting', 'Print a greeting in Compact Logo', 'Eine Begrüßung in Compact Logo ausgeben',
+        'print "Hello'],
+    ['compact-rectangle', 'Calculate the area of a rectangle', 'Die Fläche eines Rechtecks berechnen',
+        'make "width 6\nmake "height 4\nprint product :width :height'],
+    ['compact-countdown', 'Count down with REPEAT', 'Mit REPEAT herunterzählen',
+        'make "n 4\nrepeat 4 [print :n make "n difference :n 1]\nprint "Go'],
+    ['compact-threshold', 'Check a temperature threshold', 'Einen Temperaturschwellwert prüfen',
+        'make "temperature 27\nif :temperature > 25 [print "warm]\nif :temperature < 26 [print "cool]'],
+    ['compact-double', 'Return a result from a procedure', 'Ein Ergebnis aus einer Prozedur zurückgeben',
+        'to double :n\n  output sum :n :n\nend\nprint double 21'],
+    ['compact-sum-squares', 'Sum the first five squares', 'Die ersten fünf Quadrate addieren',
+        'make "n 1\nmake "total 0\nrepeat 5 [make "total sum :total product :n :n make "n sum :n 1]\nprint :total'],
+    ['compact-ticket', 'Keep the leading zeros in a ticket number', 'Führende Nullen einer Ticketnummer erhalten',
+        'make "ticket "007\nprint :ticket\nprint sum :ticket 1'],
+    ['compact-early-return', 'Find the first number above a limit', 'Die erste Zahl über einer Grenze finden',
+        'to first.over :limit\n  make "n 0\n  repeat 6 [make "n sum :n 2 if :n > :limit [output :n]]\n' +
+        '  output 0\nend\nprint first.over 7'],
+    ['compact-guard', 'Skip an invalid reading', 'Einen ungültigen Messwert überspringen',
+        'to report :reading\n  if :reading < 0 [stop]\n  print :reading\nend\nreport -1\nreport 18'],
+    ['compact-factorial', 'Calculate a factorial recursively', 'Eine Fakultät rekursiv berechnen',
+        'to factorial :n\n  if :n = 0 [output 1]\n  output product :n factorial (:n - 1)\nend\nprint factorial 5'],
+    ['compact-local', 'Give a procedure its own copy of a value', 'Einer Prozedur eine eigene Kopie eines Werts geben',
+        'to preview :score\n  make "score sum :score 5\n  print :score\nend\nmake "score 40\npreview :score\nprint :score'],
+    ['compact-table', 'Print a multiplication table column', 'Eine Spalte des Einmaleins ausgeben',
+        'make "n 1\nrepeat 4 [print product 7 :n make "n sum :n 1]']
+].map(example('logo', null, 'stage', logoEmTargets.map(logoEmProfile), []));
 
 const portRecipes = [
     ['add', 'Add two values', 'Zwei Werte addieren', 'lda #3\n    clc\n    adc #4', 'ld a, #3\n    add a, #4', 7],
@@ -306,17 +335,92 @@ const cowgolApplications = Object.entries(cowgolApplicationLessons).flatMap(([co
     }));
 });
 
-export const openSeBasicExample = {
-    ...example('basic', 'zx48', 'simulator', [OPENSE_BASIC_PROFILE])([
-        'opense-sum-squares', 'Sum of squares', 'Summe der Quadrate', `
+export const openSeBasicExamples = [
+    ['opense-sum-squares', 'Sum of squares', 'Summe der Quadrate', `
 10 LET T=0
 20 FOR N=1 TO 5
 30 LET T=T+N*N
 40 NEXT N
 50 PRINT "SUMSQ=";T
 60 PRINT "HALF=";T/2
-`]),
+`],
+    ['opense-countdown', 'Count down to liftoff', 'Countdown zum Start', `
+10 FOR N=3 TO 1 STEP -1
+20 PRINT N
+30 NEXT N
+40 PRINT "LIFTOFF"
+`],
+    ['opense-even-odd', 'Check whether a number is even', 'Auf gerade Zahlen prüfen', `
+10 LET N=14
+20 IF N=2*INT (N/2) THEN GO TO 50
+30 PRINT "ODD"
+40 STOP
+50 PRINT "EVEN"
+`],
+    ['opense-temperatures', 'Convert Celsius to Fahrenheit', 'Celsius in Fahrenheit umrechnen', `
+10 LET C=25
+20 LET F=C*9/5+32
+30 PRINT "FAHRENHEIT=";F
+`],
+    ['opense-slice', 'Take a slice of a word', 'Einen Teil eines Wortes ausschneiden', `
+10 LET W$="SPECTRUM"
+20 PRINT W$(1 TO 4)
+30 PRINT W$(5 TO )
+`],
+    ['opense-mean', 'Average measurements from DATA', 'Messwerte aus DATA mitteln', `
+10 DATA 8,12,16,20
+20 LET S=0
+30 FOR I=1 TO 4
+40 READ X
+50 LET S=S+X
+60 NEXT I
+70 PRINT "MEAN=";S/4
+`],
+    ['opense-swap', 'Swap two values', 'Zwei Werte vertauschen', `
+10 LET A=4: LET B=9
+20 LET T=A: LET A=B: LET B=T
+30 PRINT "A=";A;" B=";B
+`],
+    ['opense-subroutine', 'Reuse a subroutine', 'Ein Unterprogramm wiederverwenden', `
+10 LET N=3: GO SUB 100
+20 LET N=7: GO SUB 100
+30 STOP
+100 PRINT "DOUBLE=";2*N
+110 RETURN
+`],
+    ['opense-fibonacci', 'Generate Fibonacci numbers', 'Fibonacci-Zahlen erzeugen', `
+10 LET A=0: LET B=1
+20 FOR I=1 TO 8
+30 PRINT A
+40 LET T=A+B: LET A=B: LET B=T
+50 NEXT I
+60 PRINT "NEXT=";A
+`],
+    ['opense-grid', 'Draw a grid with nested loops', 'Ein Raster mit verschachtelten Schleifen zeichnen', `
+10 FOR Y=0 TO 2
+20 FOR X=0 TO 3
+30 PRINT AT Y,X*3;"+"
+40 NEXT X
+50 NEXT Y
+60 PRINT AT 4,0;"GRID COMPLETE"
+`],
+    ['opense-plot', 'Draw and check a line', 'Eine Linie zeichnen und prüfen', `
+10 PLOT 32,40
+20 DRAW 80,0
+30 PRINT "PIXEL=";POINT (72,40)
+`],
+    ['opense-max', 'Find the largest measurement', 'Den größten Messwert finden', `
+10 DATA -2,5,3,11,7
+20 READ M
+30 FOR I=2 TO 5
+40 READ X
+50 IF X>M THEN LET M=X
+60 NEXT I
+70 PRINT "MAX=";M
+`]
+].map(lesson => ({
+    ...example('basic', 'zx48', 'simulator', [OPENSE_BASIC_PROFILE])(lesson),
     profile: OPENSE_BASIC_PROFILE
-};
+}));
 
-export default [openSeBasicExample, ...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo];
+export default [...openSeBasicExamples, ...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo, ...compactLogoExamples];

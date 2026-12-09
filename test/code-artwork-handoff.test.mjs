@@ -116,7 +116,7 @@ const openSetup = () => {
     const component = Object.assign(new Editor(), {_codeArtwork: retained, state: {lang: 'pseudocode', uploads: [{svg: 'pending'}],
         buffers: {pseudocode: 'old program'}}, publishGameControls () {}, openArtefactFile () {},
         langForFile: name => name.endsWith('.bw') ? 'pseudocode' : null,
-        L: {openBad: name => `Bad ${name}`, openDone: name => `Opened ${name}`, stError: message => message},
+        L: {openBad: name => `Bad ${name}`, openDone: name => `Opened ${name}`, stError: message => message, openUnreadable: name => `Could not read ${name}`},
         setState (patch) {Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch);}});
     const open = name => component.openCodeFile({target: {files: [{name}], value: name}});
     return {component, retained, open, reader: () => reader};
@@ -135,6 +135,9 @@ test('a failed source read retains artwork; a completed source read clears it at
     s.reader().onerror();
     assert.equal(s.component._codeArtwork, s.retained);
     assert.deepEqual(s.component.state.uploads, [{svg: 'pending'}]);
+    s.reader().result = 'late result'; s.reader().onload();
+    assert.equal(s.component.state.buffers.pseudocode, 'old program');
+    s.open('new.bw');
     s.reader().result = 'new program'; s.reader().onload();
     assert.equal(s.component._codeArtwork, null);
     assert.deepEqual(s.component.state.uploads, []);
@@ -234,4 +237,73 @@ test('applied append uploads become live attachments without replaying SVGs or d
     replaced.targets[1].name = 'Other';
     retainCodeArtwork(s.zip, replaced, s.vm, context);
     assert.equal(replaced.targets[1].costumes.length, 2, 'fresh target does not inherit imported attachments');
+});
+
+test('a late source file read preserves the newer imported project and visible draft', () => {
+    const s = openSetup();
+    s.open('old.bw');
+    const obsolete = s.reader();
+    const project = {name: 'newer MakeCode project'};
+    s.component._makeCodeProject = project;
+    s.component.setState({buffers: {pseudocode: 'newer draft'}});
+    obsolete.result = 'stale file';
+    obsolete.onload();
+    obsolete.onerror();
+    assert.equal(s.component._makeCodeProject, project);
+    assert.equal(s.component.state.buffers.pseudocode, 'newer draft');
+    assert.equal(s.component.state.status, undefined);
+});
+
+function uploadFixture() {
+    const source = scopeAfter(importer, 'async handleFiles (event) {');
+    // Browser integration covers DOMParser itself. This fixture gates reads
+    // and exercises publication order against immutable editor revisions.
+    const DOMParser = class {
+        parseFromString(svg) {
+            return {
+                documentElement: {localName: svg.startsWith('<svg') ? 'svg' : 'html',
+                    namespaceURI: 'http://www.w3.org/2000/svg'},
+                querySelector: () => svg.includes('parse error') ? {} : null
+            };
+        }
+    };
+    const handler = new Function('DOMParser', `return async function (event) ${source};`)(DOMParser);
+    const stage = {};
+    const host = {props: {vm: {runtime: {getTargetForStage: () => stage}}},
+        state: {uploads: [], buffers: {}}, L: {stError: String},
+        setState(update) { Object.assign(this.state, update(this.state)); }};
+    return {host, handle: event => handler.call(host, event)};
+}
+
+test('SVG uploads preserve chooser order and report unreadable or malformed files by name', async () => {
+    const {host, handle} = uploadFixture();
+    const first = Promise.withResolvers();
+    const input = {value: 'selected', files: [
+        {name: 'first.svg', text: () => first.promise},
+        {name: 'second', type: 'image/svg+xml', text: async () => '<svg/>'},
+        {name: 'broken.svg', text: async () => '<svg parse error>'},
+        {name: 'unreadable.svg', text: async () => { throw new Error('read failed'); }},
+        {name: 'notes.txt', text: () => assert.fail('non-SVG file was read')}
+    ]};
+    const pending = handle({target: input});
+    assert.equal(input.value, '');
+    assert.deepEqual(host.state.uploads, []);
+    first.resolve('<svg/>');
+    await pending;
+    assert.deepEqual(host.state.uploads.map(upload => upload.filename), ['first.svg', 'second']);
+    assert.match(host.state.status, /broken\.svg: Invalid SVG/);
+    assert.match(host.state.status, /unreadable\.svg: read failed/);
+    assert.match(host.state.status, /notes\.txt: Expected an SVG/);
+});
+
+test('SVG reads finishing after a source switch cannot attach artwork or report stale errors', async () => {
+    const {host, handle} = uploadFixture();
+    const read = Promise.withResolvers();
+    const pending = handle({target: {files: [{name: 'old.svg', text: () => read.promise}]}});
+    host.state.buffers = {};
+    host.state.status = 'New source';
+    read.resolve('<svg/>');
+    await pending;
+    assert.deepEqual(host.state.uploads, []);
+    assert.equal(host.state.status, 'New source');
 });

@@ -36,7 +36,7 @@ if (!url) {
     url = `http://127.0.0.1:${server.address().port}/`;
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1024, height: 768}, locale: 'de-DE'});
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -72,7 +72,7 @@ try {
     // force targets the actual button while still exercising its React handler.
     await edit.click({force: true});
     const before = await page.locator('[data-testid^="bw-ctl-remove-"]').count();
-    await page.getByText('+ Widget hinzufügen', {exact: true}).click({force: true});
+    await page.getByRole('button', {name: '+ Widget hinzufügen', exact: true}).click({force: true});
     await page.getByRole('button', {name: 'Taste', exact: true}).click({force: true});
     const after = await page.locator('[data-testid^="bw-ctl-remove-"]').count();
     if (after !== before + 1) throw new Error(`widget was not added (${before} -> ${after})`);

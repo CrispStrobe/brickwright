@@ -11,16 +11,23 @@ step the app reached.
    diagnostics**, then choose **Clear** to start with an empty log.
 2. Close the dialog and repeat the steps that produce the problem. Keep the
    machine, language, and profile that produced the original result.
-3. Reopen **Debug log**. Leave **Filter** empty to copy the full log, or
-   search for an example ID, machine, or area such as `[examples]` or
-   `[code]`. **Copy** copies the visible lines. If clipboard access is
+3. Reopen **Debug log**. Use **Filter** to match words across a line, such
+   as an example ID and machine. Use **Severity** to show errors or
+   warnings. **Copy** copies the visible lines. If clipboard access is
    unavailable, the dialog selects those lines for Ctrl+C or Command+C.
 4. Paste the result into a text file or your report. Review the copied
    lines before sharing them, especially any native log messages or local
    identifiers. Turn off **Capture diagnostics** when you are finished.
 
-The log keeps the latest 500 entries in memory. A reload clears the entries
-and can retain the capture setting. Copy the log before restarting the app.
+The log keeps the latest 500 entries. While capture is enabled, it retains
+them across reloads in the same editor session when session storage is
+available. Turning capture off removes the saved copy. **Clear** removes
+the visible entries immediately. Copy the log before closing the editor.
+
+Lines carry sequence numbers. A machine switch or example handoff also
+records an operation number so you can match its start with its outcome.
+JavaScript errors and rejected promises record error types and stack-frame
+names. Failed resource loads record the element type.
 
 ## Include the context needed to reproduce it
 

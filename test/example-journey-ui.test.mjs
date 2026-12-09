@@ -1,3 +1,4 @@
+import {isDrawingOnlyExample, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {packageSourceFile} from './helpers/package-source.mjs';
 // The example journey: browse, pick a device, see which example you are in.
 //
@@ -104,11 +105,11 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
     const end = body.indexOf('        const close =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
     const librarySource = read('lib/code-example-library.js');
-    const start = librarySource.indexOf('export const codeExampleBasicProfile =');
+    const start = librarySource.indexOf('const stringList =');
     const stop = librarySource.indexOf('const asCStarter =');
     assert.ok(start >= 0 && stop > start, 'the actual library target and surface helpers exist');
-    const helpers = new Function('normalizeDeviceId', 'pythonCodeProfiles', librarySource.slice(start, stop)
-        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, groupCodeExamples};')(normalizeDeviceId, pythonCodeProfiles);
+    const helpers = new Function('normalizeDeviceId', 'pythonCodeProfiles', 'resolveExampleBench', 'isDrawingOnlyExample', librarySource.slice(start, stop)
+        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, matchesCodeExampleSearch, groupCodeExamples};')(normalizeDeviceId, pythonCodeProfiles, resolveExampleBench, isDrawingOnlyExample);
     const examplesForCode = [
         {id: 'uno-basic', language: 'basic', devices: ['ARDUINO-UNO'], kind: 'circuit', source: 'PRINT 1'},
         {id: 'pico-basic', language: 'basic', machine: 'pico', kind: 'circuit', source: 'PRINT 2'},
@@ -192,11 +193,11 @@ test('compact variants omit machine lists and the full library summarizes generi
     const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
     const renderer = scopeAfter(source, 'const describe = variant =>');
     const describe = new Function('full', 'machine', 'getMachines', 'machineLabel',
-        'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'variant', renderer);
+        'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'locale', 'variant', renderer);
     const targets = ['zx48', 'zx128', 'pico'];
     const label = (full, machine) => describe.call({L: {noChips: 'Stage'}}, full, machine, variant => variant.machines, id => id,
         {codeExampleSurfaces: () => ['simulator']}, en => en, () => ['basic'], id => id, () => undefined,
-        {simulator: 'Simulator'}, {machines: targets});
+        {simulator: 'Simulator'}, 'en', {machines: targets});
     assert.equal(label(false, 'pico'), 'Simulator');
     assert.equal(label(true, 'pico'), 'basic · pico · Simulator');
     assert.equal(label(true, ''), 'basic · 3 machines · Simulator');

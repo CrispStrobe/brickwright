@@ -45,6 +45,29 @@ export const basicEmLessons = model => [
         '10 A%=65535\n20 PRINT ;A%+1;",";~(A%+1)\n30 END')] : [])
 ];
 
+export const basicCompactLessons = model => [
+    ...basicEmLessons(model),
+    lesson('threshold', 'Choose an alarm state', 'Einen Alarmzustand wählen',
+        '10 T%=28\n20 IF T% >= 25 THEN PRINT "WARM" ELSE PRINT "COOL"\n30 END'),
+    lesson('counter-step', 'Count down in steps of two', 'In Zweierschritten herunterzählen',
+        '10 FOR N%=8 TO 2 STEP -2\n20 PRINT ;N%\n30 NEXT N%\n40 END'),
+    lesson('double-to-limit', 'Double a value until it reaches a limit', 'Einen Wert bis zur Grenze verdoppeln',
+        '10 N%=3\n20 WHILE N% < 30\n30 N%=N%*2\n40 ENDWHILE\n50 PRINT ;N%\n60 END'),
+    lesson('repeat-until', 'Repeat until a target is reached', 'Bis zum Erreichen eines Ziels wiederholen',
+        '10 S%=0\n20 REPEAT\n30 S%=S%+7\n40 UNTIL S% >= 30\n50 PRINT ;S%\n60 END'),
+    lesson('flag-mask', 'Read an individual status bit', 'Ein einzelnes Statusbit lesen',
+        '10 STATUS%=13\n20 PRINT ;(STATUS% AND 4)\n30 PRINT ;(STATUS% AND 2)\n40 END'),
+    lesson('fibonacci', 'Print six Fibonacci numbers', 'Sechs Fibonacci-Zahlen ausgeben',
+        `10 A%=0:B%=1
+20 FOR I%=1 TO 6
+30 PRINT ;A%
+40 N%=A%+B%:A%=B%:B%=N%
+50 NEXT I%
+60 END`),
+    lesson('large-integer', 'Keep a total above the 16-bit range', 'Eine Summe oberhalb von 16 Bit berechnen',
+        '10 A%=48000\n20 PRINT ;A%+32000\n30 END')
+];
+
 export const basicSdlLessons = [
     lesson('draw-colour-fan', 'Draw a fan with SDL', 'Einen Fächer mit SDL zeichnen', `MODE 1
 FOR N%=0 TO 420 STEP 35

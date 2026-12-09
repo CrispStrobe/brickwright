@@ -174,6 +174,8 @@ function componentFixture (Drawer, raw) {
         writeMem: (...args) => {writes.push(args); return null;}};
     const ui = {phase: 'paused', capabilities: raw, debugCapabilities: normalizeDebugCapabilities(raw)};
     const drawer = new Drawer({runner, ui}); drawer.componentDidMount();
+    drawer.state.open = true;
+    drawer.state['detail-memory'] = true;
     return {drawer, runner, reads, writes, setIdentity: value => {editIdentity = value;}};
 }
 

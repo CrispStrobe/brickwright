@@ -35,7 +35,7 @@ const signatures = [
     'async exportAcademyCode (copy = false) {', 'async exportAcademyRecovery () {',
     'academyRecoveryIsCurrent (request) {', 'async previewAcademyRecovery (file) {',
     'cancelAcademyRecovery () {', 'applyAcademyRecovery () {',
-    'activeCode () {', 'setActiveCode (text, onChange) {', 'writeAutosave () {', 'saveCodeFile () {',
+    'activeCode () {', 'setActiveCode (text, onChange) {', 'writeAutosave () {', 'async saveCodeFile () {',
     'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');

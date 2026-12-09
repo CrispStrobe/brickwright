@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The GUI owns the shared canvas and its clock. The interpreter never does.
-import {createCrispBasicBoardHost} from './crispbasic-board-host.js';
+import {createCrispBasicBoardHost, resolveCrispBasicPinMap} from './crispbasic-board-host.js';
 
 const OWNER_EVENT = 'bw-circuit-clock-owner';
 const MODEL_MUTATIONS = ['_saveHistory', '_syncNetlist', 'syncWithExternalNets'];
@@ -18,7 +18,8 @@ const cleanupFailure = error => {
 /** Reserve one existing canvas board and wait until the Designer stops its
  * clock. No pins, power or solver state change until createHost is called. */
 export async function createCrispBasicCircuitSession ({runtime, eventTarget = globalThis.window,
-    signal, onInvalidate = () => {}, timeoutMs = 10000, expectedBoard, expectedParts, expectedNets, cad = false} = {}) {
+    signal, onInvalidate = () => {}, timeoutMs = 10000, expectedBoard, expectedParts, expectedNets,
+    expectedController, cad = false} = {}) {
     if (!runtime || typeof runtime !== 'object') throw new Error('The Circuit runtime is unavailable');
     if (!eventTarget?.addEventListener || !eventTarget?.removeEventListener || !eventTarget?.dispatchEvent) {
         throw new Error('Open the Circuit tab before connecting BASIC');
@@ -31,7 +32,8 @@ export async function createCrispBasicCircuitSession ({runtime, eventTarget = gl
         throw otherRun();
     }
     const board = runtime.circuitBoard;
-    if (expectedBoard && (board !== expectedBoard || board.parts !== expectedParts || board.getNets?.() !== expectedNets)) {
+    if (expectedBoard !== undefined &&
+        ((board ?? null) !== expectedBoard || board?.parts !== expectedParts || board?.getNets?.() !== expectedNets)) {
         throw new Error('The Circuit changed while BASIC was loading; run it again');
     }
     const model = runtime.circuitModel;
@@ -40,6 +42,16 @@ export async function createCrispBasicCircuitSession ({runtime, eventTarget = gl
         throw new Error('Open a wired circuit with one supported controller in the Circuit tab, then connect BASIC');
     }
     if (model?.board && model.board !== board) throw new Error('The Circuit is changing; wait for it to finish loading');
+    if (expectedController) {
+        const {controller} = resolveCrispBasicPinMap(board);
+        const part = board.parts.find(item => item.id === controller.id);
+        const actualDevice = controller.kind === 'mcu' ? String(part?.params?.device || '').toLowerCase() : '';
+        if (!expectedController.controllerKinds.includes(controller.kind) ||
+            (actualDevice && actualDevice !== expectedController.device)) {
+            const actual = actualDevice || controller.kind;
+            throw new Error(`The Circuit has ${actual}. Open a circuit for ${expectedController.device} before running BASIC.`);
+        }
+    }
     const parts = board.parts, nets = board.getNets();
     let disposed = false, host = null, creatingHost = false, requested = false, ready = false, rejectWait, disposalError = null;
     let cadClock = null, cadPreparation = null, cadPreparationTask = null, cadPreparing = false;
