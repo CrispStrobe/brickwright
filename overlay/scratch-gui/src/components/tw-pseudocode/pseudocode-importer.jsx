@@ -14517,6 +14517,10 @@ ${document.code}` : document.code;
         const downloadKey = 'download:' + (machine || this.state.lang) + ':' + (codeDevice || '');
         const downloadOptions = primary.download.map(option => ({...option, testId: undefined,
             id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id}));
+        // Exports that build a separate artifact (SDL pages, Wasm builds) follow
+        // the ordinary save: the split button's default must keep saving source.
+        const secondaryDownload = option => /^bw-(export-sdl-pen|crispbasic-sdl-export|crispbasic-build-)/.test(option.id);
+        downloadOptions.sort((left, right) => Number(secondaryDownload(left)) - Number(secondaryDownload(right)));
         const toolbarActions = <>
             {renderSplitAction(runChoiceKey, 'bw-code-primary-run', '▶',
                 german ? 'Ausführen mit' : 'Run using', primary.run)}
