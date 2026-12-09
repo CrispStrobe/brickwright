@@ -10,7 +10,7 @@
     "vendoredAs": "i8086-bios.asm",
     "license": "MIT",
     "sha256": "9b8af57c2f65b62f971a0f8c43d7d8e6fc5f8251d7677b00a4c6168e411cd6f8",
-    "sha": "d3143a8a27cbf2606a4c65054c5c3a529ac72321",
+    "sha": "d52c2607d68bb7dac698f3d6a638139dc544e3a1",
     "date": "2026-12-07",
     "lastTouchedBy": {
       "sha": "a7921f68fb21aeebd2a8cc8bee2b57b51d5ea77e",
@@ -22,7 +22,7 @@
     "path": "node_modules/bw-board/src/i8086-asm.js",
     "sha256": "3270c33885fbb6524ceaa727a1600570fe974e0bb4bc3488d1ecda894fdb0841"
   },
-  "pinAtBuild": "d3143a8a27cbf2606a4c65054c5c3a529ac72321",
+  "pinAtBuild": "d52c2607d68bb7dac698f3d6a638139dc544e3a1",
   "ancestorOfPinAtBuild": true,
   "behindPinBy": 0
 }
