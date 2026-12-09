@@ -102,7 +102,7 @@ test('the comment stripper strips, and only comments', () => {
 const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 'basic', filters = {}, extra = [],
     profile = {id: 'crispbasic', browser: true}} = {}) => {
     const body = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
-    const end = body.indexOf('        const close =');
+    const end = body.indexOf('        const filterCatalog =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
     const librarySource = read('lib/code-example-library.js');
     const start = librarySource.indexOf('const stringList =');
@@ -124,9 +124,10 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
             ...filters}};
     const select = new Function('pickLocale', 'LANG_LABEL', 'DEVICE_CHIP_LABELS', 'DEVICE_BY_ID',
         'CATALOG_BATCH_SIZE', 'full', 'activeMachine', 'activeLanguage', 'runProfile', 'codeLanguageRoutes', 'codeProfileMachines',
-        body.slice(1, end) + '\nreturn visibleRows;');
+        'cowgolExampleRunProfile', body.slice(1, end) + '\nreturn visibleRows;');
     return select.call(context, locale => locale, {basic: 'BASIC', python: 'Python', pseudocode: 'Pseudocode'},
-        {}, {}, 48, full, machine, language, undefined, codeLanguageRoutes, codeProfileMachines).map(group => group.variants[0].id);
+        {}, {}, 48, full, machine, language, undefined, codeLanguageRoutes, codeProfileMachines, profile => profile)
+        .map(group => group.variants[0].id);
 };
 
 const assertCatalogTargets = source => {
@@ -159,14 +160,16 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     assertCatalogTargets(importer);
     const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
-    assert.match(picker, /this\.chooseCodeExample\([\s\S]*variant, selectedMachine\)/);
+    // A picked variant resolves its target first; a machine-less variant in the full library opens on the stage.
+    assert.match(picker, /library\.resolveCodeExampleTarget\(variant, selectedMachine, this\.activeCodeMachine\(\)\)/);
+    assert.match(picker, /this\.chooseCodeExample\([\s\S]*full && !getMachines\(variant\)\.length \? 'stage' : selectedMachine, undefined, true\)/);
     assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
-    const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine, circuitRequest)');
+    const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false)');
     assert.match(choose, /this\.loadCatalogExample\(example, exampleMachine, \{useAuthoredTarget: !exampleMachine, request\}\)/);
     assert.doesNotMatch(importer, /data-testid="bw-catalog-device"/);
 });
 
-test('the full catalog appends filtered groups in order and the quick picker keeps all matching groups', () => {
+test('the full catalog and the quick picker append matching groups in order, one batch at a time', () => {
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     const ids = Array.from({length: 100}, (_, index) => `stage-example-${index}`);
     const extra = ids.map(id => ({id, machine: null, language: 'basic', surfaces: ['stage'], source: 'PRINT 1'}));
@@ -174,7 +177,9 @@ test('the full catalog appends filtered groups in order and the quick picker kee
     const expected = ['stage-basic', ...ids];
     assert.deepEqual(catalogRows(importer, {full: true, extra, filters}), expected.slice(0, 48));
     assert.deepEqual(catalogRows(importer, {full: true, extra, filters: {...filters, catalogLimit: 96}}), expected.slice(0, 96));
-    assert.deepEqual(catalogRows(importer, {machine: 'stage', extra}), expected);
+    // The quick picker pages the same way (appendRows serves both lists).
+    assert.deepEqual(catalogRows(importer, {machine: 'stage', extra}), expected.slice(0, 48));
+    assert.deepEqual(catalogRows(importer, {machine: 'stage', extra, filters: {catalogLimit: 101}}), expected);
 });
 
 test('the actual catalog selector rejects lost machine and language scoping', () => {
@@ -192,13 +197,17 @@ test('the actual catalog selector rejects lost machine and language scoping', ()
 test('compact variants omit machine lists and the full library summarizes generic targets', () => {
     const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
     const renderer = scopeAfter(source, 'const describe = variant =>');
-    const describe = new Function('full', 'machine', 'getMachines', 'machineLabel',
-        'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'locale', 'variant', renderer);
+    const describe = new Function('full', 'multiple', 'machine', 'getMachines', 'machineLabel',
+        'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'locale',
+        'ackRouteFor', 'ackInAppRoutes', 'ackProfileLabel', 'cowgolCompilerLabel', 'cowgolEm22BootRoutes', 'variant', renderer);
     const targets = ['zx48', 'zx128', 'pico'];
-    const label = (full, machine) => describe.call({L: {noChips: 'Stage'}}, full, machine, variant => variant.machines, id => id,
-        {codeExampleSurfaces: () => ['simulator']}, en => en, () => ['basic'], id => id, () => undefined,
-        {simulator: 'Simulator'}, 'en', {machines: targets});
+    const unused = () => { throw new Error('no ACK or Cowgol route in this variant'); };
+    const label = (full, machine, multiple = false) => describe.call({L: {noChips: 'Stage'}}, full, multiple, machine,
+        variant => variant.machines, id => id, {codeExampleSurfaces: () => ['simulator']}, en => en, () => ['basic'],
+        id => id, () => undefined, {simulator: 'Simulator'}, 'en', unused, unused, unused, unused, unused, {machines: targets});
     assert.equal(label(false, 'pico'), 'Simulator');
+    // Sibling variants of one card name their target so they can be told apart.
+    assert.equal(label(false, 'pico', true), 'pico · Simulator');
     assert.equal(label(true, 'pico'), 'basic · pico · Simulator');
     assert.equal(label(true, ''), 'basic · 3 machines · Simulator');
 });
