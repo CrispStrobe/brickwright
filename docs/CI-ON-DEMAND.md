@@ -72,3 +72,30 @@ merge your branch into its head) instead of opening another PR. When folding:
 Push in batches as well: commit locally while iterating and push when the
 change is ready for evidence. Every push to a PR branch cancels the previous
 run of each workflow, but the cancelled run has already used runner time.
+
+## 5. Before you push: cheap local checks that save a CI cycle
+
+A failed hosted run costs hours when the runners are busy (2026-12-09: about
+52 jobs per integration run, most of them queued). Check these locally first:
+
+- **First-load weight.** A change to imports in `overlay/scratch-gui/src`
+  can drag a module into the eager bundle. Build
+  (`cd packages/scratch-gui && nice -n 19 env NODE_ENV=production BW_ENABLE_CAD=1 npm run build`,
+  about two minutes), then run `node scripts/verify-boot-payload.mjs`. CI's
+  toolchain measures about 7 KiB gz more than macOS, so stay that far under
+  `EAGER_GZ_BUDGET_KIB`. Never raise it; load at the point of use instead.
+- **Mergeability.** GitHub runs no `pull_request` workflow while a PR
+  conflicts with `main`, and nothing says so on the PR's checks. After a push,
+  run `gh pr view <n> --json mergeable`. If it is `CONFLICTING`, merge `main`
+  first; otherwise the run you are waiting for never starts.
+- **Labels last.** Iterate with the default critical jobs. Add `ci:full` or
+  other `ci:*` labels once, when the change is ready for its final evidence.
+- **Hold main while an integration PR lands.** Every merge to `main` can
+  make the open integration PR conflict and restart its run. When a lane file
+  announces a landing (for example a push freeze), keep merges on your
+  branches until it says the PR has landed.
+
+A pending `main` run is already replaced by the newest push (section 3). A
+*running* `main` build is deliberately never cancelled: with `main` moving
+every hour, cancelling it would mean no `main` build ever finishes and
+nothing deploys.
