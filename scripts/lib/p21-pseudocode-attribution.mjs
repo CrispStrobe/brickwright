@@ -49,7 +49,14 @@ export const attributePseudocodeImporter = input => {
     if (!groupJavaScript.length || new Set(groupJavaScript.map(asset => normalizeAsset(asset.name))).size !==
         groupJavaScript.length) throw new Error('pseudocode-importer group has missing or duplicate JavaScript assets');
     const compilationJavaScript = (stats.assets || []).filter(asset => /\.js(?:[?#]|$)/.test(asset.name || ''));
-    const expected = compilationJavaScript.filter(asset => (asset.chunks || []).some(id => groupIds.includes(String(id))));
+    // webpack also lists a separately loaded entry (a worker, say) under every chunk that
+    // references it; that asset is the emitted file of its own chunk outside the group,
+    // so the group references it without owning it.
+    const foreignFiles = chunks.filter(chunk => !groupIds.includes(String(chunk.id)))
+        .flatMap(chunk => chunk.files || []);
+    const expected = compilationJavaScript.filter(asset =>
+        (asset.chunks || []).some(id => groupIds.includes(String(id))) &&
+        !foreignFiles.some(file => suffixMatch(file, asset.name)));
     if (!expected.length) throw new Error('pseudocode-importer chunks own no JavaScript assets');
     const emittedAssets = groupJavaScript.map(listed => {
         const actual = uniqueMatch(expected, listed.name, 'pseudocode-importer group asset');

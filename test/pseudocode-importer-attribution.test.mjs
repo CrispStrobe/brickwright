@@ -297,6 +297,12 @@ test('P21 rejects malformed sizes and unaccounted async assets', () => {
     const unaccounted = fixture();
     unaccounted.assets.push({name: 'chunks/extra.js', size: 6, chunks: [21]});
     assert.throws(() => attributePseudocodeImporter(unaccounted), /matched 0 assets/);
+    // A worker entry referenced from the group is listed under the referencing chunk too
+    // (run 48399075797); it is its own chunk's file, so the group neither owns nor lists it.
+    const referencedEntry = fixture();
+    referencedEntry.chunks.push({id: 94450, names: [], initial: false, files: ['chunks/94450.js']});
+    referencedEntry.assets.push({name: 'chunks/94450.js', size: 513412, chunks: [21, 94450]});
+    assert.deepEqual(attributePseudocodeImporter(referencedEntry).assets, attributePseudocodeImporter(fixture()).assets);
     const missingFile = fixture();
     missingFile.chunks[1].files.push('chunks/missing.js');
     assert.throws(() => attributePseudocodeImporter(missingFile), /matched 0 assets/);
