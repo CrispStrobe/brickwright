@@ -11,24 +11,16 @@ separately in [the Spectrum media lane](lanes/2026-12-06-spectrum-picker-tape-sn
 
 ## Shared Code IDE — 2026-12-01
 
-The [implementation PR](https://github.com/CrispStrobe/brickwright/pull/1984)
-adds shared Code/Debugger execution controls, editor navigation and explicit
-compiler/output/execution details. See [the design and target boundaries](docs/CODE-IDE.md)
-and [qualification record](lanes/2026-12-01-code-ide.md). Source-level debugging
-remains an adapter capability, independently qualified for each runtime.
+Updated 9 December 2026: the [Code IDE roadmap](docs/CODE-IDE-ROADMAP.md) owns
+eight scoped tasks: language correctness, Problems, completion/navigation, the
+debug workspace, inspection, source breakpoints, project files and runtime
+expansion. Start with IDE-01 over the existing CodeMirror 6 editor.
 
-| Phase | Delivery | Acceptance |
-| --- | --- | --- |
-| IDE-0 | Shared editor and execution session; implemented in PR #1984 | Actual Code/Debugger commands address one owner, supported step granularity is visible, Stop and replacement revoke ownership, no stale source highlight or inspection; rendered and browser evidence recorded in the claim. |
-| IDE-1 | Language services and source-runtime adapters | Revision-bound diagnostics/outline; CrispBASIC statement hooks and browser-safe asynchronous control, then admitted Python/JS modes; source breakpoints, frames and scopes only where tested. |
-| IDE-2 | Compiled source debugging | Compiler/lowering maps reach the existing image owner; exact source and artifact identity; step and breakpoint semantics proven per backend, with instruction/cycle fallback where maps are absent. Routes implemented: C and CrispBASIC on STC/8051; MicroPython on the micro:bit simulator; ACK, Cowgol and CrispBASIC on the in-app EM22/EM44 consoles; CrispBASIC on Calliope mini 1.x, micro:bit V2 and the AVR boards; C and CrispBASIC on the RV32 console ([source-level debugging](docs/CODE-IDE.md#source-level-debugging), [claim](lanes/2026-12-04-code-ide-source-debug.md)). Next: Pico/RP2040 C, then KIM-1/6502 (see PLAN.md). |
-| IDE-3 | Planned boards and host applications | Reuse LP2–LP4 and the workbench machine roadmap; browser, Windows/macOS/Linux, Android/iOS, offline lifecycle and physical deployment qualified separately. |
-| IDE-4 | Application and device WASM | Real module and import/ABI/memory contract; no promotion of WASM-hosted compiler or C source export to executable module; device interpretation/AOT remains LP5. |
-
-Use the existing language/machine and compiler catalogs as authorities. Target
-discovery preserves unavailable and source-export states and cannot introduce
-new executable routes. No supplier, firmware or dependency pin changes belong
-to the shared UI foundation.
+The [Code IDE contract](docs/CODE-IDE.md) records execution ownership, current
+source debugging and route-specific qualification. Preserve the existing
+language/machine and compiler catalogs; editor support and debugger
+capabilities remain separate from compilation and execution. Historical
+foundation evidence remains in the [original claim](lanes/2026-12-01-code-ide.md).
 
 ## Permissive Logo runtime and compiler programme — 2026-12-03
 

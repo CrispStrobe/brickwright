@@ -20,27 +20,12 @@ retains its own cancellation owner; unrelated machines require explicit
 attachment. Source editing, route changes, VM replacement and late asynchronous
 replies cannot silently transfer control or stale inspection into another run.
 
-Extend the shared contract in this order:
-
-1. Qualify the integrated editor and actual Code-to-machine handoffs, including
-   paused inspection and clean Stop/rerun. Keep commands unavailable unless the
-   live owner supports them; retain domain-specific trainer editors.
-2. Add language services (diagnostic positions, symbols and procedure navigation)
-   independently of execution. Add source-debug adapters for each runtime:
-   CrispBASIC statement hooks and asynchronous WASM worker control first,
-   then the admitted Python/JavaScript modes. Bind every source location and
-   breakpoint to exact source identity; frames, scopes and step-over/out each
-   need runtime evidence.
-3. Carry compiler diagnostics and source maps through existing build/image
-   loaders, including BASIC-to-C lowering. Instruction/cycle stepping remains
-   useful before authored-source maps exist. No inferred PC-to-line mapping.
-4. Expand the existing LP2–LP4 board routes and qualify packaged web/native
-   hosts separately. Use the existing language/machine and compiler registries;
-   discovery never creates a Run action from a catalog-only compiler target.
-5. Qualify application WASM through an actual source → module → declared
-   imports/runtime route. A compiler hosted in WASM, C source for a WASM target,
-   an application WASM module and native MCU firmware are different artifacts.
-   Device WASM retains LP5's runtime/ABI/memory gates; no universal MCU claim.
+The next work is scoped in the [Code IDE roadmap](docs/CODE-IDE-ROADMAP.md)
+(IDE-01–IDE-08), updated 9 December 2026. Begin with correct language modes and
+indentation, then add revision-bound Problems and language services. Reuse the
+current debugger and execution owners as the workspace and inspection APIs
+expand. Existing LP2–LP4 board work, application WASM and LP5 device-WASM work
+retain their separate runtime, ABI, memory and host qualification gates.
 
 Shared source debugging (debug information bound to source and image digests,
 statement/line units separate from into/over/out call policies, stop identity)
@@ -84,9 +69,12 @@ Remaining gaps, in the order they will be taken
 4. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
    toolchain for line tables does not.
 
-Current CrispBASIC runtime capabilities do not supply authored-source pause,
-step, breakpoints, frames or variables. The first IDE slice does not close
-those supplier gates or any unmeasured hardware/mobile qualification.
+Current CrispBASIC BBCSDL interpreter capabilities do not supply authored-source
+pause, step, breakpoints, frames or variables. The distinct
+[compiled native/WASI debug protocol](packages/crisp-basic/docs/debug-protocol.md)
+already provides supplier hooks; integrating them into Code remains a separate
+IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
+any unmeasured hardware/mobile qualification.
 
 ## Code profile and example execution qualification
 

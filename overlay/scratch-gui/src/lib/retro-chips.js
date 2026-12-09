@@ -52,8 +52,12 @@ export const retroErrorMessage = (error, locale) => {
 export const RETRO_PROFILES = Object.freeze({
     'c64-basic': {machine: 'c64', label: 'Commodore 64 BASIC (open ROMs)',
         labelDe: 'Commodore-64-BASIC (offene ROMs)'},
+    'compact-c64': {machine: 'c64', compact: true, label: 'CrispBASIC Compact C64 (open ROMs)',
+        labelDe: 'CrispBASIC Compact C64 (offene ROMs)'},
     'crispbasic-cpc': {machine: 'cpc6128', open: true, label: 'CrispBASIC CPC (open ROMs)',
         labelDe: 'CrispBASIC CPC (offene ROMs)'},
+    'compact-cpc': {machine: 'cpc6128', open: true, compact: true, label: 'CrispBASIC Compact CPC (open ROMs)',
+        labelDe: 'CrispBASIC Compact CPC (offene ROMs)'},
     'cpc6128-basic': {machine: 'cpc6128', label: 'Amstrad CPC 6128 BASIC (your ROMs)',
         labelDe: 'Amstrad-CPC-6128-BASIC (eigene ROMs)'}
 });
@@ -87,11 +91,33 @@ export async function loadOpenC64Roms (baseURI = globalThis.document?.baseURI) {
     return {kernal, basic, chars};
 }
 
+/** The open C64 set plus CrispBASIC Compact as a program (PRG at $0801), started from Pascual's BASIC. */
+export async function loadCompactC64Roms (baseURI = globalThis.document?.baseURI) {
+    const [roms, prg] = await Promise.all([loadOpenC64Roms(baseURI),
+        fetchBytes('static/c64-open/compact-c64.prg', baseURI)]);
+    return {...roms, prg};
+}
+
+/** ASCII to PETSCII for the C64's lower/upper-case character set (CrispBASIC Compact). */
+export function petsciiMixed (code) {
+    if (code === 10) return 13;
+    if (code >= 0x61 && code <= 0x7A) return code - 0x20;
+    if (code >= 0x41 && code <= 0x5A) return code + 0x80;
+    return code & 0x7F;
+}
+
 /**
  * The open CPC set: Open CPC firmware as the lower ROM and CrispBASIC CPC
  * (BBCZ80 interpreter + CPC layer) as the BASIC ROM. chips maps every empty
  * upper slot to its BASIC ROM, so CrispBASIC answers in slot 0.
  */
+/** CrispBASIC Compact (clean-room C89 interpreter) on the Open CPC firmware: two upper ROMs. */
+export async function loadCompactCpcRoms (baseURI = globalThis.document?.baseURI) {
+    const [os, slot0, slot1] = await Promise.all(['cpc-firmware.rom', 'compact-cpc-slot0.rom', 'compact-cpc-slot1.rom']
+        .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
+    return {os, basic: slot0, amsdos: null, upper: [{slot: 1, bytes: slot1}]};
+}
+
 export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
     const [os, basic, assembler] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom', 'crispbasic-cpc-asm.rom']
         .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
@@ -207,7 +233,7 @@ const KEY_HOLD_FRAMES = 2;
 const KEY_GAP_FRAMES = 2;
 
 /** BASIC source lines, normalised for typing into the machine. */
-export function basicLines (source, machine, {keyboard = false} = {}) {
+export function basicLines (source, machine, {keyboard = false, keepCase = false} = {}) {
     const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n')
         .map(line => line.replace(/\s+$/, ''))
         .filter(line => line.trim());
@@ -224,7 +250,7 @@ export function basicLines (source, machine, {keyboard = false} = {}) {
         }
     }
     // The C64 screen editor reads unshifted letters as BASIC keywords and names.
-    return machine === 'c64' ? lines.map(line => line.toUpperCase()) : lines;
+    return machine === 'c64' && !keepCase ? lines.map(line => line.toUpperCase()) : lines;
 }
 
 /**
@@ -237,7 +263,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
     if (!spec) throw new Error(`Unknown machine profile ${profile}`);
-    const lines = basicLines(source, spec.machine, {keyboard: Boolean(spec.open)});
+    const lines = basicLines(source, spec.machine, {keyboard: Boolean(spec.open), keepCase: Boolean(spec.compact)});
     const M = coreModule || await loadChipsCore();
     const copy = bytes => {
         if (!bytes || !bytes.length) return [0, 0];
@@ -368,17 +394,29 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     // Type the listing through the machine's own input path, faster than
     // real time, then RUN it.
     const typed = [...lines, 'RUN'];
+    if (c64 && roms.prg) {
+        // CrispBASIC Compact: load the program at $0801 and RUN it from
+        // Pascual's BASIC (its stub SYSes into the interpreter).
+        const [ptr, size] = copy(roms.prg);
+        const loaded = M._bw_quickload(handle, ptr, size, 0);
+        M._free(ptr);
+        if (!loaded) throw new Error('CrispBASIC Compact could not be loaded.');
+        M._bw_c64_basic_run(handle);
+        run(25);
+    }
     if (c64) {
         const bytes = [];
         for (const line of typed) {
-            for (const ch of line) bytes.push(ch.charCodeAt(0) & 0x7F);
+            for (const ch of line) bytes.push(spec.compact ? petsciiMixed(ch.charCodeAt(0)) : ch.charCodeAt(0) & 0x7F);
             bytes.push(0x0D);
         }
         let at = 0;
         const started = now();
         while (at < bytes.length && !stopped) {
             if (M._bw_mem_read(handle, 0xC6) === 0) {
-                const chunk = bytes.slice(at, at + 10);
+                // Compact reads a whole line through CHRIN: one line per fill.
+                const end = spec.compact ? bytes.indexOf(0x0D, at) + 1 : at + 10;
+                const chunk = bytes.slice(at, Math.min(at + 10, end || at + 10));
                 chunk.forEach((value, i) => M._bw_mem_write(handle, 0x0277 + i, value));
                 M._bw_mem_write(handle, 0xC6, chunk.length);
                 at += chunk.length;

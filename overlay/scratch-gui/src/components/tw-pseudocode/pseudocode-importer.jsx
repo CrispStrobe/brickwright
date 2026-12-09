@@ -178,7 +178,8 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
-import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
+import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile,
+    loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
     retroErrorMessage, storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
@@ -8895,7 +8896,10 @@ ${pseudo}`;
             const context = canvas.getContext('2d');
             this._retroDisplay = window.bwMountCodeDisplay?.({canvas});
             if (!this._retroDisplay) throw new Error('The Controller display is unavailable.');
-            if (!roms) roms = spec.machine === 'c64' ? await loadOpenC64Roms() : await loadOpenCpcRoms();
+            if (!roms) {
+                roms = spec.machine === 'c64' ? await (spec.compact ? loadCompactC64Roms() : loadOpenC64Roms()) :
+                    spec.compact ? await loadCompactCpcRoms() : await loadOpenCpcRoms();
+            }
             if (!owns()) return;
             const session = await createRetroSession({profile, source: code, roms,
                 onFrame: ({width, height, pixels, aspect}) => {
@@ -13923,11 +13927,19 @@ ${document.code}` : document.code;
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : isRetroProfile(standalone?.id) ? local(
+            standalone.id === 'compact-c64' ?
+                'Use numbered lines (up to 80 characters). Run boots a Commodore 64 on open ROMs, loads CrispBASIC Compact, Brickwright\'s own clean-room BASIC, and runs your program in it. Keywords work in either case; PEEK and POKE reach the hardware (POKE 53280,0 sets the border); RUN/STOP breaks.' :
+            standalone.id === 'compact-cpc' ?
+                'Use numbered lines. Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC Compact, Brickwright\'s own clean-room BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE and SOUND take Locomotive-style arguments; TIME and INKEY$ are available.' :
             standalone.id === 'crispbasic-cpc' ?
                 'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND and WAIT drive the CPC; SAVE, LOAD and *CAT keep programs in this browser; [ ... ] assembles Z80 code inline.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
                 'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
+            standalone.id === 'compact-c64' ?
+                'Zeilennummern (bis 80 Zeichen). Ausführen startet einen Commodore 64 mit offenen ROMs, lädt CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC, und führt dein Programm darin aus. Schlüsselwörter in beliebiger Schreibweise; PEEK und POKE erreichen die Hardware (POKE 53280,0 setzt den Rahmen); RUN/STOP bricht ab.' :
+            standalone.id === 'compact-cpc' ?
+                'Zeilennummern. Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE und SOUND nehmen Locomotive-Argumente; TIME und INKEY$ sind verfügbar.' :
             standalone.id === 'crispbasic-cpc' ?
                 'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND und WAIT steuern den CPC; SAVE, LOAD und *CAT speichern Programme in diesem Browser; [ ... ] assembliert Z80-Code direkt im Programm.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
