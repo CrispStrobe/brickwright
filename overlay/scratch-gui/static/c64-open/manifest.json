@@ -19,12 +19,19 @@
     "graphics": "drawn by the generator",
     "note": "replaces Pascual's LGPL chargen (MEGA65 PXL font)"
   },
+  "compact-c64.prg": {
+    "source": "https://github.com/CrispStrobe/crispbasic",
+    "commit": "3265693abf555cb0fef93803cf48fc3ff274de8e",
+    "build": "sh compact/hal/c64/build.sh (cc65 2.19)",
+    "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter); cc65 runtime: zlib"
+  },
   "sha256": {
     "kernal.bin": "b83798085fe9512d8b6822ad40610fac47b219508f7d844c2b674d0604f4c518",
     "basic.bin": "a0d0b47d554114729a7888cc6bdc07cc4d426b01889b5717860aed5990961f65",
     "chargen.bin": "45e489ca0e845739a3d0a6b2a1aceae4b2011b0c9bad8993b0489ef510b50a38",
     "LICENSE-Pascuals-BASIC": "51fd03770723656523a3fe7e3fdaa403b6a7912009c7af671201b80fa80c185e",
     "LICENSE-Microsoft-BASIC": "561ee3b30fa5ad0b65e542e85212960769eb9b26d68dca285b739486fa2ce10a",
-    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af"
+    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
+    "compact-c64.prg": "93a6b89c3f6a22b1c41112f49720c6f80f34c438e40e62c5b5d842ce8ec9e934"
   }
 }
