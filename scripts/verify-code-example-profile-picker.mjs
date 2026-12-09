@@ -47,7 +47,7 @@ try {
     };
     await openExamples();
     const titles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
-    assert.ok(titles.includes('Say a message from C via Blocks'));
+    assert.ok(!titles.includes('Say a message from C via Blocks'));
     assert.equal(new Set(titles).size, titles.length);
     assert.equal(await quick.getByRole('button', {name: 'A first message', exact: true}).count(), 1);
     await quick.getByRole('button', {name: 'A first message', exact: true}).click();
@@ -62,6 +62,7 @@ try {
     assert.equal(await run.inputValue(), 'bw-run-direct-c');
     await openExamples();
     assert.equal(await quick.getByRole('button', {name: 'A first message', exact: true}).count(), 0);
+    await quick.getByRole('button', {name: 'Say a message from C via Blocks', exact: true}).waitFor();
     await quick.getByTestId('bw-open-full-example-library').click();
 
     const gallery = page.getByRole('dialog', {name: 'Examples library'});

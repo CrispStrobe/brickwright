@@ -2,7 +2,7 @@
 // Append-only operation revisions of the compiled graphics ABI. No DOM, Node
 // or renderer dependency; the five-i32 import signature remains version 1.
 export const GRAPHICS_ABI_VERSION = 1;
-export const GRAPHICS_ABI_REVISION = 5;
+export const GRAPHICS_ABI_REVISION = 6;
 export const DEFAULT_GRAPHICS_REQUESTS = 100000;
 export const MAX_GRAPHICS_REQUESTS = 1000000;
 export const MAX_GRAPHICS_TEXT_BYTES = 65536;
@@ -26,6 +26,8 @@ export const GRAPHICS_OPERATIONS = Object.freeze({
     // [address int64, terminator] -> [length to the terminator, -1 if none
     // within the region].
     MEMORY_OPEN: 50, MEMORY_READ: 51, MEMORY_WRITE: 52, MEMORY_STRING: 53,
+    // Revision 6: host text [selector, offset] -> [length, 60 bytes].
+    HOST_TEXT_WIDE: 54,
     // Revision 5 program transfer (ops 80 and up, native SDL renderer only):
     // 80 CHAIN [encoded state and file name bytes] -> [BASIC error number, 0
     // when the renderer's interpreter has accepted the file and now runs it].
@@ -37,17 +39,17 @@ export const GRAPHICS_EVENT_KINDS = Object.freeze({TIME: 1, CLOSE: 2, MOVE: 3, S
 export const MAX_GRAPHICS_MEMORY_READ = 64;
 export const MAX_GRAPHICS_MEMORY_WRITE = 4096;
 export const MAX_GRAPHICS_DIRECTORY_BYTES = 4096;
-const hostOSCounts = {40: [null, 1], 41: [2, 3], 42: [null, 1]};
+const hostOSCounts = {40: [null, 1], 41: [2, 3], 42: [null, 1], 54: [2, 16]};
 const memoryCounts = {50: [6, 4], 51: [3, 16], 52: [null, 0], 53: [3, 1], 80: [null, 1]};
 const counts = [[2, 1], [2, 1], [1, 1], [0, 1], [0, 3], [1, 0],
     [4, 0], [14, 0], [0, 0], [1, 0], [0, 0], [2, 0], [0, 1], [0, 1], [2, 1], [null, 1], [1, 0], [1, 0], [0, 1], [null, 0], [1, 0],
     // Revision 5: 22 SYS (encoded request bytes -> 64-bit value), 23
     // EVENT_TRAP (kind, id), 24 EVENT_POLL -> [id, msg, wparam, lparam].
     [null, 2], [2, 0], [0, 4]];
-/** First revision that defines each operation: 1–12, 13–16, 17–20, 21, and 22–24 plus 40–42, 50–53 and 80 (revision 5). */
+/** First revision that defines each operation: 1–12, 13–16, 17–20, 21, and 22–24 plus 40–42, 50–53 and 80 (revision 5), then 54 (revision 6). */
 export function graphicsOperationRevision(operation) {
     graphicsOperation(operation);
-    return operation > 21 ? 5 : operation > 20 ? 4 : operation > 16 ? 3 : operation > 12 ? 2 : 1;
+    return operation === GRAPHICS_OPERATIONS.HOST_TEXT_WIDE ? 6 : operation > 21 ? 5 : operation > 20 ? 4 : operation > 16 ? 3 : operation > 12 ? 2 : 1;
 }
 /** Revision 4: a request may complete with BASIC error 17 (Escape) instead
  * of results. A host returns {status: 17} only while ESCAPE_REPORT is on. */

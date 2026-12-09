@@ -39,7 +39,7 @@ for (const profile of ['native-bbcsdl', 'binary64'])
         });
 
 test('EVAL under ASan and UBSan: the tokeniser and evaluator stay inside their buffers', posix, async t => {
-    for (const fixture of evalCasesFor('native-bbcsdl').filter(c => /tokeniser|operators/.test(c.name))) {
+    for (const fixture of evalCasesFor('native-bbcsdl').filter(c => /tokeniser|operators|subscript errors/.test(c.name))) {
         const result = await runEval(t, fixture.source, 'native-bbcsdl', ['-fsanitize=address,undefined', '-g']);
         assert.equal(result.stderr, '');
         assert.equal(result.stdout, fixture.output);
@@ -49,9 +49,8 @@ test('EVAL under ASan and UBSan: the tokeniser and evaluator stay inside their b
 test('forms outside the subset are run-time refusals, never different values', posix, async t => {
     const lines = text => text + '\n';
     for (const [source, reason] of [
-        ['PRINT EVAL("SIN(1)")', /unsupported-eval: this function is outside the EVAL subset/],
+        ['PRINT EVAL("RND(1)")', /unsupported-eval: this function is outside the EVAL subset/],
         ['X = 1 : PRINT EVAL("FNx")', /unsupported-eval: this function is outside the EVAL subset/],
-        ['DIM a(2) : PRINT EVAL("a(1)")', /unsupported-eval: arrays are outside the EVAL subset/],
         ['PRINT EVAL("b(1)")', /unsupported-eval: arrays and structures are outside the EVAL subset/],
         ['PRINT EVAL("s.x%")', /unsupported-eval: arrays and structures are outside the EVAL subset/],
         ['a% = 1 : PRINT EVAL("a%!4")', /unsupported-eval: infix indirection/],

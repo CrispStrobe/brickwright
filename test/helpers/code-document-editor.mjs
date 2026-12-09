@@ -14,6 +14,7 @@ import {
     hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, codeLanguageAvailable, isSpectrumDevice
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
+import {isRetroProfile} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {validateCrispBasicPseudocode, crispBasicModeError}
     from '../../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -127,7 +128,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const environment = {...documentApi, isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
-        hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable,
+        hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable, isRetroProfile,
         remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,

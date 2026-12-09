@@ -229,7 +229,7 @@ after(async () => {
         receipt.fixtureFilesUnchanged = receipt.changedFixtureFiles.length === 0;
         receipt.completedAt = new Date().toISOString();
         receipt.passed = receipt.sourceInputsUnchanged && receipt.manifestUnchanged && receipt.fixtureFilesUnchanged &&
-            receipt.tests.length === fixtures.length + 2 && receipt.tests.every(value => value.status === 'passed');
+            receipt.tests.length === fixtures.length + 3 && receipt.tests.every(value => value.status === 'passed');
         receipt.executions = receipt.tests.flatMap(value => value.executions || []).length;
         const path = resolve(directory, engineName === 'chromium' ? 'browser-results.json' : `browser-results-${engineName}.json`);
         const temporary = `${path}.tmp-${process.pid}`;
@@ -409,5 +409,48 @@ test('browser worker deadlines, cancellation, snapshots and reuse execute real W
         assert.equal(actual.disposedState, 'disposed');
         assert.equal(actual.afterDispose, 'disposed');
         record.result = actual;
+    });
+});
+
+test('compiled WASM workers reopen a workspace saved across a browser reload', {timeout: 30000}, async () => {
+    await withPage('workspace-reopen', async (page, record) => {
+        async function run(reopen) {
+            return page.evaluate(async reopen => {
+                const {createCompiledWasmSession} = await import('/browser.mjs');
+                const {compiledSessionFixture, SESSION_WORKSPACE_FILE: filename} =
+                    await import('/tests/fixtures/compiled-wasm-session-fixtures.mjs');
+                const db = await new Promise((resolve, reject) => {
+                    const open = indexedDB.open('crispbasic-compiled-files', 1);
+                    open.onupgradeneeded = () => open.result.createObjectStore('workspaces');
+                    open.onsuccess = () => resolve(open.result);
+                    open.onerror = () => reject(open.error);
+                });
+                function transact(mode, action) {
+                    return new Promise((resolve, reject) => {
+                        const transaction = db.transaction('workspaces', mode);
+                        const request = action(transaction.objectStore('workspaces'));
+                        transaction.oncomplete = () => resolve(request.result);
+                        transaction.onabort = () => reject(transaction.error);
+                    });
+                }
+                const session = createCompiledWasmSession();
+                try {
+                    const workspace = reopen ? await transact('readonly', store => store.get('example')) :
+                        {[filename]: Uint8Array.of(0x80)};
+                    const result = await session.run(compiledSessionFixture('workspace'), {workspace});
+                    await transact('readwrite', store => store.put(result.workspace, 'example'));
+                    return {exitCode: result.exitCode, before: [...workspace[filename]], after: [...result.workspace[filename]]};
+                } finally {
+                    db.close();
+                    await session.dispose();
+                }
+            }, reopen);
+        }
+        const first = await run(false);
+        assert.deepEqual(first, {exitCode: 0, before: [0x80], after: [0x80, 0xff]});
+        await page.reload();
+        const reopened = await run(true);
+        assert.deepEqual(reopened, {exitCode: 0, before: [0x80, 0xff], after: [0x80, 0xff, 0xff]});
+        record.result = {first, reopened};
     });
 });

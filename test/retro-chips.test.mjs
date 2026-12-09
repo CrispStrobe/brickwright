@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The C64 on open ROMs boots, takes a typed BASIC program, and runs it on
+// the shipped chips core. CPC ROMs are user-supplied, so only their
+// validation and storage are tested here.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {basicLines, chipsKeyCode, createRetroSession, storeCpcRoms, storedCpcRoms, validateCpcRoms}
+    from '../overlay/scratch-gui/src/lib/retro-chips.js';
+
+const statics = new URL('../overlay/scratch-gui/static/', import.meta.url);
+const bytes = async path => new Uint8Array(await readFile(new URL(path, statics)));
+
+test('the shipped chips core and open C64 ROMs match their manifests', async () => {
+    for (const dir of ['chips', 'c64-open', 'cpc-open']) {
+        const manifest = JSON.parse(await readFile(new URL(`${dir}/manifest.json`, statics), 'utf8'));
+        const hashes = manifest.sha256 || Object.fromEntries(Object.entries(manifest.files).map(([f, v]) => [f, v.sha256]));
+        for (const [file, hash] of Object.entries(hashes)) {
+            assert.equal(createHash('sha256').update(await bytes(`${dir}/${file}`)).digest('hex'), hash, `${dir}/${file}`);
+        }
+    }
+});
+
+test('a typed C64 BASIC program runs on the open ROMs', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin')};
+    let ticks = null;
+    const frames = [];
+    const session = await createRetroSession({profile: 'c64-basic', roms, core,
+        source: '10 for i=1 to 3\n20 print i*7\n30 next', onFrame: frame => frames.push(frame),
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 50; i++) ticks();
+    const screen = Array.from({length: 1000}, (_, i) => session.peek(0x0400 + i));
+    const text = screen.map(c => c === 32 ? ' ' : c >= 1 && c <= 26 ? String.fromCharCode(64 + c) :
+        c >= 32 && c < 64 ? String.fromCharCode(c) : '.').join('');
+    for (const value of [' 7 ', ' 14 ', ' 21 ']) assert.ok(text.includes(value), `${value} on screen:\n${text}`);
+    // Quick presses (down and up between frames) still reach the machine.
+    for (const key of [...'print 6*7', 'Enter']) { session.keyDown(key); session.keyUp(key); for (let i = 0; i < 3; i++) ticks(); }
+    for (let i = 0; i < 20; i++) ticks();
+    const after = Array.from({length: 1000}, (_, i) => session.peek(0x0400 + i)).map(c => c === 32 ? ' ' :
+        c >= 1 && c <= 26 ? String.fromCharCode(64 + c) : c >= 32 && c < 64 ? String.fromCharCode(c) : '.').join('');
+    assert.ok(after.includes('PRINT 6*7') && after.includes(' 42 '), after);
+    const last = frames.at(-1);
+    assert.equal(last.pixels.length, last.width * last.height * 4);
+    session.stop();
+    assert.equal(await session.promise, 'stopped');
+});
+
+test('programs must carry line numbers and fit the line editors', () => {
+    assert.deepEqual(basicLines('10 print "a"\n\n20 end\n', 'c64'), ['10 PRINT "A"', '20 END']);
+    assert.throws(() => basicLines('print 1', 'c64'), /line number/);
+    assert.throws(() => basicLines(`10 PRINT "${'x'.repeat(70)}"`, 'cpc6128'), /64 characters/);
+});
+
+test('keys map to chips codes and CPC ROMs are validated and stored', () => {
+    assert.equal(chipsKeyCode('Enter'), 0x0D);
+    assert.equal(chipsKeyCode('a'), 0x61);
+    assert.equal(chipsKeyCode('p', 'c64'), 0x50, 'unshifted C64 letter');
+    assert.equal(chipsKeyCode('P', 'c64'), 0x70, 'shifted C64 letter (graphics)');
+    assert.equal(chipsKeyCode('Shift'), null);
+    assert.throws(() => validateCpcRoms({os: new Uint8Array(10), basic: new Uint8Array(16384)}), /16 KiB/);
+    const values = new Map();
+    const storage = {getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k)};
+    const roms = {os: new Uint8Array(16384).fill(1), basic: new Uint8Array(16384).fill(2), amsdos: null};
+    storeCpcRoms(roms, storage);
+    const back = storedCpcRoms(storage);
+    assert.deepEqual([back.os[0], back.basic[0], back.amsdos], [1, 2, null]);
+});
+
+test('a refused CPC upper ROM releases its buffer and machine', async () => {
+    const freed = [];
+    const destroyed = [];
+    const core = {
+        HEAPU8: new Uint8Array(8),
+        _malloc: () => 4,
+        _free: address => freed.push(address),
+        _bw_create: () => 1,
+        _bw_destroy: handle => destroyed.push(handle),
+        _bw_cpc_set_upper_rom: () => 0
+    };
+    await assert.rejects(createRetroSession({
+        profile: 'crispbasic-cpc',
+        source: '10 END',
+        roms: {upper: [{slot: 1, bytes: Uint8Array.of(42)}]},
+        core,
+        audio: false
+    }), {code: 'upperRom'});
+    assert.deepEqual(freed, [4]);
+    assert.deepEqual(destroyed, [1]);
+});
+
+test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}]};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core, audio: false,
+        source: '5 DIM C% 9:P%=C%:[OPT 0:LD A,7:LD (&9000),A:RET:]:CALL C%:PRINT "ASM";?&9000\n10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 X=COS(RAD(0)):MOVE 0,0:DRAW 639,100',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 60; i++) ticks();
+    // Read the mode 1 screen (RAM bank 3) back as text with the firmware's font.
+    const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
+    const readText = () => Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => {
+        const rows = Array.from({length: 8}, (_, line) => {
+            const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
+            return (session.screen(a) & 0xF0) | (session.screen(a + 1) >> 4);
+        });
+        return byRows.get(rows.join(',')) ?? '?';
+    }).join('').trimEnd()).join('\n');
+    const text = readText();
+    assert.match(text, /^CrispBASIC CPC \(from BBCZ80 5\)$/m);
+    for (const value of ['BRICK7', 'BRICK14', 'BRICK21']) assert.match(text, new RegExp(`^${value}$`, 'm'), text);
+    assert.match(text, /^ASM7$/m, 'the inline assembler in upper ROM 1 ran');
+    assert.doesNotMatch(text, /Missing|Mistake/, 'doubled characters such as "))" arrive intact');
+    // A burst of presses from the page (no frames in between) is serialised.
+    for (const key of [...'PRINT 6*7', 'Enter']) { session.keyDown(key); session.keyUp(key); }
+    for (let i = 0; i < 80; i++) ticks();
+    assert.match(readText(), /^>PRINT 6\*7\n +42$/m);
+    session.stop();
+});
+
+test('CrispBASIC CPC saves and loads programs through the session file host', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null};
+    const map = new Map();
+    const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core, files, audio: false,
+        source: '10 PRINT "FROM DISK"',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    const typeLine = line => { for (const key of [...line, 'Enter']) { session.keyDown(key); session.keyUp(key); } };
+    for (let i = 0; i < 20; i++) ticks();
+    typeLine('SAVE "HELLO"');
+    for (let i = 0; i < 120; i++) ticks();
+    assert.ok(map.has('HELLO'), 'SAVE reached the host');
+    for (const line of ['NEW', 'LOAD "HELLO"', 'LIST']) typeLine(line);
+    for (let i = 0; i < 200; i++) ticks();
+    const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
+    const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
+        const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
+        return (session.screen(a) & 0xF0) | (session.screen(a + 1) >> 4);
+    }).join(',')) ?? '?').join('').trimEnd()).join('\n');
+    assert.match(text, /^ +10 PRINT "FROM DISK"$/m, text);
+    session.stop();
+});
+

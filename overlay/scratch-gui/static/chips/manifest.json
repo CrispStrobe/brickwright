@@ -1,0 +1,38 @@
+{
+  "name": "bw-chips",
+  "description": "Amstrad CPC 6128/464 + Commodore 64 emulator core (floooh/chips) for Brickwright; no ROMs included",
+  "upstream": {
+    "repo": "https://github.com/floooh/chips",
+    "commit": "7ef8776f637a6424ac615da64de6b968b06de791",
+    "license": "Zlib"
+  },
+  "build_date": "2026-12-09T10:16:36+00:00",
+  "emcc_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
+  "files": {
+    "bw-chips.mjs": {
+      "sha256": "2e5a5125eba00cb3499cc6d071e2c08bd4e4a57e062a84027e2719663a8d6fdb",
+      "size": 12953
+    },
+    "bw-chips.wasm": {
+      "sha256": "52536594bfbb97344eb28fb1cc60a93477fd2eacc23054f23e396d52ca9ccbe7",
+      "size": 170806
+    },
+    "LICENSE": {
+      "sha256": "0c692ece632a8ec6d2a566c9234fdabda655644e6abc70027da9ff7c35e48634",
+      "size": 893
+    },
+    "NOTICE": {
+      "sha256": "212cc37bfa47be7872b10071f0e2c361ef728f81f65ba0c0d803ba930cba32e4",
+      "size": 3219
+    }
+  },
+  "local_patches": [
+    "systems/cpc.h: upper ROM slots 0..15 (cpc_set_upper_rom)"
+  ],
+  "source": {
+    "repo": "https://github.com/CrispStrobe/chips",
+    "branch": "bw-web",
+    "commit": "9001c41c2eee1e7e17bab56758469568b40b2790",
+    "build": "web/build.sh"
+  }
+}

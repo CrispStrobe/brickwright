@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createHash} from 'node:crypto';
 
-// BBCSDL builds its AArch64 debugger timer on the BASIC heap. Darwin's ARM
-// kernel allows an RW page to become RX, while the BASIC heap must stay RW.
-// Move the position-independent callback to its own mapping before scheduling
-// it. The debugger still reads and writes the original interpreter state.
-export function macOSArm64Debugger(bytes) {
+export function arm64DesktopDebugger(bytes, {macOS = false} = {}) {
     if (createHash('sha256').update(bytes).digest('hex') !==
         '2f77d6ad515de67021bdbc9aa3c5875d6effbc8e327e81cde8e04c943a0d534c')
         throw new Error('The pinned BBCSDL debugger module has changed');
 
     const line = text => Buffer.concat([Buffer.from([text.length + 4, 0, 0]), Buffer.from(text, 'latin1'), Buffer.from([13])]);
+    // Darwin requires the timer callback in an executable mapping of its own.
+    // The debugger still reads and writes the original interpreter state.
     const relocate = [
         // macOS platform ID. The module retains the original x86 paths.
         '\xe7 (@platform% \x80 &F)=2 \x8c', // IF ... AND ... THEN
@@ -42,7 +40,7 @@ export function macOSArm64Debugger(bytes) {
             records.push(...['ldr x8, flags', 'ldrb w0, [x8]', 'tst w0, #6', 'b.ne L98'].map(line));
             paused = true;
         }
-        if (text === '\xf4 Timer(s):') {
+        if (macOS && text === '\xf4 Timer(s):') {
             records.push(...relocate);
             callback = true;
         }
@@ -62,6 +60,7 @@ export function macOSArm64Debugger(bytes) {
         }
         previous = text;
     }
-    if (!stackByte || !callback || !paused || !bounds || !completeCommand) throw new Error('BBCSDL debugger callback layout has changed');
+    if (!stackByte || (macOS && !callback) || !paused || !bounds || !completeCommand)
+        throw new Error('BBCSDL debugger callback layout has changed');
     return Buffer.concat([...records, Buffer.from([0, 255, 255])]);
 }

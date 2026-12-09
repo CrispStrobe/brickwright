@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {prepareCliSimulation} from '../src/cli-simulation.mjs';
 import {VERSION} from '../index.mjs';
+import {VERSION as browserVersion} from '../browser.mjs';
 
 const cli = fileURLToPath(new URL('../bin/crispbasic.mjs', import.meta.url));
 const capabilities = (...args) => JSON.parse(execFileSync(process.execPath,
@@ -24,9 +25,15 @@ test('CLI capability discovery requires no program or built interpreter artifact
     assert.equal(wasm.host.nativeCalls, false);
 });
 
-test('CLI and package version describe the same runtime revision', () => {
+test('CLI, browser, package and lockfile describe the same runtime revision', () => {
     const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
+    assert.equal(lock.version, manifest.version);
+    assert.equal(lock.packages[''].version, manifest.version);
     assert.equal(VERSION, manifest.version);
+    assert.equal(browserVersion, manifest.version);
+    assert.equal(execFileSync(process.execPath, [cli, '--version'], {encoding: 'utf8', timeout: 10000}),
+        `CrispBASIC ${manifest.version}\n`);
 });
 
 test('CLI rejects ambiguous backend and discovery arguments before source access', () => {

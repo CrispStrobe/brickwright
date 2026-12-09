@@ -64,11 +64,12 @@ export function createCrispBasicEditorHarness(sourceText) {
     const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
+    const cpcDisplayBinding = extract(sourceText, '        const cpcFrameProfile = ', '        const showBasicVdu = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable,
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
@@ -86,10 +87,11 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
 import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
+import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
-    retroCodeTarget}
+    retroCodeTarget, ACK_BASIC_PROFILE}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
@@ -136,6 +138,7 @@ ${methods}
         ${guestBasicProfile}
         const codeDevice = this.codeDevice();
 ${browserBasic}
+${cpcDisplayBinding}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();

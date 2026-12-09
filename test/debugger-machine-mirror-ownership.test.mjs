@@ -9,7 +9,7 @@ const source = read(path);
 
 test('debugger teardown preserves an independently owned machine mirror', async () => {
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), source);
-    const start = source.indexOf('    _teardownRunner (mediaBoot = null) {');
+    const start = source.indexOf('    _teardownRunner (mediaBoot = null, replacementBoard = null) {');
     const end = source.indexOf('    async runner () {', start);
     assert.ok(start >= 0 && end > start, 'actual teardown method is present');
     const stops = [];

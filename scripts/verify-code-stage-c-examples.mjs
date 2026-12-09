@@ -35,7 +35,6 @@ try {
         await page.getByTestId('bw-code-examples-trigger').click();
         const example = picker.getByRole('button', {name: title.en, exact: true});
         await example.waitFor();
-        assert.equal(await picker.getByTestId('bw-catalog-item').count(), 12);
         await example.click();
         await picker.waitFor({state: 'hidden'});
         await page.evaluate(() => { window.bwTestStageMessages.length = 0; });

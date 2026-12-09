@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {clickGreenFlag} from './lib/right-pane-view.mjs';
 import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const url = process.argv[2];
@@ -107,7 +108,7 @@ try {
         await running.waitFor({state: 'detached'});
         await typeIntoEditor(page, 'PROCpinMode(0,"output")\nPROCdigitalWrite(0,1)\nPRINT ;"GREEN FLAG P0=";FNdigitalRead(0)\n' +
             'PROCdelay(2000)\nPROCdigitalWrite(0,0)\nPRINT "P0 LOW"\nEND\n');
-        await page.getByTitle('Go', {exact: true}).click();
+        await clickGreenFlag(page);
         await serial.filter({hasText: 'GREEN FLAG P0=1'}).waitFor({timeout: 120_000});
         await pin.filter({hasText: /P0 high/}).waitFor();
         await pin.filter({hasText: /P0 low/}).waitFor({timeout: 120_000});
@@ -126,10 +127,11 @@ try {
         const profile = document.querySelector('[data-testid="bw-basic-profile"]');
         return machine?.value === '' && profile?.value === 'crispbasic';
     });
-    for (const [run, message] of [[page.getByTestId('bw-basic-run'), 'BASIC HOST ONE'],
-        [page.getByTitle('Go', {exact: true}), 'BASIC HOST TWO']]) {
+    const runInApp = () => page.getByTestId('bw-basic-run').click();
+    for (const [run, message] of [[runInApp, 'BASIC HOST ONE'],
+        [() => clickGreenFlag(page), 'BASIC HOST TWO']]) {
         await typeIntoEditor(page, `PRINT "${message}"\nEND\n`);
-        await run.click();
+        await run();
         await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
         assert.equal(await machine.inputValue(), '');
         assert.equal(await page.getByTestId('bw-microbit-p0-output').count(), 0);

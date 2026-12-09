@@ -5,33 +5,41 @@ import {execFileSync, spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
 import {copyFile, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
-import {join, resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {basename, dirname, join, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {runMacOSSigningTool} from '../../src/sdl-macos-signing.mjs';
 import {prepareSource} from '../../src/source.mjs';
 import {inProcessDispatchSource} from './in-process-dispatch.mjs';
-import {debugInput, debugProcedures, debugSetup} from './sdlide-debug-probe.mjs';
+import {debugInput, debugProcedures, debugSetup, windowsArm64DebugInput} from './sdlide-debug-probe.mjs';
 import {addinInput, checkHiddenCocoa, chooserFilename, chooserInput, chooserRemark, chooserSetup, menuTimingInput, menuTimingSetup,
-    recoveryInput, recoveryRetry, recoverySetup, summarizeMenuTimes, uiInput, uiMouse, verifyFileMenuColours, verifyFileMenuHoverColours} from './sdlide-ui-probe.mjs';
-import {macOSArm64Debugger} from './sdl-debug-macos.mjs';
+    recoveryInput, recoveryRetry, recoverySetup, summarizeMenuTimes, uiInput, uiMouse, verifyFileMenuColours,
+    verifyFileMenuHoverColours, verifyRunMenuColours} from './sdlide-ui-probe.mjs';
+import {arm64DesktopDebugger} from './sdl-debug-arm64.mjs';
 import {filesSetup, filesInput, filesPointer, filesProcedures, tapPointer} from './touchide-files-probe.mjs';
 import {makeHello} from './make-hello.mjs';
 
 const {values, positionals} = parseArgs({allowPositionals: true, options: {
-    app: {type: 'string'}, reopen: {type: 'string'}, 'hidden-cocoa': {type: 'boolean'}
+    app: {type: 'string'}, reopen: {type: 'string'}, 'hidden-cocoa': {type: 'boolean'}, 'hidden-windows': {type: 'boolean'}
 }});
 const packaged = values.app !== undefined;
+const windows = process.platform === 'win32';
 const bundle = packaged ? resolve(values.app) : undefined;
-const resources = packaged ? join(bundle, 'Contents', 'Resources') : undefined;
-if ((packaged && (process.platform !== 'darwin' || positionals.length !== 1 || !bundle.endsWith('.app'))) ||
+const resources = packaged ? (windows ? join(dirname(bundle), 'Resources') : join(bundle, 'Contents', 'Resources')) : undefined;
+if ((packaged && (!(windows || process.platform === 'darwin') || positionals.length !== 1 || !bundle.endsWith(windows ? '.exe' : '.app'))) ||
     (!packaged && (positionals.length !== 4 || !['SDLIDE', 'touchide'].includes(positionals[0]) || values.reopen !== undefined)))
     throw new Error('Usage: verify-in-process-ide.mjs SDLIDE|touchide APP_DIR STAGED_RUNTIME NEW_RESULT_DIR\n' +
-        'On macOS: verify-in-process-ide.mjs --app PREVIEW.app NEW_RESULT_DIR [--reopen SAVED.bbc] [--hidden-cocoa]');
+        'For a relocated desktop preview: verify-in-process-ide.mjs --app PREVIEW.app|PREVIEW.exe NEW_RESULT_DIR [--reopen SAVED.bbc] [--hidden-cocoa]');
 
 const [, app, pack] = positionals;
 const output = positionals.at(-1);
 let name = positionals[0], readableMenus = false;
-if (packaged) {
+if (packaged && windows) {
+    const labels = new Map([['CrispBASIC SDLIDE.exe', 'SDLIDE'], ['CrispBASIC TouchIDE.exe', 'touchide']]);
+    name = labels.get(basename(bundle));
+    assert.ok(name, 'Expected a compiled CrispBASIC Windows editor');
+    readableMenus = true;
+} else if (packaged) {
     runMacOSSigningTool('/usr/bin/codesign', ['--verify', '--deep', '--strict', bundle]);
     const metadata = JSON.parse(await readFile(join(resources, 'program.json'), 'utf8'));
     assert.ok(metadata.inProcess && ['SDLIDE', 'touchide'].includes(metadata.name), 'Expected a compiled in-process IDE preview');
@@ -59,25 +67,33 @@ if (menuTiming && !sdlide) throw new Error('Menu timing requires SDLIDE');
 const hiddenCocoa = values['hidden-cocoa'] === true;
 if (hiddenCocoa && (!(menuTiming || (reopen && sdlide)) || process.platform !== 'darwin'))
     throw new Error('--hidden-cocoa requires macOS SDLIDE menu timing or --reopen');
+const hiddenWindows = values['hidden-windows'] === true;
+if (hiddenWindows && !(windows && packaged && menuTiming))
+    throw new Error('--hidden-windows requires a packaged Windows SDLIDE menu timing run');
+const hiddenDriver = hiddenWindows ? 'windows' : hiddenCocoa ? 'cocoa' : undefined;
 const files = !sdlide && process.env.CRISPBASIC_IDE_FILES === '1';
 const scenarios = [recovery, chooser, addin, requestedTap, reopen, process.env.CRISPBASIC_IDE_EDIT === '1',
     newFile, debug, ui, files, menuTiming];
 if (scenarios.filter(Boolean).length > 1) throw new Error('Choose one IDE scenario');
 const savedFixture = reopen ? await readFile(values.reopen) : undefined;
-if (reopen) assert.deepEqual(savedFixture, makeHello(' headless-check'), 'Reopen requires the saved IDE edit fixture');
-const scratch = await mkdtemp('/tmp/crispbasic-ide-in-process-'), result = resolve(output);
+const savedRemark = reopen ? ['', chooserRemark].map(remark => remark + ' headless-check')
+    .find(remark => savedFixture.equals(makeHello(remark))) : undefined;
+if (reopen) assert.ok(savedRemark, 'Reopen requires an exact saved IDE edit fixture');
+const scratch = await mkdtemp(windows ? join(tmpdir(), 'cbide-') : '/tmp/crispbasic-ide-in-process-'), result = resolve(output);
 const state = join(scratch, 'state');
 const inputReady = join(scratch, 'input-ready');
 const unbufferedOutput = addin || menuTiming || (reopen && sdlide) ? {NSUnbufferedIO: 'YES'} : {};
 // An invisible Cocoa OpenGL drawable may never receive a sync tick.
-const hiddenWindowTiming = hiddenCocoa ? {SDL_RENDER_VSYNC: '0'} : {};
-const directory = packaged ? join(state, name + ' In Process', 'Workspace') : join(scratch, 'work');
+const hiddenWindowTiming = hiddenDriver ? {SDL_RENDER_VSYNC: '0'} : {};
+const directory = packaged ? join(state, windows ? name : name + ' In Process', 'Workspace') : join(scratch, 'work');
 const home = join(scratch, 'home'), temporary = join(scratch, 'tmp');
-const source = inProcessDispatchSource();
+const source = inProcessDispatchSource({windows});
 const anchor = 'CASE op% OF\nWHEN -1,0';
 assert.equal(source.split(anchor).length, 2);
 const runProgram = {x: 290, y: 39};
-const input = tap ? 'REM No keyboard input in the tap scenario' : debug ? debugInput : ui ? uiInput : menuTiming ? menuTimingInput(inputReady, hiddenCocoa, profile) : files ? filesInput : addin ? addinInput(inputReady) : sdlide ? `${recovery ? recoveryInput + '\n' : ''}${chooser ? chooserInput + '\n' : ''}${edit ? `IF probeStage%=0 AND a%(0)=0 THEN
+const windowsArm64 = windows && process.arch === 'arm64';
+const debugReplay = windowsArm64 ? windowsArm64DebugInput : debugInput;
+const input = tap ? 'REM No keyboard input in the tap scenario' : debug ? debugReplay : ui ? uiInput : menuTiming ? menuTimingInput(inputReady, hiddenDriver, profile, windows) : files ? filesInput : addin ? addinInput(inputReady) : sdlide ? `${recovery ? recoveryInput + '\n' : ''}${chooser ? chooserInput + '\n' : ''}${edit ? `IF probeStage%=0 AND a%(0)=0 THEN
 probeSample%+=1
 IF probeSample%=1 THEN PROCprobeEvent(&300,&4000004D,0,"")
 IF probeSample%=3 THEN PROCprobeEvent(&303,0,0," headless-check")
@@ -112,7 +128,8 @@ probeStage%=4
 ${reopen ? `PROCprobeEvent(&401,${runProgram.x},${runProgram.y},"")` : 'PROCprobeEvent(&300,13,0,"")'}
 ENDPROC
 ENDIF
-IF a%(0)=0 AND probeStage%=4 THEN
+REM A tooltip can poll with INKEY(1) while the child is running.
+IF probeStage%=4 THEN
 probeFile%=OPENIN("chained.bmp")
 IF probeFile% CLOSE#probeFile%:probeStage%=5:PROCprobeEvent(&100,0,0,"")
 ENDIF` : newFile ? `probeSample%+=1
@@ -169,12 +186,18 @@ FOR operation%=0 TO 80
 IF probeCalls%(operation%) THEN PRINT #file%,STR$(operation%)+","+STR$(probeCalls%(operation%))+","+STR$(1000*probeElapsed%%(operation%)/frequency%%)
 NEXT
 CLOSE#file%
+file%=OPENOUT("menu-oscli-profile.csv")
+FOR operation%=0 TO 3
+IF probeOSCalls%(operation%) THEN PRINT #file%,probeOSName$(operation%)+","+STR$(probeOSCalls%(operation%))+","+STR$(1000*probeOSElapsed%%(operation%)/frequency%%)
+NEXT
+CLOSE#file%
 ENDPROC
 `;
-async function runEditor(executable, commandArgs, cwd, env) {
-    const child = spawn(executable, commandArgs, {cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe']});
+async function runEditor(executable, commandArgs, cwd, env, timeout = 90000) {
+    const child = spawn(executable, commandArgs, {cwd, env, detached: !windows, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']});
     const killGroup = signal => {
         if (!child.pid) return;
+        if (windows) { child.kill(signal); return; }
         try { process.kill(-child.pid, signal); }
         catch (error) { if (error.code !== 'ESRCH') throw error; }
     };
@@ -182,7 +205,7 @@ async function runEditor(executable, commandArgs, cwd, env) {
     let fixtureReady = false;
     child.stdout.on('data', chunk => {
         stdout = (stdout + chunk.toString('latin1')).slice(-16000);
-        if (reopen && stdout.includes('IDE e2e runs headless-check')) reopenedEditVisible = true;
+        if (reopen && stdout.includes('IDE e2e runs' + savedRemark)) reopenedEditVisible = true;
         if (menuTiming && !fixtureReady && stdout.includes('IDE e2e runs')) {
             fixtureReady = true;
             writeFileSync(inputReady, '');
@@ -200,7 +223,7 @@ async function runEditor(executable, commandArgs, cwd, env) {
         timedOut = true;
         killGroup('SIGTERM');
         killTimer = setTimeout(() => killGroup('SIGKILL'), 5000);
-    }, 90000);
+    }, timeout);
     try {
         const code = await new Promise((resolveStatus, reject) => {
             child.once('error', reject);
@@ -212,6 +235,27 @@ async function runEditor(executable, commandArgs, cwd, env) {
         clearTimeout(killTimer);
         if (!packaged) killGroup('SIGKILL');
     }
+}
+async function diagnoseWindowsArm64Debugger() {
+    const moduleProbe = join(scratch, 'debugger-module.bas');
+    const moduleTemp = join(scratch, 'debugger-module-temp');
+    await mkdir(moduleTemp);
+    await writeFile(moduleProbe, prepareSource(`ON ERROR PRINT "Debugger module error ";ERR;" at line ";ERL;": ";REPORT$:QUIT 69
+PRINT "Starting the debugger module"
+P%=FALSE:CALL @lib$+"sdldebug"
+PRINT "Debugger module returned"
+WAIT 100:QUIT`, {filename: moduleProbe}).numberedSource, 'latin1');
+    const runtime = join(resources, 'runtime', 'bbcsdl.exe');
+    const receipt = await runEditor(runtime, [moduleProbe], directory, {
+        ...process.env, CRISP_BASIC_SOURCE: moduleProbe, CRISP_BASIC_PROGRAM_PATH: moduleProbe,
+        CRISP_BASIC_CWD: directory, CRISP_BASIC_BATCH: '1', CRISP_BASIC_VDU_STDOUT: '1',
+        TEMP: moduleTemp, TMP: moduleTemp, SDL_VIDEODRIVER: 'dummy', SDL_RENDER_DRIVER: 'software',
+        SDL_AUDIODRIVER: 'dummy'
+    }, 10000);
+    const diagnostic = {code: receipt.code, stdout: receipt.stdout, stderr: receipt.stderr,
+        debuggerFiles: await readdir(moduleTemp)};
+    await writeFile(join(result, 'debugger-module.json'), JSON.stringify(diagnostic, null, 2) + '\n');
+    console.log(JSON.stringify(diagnostic));
 }
 try {
     if (!packaged) {
@@ -234,7 +278,20 @@ try {
     if (recovery) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + recoverySetup + '\nPROCbridge\n');
     if (chooser) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + chooserSetup + '\nPROCbridge\n');
     if (debug) {
-        instrumented = instrumented.replace('\nPROCbridge\n', '\n' + debugSetup + '\nPROCbridge\n') + debugProcedures;
+        const setup = windows ? debugSetup + '\ndebugStageRecorded%=0:debugFrameDue%=0' : debugSetup;
+        instrumented = instrumented.replace('\nPROCbridge\n', '\n' + setup + '\nPROCbridge\n') + debugProcedures;
+        if (windows) instrumented = instrumented.replace('DEF PROCprobeInput\nLOCAL probeFile%, probeStop%%, probeFrequency%%',
+            `DEF PROCprobeInput
+LOCAL probeFile%, probeStop%%, probeFrequency%%
+IF probeStage%<>debugStageRecorded% OR (debugFrameDue%>0 AND TIME>=debugFrameDue%) THEN
+IF probeStage%=debugStageRecorded% THEN debugFrameDue%=0 ELSE debugFrameDue%=TIME+100
+debugStageRecorded%=probeStage%
+probeFile%=OPENOUT("debug-stage.txt")
+BPUT#probeFile%,STR$probeStage%+CHR$10;
+BPUT#probeFile%,@tmp$+CHR$10;
+CLOSE#probeFile%
+OSCLI "SCREENSAVE debug-stage.bmp"
+ENDIF`);
     }
     // A pushed button event does not update the dummy driver's pointer.
     // Move onto Run Program one menu poll before clicking its row.
@@ -267,18 +324,47 @@ MOUSE r%(0),r%(1),r%(2)
 ENDIF
 rc%=3`);
     }
+    if (windows && (debug || menuTiming)) {
+        const pointer = menuTiming
+            ? 'r%(0)=2*menuX%(probeSample% MOD 6):r%(1)=2*(@vdu%!212-9):r%(2)=0'
+            : `IF (probeStage%>=2 AND probeStage%<=4) OR (probeStage%>=7 AND probeStage%<=10) OR probeStage%=31 OR probeStage%=32 THEN
+r%(0)=502:r%(1)=2*(@vdu%!212-9):r%(2)=0
+ELSE
+MOUSE r%(0),r%(1),r%(2)
+ENDIF`;
+        instrumented = instrumented.replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', `WHEN 5:
+${pointer}
+rc%=3`);
+    }
     if (profile) {
         instrumented = instrumented.replace('\nPROCbridge\n',
-            '\nDIM probeCalls%(80),probeElapsed%%(80):probeClock%%=SYS("SDL_GetPerformanceCounter")\nPROCbridge\n')
+            `
+DIM probeCalls%(80),probeElapsed%%(80),probeOSCalls%(3),probeOSElapsed%%(3),probeOSName$(3)
+probeOSName$()="FONT","GSAVE","REFRESH","other"
+probeOperationStart%%=0
+probeClock%%=SYS("SDL_GetPerformanceCounter")
+PROCbridge
+`)
             .replace('n%=FNword(f%)\n', 'n%=FNword(f%)\nprobeOperationStart%%=0\nIF probeStage%=1 THEN SYS probeClock%% TO probeOperationStart%%\n')
             .replace('ENDCASE\nphase%=2\nPROCrespond', `ENDCASE
 IF probeStage%=1 AND op%>=0 AND op%<=80 THEN
 SYS probeClock%% TO probeOperationEnd%%
-IF probeOperationStart%%>0 THEN probeElapsed%%(op%)+=probeOperationEnd%%-probeOperationStart%%:probeCalls%(op%)+=1
+IF probeOperationStart%%>0 THEN
+probeDuration%%=probeOperationEnd%%-probeOperationStart%%
+probeElapsed%%(op%)+=probeDuration%%:probeCalls%(op%)+=1
+IF op%=40 THEN
+CASE TRUE OF
+WHEN LEFT$(text$,5)="FONT ":probeOS%=0
+WHEN LEFT$(text$,6)="GSAVE ":probeOS%=1
+WHEN LEFT$(text$,7)="REFRESH":probeOS%=2
+OTHERWISE:probeOS%=3
+ENDCASE
+probeOSElapsed%%(probeOS%)+=probeDuration%%:probeOSCalls%(probeOS%)+=1
+ENDIF
+ENDIF
 ENDIF
 phase%=2
 PROCrespond`) + profiling;
-        instrumented = instrumented.replace('DIM probeCalls%(80),probeElapsed%%(80):', 'DIM probeCalls%(80),probeElapsed%%(80):probeOperationStart%%=0:');
     }
     await writeFile(program, prepareSource(instrumented, {filename: program}).numberedSource, 'latin1');
     let run;
@@ -288,17 +374,29 @@ PROCrespond`) + profiling;
             if (reopen) await writeFile(join(directory, 'hello.bbc'), savedFixture);
             else await writeFile(join(directory, chooserFilename), makeHello(chooserRemark));
         }
-        const dispatcher = join(resources, 'program', 'dispatcher.bas');
+        const dispatcher = windows ? join(resources, 'program', name, 'dispatcher.bas') : join(resources, 'program', 'dispatcher.bas');
         const expected = prepareSource(source, {filename: dispatcher}).numberedSource;
         assert.ok((await readFile(dispatcher, 'latin1')) === expected, 'Rebuild the preview with the current BASIC dispatcher');
-        const copy = join(scratch, 'Relocated ' + name + '.app');
-        execFileSync('/usr/bin/ditto', [bundle, copy]);
-        await copyFile(program, join(copy, 'Contents/Resources/program/dispatcher.bas'));
-        runMacOSSigningTool('/usr/bin/codesign', ['--force', '--sign', '-', '--timestamp=none', copy]);
-        runMacOSSigningTool('/usr/bin/codesign', ['--verify', '--deep', '--strict', copy]);
-        run = await runEditor(join(copy, 'Contents/MacOS/launch'), [], scratch, {
+        let launcher;
+        if (windows) {
+            await Promise.all([state, temporary].map(path => mkdir(path, {recursive: true})));
+            const copy = join(scratch, 'Relocated IDEs');
+            await cp(dirname(bundle), copy, {recursive: true});
+            await copyFile(program, join(copy, 'Resources', 'program', name, 'dispatcher.bas'));
+            launcher = join(copy, basename(bundle));
+        } else {
+            const copy = join(scratch, 'Relocated ' + name + '.app');
+            execFileSync('/usr/bin/ditto', [bundle, copy]);
+            await copyFile(program, join(copy, 'Contents/Resources/program/dispatcher.bas'));
+            runMacOSSigningTool('/usr/bin/codesign', ['--force', '--sign', '-', '--timestamp=none', copy]);
+            runMacOSSigningTool('/usr/bin/codesign', ['--verify', '--deep', '--strict', copy]);
+            launcher = join(copy, 'Contents/MacOS/launch');
+        }
+        run = await runEditor(launcher, [], scratch, {
             ...process.env, ...unbufferedOutput, ...hiddenWindowTiming,
             CRISP_BASIC_VDU_STDOUT: '1', CRISPBASIC_IDE_PREVIEW_HEADLESS: '1', CRISPBASIC_IDE_PREVIEW_HEADLESS_COCOA: hiddenCocoa ? '1' : '0',
+            CRISPBASIC_IDE_PREVIEW_HEADLESS_WINDOWS: hiddenWindows ? '1' : '0',
+            ...(windows ? {TMPDIR: temporary} : {}),
             CRISPBASIC_IDE_PREVIEW_HOME: state
         });
     } else {
@@ -315,26 +413,52 @@ PROCrespond`) + profiling;
             runtime = join(scratch, 'runtime');
             await cp(pack, runtime, {recursive: true});
             const debuggerModule = join(runtime, 'lib/sdldebug.bbc');
-            await writeFile(debuggerModule, macOSArm64Debugger(await readFile(debuggerModule)));
+            await writeFile(debuggerModule, arm64DesktopDebugger(await readFile(debuggerModule), {macOS: true}));
         }
         run = await runEditor(join(runtime, 'bbcsdl'), [program, '-hidden'], directory, env);
     }
     if (ui) {
         await mkdir(result);
         for (const file of ['light-file-menu.bmp', 'dark-file-menu.bmp', 'dark-mode.bmp', 'keyword-tooltip.bmp',
-            'light-title-hover.bmp', 'dark-title-hover.bmp', 'light-row-hover.bmp', 'dark-row-hover.bmp']) {
+            'light-title-hover.bmp', 'dark-title-hover.bmp', 'light-row-hover.bmp', 'dark-row-hover.bmp',
+            'light-run-menu.bmp', 'dark-run-menu.bmp']) {
             await copyFile(join(directory, file), join(result, file)).catch(error => {
                 if (error.code !== 'ENOENT') throw error;
             });
         }
     }
+    if (!windows && menuTiming && run.code === 'timeout') {
+        await mkdir(result, {recursive: true});
+        await copyFile(join(directory, 'menu-timing.csv'), join(result, 'menu-timing.csv')).catch(error => {
+            if (error.code !== 'ENOENT') throw error;
+        });
+    }
+    if (windows && (run.code === 'timeout' || (tap && run.code !== 7) || (debug && run.code !== 0))) {
+        await mkdir(result, {recursive: true});
+        for (const file of ['menu-timing.csv', 'debug-probe.log', 'debug-stage.txt', 'debug-stage.bmp', 'tap-target.bmp',
+            'new-check.bbc', 'chained.txt', 'chained.bmp']) {
+            await copyFile(join(directory, file), join(result, file)).catch(error => {
+                if (error.code !== 'ENOENT') throw error;
+            });
+        }
+        for (const folder of await readdir(temporary, {withFileTypes: true})) {
+            if (!folder.isDirectory() || !folder.name.startsWith('crispbasic-sdl')) continue;
+            const path = join(temporary, folder.name);
+            for (const file of ['sdldebug.dat', 'sdldebug.cmd', 'hello.bbc.tmp']) {
+                await copyFile(join(path, file), join(result, file)).catch(error => {
+                    if (error.code !== 'ENOENT') throw error;
+                });
+            }
+        }
+        if (windowsArm64 && debug) await diagnoseWindowsArm64Debugger();
+    }
     const exitCode = run.code;
     const debugEvents = debug ? (await readFile(join(directory, 'debug-probe.log'), 'latin1').catch(() => '')).trim() : undefined;
     const launchesProgram = !sdlide && !newFile && !files;
-    assert.equal(exitCode, launchesProgram ? (packaged ? 1 : 7) : 0,
+    assert.equal(exitCode, launchesProgram ? (packaged && !windows ? 1 : 7) : 0,
         JSON.stringify({debugEvents, ...(files ? {fileEvents: await readFile(join(directory, 'file-probe.log'), 'latin1').catch(() => '')} : {}),
             stderr: run.stderr, vduTail: run.stdout.slice(-1600)}));
-    if (packaged && launchesProgram) assert.match(run.stderr, /exited with status 7/);
+    if (packaged && !windows && launchesProgram) assert.match(run.stderr, /exited with status 7/);
     if (recovery) assert.ok(run.recoveryDiagnostic, 'Expected the SDLIDE child launch diagnostic in the editor display');
     if (files) {
         const original = await readFile(join(packaged ? resources : app, 'hello.bbc'));
@@ -359,10 +483,13 @@ PROCrespond`) + profiling;
         console.log(JSON.stringify(summary));
     } else if (menuTiming) {
         const menus = summarizeMenuTimes(await readFile(join(directory, 'menu-timing.csv'), 'latin1'));
-        const summary = {name, exitCode, videoDriver: hiddenCocoa ? 'cocoa' : 'dummy',
-            ...(hiddenCocoa ? {vsync: false} : {}), menus};
+        const summary = {name, exitCode, videoDriver: hiddenDriver ?? 'dummy',
+            ...(hiddenDriver ? {vsync: false} : {}), menus};
         await mkdir(result);
-        if (profile) await copyFile(join(directory, 'menu-profile.csv'), join(result, 'menu-profile.csv'));
+        if (profile) {
+            for (const file of ['menu-profile.csv', 'menu-oscli-profile.csv'])
+                await copyFile(join(directory, file), join(result, file));
+        }
         await writeFile(join(result, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
         console.log(JSON.stringify(summary));
     } else if (ui) {
@@ -375,14 +502,15 @@ PROCrespond`) + profiling;
         assert.deepEqual([...screenshot.subarray(pixel, pixel + 3)], [16, 16, 16], 'dark editor background');
         if (readableMenus) {
             for (const theme of ['light', 'dark']) {
-                const [menu, title, row] = await Promise.all(['file-menu', 'title-hover', 'row-hover']
+                const [menu, title, row, runMenu] = await Promise.all(['file-menu', 'title-hover', 'row-hover', 'run-menu']
                     .map(state => readFile(join(result, `${theme}-${state}.bmp`))));
                 verifyFileMenuColours(menu, theme === 'dark');
-                verifyFileMenuHoverColours(title, row, theme === 'dark');
+                verifyFileMenuHoverColours(title, row, theme === 'dark', {windows});
+                verifyRunMenuColours(runMenu, theme === 'dark');
             }
         }
         const summary = {name, exitCode, darkMode: true, keywordTooltip: 'PRINT',
-            ...(readableMenus ? {fileMenuColours: ['light', 'dark'], fileMenuHover: true} : {})};
+            ...(readableMenus ? {fileMenuColours: ['light', 'dark'], fileMenuHover: true, runMenuColours: ['light', 'dark']} : {})};
         await writeFile(join(result, 'summary.json'), JSON.stringify(summary) + '\n');
         console.log(JSON.stringify(summary));
     } else {
@@ -434,7 +562,10 @@ PROCrespond`) + profiling;
             summary.menuMs = Number((await readFile(join(directory, 'menu-ms.txt'), 'latin1')).trim());
             assert.ok(summary.menuMs > 0);
             await copyFile(join(directory, 'menu.bmp'), join(result, 'menu.bmp'));
-            if (profile) await copyFile(join(directory, 'menu-profile.csv'), join(result, 'menu-profile.csv'));
+            if (profile) {
+                for (const file of ['menu-profile.csv', 'menu-oscli-profile.csv'])
+                    await copyFile(join(directory, file), join(result, file));
+            }
         }
         await writeFile(join(result, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
         console.log(JSON.stringify(summary));

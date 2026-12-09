@@ -208,6 +208,7 @@ inside a worker when it is terminated. No partial output is invented.
 | `onStdout` / `onStderr` | Optional byte-snapshot consumers. Synchronous in the direct host; optionally asynchronous with bounded backpressure in a worker. |
 | `onGraphics` | Optional typed graphics request callback. Receives `(operation, args)` and returns an exact array of signed 32-bit results; a worker callback may be asynchronous and receives `{signal}` as its third argument. |
 | `maxGraphicsRequests` | Defaults to 100,000; an integer from 1 through 1,000,000. Independent of output and simulation budgets. |
+| `workspace` | Optional record of relative file names and `Uint8Array` contents for managed BASIC file channels. |
 | `maxMemoryBytes` | 64 MiB host ceiling; a multiple of 64 KiB through 2 GiB. Generated applications still declare their fixed 16 MiB memory. |
 | `simulation` | Optional `{target, fixture}` descriptor; creates and disposes fresh logical board state for each run. |
 | `simulationHost` | Optional caller-owned synchronous host for direct execution only. It is neither reset nor disposed by the runner. |
@@ -220,6 +221,47 @@ environment and clocks; it opens no filesystem, sockets or process services.
 Unsupported imports fail before the application starts. Standard descriptors
 are nonseekable; invalid descriptors, pointers and I/O vectors produce the
 documented WASI errors. All vector bounds are checked before I/O effects.
+
+## Managed file workspace
+
+Compile with `--allow-file-io` on either `wasm32-wasi` or `wasm32-brickwright`,
+or set `allowFileIO: true` in `compileSource`. The compiled program uses the
+same managed byte streams and default binary records as the native compiler.
+The host requires an explicit `workspace`, including `{}` for an empty one.
+
+```js
+const session = createCompiledWasmSession();
+try {
+    const saved = await session.run(writerWasm, {workspace: {}});
+    if (saved.exitCode === 0) {
+        const reopened = await session.run(readerWasm, {workspace: saved.workspace});
+        console.log(reopened.text);
+    }
+} finally {
+    await session.dispose();
+}
+```
+
+A workspace is a record whose keys are relative, case-sensitive Latin-1
+paths and whose values are `Uint8Array` file contents. Use `/` between path
+components. Empty components, `.`, `..`, drive names and backslashes are
+rejected. BASIC's default `.bbc` extension still applies. Up to 256 files,
+16 MiB of file data and eight open channels fit in a workspace.
+
+With the same file I/O opt-in, `*DELETE`, `*DEL`, `*ERASE` and `*ERA`
+remove closed files from the workspace. A missing or open file raises BASIC
+error 254. A known command such as `OSCLI "DELETE " + filename$` enables
+the same support. Deletion appears in the next successful workspace
+snapshot.
+
+Each run starts with a copy. A zero exit status returns a fresh
+`result.workspace` snapshot, and buffered writes follow the BASIC rules for
+`CLOSE#` and `END`. Pass the snapshot into another invocation to reopen files
+or store it with IndexedDB to keep it across page loads. The browser suite
+checks that a fresh worker can reopen a snapshot saved before a page reload.
+Nonzero exits, traps, cancellation and timeouts provide no new snapshot.
+The WASI standard streams and browser filesystem permissions are independent
+of the workspace.
 
 ## Logical board execution
 

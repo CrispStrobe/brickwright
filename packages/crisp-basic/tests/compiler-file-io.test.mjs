@@ -10,9 +10,11 @@ import {workspace} from './compiler-regression-helpers.mjs';
 
 const sample = 'f% = OPENOUT("test.bin")\nBPUT#f%, 65\nCLOSE#f%\nEND\n';
 
-test('opt-in allowFileIO emits only for native and refuses both WASM hosts and all cross targets', () => {
+const hostedFileTargets = new Set(['native', 'wasm32-wasi', 'wasm32-brickwright']);
+
+test('opt-in allowFileIO emits on hosted targets and refuses cross targets', () => {
     for (const target of listCompilerTargets()) {
-        const hosted = target.id === 'native';
+        const hosted = hostedFileTargets.has(target.id);
         if (hosted && target.numericProfile !== 'portable-integer') {
             const result = compileSource(sample, {target: target.id, allowFileIO: true});
             assert.match(result.c, /#define CB_HAS_FILE_IO 1/);
@@ -20,6 +22,18 @@ test('opt-in allowFileIO emits only for native and refuses both WASM hosts and a
             assert.throws(() => compileSource(sample, {target: target.id, allowFileIO: true, filename: 'fio.bas'}), error =>
                 error instanceof CompileError && error.code === 'unsupported-file-io');
         }
+    }
+});
+
+test('WASM DELETE selects the managed workspace only with file I/O enabled', () => {
+    const source = 'name$="notes on menus"\nOSCLI "DELETE """ + name$ + """"\nEND\n';
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const managed = compileSource(source, {target, allowFileIO: true}).c;
+        assert.match(managed, /^#define CB_WASM_FILE_IO 1$/m);
+        assert.doesNotMatch(managed, /^#define CB_GRAPHICS_HOST 1$/m);
+        const graphics = compileSource(source, {target}).c;
+        assert.doesNotMatch(graphics, /^#define CB_WASM_FILE_IO 1$/m);
+        assert.match(graphics, /^#define CB_GRAPHICS_HOST 1$/m);
     }
 });
 
@@ -40,11 +54,11 @@ test('file statements require parentheses around channel arithmetic', () => {
     }
 });
 
-test('PRINT# and INPUT# records require native file-I/O opt-in at their source location', () => {
+test('PRINT# and INPUT# records require file-I/O opt-in at their source location', () => {
     for (const statement of ['PRINT#1, 42, "hello", 3.5', 'INPUT#1, number%, text$']) {
         for (const target of listCompilerTargets()) {
             for (const allowFileIO of [false, true]) {
-                if (allowFileIO && target.id === 'native') {
+                if (allowFileIO && hostedFileTargets.has(target.id)) {
                     const result = compileSource(statement + '\nEND\n', {target: target.id, allowFileIO});
                     assert.match(result.c, /#define CB_HAS_FILE_IO 1/);
                     continue;

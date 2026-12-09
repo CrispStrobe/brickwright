@@ -32,8 +32,21 @@ export async function exerciseDebugger(wasm) {
             return lastLine === 60 ? 'next' : 'step';
         }});
 
+        const breakpoints = [];
+        const breakpointRun = await session.run(wasm, {async onDebug(event) {
+            breakpoints.push([event.reason, event.line, event.basicLine, event.depth]);
+            if (event.reason === 'entry')
+                return {command: 'continue', lineKind: 'basic', breakpoints: [70]};
+            if (event.basicLine === 70)
+                return {command: 'stepOut', breakpoints: [9, 5]};
+            return {command: 'continue', breakpoints: []};
+        }});
+
         let callbackAborted = false;
+        const cancelStops = [];
         const cancelled = await session.run(wasm, {onDebug(event, {signal}) {
+            cancelStops.push(event.reason);
+            if (event.reason === 'entry') return {command: 'continue', breakpoints: [7]};
             signal.addEventListener('abort', () => { callbackAborted = true; }, {once: true});
             session.cancel();
             return new Promise(() => {});
@@ -52,7 +65,8 @@ export async function exerciseDebugger(wasm) {
             return 'continue';
         }});
         return {stops, snapshots, stdout: Array.from(result.stdout), stderr: Array.from(result.stderr),
-            exitCode: result.exitCode, cancelled, callbackAborted, restart, freshText: fresh.text, state: session.state};
+            exitCode: result.exitCode, breakpoints, breakpointText: breakpointRun.text, cancelStops,
+            cancelled, callbackAborted, restart, freshText: fresh.text, state: session.state};
     } finally {
         await session.dispose();
     }

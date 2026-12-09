@@ -24,6 +24,7 @@ const configuration = {partId: 'cardiac'};
 
 function App () {
     const [runner, setRunner] = useState(null);
+    const [runToken, setRunToken] = useState(0);
     const [state, setState] = useState({phase: 'idle'});
     const [ready, setReady] = useState(false);
     const [circuitData, setCircuitData] = useState(circuit);
@@ -59,6 +60,8 @@ function App () {
             current.current = next; setRunner(next);
             await next.start({paused: true});
             if (next.state().phase !== 'paused') throw new Error(next.state().message || 'CARDIAC failed to attach');
+            // Match CircuitTab entering SIM when the external debugger attaches.
+            setRunToken(token => token + 1);
             return next;
         })();
         pending.current = task;
@@ -117,7 +120,7 @@ function App () {
         <section style={{height: 650, minWidth: 0}} data-cardiac-real-circuit>
             <CircuitDesigner key={circuitKey} project={project} circuitData={circuitData} lang={locale}
                 onBoardReady={onBoardReady} onCircuitReady={value => { model.current = value; }}
-                board={runner?.board() || undefined} debuggerOn={Boolean(runner)}
+                board={runner?.board() || undefined} debuggerOn={Boolean(runner)} runToken={runToken}
                 debugState={{halted: state.phase !== 'running', skewNs: 0n}} />
         </section>
         <section style={{padding: 14, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center'}}>

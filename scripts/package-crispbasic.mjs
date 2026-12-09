@@ -15,12 +15,12 @@ export const CRISPBASIC_DESTINATION = join(ROOT, 'packages/scratch-gui/static/cr
 // The packed entry retains the full browser API from the supplier.
 const compilerSources = Object.keys(compilerLock.files).filter(path => path !== 'LICENSE');
 export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
-    'browser.mjs', 'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
+    'browser.mjs', 'src/capabilities.mjs', 'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
     'src/wasm-session.mjs', 'src/wasm-worker.mjs', 'src/wasm-capabilities.mjs',
     'src/simulation-host.mjs', 'src/simulation-protocol.mjs', 'src/cli-simulation.mjs',
     'src/board-targets.mjs', 'src/board-target-catalog.mjs', 'src/compiler-target-catalog.mjs',
     'src/compiled-wasm-session.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm.mjs',
-    'src/graphics-protocol.mjs', 'src/sdl-stream.mjs', 'src/debug-protocol.mjs',
+    'src/compiled-wasm-workspace.mjs', 'src/graphics-protocol.mjs', 'src/sdl-stream.mjs', 'src/debug-protocol.mjs',
     ...compilerSources
 ])]);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');

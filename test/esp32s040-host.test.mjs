@@ -311,6 +311,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
+        const speed = 1;
         let releaseEsp32S040Target = null, sourceDebug = null, espSerialInput = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
         let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
@@ -950,7 +951,7 @@ test('the checked host source connects exact owner, input and live video and rel
     assert.match(circuitSource, /onEsp32S040Input=\{this\.state\.debugState\?\.onEsp32S040Input \|\| null\}/);
     assert.match(circuitSource, /video: s040\?\.video/);
     assert.match(circuitSource, /previousS040\.runner !== runner \|\| previousS040\.partId !== ownerId/);
-    assert.match(circuitSource, /handleRunnerGone \(\) \{\s*this\.releaseEsp32S040Input\(\)/);
+    assert.match(circuitSource, /handleRunnerGone \(replacementBoard = null\) \{\s*this\.releaseEsp32S040Input\(\)/);
     const unmount = circuitClass.body.body.find(node => node.key?.name === 'componentWillUnmount');
     const statements = unmount.body.body;
     const releaseIndex = statements.findIndex(node => node.type === 'ExpressionStatement' &&
@@ -961,7 +962,8 @@ test('the checked host source connects exact owner, input and live video and rel
     assert.ok(statements.slice(0, releaseIndex).every(node => {
         // Invalidating pending gallery loads (a superseded Microtronic example too) and unsubscribing the
         // RF failure watcher (a board change listener, circuit-rf-status.js) touch no runner either.
-        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();',
+        if (['this._codeExampleBench = null;', 'this.galleryArtworkRequest = null;',
+            'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();',
             'this._cancelMicrotronicExample?.();']
             .includes(generate(node, {comments: false}).code)) return true;
         const call = node.expression;

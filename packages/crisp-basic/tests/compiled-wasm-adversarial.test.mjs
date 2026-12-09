@@ -240,8 +240,8 @@ function debugGuest(operations) {
             data.push(...bytes);
             continue;
         }
-        const {command, address = 32768, capacity = 2048} = operation;
-        const wire = JSON.stringify({cmd: command});
+        const {command, payload, address = 32768, capacity = 2048} = operation;
+        const wire = JSON.stringify({cmd: command, ...payload});
         if (address === 32768) body.push(...constant(address), ...constant(255), ...constant(wire.length + 1), 0xfc, 11, 0);
         body.push(...equals([...constant(address), ...constant(capacity), 0x10, 1], wire.length));
         for (let index = 0; index <= wire.length; index++) {
@@ -265,6 +265,27 @@ test('direct WASM debugger reassembles fragmented events and writes exact comman
     assert.equal(events[1].variables[0].value, '9007199254740993');
     assert.deepEqual(events.filter(event => event.event === 'stopped').map(event => event.depth), [0, 1, 0]);
     await assert.rejects(runCompiledWasm(wasm), {code: 'missing-debug'});
+});
+
+test('direct WASM debugger validates breakpoint updates and reported stops', async () => {
+    const update = {command: 'continue', lineKind: 'basic', breakpoints: [10]};
+    const set = {command: 'setBasicBreakpoints', payload: {lines: [10]}};
+    const resume = {command: 'continue'};
+    const operations = [entryStop, set, resume, debugStop('breakpoint'), resume];
+    let stops = 0;
+    const result = await runCompiledWasm(debugGuest(operations), {onDebug() {
+        return ++stops === 1 ? update : 'continue';
+    }});
+    assert.equal(result.exitCode, 0);
+    assert.equal(stops, 2);
+    for (const [invalid, reply] of [
+        [[entryStop, set], update],
+        [[entryStop, set, debugStop('breakpoint')], update],
+        [[entryStop, set, resume, debugStop('breakpoint').replace('"basicLine":10', '"basicLine":20')], update],
+        [[entryStop, set], {...update, breakpoints: [65280]}]
+    ]) {
+        await assert.rejects(runCompiledWasm(debugGuest(invalid), {onDebug: () => reply}), {code: 'invalid-debug'});
+    }
 });
 
 test('an application may exit before reaching its first debug hook', async () => {
