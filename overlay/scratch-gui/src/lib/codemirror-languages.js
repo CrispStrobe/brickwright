@@ -3,6 +3,7 @@ import {pseudocode as pseudocodeLang} from './cm-lang-pseudocode.js';
 import {basic as basicLang} from './cm-lang-basic.js';
 import {asm as asmLang} from './cm-lang-asm.js';
 import {cardiac as cardiacLang} from './cm-lang-cardiac.js';
+import {pascal as pascalLang} from './cm-lang-pascal.js';
 
 // A stable, empty extension leaves CodeMirror usable as plain text while an
 // optional grammar is in flight or unavailable.
@@ -19,15 +20,31 @@ export const immediateCodeMirrorLanguage = language => {
     case 'micropython':
     case 'javascript':
         return undefined;
-    case 'ack-em22':
-    case 'ack-em44': return plainTextLanguage;
     case 'cowgol': return cowgolLang();
-    case 'basic': return basicLang();
+    // Both receive BASIC token colouring, not a dialect validator.
+    case 'basic':
+    case 'ack-basic': return basicLang();
     case 'asm': return asmLang();
     case 'cardiac': return cardiacLang();
-    case 'pseudocode':
-    default:
-        return pseudocodeLang();
+    case 'pascal': return pascalLang();
+    case 'pseudocode': return pseudocodeLang();
+    // These editors remain usable until their own language modes are added.
+    // A runtime/compiler route does not make pseudocode a suitable grammar.
+    case 'modula2':
+    case 'fortran':
+    case 'occam':
+    case 'algol68':
+    case 'fe':
+    case 'forth':
+    case 'tcl':
+    case 'sql':
+    case 'logo':
+    case 'ack-em22':
+    case 'ack-em44':
+    case 'cp1':
+    case 'kim1':
+    case 'microtronic':
+    default: return plainTextLanguage;
     }
 };
 
