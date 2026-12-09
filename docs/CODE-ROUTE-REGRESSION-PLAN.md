@@ -46,6 +46,28 @@ and identify which broader checks still need fixtures or assertions.
 
 ## Exhaustive test bank
 
+### Reseat audit
+
+Compared the 140 files replaced by `22f2399c9c` with that commit's parent
+and replayed the seater on the original inputs. The pass omitted header
+terminals in three Mega lessons. The solver reproduced the lost D13 blink
+and all eight missing D22–D29 output drives. The A9 potentiometer still
+changed the ADC voltage, but its wire missed the drawn header.
+
+- [x] Repair the header lists and wire anchors of all three reseat regressions.
+  Exercise D13 and each D22–D29 output on the real seated bench. Move the
+  A9 potentiometer to three positions and check the simulated voltage.
+- [ ] Qualify the two independently generated ultrasonic variants, Mega D22
+  and ATmega168P D12. Drive the sensor, observe an echo on the declared MCU
+  input and verify the wire reaches that header on each board.
+- [ ] Review the 74 flat Nano/Pico files flagged for omitted supply terminals.
+  Validate the flat-export route through import, power and physical behavior
+  before deciding which files require regeneration.
+- [ ] Add a reseat gate for every affected board family. Compare authored
+  connection pairs before and after the generator, check that each physical
+  endpoint exists in the part's terminals and rendered geometry, and assert
+  representative sensor, LED and supply behavior.
+
 The current catalog has 274 available profile rows and 5,525 example/profile
 assignments. Every row has at least twelve titles. The two open-ROM BASIC
 profiles now have actual simulator-output checks for all twelve of their new

@@ -215,3 +215,29 @@ test('the shipped Mega blink bench drives the wired LED from the declared D13 he
         }
     }
 });
+
+test('the Mega current and ADC lessons expose their wired signals on the board headers', () => {
+    const load = slug => Circuit.fromJSON(JSON.parse(readFileSync(
+        new URL(`../overlay/scratch-gui/examples/${slug}/circuit.json`, import.meta.url), 'utf8')));
+    const current = load('mega03-port-current');
+    current.setPower(true);
+    for (let i = 0; i < 8; i++) {
+        const pin = `d${22 + i}`;
+        assert.ok(current.getPart('mega1').terminals.includes(pin));
+        current.setPin(pin, 'pushpull', true);
+        current.advanceTo(current.board.timeNs + 10_000_000n);
+        assert.deepEqual(current.board.getLeds().filter(id => current.board.ledBrightnessNow(id) > 0.02),
+            [`led${i + 1}`]);
+        current.setPin(pin, 'pushpull', false);
+    }
+
+    const adc = load('mega02-adc-print');
+    assert.ok(adc.getPart('mega1').terminals.includes('a9'));
+    assert.ok(adc.wires.some(wire => wire.to.part === 'mega1' && wire.to.terminal === 'a9'));
+    adc.setPower(true);
+    for (const position of [0.2, 0.5, 0.8]) {
+        adc.board.setControl('pot1', position);
+        adc.advanceTo(adc.board.timeNs + 50_000_000n);
+        assert.ok(Math.abs(adc.board.readAnalog('a9') - 5 * position) < 0.05);
+    }
+});
