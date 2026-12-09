@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+/** Open the optional right pane through its visible toggle before pressing Go. */
+export async function clickGreenFlag(page) {
+    const flag = page.getByTitle('Go', {exact: true});
+    if (!(await flag.isVisible())) {
+        const closedPane = page.locator('[data-right-pane-toggle][aria-pressed="false"]');
+        if (await closedPane.isVisible()) await closedPane.click();
+    }
+    await flag.click();
+}
+
 /** Select a Stage header view in either layout. */
 export async function selectRightPaneView(page, label, {timeout} = {}) {
     const deadline = timeout === undefined ? null : Date.now() + timeout;
