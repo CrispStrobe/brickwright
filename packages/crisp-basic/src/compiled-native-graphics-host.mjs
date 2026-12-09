@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// POSIX pipe transport for independent compiled programs. Output and request
+// Native pipe transport for independent compiled programs. Output and request
 // pipes have no shared delivery order: every request carries a stdout watermark.
 import {spawn} from 'node:child_process';
 import {
@@ -36,7 +36,7 @@ function response(status, results) {
     return out;
 }
 
-/** Execute a native POSIX program with fd 3 requests and fd 4 responses.
+/** Execute a native program with fd 3 requests and fd 4 responses.
  * provider.onOutput(bytes, {signal}) is optional and may be asynchronous.
  * provider.request(operation, args, {signal, resultCount, rawPayload,
  * stdoutSoFar}) must return exact signed-i32 results (Array or Int32Array),
@@ -49,14 +49,14 @@ function response(status, results) {
  * Completion includes all output callbacks and reaping the child. Failure
  * aborts provider callbacks, kills the owned POSIX process group and reaps the
  * child, even if a callback ignores cancellation or an inherited-pipe helper
- * outlives the original process. The caller owns provider.close()/dispose(). */
+ * outlives the original process. Windows terminates the executable and
+ * closes its pipes; the renderer launcher separately owns its own Job Object. The caller owns provider.close()/dispose(). */
 export async function runCompiledNativeGraphics(executable, {
     args = [], cwd, env = {}, input = '', provider, signal,
     timeoutMs = 15000, maxOutputBytes = 1 << 20,
     maxGraphicsRequests = DEFAULT_GRAPHICS_REQUESTS, maxGraphicsBytes = 16 * 1024 * 1024
 } = {}) {
-    if (process.platform === 'win32')
-        throw new Error('Native graphics pipe execution requires a POSIX host; Windows CRT descriptor inheritance is not qualified');
+    const windows = process.platform === 'win32';
     if (typeof executable !== 'string' || !executable || executable.includes('\0'))
         throw new TypeError('executable must be a nonempty path string');
     if (!Array.isArray(args) || args.some(arg => typeof arg !== 'string' || arg.includes('\0')))
@@ -82,9 +82,10 @@ export async function runCompiledNativeGraphics(executable, {
 
     return new Promise((resolve, reject) => {
         const controller = new AbortController();
-        const child = spawn(executable, args.slice(), {cwd, shell: false, detached: true,
+        const child = spawn(executable, args.slice(), {cwd, shell: false, detached: !windows, windowsHide: true,
             env: {...process.env, ...env, CRISPBASIC_GFX_REQ_FD: '3', CRISPBASIC_GFX_RES_FD: '4',
-                CRISPBASIC_GFX_EVENT_FILE: provider.eventPendingPath ?? ''},
+                CRISPBASIC_GFX_EVENT_FILE: provider.eventPendingPath ?? '',
+                CRISPBASIC_GFX_WIDE_TEXT: provider.wideHostText === true ? '1' : ''},
             stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe']});
         const stdoutChunks = [], stderrChunks = [], requests = [];
         let stdoutBytes = 0, stderrBytes = 0, processedBytes = 0, lastWatermark = 0, graphicsBytes = 0;
@@ -110,8 +111,18 @@ export async function runCompiledNativeGraphics(executable, {
             // POSIX group and signal it regardless of the leader's state.
             // A spawn failure has no pid; a group already gone is harmless.
             if (child.pid) {
-                try { process.kill(-child.pid, 'SIGKILL'); }
-                catch { child.kill('SIGKILL'); }
+                if (windows) child.kill('SIGKILL');
+                else {
+                    try { process.kill(-child.pid, 'SIGKILL'); }
+                    catch { child.kill('SIGKILL'); }
+                }
+            }
+            if (windows) {
+                // Inherited handles can outlive the executable. Close our
+                // ends so cancellation still settles when the child is reaped.
+                child.stdout.destroy();
+                child.stderr.destroy();
+                child.stdio[3].destroy();
             }
             finish();
         }

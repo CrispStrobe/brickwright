@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {resolveNpmCommand, verifyRelease} from '../scripts/verify-release.mjs';
 
 const requiredFiles = ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md', 'COMPILER.md',
-    'PLATFORM-SUPPORT.md', 'index.mjs', 'browser.mjs', 'bin/crispbasic.mjs', 'src/compiler/index.mjs'];
+    'PLATFORM-SUPPORT.md', 'index.mjs', 'browser.mjs', 'bin/crispbasic.mjs', 'src/capabilities.mjs', 'src/compiler/index.mjs'];
 
 async function fixture(t, changes = {}) {
     const root = await mkdtemp(path.join(tmpdir(), 'crispbasic release-verify-'));
@@ -66,7 +66,7 @@ test('verifyRelease catches mismatched expectedVersion cleanly', async t => {
 
 test('npm exclusions cannot hide advertised exports or required release documents', async t => {
     const {root} = await fixture(t);
-    const excluded = ['src/host.mjs', 'COMPILER.md', 'PLATFORM-SUPPORT.md', 'CHANGELOG.md'];
+    const excluded = ['src/host.mjs', 'src/capabilities.mjs', 'COMPILER.md', 'PLATFORM-SUPPORT.md', 'CHANGELOG.md'];
     await writeFile(path.join(root, 'CHANGELOG.md'), '# Changelog\n');
     await writeFile(path.join(root, '.npmignore'), excluded.join('\n') + '\n');
     const report = await verifyRelease({root});

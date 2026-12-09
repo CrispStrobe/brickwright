@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // A byte-preserving, closed-stdio WASI preview1 host for CrispBASIC commands.
-// It has no filesystem, process, DOM, Emscripten glue or Node dependencies.
+// It has no host filesystem, process, DOM, Emscripten glue or Node dependencies.
 import {prepareTargetSimulation} from './board-targets.mjs';
 import {SimulationHost} from './simulation-host.mjs';
 import {DEFAULT_SIMULATION_REQUESTS, MAX_SIMULATION_REQUESTS, SIMULATION_MODES} from './simulation-protocol.mjs';
 import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArgumentByteLength, graphicsReply} from './graphics-protocol.mjs';
-import {encodeDebugCommand, parseDebugEvent} from './debug-protocol.mjs';
+import {copyWorkspace, workspaceTransport} from './compiled-wasm-workspace.mjs';
+import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from './debug-protocol.mjs';
 
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
@@ -16,6 +17,7 @@ const MAX_IOVECS = 65536;
 const errno = Object.freeze({SUCCESS: 0, BADF: 8, FAULT: 21, INVAL: 28, SPIPE: 70});
 const I32 = 0x7f, I64 = 0x7e;
 const graphicsSignature = [[I32, I32, I32, I32, I32], [I32]];
+const fileSignature = [[I32, I32, I32, I32], [I32]];
 const debugSignatures = Object.freeze({write: [[I32, I32], []], read_command: [[I32, I32], [I32]]});
 export const WASM_DEBUG_COMMANDS = Object.freeze(['step', 'next', 'stepOut', 'continue', 'inspect']);
 const signatures = Object.freeze({
@@ -124,6 +126,7 @@ function allowedImport(item) {
         ((item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
          (item.module === 'crispbasic' && Object.hasOwn(simulationImports, item.name)) ||
          (item.module === 'crispbasic_graphics' && item.name === 'request') ||
+         (item.module === 'crispbasic_file' && item.name === 'request') ||
          (item.module === 'crispbasic_debug' && Object.hasOwn(debugSignatures, item.name)));
 }
 
@@ -139,13 +142,29 @@ function hasDebugTransport(imports) {
     return true;
 }
 
-/** Check a parsed event against the last debugger command and paused depth. */
-export function validateWasmDebugEvent(event, expected, depth) {
+/** Validate and snapshot a debugger callback reply before resuming the guest. */
+export function normalizeWasmDebugReply(reply) {
+    if (WASM_DEBUG_COMMANDS.includes(reply)) return {command: reply};
+    if (!reply || typeof reply !== 'object' || Array.isArray(reply) ||
+        !Object.hasOwn(reply, 'command') || !Object.hasOwn(reply, 'breakpoints') ||
+        Object.keys(reply).some(key => !['command', 'breakpoints', 'lineKind'].includes(key)))
+        throw new TypeError('Expected a WASM debugger command or breakpoint update');
+    const {command, breakpoints, lineKind = 'physical'} = reply;
+    if (!WASM_DEBUG_COMMANDS.includes(command)) throw new TypeError('Unsupported WASM debugger command');
+    return {command, breakpoints: validateBreakpoints(breakpoints, {lineKind}), lineKind};
+}
+
+/** Check a parsed event against the last command, paused depth and active breakpoints. */
+export function validateWasmDebugEvent(event, expected, depth, breakpoints) {
     if (expected === 'inspect' && event.event === 'variables') return;
     const entering = expected === 'entry' && event.reason === 'entry' && event.depth === 0;
     const stepping = event.reason === 'step' && (expected === 'step' ||
         (expected === 'next' && event.depth <= depth) || (expected === 'stepOut' && event.depth < depth));
-    if (event.event !== 'stopped' || !(entering || stepping))
+    const breakpoint = event.reason === 'breakpoint' && breakpoints &&
+        (expected === 'continue' || (expected === 'next' && event.depth > depth) ||
+            (expected === 'stepOut' && event.depth >= depth)) &&
+        breakpoints.breakpoints.includes(breakpoints.lineKind === 'basic' ? event.basicLine : event.line);
+    if (event.event !== 'stopped' || !(entering || stepping || breakpoint))
         fail('invalid-debug', 'Unexpected compiled WASM debugger event');
 }
 
@@ -154,18 +173,27 @@ export function validateWasmDebugEvent(event, expected, depth) {
 function wasmDebugTransport(onDebug, guestBuffer) {
     const bytes = new Uint8Array(1024 * 1024);
     let length = 0, pendingEvent = null, expected = 'entry', depth = 0;
+    let breakpoints, pendingCommand;
+    function writeCommand(wire, destination) {
+        if (wire.length > destination.length) fail('invalid-debug', 'Debugger command buffer is too small');
+        // Replace the native pipe protocol's LF with a NUL for the C parser.
+        for (let i = 0; i < wire.length - 1; i++) destination[i] = wire.charCodeAt(i);
+        destination[wire.length - 1] = 0;
+        return wire.length - 1;
+    }
     function acceptEvent() {
         let event;
         try { event = parseDebugEvent(latin1(bytes.subarray(0, length))); }
         catch (error) { fail('invalid-debug', errorText(error)); }
-        validateWasmDebugEvent(event, expected, depth);
+        validateWasmDebugEvent(event, expected, depth, breakpoints);
         if (event.event === 'stopped') depth = event.depth;
         return event;
     }
     const imports = {
         write(pointer, size) {
             const fragment = guestBuffer(pointer, size);
-            if (pendingEvent) fail('invalid-debug', 'Debugger event preceded its pending command read');
+            if (pendingEvent || pendingCommand)
+                fail('invalid-debug', 'Debugger event preceded its pending command read');
             if (fragment.length > bytes.length - length + 1) fail('debug-limit', 'Compiled WASM debugger event exceeds 1 MiB');
             const newline = fragment.indexOf(10);
             if (newline >= 0 && newline !== fragment.length - 1)
@@ -183,7 +211,12 @@ function wasmDebugTransport(onDebug, guestBuffer) {
             }
         },
         read_command(pointer, capacity) {
-            guestBuffer(pointer, capacity);
+            const checked = guestBuffer(pointer, capacity);
+            if (pendingCommand) {
+                const size = writeCommand(pendingCommand, checked);
+                pendingCommand = null;
+                return size;
+            }
             if (!pendingEvent) fail('invalid-debug', 'Debugger requested a command without a complete event');
             let command;
             try { command = onDebug(pendingEvent); }
@@ -192,21 +225,24 @@ function wasmDebugTransport(onDebug, guestBuffer) {
                 Promise.resolve(command).catch(() => {});
                 fail('async-debug', 'Direct compiled WASM debug callbacks must return synchronously');
             }
-            if (!WASM_DEBUG_COMMANDS.includes(command)) fail('invalid-debug', 'Unsupported compiled WASM debugger command');
-            const wire = encodeDebugCommand(command);
-            // Refresh the guest view after user code. Replace the native pipe
-            // protocol's LF with a NUL for the C command parser.
-            const destination = guestBuffer(pointer, capacity);
-            if (wire.length > destination.length) fail('invalid-debug', 'Debugger command buffer is too small');
-            for (let i = 0; i < wire.length - 1; i++) destination[i] = wire.charCodeAt(i);
-            destination[wire.length - 1] = 0;
+            let reply;
+            try { reply = normalizeWasmDebugReply(command); }
+            catch (error) { fail('invalid-debug', errorText(error)); }
+            let wire = encodeDebugCommand(reply.command);
+            if (reply.breakpoints) {
+                breakpoints = reply;
+                pendingCommand = wire;
+                const action = reply.lineKind === 'basic' ? 'setBasicBreakpoints' : 'setBreakpoints';
+                wire = encodeDebugCommand(action, {lines: reply.breakpoints});
+            }
             pendingEvent = null;
-            expected = command;
-            return wire.length - 1;
+            expected = reply.command;
+            // The callback may have grown the guest memory.
+            return writeCommand(wire, guestBuffer(pointer, capacity));
         }
     };
     return {imports, finish() {
-        if (length || pendingEvent || expected === 'inspect')
+        if (length || pendingEvent || pendingCommand || expected === 'inspect')
             fail('invalid-debug', 'Incomplete compiled WASM debugger exchange at exit');
     }};
 }
@@ -300,6 +336,7 @@ export function inspectCompiledWasmDeclarations(bytes, maxMemoryBytes) {
             fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
         const expected = item.module === 'wasi_snapshot_preview1' ? signatures[item.name] :
             item.module === 'crispbasic_graphics' ? graphicsSignature :
+            item.module === 'crispbasic_file' ? fileSignature :
             item.module === 'crispbasic_debug' ? debugSignatures[item.name] : simulationImports[item.name]?.signature;
         if (!expected || !same(types[item.type], expected))
             fail('invalid-abi', `Invalid signature for ${item.module}.${item.name}`);
@@ -331,10 +368,15 @@ export async function runCompiledWasm(wasm, options = {}) {
         if (!plainObject(options)) fail('invalid-options', 'Compiled WASM options must be an object');
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
             'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
-            'onGraphics', 'maxGraphicsRequests', 'onDebug'];
+            'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
+        let workspace;
+        if (options.workspace !== undefined) {
+            try { workspace = copyWorkspace(options.workspace); }
+            catch (error) { fail('invalid-workspace', errorText(error)); }
+        }
         const outputCallbacks = [undefined, options.onStdout, options.onStderr];
         if (outputCallbacks.some(callback => callback !== undefined && typeof callback !== 'function'))
             fail('invalid-options', 'onStdout and onStderr must be functions');
@@ -404,6 +446,8 @@ export async function runCompiledWasm(wasm, options = {}) {
         }
         if (imports.some(item => item.module === 'crispbasic_graphics') && !onGraphics)
             fail('missing-graphics', 'Compiled graphics imports require an onGraphics host callback');
+        if (imports.some(item => item.module === 'crispbasic_file') && !workspace)
+            fail('missing-workspace', 'Compiled file imports require an explicit workspace');
         let inputOffset = 0, lastMonotonicMs = 0;
         const closed = new Set();
         const checkMemory = () => {
@@ -420,6 +464,11 @@ export async function runCompiledWasm(wasm, options = {}) {
         };
         const range = (pointer, length, view) => Number.isSafeInteger(length) && length >= 0 &&
             pointer <= view.byteLength && length <= view.byteLength - pointer;
+        const file = workspace && workspaceTransport(workspace, (pointer, length) => {
+            const view = checkMemory(), address = asU32(pointer);
+            if (!range(address, length, view)) fail('invalid-workspace', 'File buffer outside compiled WASM memory');
+            return new Uint8Array(view.buffer, address, length);
+        });
         const debug = usesDebug ? wasmDebugTransport(onDebug, (pointer, size) => {
             const view = checkMemory(), address = asU32(pointer), length = asU32(size);
             if (!range(address, length, view)) fail('invalid-debug', 'Debugger buffer outside compiled WASM memory');
@@ -620,7 +669,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         }};
         let instance;
         try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi,
-            crispbasic: callbacks, crispbasic_graphics: graphics, crispbasic_debug: debug?.imports}); }
+            crispbasic: callbacks, crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
         catch (error) {
             if (error instanceof CompiledWasmError) throw error;
             fail(error instanceof WebAssembly.RuntimeError ? 'wasm-trap' : 'invalid-abi', errorText(error));
@@ -640,6 +689,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         checkMemory();
         debug?.finish();
         const result = {...snapshot(), ...simulationSnapshot(), exitCode};
+        if (file && exitCode === 0) result.workspace = file.snapshot();
         result.text = latin1(result.stdout);
         return result;
     } catch (error) {

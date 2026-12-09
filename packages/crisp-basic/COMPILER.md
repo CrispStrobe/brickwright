@@ -158,7 +158,7 @@ Each request flushes previous output and receives its result before execution
 continues. `MOUSE` samples before assigning its destinations sequentially.
 Without a compatible target and explicit host, this syntax is diagnosed as
 `unsupported-graphics-target`. Native applications require a separate
-Linux/macOS pipe host; directly launching an opted-in graphics executable
+Linux, macOS or Windows pipe host; directly launching an opted-in graphics executable
 without one fails at its first graphics request. The
 [native SDL runner](GRAPHICS.md#live-native-compiled-applications) connects
 that executable to the pinned renderer, with ordered binary output and queries.
@@ -322,13 +322,11 @@ index raises error 40 even if an `ELSE` appears later on that line.
 
 This is generated C99 control flow, with no runtime parser or function-pointer
 lookup. All 21 C99 targets support it; compact C89 retains its explicit
-procedure boundary. `ON ... GOTO`, `ON ... GOSUB`, error/event traps, bare `ON`,
-indirect procedure calls and continued `ON` statements remain outside this
-increment. Use the interpreter for those forms. `ON CLOSE`, `ON TIME`,
-`ON MOVE`, `ON MOUSE` and `ON SYS` receive `unsupported-event-handler` at the
-event keyword: the interpreter runs such a handler later, as an implicit GOSUB
-at a statement boundary after its host queues the event, and no compiled
-target declares that event provider.
+procedure boundary. Computed jumps and scoped errors have their own rules.
+See [scoped error trapping](#scoped-error-trapping). `ON CLOSE`, `ON TIME`,
+`ON MOVE`, `ON MOUSE` and `ON SYS` require a graphics host, on either WASM
+application target or native C99 with graphics enabled. See the
+[event handler contract](validation/ide-events-20261204/README.md#language-contract).
 
 ### Array queries and reductions
 
@@ -1096,7 +1094,9 @@ The hosted compiler implements a subset of [run-time EVAL](validation/ide-eval-2
 [raw memory](validation/ide-memory-20261204/README.md), [SYS calls](validation/ide-sys-20261204/README.md),
 [OS commands](validation/ide-oscmd-20261204/README.md) and [CHAIN/RUN](validation/ide-chain-20261204/README.md).
 Each linked contract identifies the required target, options and supported operations.
-Unsupported syntax, including inline assembler, receives a source-positioned diagnostic.
+Inline assembler requires the native memory profile and accepts only `OPT`
+and `NOP` in a single physical record. Other instructions, operands and
+multi-record assembly receive source-positioned diagnostics.
 The compiler also checks unreachable statements in the main program.
 
 File I/O is refused by default on every compiler target with the
@@ -1108,18 +1108,18 @@ regular-file byte streams and default binary file records with
 `{target: 'native', allowFileIO: true}` in either
 the `native-bbcsdl` or `binary64` numeric profile. `allowFileIO` must be a boolean;
 strings such as `"false"` are rejected. The compile CLI exposes the same opt-in
-as a bare `--allow-file-io` flag for native C99 builds and C emission:
+as a bare `--allow-file-io` flag:
 
 ```sh
 crispbasic compile program.bas --allow-file-io
 crispbasic compile program.bas --allow-file-io --emit-c
+crispbasic compile program.bas --target wasm32-wasi --allow-file-io
 ```
 
-The CLI and API refuse file I/O by default. Runtime execution, bundling and
-target discovery do not accept this compile-only flag. Both WASM targets,
-all cross targets and the compact integer profile remain refused:
-their standard hosts have no qualified filesystem contract. Generating C is not
-evidence that a WASM filesystem or a cross-target file runtime exists.
+Both WASM targets can use the same managed BASIC file channels with
+`allowFileIO: true`. The caller supplies and receives file bytes through the
+[compiled WASM workspace](COMPILED-WASM.md#managed-file-workspace). Cross targets
+and the compact integer profile continue to reject compiled file operations.
 
 The opt-in native byte-stream surface is `OPENIN`, `OPENOUT`, `OPENUP`, `CLOSE#`,
 `BGET#`, `BPUT#`, `GET$#`, `PTR#` reads/assignments, `EXT#`, and `EOF#`. It uses

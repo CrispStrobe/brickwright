@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
-// Build local macOS IDE experiments from a fresh build-ide.mjs output.
+// Build local native IDE previews from a fresh build-ide.mjs output.
 import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {copyFile, mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -10,17 +10,27 @@ import {prepareSource} from '../../src/source.mjs';
 import {inProcessDispatchSource} from './in-process-dispatch.mjs';
 
 const [build, output, only] = process.argv.slice(2);
-if (process.platform !== 'darwin' || !build || !output)
-    throw new Error('Usage on macOS: build-in-process-ide.mjs BUILD_DIR NEW_OUTPUT_DIR [SDLIDE|touchide]');
+const windows = process.platform === 'win32';
+if (!(windows || process.platform === 'darwin') || !build || !output)
+    throw new Error('Usage on macOS or Windows: build-in-process-ide.mjs BUILD_DIR NEW_OUTPUT_DIR [SDLIDE|touchide]');
 const names = ['SDLIDE', 'touchide'];
 if (only && !names.includes(only)) throw new Error('IDE must be SDLIDE or touchide');
 const directory = resolve(output), buildDirectory = resolve(build);
-const execute = promisify(execFile), cc = process.env.CC || 'cc';
+const execute = promisify(execFile), cc = process.env.CC || (windows ? 'gcc' : 'cc');
 const cache = process.env.CMAKE_C_COMPILER_LAUNCHER;
 const compile = args => cache ? execute(cache, [cc, ...args]) : execute(cc, args);
-const source = inProcessDispatchSource();
+const source = inProcessDispatchSource({windows});
 const buildReceipt = JSON.parse(await readFile(join(buildDirectory, 'build.json')));
-const receipt = {commit: buildReceipt.commit, platform: process.platform, arch: process.arch, mode: 'in-process', programs: []};
+if (buildReceipt.platform !== process.platform || !['arm64', 'x64'].includes(buildReceipt.arch))
+    throw new Error('Use an editor build receipt matching this platform for arm64 or x64');
+const architecture = buildReceipt.arch === 'x64' ? 'x86_64' : 'arm64';
+if (windows && buildReceipt.arch !== process.arch)
+    throw new Error('Use the native Windows toolchain for the requested architecture');
+const archFlags = windows ? [] : ['-arch', architecture];
+const library = windows ? 'editor.dll' : 'editor.dylib';
+const exitFlags = windows ? ['-include', join(import.meta.dirname, 'in-process-worker.h')] : ['-Dexit=crispbasic_sdl_worker_exit'];
+const libraryFlags = windows ? ['-shared', '-static-libgcc'] : ['-dynamiclib', '-undefined', 'dynamic_lookup'];
+const receipt = {commit: buildReceipt.commit, platform: process.platform, arch: buildReceipt.arch, mode: 'in-process', programs: []};
 const digest = value => createHash('sha256').update(value).digest('hex');
 await mkdir(directory);
 
@@ -33,10 +43,10 @@ for (const name of only ? [only] : names) {
     const object = join(app, 'editor.o');
     // Optimize the interpreter runtime calls without inlining them into
     // the large generated editor procedures.
-    await compile(['-std=c99', '-O1', '-fno-inline-functions', '-c', '-Dmain=crispbasic_sdl_editor',
-        '-Dexit=crispbasic_sdl_worker_exit', '-DCRISPBASIC_SDL_IN_PROCESS', join(buildDirectory, name + '.c'), '-o', object]);
-    await execute(cc, ['-std=c99', '-Os', '-Wall', '-Wextra', '-dynamiclib', '-undefined', 'dynamic_lookup',
-        object, join(import.meta.dirname, 'in-process-bridge.c'), '-lm', '-o', join(app, 'editor.dylib')]);
+    await compile([...archFlags, '-std=c99', '-O1', '-fno-inline-functions', '-c', '-Dmain=crispbasic_sdl_editor',
+        ...exitFlags, '-DCRISPBASIC_SDL_IN_PROCESS', join(buildDirectory, name + '.c'), '-o', object]);
+    await execute(cc, [...archFlags, '-std=c99', '-Os', '-Wall', '-Wextra', ...libraryFlags,
+        object, join(import.meta.dirname, 'in-process-bridge.c'), '-lm', '-o', join(app, library)]);
     const dispatcher = join(app, 'dispatcher.bas');
     await writeFile(dispatcher, prepareSource(source, {filename: dispatcher}).numberedSource, 'latin1');
     for (const {path, sha256} of entry.companions ?? []) {
@@ -45,7 +55,7 @@ for (const name of only ? [only] : names) {
         await writeFile(join(app, path), bytes);
     }
     await copyFile(new URL('./fixtures/hello.bbc.bin', import.meta.url), join(app, 'hello.bbc'));
-    const files = await Promise.all(['editor.dylib', 'dispatcher.bas'].map(async path =>
+    const files = await Promise.all([library, 'dispatcher.bas'].map(async path =>
         ({path, sha256: digest(await readFile(join(app, path)))})));
     receipt.programs.push({...entry, status: 0, files});
     console.log(dispatcher);

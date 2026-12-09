@@ -59,12 +59,17 @@ try {
 | `step` | Stop before the next executable statement, entering a BASIC call. |
 | `next` | Stop at the next statement at the current depth or in a caller. |
 | `stepOut` | Stop in a caller after the current procedure or function returns. |
-| `continue` | Run to completion. Execution can also finish before a requested step finds another statement. |
+| `continue` | Run until a breakpoint or completion. Execution can also finish before a requested step finds another statement. |
+| `{command, breakpoints, lineKind}` | Replace the breakpoint set, then perform the named command above. `lineKind` defaults to `physical`. Set it to `basic` for BASIC line numbers. |
 
 A program that reaches no statement hook can exit without a callback.
 The first executable statement reports `entry`. Subsequent stops report
-`step` with the physical line, BASIC line number and call depth. Each event
-accepts one reply. Paused time counts toward the session deadline.
+`step` or `breakpoint` with the physical line, BASIC line number and call
+depth. To stop at BASIC line 200, return
+`{command: 'continue', breakpoints: [200], lineKind: 'basic'}` from the entry
+callback. Each update replaces the full set of at most 64 lines. An empty
+array clears it, and a string reply keeps the current set. Each new run
+starts with no breakpoints. Paused time counts toward the session deadline.
 `session.cancel()` ends a running or paused worker. The callback receives
 `{signal}` as its second argument so an editor can dismiss an outstanding prompt.
 Await the run settling before starting a fresh invocation on the same session.
@@ -72,8 +77,8 @@ Await the run settling before starting a fresh invocation on the same session.
 Browser workers require cross-origin isolation and `SharedArrayBuffer`.
 Node workers use the same API. Direct `runCompiledWasm(bytes, {onDebug})`
 accepts synchronous callbacks. The console debugger supports scalar inspection
-and the five replies above. Breakpoints, live pause, aggregate inspection and
-combined interactive graphics are separate host capabilities.
+and breakpoint updates. Live pause, aggregate inspection and combined
+interactive graphics are available through other debug hosts.
 
 The instrumented module uses two function imports in `crispbasic_debug`.
 `write(ptr, len)` delivers ASCII JSON fragments, with LF terminating an event

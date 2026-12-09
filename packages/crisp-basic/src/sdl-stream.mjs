@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Live VDU transport into the existing BBCSDL renderer. Browser-only execution;
 // the module itself is safe to import without a DOM, Node API or side effects.
-import {GRAPHICS_ABI_REVISION, GRAPHICS_STATUS_ESCAPE, graphicsOperation, graphicsOperationRevision, graphicsArguments} from './graphics-protocol.mjs';
+import {GRAPHICS_STATUS_ESCAPE, graphicsOperation, graphicsOperationRevision, graphicsArguments} from './graphics-protocol.mjs';
+
+// The browser mailbox implements revisions through 5. Revision 6 is native-only.
+const SDL_MAILBOX_MAX_REVISION = 5;
 
 const MAX_QUEUE = 16 * 1024 * 1024;
 const delay = () => new Promise(resolve => setTimeout(resolve, 2));
@@ -212,7 +215,7 @@ export async function createSDLStream({createModule, canvas, mainScriptUrlOrBlob
             if (operation === 22 || operation === 80) return false;
             const revision = requestRevision();
             return Number.isInteger(revision) && revision >= graphicsOperationRevision(operation) &&
-                revision <= GRAPHICS_ABI_REVISION && (graphicsOperation(operation).argumentType !== 'bytes' ||
+                revision <= SDL_MAILBOX_MAX_REVISION && (graphicsOperation(operation).argumentType !== 'bytes' ||
                     ['_crisp_sdl_request_bytes_buffer', '_crisp_sdl_request_bytes_capacity']
                         .every(name => typeof runtime[name] === 'function'));
         };

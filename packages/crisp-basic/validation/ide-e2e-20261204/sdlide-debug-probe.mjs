@@ -66,6 +66,16 @@ probeFile%=OPENIN("chained.bmp")
 IF probeFile% CLOSE#probeFile%:PROCprobeDebugLog("run"):probeStage%=12:PROCprobeEvent(&100,0,0,"")
 ENDCASE`;
 
+// Navigate to the second Run menu item with SDL key events. A text event
+// injected at the first timed menu poll can be consumed before it opens.
+export const windowsArm64DebugInput = debugInput.replace(
+    'IF a%(0)=4 THEN PROCprobeEvent(&303,0,0,"d"):probeStage%=4:debugDue%=TIME+35',
+    `IF a%(0)=4 THEN PROCprobeEvent(&300,&40000051,0,""):probeStage%=31
+WHEN 31:
+IF a%(0)=4 THEN PROCprobeEvent(&300,&40000051,0,""):probeStage%=32
+WHEN 32:
+IF a%(0)=4 THEN PROCprobeEvent(&300,13,0,""):probeStage%=4:debugDue%=TIME+35`);
+
 export const debugProcedures = `DEF FNprobeDebugState
 LOCAL file%,j%,n%,record$
 ON ERROR LOCAL RESTORE ERROR:IF file%=0 THEN =FALSE ELSE CLOSE#file%:=FALSE

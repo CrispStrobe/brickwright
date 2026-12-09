@@ -20,9 +20,9 @@
 //   Binary operators use the compiled program's own operator semantics;
 //   SUM (math() TSUM, a wrapping integer add) and <<< are implemented here.
 // - Names that do not exist give the reference's errors: 26 for a variable,
-//   16 for an unknown @ name or a non-item. Every other item (functions, FN,
-//   arrays, structures, indirection, other system variables) is a run-time
-//   refusal "unsupported-eval", never a different value.
+//   16 for an unknown @ name or a non-item. Named array elements and selected
+//   single-argument builtins share the compiled program's runtime semantics.
+//   Other functions, structures and indirection remain explicit refusals.
 // - After EVAL the accumulator holds the tokenised text. It may be read only
 //   in the statement that `IF EVAL(...)` guards, when that statement is
 //   `v$ = $(address)` with a numeric address expression (SDLIDE 4201, TouchIDE
@@ -77,8 +77,7 @@ const KEYWORDS = [
     ['LOMEML', 'LOMEM '], ['PAGEL', 'PAGE '], ['PTRL', 'PTR '], ['TIMEL', 'TIME ']
 ];
 
-// Function tokens that item() evaluates (bbeval.c). EVAL refuses them; any
-// other token where an item belongs is the reference's Syntax error.
+// Additional item() tokens in bbeval.c. Those without a case below are refusals.
 const ITEM_TOKENS = ['PTRR', 'EXTR', 'EOF', 'BGET', 'PAGER', 'TO', 'LOMEMR', 'END', 'HIMEMR', 'MODE', 'TIMER', 'ADVAL',
     'COUNT', 'WIDTH', 'DIM', 'GET', 'GETS', 'INKEY', 'INKEYS', 'POS', 'VPOS', 'TINT', 'POINT', 'ASC', 'ERR', 'ERL',
     'SIN', 'COS', 'TAN', 'ASN', 'ACS', 'ATN', 'DEG', 'RAD', 'EXP', 'LN', 'LOG', 'SQR', 'MOD', 'SUM', 'ABS', 'SGN',
@@ -118,15 +117,14 @@ static unsigned char cb_eval_accs[65537];
 `;
 
 /** The evaluator and the program's name table, emitted after the variable
- * declarations. `names` is [[basicName, cExpression|null, kind]] with kind 0
- * for a scalar, 1 for an array and 2 for a structure. */
+ * declarations. Kinds identify scalar and array bindings and refused structures. */
 export function evalRuntime(names, {hostValues}) {
     const table = names.map(([name, c, kind]) =>
         `    {${JSON.stringify(name).replace(/[^\x20-\x7e]/g, ch => '\\' + ch.charCodeAt(0).toString(8).padStart(3, '0'))}, ${c ? '&' + c : 'NULL'}, ${kind}},`);
     const itemTokens = ITEM_TOKENS.map(name => byte(T[name]));
     return String.raw`
 /* ---- Run-time EVAL (src/compiler/eval.mjs) ---- */
-typedef struct { const char *name; cb_var *variable; int kind; } cb_eval_name;
+typedef struct { const char *name; void *binding; int kind; } cb_eval_name;
 static const cb_eval_name cb_eval_names[] = {
 ${table.join('\n')}
     {NULL, NULL, 0}
@@ -391,6 +389,25 @@ static cb_value cb_eval_load(cb_var *variable) {
     v = cb_get(variable);
     return v.string ? cb_eval_string_item(v) : v;
 }
+static cb_value cb_eval_element(const cb_array *binding) {
+    cb_array array;
+    size_t dimension = 0, index = 0;
+    if (!binding->dimensions) cb_fail("no such variable");
+    array = cb_array_snapshot(binding);
+    if (cb_eval_nxt() == ')') cb_eval_refuse("array values are outside the EVAL subset");
+    if (++cb_eval_depth > 256) cb_eval_refuse("subscripts nested more than 256 deep");
+    for (;;) {
+        cb_index_dimension(&array, dimension);
+        index = cb_index(&array, dimension++, index, cb_eval_expr());
+        if (cb_eval_nxt() != ',') break;
+        cb_eval_p++;
+    }
+    cb_var *element = cb_element(&array, dimension, index);
+    if (cb_eval_nxt() != ')') cb_fail("Missing )");
+    cb_eval_p++;
+    cb_eval_depth--;
+    return cb_eval_load(element);
+}
 static cb_value cb_eval_variable(void) {
     int al = cb_eval_at(0);
     const cb_eval_name *entry;
@@ -407,7 +424,7 @@ static cb_value cb_eval_variable(void) {
         name[0] = (char)al; name[1] = '%'; name[2] = 0;
         cb_eval_p += 2;
         for (entry = cb_eval_names; entry->name; entry++)
-            if (entry->kind == 0 && !strcmp(entry->name, name)) return cb_eval_load(entry->variable);
+            if (entry->kind == 0 && !strcmp(entry->name, name)) return cb_eval_load(entry->binding);
         cb_eval_refuse("a static integer variable is missing from the name table");
     }
     if (al > 'Z' && (al < '_' || al > 'z')) cb_fail("Syntax error");
@@ -431,10 +448,13 @@ ${Object.entries(HOST_SELECTORS).map(([name, selector]) => hostValues ? `       
         if ((unsigned char)entry->name[0] != (unsigned)al) continue;
         used = cb_eval_match(cb_eval_p, entry->name, 0);
         if (!used) continue;
-        if (entry->kind == 1) cb_eval_refuse("arrays are outside the EVAL subset");
+        if (entry->kind == 1) {
+            cb_eval_p += used + 1;
+            return cb_eval_element(entry->binding);
+        }
         if (entry->kind == 2) cb_eval_refuse("structures are outside the EVAL subset");
         cb_eval_p += used;
-        return cb_eval_load(entry->variable);
+        return cb_eval_load(entry->binding);
     }
     /* An array, structure or member reference that names nothing existing
      * here may exist in the reference (DIM, a structure array): refuse. */
@@ -447,6 +467,17 @@ ${Object.entries(HOST_SELECTORS).map(([name, selector]) => hostValues ? `       
     }
     cb_fail("no such variable");
     return cb_integer_value(0);
+}
+static cb_value cb_eval_item(void);
+static cb_value cb_eval_builtin(const char *name, int needs_string) {
+    cb_value argument, result, unused = cb_integer_value(0);
+    if (++cb_eval_depth > 256) cb_eval_refuse("functions nested more than 256 deep");
+    argument = cb_eval_item();
+    cb_eval_depth--;
+    if (needs_string) (void)cb_text(argument);
+    else cb_eval_need_number(argument);
+    result = cb_builtin(name, 1, argument, unused, unused, 0);
+    return result.string ? cb_eval_string_item(result) : result;
 }
 static cb_value cb_eval_item(void) {
     int al = cb_eval_nxt();
@@ -468,6 +499,8 @@ static cb_value cb_eval_item(void) {
         return cb_number_value(3.141592653589793238462643383279502884L);
     case ${T.NOT}:
         return cb_unary("NOT", cb_eval_item());
+${['ABS', 'INT', 'SGN', 'SIN', 'COS', 'TAN', 'SQR', 'CHR', 'ASC', 'LEN'].map(name =>
+    `    case ${T[name]}: return cb_eval_builtin("${name === 'CHR' ? 'CHR$' : name}", ${['ASC', 'LEN'].includes(name) ? 1 : 0});`).join('\n')}
     case ${T.PROC}:
         cb_fail("Syntax error");
         break;

@@ -107,7 +107,7 @@ transport.
 
 ## Native pipe transport version 2
 
-`runCompiledNativeGraphics` uses two POSIX pipes: fd 3 for requests and fd 4 for
+`runCompiledNativeGraphics` uses two binary pipes. It uses fd 3 for requests and fd 4 for
 replies, identified by `CRISPBASIC_GFX_REQ_FD` and `CRISPBASIC_GFX_RES_FD`.
 The request header is exactly 28 bytes. Every field is little-endian:
 
@@ -155,10 +155,14 @@ headers. Exceeding either limit is a host failure with the already completed
 operation trace and output attached; the rejected operation has no provider
 effects.
 
-The host runs on Linux/macOS. Windows CRT inheritance for additional Node
-pipes is not qualified and is refused before spawning. The generated Windows
-graphics entry also fails explicitly. This transport changes no WASM ABI,
-and does not make desktop graphics available on compact/device targets.
+The native host runs on Linux, macOS and Windows. Windows uses the two
+binary CRT descriptors inherited from Node. The SDL launcher's Windows Job
+Object owns the renderer and any children it starts.
+
+With a renderer notification byte, a clear byte skips the event request.
+A compiled timer handler coalesces ticks received while it runs and yields
+to the interrupted program before serving another tick. Other event kinds
+can still nest. This keeps a slow timer from monopolizing the statement loop.
 
 ## Language details
 
@@ -534,6 +538,19 @@ bytes; a negative `n` means no limit, and `0` reads nothing without touching
 the channel. `GET$#ch TO t` stops at `t AND 255`, and also at CR if
 `t AND &8100` and at LF if `t AND &100`; a negative `t` never stops. Both
 operands are items, as in the reference's `itemi()`.
+
+## Wide host text (revision 6, operation 54)
+
+The native renderer can return up to 60 bytes of host text per request.
+Operation 54 takes the same selector and byte offset as operation 41
+for selectors 0 through 7. The result has 16 words. The first is the
+total byte length, and the remaining 15 pack the selected bytes in
+little-endian order with zero padding.
+
+The native launcher advertises support to a compiled child only when
+its provider supports wide replies. The compiled child uses the
+three-word operation 41 with older providers and in WASM. The keyboard
+state selectors 8 and 9 continue to use operation 41.
 
 ## Renderer memory (revision 5, operations 50–53)
 

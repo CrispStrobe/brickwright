@@ -72,7 +72,8 @@ before(async () => {
     assert.ok(ownerStart >= 0 && ownerEnd > ownerStart, 'Circuit clock-owner harness boundary changed');
     dynamic.set('/test/circuit-owner.js', `export function mountCircuitOwner(runtime) {
         const host = {props: {vm: {runtime}}, state: {}, setState(patch, ready) {
-            Object.assign(this.state, patch); ready?.();
+            Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch);
+            ready?.();
         }};
         (function () {${circuitSource.slice(ownerStart, ownerEnd)}}).call(host);
         window.addEventListener('bw-circuit-clock-owner', host._couplingHandler);
@@ -171,8 +172,8 @@ test('browser loads the engine on Run and executes actual generated BBC BASIC be
     const generated = creator.generateBASIC(creator.project, {profile: 'bbc', lineNumbers: false});
     assert.equal(generated.ok, true);
     const result = await runSource(page, generated.basic);
-    assert.equal(result.output, 'HELLO\r\nX\r\nX\r\nX\r\n');
-    assert.equal(result.diagnostic, null);
+    assert.equal(result.diagnostic, null, result.diagnostic?.message || result.status);
+    assert.equal(result.output, 'HELLO\r\nX\r\nX\r\nX\r\n', result.status);
     assert.ok(requests.some(url => url.endsWith('/workbench/static/crispbasic/browser.mjs')));
     assert.equal(await page.evaluate(() => crossOriginIsolated), false);
     assert.equal(await page.locator('[data-testid="bw-basic-run"]').isEnabled(), true);
