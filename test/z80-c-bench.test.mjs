@@ -125,7 +125,7 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
 });
 
 
-test('the native Pseudocode run profile and language picker are available in compact Code', () => {
+test('compact Code keeps the language picker; pseudocode run choices live in the Run menu, not a Profile bar', () => {
     const src = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
     const ast = babel.parseSync(src, {babelrc: false, configFile: false, parserOpts: {plugins: ['jsx']}});
@@ -136,8 +136,11 @@ test('the native Pseudocode run profile and language picker are available in com
     const kind = value('profileKind');
     const choose = new Function('machine', 'language', 'primary', 'hasBasicOptions', 'pythonProfile',
         'hasAsmOptions', 'isAckSourceLanguage', `return ${src.slice(kind.start, kind.end)};`);
-    assert.equal(choose(null, 'pseudocode', {run: [{}]}, false, false, false, () => false), 'pseudocode');
+    // #2598: pseudocode never shows a Profile bar (its simulator and device
+    // runs are the Run button's menu); a language with its own profiles does.
+    assert.equal(choose(null, 'pseudocode', {run: [{}, {}]}, false, false, false, () => false), null);
     assert.equal(choose(null, 'pseudocode', {run: []}, false, false, false, () => false), null);
+    assert.equal(choose(null, 'c', {run: [{}]}, false, false, false, () => false), 'c');
     const profileInMenu = value('profileInMenu');
     const collapsed = new Function('collapseKey', `return function () {
         return ${src.slice(profileInMenu.start, profileInMenu.end)};
