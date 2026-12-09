@@ -113,9 +113,12 @@ export function chipsKeyCode (key, machine = 'cpc6128') {
     return key.charCodeAt(0);
 }
 
-// A key must be down while the machine scans its keyboard (once per frame);
-// a quick press can otherwise go down and up between two emulated frames.
+// Key events go through one queue, one per frame: a key stays down for at
+// least KEY_HOLD_FRAMES and the next key goes down only KEY_GAP_FRAMES after
+// the previous release, so quick or overlapping presses (and doubled
+// letters) reach a machine that scans its keyboard once per frame.
 const KEY_HOLD_FRAMES = 2;
+const KEY_GAP_FRAMES = 2;
 
 /** BASIC source lines, normalised for typing into the machine. */
 export function basicLines (source, machine, {keyboard = false} = {}) {
@@ -165,8 +168,29 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     let stopped = false;
     let timer = null;
     let frameNo = 0;
-    const held = new Map();      // chips key code -> frame it went down
-    const releases = new Set();  // key codes waiting for their hold to end
+    const keyQueue = [];         // {code, down}
+    const downAt = new Map();    // chips key code -> frame it went down
+    let lastUp = -KEY_GAP_FRAMES;
+    const pumpKeys = () => {
+        while (keyQueue.length) {
+            const {code, down} = keyQueue[0];
+            if (down) {
+                if (downAt.has(code)) { keyQueue.shift(); continue; }
+                if (frameNo - lastUp < KEY_GAP_FRAMES) return;
+                M._bw_key_down(handle, code);
+                downAt.set(code, frameNo);
+                keyQueue.shift();
+                return;
+            }
+            if (!downAt.has(code)) { keyQueue.shift(); continue; }
+            if (frameNo - downAt.get(code) < KEY_HOLD_FRAMES) return;
+            M._bw_key_up(handle, code);
+            downAt.delete(code);
+            lastUp = frameNo;
+            keyQueue.shift();
+            return;
+        }
+    };
     let finish;
     const promise = new Promise(resolve => { finish = resolve; });
     const frame = () => {
@@ -178,15 +202,9 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     };
     const run = frames => {
         for (let i = 0; i < frames; i++) {
+            pumpKeys();
             M._bw_exec(handle, FRAME_US);
             frameNo++;
-            for (const code of releases) {
-                if (frameNo - held.get(code) >= KEY_HOLD_FRAMES) {
-                    M._bw_key_up(handle, code);
-                    held.delete(code);
-                    releases.delete(code);
-                }
-            }
         }
         M._bw_audio_clear(handle);
     };
@@ -230,10 +248,8 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         for (const line of typed) {
             for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
                 if (stopped) break;
-                M._bw_key_down(handle, code);
-                run(2);
-                M._bw_key_up(handle, code);
-                run(1);
+                keyQueue.push({code, down: true}, {code, down: false});
+                while (keyQueue.length && !stopped) run(1);
             }
             run(2);
             if (now() - started > 20000) throw new Error('Typing the program into the CPC timed out.');
@@ -259,14 +275,11 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         stop: () => stop('stopped'),
         keyDown: key => {
             const code = chipsKeyCode(key, spec.machine);
-            if (code === null || stopped) return;
-            releases.delete(code);
-            if (!held.has(code)) M._bw_key_down(handle, code);
-            held.set(code, frameNo);
+            if (code !== null && !stopped) keyQueue.push({code, down: true});
         },
         keyUp: key => {
             const code = chipsKeyCode(key, spec.machine);
-            if (code !== null && held.has(code)) releases.add(code);
+            if (code !== null && !stopped) keyQueue.push({code, down: false});
         },
         peek: address => M._bw_mem_read(handle, address),
         // CPC screen memory (&C000-&FFFF, RAM bank 3) as stored, also while an
