@@ -178,8 +178,8 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
-import {createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, RETRO_PROFILES, storeCpcRoms,
-    storedCpcRoms} from '../../lib/retro-chips.js';
+import {createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
+    storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
 import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
@@ -8838,7 +8838,7 @@ ${pseudo}`;
     async runRetroMachine (profile, code) {
         const spec = RETRO_PROFILES[profile];
         let roms = null;
-        if (spec.machine === 'cpc6128') {
+        if (spec.machine === 'cpc6128' && !spec.open) {
             roms = storedCpcRoms();
             if (!roms) {
                 this.setState({showCpcRomDialog: true});
@@ -8855,7 +8855,7 @@ ${pseudo}`;
             codeRunLabel: this.basicProfileLabel(profile)});
         recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: spec.machine, execution: 'chips'});
         try {
-            if (!roms) roms = await loadOpenC64Roms();
+            if (!roms) roms = spec.machine === 'c64' ? await loadOpenC64Roms() : await loadOpenCpcRoms();
             if (!owns()) return;
             const session = await createRetroSession({profile, source: code, roms,
                 onFrame: cpcFrame => { if (owns()) this.setState({cpcFrame}); }});
@@ -13860,9 +13860,13 @@ ${document.code}` : document.code;
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : isRetroProfile(standalone?.id) ? local(
+            standalone.id === 'crispbasic-cpc' ?
+                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL and WAIT drive the CPC screen; files and sound are not available yet.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
                 'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
+            standalone.id === 'crispbasic-cpc' ?
+                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL und WAIT steuern den CPC-Bildschirm; Dateien und Ton gibt es noch nicht.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'

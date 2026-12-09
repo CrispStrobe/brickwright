@@ -1,0 +1,23 @@
+{
+  "name": "cpc-open",
+  "description": "An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ROM) and CrispBASIC CPC (upper ROM slot 0).",
+  "cpc-firmware.rom": {
+    "source": "https://github.com/CrispStrobe/open-cpc-firmware",
+    "commit": "e00e579efd1398efae0d39bdb920953a607c6ffd",
+    "build": "./build.sh",
+    "license": "BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)"
+  },
+  "crispbasic-cpc.rom": {
+    "source": "https://github.com/CrispStrobe/crispbasic",
+    "commit": "8358f055a2f4512e9f6959882206cf790ab42370",
+    "build": "rom/cpc/build.sh",
+    "license": "BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause"
+  },
+  "sha256": {
+    "cpc-firmware.rom": "d3364804aa5cd0f949d53a7aa61a3c03fef5ed8ac54d355d33cf80fe276014e5",
+    "crispbasic-cpc.rom": "24de2b872448334409edacea2694ec50581ece4ec19e2ee64a9f339a4704ac5a",
+    "LICENSE-open-cpc-firmware": "1b6edfe11148a0b7f7cbf6bec70ec0bb81d884d3021ef34148979848a63ac245",
+    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
+    "NOTICE-crispbasic-cpc.md": "abdf7bd38b83fed1002730d053b0d14188f774145b7f8d5f5cc3c0e1bd89bdd2"
+  }
+}

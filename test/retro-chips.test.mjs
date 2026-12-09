@@ -13,7 +13,7 @@ const statics = new URL('../overlay/scratch-gui/static/', import.meta.url);
 const bytes = async path => new Uint8Array(await readFile(new URL(path, statics)));
 
 test('the shipped chips core and open C64 ROMs match their manifests', async () => {
-    for (const dir of ['chips', 'c64-open']) {
+    for (const dir of ['chips', 'c64-open', 'cpc-open']) {
         const manifest = JSON.parse(await readFile(new URL(`${dir}/manifest.json`, statics), 'utf8'));
         const hashes = manifest.sha256 || Object.fromEntries(Object.entries(manifest.files).map(([f, v]) => [f, v.sha256]));
         for (const [file, hash] of Object.entries(hashes)) {
@@ -69,3 +69,30 @@ test('keys map to chips codes and CPC ROMs are validated and stored', () => {
     const back = storedCpcRoms(storage);
     assert.deepEqual([back.os[0], back.basic[0], back.amsdos], [1, 2, null]);
 });
+
+test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core,
+        source: '10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 MOVE 0,0:DRAW 639,399',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 60; i++) ticks();
+    // Read the mode 1 screen (RAM bank 3) back as text with the firmware's font.
+    const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
+    const screenByte = a => session.screen(a);
+    const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => {
+        const rows = Array.from({length: 8}, (_, line) => {
+            const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
+            return (screenByte(a) & 0xF0) | (screenByte(a + 1) >> 4);
+        });
+        return byRows.get(rows.join(',')) ?? '?';
+    }).join('').trimEnd()).join('\n');
+    assert.match(text, /^CrispBASIC CPC \(from BBCZ80 5\)$/m);
+    for (const value of ['BRICK7', 'BRICK14', 'BRICK21']) assert.match(text, new RegExp(`^${value}$`, 'm'), text);
+    session.stop();
+});
+
