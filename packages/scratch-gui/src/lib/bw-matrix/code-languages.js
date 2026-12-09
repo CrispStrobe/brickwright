@@ -70,6 +70,7 @@ const basicProfiles = [
     {id: MICROBIT_BASIC_SOURCE_PROFILE, device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
     ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
         sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
+    {id: 'cpcbasic', dialect: 'locomotive', standalone: true, inApp: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true},
@@ -179,7 +180,7 @@ const basicLabels = {
         const {label, compact} = sourceTargets.get(device);
         return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
     })),
-    crispbasic: 'CrispBASIC (in app)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     'bbc-c89': 'BBC BASIC (compiled C89)'

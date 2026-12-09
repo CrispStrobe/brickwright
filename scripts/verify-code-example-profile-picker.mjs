@@ -47,6 +47,7 @@ try {
     };
     await openExamples();
     const titles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
+    assert.ok(titles.includes('Say a message from C via Blocks'));
     assert.equal(new Set(titles).size, titles.length);
     assert.equal(await quick.getByRole('button', {name: 'A first message', exact: true}).count(), 1);
     await quick.getByRole('button', {name: 'A first message', exact: true}).click();

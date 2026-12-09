@@ -176,11 +176,15 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
+import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
+import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
+import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
+    CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {createP5CodeSession} from '../../lib/bw-lang/pascal-p5.js';
 import {PASCUAL_EXPORT_ACTION, exportPascalDesktopC, pascualExportSummary, pascualTranslatorPath}
     from '../../lib/bw-lang/pascual-export.js';
-import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
+import {JAVASCRIPT_WORKER_SOURCE, createCpcBasicWorkerSource, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
 import {announceMachineChange} from '../../lib/project-stop.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
@@ -4908,8 +4912,8 @@ class PseudocodeImporter extends React.Component {
         const document = editCodeDocument(this.codeDocumentForRetarget(), {lang: 'pseudocode', code: source,
             runtime: null, generationOptions: this.codeGenerationOptions()});
         this._codeRestoreError = null;
-        return this.codeDocumentState(selectCodeDocumentLanguage(document, selectedLang,
-            {runtime: this.codeRuntimeFor(selectedLang, document.target)}));
+        return this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage(document, selectedLang,
+            {runtime: this.codeRuntimeFor(selectedLang, document.target)})), this.state, selectedLang, document.target);
     }
 
     /** Machine build output is a view of the captured editor revision. */
@@ -7476,10 +7480,11 @@ ${pseudo}`;
                 const generated = await this.deriveBuffer(nextSource, 'pseudocode', 'micropython');
                 if (!generated.error) {
                     await new Promise(resolve => this.setState(s => ownsRequest() && s.buffers === currentBuffers ?
-                        this.codeDocumentState(selectCodeDocumentLanguage(addCodeProjection(sourceDocument, {
+                        this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage(addCodeProjection(sourceDocument, {
                             lang: 'micropython', code: generated.code, sourceRevision: sourceDocument.revision,
                             options: generated.options || this.genOpts('micropython'), diagnostics: generated.diagnostics || null
-                        }), s.lang, {runtime: this.codeRuntimeFor(s.lang, sourceDocument.target)})) : null, resolve));
+                        }), s.lang, {runtime: this.codeRuntimeFor(s.lang, sourceDocument.target)})),
+                        s, s.lang, sourceDocument.target) : null, resolve));
                 }
             }
         }
@@ -7978,8 +7983,9 @@ ${pseudo}`;
             generationOptions: this.codeGenerationOptions({...state, ...patch})}} : null, () => {
             if (!ownsRequest()) return;
             const src = document.code;
+            const standalone = this.standaloneBasicProfile(lang);
             if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim() ||
-                this.standaloneBasicProfile(lang)?.guestLibrary) {
+                standalone?.guestLibrary || standalone?.id === 'cpcbasic') {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
@@ -8127,6 +8133,7 @@ ${pseudo}`;
     };
 
     stopCodeRun () {
+        this.stopCrispBasicWasmBuild?.();
         this._kim1BasicTerminal?.();
         const pending = globalThis.window?.__bwPendingMedia?.detail;
         if (pending && pending.codeRoute === this._codeRunRoute && (pending.firmware?.clearOnStop ||
@@ -8161,6 +8168,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        this.stopCrispBasicWasmBuild?.();
         this._kim1BasicTerminal?.();
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
@@ -8348,6 +8356,38 @@ ${pseudo}`;
                 result.status === 'output-limit' ? this.L.codeOutputLimit : result.error;
         const output = result.output + (note ? `${result.output ? '\n' : ''}${note}` : '');
         request.display?.update({output});
+        this.setState(() => ownsRequest() ? {
+            output: output || this.L.codeNoOutput,
+            running: false, status: '', codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
+        } : null);
+    }
+    /**
+     * Run CPCBasic (Locomotive BASIC 1.1) in a worker on the Scratch stage
+     * console. Frames are bounded RGBA images of the CPC screen.
+     */
+    async runCpcBasicSession (request, code, onFrame) {
+        const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
+        const session = createCodeExecutionSession({
+            code,
+            workerSource: () => createCpcBasicWorkerSource(),
+            onFrame: frame => { if (ownsRequest() && this._codeSession === session) onFrame(frame); },
+            onOutput: output => {
+                if (ownsRequest() && this._codeSession === session) this.setState(() =>
+                    ownsRequest() && this._codeSession === session ? {output} : null);
+            },
+            onInput: input => {
+                if (ownsRequest() && this._codeSession === session) this.setState(() =>
+                    ownsRequest() && this._codeSession === session ? {codeInput: input, codeInputValue: ''} : null);
+            }
+        });
+        this._codeSession = session;
+        const result = await session.promise;
+        if (!ownsRequest() || this._codeSession !== session) return;
+        this._codeSession = null;
+        const note = result.status === 'timeout' ? this.L.codeTimeout :
+            result.status === 'stopped' ? this.L.codeStopped :
+                result.status === 'output-limit' ? this.L.codeOutputLimit : result.error;
+        const output = result.output + (note ? `${result.output ? '\n' : ''}${note}` : '');
         this.setState(() => ownsRequest() ? {
             output: output || this.L.codeNoOutput,
             running: false, status: '', codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
@@ -10081,6 +10121,164 @@ ${document.code}` : document.code;
             basicDiagnostic: null, status: 'Loading Wasm application…'});
     }
 
+    /**
+     * Run a Brickwright I/O CrispBASIC artifact against the loaded Arduino Uno
+     * circuit: the worker's pin calls reach the circuit solver through the
+     * shared CrispBASIC circuit session, and output shows in Controller.
+     */
+    async runCrispBasicWasmCircuit (artifact, circuit) {
+        this.disposeCodeRun();
+        const abort = new AbortController();
+        const {signal} = abort;
+        let display, session, invalidation;
+        const run = {active: true, session: {
+            stop: () => abort.abort(),
+            dispose: () => {
+                abort.abort();
+                display?.close();
+            }
+        }};
+        const owns = () => !this._unmounted && this._crispSdlRun === run;
+        this._crispSdlRun = run;
+        this.setState({running: true, codeSessionRunning: true, output: null, status: 'Connecting Wasm to the Circuit…',
+            codeRunLabel: 'CrispBASIC Wasm · Circuit'});
+        let status;
+        try {
+            const asset = file => new URL(`static/${file}.mjs`, document.baseURI).href;
+            const [{runCircuitWasm}, {SimulationError}] = await Promise.all([
+                import(/* webpackIgnore: true */ asset('crispbasic-sdl/circuit-client')),
+                import(/* webpackIgnore: true */ asset('crispbasic/src/simulation-host'))
+            ]);
+            signal.throwIfAborted();
+            session = await createCrispBasicCircuitSession({...circuit, signal, onInvalidate: error => {
+                invalidation = error;
+                abort.abort();
+            }});
+            signal.throwIfAborted();
+            const host = session.createHost({signal}, SimulationError);
+            display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
+            if (!display) throw new Error('The Controller display is unavailable.');
+            this.setState({status: 'Compiled BASIC is running on the Circuit.'});
+            const decoder = new TextDecoder();
+            let output = '';
+            const exitCode = await runCircuitWasm(artifact.bytes, host, {signal, onOutput: bytes => {
+                output += decoder.decode(bytes, {stream: true});
+                display.update({output});
+            }});
+            display.update({output: output + decoder.decode()});
+            status = this.L.basicCrispCompleted(exitCode);
+        } catch (error) {
+            status = invalidation ? this.L.stError(invalidation.message) :
+                signal.aborted ? this.L.codeStopped : this.L.stError(error.message);
+        } finally {
+            run.active = false;
+            try { await session?.whenDisposed(); } catch (error) { status = this.L.stError(error.message); }
+            if (owns()) {
+                this._crispSdlRun = null;
+                this.setState({running: false, codeSessionRunning: false, codeRunLabel: '', status});
+            }
+        }
+    }
+
+    stopCrispBasicWasmBuild () {
+        const request = this._crispWasmBuild;
+        if (!request) return;
+        this._crispWasmBuild = null;
+        request.abort.abort();
+        if (!this._unmounted) this.setState({busy: false, codeSessionRunning: false, status: this.L.codeStopped});
+    }
+
+    /**
+     * Build the edited CrispBASIC SDL listing into Wasm on the configured
+     * compiler service, then run it in Controller Widgets or download it.
+     * An unchanged source reuses the artifact already built for its target.
+     */
+    async buildEditorCrispBasicWasm (target, download) {
+        if (this._crispWasmBuild || this.state.running || this.state.busy || !crispBasicWasmBuildAvailable() ||
+            this.selectedBasicProfile()?.id !== 'crispbasic-sdl') return;
+        const source = this.activeCode();
+        let circuit = null;
+        if (!download && target === 'wasm32-brickwright') {
+            try {
+                const runtime = this.props.vm?.runtime;
+                const board = runtime?.circuitBoard;
+                if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+                    throw new Error('Compiled Circuit runs need an isolated host.');
+                }
+                if (!board || resolveCrispBasicPinMap(board).controller.kind !== 'arduino_uno') {
+                    throw new Error('Load a circuit with one Arduino Uno to run compiled BASIC.');
+                }
+                circuit = {runtime, expectedBoard: board, expectedParts: board.parts, expectedNets: board.getNets()};
+            } catch (error) {
+                this.setState({status: this.L.stError(error.message)});
+                return;
+            }
+        }
+        const request = {abort: new AbortController()};
+        recordDiagnostic('crispbasic', 'Wasm build requested', {target, download});
+        this._crispWasmBuild = request;
+        this.setState({busy: true, codeSessionRunning: true, status: pickLocale(this.props.locale) === 'de' ?
+            'CrispBASIC-Wasm wird gebaut…' : 'Building CrispBASIC Wasm…'});
+        const owns = () => !this._unmounted && this._crispWasmBuild === request;
+        try {
+            const cached = this._crispWasmArtifact;
+            const artifact = cached?.source === source && cached.target === target ? cached :
+                await buildCrispBasicWasm(source, target, {signal: request.abort.signal});
+            if (!owns()) return;
+            if (this.activeCode() !== source || this.selectedBasicProfile()?.id !== 'crispbasic-sdl') {
+                this.setState({status: 'BASIC source or profile changed during the build.'});
+                return;
+            }
+            recordDiagnostic('crispbasic', 'Wasm artifact ready', {target, bytes: artifact.bytes.length});
+            this._crispWasmArtifact = {...artifact, source};
+            if (download) {
+                await downloadBlob(`crispbasic-${target}.wasm`, new Blob([artifact.bytes], {type: 'application/wasm'}));
+                if (owns()) this.setState({status: 'CrispBASIC Wasm downloaded.'});
+            } else {
+                this._crispWasmBuild = null;
+                this.setState({busy: false, codeSessionRunning: false});
+                if (circuit) await this.runCrispBasicWasmCircuit(artifact, circuit);
+                else this.mountCompiledWasmApplication(artifact.bytes, {name: `crispbasic-${target}.wasm`,
+                    mode: 'graphics', source});
+            }
+        } catch (error) {
+            if (owns()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (owns()) {
+                this._crispWasmBuild = null;
+                this.setState({busy: false, codeSessionRunning: false});
+            }
+        }
+    }
+
+    /**
+     * Download a standalone BBCSDL web page: the CrispBASIC SDL listing, or a
+     * green-flag pen drawing projected from Pseudocode into BBC BASIC.
+     */
+    async exportCrispBasicSdl (fromPseudocode = false) {
+        const source = this.activeCode();
+        const title = this.props.projectTitle || 'CrispBASIC';
+        try {
+            let code = source;
+            if (fromPseudocode) {
+                const [lib, {emitSdlPenDrawing}] = await Promise.all([
+                    this.lib(), import('../../lib/sb3-creator-game-sdl.js')
+                ]);
+                const creator = new lib.default();
+                creator.parse(source);
+                if (creator.warnings?.length) throw new Error(creator.warnings.join(' · '));
+                code = emitSdlPenDrawing(creator.project);
+            }
+            const url = new URL('static/crispbasic-sdl/program.mjs', document.baseURI).href;
+            const {makeStandaloneSdl} = await import(/* webpackIgnore: true */ url);
+            const html = await makeStandaloneSdl(code, title);
+            await downloadBlob(fromPseudocode ? 'pen-drawing-sdl.html' : 'crispbasic-sdl.html',
+                new Blob([html], {type: 'text/html;charset=utf-8'}));
+        } catch (error) {
+            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
     runCrispBasicSdl (code) {
         this.disposeCodeRun();
         try {
@@ -10272,7 +10470,7 @@ ${document.code}` : document.code;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
         this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false, picoBasicMachine: null,
             basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
-            basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
+            basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false, cpcFrame: null});
     }
 
     selectedPicoBasicMachine () {
@@ -10796,6 +10994,18 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (profile === 'cpcbasic') {
+            this.disposeCodeRun();
+            const request = {vm: this.props.vm, lang: 'basic'};
+            this._codeRunRequest = request;
+            this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '',
+                output: '', basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null,
+                status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)});
+            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: 'scratch-stage',
+                execution: 'worker'});
+            return this.runCpcBasicSession(request, code,
+                cpcFrame => this.setState(() => this._codeRunRequest === request ? {cpcFrame} : null));
+        }
         if (selection.openSe) return this.runOpenSeBasic(code);
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
         if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
@@ -12344,7 +12554,7 @@ ${document.code}` : document.code;
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
-                kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
+                kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [], cpcFrame: null,
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             })) return;
             if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
@@ -12776,6 +12986,9 @@ ${document.code}` : document.code;
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled && !spectrumBasic ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : standalone?.id === 'cpcbasic' ? local(
+            'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
+            'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
         ) : standalone?.ackTarget ? local(
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
@@ -13425,6 +13638,7 @@ ${document.code}` : document.code;
     }
 
     render () {
+        const cpcFrame = this.standaloneBasicProfile()?.id === 'cpcbasic' && this.state.cpcFrame;
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
             this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
@@ -13895,10 +14109,38 @@ ${document.code}` : document.code;
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
-                                        basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
+                                        (basicInBrowser || basicRunProfile.id === 'cpcbasic') ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>
                         ) : null}
+                        {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
+                            <button type="button" data-code-action="download" data-testid="bw-export-sdl-pen"
+                                style={actionBtn} onClick={() => this.exportCrispBasicSdl(true)}>
+                                {german ? 'SDL-Stiftzeichnung (HTML)' : 'SDL pen drawing (HTML)'}
+                            </button>}
+                        {basicRunProfile?.id === 'crispbasic-sdl' && crispBasicWasmBuildAvailable() && this.activeCode().trim() &&
+                            <React.Fragment>
+                                {CRISPBASIC_WASM_RUNS.filter(route => crispBasicWasmRunAvailable(route)).map(route => (
+                                    <button key={route.id} type="button" data-code-action="run" data-code-explicit-run
+                                        data-testid={route.id} style={actionBtn} disabled={this.state.busy || this.state.running}
+                                        onClick={() => this.buildEditorCrispBasicWasm(route.target, false)}>
+                                        {german ? route.german : route.label}
+                                    </button>
+                                ))}
+                                {CRISPBASIC_WASM_TARGETS.map(target => (
+                                    <button key={target} type="button" data-code-action="download"
+                                        data-testid={`bw-crispbasic-build-${target}`} style={actionBtn}
+                                        disabled={this.state.busy || this.state.running}
+                                        onClick={() => this.buildEditorCrispBasicWasm(target, true)}>
+                                        {target === 'wasm32-wasi' ? 'Wasm · WASI' : 'Wasm · Brickwright I/O'}
+                                    </button>
+                                ))}
+                            </React.Fragment>}
+                        {basicRunProfile?.id === 'crispbasic-sdl' && this.activeCode().trim() &&
+                            <button type="button" data-code-action="download" data-testid="bw-crispbasic-sdl-export"
+                                style={actionBtn} onClick={() => this.exportCrispBasicSdl()}>
+                                {german ? 'Eigenständiges SDL-HTML' : 'Standalone SDL HTML'}
+                            </button>}
                         {this._codeBuild?.stopOnCodeStop && this.state.busy &&
                             <button type="button" data-code-action="stop" data-testid="bw-basic-stop-pybadge"
                                 style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
@@ -15361,6 +15603,15 @@ ${document.code}` : document.code;
                     </div>
                 ) : null}
 
+                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label="CPC display"
+                    width={cpcFrame.width} height={cpcFrame.height}
+                    style={{display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
+                        objectPosition: 'left', imageRendering: 'pixelated'}}
+                    ref={canvas => {
+                        if (!canvas) return;
+                        const {width, height, pixels} = cpcFrame;
+                        canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+                    }} />}
                 {/* VDU terminal for BBC BASIC — renders DRAW/MOVE/PLOT graphics */}
                 {showBasicVdu ? (
                     <React.Suspense fallback={null}>
@@ -15412,7 +15663,8 @@ ${document.code}` : document.code;
                 {this.state.output != null && !showBasicVdu ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
-                        fontFamily: 'monospace', fontSize: 13, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap'}}>
+                        fontFamily: 'monospace', fontSize: 13, maxHeight: cpcFrame ? '18%' : 220,
+                            overflow: 'auto', whiteSpace: 'pre-wrap'}}>
                         {this.state.output || '…'}
                     </pre>
                 ) : null}
