@@ -13865,7 +13865,7 @@ ${document.code}` : document.code;
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : isRetroProfile(standalone?.id) ? local(
             standalone.id === 'compact-c64' ?
-                'Use numbered lines (up to 80 characters). Run boots a Commodore 64 on open ROMs, loads CrispBASIC Compact, Brickwright\'s own clean-room BASIC, and runs your program in it. Keywords work in either case; PEEK and POKE reach the hardware (POKE 53280,0 sets the border); RUN/STOP breaks.' :
+                'Use numbered lines (up to 80 characters). Run boots a Commodore 64 on open ROMs, loads CrispBASIC Compact, Brickwright\'s own clean-room BASIC, and runs your program in it. Keywords work in either case. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE and SOUND take CPC-style arguments (PLOT/DRAW on a 320x200 bitmap, shown until the next input); TIME, INKEY$, PEEK and POKE are available; RUN/STOP breaks.' :
             standalone.id === 'compact-cpc' ?
                 'Use numbered lines. Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC Compact, Brickwright\'s own clean-room BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE and SOUND take Locomotive-style arguments; TIME and INKEY$ are available.' :
             standalone.id === 'crispbasic-cpc' ?
@@ -13874,7 +13874,7 @@ ${document.code}` : document.code;
                 'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
                 'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
             standalone.id === 'compact-c64' ?
-                'Zeilennummern (bis 80 Zeichen). Ausführen startet einen Commodore 64 mit offenen ROMs, lädt CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC, und führt dein Programm darin aus. Schlüsselwörter in beliebiger Schreibweise; PEEK und POKE erreichen die Hardware (POKE 53280,0 setzt den Rahmen); RUN/STOP bricht ab.' :
+                'Zeilennummern (bis 80 Zeichen). Ausführen startet einen Commodore 64 mit offenen ROMs, lädt CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC, und führt dein Programm darin aus. Schlüsselwörter in beliebiger Schreibweise. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE und SOUND nehmen CPC-Argumente (PLOT/DRAW auf einer 320x200-Grafik, sichtbar bis zur nächsten Eingabe); TIME, INKEY$, PEEK und POKE sind verfügbar; RUN/STOP bricht ab.' :
             standalone.id === 'compact-cpc' ?
                 'Zeilennummern. Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE und SOUND nehmen Locomotive-Argumente; TIME und INKEY$ sind verfügbar.' :
             standalone.id === 'crispbasic-cpc' ?
