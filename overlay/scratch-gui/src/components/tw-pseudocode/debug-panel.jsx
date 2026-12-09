@@ -541,8 +541,8 @@ class DebugPanel extends React.Component {
             }
             if (!boot.isCurrent()) return cancelLaunch();
         }
-        const replacementBoard = i8086WiredCircuit?.board ?? e.detail?.wired8086Board ??
-            e.detail?.wired6502Board ?? e.detail?.wiredZ80Board;
+        const wired8086Board = i8086Hardware ? i8086WiredCircuit?.board : e.detail?.wired8086Board;
+        const replacementBoard = wired8086Board ?? e.detail?.wired6502Board ?? e.detail?.wiredZ80Board;
         this._teardownRunner(boot, replacementBoard);
         if (!boot.isCurrent()) return cancelLaunch();
         const media = {
@@ -559,7 +559,7 @@ class DebugPanel extends React.Component {
                 ? (linuxSnapshot instanceof Uint8Array ? linuxSnapshot : new Uint8Array(linuxSnapshot)) : null,
             profile: profile || null,
             i8086Hardware,
-            wired8086Board: i8086Hardware ? i8086WiredCircuit?.board : e.detail?.wired8086Board,
+            wired8086Board,
             wired8086CircuitCurrent,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
