@@ -131,3 +131,24 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
     session.stop();
 });
 
+test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')}]};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
+        source: '10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 PLOT 0,0:DRAW 639,100',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 80; i++) ticks();
+    const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
+    const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
+        const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
+        return (session.screen(a) & 0xF0) | (session.screen(a + 1) >> 4);
+    }).join(',')) ?? '?').join('').trimEnd()).join('\n');
+    for (const value of ['7', '14', '21']) assert.match(text, new RegExp(`BRICK ?${value}\\b`), text);
+    session.stop();
+});
+
