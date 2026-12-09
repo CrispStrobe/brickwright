@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {basicProfileChoices, basicProfileFor, basicProfilesFor, CIRCUIT_BASIC_DEVICES, CRISPBASIC_CIRCUIT_PROFILE, codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {picoBasicCommands} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
+import {picoBasicCommands, picoBasicConsoleSpec} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
 
 const languages = ['pseudocode', 'python', 'javascript', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'];
 const allowed = device => languages.filter(language => codeLanguageAvailable(language, device));
@@ -117,4 +117,55 @@ test('ACK editors keep their machine targets when no compiler service is configu
         assert.equal(codeLanguageAvailable(language, 'z80'), true);
         assert.equal(codeLanguageAvailable(language, 'pico'), false);
     }
+});
+
+test('Pico BASIC refuses an unknown dialect before formatting or opening a serial console', () => {
+    for (const dialect of ['missing', 'constructor', '__proto__']) {
+        assert.throws(() => picoBasicCommands('PRINT 42', dialect), /Unknown Pico BASIC dialect/);
+        assert.throws(() => picoBasicConsoleSpec(dialect), /Unknown Pico BASIC dialect/);
+    }
+});
+
+test('Pico BASIC reports missing editor text without throwing a source method error', () => {
+    assert.throws(() => picoBasicCommands(null), /Enter a BASIC program as text/);
+});
+
+test('PiccoloBASIC rejects direct commands in a listing regardless of case', () => {
+    for (const command of ['run', 'new', 'LiSt']) {
+        assert.throws(() => picoBasicCommands(`print "hello"\n${command}`, 'piccolo'), /Remove RUN, NEW and LIST/);
+    }
+});
+
+test('PicoBB does not turn an editor RUN command into a self-restarting program line', () => {
+    assert.throws(() => picoBasicCommands('PRINT 42\nrun'), /Remove standalone RUN/);
+    assert.deepEqual(picoBasicCommands('10 PRINT 42\n20 END'), ['10 PRINT 42', '20 END', 'RUN']);
+});
+
+test('duplicate Pico BASIC lines are refused before the second can overwrite the first', () => {
+    assert.throws(() => picoBasicCommands('10 PRINT 1\n010 PRINT 2'), /Duplicate BASIC line number 010/);
+    assert.deepEqual(picoBasicCommands('20 END\n10 PRINT 42'), ['20 END', '10 PRINT 42', 'RUN']);
+});
+
+test('bare Pico BASIC line numbers do not become program statements or deletions', () => {
+    assert.throws(() => picoBasicCommands('10'), /BASIC line 10 has no statement/);
+});
+
+test('fractional and signed Pico BASIC line numbers are refused before serial transfer', () => {
+    for (const source of ['1.5 PRINT 42', '-10 PRINT 42', '1e2 PRINT 42']) {
+        assert.throws(() => picoBasicCommands(source), /unsigned whole decimal integers/);
+    }
+});
+
+test('an unrepresentable Pico BASIC line number gets a diagnostic before conversion', () => {
+    assert.throws(() => picoBasicCommands('9007199254740993 PRINT 42'), /line number .* is too large/);
+});
+
+test('PicoBB includes generated line numbers in the actual 240-character UART limit', () => {
+    const line = 'REM ' + 'x'.repeat(233);
+    assert.equal(picoBasicCommands(line)[0].length, 240);
+    assert.throws(() => picoBasicCommands(line + 'x'), /240 characters.*including the line number/);
+});
+
+test('PicoBB preserves spaces in a string that ends at the physical line boundary', () => {
+    assert.deepEqual(picoBasicCommands(' PRINT "A  \r\nEND'), ['10 PRINT "A  ', '20 END', 'RUN']);
 });

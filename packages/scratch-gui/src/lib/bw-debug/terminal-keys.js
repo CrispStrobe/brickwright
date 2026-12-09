@@ -54,7 +54,9 @@ export function textToBytes (text) {
     // Fallback encoder (no TextEncoder): code points → UTF-8.
     const out = [];
     for (const ch of s) {
-        const cp = ch.codePointAt(0);
+        const code = ch.codePointAt(0);
+        // TextEncoder replaces lone surrogates rather than emitting malformed UTF-8.
+        const cp = code >= 0xd800 && code <= 0xdfff ? 0xfffd : code;
         if (cp < 0x80) out.push(cp);
         else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 63));
         else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
@@ -77,8 +79,11 @@ const CTRL_PUNCT = {'@': 0x00, ' ': 0x00, '2': 0x00, '[': 0x1b, '3': 0x1b, '\\':
     '?': 0x7f, '8': 0x7f};
 
 /** One printable "character" — a single code point, however many UTF-16 units. */
-const isPrintable = key => typeof key === 'string' && key.length > 0 &&
-    [...key].length === 1 && key.codePointAt(0) >= 0x20 && key.codePointAt(0) !== 0x7f;
+const isPrintable = key => {
+    if (typeof key !== 'string' || [...key].length !== 1) return false;
+    const code = key.codePointAt(0);
+    return code >= 0x20 && (code < 0x7f || code > 0x9f) && (code < 0xd800 || code > 0xdfff);
+};
 
 /**
  * The bytes a terminal sends for one keydown, or null to leave it alone.
@@ -129,7 +134,7 @@ export function keyToBytes (ev, mode = {}) {
         // Ctrl-letter by the letter the layout produced; a non-Latin layout
         // reports its own letter in `key`, so fall back to the physical key.
         let letter = /^[a-z]$/i.test(key) ? key : null;
-        if (!letter && /^Key[A-Z]$/.test(ev.code || '') && !isPunct(key)) letter = ev.code.slice(3);
+        if (!letter && /^Key[A-Z]$/.test(ev.code || '') && /^\p{L}$/u.test(key)) letter = ev.code.slice(3);
         if (letter) return [letter.toUpperCase().charCodeAt(0) - 0x40];
         if (Object.hasOwn(CTRL_PUNCT, key)) return [CTRL_PUNCT[key]];
         return null;
@@ -143,10 +148,6 @@ export function keyToBytes (ev, mode = {}) {
     }
     if (isPrintable(key)) return meta(textToBytes(key));
     return null;                          // Shift, Dead, Process, Unidentified, CapsLock …
-}
-
-function isPunct (key) {
-    return typeof key === 'string' && key.length === 1 && Object.hasOwn(CTRL_PUNCT, key);
 }
 
 /**

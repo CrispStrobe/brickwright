@@ -3890,6 +3890,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // serial listener, which wireMachineBench registers — terminalOutput
         // must already be there, or the terminal opens blank.
         const linuxConsole = createLinuxConsole({target: result.target, adapter: result.adapter || result});
+        disposeTerminal = linuxConsole.dispose;
         terminalOutput = linuxConsole.output;
         wireMachineBench(result, createDebugSession);
         runner.sendSerial = guardGuestInput(data => linuxConsole.send(data));

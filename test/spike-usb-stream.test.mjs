@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openTransport} from '../overlay/scratch-gui/src/lib/pico-tauri-transport.js';
+import {available, openTransport} from '../overlay/scratch-gui/src/lib/pico-tauri-transport.js';
 import {compileSpikeUsbLine, runSpikeUsbBridge, runSpikeUsbDirect, FriendlyRepl} from '../overlay/scratch-gui/src/lib/spike-usb-stream.js';
 
 test('USB identification times out even when the serial read never settles', {timeout: 1000}, async () => {
@@ -181,4 +181,40 @@ test('native serial waits for pending I/O and closes before giving the handle to
     } finally {
         globalThis.window = previous;
     }
+});
+
+test('cancelling a queued native serial request settles before the port owner closes', async () => {
+    const previous = globalThis.window;
+    const opened = [];
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, opts) => {
+        if (method === 'pico_serial_open') opened.push(opts.path);
+    }}}};
+    const active = await openTransport('active');
+    const controller = new AbortController();
+    const cancelled = openTransport('cancelled', undefined, {signal: controller.signal}).catch(error => error);
+    const next = openTransport('next');
+    const reason = new Error('profile switched');
+    try {
+        controller.abort(reason);
+        const pending = Symbol('pending');
+        assert.equal(await Promise.race([cancelled, new Promise(resolve => setImmediate(() => resolve(pending)))]), reason);
+        assert.deepEqual(opened, ['active']);
+    } finally {
+        await active.close();
+        await cancelled;
+        const replacement = await next;
+        await replacement.close();
+        globalThis.window = previous;
+    }
+    assert.deepEqual(opened, ['active', 'next']);
+});
+
+test('a partially initialized Tauri bridge does not advertise access to the native serial port', () => {
+    const previous = globalThis.window;
+    try {
+        globalThis.window = {__TAURI__: {core: {}}};
+        assert.equal(available(), false);
+        globalThis.window.__TAURI__.core.invoke = () => {};
+        assert.equal(available(), true);
+    } finally { globalThis.window = previous; }
 });

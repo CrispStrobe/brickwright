@@ -118,3 +118,126 @@ test('xKIM archive export belongs to the terminal through ZIP creation and nativ
         });
     }
 });
+
+const romFile = () => new Blob([new Uint8Array(8192)]);
+const romWithRead = arrayBuffer => ({size: 8192, arrayBuffer});
+const loose = (name, size, arrayBuffer = () => new ArrayBuffer(size)) => ({name, size, arrayBuffer});
+
+test('xKIM ROM intake rejects a short read before inspecting the selected loose file', async () => {
+    const file = loose('DATA.BIN', 1, assert.fail);
+    await assert.rejects(readXkimMedia(romWithRead(() => new ArrayBuffer(8191)), [file]), /Could not read xKIM ROM/);
+});
+
+test('xKIM refuses an oversized ROM returned by a file with valid metadata', async () => {
+    await assert.rejects(readXkimMedia(romWithRead(() => new ArrayBuffer(8193)), []), /Could not read xKIM ROM/);
+});
+
+test('xKIM reports a missing ROM reader through its localized picker error', async () => {
+    await assert.rejects(readXkimMedia({size: 8192}, [], null, 'de-CH'), /xKIM-ROM konnte nicht gelesen werden/);
+});
+
+test('xKIM loose file size is checked before the ROM or any file is opened', async () => {
+    const file = loose('EMPTY.TXT', -1, assert.fail);
+    await assert.rejects(readXkimMedia(romWithRead(assert.fail), [file]), /unique 8\.3/);
+});
+
+test('xKIM rejects an unsafe claimed loose byte count', async () => {
+    await assert.rejects(readXkimMedia(romWithRead(assert.fail), [loose('DATA.BIN', NaN)]), /unique 8\.3/);
+});
+
+test('xKIM reports a malformed loose filename before touching the ROM', async () => {
+    await assert.rejects(readXkimMedia(romWithRead(assert.fail), [loose(42, 0)]), /unique 8\.3/);
+});
+
+test('xKIM distinguishes a changed file length from the valid original selection', async () => {
+    const file = loose('DATA.BIN', 1, () => new ArrayBuffer(2));
+    await assert.rejects(readXkimMedia(romFile(), [file]), error => {
+        assert.match(error.message, /Could not read DATA.BIN/);
+        return /size changed/.test(error.cause?.message);
+    });
+});
+
+test('xKIM requires real ArrayBuffer bytes even when a loose file response has the right length', async () => {
+    const file = loose('DATA.BIN', 1, () => [0x42]);
+    await assert.rejects(readXkimMedia(romFile(), [file]), error => /ArrayBuffer/.test(error.cause?.message));
+});
+
+test('xKIM rejection names the unreadable file and preserves its read error', async () => {
+    const cause = new Error('device ejected');
+    const file = loose('DATA.BIN', 1, async () => { throw cause; });
+    await assert.rejects(readXkimMedia(romFile(), [file]), error => {
+        assert.match(error.message, /Could not read DATA.BIN/);
+        return error.cause?.cause === cause;
+    });
+});
+
+test('xKIM stops an obsolete launch even when the pending ROM read rejects', async () => {
+    const controller = new AbortController();
+    const pending = Promise.withResolvers();
+    const opening = readXkimMedia(romWithRead(() => pending.promise), [], null, 'en', {signal: controller.signal});
+    const cancelled = new Error('another machine was selected');
+    controller.abort(cancelled);
+    pending.reject(new Error('old file read failed'));
+    await assert.rejects(opening, error => error === cancelled);
+});
+
+test('xKIM keeps the selected filenames and file collection across the ROM read', async () => {
+    const selected = loose('ORIGINAL.BIN', 1);
+    const files = [selected];
+    const rom = romWithRead(() => {
+        selected.name = 'RENAMED.BIN';
+        files[0] = loose('OTHER.BIN', 1, assert.fail);
+        return new ArrayBuffer(8192);
+    });
+    const mounted = await readXkimMedia(rom, files);
+    assert.deepEqual(mounted.files, [{name: 'ORIGINAL.BIN', bytes: Uint8Array.of(0)}]);
+});
+
+test('xKIM media owns the ROM buffer after validation', async () => {
+    const input = new Uint8Array(8192).fill(0xea);
+    const {rom} = await readXkimMedia(romWithRead(() => input.buffer), []);
+    input.fill(0);
+    assert.equal(createXkimMemoryMap(rom)[0xe000 * 2], 0xea);
+});
+
+test('xKIM mounted loose files retain their original bytes after their source buffer changes', async () => {
+    const input = Uint8Array.of(0x42);
+    const {files} = await readXkimMedia(romFile(), [loose('DATA.BIN', 1, () => input.buffer)]);
+    input.fill(0);
+    assert.deepEqual(files[0].bytes, Uint8Array.of(0x42));
+});
+
+test('xKIM refuses an undersized disk before opening the ROM', async () => {
+    const disk = loose('FLOPPY.IMG', 511, assert.fail);
+    await assert.rejects(readXkimMedia(romWithRead(assert.fail), [], disk), /512 bytes and 128 MiB/);
+});
+
+test('xKIM accepts a ROM-only launch without a file selection', async () => {
+    const mounted = await readXkimMedia(romFile());
+    assert.deepEqual(mounted.files, []);
+});
+
+test('xKIM ZIP export rejects two names that collide in the guest', async () => {
+    const files = ['hello.txt', 'HELLO.TXT'].map(name => ({name, bytes: Uint8Array.of(0)}));
+    await assert.rejects(createXkimArchive(files), /unique 8\.3/);
+});
+
+test('xKIM ZIP export admits guest 8.3 filenames only', async () => {
+    await assert.rejects(createXkimArchive([{name: 'sub/a.txt', bytes: new Uint8Array()}]), /unique 8\.3/);
+});
+
+test('xKIM ZIP export validates binary data and the guest file-count limit', async () => {
+    await assert.rejects(createXkimArchive([{name: 'A.TXT', bytes: 'text'}]), /unique 8\.3/);
+    const files = Array.from({length: 65}, (_, index) => ({name: `F${index}.TXT`, bytes: new Uint8Array()}));
+    await assert.rejects(createXkimArchive(files), /up to 64 Corsham files/);
+});
+
+test('xKIM ZIP captures filenames and payloads before asynchronous compression', async () => {
+    const file = {name: 'ORIGINAL.BIN', bytes: Uint8Array.of(0, 0x42, 0xff)};
+    const request = createXkimArchive([file]);
+    file.name = 'LATER.BIN';
+    file.bytes.fill(0);
+    const archive = await JSZip.loadAsync(await (await request).arrayBuffer());
+    assert.deepEqual(Object.keys(archive.files), ['ORIGINAL.BIN']);
+    assert.deepEqual(await archive.file('ORIGINAL.BIN').async('uint8array'), Uint8Array.of(0, 0x42, 0xff));
+});

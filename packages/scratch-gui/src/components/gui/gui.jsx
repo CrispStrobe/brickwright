@@ -1,5 +1,5 @@
 import {addAceKimFace, addChip8Face, addCp1Face} from '../../lib/controller-machine-faces.js';
-import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
+import {createKim1PascalWorksheet, prepareKim1WorksheetTerminal} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics, attachWindowDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
@@ -1220,6 +1220,10 @@ const GUIComponent = props => {
                     startStandaloneTerminal(session);
                     focusMachineController();
                 }}
+                onRunPdp11={session => {
+                    startStandaloneTerminal(session);
+                    focusMachineController();
+                }}
                 onRunKim1Tty={session => {
                     startStandaloneTerminal(session);
                     focusMachineController();
@@ -1253,13 +1257,13 @@ const GUIComponent = props => {
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     props.onActivateTab(CODE_TAB_INDEX);
                 }}
-                onOpenKim1Code={loadMedia => {
+                onOpenKim1Code={(loadMedia, savedSource) => {
                     setStandaloneMachine(false);
                     const program = {
                         language: 'asm', machine: 'kim1', compilerTarget: 'kim1-cpm65',
-                        text: 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
+                        text: savedSource ?? 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
                         title: kim1T(props.intl.locale, 'cpmTitle'),
-                        run: async (source, {signal, isCurrent = () => true} = {}) => {
+                        run: async (source, {signal, isCurrent = () => true, publishTerminal} = {}) => {
                             const {createKim1CpmAsmTerminal} = await import('../../lib/bw-machines/kim1-cpm65-asm.js');
                             signal?.throwIfAborted();
                             if (!isCurrent()) return;
@@ -1267,12 +1271,9 @@ const GUIComponent = props => {
                             signal?.throwIfAborted();
                             if (!isCurrent()) return;
                             const session = await createKim1CpmAsmTerminal(media, source, props.intl.locale);
-                            if (signal?.aborted || !isCurrent()) {
-                                session.dispose();
-                                signal?.throwIfAborted();
-                                return;
-                            }
-                            startStandaloneTerminal(session);
+                            await prepareKim1WorksheetTerminal(session,
+                                terminal => startStandaloneTerminal(terminal, {autostart: false}),
+                                {signal, isCurrent, publishTerminal});
                         }
                     };
                     delete vm.runtime.bwLibraryMachineSelection;

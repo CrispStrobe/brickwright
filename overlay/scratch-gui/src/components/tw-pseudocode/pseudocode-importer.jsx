@@ -1790,28 +1790,28 @@ class PseudocodeImporter extends React.Component {
     };
 
     executeInAppSql = async (operation, file) => {
-        if (this.state.busy || this.state.lang !== 'sql' || this.selectedSqlProfile() !== 'sqlite-in-app') return;
-        const source = this.activeCode();
+        if (this._sqliteRequest || this.state.busy || this.state.lang !== 'sql' ||
+            this.selectedSqlProfile() !== 'sqlite-in-app') return;
+        const source = operation === 'run' ? this.activeCode() : undefined;
+        const sourceDocument = this.state.codeDocument;
         const vm = this.props.vm;
         const request = this._sqliteRequest = new AbortController();
         const {signal} = request;
         const owns = () => this._sqliteRequest === request && !signal.aborted && !this._unmounted &&
-            this.props.vm === vm && this.state.lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app';
+            this.props.vm === vm && this.state.lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' &&
+            (operation !== 'run' || (this.state.codeDocument === sourceDocument && this.activeCode() === source));
         this.setState({busy: true, output: null, status: ''});
         try {
-            const {requestSqlite, SQLITE_DB_BYTES} = await import('../../lib/bw-lang/sqlite-in-app.js');
+            const {requestSqlite, readSqliteDatabaseFile} = await import('../../lib/bw-lang/sqlite-in-app.js');
             if (!owns()) return;
-            if (file && (file.size < 512 || file.size > SQLITE_DB_BYTES)) {
-                throw new Error('Choose a SQLite database up to 512 KiB.');
-            }
-            const database = file ? new Uint8Array(await file.arrayBuffer()) : this._sqliteDatabase;
+            const database = operation === 'import' ? await readSqliteDatabaseFile(file, signal) : this._sqliteDatabase;
             if (!owns()) return;
             const result = await requestSqlite({operation, source, database}, {signal});
-            if (!owns() || (operation === 'run' && this.activeCode() !== source)) return;
+            if (!owns()) return;
             this._sqliteDatabase = result.database;
             this.setState({sqliteResult: operation === 'run' ? result : null, sqliteHasDatabase: true});
         } catch (error) {
-            if (owns()) this.setState({status: error.message});
+            if (owns()) this.setState({status: error?.message || String(error)});
         } finally {
             if (this._sqliteRequest === request) {
                 this._sqliteRequest = null;
@@ -1977,7 +1977,8 @@ class PseudocodeImporter extends React.Component {
             this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
         const options = {signal: build.signal, codeRoute, isCurrent};
         const pascalWorksheet = program.language === 'pascal-m';
-        if (pascalWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
+        const kim1AsmWorksheet = program.compilerTarget === 'kim1-cpm65';
+        if (pascalWorksheet || kim1AsmWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
             options.publishTerminal = attach => {
                 // startKim1Terminal stops the previous VM synchronously at handoff.
                 build.publishingTerminal = true;
@@ -1990,7 +1991,7 @@ class PseudocodeImporter extends React.Component {
         }
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
-            if (smallC || pascalWorksheet || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
+            if (smallC || pascalWorksheet || kim1AsmWorksheet || program.rebuild) {
                 await program.run(source, options);
                 if (isCurrent()) this.setState({status: ''});
                 return;
@@ -5179,6 +5180,8 @@ class PseudocodeImporter extends React.Component {
             this.setState(state => ({buffers: {...state.buffers, 'pascal-m': text}}));
             return;
         }
+        if (this.state.lang === 'asm' && this.state.libraryProgram?.compilerTarget === 'kim1-cpm65' &&
+            text !== this.activeCode()) this.cancelLibraryProgramRun();
         this._codeRestoreError = null;
         this.setState(s => {
             const generationFailed = s.lang === 'basic' && this.basicGenerationPlaceholder(text);
@@ -7680,7 +7683,8 @@ ${pseudo}`;
         }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this.cancelLibraryBuild();
-            if (this.state.libraryProgram.language === 'pascal-m') this.cancelLibraryProgramRun();
+            if (this.state.libraryProgram.language === 'pascal-m' ||
+                this.state.libraryProgram.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
             this.setState(state => ({libraryProgram: null,
                 ...((isDosSourceLanguage(state.lang) || state.lang === 'pascal-m') && {lang: 'pseudocode'})}));
         }
@@ -8605,9 +8609,8 @@ ${pseudo}`;
         this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         const program = this.state.libraryProgram;
-        if (program?.compilerTarget === 'kim1-cpm65' ||
-            ((program?.language === 'pascal-m' || program?.basicProfile?.dialect === 'tiny-basic') &&
-                !this._libraryProgramRun?.publishingTerminal)) {
+        if ((program?.compilerTarget === 'kim1-cpm65' || program?.language === 'pascal-m' ||
+            program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -9497,8 +9500,9 @@ ${pseudo}`;
         try {
             if ((!file && !hosted) || !current()) return;
             request.started = true;
-            if (hosted) this.setState({pdp11DiskDownloading: true});
-            const disk = hosted ? await downloadPdp11Disk(request.controller.signal) : await readPdp11Disk(file);
+            this.setState({pdp11DiskDownloading: hosted});
+            const {signal} = request.controller;
+            const disk = hosted ? await downloadPdp11Disk(signal) : await readPdp11Disk(file, signal);
             if (!current()) return;
             this._pdp11Disk = disk;
             this.setState({pdp11DiskLoaded: true, status: ''});
@@ -9507,7 +9511,7 @@ ${pseudo}`;
         } finally {
             if (this._pdp11DiskRequest === request) {
                 this._pdp11DiskRequest = null;
-                if (hosted && !this._unmounted) this.setState({pdp11DiskDownloading: false});
+                if (!this._unmounted) this.setState({pdp11DiskDownloading: false});
             }
         }
     }

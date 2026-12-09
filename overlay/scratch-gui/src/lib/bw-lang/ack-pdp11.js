@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {defaultImageFetcher, sha256Hex} from '../bw-machines/activate.js';
+import {readGuestFileBytes} from '../bw-machines/guest-file-bytes.js';
 
 export const PDP11_DEVICE = 'pdp11-v7';
 export const PDP11_LABEL = 'PDP-11 UNIX V7';
@@ -58,11 +59,19 @@ const blockSize = 512;
 const inodeOffset = number => 1024 + (number - 1) * 64;
 const program = 'bwrun';
 
-export async function readPdp11Disk (file) {
-    if (file.size !== PDP11_IMAGE_BYTES) throw new Error('Choose the original UNIX V7 RL02 image, unix_v7_rl.dsk (10 MiB).');
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (await sha256Hex(bytes) !== PDP11_IMAGE_SHA256) {
-        throw new Error('The disk differs from the original UNIX V7 RL02 image, unix_v7_rl.dsk.');
+export async function readPdp11Disk (file, signal, {allowSaved = false} = {}) {
+    signal?.throwIfAborted();
+    if (file?.size !== PDP11_IMAGE_BYTES) {
+        throw new Error(allowSaved ? 'Choose a 10 MiB UNIX V7 RL02 disk.' :
+            'Choose the original UNIX V7 RL02 image, unix_v7_rl.dsk (10 MiB).');
+    }
+    const bytes = await readGuestFileBytes(file, PDP11_IMAGE_BYTES, 'UNIX V7 RL02 disk', signal);
+    const digest = await sha256Hex(allowSaved ? bytes.subarray(0, blockSize) : bytes);
+    signal?.throwIfAborted();
+    const expected = allowSaved ? 'e4eae2d0ac57c98d7181e253418ff18a082dafbdc9d240232f095b222fbb1d75' : PDP11_IMAGE_SHA256;
+    if (digest !== expected) {
+        throw new Error(allowSaved ? 'This disk does not have the UNIX V7 RL02 boot sector.' :
+            'The disk differs from the original UNIX V7 RL02 image, unix_v7_rl.dsk.');
     }
     return bytes;
 }
@@ -70,12 +79,14 @@ export async function readPdp11Disk (file) {
 export async function downloadPdp11Disk (signal) {
     const {bytes} = await defaultImageFetcher({url: PDP11_KIT_URL, sha256: PDP11_KIT_SHA256}, {signal});
     const {default: JSZip} = await import('jszip');
+    signal?.throwIfAborted();
     const zip = await JSZip.loadAsync(bytes);
+    signal?.throwIfAborted();
     const entry = zip.file('unix_v7_rl.dsk');
     if (!entry) throw new Error('The Media Lab kit is missing unix_v7_rl.dsk.');
-    const disk = await readPdp11Disk(new Blob([await entry.async('uint8array')]));
+    const disk = await entry.async('uint8array');
     signal?.throwIfAborted();
-    return disk;
+    return readPdp11Disk(new Blob([disk]), signal);
 }
 
 // The verified RL02 image boots rl2unix. The alternate RK kernel already has

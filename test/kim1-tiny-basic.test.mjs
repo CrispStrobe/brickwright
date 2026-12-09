@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {kim1T} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-l10n.js';
 import {createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, localizedMedia, kim1TinyBasicListing,
     parseKim1TinyBasicListing} from
     '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
@@ -198,8 +199,8 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
     };
     const factory = source.replace(/^import .*;$/m, '').replace('export async function', 'async function')
         .replace(/await import\(\/\*[^]*?\*\/ 'bw-board\/kim1-machine\.js'\)/, 'engine');
-    const create = Function('engine', 'setTimeout', 'clearTimeout', `${factory}\nreturn createKim1Tty;`)(
-        engine, callback => { scheduler.add(callback); return callback; }, callback => scheduler.delete(callback)
+    const create = Function('engine', 'setTimeout', 'clearTimeout', 'kim1T', `${factory}\nreturn createKim1Tty;`)(
+        engine, callback => { scheduler.add(callback); return callback; }, callback => scheduler.delete(callback), kim1T
     );
     const runTimer = () => {
         const [callback] = scheduler;

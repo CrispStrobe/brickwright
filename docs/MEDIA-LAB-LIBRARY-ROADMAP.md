@@ -71,7 +71,7 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 | Manifest | Machines handoff or work remaining |
 | --- | --- |
 | CHIP-8 Pulse Panel | Media Lab packages the MIT-licensed source, original ROM and offline Octo player. Media Lab also publishes the C-Octo WebAssembly runtime with its dependency notices. The verifiers check the 64 × 32 framebuffer, keypad, XOR, timers and reset. The Brickwright Controller integration is under review in [#2204](https://github.com/CrispStrobe/brickwright/pull/2204). [Manifest and proof](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/chip8-octo) |
-| PDP-11 UNIX V7 | Code can download the hash-pinned RL02 kit after the user accepts the Caldera Ancient UNIX terms. Code runs supported ACK programs on a fresh copy. The pinned guest disk passed the C, Pascal, Modula-2 and BASIC checks at both optimization levels. A Machines entry with an interactive Controller shell and a saved-disk workflow remains open. [Kit manifest and notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/pdp11-unix-v7) |
+| PDP-11 UNIX V7 | Code can download the hash-pinned RL02 kit after the user accepts the Caldera Ancient UNIX terms. Code runs supported ACK programs on a fresh copy. The pinned guest disk passed the C, Pascal, Modula-2 and BASIC checks at both optimization levels. **Machines → PDP-11 → UNIX V7 command console** runs shell lines in Controller and preserves writes on the session's RL02 disk. Save image exports that disk. Open RL02 disk reopens it offline. Each line boots a fresh shell on the current disk, so combine cd with the command that needs it. This product includes software developed or owned by Caldera International, Inc. [Kit manifest and notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/pdp11-unix-v7) |
 | ACK | Three DOS programs under 8086. Pascal and Modula-2 print primes. C prints factorials. The media-lab copy of the BSD-3-Clause licence is linked per entry, and each COM has its own SHA-256. The ACK cross-compiler runs on the build host. The current Media Lab plan also records reproducible CP/M and DOS language qualification, including BASIC FOR-loop fixtures. [ACK plan](https://github.com/CrispStrobe/brickwright-media-lab/blob/32bd673b1e46fd767cd54f44fc70f0cdb142ce23/projects/ack/PLAN.md) |
 | Cowgol BBC Tube | The pinned DFS disk and all eight members passed archive verification. The supplier’s replay compiled Mandelbrot in three guest stages, assembled it with host tools and matched 2,440 output bytes. A Brickwright BBC Tube runtime, guest-native assembly and boot qualification remain open. [Disk, receipt and notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/cowgol-bbc-tube) |
 | fe, zForth, partcl and uBASIC for DOS | Existing named entries under 8086. |
@@ -186,3 +186,36 @@ With the CP/M disk adapter pinned, run
 `BW_VERIFY_CPM_DRIVE=1 node scripts/verify-machine-library-launch.mjs <app-url>`
 to check the download, rejection of a mismatched disk while BASIC remains
 responsive, and reopening the download through the Controller file picker.
+
+## xKIM removable media
+
+xKIM checks the file size and contents of the selected ROM, FAT image and
+loose files before attaching them to the session. A cancelled read cannot
+replace the active machine. ZIP export captures the current guest filenames
+and bytes together, and checks the same 8.3 names and file limits as import.
+FAT reads reject overlapping file and directory allocations and ambiguous
+short names. DOS guest tools can read FAT subdirectories using either case.
+
+Run `node scripts/verify-kim1-xkim-media.mjs /path/to/xKIM.bin` with the
+locally built ROM to exercise the KIM monitor and Corsham disk through the
+Controller terminal code. The check lists and reads the mounted image, saves
+Intel HEX inside the guest, verifies both exports, and loads the saved program
+from the updated image in a fresh guest.
+
+## CP/M-65 local media
+
+SPI SD, Corsham DSK and K-1013 accept the matching Media Lab Pascal-M ZIP
+offline. Local compact repacks are checked against the pinned tape and disk
+contents. Saved raw disks must match the selected drive's geometry and boot
+track. Cancellation during file read, checksum verification or ZIP expansion
+stops the load before the guest starts.
+
+Run the guest check with the pinned Media Lab Pascal ZIP for the chosen drive.
+
+```sh
+node scripts/verify-kim1-pascal-source.mjs /path/to/corsham-pascal.zip --drive sdshield
+```
+
+The check compares hosted, local and repacked archives, runs the Machines
+sample, compiles edited Code, checks failures and reopens the exported disk
+in a fresh guest.

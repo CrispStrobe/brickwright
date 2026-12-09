@@ -48,6 +48,184 @@ const config = (machine, title) => newMachineConfig({
     slots: {hdd: {url: 'disk.img'}}
 });
 
+async function withManager (overrides, exercise) {
+    const MachineManager = await loadManager();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            locale: 'en', store: createMemoryMachineStore(), ...overrides
+        }));
+    });
+    try {
+        await exercise(renderer.root, id => renderer.root.findByProps({'data-testid': id}).props);
+    } finally { renderer.unmount(); }
+}
+
+test('Machines imports its own Export all backup atomically', async () => {
+    const machines = [config('i8086', 'Guest A'), config('i80386', 'Guest B')];
+    const store = createMemoryMachineStore(machines);
+    await withManager({store}, async (root, props) => {
+        const exportButton = () => root.findAllByType('button').find(button => button.props.children === 'Export all');
+        await act(async () => exportButton().props.onClick());
+        const backup = props('bw-mm-import-text').value;
+        assert.equal(JSON.parse(backup).machines.length, 2);
+        await store.clear();
+        await act(async () => props('bw-mm-import').onClick());
+        assert.deepEqual((await store.list()).map(machine => machine.id), machines.map(machine => machine.id));
+        assert.equal(props('bw-mm-import-text').value, '');
+
+        const invalid = {...machines[1], machine: 'unknown'};
+        const changed = {...machines[0], title: 'A new title'};
+        act(() => props('bw-mm-import-text').onChange({target: {value: JSON.stringify([changed, invalid])}}));
+        await act(async () => props('bw-mm-import').onClick());
+        assert.match(props('bw-mm-status').children, /Could not import/);
+        assert.equal((await store.get(changed.id)).title, machines[0].title);
+    });
+});
+
+for (const action of ['import', 'export']) {
+    test(`replacing the footer through ${action} clears a rejected local DOSBox configuration`, async () => {
+        const store = createMemoryMachineStore();
+        await withManager({store, preferredMachine: 'i80386', onRun() {}}, async (root, props) => {
+            const select = (id, file) => act(() => props(id).onChange({target: {files: [file]}}));
+            select('bw-mm-local-disk', {name: 'disk.img', size: 34816});
+            // Import can replace an unreadable draft when a previously typed backup remains.
+            act(() => props('bw-mm-import-text').onChange({target: {value: JSON.stringify(config('i80386', 'Backup'))}}));
+            await act(async () => props('bw-mm-local-conf').onChange({target: {
+                files: [{text: async () => { throw new Error('test read failed'); }}]
+            }}));
+            assert.equal(props('bw-mm-local-run').disabled, true);
+            const control = action === 'import' ? props('bw-mm-import') :
+                root.findAllByType('button').find(button => button.props.children === 'Export all').props;
+            await act(async () => control.onClick());
+            assert.equal(props('bw-mm-local-run').disabled, false);
+        });
+    });
+}
+
+test('Machines search finds firmware by its CPU family as well as by row title', async () => {
+    const store = createMemoryMachineStore([config('i80386', 'Calculator boot'), config('i8086', 'Guest A')]);
+    await withManager({store}, async (root, props) => {
+        for (const value of ['80386', 'i80386']) {
+            act(() => root.findByProps({type: 'search'}).props.onChange({target: {value}}));
+            assert.equal(root.findAllByProps({'data-machine-kind': 'i8086'}).length, 0);
+            const group = root.findByProps({'data-machine-kind': 'i80386'});
+            assert.ok(group.findAllByType('span').some(span => span.props.children === 'Calculator boot'));
+            assert.ok(props('bw-mm-dos-package-run'));
+        }
+    });
+});
+
+test('Machines search recognizes the localized 8086 graphics action', async () => {
+    await withManager({locale: 'de', preferredMachine: 'i8086'}, async (root, props) => {
+        for (const value of ['Grafiktest', 'Graphics test']) {
+            act(() => root.findByProps({type: 'search'}).props.onChange({target: {value}}));
+            assert.ok(props('bw-mm-8086-graphics').children.length >= 5);
+            assert.ok(props('bw-mm-8086-cga-demo'));
+        }
+    });
+});
+
+test('Escape dismisses Machines and cancels its pending launch', async () => {
+    const gate = Promise.withResolvers();
+    const store = createMemoryMachineStore([config('i8086', 'Saved DOS')]);
+    let signal;
+    let closes = 0;
+    await withManager({store, preferredMachine: 'i8086', onClose: () => { closes++; },
+        onRun: (_config, options) => { signal = options.signal; return gate.promise; }}, async (root, props) => {
+        let launch;
+        try {
+            act(() => { launch = props('bw-mm-run').onClick(); });
+            const dialog = root.findByProps({role: 'dialog'});
+            const key = value => dialog.props.onKeyDown({key: value, preventDefault() {}, stopPropagation() {}});
+            act(() => key('Enter'));
+            assert.equal(signal.aborted, false);
+            act(() => key('Escape'));
+            assert.equal(signal.aborted, true);
+            assert.equal(closes, 1);
+            await act(async () => { gate.resolve(true); await launch; });
+            assert.equal(closes, 1);
+        } finally { gate.resolve(false); }
+    });
+});
+
+test('the saved profile being booted cannot be deleted until its boot settles', async () => {
+    const gate = Promise.withResolvers();
+    const store = createMemoryMachineStore([config('i8086', 'First guest'), config('i8086', 'Second guest')]);
+    await withManager({store, preferredMachine: 'i8086', onRun: () => gate.promise}, async root => {
+        const rows = root.findAllByProps({'data-testid': 'bw-mm-row'});
+        const buttons = row => row.findAllByType('button').find(button => button.props.children === 'Delete');
+        let launch;
+        try {
+            act(() => { launch = rows[0].findByProps({'data-testid': 'bw-mm-run'}).props.onClick(); });
+            assert.equal(buttons(rows[0]).props.disabled, true);
+            assert.equal(buttons(rows[1]).props.disabled, false);
+            await act(async () => { gate.resolve(false); await launch; });
+            assert.equal(buttons(rows[0]).props.disabled, false);
+        } finally { gate.resolve(false); }
+    });
+});
+
+test('a replacement XT floppy cancels the disk still being read and boots the replacement', async () => {
+    const gate = Promise.withResolvers();
+    const size = 360 * 1024;
+    const runs = [];
+    await withManager({preferredMachine: 'i8086', onRun: (cfg, options) =>
+        runMachineConfig(cfg, {...options, dispatch: data => { runs.push(data); }})}, async (_root, props) => {
+        const select = file => act(() => props('bw-mm-local-xt-floppy').onChange({target: {files: [file]}}));
+        const boot = () => props('bw-mm-local-xt-run');
+        let launch;
+        try {
+            select({name: 'old.img', size, arrayBuffer: () => gate.promise});
+            act(() => { launch = boot().onClick(); });
+            assert.equal(boot().disabled, true);
+            assert.notEqual(props('bw-mm-local-xt-floppy').disabled, true);
+            select({name: 'new.img', size, arrayBuffer: async () => new Uint8Array(size).fill(0x5a).buffer});
+            assert.equal(boot().disabled, false);
+            await act(async () => boot().onClick());
+            await act(async () => { gate.resolve(new ArrayBuffer(size)); await launch; });
+            assert.deepEqual(runs.map(data => data.bytes[0]), [0x5a]);
+        } finally { gate.resolve(new ArrayBuffer(size)); }
+    });
+});
+
+test('xKIM waits for an image in FAT mode but accepts a ROM alone in loose-file mode', async () => {
+    await withManager({preferredMachine: 'kim1', onRunKim1Tty() {}}, async (root, props) => {
+        const control = label => root.findByProps({'aria-label': label}).props;
+        const choose = (label, file) => act(() => control(label).onChange({target: {files: [file]}}));
+        const kind = value => act(() => control('xKIM storage type').onChange({target: {value}}));
+        choose('xKIM ROM', {size: 8192});
+        assert.equal(props('bw-mm-xkim-run').disabled, false);
+        kind('fat');
+        assert.equal(props('bw-mm-xkim-run').disabled, true);
+        choose('xKIM FAT image', {size: 1024});
+        assert.equal(props('bw-mm-xkim-run').disabled, false);
+        kind('files');
+        kind('fat');
+        assert.equal(props('bw-mm-xkim-run').disabled, true);
+    });
+});
+
+test('xKIM storage changes cancel a pending ROM read before it opens the guest', async () => {
+    const gate = Promise.withResolvers();
+    let launched = 0;
+    await withManager({preferredMachine: 'kim1', onRunKim1Tty: session => { launched++; session.dispose(); }},
+        async (root, props) => {
+            const control = label => root.findByProps({'aria-label': label}).props;
+            let pending;
+            try {
+                act(() => control('xKIM ROM').onChange({target: {files: [{size: 8192, arrayBuffer: () => gate.promise}]}}));
+                act(() => { pending = props('bw-mm-xkim-run').onClick(); });
+                assert.equal(control('xKIM storage type').disabled, false);
+                act(() => control('xKIM storage type').onChange({target: {value: 'fat'}}));
+                await act(async () => { gate.resolve(new ArrayBuffer(8192)); await pending; });
+                assert.equal(launched, 0);
+                assert.equal(props('bw-mm-xkim-run').disabled, true);
+                assert.equal(props('bw-mm-status').children, '');
+            } finally { gate.resolve(new ArrayBuffer(8192)); }
+        });
+});
+
 test('Machines opens a wired example from a wrapped Circuit catalog', async t => {
     const MachineManager = await loadManager();
     const id = 'eater6502-vdp-hello';
@@ -281,7 +459,7 @@ test('local DOSBox HDD boot waits for the selected configuration file', async ()
         assert.deepEqual(runs, []);
 
         await act(async () => {
-            config.resolve('[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2');
+            config.resolve('[autoexec]\r@imgmount c disk.img -t hdd -size 512,17,2,2');
             await reading;
         });
         assert.equal(boot().disabled, false);
@@ -799,6 +977,31 @@ test('closing Machines cancels both stages of a wired library download', async t
     } finally {
         renderer.unmount();
     }
+});
+
+test('Machines validates the selected CP/M-65 disk before opening the ASM worksheet', async () => {
+    const MachineManager = await loadManager();
+    let opened = false;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'kim1',
+            onRunKim1Tty() {},
+            onOpenKim1Code: () => { opened = true; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-testid': 'bw-mm-kim1-cpm65'});
+        act(() => row.findByProps({'data-testid': 'bw-mm-item-info'}).props.onClick());
+        const select = (label, file) => act(() =>
+            row.findByProps({'aria-label': label}).props.onChange({target: {files: [file]}}));
+        select('CP/M-65 ZIP', new Blob(['x']));
+        select('Saved CP/M-65 disk (.img)', new Blob(['wrong disk size']));
+        await act(async () => row.findByProps({'data-testid': 'bw-cpm65-open-code'}).props.onClick());
+        assert.equal(opened, false);
+        assert.match(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children,
+            /correct size for this drive/);
+    } finally { renderer.unmount(); }
 });
 
 test('closing Machines cancels both KIM-1 tape and disk image requests', async t => {
@@ -1851,4 +2054,119 @@ test('a DOS package and Start 386 cancel each other when taking over Machines', 
         renderer.unmount();
         calls.forEach(request => request.gate.resolve());
     }
+});
+
+test('DOS media regression: Machines fetches the hosted mouse driver for a local Sudoku game and floppy', async t => {
+    const previousWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    t.after(() => {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    const requested = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        requested.push({url, hasSignal: Boolean(options?.signal)});
+        return new Response(null, {status: 404});
+    });
+    await withManager({preferredMachine: 'i80386', onRun: assert.fail}, async (root, props) => {
+        const row = () => root.findByProps({'data-machine-media': 'sudoku86'});
+        const run = () => row().findAllByType('button').find(button => button.props.children === 'Run').props;
+        const choose = (id, value) => act(() => row().findByProps({'data-testid': id})
+            .props.onChange({target: {files: [value]}}));
+
+        assert.equal(run().disabled, true, 'the game archive must be supplied');
+        choose('bw-mm-freedos-guest-media', new Blob([new Uint8Array(1200 * 1024)]));
+        assert.equal(run().disabled, true);
+        choose('bw-mm-freedos-guest-package', new Blob(['selected game']));
+        assert.equal(run().disabled, false);
+        assert.ok(row().findByProps({'data-testid': 'bw-mm-freedos-guest-package'}));
+        await act(async () => run().onClick());
+        assert.equal(requested.length, 1);
+        assert.match(requested[0].url, /\/cutemouse\.zip$/);
+        assert.equal(requested[0].hasSignal, true);
+        assert.match(props('bw-mm-status').children, /HTTP 404/);
+    });
+});
+
+test('DOS media regression: restricted Machines requires each local Sudoku input', async t => {
+    const previousPolicy = process.env.BW_REMOTE_MACHINE_IMAGES_POLICY;
+    process.env.BW_REMOTE_MACHINE_IMAGES_POLICY = 'deny';
+    t.after(() => {
+        if (previousPolicy === undefined) delete process.env.BW_REMOTE_MACHINE_IMAGES_POLICY;
+        else process.env.BW_REMOTE_MACHINE_IMAGES_POLICY = previousPolicy;
+    });
+    t.mock.method(globalThis, 'fetch', assert.fail);
+    await withManager({preferredMachine: 'i80386', onRun: assert.fail}, async root => {
+        const row = () => root.findByProps({'data-machine-media': 'sudoku86'});
+        const run = () => row().findAllByType('button').find(button => button.props.children === 'Run').props;
+        const choose = (id, value) => act(() => row().findByProps({'data-testid': id})
+            .props.onChange({target: {files: [new Blob([value])]}}));
+        choose('bw-mm-freedos-guest-media', 'floppy');
+        choose('bw-mm-freedos-guest-package', 'game');
+        assert.equal(run().disabled, true);
+        choose('bw-mm-cutemouse-package', 'mouse driver');
+        assert.equal(run().disabled, false);
+    });
+});
+
+test('PDP-11 Machines only fetches the hosted kit after accepting the license', async t => {
+    const {PDP11_DEVICE, PDP11_IMAGE_BYTES, PDP11_IMAGE_SHA256, PDP11_KIT_SHA256, PDP11_KIT_URL}
+        = await import('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js');
+    const {default: JSZip} = await import('jszip');
+    const kit = await new JSZip().file('unix_v7_rl.dsk', new Uint8Array(PDP11_IMAGE_BYTES))
+        .generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    t.mock.method(crypto.subtle, 'digest', async (_algorithm, buffer) =>
+        Uint8Array.from(Buffer.from(buffer.byteLength === kit.byteLength ? PDP11_KIT_SHA256 : PDP11_IMAGE_SHA256, 'hex')).buffer);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, PDP11_KIT_URL);
+        return new Response(kit);
+    });
+    let launched;
+    await withManager({preferredMachine: PDP11_DEVICE, onRunPdp11: session => {launched = session;}}, async (root, props) => {
+        act(() => root.findByProps({type: 'search'}).props.onChange({target: {value: 'PDP-11'}}));
+        assert.ok(root.findByProps({'data-machine-kind': PDP11_DEVICE}));
+        assert.equal(root.findAllByProps({'data-testid': 'bw-mm-pdp11-accept'}).length, 0);
+        act(() => props('bw-mm-pdp11-run').onClick());
+        assert.equal(fetch.mock.callCount(), 0);
+        await act(async () => props('bw-mm-pdp11-accept').onClick());
+        assert.equal(fetch.mock.callCount(), 1);
+        assert.equal(launched.title, 'PDP-11 UNIX V7');
+        assert.equal(launched.focusOnOpen, true);
+        launched.dispose();
+    });
+});
+
+test('restricted Machines keeps the PDP-11 disk picker and lets users retry a bad disk', async t => {
+    const key = 'BW_REMOTE_MACHINE_IMAGES_POLICY';
+    const previous = process.env[key];
+    process.env[key] = 'deny';
+    t.after(() => {
+        if (previous === undefined) delete process.env[key];
+        else process.env[key] = previous;
+    });
+    const {PDP11_DEVICE, PDP11_IMAGE_BYTES} = await import('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js');
+    t.mock.method(crypto.subtle, 'digest', async () => Uint8Array.from(Buffer.from(
+        'e4eae2d0ac57c98d7181e253418ff18a082dafbdc9d240232f095b222fbb1d75', 'hex')).buffer);
+    t.mock.method(globalThis, 'fetch', () => assert.fail('Local disk picker fetched a hosted kit'));
+    const sessions = [];
+    await withManager({preferredMachine: PDP11_DEVICE, onRunPdp11: session => sessions.push(session)}, async (root, props) => {
+        assert.equal(root.findAllByProps({'data-testid': 'bw-mm-pdp11-run'}).length, 0);
+        const choose = size => props('bw-mm-pdp11-disk').onChange({
+            target: {files: [new File([new Uint8Array(size)], 'unix-v7-rl02.dsk')]}
+        });
+        await act(async () => {
+            choose(16);
+            await new Promise(resolve => setImmediate(resolve));
+        });
+        assert.match(props('bw-mm-status').children, /10 MiB UNIX V7 RL02/);
+        assert.equal(sessions.length, 0);
+        await act(async () => {
+            choose(PDP11_IMAGE_BYTES);
+            for (let attempt = 0; !sessions.length && attempt < 30; attempt++) {
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        });
+        assert.equal(sessions.length, 1);
+        sessions[0].dispose();
+    });
 });

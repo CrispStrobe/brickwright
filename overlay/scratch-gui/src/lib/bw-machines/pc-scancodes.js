@@ -27,11 +27,11 @@ const AT_SET1 = Object.freeze({
     Numpad7: 0x47, Numpad8: 0x48, Numpad9: 0x49, NumpadSubtract: 0x4a,
     Numpad4: 0x4b, Numpad5: 0x4c, Numpad6: 0x4d, NumpadAdd: 0x4e,
     Numpad1: 0x4f, Numpad2: 0x50, Numpad3: 0x51, Numpad0: 0x52,
-    NumpadDecimal: 0x53, F11: 0x57, F12: 0x58,
+    NumpadDecimal: 0x53, IntlBackslash: 0x56, F11: 0x57, F12: 0x58,
     ControlRight: 0x1d, AltRight: 0x38, NumpadEnter: 0x1c, NumpadDivide: 0x35,
 });
 
-export const pcSet1Make = code => PC_SET1[code] ?? null;
+export const pcSet1Make = code => typeof code === 'string' && Object.hasOwn(PC_SET1, code) ? PC_SET1[code] : null;
 
 // These share a trailing byte with a distinct non-extended key. Preserve the
 // prefix on both make and break so right Ctrl is not left Ctrl, and arrows
@@ -43,7 +43,11 @@ const EXTENDED = new Set([
 ]);
 
 export const pcSet1Bytes = (code, down = true, extended = true) => {
-    const make = pcSet1Make(code) ?? (extended ? AT_SET1[code] ?? null : null);
+    if (typeof code !== 'string') return null;
+    if (extended && code === 'PrintScreen') return down ? [0xe0, 0x2a, 0xe0, 0x37] : [0xe0, 0xb7, 0xe0, 0xaa];
+    // Pause sends a single six-byte sequence on press and no break.
+    if (extended && code === 'Pause') return down ? [0xe1, 0x1d, 0x45, 0xe1, 0x9d, 0xc5] : [];
+    const make = pcSet1Make(code) ?? (extended && Object.hasOwn(AT_SET1, code) ? AT_SET1[code] : null);
     if (make == null) return null;
     const byte = down ? make : make | 0x80;
     return extended && EXTENDED.has(code) ? [0xe0, byte] : [byte];
