@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openSpikeArena} from './lib-code-actions.mjs';
+import {openSpikeArena, openCodeInfo} from './lib-code-actions.mjs';
 import {verifyArenaSandbox, verifyEmptyArena} from './lib/arena-sandbox-checks.mjs';
 import {privateSpikeEvidenceDirectory} from './lib/private-spike-evidence.mjs';
 // SPDX-License-Identifier: BSD-3-Clause
@@ -64,7 +64,10 @@ try {
     check('native GUI opens without requesting firmware binaries');
     // The extension can already be loaded by the preceding stub program.
     // Clear its completion notice so only the reference solution can satisfy this wait.
-    await page.getByTestId('bw-dismiss-code-status').click();
+    // Completion notices live in Code help.
+    const help = await openCodeInfo(page);
+    await help.getByTestId('bw-dismiss-code-status').click();
+    await help.getByRole('button', {name: 'Close Code help', exact: true}).click();
     await page.getByTestId('bw-spike-arena-load-solution').click();
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
         null, {timeout: 60000});
