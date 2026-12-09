@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T04:55:26.848Z",
+  "generatedAt": "2026-12-09T12:02:46.709Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2751,6 +2751,18 @@
       "workflow": "macos-test-app.yml",
       "branch": "main",
       "sha": "120464a4d"
+    },
+    {
+      "run": 48287420572,
+      "workflow": "toolchain-gated-tests.yml",
+      "branch": "ci/toolchain-gated-tests",
+      "sha": "b9c1ca829"
+    },
+    {
+      "run": 48280208018,
+      "workflow": "toolchain-gated-tests.yml",
+      "branch": "ci/toolchain-gated-tests",
+      "sha": "f4b5ca61b"
     }
   ],
   "workflowsInTree": [
@@ -2802,6 +2814,7 @@
     "tauri.yml",
     "testflight-release-audit.yml",
     "testflight-release-recovery.yml",
+    "toolchain-gated-tests.yml",
     "vendor-freshness.yml"
   ],
   "workflows": {
@@ -11069,12 +11082,212 @@
         }
       },
       "sourceSha": "1ba5379f1"
+    },
+    "toolchain-gated-tests.yml": {
+      "runs": 2,
+      "stepsInFile": [],
+      "inFileInNoRun": [],
+      "steps": {
+        "Install locked root dependencies": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Vendor the pinned permissive Scratch sources": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Integrate the owned app sources": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install locked GUI dependencies": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Fetch the sha-pinned LabWired engine": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Restore the sha-pinned ARM toolchain from cache": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Fetch the sha-pinned ARM GNU toolchain 13.2.rel1": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Fetch the sha-pinned avr-gcc 14.1.0": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Fetch the sha-pinned Xtensa LX106 GCC 10.3.0": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check the esp8266js checkout pin against ESP8266_OPEN_RUNTIME": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "AVR BASIC source debugging (avr-basic-source-debug)": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "ESP8266 BASIC gallery (esp8266-basic-gallery)": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Calliope mini BASIC gallery (calliope-basic-gallery)": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Resolve the pinned esp8266js runtime commit": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "toolchain_gated"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "toolchain_gated": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "b9c1ca829",
+      "sourceBranch": "ci/toolchain-gated-tests"
     }
   },
   "lastRefresh": {
-    "workflow": "macos-test-app.yml",
-    "at": "2026-12-08T04:55:26.848Z",
-    "sourceSha": "1ba5379f1"
+    "workflow": "toolchain-gated-tests.yml",
+    "at": "2026-12-09T12:02:46.709Z",
+    "sourceSha": "b9c1ca829"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
