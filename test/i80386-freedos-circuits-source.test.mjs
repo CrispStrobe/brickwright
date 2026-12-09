@@ -234,7 +234,7 @@ test('production build version derives from exact PR head, not ambient merge com
  assert.match(workflow,/GITHUB_SHA="\$BW_EXPECTED_HEAD" NODE_ENV=production/);
  assert.match(workflow,/assert\.equal\(manifest\.commit,process\.env\.BW_EXPECTED_HEAD\.slice\(0,7\)/);
  assert.match(workflow,/cmp overlay\/scratch-gui\/webpack\.config\.js packages\/scratch-gui\/webpack\.config\.js/);
- const pin='ef7f269f8a66031ede65ba0e8e9801ea335b5c7a';
+ const pin='7bc53c017036fe4850cddb60b9fca089d4479684';
  const selectedPins=source=>[
   source.match(/repository: CrispStrobe\/bw-circuit-ui\n\s*ref: ([0-9a-f]{40})/)?.[1],
   source.match(/test "\$\(git -C circuit-ui rev-parse HEAD\)" = ([0-9a-f]{40})/)?.[1],

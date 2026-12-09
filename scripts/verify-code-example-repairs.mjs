@@ -136,21 +136,26 @@ const cases = {
         await sim.click();
         await page.waitForFunction(() => {
             const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
-            return runtime?.circuitBoard?.ledBrightnessNow('led1') > 0.02;
+            return runtime?.circuitBoard?.ledBrightnessNow('LED_led1') > 0.02;
         });
         assert.equal(await page.getByText(/0 part\(s\) found/).count(), 0);
+        const stop = page.getByRole('img', {name: 'Stop', exact: true});
+        await stop.click();
+        await page.waitForFunction(() => {
+            const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+            return runtime?.circuitBoard?.ledBrightnessNow('LED_led1') < 0.02;
+        });
         await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-debug-dock', value: 'right'}
+            detail: {key: 'bw-debug-dock', value: 'top'}
         })));
+        await page.getByTitle('Build, load and run', {exact: true}).click();
         const pinValues = page.locator('[data-debug-pin-value]:visible');
         await pinValues.first().waitFor();
         assert.ok((await pinValues.allTextContents()).some(value => value === 'on'));
-        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        await stop.click();
         await page.waitForFunction(() => {
             const pins = [...document.querySelectorAll('[data-debug-pin-value]')];
-            const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
-            return pins.length > 0 && pins.every(pin => pin.textContent === '—') &&
-                runtime?.circuitBoard?.ledBrightnessNow('led1') < 0.02;
+            return pins.every(pin => pin.textContent === '—');
         });
     },
     async esp8266 (page) {
@@ -364,7 +369,7 @@ try {
             console.log(`PASS ${name}`);
         } catch (error) {
             failures++;
-            console.error(`FAIL ${name}`, error.message, errors, await page.getByTestId('bw-code-editor')
+            console.error(`FAIL ${name}`, error.stack, errors, await page.getByTestId('bw-code-editor')
                 .getAttribute('data-code-operation-status', {timeout: 1000}).catch(() => null), await page.evaluate(() => {
                     const state = window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime;
                     return {
