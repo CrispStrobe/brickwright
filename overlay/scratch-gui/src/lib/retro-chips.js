@@ -106,6 +106,246 @@ export function petsciiMixed (code) {
     return code & 0x7F;
 }
 
+// C64 listings: the {CLR}-style placeholders of magazine type-ins and petcat,
+// for control codes and graphics characters, typed as the keys that give
+// them (inside quotes the screen editor stores them as reverse symbols).
+const PETSCII_NAMES = {
+    CLR: 147, CLEAR: 147, CLS: 147, 'SHIFT-CLR/HOME': 147, 'SHIFT-HOME': 147, HOME: 19, 'CLR/HOME': 19,
+    DOWN: 17, DN: 17, 'CRSR DN': 17, 'CRSR DOWN': 17, CD: 17, UP: 145, 'CRSR UP': 145, CU: 145,
+    LEFT: 157, LFT: 157, 'CRSR LEFT': 157, CL: 157, RIGHT: 29, RGHT: 29, RT: 29, 'CRSR RIGHT': 29, CR: 29,
+    'RVS ON': 18, RVSON: 18, RVS: 18, REV: 18, 'REV ON': 18, 'REVERSE ON': 18, RON: 18,
+    'RVS OFF': 146, RVSOFF: 146, 'REV OFF': 146, 'REVERSE OFF': 146, ROFF: 146,
+    BLK: 144, BLACK: 144, WHT: 5, WHITE: 5, RED: 28, CYN: 159, CYAN: 159, PUR: 156, PURPLE: 156,
+    GRN: 30, GREEN: 30, BLU: 31, BLUE: 31, YEL: 158, YELLOW: 158, ORNG: 129, ORG: 129, ORANGE: 129,
+    BRN: 149, BROWN: 149, LRED: 150, 'LT RED': 150, 'LIGHT RED': 150, PINK: 150,
+    GRY1: 151, GRY: 152, GRAY1: 151, GREY1: 151, DGRY: 151, 'DK GRAY': 151, 'DARK GRAY': 151,
+    GRY2: 152, GRAY2: 152, GREY2: 152, MGRY: 152, 'MED GRAY': 152, GRAY: 152, GREY: 152,
+    LGRN: 153, 'LT GREEN': 153, 'LIGHT GREEN': 153, LBLU: 154, 'LT BLUE': 154, 'LIGHT BLUE': 154,
+    GRY3: 155, GRAY3: 155, GREY3: 155, LGRY: 155, 'LT GRAY': 155, 'LIGHT GRAY': 155,
+    F1: 133, F3: 134, F5: 135, F7: 136, F2: 137, F4: 138, F6: 139, F8: 140,
+    INST: 148, INS: 148, SPACE: 32, SPC: 32, 'SHIFT-SPACE': 160, 'SHIFT SPACE': 160, PI: 0xDE,
+    'SHIFT-RETURN': 141, 'UP ARROW': 0x5E, 'LEFT ARROW': 0x5F, POUND: 0x5C, LOWER: 14, UPPER: 142,
+    'SWLC': 14, 'SWUC': 142
+};
+// keys with the Commodore key held (C= A .. Z, + - * @ £)
+const CBM_KEYS = {
+    A: 0xB0, B: 0xBF, C: 0xBC, D: 0xAC, E: 0xB1, F: 0xBB, G: 0xA5, H: 0xB4, I: 0xA2, J: 0xB5, K: 0xA1,
+    L: 0xB6, M: 0xA7, N: 0xAA, O: 0xB9, P: 0xAF, Q: 0xAB, R: 0xB2, S: 0xAE, T: 0xA3, U: 0xB8, V: 0xBE,
+    W: 0xB3, X: 0xBD, Y: 0xB7, Z: 0xAD, '+': 0xA6, '-': 0xDC, '*': 0xDF, '@': 0xA4, '£': 0xA8, POUND: 0xA8
+};
+// keys with SHIFT held, besides the letters ($C1-$DA)
+const SHIFT_KEYS = {'*': 0xC0, '+': 0xDB, '-': 0xDD, '@': 0xBA, '£': 0xA9, POUND: 0xA9, '^': 0xDE, '↑': 0xDE};
+const UNICODE_PETSCII = {'£': 0x5C, '↑': 0x5E, '←': 0x5F, 'π': 0xDE, 'Π': 0xDE};
+
+function placeholderCodes (body) {
+    const name = body.trim().toUpperCase().replace(/\s+/g, ' ');
+    const repeat = /^(\d+)\s*(.+)$/.exec(name) || /^(.+?)\s*[*X]\s*(\d+)$/.exec(name);
+    if (repeat) {
+        const [count, inner] = /^\d/.test(repeat[1]) ? [repeat[1], repeat[2]] : [repeat[2], repeat[1]];
+        const codes = placeholderCodes(inner);
+        return codes && Array.from({length: Math.min(Number(count), 80)}, () => codes).flat();
+    }
+    if (PETSCII_NAMES[name] !== undefined) return [PETSCII_NAMES[name]];
+    if (name === 'DEL') return [148, 20];       // INST, then DEL is stored, not obeyed
+    const key = /^(SHIFT|SHFT|S|CBM|C=|COMMODORE|C)[- ]?(.+)$/.exec(name);
+    if (key) {
+        const [, mod, ch] = key;
+        if (/^(SHIFT|SHFT|S)$/.test(mod)) {
+            if (/^[A-Z]$/.test(ch)) return [ch.charCodeAt(0) + 0x80];
+            if (SHIFT_KEYS[ch] !== undefined) return [SHIFT_KEYS[ch]];
+        } else if (CBM_KEYS[ch] !== undefined) return [CBM_KEYS[ch]];
+    }
+    if (/^\$?[0-9A-F]{2}$/.test(name) && name.startsWith('$')) return [parseInt(name.slice(1), 16)];
+    return null;
+}
+
+/**
+ * One line for CrispBASIC Compact on the C64 (lower/upper case set): ASCII
+ * as petsciiMixed, and the control-code placeholders ({CLR}, {HOME},
+ * cursor keys, colours, {RVS ON} ...), which Compact prints through the
+ * KERNAL as they are. Graphics placeholders stay text.
+ */
+export function compactC64Bytes (line) {
+    const bytes = [];
+    for (let i = 0; i < line.length; i++) {
+        if (line[i] === '{') {
+            const end = line.indexOf('}', i);
+            const codes = end > i ? placeholderCodes(line.slice(i + 1, end)) : null;
+            if (codes && codes.every(c => c < 0x20 || (c >= 0x80 && c < 0xA0))) {
+                bytes.push(...codes);
+                i = end;
+                continue;
+            }
+        }
+        bytes.push(petsciiMixed(line.charCodeAt(i)));
+    }
+    return bytes;
+}
+
+/** One line of a C64 BASIC listing as the PETSCII the keyboard would type (upper case set). */
+export function c64ListingBytes (line) {
+    const bytes = [];
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '{') {
+            const end = line.indexOf('}', i);
+            const codes = end > i ? placeholderCodes(line.slice(i + 1, end)) : null;
+            if (codes) {
+                bytes.push(...codes);
+                i = end;
+                continue;
+            }
+        }
+        if (UNICODE_PETSCII[ch] !== undefined) bytes.push(UNICODE_PETSCII[ch]);
+        else bytes.push(ch.toUpperCase().charCodeAt(0) & 0x7F);
+    }
+    return bytes;
+}
+
+// The keywords in the order of the BASIC tokenizer's table: a keyword may be
+// typed as its first letter(s) and the next one shifted ("P" SHIFT-O =
+// POKE), which fits long magazine lines into the 80 characters of the
+// C64 screen editor.
+const C64_KEYWORDS = ['END', 'FOR', 'NEXT', 'DATA', 'INPUT#', 'INPUT', 'DIM', 'READ', 'LET', 'GOTO', 'RUN', 'IF',
+    'RESTORE', 'GOSUB', 'RETURN', 'REM', 'STOP', 'ON', 'WAIT', 'LOAD', 'SAVE', 'VERIFY', 'DEF', 'POKE', 'PRINT#',
+    'PRINT', 'CONT', 'LIST', 'CLR', 'CMD', 'SYS', 'OPEN', 'CLOSE', 'GET', 'NEW', 'TAB(', 'TO', 'FN', 'SPC(', 'THEN',
+    'NOT', 'STEP', '+', '-', '*', '/', '^', 'AND', 'OR', '>', '=', '<', 'SGN', 'INT', 'ABS', 'USR', 'FRE', 'POS',
+    'SQR', 'RND', 'LOG', 'EXP', 'COS', 'SIN', 'TAN', 'ATN', 'PEEK', 'LEN', 'STR$', 'VAL', 'ASC', 'CHR$', 'LEFT$',
+    'RIGHT$', 'MID$', 'GO'];
+const C64_ABBREVIATIONS = (() => {
+    const out = new Map([['PRINT', [0x3F]]]);
+    C64_KEYWORDS.forEach((kw, k) => {
+        if (out.has(kw) || kw.length < 3 || !/^[A-Z]{2}/.test(kw)) return;
+        for (let n = 1; n < kw.length - 1; n++) {
+            const prefix = kw.slice(0, n + 1);
+            if (C64_KEYWORDS.slice(0, k).some(other => other.startsWith(prefix))) continue;
+            if (!/[A-Z]/.test(kw[n])) break;
+            out.set(kw, [...kw.slice(0, n)].map(c => c.charCodeAt(0)).concat(kw.charCodeAt(n) + 0x80));
+            break;
+        }
+    });
+    return out;
+})();
+
+/** Shorten a typed C64 line (PETSCII bytes) with keyword abbreviations outside strings, REM and DATA. */
+export function c64Abbreviate (bytes) {
+    const out = [];
+    let quote = false;
+    let data = false;
+    let i = 0;
+    while (i < bytes.length && bytes[i] >= 0x30 && bytes[i] <= 0x39) out.push(bytes[i++]);
+    while (i < bytes.length) {
+        const c = bytes[i];
+        if (c === 0x22) quote = !quote;
+        if (data && !quote && c === 0x3A) data = false;
+        if (!quote && !data) {
+            const rest = String.fromCharCode(...bytes.slice(i, i + 8));
+            const kw = C64_KEYWORDS.find(word => rest.startsWith(word));
+            if (kw) {
+                out.push(...(C64_ABBREVIATIONS.get(kw) || bytes.slice(i, i + kw.length)));
+                i += kw.length;
+                if (kw === 'REM') return out.concat(bytes.slice(i));
+                if (kw === 'DATA') data = true;
+                continue;
+            }
+        }
+        out.push(c);
+        i++;
+    }
+    return out;
+}
+
+// The line as BASIC's tokenizer reads it: keywords, other characters, spaces
+// dropped outside strings, REM and DATA.
+function c64Tokens (bytes) {
+    const out = [];
+    let quote = false;
+    let data = false;
+    for (let i = 0; i < bytes.length;) {
+        const c = bytes[i];
+        if (c === 0x22) quote = !quote;
+        if (data && !quote && c === 0x3A) data = false;
+        if (!quote && !data) {
+            const rest = String.fromCharCode(...bytes.slice(i, i + 8));
+            const kw = C64_KEYWORDS.find(word => rest.startsWith(word));
+            if (kw) {
+                out.push(kw);
+                i += kw.length;
+                if (kw === 'REM') return out.concat(bytes.slice(i));
+                if (kw === 'DATA') data = true;
+                continue;
+            }
+            if (c === 0x20) { i++; continue; }
+        }
+        out.push(c);
+        i++;
+    }
+    return out;
+}
+
+// Spaces outside strings, REM and DATA, unless dropping them joins letters
+// into a keyword ("IF X=F OR A" must not become "IFX=FORA").
+function c64Unspace (bytes) {
+    const out = [];
+    let quote = false;
+    let data = false;
+    let rem = false;
+    for (let i = 0; i < bytes.length; i++) {
+        const c = bytes[i];
+        if (c === 0x22) quote = !quote;
+        if (data && !quote && c === 0x3A) data = false;
+        const rest = String.fromCharCode(...bytes.slice(i, i + 4));
+        const afterNumber = out.every(b => b >= 0x30 && b <= 0x39);     // keep the space after the line number
+        if (!quote && !data && !rem && c === 0x20 && i > 0 && !afterNumber) continue;
+        if (!quote && rest.startsWith('DATA')) data = true;
+        if (!quote && !data && rest.startsWith('REM')) rem = true;
+        out.push(c);
+    }
+    const same = (x, y) => x.length === y.length && x.every((t, k) => t === y[k]);
+    return same(c64Tokens(out), c64Tokens(bytes)) ? out : bytes;
+}
+
+// Pascual's BASIC's READ does not find a DATA statement that follows a colon
+// and a space (": DATA" gives ?OUT OF DATA; CBM BASIC skips the space):
+// type those as ":DATA".
+function c64DataAfterColon (bytes) {
+    const out = [];
+    let quote = false;
+    for (let i = 0; i < bytes.length; i++) {
+        const c = bytes[i];
+        if (c === 0x22) quote = !quote;
+        if (!quote && c === 0x20 && out[out.length - 1] === 0x3A) {
+            let j = i;
+            while (bytes[j] === 0x20) j++;
+            if (String.fromCharCode(...bytes.slice(j, j + 4)) === 'DATA') { i = j - 1; continue; }
+        }
+        if (!quote && String.fromCharCode(...bytes.slice(i, i + 3)) === 'REM') return out.concat(bytes.slice(i));
+        out.push(c);
+    }
+    return out;
+}
+
+/** The bytes to type for one C64 listing line, at most 80 screen columns. */
+export function c64TypedLine (line) {
+    let bytes = c64DataAfterColon(c64ListingBytes(line));
+    const width = b => b.filter(c => c !== 148).length;     // INST takes no column
+    if (width(bytes) > 80) {
+        // COMPUTE!'s proofreader checksums (":REM 123") are not typed
+        const text = String.fromCharCode(...bytes);
+        const m = /:\s*REM\s*\d+\s*$/.exec(text);
+        if (m && (text.slice(0, m.index).split('"').length % 2)) bytes = bytes.slice(0, m.index);
+    }
+    if (width(bytes) > 80) {
+        const short = c64Abbreviate(bytes);
+        bytes = width(short) <= 80 ? short : c64Abbreviate(c64Unspace(bytes));
+    }
+    if (width(bytes) > 80) {
+        throw new Error(`C64 BASIC lines are limited to 80 characters (also with keyword abbreviations): "${
+            line.slice(0, 40)}…"`);
+    }
+    return bytes;
+}
+
 /**
  * The open CPC set: Open CPC firmware as the lower ROM and CrispBASIC CPC
  * (BBCZ80 interpreter + CPC layer) as the BASIC ROM. chips maps every empty
@@ -245,9 +485,10 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
         if (keyboard && line.length > 238) {
             throw retroError('basicLine', line.slice(0, 40));
         }
-        if (machine === 'c64' && line.length > 80) {
+        if (machine === 'c64' && keepCase && compactC64Bytes(line).filter(c => c !== 148).length > 80) {
             throw retroError('c64Line', line.slice(0, 40));
         }
+        if (machine === 'c64' && !keepCase) c64TypedLine(line);   // placeholders, abbreviations, 80 columns
     }
     // The C64 screen editor reads unshifted letters as BASIC keywords and names.
     return machine === 'c64' && !keepCase ? lines.map(line => line.toUpperCase()) : lines;
@@ -407,7 +648,8 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     if (c64) {
         const bytes = [];
         for (const line of typed) {
-            for (const ch of line) bytes.push(spec.compact ? petsciiMixed(ch.charCodeAt(0)) : ch.charCodeAt(0) & 0x7F);
+            if (spec.compact) bytes.push(...compactC64Bytes(line));
+            else bytes.push(...c64TypedLine(line));
             bytes.push(0x0D);
         }
         let at = 0;
@@ -422,7 +664,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 at += chunk.length;
             }
             run(1);
-            if (now() - started > 10000) throw retroError('typingTimeout');
+            if (now() - started > 20000 + 20 * bytes.length) throw retroError('typingTimeout');
         }
     } else if (spec.open) {
         // The open firmware reads the keyboard matrix, so type key by key;
