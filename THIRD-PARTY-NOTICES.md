@@ -3105,7 +3105,8 @@ Its ASCII and Latin-1 glyphs come from Spleen 5x8 by Frederic Cambus
 (BSD-2-Clause, [fcambus/spleen](https://github.com/fcambus/spleen/tree/64aa9c9e106206d4b37d132d1dc6ee4336bf917e));
 the license ships as `LICENSE-Spleen`. The control pictures, Greek letters,
 block graphics and symbols are Brickwright drawings. No Amstrad glyph is
-included.
+included. `BasicLexer.js` carries a marked Brickwright change (keywords written
+without spaces, blank lines).
 
 ### floooh/chips (Amstrad CPC and Commodore 64 cores)
 
