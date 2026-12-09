@@ -49,10 +49,11 @@
   },
   "three/addons/controls/OrbitControls.js": {
     "tests": [
+      "test/bw-sim-camera-nav.test.mjs",
       "test/bw-sim-instructions.test.mjs",
       "test/spike-arena-3d-pane.test.mjs"
     ],
-    "why": "the pane test loads the real 3D view module (arena-view3d.js), which imports three's orbit control, and asserts its no-WebGL fallback"
+    "why": "the pane test loads the real 3D view module (arena-view3d.js), which imports three's orbit control, and asserts its no-WebGL fallback; the camera-navigation test loads the real camera module, which configures three's OrbitControls"
   },
   "jolt-physics/wasm-compat": {
     "tests": [
