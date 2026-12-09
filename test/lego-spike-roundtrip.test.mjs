@@ -401,9 +401,11 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // breadboard examples. The SPIKE emitter remains unchanged.
     // -> 980de9f9 (2026-12-09): the 140 benches reseated with near-rail supply
     // jumpers (#299); src/ changes only utils/picoRepl.js (#297). SPIKE unchanged.
+    // -> 2187750c (2026-12-09): benches regain their declared header terminals, six
+    // flat twins are regenerated and the sibling pins move (#300); src/ is unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '980de9f9f704fb4e4dacbe6dfde6413da099c477');
+        '2187750ca9996649b10070942df37e0904605221');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
