@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Real 8-bit machines on the floooh/chips WebAssembly core (static/chips/,
-// zlib): a Commodore 64 on open ROMs and an Amstrad CPC 6128 on ROMs the
-// user supplies. A session boots the machine, types the editor's BASIC
+// zlib): a Commodore 64 on open ROMs, an Amstrad CPC 6128 on open ROMs
+// (Open CPC firmware + CrispBASIC CPC), and a CPC 6128 on ROMs the user
+// supplies. A session boots the machine, types the editor's BASIC
 // listing in through the machine's own keyboard path, runs it and streams
 // RGBA frames to the Code tab. No Commodore or Amstrad code ships here.
 
@@ -14,6 +15,8 @@ const MAX_LINE = 64;             // the CPC edit-line helper copies at most 64 c
 export const RETRO_PROFILES = Object.freeze({
     'c64-basic': {machine: 'c64', label: 'Commodore 64 BASIC (open ROMs)',
         labelDe: 'Commodore-64-BASIC (offene ROMs)'},
+    'crispbasic-cpc': {machine: 'cpc6128', open: true, label: 'CrispBASIC CPC (open ROMs)',
+        labelDe: 'CrispBASIC CPC (offene ROMs)'},
     'cpc6128-basic': {machine: 'cpc6128', label: 'Amstrad CPC 6128 BASIC (your ROMs)',
         labelDe: 'Amstrad-CPC-6128-BASIC (eigene ROMs)'}
 });
@@ -45,6 +48,17 @@ export async function loadOpenC64Roms (baseURI = globalThis.document?.baseURI) {
     const [kernal, basic, chars] = await Promise.all(['kernal.bin', 'basic.bin', 'chargen.bin']
         .map(file => fetchBytes(`static/c64-open/${file}`, baseURI)));
     return {kernal, basic, chars};
+}
+
+/**
+ * The open CPC set: Open CPC firmware as the lower ROM and CrispBASIC CPC
+ * (BBCZ80 interpreter + CPC layer) as the BASIC ROM. chips maps every empty
+ * upper slot to its BASIC ROM, so CrispBASIC answers in slot 0.
+ */
+export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
+    const [os, basic] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom']
+        .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
+    return {os, basic, amsdos: null};
 }
 
 const CPC_ROM_KEY = 'bw-cpc6128-roms-v1';
@@ -99,19 +113,25 @@ export function chipsKeyCode (key, machine = 'cpc6128') {
     return key.charCodeAt(0);
 }
 
-// A key must be down while the machine scans its keyboard (once per frame);
-// a quick press can otherwise go down and up between two emulated frames.
+// Key events go through one queue, one per frame: a key stays down for at
+// least KEY_HOLD_FRAMES and the next key goes down only KEY_GAP_FRAMES after
+// the previous release, so quick or overlapping presses (and doubled
+// letters) reach a machine that scans its keyboard once per frame.
 const KEY_HOLD_FRAMES = 2;
+const KEY_GAP_FRAMES = 2;
 
 /** BASIC source lines, normalised for typing into the machine. */
-export function basicLines (source, machine) {
+export function basicLines (source, machine, {keyboard = false} = {}) {
     const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n')
         .map(line => line.replace(/\s+$/, ''))
         .filter(line => line.trim());
     for (const line of lines) {
         if (!/^\s*\d+/.test(line)) throw new Error(`Every line needs a line number: "${line.slice(0, 40)}"`);
-        if (machine === 'cpc6128' && line.length > MAX_LINE) {
+        if (machine === 'cpc6128' && !keyboard && line.length > MAX_LINE) {
             throw new Error(`CPC lines are limited to ${MAX_LINE} characters here: "${line.slice(0, 40)}…"`);
+        }
+        if (keyboard && line.length > 238) {
+            throw new Error(`BASIC lines are limited to 238 characters: "${line.slice(0, 40)}…"`);
         }
         if (machine === 'c64' && line.length > 80) {
             throw new Error(`C64 BASIC lines are limited to 80 characters: "${line.slice(0, 40)}…"`);
@@ -130,7 +150,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
     if (!spec) throw new Error(`Unknown machine profile ${profile}`);
-    const lines = basicLines(source, spec.machine);
+    const lines = basicLines(source, spec.machine, {keyboard: Boolean(spec.open)});
     const M = coreModule || await loadChipsCore();
     const copy = bytes => {
         if (!bytes || !bytes.length) return [0, 0];
@@ -148,8 +168,29 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     let stopped = false;
     let timer = null;
     let frameNo = 0;
-    const held = new Map();      // chips key code -> frame it went down
-    const releases = new Set();  // key codes waiting for their hold to end
+    const keyQueue = [];         // {code, down}
+    const downAt = new Map();    // chips key code -> frame it went down
+    let lastUp = -KEY_GAP_FRAMES;
+    const pumpKeys = () => {
+        while (keyQueue.length) {
+            const {code, down} = keyQueue[0];
+            if (down) {
+                if (downAt.has(code)) { keyQueue.shift(); continue; }
+                if (frameNo - lastUp < KEY_GAP_FRAMES) return;
+                M._bw_key_down(handle, code);
+                downAt.set(code, frameNo);
+                keyQueue.shift();
+                return;
+            }
+            if (!downAt.has(code)) { keyQueue.shift(); continue; }
+            if (frameNo - downAt.get(code) < KEY_HOLD_FRAMES) return;
+            M._bw_key_up(handle, code);
+            downAt.delete(code);
+            lastUp = frameNo;
+            keyQueue.shift();
+            return;
+        }
+    };
     let finish;
     const promise = new Promise(resolve => { finish = resolve; });
     const frame = () => {
@@ -161,15 +202,9 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     };
     const run = frames => {
         for (let i = 0; i < frames; i++) {
+            pumpKeys();
             M._bw_exec(handle, FRAME_US);
             frameNo++;
-            for (const code of releases) {
-                if (frameNo - held.get(code) >= KEY_HOLD_FRAMES) {
-                    M._bw_key_up(handle, code);
-                    held.delete(code);
-                    releases.delete(code);
-                }
-            }
         }
         M._bw_audio_clear(handle);
     };
@@ -206,6 +241,19 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
             run(1);
             if (now() - started > 10000) throw new Error('Typing the program into the C64 timed out.');
         }
+    } else if (spec.open) {
+        // The open firmware reads the keyboard matrix, so type key by key;
+        // it reports a key once it has stayed down across a 300 Hz tick.
+        const started = now();
+        for (const line of typed) {
+            for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
+                if (stopped) break;
+                keyQueue.push({code, down: true}, {code, down: false});
+                while (keyQueue.length && !stopped) run(1);
+            }
+            run(2);
+            if (now() - started > 20000) throw new Error('Typing the program into the CPC timed out.');
+        }
     } else {
         for (const line of typed) {
             const text = new TextEncoder().encode(`${line}\0`);
@@ -227,15 +275,15 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         stop: () => stop('stopped'),
         keyDown: key => {
             const code = chipsKeyCode(key, spec.machine);
-            if (code === null || stopped) return;
-            releases.delete(code);
-            if (!held.has(code)) M._bw_key_down(handle, code);
-            held.set(code, frameNo);
+            if (code !== null && !stopped) keyQueue.push({code, down: true});
         },
         keyUp: key => {
             const code = chipsKeyCode(key, spec.machine);
-            if (code !== null && held.has(code)) releases.add(code);
+            if (code !== null && !stopped) keyQueue.push({code, down: false});
         },
-        peek: address => M._bw_mem_read(handle, address)
+        peek: address => M._bw_mem_read(handle, address),
+        // CPC screen memory (&C000-&FFFF, RAM bank 3) as stored, also while an
+        // upper ROM covers it for the CPU
+        screen: address => M.HEAPU8[M._bw_ram_ptr(handle) + 3 * 0x4000 + (address - 0xC000)]
     };
 }
