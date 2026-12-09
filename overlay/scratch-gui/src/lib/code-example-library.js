@@ -196,7 +196,10 @@ export const examplesForCode = [
     ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
-    ...ack, ...boards, ...runtimes,
+    // Profile-coverage examples (one or two small programs per otherwise empty
+    // run profile) sit beside the twelve-program galleries, marked so gallery
+    // checks can count the galleries alone.
+    ...[...ack, ...boards, ...runtimes].map(example => Object.assign(example, {coverage: 'profile'})),
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({
         id: example.id, key: `cad:${example.id}`, title: example.name, language: 'pseudocode',
         surfaces: ['cad', 'circuit', 'robots'], origin: 'cad'
@@ -210,3 +213,7 @@ export const examplesForCode = [
         surfaces: ['robots'], origin: 'robots'
     }))
 ];
+
+// The authored galleries without the profile-coverage examples.
+export const galleryExamplesForCode = examplesForCode.filter(example => example.coverage !== 'profile');
+

@@ -11621,7 +11621,7 @@ ${document.code}` : document.code;
                 (await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js')).BasicMachineRunner;
             if (!ownsRun()) return;
             const filename = isBbc ? 'bbcbasic.com' : 'basic.rom';
-            const res = await fetch(`static/roms/${filename}`, {signal});
+            const res = await fetch(isBbc ? 'static/roms/bbcbasic.com' : 'static/roms/basic.rom', {signal});
             if (!ownsRun()) return;
             if (!res.ok) throw new Error(`Failed to load ${filename}`);
             const bytes = new Uint8Array(await res.arrayBuffer());
@@ -16342,7 +16342,7 @@ ${document.code}` : document.code;
                     </div>
                 ) : null}
 
-                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label="CPC display"
+                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label={german ? 'CPC-Anzeige' : 'CPC display'}
                     width={cpcFrame.width} height={cpcFrame.height}
                     style={{display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
                         objectPosition: 'left', imageRendering: 'pixelated'}}

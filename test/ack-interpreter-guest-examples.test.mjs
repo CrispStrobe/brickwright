@@ -7,7 +7,7 @@ import {ackWasmLanguagesByTarget} from '../overlay/scratch-gui/src/lib/bw-lang/a
 import {PDP11_DEVICE, readPdp11Disk, stagePdp11Program} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ACK_EM_MODELS, executeAckEm} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import createEmInterpreter from '../overlay/scratch-gui/static/ack-em22/stage-em-int.mjs';
 import {executeEmvm} from '../overlay/scratch-gui/static/ack-emvm/runtime.mjs';
@@ -98,7 +98,7 @@ test('Linux 68000 profiles and gallery follow the bundled compiler capabilities'
         assert.equal(ackRouteAvailable(language, 'pybadge', target), false, language);
         assert.equal(codeLanguageRoutes(language, null).some(route => route.id === `ack:${target}`), supported, language);
         assert.equal(rows.find(row => row.label === matrixLabels[language])?.available() ?? false, supported, language);
-        const examples = examplesForCode.filter(example => example.routes?.includes(`ack:${target}`) &&
+        const examples = galleryExamplesForCode.filter(example => example.routes?.includes(`ack:${target}`) &&
             matchesCodeExampleScope(example, {machine: 'stage', language}));
         assert.equal(examples.length, supported ? 12 : 0, language);
     }
@@ -123,13 +123,13 @@ for (const platform of platforms) {
                 pdpv7: `${language}-ack-`}[platform] || `${language}-ack-in-app-check-${platform}-`;
             // The classic twelve lessons use this profile’s original interpreter. The standalone
             // Pascal provider has its own full-EM44 execution and gallery checks.
-            const examples = examplesForCode.filter(example => !example.pascalProvider && example.routes?.includes(`ack:${platform}`) &&
+            const examples = galleryExamplesForCode.filter(example => !example.pascalProvider && example.routes?.includes(`ack:${platform}`) &&
                 matchesCodeExampleScope(example, {machine, language}));
             assert.equal(examples.length, 12);
             assert.equal(new Set(examples.map(example => example.title.en)).size, 12);
             assert.ok(examples.every(example => example.runProfile === profile && example.id.startsWith(prefix)));
             if (platform === 'pc86') {
-                const stage = examplesForCode.filter(example => example.routes?.includes('ack:pc86') &&
+                const stage = galleryExamplesForCode.filter(example => example.routes?.includes('ack:pc86') &&
                     matchesCodeExampleScope(example, {machine: 'stage', language}));
                 assert.deepEqual(stage.map(example => example.source), examples.map(example => example.source));
                 assert.ok(stage.every(example => example.runProfile === 'bw-ack-in-app-pc86-run'));
@@ -176,7 +176,7 @@ const dosAssets = async () => {
 
 for (const language of [...classic, 'fortran', 'occam']) {
     test(`msdos386 ${language} gallery lists twelve scoped in-app and 386 examples`, () => {
-        const matching = machine => examplesForCode.filter(example => example.routes?.includes('ack:msdos386') &&
+        const matching = machine => galleryExamplesForCode.filter(example => example.routes?.includes('ack:msdos386') &&
             matchesCodeExampleScope(example, {machine, language}));
         const stage = matching('stage');
         const board = matching('i80386');
@@ -192,7 +192,7 @@ for (const language of [...classic, 'fortran', 'occam']) {
     }, async () => {
         const assets = await dosAssets();
         const route = ackRouteFor(language, 'i80386', 'msdos386');
-        const examples = examplesForCode.filter(example => example.routes?.includes('ack:msdos386') &&
+        const examples = galleryExamplesForCode.filter(example => example.routes?.includes('ack:msdos386') &&
             matchesCodeExampleScope(example, {machine: 'i80386', language}));
         const programs = [];
         for (const [index, example] of examples.entries()) {
