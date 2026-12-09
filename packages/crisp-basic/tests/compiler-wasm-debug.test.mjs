@@ -19,7 +19,9 @@ const expected = {
         ['step', 8, 70, 1], ['step', 9, 80, 1], ['step', 4, 30, 0]],
     snapshots: [[integer('n%%', '9007199254740995'), integer('arg%%', '9007199254740993')],
         [integer('n%%', '9007199254740993'), integer('arg%%', '17')]],
-    stdout: [50, 13, 10, 48, 13, 10], stderr: [], exitCode: 0, cancelled: 'cancelled',
+    stdout: [50, 13, 10, 48, 13, 10], stderr: [], exitCode: 0,
+    breakpoints: [['entry', 1, 10, 0], ['breakpoint', 8, 70, 1], ['breakpoint', 9, 80, 1]],
+    breakpointText: '2\r\n0\r\n', cancelStops: ['entry', 'breakpoint'], cancelled: 'cancelled',
     callbackAborted: true, restart: [['entry', 10, 0], [], ['step', 15, 0], ['step', 20, 0], ['step', 30, 0]],
     freshText: '2\r\n0\r\n', state: 'idle'
 };
@@ -51,7 +53,8 @@ test('compiled WASI debugger steps, inspects, cancels and restarts in Node and b
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
     const engines = await import(process.env.CRISP_BASIC_PLAYWRIGHT || 'playwright');
-    for (const name of ['chromium', 'firefox', 'webkit']) {
+    const names = (process.env.CRISP_BASIC_DEBUG_BROWSERS ?? 'chromium,firefox,webkit').split(',');
+    for (const name of names) {
         await t.test(name, async () => {
             const browser = await engines[name].launch({headless: true,
                 executablePath: process.env['CRISP_BASIC_' + name.toUpperCase()]});

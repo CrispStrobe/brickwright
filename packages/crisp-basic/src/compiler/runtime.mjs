@@ -1868,6 +1868,9 @@ static cb_value cb_input(int kind) {
     return value;
 }
 static void cb_input_end(void){free(cb_input_buffer);cb_input_buffer=NULL;cb_input_length=cb_input_position=0;}
+#ifdef CB_HAS_EVENTS
+static int cb_event_timer_active;
+#endif
 #ifdef CB_HAS_ERROR_TRAPPING
 static void cb_discard_scope_to(cb_scope_record **scope, cb_scope_record *end) {
     /* An error discards stack saves; it does not perform a normal return.
@@ -1962,6 +1965,9 @@ typedef struct cb_err_frame {
     cb_gosub_stack *gosub_slot;
     size_t saved_gosub_depth;
 #endif
+#ifdef CB_HAS_EVENTS
+    int saved_timer_active;
+#endif
     int is_local;
     int active;
     /* ON ERROR LOCAL OFF: a LOCAL record that traps nothing. */
@@ -2014,6 +2020,9 @@ static void cb_err_arm(cb_err_frame *frame, cb_call_frame *owner, cb_scope_recor
 #ifdef CB_HAS_GOSUB
     frame->gosub_slot = gosub_slot;
     frame->saved_gosub_depth = gosub_slot ? gosub_slot->depth : 0;
+#endif
+#ifdef CB_HAS_EVENTS
+    frame->saved_timer_active = cb_event_timer_active;
 #endif
     frame->is_local = is_local;
     frame->disabled = 0;
@@ -2097,6 +2106,9 @@ static void cb_raise_error(int32_t code, const unsigned char *msg, size_t len) {
         else if (target->gosub_slot->depth > target->saved_gosub_depth)
             target->gosub_slot->depth = target->saved_gosub_depth;
     }
+#endif
+#ifdef CB_HAS_EVENTS
+    cb_event_timer_active = target->saved_timer_active;
 #endif
     longjmp(target->env, 1);
 }
@@ -2221,6 +2233,7 @@ static int32_t cb_event_values[3];
 static int cb_event_armed, cb_event_alert;
 static uint32_t cb_event_polled;
 static void cb_event_dispatch(int32_t id);
+static int cb_event_is_timer(int32_t id);
 #endif
 #ifdef CB_HAS_LIBRARIES
 /* INSTALL (bbexec.c TINSTALL): the path string is the key; an INSTALL of a
@@ -2376,6 +2389,7 @@ static void cb_event_point(void) {
     for (;;) {
         int32_t results[4] = {0, 0, 0, 0};
         unsigned long line;
+        int timer;
 #ifdef CB_HAS_ERROR_TRAPPING
         int32_t basic_line;
 #endif
@@ -2391,8 +2405,13 @@ static void cb_event_point(void) {
         cb_platform_graphics_request(24, NULL, 0, results, 4);
         cb_event_polled = cb_platform_time_cs();
         if (!results[0]) return;
-        /* The handler's RETURN is a boundary too: poll again after it. */
+        /* Coalesce ticks that arrive during an active timer handler. After
+         * a timer returns, run one statement before serving another tick.
+         * Close, mouse, move and system traps retain nested dispatch. */
         cb_event_alert = 1;
+        timer = cb_event_is_timer(results[0]);
+        if (timer && cb_event_timer_active) return;
+        if (timer) cb_event_timer_active = 1;
         cb_event_values[0] = results[1];
         cb_event_values[1] = results[2];
         cb_event_values[2] = results[3];
@@ -2405,6 +2424,10 @@ static void cb_event_point(void) {
 #ifdef CB_HAS_ERROR_TRAPPING
         cb_basic_line = basic_line;
 #endif
+        if (timer) {
+            cb_event_timer_active = 0;
+            return;
+        }
     }
 }
 #endif
@@ -2555,6 +2578,29 @@ export const fileIORuntime = String.raw`
  * The 256-byte pending window is separate from stdio: a BASIC error or QUIT
  * must not publish that window merely because libc flushes open FILE streams.
  * No interpreter parser, file-control block or implementation is embedded. */
+#ifdef CB_WASM_FILE_IO
+/* Operations 0–6 are open, close, read, write, seek, tell and delete. */
+__attribute__((import_module("crispbasic_file"), import_name("request")))
+extern int32_t cb_workspace_request(int32_t operation, int32_t handle, int32_t first, int32_t second);
+typedef int32_t cb_stream;
+static cb_stream cb_stream_open(const char *path, int mode) {
+    return cb_workspace_request(0, mode, (int32_t)(uintptr_t)path, (int32_t)strlen(path));
+}
+static int cb_stream_close(cb_stream stream) { return cb_workspace_request(1, stream, 0, 0); }
+static size_t cb_stream_read(void *bytes, size_t count, cb_stream stream) {
+    int32_t amount = cb_workspace_request(2, stream, (int32_t)(uintptr_t)bytes, (int32_t)count);
+    return amount < 0 ? 0 : (size_t)amount;
+}
+static size_t cb_stream_write(const void *bytes, size_t count, cb_stream stream) {
+    int32_t amount = cb_workspace_request(3, stream, (int32_t)(uintptr_t)bytes, (int32_t)count);
+    return amount < 0 ? 0 : (size_t)amount;
+}
+static int cb_stream_seek(cb_stream stream, long offset, int whence) {
+    return cb_workspace_request(4, stream, (int32_t)offset,
+        whence == SEEK_SET ? 0 : whence == SEEK_CUR ? 1 : 2);
+}
+static long cb_stream_tell(cb_stream stream) { return cb_workspace_request(5, stream, 0, 0); }
+#else
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <io.h>
@@ -2563,10 +2609,20 @@ export const fileIORuntime = String.raw`
  * provides it. FILE is already declared by the generated prelude. */
 extern int fileno(FILE *stream);
 #endif
+typedef FILE *cb_stream;
+static cb_stream cb_stream_open(const char *path, int mode) {
+    return fopen(path, mode == 0 ? "rb" : mode == 1 ? "w+b" : "r+b");
+}
+#define cb_stream_close fclose
+#define cb_stream_read(bytes, count, stream) fread(bytes, 1, count, stream)
+#define cb_stream_write(bytes, count, stream) fwrite(bytes, 1, count, stream)
+#define cb_stream_seek fseek
+#define cb_stream_tell ftell
+#endif
 #define CB_FILE_COUNT 8
 #define CB_FILE_WINDOW 256
 static struct cb_file_state {
-    FILE *stream;
+    cb_stream stream;
     int active, failed;
     long start;
     size_t cursor, loaded, dirty;
@@ -2630,8 +2686,8 @@ static int cb_file_flush(struct cb_file_state *file) {
     size_t amount, length = file->dirty;
     if (!length) return 1;
     file->dirty = 0;
-    if (fseek(file->stream, file->start, SEEK_SET) != 0) { file->failed = 1; return 0; }
-    amount = fwrite(file->bytes, 1, length, file->stream);
+    if (cb_stream_seek(file->stream, file->start, SEEK_SET) != 0) { file->failed = 1; return 0; }
+    amount = cb_stream_write(file->bytes, length, file->stream);
     if (amount != length) file->failed = 1;
     return amount == length;
 }
@@ -2641,15 +2697,16 @@ static void cb_file_window(struct cb_file_state *file) {
     if (file->active && file->cursor != file->loaded && file->cursor != CB_FILE_WINDOW) return;
     position = cb_file_position(file);
     if (!cb_file_flush(file)) cb_file_error(189, "Couldn't write to file");
-    if (fseek(file->stream, position, SEEK_SET) != 0)
+    if (cb_stream_seek(file->stream, position, SEEK_SET) != 0)
         cb_file_error(189, "Couldn't set file pointer");
     file->start = position;
     file->cursor = 0;
-    file->loaded = fread(file->bytes, 1, CB_FILE_WINDOW, file->stream);
+    file->loaded = cb_stream_read(file->bytes, CB_FILE_WINDOW, file->stream);
     if (file->loaded < CB_FILE_WINDOW)
         memset(file->bytes + file->loaded, 0, CB_FILE_WINDOW - file->loaded);
     file->active = 1;
 }
+#ifndef CB_WASM_FILE_IO
 static int cb_file_path_is_regular(const char *path) {
 #ifdef _WIN32
     struct _stat64 info;
@@ -2670,12 +2727,13 @@ static int cb_file_stream_is_regular(FILE *stream) {
     return fstat(fileno(stream), &info) == 0 && S_ISREG(info.st_mode);
 #endif
 }
+#endif
 static cb_value cb_file_open(cb_value path_val, int mode) {
     cb_string *source = cb_text(path_val);
     char path[256];
     size_t begin = 0, end = source->length, length, i, basename = 0;
     int extension = 0, slot;
-    FILE *stream;
+    cb_stream stream;
     while (begin < end && source->data[begin] == ' ') begin++;
     for (i = begin; i < end; i++) {
         if (source->data[i] == 0 || source->data[i] == 13 || source->data[i] == 10 || source->data[i] == '"') {
@@ -2705,21 +2763,28 @@ static cb_value cb_file_open(cb_value path_val, int mode) {
         cb_file_unsupported("device files are outside the compiled managed-file subset");
     for (i = 2; i < length; i++) if (path[i] == ':')
         cb_file_unsupported("device or stream file names are outside the compiled managed-file subset");
+#ifndef CB_WASM_FILE_IO
     /* stat follows regular-file symlinks, while refusing known FIFOs before
      * fopen can block. Missing paths remain eligible for ordinary OPENOUT.
      * Recheck the opened descriptor so the pathname alone is not the scope
      * decision if its target changes between these operations. */
     if (!cb_file_path_is_regular(path))
         cb_file_unsupported("non-regular files are outside the compiled managed-file subset");
-    stream = fopen(path, mode == 0 ? "rb" : mode == 1 ? "w+b" : "r+b");
+#endif
+    for (slot = 0; slot < CB_FILE_COUNT; slot++) if (!cb_files[slot].stream) break;
+#ifdef CB_WASM_FILE_IO
+    if (slot == CB_FILE_COUNT) cb_file_error(192, "Too many open files");
+#endif
+    stream = cb_stream_open(path, mode);
     if (!stream) return cb_integer_value(0);
+#ifndef CB_WASM_FILE_IO
     if (!cb_file_stream_is_regular(stream)) {
-        fclose(stream);
+        cb_stream_close(stream);
         cb_file_unsupported("non-regular files are outside the compiled managed-file subset");
     }
-    for (slot = 0; slot < CB_FILE_COUNT; slot++) if (!cb_files[slot].stream) break;
+#endif
     if (slot == CB_FILE_COUNT) {
-        fclose(stream);
+        cb_stream_close(stream);
         cb_file_error(192, "Too many open files");
     }
     memset(&cb_files[slot], 0, sizeof cb_files[slot]);
@@ -2735,14 +2800,14 @@ static void cb_file_close(cb_value ch_val) {
         for (i = CB_FILE_COUNT - 1; i >= 0; i--) if (cb_files[i].stream) {
             file = &cb_files[i];
             if (!cb_file_flush(file)) continue;
-            fclose(file->stream);
+            cb_stream_close(file->stream);
             memset(file, 0, sizeof *file);
         }
         return;
     }
     file = cb_file_handle(channel);
     if (!cb_file_flush(file)) cb_file_error(189, "Couldn't close file");
-    status = fclose(file->stream);
+    status = cb_stream_close(file->stream);
     memset(file, 0, sizeof *file);
     if (status) cb_file_error(189, "Couldn't close file");
 }
@@ -2912,7 +2977,7 @@ static long cb_file_extent(struct cb_file_state *file) {
     long position = cb_file_position(file), end;
     /* Querying the physical stream publishes earlier completed windows, but
      * leaves the current BASIC write window pending. */
-    if (fseek(file->stream, 0, SEEK_END) != 0 || (end = ftell(file->stream)) < 0)
+    if (cb_stream_seek(file->stream, 0, SEEK_END) != 0 || (end = cb_stream_tell(file->stream)) < 0)
         cb_file_error(189, "Couldn't set file pointer");
     return position > end ? position : end;
 }
@@ -2932,7 +2997,7 @@ static cb_value cb_file_eof(cb_value ch_val) {
 static cb_value cb_file_ptr_get(cb_value ch_val) {
     struct cb_file_state *file = cb_file_handle(cb_file_channel(ch_val));
     cb_file_usable(file);
-    if (fseek(file->stream, 0, SEEK_CUR) != 0) cb_file_error(189, "Couldn't read file pointer");
+    if (cb_stream_seek(file->stream, 0, SEEK_CUR) != 0) cb_file_error(189, "Couldn't read file pointer");
     return cb_integer_value(cb_file_position(file));
 }
 static void cb_file_ptr_set(int64_t channel, cb_value pos_val) {
@@ -2946,7 +3011,7 @@ static void cb_file_ptr_set(int64_t channel, cb_value pos_val) {
     if (!cb_file_flush(file)) cb_file_error(189, "Couldn't write to file");
     if (position > LONG_MAX)
         cb_file_unsupported("file position exceeds the compiled host offset range");
-    if (position < 0 || fseek(file->stream, (long)position, SEEK_SET) != 0)
+    if (position < 0 || cb_stream_seek(file->stream, (long)position, SEEK_SET) != 0)
         cb_file_error(189, "Couldn't set file pointer");
     file->start = (long)position;
     file->cursor = file->loaded = 0;

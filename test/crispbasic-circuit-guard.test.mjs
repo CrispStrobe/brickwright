@@ -12,13 +12,14 @@ const hostSource = read('crispbasic-board-host')
     .replace("import {transferI2c} from './circuit-i2c.js';", '')
     .replace("import {transferSpi} from './circuit-spi.js';", '')
     .replaceAll('export function ', 'function ').replaceAll('export const ', 'const ');
-const createHost = new Function('resolvePortableGpioController', `${hostSource}\nreturn createCrispBasicBoardHost;`)(
-    board => ({controller: board.parts[0], pins: [8, 9],
-        pinMap: [{pin: 8, terminal: 'P1.0'}, {pin: 9, terminal: 'P1.1'}]}));
+const resolvePinMap = board => ({controller: board.parts[0], pins: [8, 9],
+    pinMap: [{pin: 8, terminal: 'P1.0'}, {pin: 9, terminal: 'P1.1'}]});
+const createHost = new Function('resolvePortableGpioController', `${hostSource}\nreturn createCrispBasicBoardHost;`)(resolvePinMap);
 const sessionSource = read('crispbasic-circuit-session')
-    .replace("import {createCrispBasicBoardHost} from './crispbasic-board-host.js';", '')
+    .replace(/^import \{createCrispBasicBoardHost(?:, resolveCrispBasicPinMap)?\} from '\.\/crispbasic-board-host\.js';$/m, '')
     .replace('export async function ', 'async function ');
-const createSession = new Function('createCrispBasicBoardHost', `${sessionSource}\nreturn createCrispBasicCircuitSession;`)(createHost);
+const createSession = new Function('createCrispBasicBoardHost', 'resolveCrispBasicPinMap',
+    `${sessionSource}\nreturn createCrispBasicCircuitSession;`)(createHost, resolvePinMap);
 class SimulationError extends Error {
     constructor (code, message) { super(message); this.code = code; }
 }

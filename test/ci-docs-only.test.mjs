@@ -147,7 +147,11 @@ const executeShell = (shell, inputs) => {
                 NEED_HEAVY: 'true', NEED_LIGHT: 'true', NEED_ROBOTLAB: 'true', NEED_FPGA: 'true',
                 NEED_LIGHTCAD1: 'false', NEED_LIGHTCAD2: 'false', NEED_LIGHTCAD3: 'false',
                 NEED_LIGHTARTWORK: 'false', NEED_ROBOTVIEW: 'false',
-                BASIC: 'false', BASIC_RESULT: 'skipped', FAST: 'false', THOROUGH: 'false', ...inputs, GITHUB_OUTPUT: output},
+                SCOPE_RESULT: 'success', GUARD_RESULT: 'success',
+                BASIC: 'false', BASIC_RESULT: 'skipped', FAST: 'false', THOROUGH: 'false',
+                BROWSER: 'false', BROWSER_RESULT: 'skipped', FPGA: 'false', FPGA_RESULT: 'skipped',
+                BUILD_RESULT: 'skipped', UNIT_RESULT: 'skipped', CORPUS_RESULT: 'skipped', ARCADE_RESULT: 'skipped',
+                ...inputs, GITHUB_OUTPUT: output},
             encoding: 'utf8', timeout: 5000, maxBuffer: 65536
         });
         assert.ifError(run.error);
@@ -158,23 +162,31 @@ const executeShell = (shell, inputs) => {
     }
 };
 
+const sourcePass = {BASIC: 'true', BASIC_RESULT: 'success'};
+const buildPass = {FAST: 'true', BUILD_RESULT: 'success', UNIT_RESULT: 'success',
+    CORPUS_RESULT: 'success', ARCADE_RESULT: 'success'};
+const browserPass = {THOROUGH: 'true', BROWSER: 'true', BROWSER_RESULT: 'success',
+    FPGA: 'true', FPGA_RESULT: 'success'};
+const fullPass = {...sourcePass, ...buildPass, ...browserPass};
 const gateCases = [
     ['documentation only', {DOCS_ONLY: 'true'}, 0],
-    ['fast without label', {FAST: 'true'}, 0],
-    ['thorough only', {THOROUGH: 'true'}, 0],
-    ['fast and thorough', {FAST: 'true', THOROUGH: 'true'}, 0],
-    ['basic runs and passes', {BASIC: 'true', BASIC_RESULT: 'success'}, 0],
-    ['basic failure blocks a full-tier PR', {BASIC: 'true', BASIC_RESULT: 'failure', THOROUGH: 'true'}, 1],
+    ['source checks passed', sourcePass, 0],
+    ['source and build', {...sourcePass, ...buildPass}, 0],
+    ['source and browser', {...sourcePass, ...browserPass}, 0],
+    ['all requested jobs', fullPass, 0],
+    ['no source checks', {...buildPass, ...browserPass}, 1],
     ['no tier', {}, 1],
-    ['label alone is not execution', {HAS_FULL: 'true', LABEL: 'ci:full'}, 1],
-    ['no-browser flag is not execution', {BROWSER_NEEDED: 'false'}, 1],
-    ['missing docs value', {DOCS_ONLY: '', FAST: 'true'}, 1],
-    ['invalid docs value', {DOCS_ONLY: 'yes', FAST: 'true'}, 1],
-    ['missing fast value', {FAST: '', THOROUGH: 'true'}, 1],
-    ['invalid fast value', {FAST: 'TRUE', THOROUGH: 'true'}, 1],
-    ['missing thorough value', {DOCS_ONLY: 'true', THOROUGH: ''}, 1],
-    ['invalid thorough value', {FAST: 'true', THOROUGH: '1'}, 1]
+    ['unavailable scope', {...fullPass, SCOPE_RESULT: 'failure'}, 1],
+    ['guard cancelled', {...fullPass, GUARD_RESULT: 'cancelled'}, 1],
+    ['unexpected check failure', {...sourcePass, UNIT_RESULT: 'failure'}, 1],
+    ['missing tier output', {...fullPass, DOCS_ONLY: ''}, 1],
+    ['invalid tier output', {...fullPass, FAST: 'TRUE'}, 1]
 ];
+for (const name of ['BASIC', 'BUILD', 'UNIT', 'CORPUS', 'ARCADE', 'BROWSER', 'FPGA']) {
+    for (const result of ['failure', 'cancelled', 'skipped', '']) {
+        gateCases.push([`${name} = ${result || '(missing)'}`, {...fullPass, [`${name}_RESULT`]: result}, 1]);
+    }
+}
 const assertGateCases = shell => {
     for (const [name, inputs, expected] of gateCases) {
         const actual = executeShell(shell, inputs);
@@ -191,10 +203,13 @@ test('actual workflow selector runs source checks by default and selects request
         ['code PR', {}, 'true', 'false', 'false', false],
         ['code PR with full selection', {HAS_FULL: 'true'}, 'true', 'true', 'true', true],
         ['full label event', {ACTION: 'labeled', LABEL: 'ci:full', HAS_FULL: 'true'}, 'true', 'true', 'true', true],
-        ['build label event', {ACTION: 'labeled', LABEL: 'ci:build'}, 'true', 'true', 'false', false],
-        ['browser label event', {ACTION: 'labeled', LABEL: 'ci:browser'}, 'true', 'false', 'true', true],
+        ['build label event', {ACTION: 'labeled', LABEL: 'ci:build', HAS_BUILD: 'true'}, 'true', 'true', 'false', false],
+        ['browser label event', {ACTION: 'labeled', LABEL: 'ci:browser', HAS_BROWSER: 'true'}, 'true', 'false', 'true', true],
         ['removed full label', {ACTION: 'unlabeled', LABEL: 'ci:full'}, 'true', 'false', 'false', false],
         ['unrelated label', {ACTION: 'labeled', LABEL: 'example'}, 'true', 'false', 'false', false],
+        ['unrelated label on full CI PR', {ACTION: 'labeled', HAS_FULL: 'true'}, 'true', 'true', 'true', true],
+        ['removed build label with full CI still selected',
+            {ACTION: 'unlabeled', HAS_FULL: 'true'}, 'true', 'true', 'true', true],
         ['documentation PR', {DOCS_ONLY: 'true'}, 'false', 'false', 'false', false],
         ['main push', {EVENT: 'push'}, 'false', 'true', 'true', true],
         ['manual dispatch', {EVENT: 'workflow_dispatch'}, 'false', 'true', 'true', true]
@@ -207,19 +222,21 @@ test('actual workflow selector runs source checks by default and selects request
         assert.equal(result.output.thorough, thorough, name);
         for (const shard of ['browser', 'heavy', 'light', 'robotlab', 'fpga'])
             assert.equal(result.output[shard], String(browser), `${name}: ${shard}`);
+        if (inputs.EVENT) continue; // the merge gate only runs on PRs
         const gate = executeShell(gateShell, {DOCS_ONLY: inputs.DOCS_ONLY || 'false',
-            BASIC: basic, BASIC_RESULT: basic === 'true' ? 'success' : 'skipped', FAST: fast, THOROUGH: thorough});
+            ...(basic === 'true' ? sourcePass : {}), ...(fast === 'true' ? buildPass : {}),
+            ...(thorough === 'true' ? browserPass : {})});
         assert.equal(gate.status, 0, `${name}: actual selector to actual gate`);
     }
 });
 
 test('admission matrix rejects buildable missing-branch and unconditional-success mutations', () => {
-    const variants = ['BASIC'].map(name => {
-        const anchor = `if [ "$${name}" = "true" ]; then`;
-        assert.equal(gateShell.split(anchor).length - 1, 1, `${name}: exact branch anchor`);
-        return [name, gateShell.replace(anchor, 'if false; then')];
-    });
-    variants.push(['unconditional success', `exit 0\n${gateShell}`]);
+    const anchor = 'require_result unit "$FAST" "$UNIT_RESULT"';
+    assert.ok(gateShell.includes(anchor));
+    const variants = [
+        ['ignored failed unit shard', gateShell.replace(anchor, 'true')],
+        ['unconditional success', `exit 0\n${gateShell}`]
+    ];
     for (const [name, mutant] of variants) {
         assert.equal(spawnSync('/bin/bash', ['-n'], {input: mutant}).status, 0, `${name}: buildable shell`);
         assert.throws(() => assertGateCases(mutant), {name: 'AssertionError'}, `${name}: real verdict must differ`);

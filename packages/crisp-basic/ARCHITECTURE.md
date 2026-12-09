@@ -382,7 +382,7 @@ extracted from Brickwright's `packages/crisp-basic/`. Runtime, compiler, bundler
 build inputs, tests, examples and license notices live here. The standalone
 workflows set up tools and invoke package commands; the consumer vendors an
 immutable revision and qualifies its integrations separately. See
-[.github/README.md](.github/README.md). The portable generator
+[CI and release guide](docs/ci.md). The portable generator
 adoption uses an exact `sb3-creator` pin and the electrical profile expansion
 uses an exact `bw-board` pin. The Circuit and interpreter pins retain their
 identities. The existing external BBCSDL

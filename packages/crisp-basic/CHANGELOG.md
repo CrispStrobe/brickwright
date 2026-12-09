@@ -9,6 +9,63 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+- Add physical-line and BASIC-line breakpoints to the
+  [compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger).
+- Let compiled WASM programs delete closed files in their
+  [managed workspace](COMPILED-WASM.md#managed-file-workspace).
+- Speed up compiled IDE startup over the native SDL pipe by returning
+  more [host text](docs/compiled-graphics-abi.md#wide-host-text-revision-6-operation-54)
+  per request.
+
+## [0.1.0-dev.10] - 2026-12-08
+
+### Compiler and execution hosts
+
+- Add [managed file workspaces](COMPILED-WASM.md#managed-file-workspace) to
+  compiled WASI and Brickwright programs. Callers can reopen saved snapshots
+  across runs and browser reloads. Worker runs transfer their own file buffers
+  while preserving caller-owned bytes.
+- Extend the [compiled EVAL subset](validation/ide-eval-20261204/README.md)
+  with additional pure builtins and named array elements, with BBC BASIC
+  errors for invalid arguments.
+- Keep compiled programs responsive when timer handlers fall behind. Windows
+  x64 and ARM64 qualification covers native graphics, timer progress, and
+  Escape during renderer reply publication. See the [IDE build guide](docs/ide-build-status.md).
+- Expose all 15 read bytes of a Circuit I²C reply through the
+  [browser bridge](wasm/README.md#c-interface).
+
+### Desktop IDEs
+
+- Reduce SDLIDE menu renderer requests by reusing the selected font height
+  for layout, drawing, and pointer tracking. Headless checks cover the File
+  and Run menus in light and dark mode.
+- Preserve locally edited workspace add-ins on macOS and Linux. The Linux
+  launcher updates its executable atomically so an earlier process can finish
+  with the version it had started.
+- Verify that TouchIDE can reopen and run the exact bytes saved by SDLIDE
+  through its file chooser.
+
+### Package API
+
+- Export `VERSION` from the browser entry point, using the same version
+  reported by the Node API and CLI.
+
+## [0.1.0-dev.9] - 2026-12-07
+
+### Desktop previews and release assets
+
+- Publish CrispBASIC-compiled SDLIDE and TouchIDE for macOS, Linux and Windows
+  on x64 and ARM64, with a SHA-256 manifest covering the release assets.
+- Verify Windows file selection, exact saves, Run, debugger stepping, menu
+  contrast and keyword tooltips, and TouchIDE tap-to-Run and new-file creation.
+  The ARM64 debugger now has enough assembly space for Windows paths.
+- Guard caret queries during SDL font transitions, which fixes an Intel macOS
+  crash during the SDLIDE Run recovery check.
+- Update the Arduino Mega pin-map regression fixture to use the compiler's
+  current error helper.
+- Publish a separate restricted WASM archive with the 13 optional CrispLib
+  providers, with pinned input digests and the corresponding licence notices.
+
 ### Native SDLIDE package continuation
 
 - **Verified IDE packages**: `bundle:ide` consumes the exact locked resource

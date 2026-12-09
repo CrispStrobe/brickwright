@@ -5,9 +5,9 @@
 // flags from low to high byte; ESCDIS is flags BIT6, so &40000000), and *KEY
 // bytes are compared with parseKeyCommand, the compiler's reference parser.
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -17,7 +17,8 @@ import {compileSource} from '../src/compiler/index.mjs';
 import {parseKeyCommand} from '../src/compiler/os-command.mjs';
 import {nativeSDLGraphicsSource} from '../src/native-sdl-graphics.mjs';
 import {runCompiledNativeSDL} from '../src/run-compiled-native-sdl.mjs';
-import {hostSDLTarget} from '../scripts/sdl-native-targets.mjs';
+import {prepareSource} from '../src/source.mjs';
+import {hostSDLTarget, sdlNativeTarget} from '../scripts/sdl-native-targets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const consoleExecutable = resolve(process.env.CRISP_BASIC_TEST_NATIVE_EXECUTABLE ||
@@ -99,7 +100,7 @@ test('compiled *ESC, *SYS and @flags% execute through the native SDL pipe', sdlE
         'ON ERROR PRINT "unexpected";ERR:END', 'PRINT ;~@flags%', 'END', ''].join('\n'));
     const result = await runCompiledNativeSDL(executable, {timeoutMs: 20000, sdl: {runtimePack: pack, env}});
     assert.equal(result.exitCode, 0, result.stderr.toString());
-    assert.equal(result.graphics.graphicsRevision, 5);
+    assert.equal(result.graphics.graphicsRevision, 6);
     assert.deepEqual(result.requests.map(record => record.operation), [19, 17, 19, 18, 19, 17, 19, 18, 19, 17, 18, 19, 18, 19, 21, 19]);
     const flags = result.stdout.toString('latin1').trim().split(/\r?\n/).map(text => parseInt(text, 16) | 0);
     assert.equal(flags.length, 8, result.stdout.toString('latin1'));
@@ -163,38 +164,63 @@ test('*KEY text from FNkeytext is stored by the real SDL interpreter byte-for-by
 });
 
 // Revision 4 Escape reporting in the real BBCSDL dispatcher. The test plays
-// the compiled program over the dispatcher's own file protocol. The only
-// change to the dispatcher source sets ESCFLG (bit 7 of the flags byte, the
-// top byte of @flags%) before GET and INKEY. That is what BBCSDL's key event
+// the dispatcher's own file protocol. The fixture sets ESCFLG (bit 7 of the
+// flags byte, the top byte of @flags%) before GET and INKEY and during a
+// staged reply. That is what BBCSDL's key event
 // handler does for an enabled Escape key; the interpreter's own trap() then
 // acknowledges it and raises error 17 while the request is executing.
-test('the native SDL dispatcher reports Escape as status -17 only while report mode is on', sdlExecution, async t => {
-    assert.ok(sdlAvailable, 'CRISPBASIC_REQUIRE_NATIVE_SDL requires a matching full SDL pack');
+const windows = process.platform === 'win32';
+const replayAvailable = (supported || windows) && existsSync(join(pack, 'runtime.json'));
+const mailboxExecution = {...sdlExecution, skip: !replayAvailable && !required && 'matching full native SDL runtime unavailable'};
+for (const sequencedFiles of windows ? [true] : [false, true]) test(
+    `the ${sequencedFiles ? 'sequenced' : 'fixed-file'} SDL mailbox reports Escape only in report mode`,
+    mailboxExecution, async t => {
+    assert.ok(replayAvailable, 'CRISPBASIC_REQUIRE_NATIVE_SDL requires a matching full SDL pack');
     const directory = await mkdtemp(join(tmpdir(), 'crispbasic-native-sdl-report-'));
-    t.after(() => rm(directory, {recursive: true, force: true}));
-    const source = nativeSDLGraphicsSource();
+    const source = nativeSDLGraphicsSource({windows, sequencedFiles});
     for (const line of ['WHEN 3:r%(0)=INKEY(a%(0)):rc%=1', 'WHEN 4:r%(0)=GET:rc%=1']) assert.ok(source.includes(line), line);
     const escape = '?(^@flags%+3)=?(^@flags%+3) OR &80';
-    const injected = source.replace('WHEN 3:r%(0)=INKEY(a%(0)):rc%=1', `WHEN 3:${escape}:r%(0)=INKEY(a%(0)):rc%=1`)
+    let injected = source.replace('WHEN 3:r%(0)=INKEY(a%(0)):rc%=1', `WHEN 3:${escape}:r%(0)=INKEY(a%(0)):rc%=1`)
         .replace('WHEN 4:r%(0)=GET:rc%=1', `WHEN 4:${escape}:r%(0)=GET:rc%=1`);
+    if (sequencedFiles) {
+        const close = 'CLOSE#out%\nstagingReply%=FALSE';
+        assert.ok(injected.includes(close), 'sequenced reply closes before publishing');
+        injected = injected.replace(close,
+            `CLOSE#out%\nIF op%=13 AND NOT replyInterrupted% THEN replyInterrupted%=TRUE:${escape}\nstagingReply%=FALSE`);
+        injected = injected.replace('published%=FALSE:publishing%=-1:stagingReply%=FALSE',
+            'published%=FALSE:publishing%=-1:stagingReply%=FALSE:replyInterrupted%=FALSE');
+    }
     const filename = join(directory, 'dispatcher.bas');
-    await writeFile(filename, injected, 'latin1');
-    const {spawn} = await import('node:child_process');
-    const {readFile, rename} = await import('node:fs/promises');
-    const child = spawn(process.execPath, [join(root, 'scripts/run-sdl-native.mjs'), filename], {cwd: directory,
-        env: {...process.env, ...env, CRISP_BASIC_SDL_RUNTIME_PACK: pack}, stdio: ['ignore', 'pipe', 'pipe'], detached: true});
-    let stderr = '';
+    await writeFile(filename, prepareSource(injected, {filename}).numberedSource, 'latin1');
+    const executable = join(pack, sdlNativeTarget(hostSDLTarget()).runtime);
+    const child = spawn(executable, [filename], {cwd: directory, windowsHide: true,
+        env: {...process.env, ...env, LD_LIBRARY_PATH: pack,
+            CRISP_BASIC_SOURCE: filename, CRISP_BASIC_PROGRAM_PATH: filename,
+            CRISP_BASIC_CWD: directory, CRISP_BASIC_BATCH: '1',
+            ...(windows ? {SDL_VIDEODRIVER: 'dummy'} : {})}, stdio: ['ignore', 'ignore', 'pipe']});
+    let stderr = '', launchError;
     child.stderr.on('data', chunk => { stderr += chunk; });
-    const exited = new Promise(resolve => child.on('exit', code => resolve(code)));
-    // The launcher starts bbcsdl as its own child: end the whole group.
-    t.after(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} });
+    child.on('error', error => { launchError = error; });
+    const exited = new Promise(resolve => child.once('close', resolve));
+    t.after(async () => {
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+        await exited;
+        await rm(directory, {recursive: true, force: true});
+    });
     const response = async sequence => {
         const deadline = Date.now() + 20000;
         for (;;) {
+            if (launchError) throw launchError;
             try {
-                const ready = await readFile(join(directory, 'ready.bin'));
-                if (ready.length === 4 && ready.readInt32LE() === sequence) {
-                    const bytes = await readFile(join(directory, 'response.bin'));
+                let bytes;
+                if (sequencedFiles) bytes = await readFile(join(directory, `response-${sequence}.bin`));
+                else {
+                    const ready = await readFile(join(directory, 'ready.bin'));
+                    if (ready.length === 4 && ready.readInt32LE() === sequence)
+                        bytes = await readFile(join(directory, 'response.bin'));
+                }
+                if (bytes) {
+                    assert.equal(bytes.readUInt32LE(0), 0x31474243);
                     assert.equal(bytes.readInt32LE(4), sequence);
                     return {status: bytes.readInt32LE(8), results: Array.from({length: bytes.readInt32LE(12)},
                         (_, i) => bytes.readInt32LE(16 + i * 4)), message: bytes.subarray(16 + 4 * bytes.readInt32LE(12)).toString('latin1')};
@@ -211,14 +237,21 @@ test('the native SDL dispatcher reports Escape as status -17 only while report m
         packet.writeInt32LE(operation, 8); packet.writeInt32LE(args.length * 4, 12);
         args.forEach((value, i) => packet.writeInt32LE(value, 16 + i * 4));
         await writeFile(join(directory, 'request.next'), packet);
-        await rename(join(directory, 'request.next'), join(directory, 'request.bin'));
-        return response(sequence);
+        const requestPath = join(directory, sequencedFiles ? `request-${sequence}.bin` : 'request.bin');
+        await rename(join(directory, 'request.next'), requestPath);
+        const reply = await response(sequence);
+        if (sequencedFiles) await Promise.all([rm(requestPath), rm(join(directory, `response-${sequence}.bin`))]);
+        return reply;
     };
     await response(0);
     assert.deepEqual(await request(21, [1]), {status: 0, results: [], message: ''});
     assert.deepEqual(await request(4), {status: -17, results: [], message: ''}, 'GET interrupted');
     assert.deepEqual(await request(3, [100]), {status: -17, results: [], message: ''}, 'INKEY interrupted');
     assert.deepEqual(await request(13), {status: 0, results: [0], message: ''}, 'dispatcher continues after a report');
+    if (sequencedFiles) {
+        assert.deepEqual(await request(13), {status: -17, results: [], message: ''}, 'Escape during publication is reported once');
+        assert.deepEqual(await request(13), {status: 0, results: [0], message: ''}, 'mailbox accepts the next request');
+    }
     assert.deepEqual(await request(21, [0]), {status: 0, results: [], message: ''});
     // Report mode off: Escape is untrapped exactly as in revision 3.
     assert.deepEqual(await request(4), {status: 17, results: [], message: 'Escape'});

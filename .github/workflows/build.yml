@@ -208,7 +208,6 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}
-          LABEL: ${{ github.event.label.name }}
           HAS_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
           HAS_BUILD: ${{ contains(github.event.pull_request.labels.*.name, 'ci:build') }}
           HAS_BROWSER: ${{ contains(github.event.pull_request.labels.*.name, 'ci:browser') }}
@@ -231,19 +230,9 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             fast=false; thorough=false
             if [ "$DOCS_ONLY" != "true" ]; then basic=true; fi
-            if [ "$ACTION" = "labeled" ] || [ "$ACTION" = "unlabeled" ]; then
-              if [ "$ACTION" = "labeled" ]; then
-                case "$LABEL" in
-                  ci:full) fast=true; thorough=true ;;
-                  ci:build) fast=true ;;
-                  ci:browser) thorough=true ;;
-                esac
-              fi
-            else
-              if [ "$HAS_FULL" = "true" ] || [ "$HAS_BUILD" = "true" ]; then fast=true; fi
-              if [ "$HAS_FULL" = "true" ] || [ "$HAS_BROWSER" = "true" ]; then thorough=true; fi
-            fi
-            if [ "$HAS_FULL" != "true" ] && [ "$LABEL" != "ci:full" ] &&
+            if [ "$HAS_FULL" = "true" ] || [ "$HAS_BUILD" = "true" ]; then fast=true; fi
+            if [ "$HAS_FULL" = "true" ] || [ "$HAS_BROWSER" = "true" ]; then thorough=true; fi
+            if [ "$HAS_FULL" != "true" ] &&
               [ "$NEED_HEAVY$NEED_LIGHT$NEED_ROBOTLAB$NEED_FPGA" != "falsefalsefalsefalse" ]; then
               heavy="${NEED_HEAVY:-true}"; light="${NEED_LIGHT:-true}"; robotlab="${NEED_ROBOTLAB:-true}"; fpga="${NEED_FPGA:-true}"
             fi
@@ -281,7 +270,7 @@ jobs:
   full-ci-gate:
     name: full CI requested
     if: always() && github.event_name == 'pull_request'
-    needs: [scope, basic]
+    needs: [scope, guard, basic, build, unit, corpus, browser, fpga-surface, arcade-numeric-authoring]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -289,23 +278,49 @@ jobs:
         env:
           DOCS_ONLY: ${{ needs.scope.outputs.docs_only }}
           BASIC: ${{ needs.scope.outputs.basic }}
-          BASIC_RESULT: ${{ needs.basic.result }}
           FAST: ${{ needs.scope.outputs.fast }}
           THOROUGH: ${{ needs.scope.outputs.thorough }}
+          BROWSER: ${{ needs.scope.outputs.browser }}
+          FPGA: ${{ needs.scope.outputs.fpga }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          GUARD_RESULT: ${{ needs.guard.result }}
+          BASIC_RESULT: ${{ needs.basic.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          UNIT_RESULT: ${{ needs.unit.result }}
+          CORPUS_RESULT: ${{ needs.corpus.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          FPGA_RESULT: ${{ needs.fpga-surface.result }}
+          ARCADE_RESULT: ${{ needs.arcade-numeric-authoring.result }}
         run: |
           set -euo pipefail
-          for value in "$DOCS_ONLY" "$BASIC" "$FAST" "$THOROUGH"; do
+
+          for value in "$DOCS_ONLY" "$BASIC" "$FAST" "$THOROUGH" "$BROWSER" "$FPGA"; do
             case "$value" in
               true|false) ;;
               *) echo "::error::missing or invalid selected CI tier"; exit 1 ;;
             esac
           done
-          if [ "$BASIC" = "true" ]; then
-            if [ "$BASIC_RESULT" != "success" ]; then echo "::error::source checks did not pass"; exit 1; fi
-            exit 0
-          fi
-          if [ "$DOCS_ONLY" = "true" ] || [ "$FAST" = "true" ] || [ "$THOROUGH" = "true" ]; then exit 0; fi
-          echo "::error::code change has no selected CI tier"
+
+          require_result() {
+            local name="$1" selected="$2" actual="$3" expected=skipped
+            if [ "$selected" = "true" ]; then expected=success; fi
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::$name finished with '$actual' (expected $expected)"
+              exit 1
+            fi
+          }
+
+          require_result scope true "$SCOPE_RESULT"
+          require_result guard true "$GUARD_RESULT"
+          require_result source "$BASIC" "$BASIC_RESULT"
+          require_result build "$FAST" "$BUILD_RESULT"
+          require_result unit "$FAST" "$UNIT_RESULT"
+          require_result corpus "$FAST" "$CORPUS_RESULT"
+          require_result arcade "$FAST" "$ARCADE_RESULT"
+          require_result browser "$BROWSER" "$BROWSER_RESULT"
+          require_result fpga "$FPGA" "$FPGA_RESULT"
+          if [ "$DOCS_ONLY" = "true" ] || [ "$BASIC" = "true" ]; then exit 0; fi
+          echo "::error::code change has no source checks selected"
           exit 1
 
   # SUPERSEDED MAIN COMMITS RUN CHEAP. Measured 2026-09-29: main took 100 commits

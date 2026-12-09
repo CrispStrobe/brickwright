@@ -28,22 +28,23 @@ export class NativeSDLGraphicsError extends Error {
 }
 const error = (code, message) => new NativeSDLGraphicsError(code, message);
 
-/** Fixed dispatcher, never an evaluator for application text. Files are in the
- * private caller working directory. Every response is CLOSED before its ready
- * sequence is published. Only one request is outstanding; atomic rename
- * publishes complete requests and monotonically increasing identities prevent
- * an old response from satisfying a new operation.
+/** Fixed dispatcher for a private mailbox in the caller's working directory.
+ * Only one request is outstanding. Publish completed packets by sequence.
+ * Windows SDL denies deletion of open inputs and opens outputs exclusively,
+ * so it uses fresh filenames and atomically publishes replies after close.
  */
-export function nativeSDLGraphicsSource({eventNotification = false} = {}) {
+export function nativeSDLGraphicsSource({
+    eventNotification = false, windows = false, sequencedFiles = windows, wideHostText = false
+} = {}) {
     return `DIM a%(13),r%(15),evh%(5),evq%(31,3),si%%(15),ss$(15),sk%(15),cs%(26),cl%(5),cb$(5),cwd%% 4095
 seq%=0:op%=0:esc%=0:pend%=0:phase%=0:f%=0:rc%=0:started%=0:evr%=0:evw%=0:evp%%=0:lr%=TIME
 osdir$="":oserr$="":cz%=0:home$=FNcwd
-ON ERROR IF ERR=17 AND esc%<>0 THEN PROCescaped ELSE PROCfailed:QUIT 70
+${sequencedFiles ? 'published%=FALSE:publishing%=-1:stagingReply%=FALSE\n' : ''}ON ERROR IF ERR=17 AND esc%<>0 THEN PROCescaped ELSE PROCfailed:QUIT 70
 IF started%=0 THEN
 ${eventNotification ? 'PROCeventmap\n' : ''}PROCrespond(0,0,0,""):started%=1
 ENDIF
 REPEAT
-f%=OPENIN("request.bin")
+f%=OPENIN(${sequencedFiles ? '"request-"+STR$(seq%+1)+".bin"' : '"request.bin"'})
 IF f%=0 THEN
 PROCidle
 ELSE
@@ -136,7 +137,10 @@ esc%=a%(0)<>0
 WHEN 22:PROCsys:rc%=2
 WHEN 40:PROCoscli(text$):rc%=1
 WHEN 41:PROChosttext(a%(0),a%(1)):rc%=3
-WHEN 42:r%(0)=FNenter(text$):IF r%(0)=0 THEN osdir$=text$:r%(0)=FNenter(home$)
+${wideHostText ? `WHEN 54:
+IF a%(0)<0 OR a%(0)>7 OR a%(1)<0 THEN ERROR 254,"Invalid wide host text request"
+PROChosttext(a%(0),a%(1)):rc%=16
+` : ''}WHEN 42:r%(0)=FNenter(text$):IF r%(0)=0 THEN osdir$=text$:r%(0)=FNenter(home$)
 rc%=1
 WHEN 23:PROCtrap(a%(0),a%(1))
 WHEN 24
@@ -308,15 +312,23 @@ evq%(evw%,0)=evh%(evk%):evq%(evw%,1)=@msg%:evq%(evw%,2)=@wparam%:evq%(evw%,3)=@l
 evw%=(evw%+1) MOD 32
 IF evp%%<>0 THEN ?evp%%=1
 ENDPROC
-REM mmap shares one byte with the compiled process. Operation 24 still
-REM carries the event itself and preserves the request's output watermark.
+REM Share one byte with the compiled process. Operation 24 still carries the
+REM event itself and preserves the request's output watermark.
 DEF PROCeventmap
-LOCAL fd%
+${windows ? `LOCAL fd%%,map%%
+SYS "CreateFileA","event-pending.bin",&C0000000,7,0,3,&80,0 TO fd%%
+IF fd%%=-1 THEN ERROR 254,"Cannot open event notification"
+SYS "CreateFileMappingA",fd%%,0,4,0,0,0 TO map%%
+SYS "CloseHandle",fd%%
+IF map%%=0 THEN ERROR 254,"Cannot map event notification"
+SYS "MapViewOfFile",map%%,2,0,0,1 TO evp%%
+SYS "CloseHandle",map%%
+IF evp%%=0 THEN ERROR 254,"Cannot map event notification"` : `LOCAL fd%
 SYS "open","event-pending.bin",2 TO fd%
 IF fd%<0 THEN ERROR 254,"Cannot open event notification"
 SYS "mmap",0,1,3,1,fd%,0 TO evp%%
 SYS "close",fd%
-IF evp%%=-1 THEN evp%%=0:ERROR 254,"Cannot map event notification"
+IF evp%%=-1 THEN evp%%=0:ERROR 254,"Cannot map event notification"`}
 ENDPROC
 DEF PROCeventflag
 IF evp%%=0 THEN ENDPROC
@@ -413,10 +425,10 @@ DEF FNle(t$,o%)
 =ASC(MID$(t$,o%,1))+(ASC(MID$(t$,o%+1,1))<<8)+(ASC(MID$(t$,o%+2,1))<<16)+(ASC(MID$(t$,o%+3,1))<<24)
 DEF FNenter(d$)
 LOCAL e%
-SYS "chdir",d$ TO e%
+SYS "${windows ? '_chdir' : 'chdir'}",d$ TO e%
 =e%
 DEF FNcwd
-SYS "getcwd",cwd%%,4096
+SYS "${windows ? '_getcwd' : 'getcwd'}",cwd%%,4096
 =$$cwd%%
 DEF PROChosttext(s%,o%)
 LOCAL t$,j%,c%
@@ -435,7 +447,14 @@ WHEN 6:t$=CHR$(@platform% AND 255)+CHR$((@platform% >>> 8) AND 255)+CHR$((@platf
 WHEN 7:t$=FNcwd
 ENDCASE
 r%(0)=LEN(t$):r%(1)=0:r%(2)=0
-FOR j%=0 TO 7
+${wideHostText ? `IF op%=54 THEN
+SYS "SDL_memset",^r%(1),0,60
+c%=LEN(t$)-o%
+IF c%>60 THEN c%=60
+IF c%>0 THEN SYS "SDL_memcpy",^r%(1),PTR(t$)+o%,c%
+ENDPROC
+ENDIF
+` : ''}FOR j%=0 TO 7
 IF o%+j%<LEN(t$) THEN c%=ASC(MID$(t$,o%+j%+1,1)):r%(1+j% DIV 4)=r%(1+j% DIV 4) OR (c% << (8*(j% MOD 4)))
 NEXT
 ENDPROC
@@ -489,7 +508,10 @@ NEXT
 ENDPROC
 DEF PROCrespond(sequence%,code%,count%,message$)
 LOCAL out%,j%
-out%=OPENOUT("response.bin")
+${sequencedFiles ? `IF publishing%=sequence% AND published% THEN ENDPROC
+published%=FALSE:publishing%=sequence%
+stagingReply%=TRUE
+out%=OPENOUT("response.next")` : 'out%=OPENOUT("response.bin")'}
 PROCword(out%,&31474243)
 PROCword(out%,sequence%)
 PROCword(out%,code%)
@@ -505,15 +527,17 @@ BPUT#out%,ASC(MID$(message$,j%,1))
 NEXT
 ENDIF
 CLOSE#out%
-out%=OPENOUT("ready.bin")
+${sequencedFiles ? `stagingReply%=FALSE
+SYS "${windows ? 'MoveFileA' : 'rename'}","response.next","response-"+STR$(sequence%)+".bin" TO published%
+${windows ? 'IF published%=0 THEN ERROR 254,"Cannot publish graphics response"' : 'IF published%<>0 THEN published%=FALSE:ERROR 254,"Cannot publish graphics response" ELSE published%=TRUE'}` : `out%=OPENOUT("ready.bin")
 PROCword(out%,sequence%)
-CLOSE#out%
+CLOSE#out%`}
 ENDPROC
 REM Revision 4: the interpreter has already acknowledged this Escape.
 REM Reading: re-read the request. Drawing output: finish the chunk.
 REM Executing: complete with -17. Responding: repeat the reply.
 DEF PROCescaped
-pend%=1
+${sequencedFiles ? 'REM The request channel has closed. CLOSE#0 also works if the reply has already closed.\nIF stagingReply% THEN CLOSE#0:stagingReply%=FALSE\n' : ''}pend%=1
 IF evp%%<>0 THEN ?evp%%=1
 IF phase%=4 THEN
 IF f%<>0 THEN
@@ -557,7 +581,7 @@ function validSignal(signal) {
 /** Start one pinned full native SDL renderer for a compiled application's VDU
  * bytes and ABI requests. The existing bundler validates all runtime hashes and
  * native binary identities; its private snapshot is what actually executes.
- * Linux and macOS only. Native Windows descriptor transport is not qualified.
+ * Starts a renderer for the host’s own desktop platform and architecture.
  * startupTimeoutMs bounds renderer readiness and archive extraction. Runtime
  * verification/packaging and local ad-hoc macOS signing precede that wait.
  */
@@ -566,8 +590,9 @@ export async function createNativeSDLGraphics(options = {}) {
     for (const name of Object.keys(options)) if (!optionNames.has(name)) throw new TypeError(`Unknown native SDL graphics option: ${name}`);
     const {runtimePack, target = hostSDLTarget(), env = {}, signal} = options;
     const configuration = sdlNativeTarget(target);
-    if (!['linux', 'darwin'].includes(process.platform) || target !== hostSDLTarget())
-        throw error('unsupported-host', 'Native SDL graphics requires a matching Linux or macOS runtime');
+    if (target !== hostSDLTarget())
+        throw error('unsupported-host', 'Native SDL graphics requires a matching desktop runtime');
+    const windows = configuration.platform === 'win32';
     if (!env || typeof env !== 'object' || Array.isArray(env) || Object.entries(env).some(([key, value]) =>
         !key || key.includes('=') || key.includes('\0') || typeof value !== 'string' || value.includes('\0')))
         throw new TypeError('env must contain string environment values without NUL');
@@ -595,6 +620,7 @@ export async function createNativeSDLGraphics(options = {}) {
     let exitPromise;
     const kill = signalName => {
         if (!child?.pid || exitResult) return;
+        if (windows) { child.kill(signalName); return; }
         try { process.kill(-child.pid, signalName); }
         catch (cause) { if (cause.code !== 'ESRCH') child.kill(signalName); }
     };
@@ -611,15 +637,23 @@ export async function createNativeSDLGraphics(options = {}) {
     };
     async function waitResponse(expectedSequence, resultCount, timeoutMs) {
         const started = performance.now(), deadline = started + timeoutMs;
+        const responsePath = join(directory, windows ? `response-${expectedSequence}.bin` : 'response.bin');
         for (;;) {
             if (failure) throw failure;
             // Read the published response before observing exit: errors and
             // graceful QUIT may publish their final reply immediately before exit.
-            let ready;
-            try { ready = await readFile(join(directory, 'ready.bin')); }
-            catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
-            if (ready?.length === 4 && ready.readInt32LE() === expectedSequence) {
-                const bytes = await readFile(join(directory, 'response.bin'));
+            let bytes;
+            if (windows) {
+                try { bytes = await readFile(responsePath); }
+                catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
+            } else {
+                let ready;
+                try { ready = await readFile(join(directory, 'ready.bin')); }
+                catch (cause) { if (cause.code !== 'ENOENT') throw cause; }
+                if (ready?.length === 4 && ready.readInt32LE() === expectedSequence)
+                    bytes = await readFile(responsePath);
+            }
+            if (bytes) {
                 if (bytes.length < 16 || bytes.length > 1040 || bytes.readUInt32LE() !== MAGIC ||
                     bytes.readInt32LE(4) !== expectedSequence) throw error('invalid-response', 'Invalid native SDL response identity');
                 const status = bytes.readInt32LE(8), count = bytes.readInt32LE(12);
@@ -646,9 +680,16 @@ export async function createNativeSDLGraphics(options = {}) {
             const packet = Buffer.alloc(16 + payload.length);
             packet.writeUInt32LE(MAGIC); packet.writeInt32LE(++sequence, 4);
             packet.writeInt32LE(operation, 8); packet.writeInt32LE(payload.length, 12); payload.copy(packet, 16);
-            await writeFile(join(directory, 'request.next'), packet, {mode: 0o600});
-            await rename(join(directory, 'request.next'), join(directory, 'request.bin'));
-            return await waitResponse(sequence, resultCount, requestTimeoutMs);
+            const staged = join(directory, 'request.next');
+            const requestPath = join(directory, windows ? `request-${sequence}.bin` : 'request.bin');
+            await writeFile(staged, packet, {mode: 0o600});
+            await rename(staged, requestPath);
+            const reply = await waitResponse(sequence, resultCount, requestTimeoutMs);
+            if (windows) await Promise.all([
+                rm(requestPath),
+                rm(join(directory, `response-${sequence}.bin`))
+            ]);
+            return reply;
         } finally { requestSignal?.removeEventListener('abort', abort); }
     }
     function enqueue(bytes, action, requestSignal, admitted = () => {}) {
@@ -691,9 +732,9 @@ export async function createNativeSDLGraphics(options = {}) {
         await mkdir(join(directory, 'extract'));
         const eventPendingPath = join(directory, 'event-pending.bin');
         await writeFile(eventPendingPath, Buffer.alloc(1), {flag: 'wx', mode: 0o600});
-        const source = nativeSDLGraphicsSource({eventNotification: true});
+        const source = nativeSDLGraphicsSource({eventNotification: true, windows, wideHostText: true});
         const bundled = await bundleSDL(source, {filename: join(directory, 'renderer.bas'),
-            output: join(directory, configuration.platform === 'darwin' ? 'renderer.app.zip' : 'renderer'),
+            output: join(directory, configuration.platform === 'darwin' ? 'renderer.app.zip' : windows ? 'renderer.exe' : 'renderer'),
             runtimePack: pack, target, title: 'CrispBASIC compiled graphics',
             // Running a private renderer must never inherit optional public
             // distribution signing/notarization from the caller's environment.
@@ -714,7 +755,7 @@ export async function createNativeSDLGraphics(options = {}) {
         // A caller's cross-target testing override must not replace the
         // hash-verified native renderer or silently insert another program.
         for (const key of Object.keys(childEnv)) if (key.startsWith('CRISP_BASIC_SDL_RUNNER')) delete childEnv[key];
-        child = spawn(executable, [], {cwd: directory, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true});
+        child = spawn(executable, [], {cwd: directory, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: !windows, windowsHide: true});
         exitPromise = new Promise(resolveExit => {
             child.once('error', cause => { fail(cause); });
             // 'exit', not only 'close': a background command started by *RUN
@@ -763,7 +804,7 @@ export async function createNativeSDLGraphics(options = {}) {
         // compiled program may read or write in this renderer.
         const memory = createRendererMemoryPolicy(message => error('memory-refused', message));
         const provider = {
-            receipt, eventPendingPath,
+            receipt, eventPendingPath, wideHostText: true,
             get pid() { return child.pid; },
             get closed() { return closing || disposed; },
             get stats() { return {requests, outputBytes, queuedBytes, pending, sequence}; },

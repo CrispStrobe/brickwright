@@ -24,12 +24,17 @@ export function validateBreakpoints(lines, options = {}) {
         throw new TypeError('breakpoint lineKind must be physical or basic');
     const max = lineKind === 'basic' ? SOURCE_LIMITS.maxBasicLine : MAX_DEBUG_LINE;
     if (!Array.isArray(lines)) throw new TypeError('breakpoints must be an array of positive line numbers');
-    if (lines.length > MAX_DEBUG_BREAKPOINTS)
+    const length = lines.length;
+    if (!Number.isInteger(length) || length < 0 || length > MAX_DEBUG_BREAKPOINTS)
         throw new RangeError(`at most ${MAX_DEBUG_BREAKPOINTS} breakpoints are supported`);
-    for (const line of lines)
+    const selected = new Set();
+    for (let index = 0; index < length; index++) {
+        const line = lines[index];
         if (!Number.isSafeInteger(line) || line < 1 || line > max)
             throw new TypeError(`invalid breakpoint line: ${line}`);
-    return [...new Set(lines)];
+        selected.add(line);
+    }
+    return [...selected];
 }
 
 export function validateDebugArrayIndices(indices) {
