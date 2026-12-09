@@ -70,6 +70,28 @@ test('keys map to chips codes and CPC ROMs are validated and stored', () => {
     assert.deepEqual([back.os[0], back.basic[0], back.amsdos], [1, 2, null]);
 });
 
+test('a refused CPC upper ROM releases its buffer and machine', async () => {
+    const freed = [];
+    const destroyed = [];
+    const core = {
+        HEAPU8: new Uint8Array(8),
+        _malloc: () => 4,
+        _free: address => freed.push(address),
+        _bw_create: () => 1,
+        _bw_destroy: handle => destroyed.push(handle),
+        _bw_cpc_set_upper_rom: () => 0
+    };
+    await assert.rejects(createRetroSession({
+        profile: 'crispbasic-cpc',
+        source: '10 END',
+        roms: {upper: [{slot: 1, bytes: Uint8Array.of(42)}]},
+        core,
+        audio: false
+    }), {code: 'upperRom'});
+    assert.deepEqual(freed, [4]);
+    assert.deepEqual(destroyed, [1]);
+});
+
 test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
