@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated: 2026-12-09. Status: approved; first IDE-01 slice planned.
+Updated: 2026-12-09. Status: approved; first IDE-01 slice implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -14,7 +14,7 @@ routes. The advanced Debugger already provides memory/disassembly, conditional
 block breakpoints, watchpoints, history and supported reverse execution.
 Reuse these implementations through their existing execution owners.
 
-The language dispatcher currently falls back to pseudocode for unrecognized
+The first IDE-01 slice removes the old pseudocode fallback for unrecognized
 languages. The common debug interface has line breakpoints and a bounded
 Inspect result, but no general frame/scopes/variable-tree contract.
 
@@ -29,7 +29,7 @@ New shipped dependencies must meet the existing permissive-license policy.
 
 ## IDE-01 — Language correctness
 
-**Planned.** Give each registered editor language an explicit grammar family
+**In progress; first slice implemented.** Give each registered editor language an explicit grammar family
 or plain-text fallback. Keep indentation and comments specific to that mode.
 Preserve lazy loading and the existing CodeMirror editor.
 
@@ -38,6 +38,18 @@ representative comments, literals and structural forms use the intended mode;
 Enter/comment behavior matches it. Delayed grammar loading cannot replace a
 newer selection. Editing, undo, breakpoints and source identity survive mode
 changes. Tests exercise real CodeMirror state and transactions.
+
+**Implemented:** explicit mode selection and plain-text fallback; a common
+Pascal lexical mode; BASIC colouring for ACK BASIC; pseudocode-only Enter
+indentation through the normal CodeMirror command. Newline and indentation
+undo together, pasted text stays unchanged, and string/comment colons do not
+open a block. Existing deferred C/Python/JavaScript modes remain lazy.
+
+**Remaining:** qualify additional grammar families for the profiles still
+using plain text; expand dialect-specific syntax/comment-command coverage.
+The existing ASM/CARDIAC label tag warning also needs a bounded correction.
+This lexical slice does not provide completion, semantic diagnostics or a
+Pascal dialect validator.
 
 ## IDE-02 — Problems
 
@@ -122,11 +134,14 @@ affect a replacement run. A language label never implies universal debugging.
 
 ## First slice and shared acceptance
 
-The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) covers
+The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) records
 explicit mode selection, Pascal syntax and language-specific indentation in
-the editor, with both tracked GUI copies and focused tests. It does not claim
-all language grammars or completion. Update this document with the delivered
-subset and remaining IDE-01 scope after qualification.
+the editor, with both tracked GUI copies and focused tests. Local qualification
+passed 36 tests and 12 rendered Chromium component checks, including actual
+Enter/undo, delayed grammar loading, selection/breakpoint/history preservation
+and editing cached modes offline without further requests. This is component
+evidence; full-app CI, deployment and first-load offline readiness remain
+separate gates. The implementation is carried into integration PR #2609.
 
 Each task needs focused behavior tests and the rendered checks its UI requires.
 Verify mirror parity, source/artifact identity, cancellation and clean rerun.

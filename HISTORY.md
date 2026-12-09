@@ -4,6 +4,16 @@ Completed and rejected work moves here when it no longer belongs in the active
 plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 `LANES.md`.
 
+## 2026-12-09
+
+- **The shared Code IDE roadmap has eight scoped stages**, with the first
+  language-correctness slice implemented: explicit mode selection, common
+  Pascal syntax, ACK BASIC colouring and language-specific pseudocode
+  indentation. Local qualification passed 36 focused tests and 12 rendered
+  Chromium component checks. The [roadmap](docs/CODE-IDE-ROADMAP.md) retains
+  the remaining work; the [lane record](lanes/2026-12-09-code-ide-language-correctness.md)
+  distinguishes component evidence from integration CI and deployment.
+
 ## 2026-09-08
 
 - **The debugger-history browser proof no longer races a program that pauses
