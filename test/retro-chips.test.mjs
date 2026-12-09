@@ -6,7 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {basicLines, chipsKeyCode, createRetroSession, storeCpcRoms, storedCpcRoms, validateCpcRoms}
+import {basicLines, c64ListingBytes, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, storeCpcRoms,
+    storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
 const statics = new URL('../overlay/scratch-gui/static/', import.meta.url);
@@ -53,6 +54,43 @@ test('programs must carry line numbers and fit the line editors', () => {
     assert.deepEqual(basicLines('10 print "a"\n\n20 end\n', 'c64'), ['10 PRINT "A"', '20 END']);
     assert.throws(() => basicLines('print 1', 'c64'), /line number/);
     assert.throws(() => basicLines(`10 PRINT "${'x'.repeat(70)}"`, 'cpc6128'), /64 characters/);
+});
+
+test('C64 listings: {CLR}-style placeholders and graphics keys become PETSCII', () => {
+    assert.deepEqual(c64ListingBytes('10 PRINT "{CLR}{3 DOWN}{RVS ON}A{SHIFT-Q}{CBM-A}{wht}π"'),
+        [...'10 PRINT "'].map(c => c.charCodeAt(0)).concat(147, 17, 17, 17, 18, 0x41, 0xD1, 0xB0, 5, 0xDE, 0x22));
+    assert.deepEqual(c64ListingBytes('1 ? "{DEL}{unknown}"').slice(5), [148, 20, ...'{UNKNOWN}"'].map(c =>
+        typeof c === 'number' ? c : c.charCodeAt(0)));
+    // a long line fits 80 columns with keyword abbreviations (P SHIFT-O = POKE ...)
+    const long = `10 POKE 53280,0 : POKE 53281,0 : PRINT "HELLO" : FOR I = 1 TO 10 : NEXT I : GOSUB 100 : RETURN`;
+    const typed = c64TypedLine(long);
+    assert.ok(typed.length <= 80 && typed.includes(0xCF) && typed.includes(0x3F), String.fromCharCode(...typed));
+    // ": DATA" is typed as ":DATA" (Pascual's BASIC's READ misses the other)
+    assert.equal(String.fromCharCode(...c64TypedLine('10 READ A: DATA 1')), '10 READ A:DATA 1');
+    assert.throws(() => basicLines(`10 PRINT "${'x'.repeat(80)}"`, 'c64'), /80 characters/);
+    // CrispBASIC Compact (lower/upper case set): control codes only, letters as petsciiMixed
+    assert.deepEqual(compactC64Bytes('1 ? "{CLR}{RED}aB{SHIFT-Q}"'), [0x31, 0x20, 0x3F, 0x20, 0x22, 147, 28, 0x41, 0xC2,
+        ...'{SHIFT-Q}'].map(c => typeof c === 'number' ? c : c.charCodeAt(0) >= 0x41 && c.charCodeAt(0) <= 0x5A ?
+        c.charCodeAt(0) + 0x80 : c.charCodeAt(0)).concat(0x22));
+});
+
+test('a C64 listing with placeholders and an over-long line runs as published', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin')};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'c64-basic', roms, core,
+        source: '10 PRINT "{CLR}{2 DOWN}{RVS ON}AB{RVS OFF}{SHIFT-Q}"\n' +
+            '20 FOR I = 1 TO 3 : READ X : PRINT X; : NEXT I : PRINT : PRINT "SUM OF THE DATA IS"; 6 : END : DATA 1, 2, 3\n',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 100; i++) ticks();
+    const screen = Array.from({length: 1000}, (_, i) => session.peek(0x0400 + i));
+    assert.deepEqual(screen.slice(80, 83), [0x81, 0x82, 0x51], 'reverse AB and a ball on row 2');
+    const text = screen.map(c => c === 32 ? ' ' : c >= 1 && c <= 26 ? String.fromCharCode(64 + c) :
+        c >= 32 && c < 64 ? String.fromCharCode(c) : '.').join('');
+    assert.ok(text.includes(' 1  2  3') && text.includes('SUM OF THE DATA IS 6'), text);
+    session.stop();
 });
 
 test('keys map to chips codes and CPC ROMs are validated and stored', () => {
