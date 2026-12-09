@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {firefox} from 'playwright';
 import {openRobotLabTab, tool} from './lib/sim-lab-toolbar-gate.mjs';
 
-const browser = await firefox.launch();
+// A runner has no GPU, and Firefox blocklists its software GL (llvmpipe): without this the page shows
+// Scratch's "does not support WebGL" modal and no editor tab is reachable (as verify-cad-robot-projects.mjs).
+const browser = await firefox.launch({firefoxUserPrefs: {'webgl.force-enabled': true}});
 try {
     const page = await browser.newPage({viewport: {width: 1400, height: 900}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(60000);

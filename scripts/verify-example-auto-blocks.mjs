@@ -35,7 +35,7 @@ try {
         await page.waitForFunction(({id, previousScripts}) => {
             const vm = window.__brickwrightStore?.getState()?.scratchGui?.vm;
             return window.__bwSimLab._pane.state.shipped === `${id}.ldr` &&
-                document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.') &&
+                document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.') &&
                 vm?.runtime.targets.some(t => t.blocks.getScripts().some(script => !previousScripts.includes(script))) &&
                 window.__bwSimLab._pane.spikeLoaded();
         }, {id, previousScripts}, {timeout: 30000});

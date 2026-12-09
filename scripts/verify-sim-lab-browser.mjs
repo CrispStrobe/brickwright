@@ -337,7 +337,7 @@ const openSimLab = async (page, {noWebgl = false, typed = false, program = PROGR
         await page.keyboard.insertText(program);
     } else if (program) {
         await page.evaluate(code => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code, source: 'sim-lab-proof'}})), program);
-        await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
             null, {timeout: 60000});
     }
     if (via === 'arena') {
@@ -432,14 +432,19 @@ try {
 
         // 1. A typed program that was never loaded into blocks: Run says so, and nothing drives by itself.
         const idle = await reading(page);
+        // An unloaded Code draft is the child's own work: toolbar Run (runFromToolbar) neither starts the
+        // world nor swaps the draft for the bundled example; it says there is no program and offers the
+        // example as an explicit choice (scripts/verify-robot-lab-run.mjs), which this flow declines.
         await page.getByTestId('bw-sim-lab-run').click();
-        await page.getByTestId('bw-sim-lab-info-toggle').click();
-        await page.getByTestId('bw-sim-lab-info').waitFor({timeout: 10000});
-        assert.match(await page.getByTestId('bw-sim-lab-info').textContent(), /To blocks/);
-        await page.waitForFunction(t => window.__bwSimLab._pane.session.time > t + 1000, idle.time, {timeout: 60000});
+        const needs = page.getByTestId('bw-sim-lab-run-needs-program');
+        await needs.waitFor({timeout: 10000});
+        assert.match(await needs.textContent(), /No program for this robot/);
+        assert.equal(await needs.getByTestId('bw-sim-lab-load-and-run').count(), 1, 'Run offers the example program as an explicit choice');
+        await page.waitForTimeout(1500);
         const still = await reading(page);
         assert.ok(Math.hypot(still.pos[0] - idle.pos[0], still.pos[2] - idle.pos[2]) < 0.01, 'without a program the robot stays put');
-        console.log('PASS Run without a loaded program says how to load one, and the robot stays put');
+        assert.notEqual(await page.evaluate(() => window.__bwSimLab._pane.state.status), 'running', 'Run without a loaded program does not start the world');
+        console.log('PASS Run without a loaded program says so and offers the example, and the robot stays put');
 
         // 2. The drive pad moves it with no program at all: hold ▲.
         if (process.env.SIM_DEBUG) await page.evaluate(() => {
@@ -474,7 +479,7 @@ try {
             console.log('DEBUG to-blocks', await page.getByRole('button', {name: '⇦ To blocks'}).count(),
                 JSON.stringify(await page.evaluate(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '(none)')));
         }
-        await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
             null, {timeout: 60000});
         await openRobotLabTab(page);
         await page.getByTestId('bw-sim-lab-pause').click();
@@ -652,7 +657,7 @@ try {
         await lf.getByTestId('bw-sim-lab-mat').selectOption('line-oval');
         await lf.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.session?.mat === 'line-oval', null, {timeout: 60000});
 
-        await lf.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+        await lf.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
             null, {timeout: 60000});
         assert.match(await lf.locator('.cm-content').first().textContent(), /IF spike color C is black THEN:/, 'the example is in the Code tab');
         assert.ok(await lf.evaluate(() => window.__bwSimLab._pane.spikeLoaded()), 'the example became SPIKE blocks');
@@ -732,7 +737,7 @@ try {
             await ex.getByTestId('bw-sim-lab-info-toggle').click();
             await info.waitFor({timeout: 10000});
 
-            await ex.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+            await ex.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
                 null, {timeout: 60000});
             assert.match(await ex.locator('.cm-content').first().textContent(), example.code, `the ${example.name}'s example is in the Code tab`);
             assert.ok(await ex.evaluate(() => window.__bwSimLab._pane.spikeLoaded()), 'the example became SPIKE blocks');
@@ -1165,7 +1170,7 @@ try {
         await fl.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.state.modelFile === 'forklift.ldr' &&
             window.__bwSimLab._pane.session, null, {timeout: 60000});
 
-        await fl.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+        await fl.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
             null, {timeout: 60000});
         assert.match(await fl.locator('.cm-content').first().textContent(), /run motor C clockwise 573 degrees/, 'the Forklift\'s example is in the Code tab');
         await fl.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.session?.mat === 'warehouse', null, {timeout: 60000});
@@ -1207,7 +1212,7 @@ try {
         await pn.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.state.modelFile === 'pneumatic-press.ldr' &&
             window.__bwSimLab._pane.session, null, {timeout: 60000});
 
-        await pn.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+        await pn.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
             null, {timeout: 60000});
         await pn.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.session, null, {timeout: 60000});
         await openManualControls(pn);
@@ -1301,7 +1306,7 @@ try {
         await su.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.state.shipped === 'sumo' &&
             window.__bwSimLab._pane.session, null, {timeout: 60000});
 
-        await su.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+        await su.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
             null, {timeout: 60000});
         assert.match(await su.locator('.cm-content').first().textContent(), /wait until spike color C is black/, 'the sumo example is in the Code tab');
         await su.waitForFunction(() => window.__bwSimLab.status === 'ready' && window.__bwSimLab._pane.session?.mat === 'sumo', null, {timeout: 60000});
