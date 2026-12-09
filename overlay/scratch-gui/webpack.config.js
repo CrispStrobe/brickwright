@@ -75,6 +75,7 @@ const preserveProofAssetInfo = ({filename}) =>
     (/^static\/native-broker\/proof-pins\/sources\/[0-9a-f]{64}\.js$/.test(filename.replace(/\\/g, '/')) ||
         filename.replace(/\\/g, '/') === 'static/labwired/labwired_wasm.js' ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic/') ||
+        filename.replace(/\\/g, '/').startsWith('static/cpcbasic/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-sdl/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-wasm-cpm/') ||
@@ -348,6 +349,8 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT': JSON.stringify(
             ['labwired_wasm.js', 'labwired_wasm_bg.wasm', 'samd-no-asf-profile.json'].every(asset =>
                 existsSync(path.join(__dirname, 'static/labwired', asset))) ? process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null : null),
+        'process.env.BW_CRISPBASIC_WASM_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_WASM_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_ESP8266_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
             null : process.env.BW_CRISPBASIC_ESP8266_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?

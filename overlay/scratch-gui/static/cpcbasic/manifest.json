@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/benchmarko/CPCBasic",
+  "revision": "da13766008157164a3520bc0a802105ad919653d",
+  "sha256": {
+    "BasicLexer.js": "1b25c5bb9844247f1910685f8e6efcdb5ba81d861c04f2a1089f0d69f54ddb3c",
+    "BasicParser.js": "469e6069f75cc3698b4eee5c7e1579ff18e170075df38fa65dde3598301249c0",
+    "Canvas.js": "e369cfee3a9426256777f7a886fe4bdbc388763bfbae5ce839bd619a93ab878d",
+    "CodeGeneratorJs.js": "a009c4e9336da3f4a91a04e6787ffa6859665682e9bb497b762fcc4e922213a7",
+    "CpcVm.js": "ac1fffdb03917368bf04bdcaa31cdd417ec776b4641328e13875e7021bc0081c",
+    "CpcVmRsx.js": "f567a252a4a153683226c951257124f1b033f4cfbd39bd7e07b13736cd171f85",
+    "LICENSE": "8dcaaef89b7147e41f2a54f4e7dfc2e143ee2d38c48f1c9e8ba7868385d4a109",
+    "Random.js": "9031741075d42d87222f017f79f2d364e4c805431dd8f453a96367285ab611b7",
+    "Utils.js": "368a564e9f8252e0f3be439013dfaad6223917a19a117282b9b879295e6afa6f",
+    "Variables.js": "deda29bc5dd34b97adab34b8d3b7dc7866c607512f46982c95bfc0a5f65b62b2",
+    "cpcCharset.js": "3007d6282d2428f00edeabec2b5b8017dbeda4192606c7d24a692aa3b47fac1d"
+  }
+}
