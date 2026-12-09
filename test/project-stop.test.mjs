@@ -54,7 +54,7 @@ test('a machine or example change ends the session the Controller owns for the p
     const importer = read('tw-pseudocode/pseudocode-importer.jsx');
     assert.match(importer, /if \(!selectionCurrent\(\)\) return;\n\s*if \(from !== \(deviceId \|\| null\)\) this\.announceMachineChange\?\.\(\);/);
     assert.match(importer, /async retireStaleTrainers \(machine, isCurrent = \(\) => true\) \{\n        if \(isCurrent\(\)\) this\.announceMachineChange\?\.\(\);/);
-    assert.match(importer, /this\.announceMachineChange\?\.\(\);\n\s*window\.dispatchEvent\(new CustomEvent\('bw-example-bench'/);
+    assert.match(importer, /this\.announceMachineChange\?\.\(\);\n\s*this\.setState\(\{busy: true\}\);\n\s*const result = await requestExampleHandoff\(window, 'bw-example-bench', bench\);/);
     assert.match(read('tw-pseudocode/circuit-tab.jsx'),
         /if \(cp1Draft\) localStorage\.setItem[^\n]*\n[^\n]*\n\s*this\.announceMachineChange\?\.\(\);\n\s*this\.retireCircuitDebugger\(\);/);
     // Both components implement the method with the shared announcement.
