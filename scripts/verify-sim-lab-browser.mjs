@@ -440,7 +440,9 @@ try {
         await needs.waitFor({timeout: 10000});
         assert.match(await needs.textContent(), /No program for this robot/);
         assert.equal(await needs.getByTestId('bw-sim-lab-load-and-run').count(), 1, 'Run offers the example program as an explicit choice');
-        await page.waitForTimeout(1500);
+        // Give it time to move if it were going to: 60 drawn frames, counted, rather than a fixed sleep.
+        await page.evaluate(() => { window.__bwIdleFrames = 0; const tick = () => { if (++window.__bwIdleFrames < 60) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+        await page.waitForFunction(() => window.__bwIdleFrames >= 60, null, {timeout: 30000});
         const still = await reading(page);
         assert.ok(Math.hypot(still.pos[0] - idle.pos[0], still.pos[2] - idle.pos[2]) < 0.01, 'without a program the robot stays put');
         assert.notEqual(await page.evaluate(() => window.__bwSimLab._pane.state.status), 'running', 'Run without a loaded program does not start the world');
