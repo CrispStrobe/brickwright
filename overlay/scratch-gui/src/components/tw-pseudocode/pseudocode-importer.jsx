@@ -15,6 +15,8 @@ import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
     from '../../lib/code-debug-info.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
+import {bbcTextHost} from '../../lib/bbc-z80-text-host.js';
+import {basicDialectRefusal} from '../../lib/basic-dialect-check.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
@@ -174,7 +176,7 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 // Every yes/no question is awaited: `window.confirm` cannot block in the desktop/iOS app.
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
-import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import {mountCrispBasicSdl, sdlWindowMount} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createRetroSession, forgetCpcRoms, isRetroProfile, loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
     storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
@@ -211,6 +213,12 @@ import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.
 // gui.jsx's tab order: the FPGA tab follows Circuit. Stated here because the
 // handoff has to name a tab index and a wrong one silently switches to Sounds.
 const FPGA_TAB_INDEX = 5;
+// An interactive BBC BASIC (Z80) run waits for keys until Stop; the budget
+// (~10 minutes of pumping) only ends a run nobody stopped.
+const BBC_Z80_INTERACTIVE_STEPS = 18_000_000_000;
+// Keys the BBC BASIC (Z80) console receives for named keys (BBC codes).
+const BBC_KEY_CODES = Object.freeze({Enter: 13, Backspace: 127, Delete: 127, Escape: 27, Tab: 9,
+    ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139});
 
 // The upstream locale-keyed IntlProvider remounts the GUI when its language
 // changes. Keep only an owned in-memory Academy handoff for that same VM; a
@@ -398,6 +406,8 @@ const L10N = {
         basicPortableHint: 'Use the qualified portable subset when switching between BASIC and pseudocode. Regenerate from blocks to apply this choice to generated BASIC. Circuit calls need Connect Circuit to run. Portable pseudocode retains its CrispBASIC requirement when saved; To blocks and other runtimes refuse it. Toggle reverses the requested output level. Unsupported operations are reported as conversion errors.',
         basicCrispError: 'CrispBASIC could not finish this program.',
         basicInputLine: 'Program input', basicInputKey: 'One character (empty for Enter)',
+        basicKeysLabel: 'Keys for the program', basicKeysPlaceholder: 'Click here, then type (arrows, Enter)',
+        basicSdlWindowBlocked: 'The browser blocked the SDL window, so this run uses the restricted interpreter (no sound or live keys). Allow pop-ups for full SDL.',
         basicInputSend: 'Send', basicInputEnd: 'End input',
         basicInputKeyError: 'Enter one Latin-1 character, or leave the field empty for Enter.',
         basicCrispScope: 'Text, input and basic VDU drawing. Connect Circuit enables digital pins and simulated time on the current circuit; Connect CAD motors also drives its connected mechanical joints. Physical hardware, files, graphics queries, sound and source debugging are unavailable. Runs stop after 60 seconds.',
@@ -825,6 +835,8 @@ const L10N = {
         basicPortableHint: 'Beim Wechsel zwischen BASIC und Pseudocode die geprüfte portable Teilmenge verwenden. Für erzeugtes BASIC diese Auswahl mit „Aus Blöcken“ anwenden. Schaltungsaufrufe benötigen „Schaltung verbinden“. Portabler Pseudocode behält beim Speichern seine CrispBASIC-Anforderung; „Zu Blöcken“ und andere Laufzeiten lehnen ihn ab. Umschalten kehrt den angeforderten Ausgangspegel um. Nicht unterstützte Operationen werden als Konvertierungsfehler gemeldet.',
         basicCrispError: 'CrispBASIC konnte dieses Programm nicht beenden.',
         basicInputLine: 'Programmeingabe', basicInputKey: 'Ein Zeichen (leer für Eingabetaste)',
+        basicKeysLabel: 'Tasten für das Programm', basicKeysPlaceholder: 'Hier klicken, dann tippen (Pfeile, Eingabe)',
+        basicSdlWindowBlocked: 'Der Browser hat das SDL-Fenster blockiert; dieser Lauf nutzt den eingeschränkten Interpreter (ohne Ton und Live-Tasten). Pop-ups erlauben für volles SDL.',
         basicInputSend: 'Senden', basicInputEnd: 'Eingabe beenden',
         basicInputKeyError: 'Ein Latin-1-Zeichen eingeben oder das Feld für die Eingabetaste leer lassen.',
         basicCrispScope: 'Text, Eingabe und einfache VDU-Zeichnungen. Schaltung verbinden aktiviert digitale Pins und simulierte Zeit; CAD-Motoren verbinden treibt zusätzlich die verbundenen mechanischen Gelenke an. Physische Hardware, Dateien, Grafikabfragen, Ton und Quelltext-Debugging sind nicht verfügbar. Läufe enden nach 60 Sekunden.',
@@ -8199,7 +8211,7 @@ ${pseudo}`;
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
-            ...(retro && {status: ''})
+            ...(retro && {status: '', basicKeysOpen: false})
         });
     }
 
@@ -10386,8 +10398,20 @@ ${document.code}` : document.code;
 
     runCrispBasicSdl (code) {
         this.disposeCodeRun();
+        const isolated = Boolean(globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function');
+        // Without isolation the full SDL interpreter cannot start inside the
+        // app, so it runs in its own isolated viewer window. Only when the
+        // browser blocks that window does the run fall back to the restricted
+        // interpreter and its VDU preview (no sound, no live keys).
+        if (!isolated) {
+            try {
+                return this.startCrispBasicSdl(code, sdlWindowMount());
+            } catch (error) {
+                this.setState({status: this.L.basicSdlWindowBlocked});
+            }
+        }
         try {
-            if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+            if (!isolated) {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');
                 this._crispSdlRun = {session: {
@@ -10399,21 +10423,36 @@ ${document.code}` : document.code;
                 }};
                 return this.runCrispBasic(code, display);
             }
-            const run = {active: true};
-            const current = () => !this._unmounted && this._crispSdlRun === run;
-            run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
-                onStatus: message => { if (current()) this.setState({status: message}); },
-                onFinish: message => {
-                    run.active = false;
-                    if (current()) this.setState({running: false, codeSessionRunning: false, status: message});
-                }
-            });
-            this._crispSdlRun = run;
-            this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
-                basicDiagnostic: null, status: this.L.basicCrispLoading});
+            this.startCrispBasicSdl(code);
         } catch (error) {
             this.setState({status: this.L.stError(error.message)});
         }
+    }
+
+    startCrispBasicSdl (code, mount) {
+        const run = {active: true};
+        const current = () => !this._unmounted && this._crispSdlRun === run;
+        run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
+            onStatus: message => { if (current()) this.setState({status: message}); },
+            onFinish: message => {
+                run.active = false;
+                if (current()) this.setState({running: false, codeSessionRunning: false, status: message});
+            },
+            ...(mount ? {mount} : {})
+        });
+        this._crispSdlRun = run;
+        this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
+            basicDiagnostic: null, status: this.L.basicCrispLoading});
+    }
+
+    /** A key typed into the running BBC BASIC (Z80) console's key field. */
+    sendBasicKey (event) {
+        const keys = this._retroBasicRun?.keys;
+        if (!keys || event.ctrlKey || event.metaKey || event.altKey) return;
+        const code = BBC_KEY_CODES[event.key] ?? (event.key.length === 1 ? event.key.charCodeAt(0) : null);
+        if (code === null || code > 255) return;
+        event.preventDefault();
+        if (keys.length < 256) keys.push(code);
     }
 
     crispBasicDiagnostic (error, filename) {
@@ -10422,7 +10461,8 @@ ${document.code}` : document.code;
         const column = Number.isInteger(error.column) ? error.column : null;
         const location = `${name}${line === null ? '' : `:${line}`}${column === null ? '' : `:${column}`}`;
         const message = String(error.message || error);
-        return {line, message: error.kind === 'host' || message.startsWith(`${location}:`) ? message : `${location}: ${message}`};
+        return {line, message: error.kind === 'host' || error.explained || message.startsWith(`${location}:`) ? message :
+            `${location}: ${message}`};
     }
 
     stopCrispBasic () {
@@ -11099,6 +11139,16 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        // BBC BASIC typed into a Microsoft/Commodore/Locomotive interpreter
+        // fails line by line; name the construct and the profiles that run it.
+        const dialectRefusal = basicDialectRefusal(code, selection.dialect, this.basicProfileLabel(profile),
+            {german: pickLocale(this.props.locale) === 'de'});
+        if (dialectRefusal) {
+            this.setState({status: '', output: null, basicRawOutput: '', basicIsBbc: false,
+                basicDiagnostic: {line: dialectRefusal.line, message: dialectRefusal.message}});
+            this.setHighlightedLine(dialectRefusal.line);
+            return;
+        }
         if (isRetroProfile(profile)) return this.runRetroMachine(profile, code);
         if (profile === 'cpcbasic') {
             this.disposeCodeRun();
@@ -11159,7 +11209,12 @@ ${document.code}` : document.code;
                 const res = await fetch('static/roms/bbcbasic.com');
                 if (!res.ok) throw new Error('Failed to load bbcbasic.com');
                 const com = new Uint8Array(await res.arrayBuffer());
-                runner = new BbcZ80Runner({com}).start(runSource, {maxSteps: 200_000_000, inputs: []});
+                // The text host accepts BBC screen statements on this text
+                // console, keeps TIME/INKEY$ on the wall clock and lets typed
+                // keys reach INKEY$/GET/INPUT (request.keys) until Stop.
+                runner = bbcTextHost(new BbcZ80Runner({com}), {interactive: true, clock: () => performance.now() / 10})
+                    .start(runSource, {maxSteps: BBC_Z80_INTERACTIVE_STEPS, inputs: []});
+                request.keys = runner._keys;
             } else {
                 const {BasicMachineRunner} = await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js');
                 const res = await fetch('static/roms/basic.rom');
@@ -11168,7 +11223,7 @@ ${document.code}` : document.code;
                 runner = new BasicMachineRunner({rom}).start(code, {maxMs: 30000, inputs: []});
             }
             if (!ownsRun()) return;
-            this.setState({status: '', basicIsBbc: isBbc});
+            this.setState({status: '', basicIsBbc: isBbc, basicKeysOpen: isBbc});
             const pumpSlice = isBbc ? 500_000 : 50;
             const tick = () => {
                 if (!ownsRun()) return;
@@ -11176,6 +11231,7 @@ ${document.code}` : document.code;
                 this.setState({output: r.output || '…', basicRawOutput: isBbc ? runner.rawOutput : ''});
                 if (!r.done) { requestAnimationFrame(tick); return; }
                 this._retroBasicRun = null;
+                this.setState({basicKeysOpen: false});
                 let suffix = '';
                 if (r.reason === 'budget') suffix = '\n' + this.L.basicBudget(isBbc ? 0 : 30000);
                 else if (r.reason === 'input-exhausted') suffix = '\n' + this.L.basicInputExhausted;
@@ -15761,6 +15817,14 @@ ${document.code}` : document.code;
                     <React.Suspense fallback={null}>
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
+                ) : null}
+                {this.state.basicKeysOpen && this.state.running ? (
+                    <label style={{display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0'}}>
+                        {this.L.basicKeysLabel}
+                        <input type="text" value="" onChange={() => {}} onKeyDown={event => this.sendBasicKey(event)}
+                            autoComplete="off" spellCheck={false} placeholder={this.L.basicKeysPlaceholder}
+                            data-testid="bw-basic-keys" style={{width: 220}} />
+                    </label>
                 ) : null}
                 {this.state.crispBasicActive && this.state.basicInputMethod ? (
                     <form onSubmit={event => this.sendCrispBasicInput(event)}

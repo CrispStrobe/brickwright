@@ -6,6 +6,10 @@ const token = location.hash.slice(1);
 if (/^[0-9a-f]{32}$/.test(token)) startSession(token);
 else status.textContent = 'Open this display from the Brickwright Code tab.';
 
+// Code opens this viewer inside Controller Widgets, or as its own isolated
+// window when the app document is not cross-origin isolated.
+const startHint = globalThis.top === globalThis ? 'Press Start in the CrispBASIC SDL window.' : 'Press Start in Controller Widgets.';
+
 function startSession (id) {
     const channel = new BroadcastChannel(`brickwright-sdl-${id}`);
     const report = (type, message) => channel.postMessage({type, message});
@@ -64,7 +68,7 @@ function startSession (id) {
                 compiled = mountCompiledSdl(data.application, {
                     onReady: () => {
                         status.hidden = true;
-                        report('status', 'Press Start in Controller Widgets.');
+                        report('status', startHint);
                     },
                     onStatus: message => report('status', message),
                     onFinish: message => shutdown('finished', message),
@@ -80,7 +84,7 @@ function startSession (id) {
             frame.onload = () => {
                 if (!active) return;
                 status.hidden = true;
-                report('status', 'Press Start in Controller Widgets.');
+                report('status', startHint);
             };
             document.body.append(frame);
         } catch (error) {

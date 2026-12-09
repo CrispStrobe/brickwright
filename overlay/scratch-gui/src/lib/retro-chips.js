@@ -6,6 +6,8 @@
 // listing in through the machine's own keyboard path, runs it and streams
 // RGBA frames to the Code tab. No Commodore or Amstrad code ships here.
 
+import {editBasicLineNumbers} from './basic-line-numbers.js';
+
 const C64 = 2;
 const CPC6128 = 1;
 const FRAME_US = 20000;          // one PAL frame
@@ -467,7 +469,11 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
     if (!spec) throw new Error(`Unknown machine profile ${profile}`);
-    const lines = basicLines(source, spec.machine, {keyboard: Boolean(spec.open), keepCase: Boolean(spec.compact)});
+    // CrispBASIC CPC is BBC BASIC: number a wholly unnumbered listing for the
+    // machine's line editor, as the Z80 bench does, keeping the editor text.
+    const listing = profile === 'crispbasic-cpc' && !/^\s*[+-]?\d/m.test(String(source || '')) ?
+        editBasicLineNumbers(String(source || '').replace(/\r\n?/g, '\n'), true) : source;
+    const lines = basicLines(listing, spec.machine, {keyboard: Boolean(spec.open), keepCase: Boolean(spec.compact)});
     const M = coreModule || await loadChipsCore();
     const copy = bytes => {
         if (!bytes || !bytes.length) return [0, 0];
@@ -633,7 +639,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 keyQueue.push({code, down: true}, {code, down: false});
                 while (keyQueue.length && !stopped) run(1);
             }
-            run(2);
+            run(10);
             if (now() - started > budget) throw new Error('Typing the program into the CPC timed out.');
         }
         holdFrames = KEY_HOLD_FRAMES;

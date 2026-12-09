@@ -104,6 +104,45 @@ export function basicCompilerTarget (device) {
     return route.id;
 }
 
+const KEYBOARD_WORDS = new Set(['INKEY', 'INKEY$', 'GET', 'GET$']);
+const SOUND_WORDS = new Set(['SOUND', 'ENVELOPE']);
+// Where a refused BBC BASIC feature does run in the Code tab.
+const FULL_RUNNERS = 'CrispBASIC · SDL (Controller) (graphics, keyboard and sound) or CrispBASIC (in app)';
+
+/**
+ * Turn a compiler refusal into the message the Code tab shows: which source
+ * construct, why this target cannot run it, and which profile can. The error
+ * keeps its code, filename, line and column, so the editor still highlights
+ * the line; `explained` tells crispBasicDiagnostic not to prefix "file:line:col".
+ */
+export function explainCompileRefusal (error, {source = '', target, label} = {}) {
+    // Compact targets refuse screen statements (MODE, GCOL …) as outside their
+    // integer subset; that is the same text-console limit.
+    const compactScreen = error?.code === 'target-profile' && /statement (vdu|graphics|sound)/.test(String(error.message));
+    if (!error || !(compactScreen || ['unsupported-graphics-target', 'unsupported-chain'].includes(error.code))) return error;
+    const name = label || crispBasicSourceTargets.find(route => route.id === target)?.label || target || 'This target';
+    const text = String(source).replace(/\r\n?/g, '\n').split('\n')[error.line - 1] ?? '';
+    const word = (/^[A-Za-z]+\$?/.exec(text.slice(Math.max(0, (error.column ?? 1) - 1)))?.[0] ?? '').toUpperCase();
+    const line = Number.isInteger(error.line) ? `Line ${error.line}` : 'This program';
+    let message;
+    if (error.code === 'unsupported-chain') {
+        message = `${line} uses ${word || 'CHAIN'} to start another program file. Compiled CrispBASIC for ${name} ` +
+            `runs one program; CHAIN needs the full BBC BASIC interpreter of CrispBASIC · SDL (Controller).`;
+    } else {
+        const what = KEYBOARD_WORDS.has(word) ? `${word} (reading single keys while the program runs)` :
+            SOUND_WORDS.has(word) ? `${word} (sound)` : word ? `${word} (screen graphics)` : 'screen graphics';
+        message = `${line} uses ${what}. Compiled CrispBASIC for ${name} is a text console without a graphics ` +
+            `screen or live keyboard, so it cannot run this program. Run it with ${FULL_RUNNERS}.`;
+    }
+    const explained = new Error(message);
+    for (const key of ['name', 'code', 'filename', 'line', 'column', 'basicLine', 'diagnostics']) {
+        if (error[key] !== undefined) explained[key] = error[key];
+    }
+    explained.compilerMessage = error.message;
+    explained.explained = true;
+    return explained;
+}
+
 export async function prepareCompiledBasic ({source, device, filename = 'editor.bas',
     loadCompiler = importCompiler, baseURL} = {}) {
     const target = basicCompilerTarget(device);
@@ -115,7 +154,9 @@ export async function prepareCompiledBasic ({source, device, filename = 'editor.
         throw new Error(`The C99 BASIC compiler is unavailable. Rebuild the app or restore its locked assets with npm run package:crispbasic:compiler. ${error.message}`);
     }
     if (typeof compiler.compileSource !== 'function') throw new Error('The staged BASIC compiler has no compileSource entrypoint.');
-    const result = compiler.compileSource(source, {filename, target});
+    let result;
+    try { result = compiler.compileSource(source, {filename, target}); }
+    catch (error) { throw explainCompileRefusal(error, {source, target}); }
     const standard = crispBasicSourceTargets.find(route => route.id === target)?.compact ? 'C89' : 'C99';
     return {...result, c: `/* CrispBASIC ${standard} target: ${target} */\n${result.c}`, target, standard,
         evidence: {build: 'not-run', simulator: 'not-run', hardware: 'not-run'}};

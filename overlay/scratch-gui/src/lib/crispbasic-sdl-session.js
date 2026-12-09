@@ -70,3 +70,24 @@ export function mountCrispBasicSdl (program, title, {onStatus, onFinish, mount =
         }
     };
 }
+
+/**
+ * A mount that opens the SDL viewer as its own top-level window. The viewer
+ * document is served with COOP same-origin and COEP require-corp (vercel.json),
+ * so that window is cross-origin isolated even when the app document is not,
+ * and the full SDL interpreter (threads, keyboard, sound) runs there. The run
+ * still talks to Code over the same-origin BroadcastChannel. Throws when the
+ * browser blocks the window; the caller then falls back to the restricted
+ * in-app interpreter.
+ */
+export function sdlWindowMount ({open = (url, name, features) => window.open(url, name, features)} = {}) {
+    return ({url}) => {
+        const view = open(url, '_blank', 'popup,width=1040,height=900');
+        if (!view) throw new Error('The browser blocked the SDL window.');
+        return {close () {
+            // COOP severs this handle once the viewer loads; the session's
+            // stop message closes the run in that case.
+            try { view.close(); } catch { /* severed */ }
+        }};
+    };
+}
