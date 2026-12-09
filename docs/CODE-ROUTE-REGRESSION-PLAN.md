@@ -63,8 +63,9 @@ changed the ADC voltage, but its wire missed the drawn header.
 - [ ] Trace how retargeting generated the ultrasonic benches with stale
   terminal lists and add a regeneration check for their header declarations.
 - [ ] Review the 74 flat Nano/Pico files flagged for omitted supply terminals.
-  Validate the flat-export route through import, power and physical behavior
-  before deciding which files require regeneration.
+  Their supply nets all resolve and their simulated rail voltages agree within
+  50 mV with a copy that declares the terminals explicitly. Check rendering
+  and full program behavior through the flat-export route before regenerating.
 - [ ] Add a reseat gate for every affected board family. Compare authored
   connection pairs before and after the generator, check that each physical
   endpoint exists in the part's terminals and rendered geometry, and assert
