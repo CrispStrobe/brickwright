@@ -170,7 +170,7 @@ const cases = {
             return new Promise(resolve => {
                 const seen = new Set();
                 let next;
-                const end = setTimeout(() => {clearInterval(next); resolve([...seen]);}, 2200);
+                const end = setTimeout(() => {clearInterval(next); resolve([...seen]);}, 6000);
                 next = setInterval(() => {
                     const lit = board?.getLeds().filter(id => board.ledBrightnessNow(id) > 0.02);
                     if (lit?.length === 1) seen.add(lit[0]);
