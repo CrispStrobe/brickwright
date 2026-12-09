@@ -197,3 +197,21 @@ test('the Arduino sketch bench preserves the built-in LED and wires a second LED
     }
     assert.equal(sketchBoardCircuit('attiny85'), null);
 });
+
+test('the shipped Mega blink bench drives the wired LED from the declared D13 header', () => {
+    for (const file of ['circuit.json', 'circuit-flat.json']) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/mega01-blink/${file}`, import.meta.url);
+        const circuit = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
+        assert.ok(!circuit.netlistError, circuit.netlistError);
+        assert.ok(circuit.getPart('mega1').terminals.includes('d13'), file);
+        const d13 = circuit.wires.flatMap(wire => [wire.from, wire.to])
+            .find(end => end.part === 'mega1' && end.terminal.toLowerCase() === 'd13');
+        assert.equal(d13?.terminal, 'd13', `${file}: wire must use the face's D13 anchor`);
+        circuit.setPower(true);
+        for (const high of [false, true, false]) {
+            circuit.setPin('d13', 'pushpull', high);
+            circuit.advanceTo(circuit.board.timeNs + 10_000_000n);
+            assert.equal(circuit.board.ledBrightnessNow('led1') > 0.02, high, `${file} D13=${Number(high)}`);
+        }
+    }
+});

@@ -112,6 +112,41 @@ const cases = {
         await page.waitForFunction(() => Boolean(window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard));
         await observe(true);
     },
+    async mega (page) {
+        await chooseMachine(page, 'arduino-mega');
+        await load(page, 'Blink an LED (Arduino Mega)');
+        await code(page).getByText(/PIN led1 = D13 OUTPUT/).waitFor();
+        const canvas = circuit(page).locator('[data-canvas-svg]');
+        const header = canvas.locator('[data-terminal-dot="mega1:d13"] circle').first();
+        await header.waitFor();
+        const joint = await header.evaluate(dot => {
+            const wire = window.__circuit.wires.find(item => item.from.part === 'mega1' &&
+                item.from.terminal === 'd13' && item.to.part === 'led1');
+            const path = dot.closest('svg').querySelector(`[data-wire="${wire?.id}"] path`);
+            const start = path?.getPointAtLength(0);
+            return start && Math.hypot(start.x - dot.cx.baseVal.value, start.y - dot.cy.baseVal.value);
+        });
+        assert.ok(joint !== null && joint < 1, `D13 wire starts ${joint} units from the header`);
+        await page.getByTestId('bw-code-primary-run').click();
+        const face = circuit(page).locator('wokwi-arduino-mega');
+        const levels = await face.evaluate(boardFace => new Promise(resolve => {
+            let on = false;
+            let offAfterOn = false;
+            let onboard = false;
+            const deadline = performance.now() + 7000;
+            const sample = () => {
+                const brightness = window.__circuit?.board?.ledBrightnessNow('led1') || 0;
+                if (brightness > 0.02) on = true;
+                else if (on) offAfterOn = true;
+                onboard ||= on && boardFace.led13 === true;
+                if ((on && offAfterOn && onboard) || performance.now() >= deadline) {
+                    resolve({on, offAfterOn, onboard});
+                } else requestAnimationFrame(sample);
+            };
+            sample();
+        }));
+        assert.deepEqual(levels, {on: true, offAfterOn: true, onboard: true});
+    },
     async reaction (page) {
         await chooseMachine(page, 'arduino-uno');
         await selectCodeLanguage(page, '🔧 C');
