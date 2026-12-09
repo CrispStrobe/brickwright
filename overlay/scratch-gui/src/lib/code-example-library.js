@@ -216,4 +216,3 @@ export const examplesForCode = [
 
 // The authored galleries without the profile-coverage examples.
 export const galleryExamplesForCode = examplesForCode.filter(example => example.coverage !== 'profile');
-
