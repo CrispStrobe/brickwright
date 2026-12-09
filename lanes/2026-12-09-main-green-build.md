@@ -7,3 +7,17 @@
 - Scope: Build (permissive base) unit shards 1-8 (gallery counts, i18n, 8086 report and BIOS ROM, skip pointers, GUI-scope, gate coverage), the Robot Lab, heavy, light and lightcad browser groups, the Arcade job timeout, and the examples that #2610 reseated without an sb3-creator change (vendor-freshness), so production can deploy again (it serves 6e8f065c6 from 2026-11-15).
 - Excludes: CP1 and CARDIAC browser harnesses (lanes/2026-12-09-trainer-browser-mode.md), the CrispBASIC native/WASM workflow and merge gate (lanes/2026-12-09-green-merge-gate.md), CrispBASIC source intake, trainer and Pico supplier pins.
 - Folded: #2608, #2590, fix/code-machine-handoffs-dec8, feat/pdp11-v7-command-console (+13 stacked branches).
+
+## Progress 2026-12-09 (afternoon)
+
+- Unit shards: landed separately on main as #2619 (with the C64/CPC message table for the i18n ratchet).
+- Toolchain-gated tests: #2617 (AVR, ESP8266, Calliope run in toolchain-gated-tests.yml, 0 skips) merged into #2609.
+- sb3-creator pin: #2609 moves it to 980de9f (#297 WebSerial, #298 near-rail seating, #299 reseated examples).
+  980de9f contains 09d1407, the pin of checkpoint/dec9-integration-reconcile, which #2609 has merged
+  (with its bw-circuit-ui 141d62c and BASIC bindings). The supplier lane need not move sb3-creator again.
+- Browser gates: gates follow the current UI (Code help notices, overflow 'To blocks', Debugger view after
+  the Controller hand-off, serial in Controller, Code examples picker, collapsed panes); CAD robot projects
+  split in three steps. App fixes: touch toggle in the menu row and :where() touch floor; the designer's
+  bw-power-off echo no longer cancels a second circuit-machine Run.
+- Open: Robot Lab groups (gallery header over bw-sim-lab-examples, steps at the 8-minute cap),
+  circuit UX designer checks after the bw-circuit-ui pin, robotview/lightcad3 (never green).

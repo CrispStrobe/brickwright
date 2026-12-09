@@ -28,7 +28,7 @@ var B;
   i[i.Invalid = -9999] = "Invalid", i[i.XDictionary = -6] = "XDictionary", i[i.PReactors = -5] = "PReactors", i[i.Operator = -4] = "Operator", i[i.XDataStart = -3] = "XDataStart", i[i.HeaderId = -2] = "HeaderId", i[i.FirstEntityId = -2] = "FirstEntityId", i[i.End = -1] = "End", i[i.Start = 0] = "Start", i[i.Text = 1] = "Text", i[i.XRefPath = 1] = "XRefPath", i[i.ShapeName = 2] = "ShapeName", i[i.BlockName = 2] = "BlockName", i[i.AttributeTag = 2] = "AttributeTag", i[i.SymbolTableName = 2] = "SymbolTableName", i[i.MlineStyleName = 2] = "MlineStyleName", i[i.SymbolTableRecordName = 2] = "SymbolTableRecordName", i[i.AttributePrompt = 3] = "AttributePrompt", i[i.DimStyleName = 3] = "DimStyleName", i[i.LinetypeProse = 3] = "LinetypeProse", i[i.TextFontFile = 3] = "TextFontFile", i[i.Description = 3] = "Description", i[i.DimPostString = 3] = "DimPostString", i[i.TextBigFontFile = 4] = "TextBigFontFile", i[i.DimensionAlternativePrefixSuffix = 4] = "DimensionAlternativePrefixSuffix", i[i.CLShapeName = 4] = "CLShapeName", i[i.SymbolTableRecordComments = 4] = "SymbolTableRecordComments", i[i.Handle = 5] = "Handle", i[i.DimensionBlock = 5] = "DimensionBlock", i[i.DimBlk1 = 6] = "DimBlk1", i[i.LinetypeName = 6] = "LinetypeName", i[i.DimBlk2 = 7] = "DimBlk2", i[i.TextStyleName = 7] = "TextStyleName", i[i.LayerName = 8] = "LayerName", i[i.CLShapeText = 9] = "CLShapeText", i[i.XCoordinate = 10] = "XCoordinate", i[i.YCoordinate = 20] = "YCoordinate", i[i.ZCoordinate = 30] = "ZCoordinate", i[i.Elevation = 38] = "Elevation", i[i.Thickness = 39] = "Thickness", i[i.Real = 40] = "Real", i[i.ViewportHeight = 40] = "ViewportHeight", i[i.TxtSize = 40] = "TxtSize", i[i.TxtStyleXScale = 41] = "TxtStyleXScale", i[i.ViewWidth = 41] = "ViewWidth", i[i.ViewportAspect = 41] = "ViewportAspect", i[i.TxtStylePSize = 42] = "TxtStylePSize", i[i.ViewLensLength = 42] = "ViewLensLength", i[i.ViewFrontClip = 43] = "ViewFrontClip", i[i.ViewBackClip = 44] = "ViewBackClip", i[i.ShapeXOffset = 44] = "ShapeXOffset", i[i.ShapeYOffset = 45] = "ShapeYOffset", i[i.ViewHeight = 45] = "ViewHeight", i[i.ShapeScale = 46] = "ShapeScale", i[i.PixelScale = 47] = "PixelScale", i[i.LinetypeScale = 48] = "LinetypeScale", i[i.DashLength = 49] = "DashLength", i[i.MlineOffset = 49] = "MlineOffset", i[i.LinetypeElement = 49] = "LinetypeElement", i[i.Angle = 50] = "Angle", i[i.ViewportSnapAngle = 50] = "ViewportSnapAngle", i[i.ViewportTwist = 51] = "ViewportTwist", i[i.Visibility = 60] = "Visibility", i[i.LayerLinetype = 61] = "LayerLinetype", i[i.Color = 62] = "Color", i[i.HasSubentities = 66] = "HasSubentities", i[i.ViewportVisibility = 67] = "ViewportVisibility", i[i.ViewportActive = 68] = "ViewportActive", i[i.ViewportNumber = 69] = "ViewportNumber", i[i.Int16 = 70] = "Int16", i[i.ViewMode = 71] = "ViewMode", i[i.CircleSides = 72] = "CircleSides", i[i.ViewportZoom = 73] = "ViewportZoom", i[i.ViewportIcon = 74] = "ViewportIcon", i[i.ViewportSnap = 75] = "ViewportSnap", i[i.ViewportGrid = 76] = "ViewportGrid", i[i.ViewportSnapStyle = 77] = "ViewportSnapStyle", i[i.ViewportSnapPair = 78] = "ViewportSnapPair", i[i.RegAppFlags = 71] = "RegAppFlags", i[i.TxtStyleFlags = 71] = "TxtStyleFlags", i[i.LinetypeAlign = 72] = "LinetypeAlign", i[i.LinetypePdc = 73] = "LinetypePdc", i[i.Int32 = 90] = "Int32", i[i.Subclass = 100] = "Subclass", i[i.EmbeddedObjectStart = 101] = "EmbeddedObjectStart", i[i.ControlString = 102] = "ControlString", i[i.DimVarHandle = 105] = "DimVarHandle", i[i.UcsOrg = 110] = "UcsOrg", i[i.UcsOrientationX = 111] = "UcsOrientationX", i[i.UcsOrientationY = 112] = "UcsOrientationY", i[i.XReal = 140] = "XReal", i[i.ViewBrightness = 141] = "ViewBrightness", i[i.ViewContrast = 142] = "ViewContrast", i[i.Int64 = 160] = "Int64", i[i.XInt16 = 170] = "XInt16", i[i.NormalX = 210] = "NormalX", i[i.NormalY = 220] = "NormalY", i[i.NormalZ = 230] = "NormalZ", i[i.XXInt16 = 270] = "XXInt16", i[i.Int8 = 280] = "Int8", i[i.RenderMode = 281] = "RenderMode", i[i.Bool = 290] = "Bool", i[i.XTextString = 300] = "XTextString", i[i.BinaryChunk = 310] = "BinaryChunk", i[i.ArbitraryHandle = 320] = "ArbitraryHandle", i[i.SoftPointerId = 330] = "SoftPointerId", i[i.HardPointerId = 340] = "HardPointerId", i[i.SoftOwnershipId = 350] = "SoftOwnershipId", i[i.HardOwnershipId = 360] = "HardOwnershipId", i[i.LineWeight = 370] = "LineWeight", i[i.PlotStyleNameType = 380] = "PlotStyleNameType", i[i.PlotStyleNameId = 390] = "PlotStyleNameId", i[i.ExtendedInt16 = 400] = "ExtendedInt16", i[i.LayoutName = 410] = "LayoutName", i[i.ColorRgb = 420] = "ColorRgb", i[i.ColorName = 430] = "ColorName", i[i.Alpha = 440] = "Alpha", i[i.GradientObjType = 450] = "GradientObjType", i[i.GradientPatType = 451] = "GradientPatType", i[i.GradientTintType = 452] = "GradientTintType", i[i.GradientColCount = 453] = "GradientColCount", i[i.GradientAngle = 460] = "GradientAngle", i[i.GradientShift = 461] = "GradientShift", i[i.GradientTintVal = 462] = "GradientTintVal", i[i.GradientColVal = 463] = "GradientColVal", i[i.GradientName = 470] = "GradientName", i[i.Comment = 999] = "Comment", i[i.ExtendedDataAsciiString = 1e3] = "ExtendedDataAsciiString", i[i.ExtendedDataRegAppName = 1001] = "ExtendedDataRegAppName", i[i.ExtendedDataControlString = 1002] = "ExtendedDataControlString", i[i.ExtendedDataLayerName = 1003] = "ExtendedDataLayerName", i[i.ExtendedDataBinaryChunk = 1004] = "ExtendedDataBinaryChunk", i[i.ExtendedDataHandle = 1005] = "ExtendedDataHandle", i[i.ExtendedDataXCoordinate = 1010] = "ExtendedDataXCoordinate", i[i.ExtendedDataYCoordinate = 1020] = "ExtendedDataYCoordinate", i[i.ExtendedDataZCoordinate = 1030] = "ExtendedDataZCoordinate", i[i.ExtendedDataWorldXCoordinate = 1011] = "ExtendedDataWorldXCoordinate", i[i.ExtendedDataWorldYCoordinate = 1021] = "ExtendedDataWorldYCoordinate", i[i.ExtendedDataWorldZCoordinate = 1031] = "ExtendedDataWorldZCoordinate", i[i.ExtendedDataWorldXDisp = 1012] = "ExtendedDataWorldXDisp", i[i.ExtendedDataWorldYDisp = 1022] = "ExtendedDataWorldYDisp", i[i.ExtendedDataWorldZDisp = 1032] = "ExtendedDataWorldZDisp", i[i.ExtendedDataWorldXDir = 1013] = "ExtendedDataWorldXDir", i[i.ExtendedDataWorldYDir = 1023] = "ExtendedDataWorldYDir", i[i.ExtendedDataWorldZDir = 1033] = "ExtendedDataWorldZDir", i[i.ExtendedDataReal = 1040] = "ExtendedDataReal", i[i.ExtendedDataDist = 1041] = "ExtendedDataDist", i[i.ExtendedDataScale = 1042] = "ExtendedDataScale", i[i.ExtendedDataInteger16 = 1070] = "ExtendedDataInteger16", i[i.ExtendedDataInteger32 = 1071] = "ExtendedDataInteger32";
 })(B || (B = {}));
 var nT = Object.defineProperty, QS = (i, t) => nT(i, "name", { value: t, configurable: !0 });
-const ym = class ym {
+const y_ = class y_ {
   constructor(t, e) {
     n(this, "_code");
     n(this, "_value");
@@ -47,9 +47,9 @@ const ym = class ym {
     throw new Error("ExtendedDataRecord factory not initialized");
   }
 };
-QS(ym, "ExtendedDataRecord");
-let lo = ym;
-const Cm = class Cm extends lo {
+QS(y_, "ExtendedDataRecord");
+let lo = y_;
+const C_ = class C_ extends lo {
   get value() {
     return this._value;
   }
@@ -60,8 +60,8 @@ const Cm = class Cm extends lo {
     super(t, e);
   }
 };
-QS(Cm, "ExtendedDataRecordT");
-let Jt = Cm;
+QS(C_, "ExtendedDataRecordT");
+let Jt = C_;
 var aT = Object.defineProperty, oT = (i, t) => aT(i, "name", { value: t, configurable: !0 });
 const cl = class cl extends lo {
   constructor(e) {
@@ -82,7 +82,7 @@ const cl = class cl extends lo {
 oT(cl, "ExtendedDataControlString");
 let Ot = cl;
 var lT = Object.defineProperty, cT = (i, t) => lT(i, "name", { value: t, configurable: !0 });
-const Bm = class Bm {
+const B_ = class B_ {
   constructor(t) {
     n(this, "records", []);
     t && this.records.push(...t);
@@ -98,10 +98,10 @@ const Bm = class Bm {
     e instanceof Ot ? e.isClosing || this.records.push(Ot.close) : this.records.push(Ot.close);
   }
 };
-cT(Bm, "ExtendedData");
-let _s = Bm;
+cT(B_, "ExtendedData");
+let ms = B_;
 var hT = Object.defineProperty, dT = (i, t) => hT(i, "name", { value: t, configurable: !0 });
-const Sm = class Sm {
+const S_ = class S_ {
   constructor(t) {
     n(this, "owner");
     n(this, "_data", /* @__PURE__ */ new Map());
@@ -111,7 +111,7 @@ const Sm = class Sm {
     return this.owner?.document ?? null;
   }
   addByAppId(t, e) {
-    e === void 0 && (e = new _s());
+    e === void 0 && (e = new ms());
     const r = this.document?.appIds;
     let s = r?.tryGetValue?.(t.name) ?? null;
     if (s == null && r != null) {
@@ -124,7 +124,7 @@ const Sm = class Sm {
     this.addByAppId({ name: t }, e);
   }
   addWithRecords(t, e) {
-    this._data.set(t, new _s(e));
+    this._data.set(t, new ms(e));
   }
   clear() {
     this._data.clear();
@@ -184,8 +184,8 @@ const Sm = class Sm {
     return r ? { value: r, found: !0 } : { value: null, found: !1 };
   }
 };
-dT(Sm, "ExtendedDataDictionary");
-let Rc = Sm;
+dT(S_, "ExtendedDataDictionary");
+let Rc = S_;
 var uT = Object.defineProperty, fT = (i, t) => uT(i, "name", { value: t, configurable: !0 });
 const ct = class ct {
   constructor(t = 0, e = 0, r = 0) {
@@ -243,16 +243,16 @@ const ct = class ct {
 };
 fT(ct, "XYZ"), n(ct, "zero", new ct(0, 0, 0)), n(ct, "axisX", new ct(1, 0, 0)), n(ct, "axisY", new ct(0, 1, 0)), n(ct, "axisZ", new ct(0, 0, 1)), n(ct, "naN", new ct(Number.NaN, Number.NaN, Number.NaN));
 let u = ct;
-var pT = Object.defineProperty, _T = (i, t) => pT(i, "name", { value: t, configurable: !0 });
+var pT = Object.defineProperty, mT = (i, t) => pT(i, "name", { value: t, configurable: !0 });
 function ex(i) {
   return i != null && typeof i == "object" && i.normal instanceof u;
 }
-_T(ex, "isOrientable");
+mT(ex, "isOrientable");
 var z;
 (function(i) {
   i[i.None = 0] = "None", i[i.EraseAllowed = 1] = "EraseAllowed", i[i.TransformAllowed = 2] = "TransformAllowed", i[i.ColorChangeAllowed = 4] = "ColorChangeAllowed", i[i.LayerChangeAllowed = 8] = "LayerChangeAllowed", i[i.LinetypeChangeAllowed = 16] = "LinetypeChangeAllowed", i[i.LinetypeScaleChangeAllowed = 32] = "LinetypeScaleChangeAllowed", i[i.VisibilityChangeAllowed = 64] = "VisibilityChangeAllowed", i[i.CloningAllowed = 128] = "CloningAllowed", i[i.LineweightChangeAllowed = 256] = "LineweightChangeAllowed", i[i.PlotStyleNameChangeAllowed = 512] = "PlotStyleNameChangeAllowed", i[i.AllOperationsExceptCloningAllowed = 895] = "AllOperationsExceptCloningAllowed", i[i.AllOperationsAllowed = 1023] = "AllOperationsAllowed", i[i.DisablesProxyWarningDialog = 1024] = "DisablesProxyWarningDialog", i[i.R13FormatProxy = 32768] = "R13FormatProxy";
 })(z || (z = {}));
-var mT = Object.defineProperty, wT = (i, t) => mT(i, "name", { value: t, configurable: !0 });
+var _T = Object.defineProperty, wT = (i, t) => _T(i, "name", { value: t, configurable: !0 });
 const hl = class hl {
   constructor() {
     n(this, "applicationName", hl.defaultApplicationName);
@@ -285,17 +285,17 @@ const hl = class hl {
 };
 wT(hl, "DxfClass"), n(hl, "defaultApplicationName", "ObjectDBX Classes");
 let bt = hl;
-var bT = Object.defineProperty, Z_ = (i, t) => bT(i, "name", { value: t, configurable: !0 });
+var bT = Object.defineProperty, Zm = (i, t) => bT(i, "name", { value: t, configurable: !0 });
 const tx = /* @__PURE__ */ new Map();
-function me(i) {
+function _e(i) {
   tx.set(i.dxfName.toUpperCase(), {
     applicationName: bt.defaultApplicationName,
     wasZombie: !1,
     ...i
   });
 }
-Z_(me, "define");
-me({
+Zm(_e, "define");
+_e({
   cppClassName: p.cellStyleMap,
   dwgVersion: b.AC1021,
   dxfName: f.objectCellStyleMap,
@@ -303,7 +303,7 @@ me({
   maintenanceVersion: 25,
   proxyFlags: z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.dictionaryWithDefault,
   dwgVersion: 22,
   dxfName: f.objectDictionaryWithDefault,
@@ -311,7 +311,7 @@ me({
   maintenanceVersion: 42,
   proxyFlags: z.R13FormatProxy
 });
-me({
+_e({
   cppClassName: p.acDbPlaceHolder,
   dwgVersion: 0,
   dxfName: f.objectPlaceholder,
@@ -319,7 +319,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.layout,
   dwgVersion: 0,
   dxfName: f.objectLayout,
@@ -327,7 +327,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.dictionaryVar,
   dwgVersion: 20,
   dxfName: f.objectDictionaryVar,
@@ -335,7 +335,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.tableStyle,
   dwgVersion: b.AC1018,
   dxfName: f.objectTableStyle,
@@ -343,7 +343,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: 4095
 });
-me({
+_e({
   cppClassName: p.material,
   dwgVersion: 0,
   dxfName: f.objectMaterial,
@@ -351,7 +351,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.visualStyle,
   dwgVersion: b.AC1021,
   dxfName: f.objectVisualStyle,
@@ -359,7 +359,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: 4095
 });
-me({
+_e({
   cppClassName: p.scale,
   dwgVersion: b.AC1021,
   dxfName: f.objectScale,
@@ -367,7 +367,7 @@ me({
   maintenanceVersion: 1,
   proxyFlags: z.EraseAllowed | z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.mLeaderStyle,
   dwgVersion: b.AC1021,
   dxfName: f.objectMLeaderStyle,
@@ -375,7 +375,7 @@ me({
   maintenanceVersion: 25,
   proxyFlags: 4095
 });
-me({
+_e({
   cppClassName: p.sortentsTable,
   dwgVersion: b.AC1014,
   dxfName: f.objectSortEntsTable,
@@ -383,7 +383,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.arcDimension,
   dwgVersion: b.AC1018,
   dxfName: f.entityArcDimension,
@@ -391,7 +391,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.mesh,
   dwgVersion: 0,
   dxfName: f.entityMesh,
@@ -399,7 +399,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.multiLeader,
   dwgVersion: b.MC0_0,
   dxfName: f.entityMultiLeader,
@@ -407,7 +407,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.pdfReference,
   dwgVersion: 26,
   dxfName: f.entityPdfUnderlay,
@@ -416,7 +416,7 @@ me({
   proxyFlags: 4095
 });
 const rx = z.EraseAllowed | z.TransformAllowed | z.ColorChangeAllowed | z.LayerChangeAllowed | z.LinetypeChangeAllowed | z.LinetypeScaleChangeAllowed | z.VisibilityChangeAllowed | z.R13FormatProxy;
-me({
+_e({
   applicationName: "ISM",
   cppClassName: p.rasterImage,
   dwgVersion: 20,
@@ -425,7 +425,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: rx
 });
-me({
+_e({
   cppClassName: p.tableEntity,
   dwgVersion: b.AC1018,
   dxfName: f.entityTable,
@@ -433,7 +433,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   applicationName: "WipeOut",
   cppClassName: p.wipeout,
   dwgVersion: b.AC1015,
@@ -442,7 +442,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: rx
 });
-me({
+_e({
   cppClassName: p.blkRefObjectContextData,
   dwgVersion: b.AC1021,
   dxfName: f.blkRefObjectContextData,
@@ -450,7 +450,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.dbColor,
   dwgVersion: b.AC1015,
   dxfName: f.objectDBColor,
@@ -458,7 +458,7 @@ me({
   maintenanceVersion: 14,
   proxyFlags: z.None
 });
-me({
+_e({
   applicationName: '"WipeOut|Product Desc:     WipeOut Dbx Application|Company:          Autodesk, Inc.|WEB Address:      www.autodesk.com"',
   cppClassName: p.wipeoutVariables,
   dwgVersion: b.AC1018,
@@ -467,7 +467,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   applicationName: "AcDbDimAssoc",
   cppClassName: p.dimensionAssociation,
   dwgVersion: 0,
@@ -476,7 +476,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.field,
   dwgVersion: b.AC1018,
   dxfName: f.objectField,
@@ -484,7 +484,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.fieldList,
   dwgVersion: b.AC1018,
   dxfName: f.objectFieldList,
@@ -492,7 +492,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.geoData,
   dwgVersion: b.AC1021,
   dxfName: f.objectGeoData,
@@ -500,7 +500,7 @@ me({
   maintenanceVersion: 45,
   proxyFlags: 4095
 });
-me({
+_e({
   applicationName: "ISM",
   cppClassName: p.rasterImageDef,
   dwgVersion: 20,
@@ -509,7 +509,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   applicationName: "ISM",
   cppClassName: p.rasterImageDefReactor,
   dwgVersion: 20,
@@ -518,7 +518,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed
 });
-me({
+_e({
   cppClassName: p.mTextAttributeObjectContextData,
   dwgVersion: b.AC1021,
   dxfName: f.mTextAttributeObjectContextData,
@@ -526,7 +526,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.multiLeaderObjectContextData,
   dwgVersion: b.MC0_0,
   dxfName: f.objectMLeaderContextData,
@@ -534,7 +534,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.pdfDefinition,
   dwgVersion: 26,
   dxfName: f.objectPdfDefinition,
@@ -542,7 +542,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.EraseAllowed | z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   cppClassName: p.plotSettings,
   dwgVersion: b.AC1015,
   dxfName: f.objectPlotSettings,
@@ -550,7 +550,7 @@ me({
   maintenanceVersion: 42,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.spatialFilter,
   dwgVersion: 20,
   dxfName: f.objectSpatialFilter,
@@ -558,7 +558,7 @@ me({
   maintenanceVersion: 0,
   proxyFlags: z.None
 });
-me({
+_e({
   cppClassName: p.tableContent,
   dwgVersion: b.AC1018,
   dxfName: f.objectTableContent,
@@ -566,7 +566,7 @@ me({
   maintenanceVersion: 21,
   proxyFlags: z.CloningAllowed | z.DisablesProxyWarningDialog
 });
-me({
+_e({
   applicationName: "ISM",
   cppClassName: p.rasterVariables,
   dwgVersion: 20,
@@ -577,7 +577,7 @@ me({
 });
 const gT = z.EraseAllowed | z.CloningAllowed | z.DisablesProxyWarningDialog;
 function Te(i, t, e = 55) {
-  me({
+  _e({
     cppClassName: i,
     dwgVersion: b.AC1018,
     dxfName: t,
@@ -586,7 +586,7 @@ function Te(i, t, e = 55) {
     proxyFlags: gT
   });
 }
-Z_(Te, "defineDynamicBlockClass");
+Zm(Te, "defineDynamicBlockClass");
 Te(p.blockRepresentationData, f.objectBlockRepresentationData, 58);
 Te(p.dynamicBlockPurgePreventer, f.objectDynamicBlockPurgePreventer, 61);
 Te(p.blockAlignmentGrip, f.objectBlockAlignmentGrip);
@@ -621,7 +621,7 @@ function ix(i) {
   const t = tx.get(i.toUpperCase());
   return t == null ? null : Object.assign(new bt(), t);
 }
-Z_(ix, "createDxfClassDefinition");
+Zm(ix, "createDxfClassDefinition");
 var yT = Object.defineProperty, CT = (i, t) => yT(i, "name", { value: t, configurable: !0 });
 const dl = class dl {
   constructor() {
@@ -1128,15 +1128,15 @@ var ts;
   i[i.None = 0] = "None", i[i.XrefDependent = 16] = "XrefDependent", i[i.XrefResolved = 32] = "XrefResolved", i[i.Referenced = 64] = "Referenced";
 })(ts || (ts = {}));
 var xT = Object.defineProperty, vT = (i, t) => xT(i, "name", { value: t, configurable: !0 });
-const xm = class xm {
+const x_ = class x_ {
   constructor(t, e) {
     n(this, "oldName");
     n(this, "newName");
     this.oldName = t, this.newName = e;
   }
 };
-vT(xm, "OnNameChangedArgs");
-let Ec = xm;
+vT(x_, "OnNameChangedArgs");
+let Ec = x_;
 var or;
 (function(i) {
   i[i.Unknown = 0] = "Unknown", i[i.DWG = 1] = "DWG", i[i.DXF = 2] = "DXF";
@@ -1157,7 +1157,7 @@ const ul = class ul {
 DT(ul, "INamedCadObjectExtensions"), n(ul, "invalidCharacters", ["\\", "/", ":", "?", '"', "<", ">", "|", ";", ",", "=", "`"]);
 let Pf = ul;
 var AT = Object.defineProperty, NT = (i, t) => AT(i, "name", { value: t, configurable: !0 });
-const vm = class vm extends Ie {
+const v_ = class v_ extends Ie {
   constructor(e) {
     super();
     n(this, "onNameChanged", null);
@@ -1192,8 +1192,8 @@ const vm = class vm extends Ie {
     return `${this.objectName}:${this.name}`;
   }
 };
-NT(vm, "TableEntry");
-let Ar = vm;
+NT(v_, "TableEntry");
+let Ar = v_;
 var Wr;
 (function(i) {
   i[i.None = 0] = "None", i[i.RotationIsAbsolute = 1] = "RotationIsAbsolute", i[i.Text = 2] = "Text", i[i.Shape = 4] = "Shape";
@@ -1513,8 +1513,8 @@ let Ve = (es = class {
     this.translation = t ?? new u(0, 0, 0), this.scale = e ?? new u(1, 1, 1), this.eulerRotation = r ?? new u(0, 0, 0);
   }
   get matrix() {
-    const t = new Yr(), e = this.scale.x, r = this.scale.y, s = this.scale.z, a = this.eulerRotation.x, o = this.eulerRotation.y, l = this.eulerRotation.z, c = Math.cos(a), h = Math.sin(a), d = Math.cos(o), _ = Math.sin(o), w = Math.cos(l), v = Math.sin(l);
-    return t.m00 = d * w * e, t.m01 = -(d * v) * r, t.m02 = _ * s, t.m10 = (c * v + w * h * _) * e, t.m11 = (c * w - h * _ * v) * r, t.m12 = -(d * h) * s, t.m20 = (h * v - c * w * _) * e, t.m21 = (w * h + c * _ * v) * r, t.m22 = c * d * s, t.m03 = this.translation.x, t.m13 = this.translation.y, t.m23 = this.translation.z, t;
+    const t = new Yr(), e = this.scale.x, r = this.scale.y, s = this.scale.z, a = this.eulerRotation.x, o = this.eulerRotation.y, l = this.eulerRotation.z, c = Math.cos(a), h = Math.sin(a), d = Math.cos(o), m = Math.sin(o), w = Math.cos(l), v = Math.sin(l);
+    return t.m00 = d * w * e, t.m01 = -(d * v) * r, t.m02 = m * s, t.m10 = (c * v + w * h * m) * e, t.m11 = (c * w - h * m * v) * r, t.m12 = -(d * h) * s, t.m20 = (h * v - c * w * m) * e, t.m21 = (w * h + c * m * v) * r, t.m22 = c * d * s, t.m03 = this.translation.x, t.m13 = this.translation.y, t.m23 = this.translation.z, t;
   }
   applyTransform(t) {
     const e = this.matrix;
@@ -1550,25 +1550,25 @@ function kc(i) {
   return i;
 }
 gt(kc, "cloneProxyGeometry");
-const Tm = class Tm {
+const T_ = class T_ {
   constructor(t, e) {
     n(this, "graphicsType");
     n(this, "data");
     this.graphicsType = t, this.data = e;
   }
 };
-gt(Tm, "ProxyRawGeometry");
-let xl = Tm;
-const Dm = class Dm {
+gt(T_, "ProxyRawGeometry");
+let xl = T_;
+const D_ = class D_ {
   constructor() {
     n(this, "graphicsType", ue.Extents);
     n(this, "min", new u());
     n(this, "max", new u());
   }
 };
-gt(Dm, "ProxyExtents");
-let Lc = Dm;
-const Am = class Am {
+gt(D_, "ProxyExtents");
+let Lc = D_;
+const A_ = class A_ {
   constructor() {
     n(this, "graphicsType", ue.Circle);
     n(this, "center", new u());
@@ -1576,9 +1576,9 @@ const Am = class Am {
     n(this, "normal", new u(0, 0, 1));
   }
 };
-gt(Am, "ProxyCircle");
-let Oc = Am;
-const Nm = class Nm {
+gt(A_, "ProxyCircle");
+let Oc = A_;
+const N_ = class N_ {
   constructor() {
     n(this, "graphicsType", ue.CirclePt3);
     n(this, "point1", new u());
@@ -1586,9 +1586,9 @@ const Nm = class Nm {
     n(this, "point3", new u());
   }
 };
-gt(Nm, "ProxyCirclePt3");
-let jc = Nm;
-const Pm = class Pm {
+gt(N_, "ProxyCirclePt3");
+let jc = N_;
+const P_ = class P_ {
   constructor() {
     n(this, "graphicsType", ue.CircularArc);
     n(this, "center", new u());
@@ -1599,9 +1599,9 @@ const Pm = class Pm {
     n(this, "arcType", 0);
   }
 };
-gt(Pm, "ProxyCircularArc");
-let Ic = Pm;
-const Rm = class Rm {
+gt(P_, "ProxyCircularArc");
+let Ic = P_;
+const R_ = class R_ {
   constructor() {
     n(this, "graphicsType", ue.CircularArc3Pt);
     n(this, "point1", new u());
@@ -1610,34 +1610,34 @@ const Rm = class Rm {
     n(this, "arcType", 0);
   }
 };
-gt(Rm, "ProxyCircularArc3Pt");
-let vl = Rm;
-const Em = class Em {
+gt(R_, "ProxyCircularArc3Pt");
+let vl = R_;
+const E_ = class E_ {
   constructor() {
     n(this, "graphicsType", ue.Polyline);
     n(this, "points", []);
   }
 };
-gt(Em, "ProxyPolyline");
-let co = Em;
-const km = class km extends co {
+gt(E_, "ProxyPolyline");
+let co = E_;
+const k_ = class k_ extends co {
   constructor() {
     super(...arguments);
     n(this, "graphicsType", ue.Polygon);
   }
 };
-gt(km, "ProxyPolygon");
-let Rf = km;
-const Lm = class Lm extends co {
+gt(k_, "ProxyPolygon");
+let Rf = k_;
+const L_ = class L_ extends co {
   constructor() {
     super(...arguments);
     n(this, "graphicsType", ue.PolylineWithNormal);
     n(this, "normal", new u(0, 0, 1));
   }
 };
-gt(Lm, "ProxyPolylineWithNormal");
-let Mc = Lm;
-const Om = class Om {
+gt(L_, "ProxyPolylineWithNormal");
+let Mc = L_;
+const O_ = class O_ {
   constructor() {
     n(this, "graphicsType", ue.Mesh);
     n(this, "rowCount", 0);
@@ -1647,9 +1647,9 @@ const Om = class Om {
     n(this, "traitsData", new Uint8Array());
   }
 };
-gt(Om, "ProxyMesh");
-let Vc = Om;
-const jm = class jm {
+gt(O_, "ProxyMesh");
+let Vc = O_;
+const j_ = class j_ {
   constructor() {
     n(this, "graphicsType", ue.Shell);
     n(this, "vertices", []);
@@ -1659,27 +1659,27 @@ const jm = class jm {
     n(this, "traitsData", new Uint8Array());
   }
 };
-gt(jm, "ProxyShell");
-let Hc = jm;
-const Im = class Im {
+gt(j_, "ProxyShell");
+let Hc = j_;
+const I_ = class I_ {
   constructor() {
     n(this, "graphicsType", ue.XLine);
     n(this, "point1", new u());
     n(this, "point2", new u());
   }
 };
-gt(Im, "ProxyXLine");
-let $c = Im;
-const Mm = class Mm {
+gt(I_, "ProxyXLine");
+let $c = I_;
+const M_ = class M_ {
   constructor() {
     n(this, "graphicsType", ue.Ray);
     n(this, "constructionLinePoint", new u());
     n(this, "point2", new u());
   }
 };
-gt(Mm, "ProxyRay");
-let Uc = Mm;
-const Vm = class Vm {
+gt(M_, "ProxyRay");
+let Uc = M_;
+const V_ = class V_ {
   constructor(t, e, r) {
     n(this, "graphicsType");
     n(this, "value");
@@ -1687,17 +1687,17 @@ const Vm = class Vm {
     this.graphicsType = t, this.value = e, this.secondaryValue = r;
   }
 };
-gt(Vm, "ProxyScalarGeometry");
-let ro = Vm;
-const Hm = class Hm {
+gt(V_, "ProxyScalarGeometry");
+let ro = V_;
+const H_ = class H_ {
   constructor(t, e) {
     n(this, "graphicsType");
     n(this, "matrix");
     this.graphicsType = t, this.matrix = e;
   }
 };
-gt(Hm, "ProxyModelTransform");
-let zc = Hm;
+gt(H_, "ProxyModelTransform");
+let zc = H_;
 var Ef;
 (function(i) {
   i[i.ByLayer = 0] = "ByLayer", i[i.ByBlock = 1] = "ByBlock", i[i.DictDefault = 2] = "DictDefault", i[i.PlotstyleById = 3] = "PlotstyleById";
@@ -1707,7 +1707,7 @@ function Tc(i) {
   return i != null && typeof i == "object" && "blockEntity" in i;
 }
 nx(Tc, "isBlockRecordOwner");
-const $m = class $m extends Ie {
+const $_ = class $_ extends Ie {
   constructor() {
     super();
     n(this, "color", V.byLayer);
@@ -1831,10 +1831,10 @@ const $m = class $m extends Ie {
     return this.applyTransformToVector(e, r).normalize();
   }
 };
-nx($m, "Entity");
-let ne = $m;
+nx($_, "Entity");
+let ne = $_;
 var zT = Object.defineProperty, WT = (i, t) => zT(i, "name", { value: t, configurable: !0 });
-const Um = class Um extends ne {
+const U_ = class U_ extends ne {
   get objectName() {
     return f.endBlock;
   }
@@ -1861,19 +1861,19 @@ const Um = class Um extends ne {
     return null;
   }
 };
-WT(Um, "BlockEnd");
-let Tl = Um;
+WT(U_, "BlockEnd");
+let Tl = U_;
 var FT = Object.defineProperty, GT = (i, t) => FT(i, "name", { value: t, configurable: !0 });
-const zm = class zm {
+const z_ = class z_ {
   constructor(t) {
     n(this, "item");
     this.item = t;
   }
 };
-GT(zm, "CollectionChangedEventArgs");
-let rs = zm;
+GT(z_, "CollectionChangedEventArgs");
+let rs = z_;
 var XT = Object.defineProperty, YT = (i, t) => XT(i, "name", { value: t, configurable: !0 });
-const Wm = class Wm {
+const W_ = class W_ {
   constructor(t) {
     n(this, "onAdd", null);
     n(this, "onRemove", null);
@@ -1921,8 +1921,8 @@ const Wm = class Wm {
     return this._entries[Symbol.iterator]();
   }
 };
-YT(Wm, "CadObjectCollection");
-let Wc = Wm;
+YT(W_, "CadObjectCollection");
+let Wc = W_;
 var Dl;
 (function(i) {
   i[i.None = 0] = "None", i[i.Backward = 2] = "Backward", i[i.UpsideDown = 4] = "UpsideDown";
@@ -1981,7 +1981,7 @@ var fi;
   i[i.Baseline = 0] = "Baseline", i[i.Bottom = 1] = "Bottom", i[i.Middle = 2] = "Middle", i[i.Top = 3] = "Top";
 })(fi || (fi = {}));
 var KT = Object.defineProperty, JT = (i, t) => KT(i, "name", { value: t, configurable: !0 });
-const Fm = class Fm extends ne {
+const F_ = class F_ extends ne {
   constructor(e = "") {
     super();
     n(this, "alignmentPoint", new u(0, 0, 0));
@@ -2055,8 +2055,8 @@ const Fm = class Fm extends ne {
     super._tableOnRemove(e, r), r.item === this._style && (this._style = this.document.textStyles.get(Me.defaultName));
   }
 };
-JT(Fm, "TextEntity");
-let cr = Fm;
+JT(F_, "TextEntity");
+let cr = F_;
 var ea;
 (function(i) {
   i[i.SingleLine = 1] = "SingleLine", i[i.MultiLine = 2] = "MultiLine", i[i.ConstantMultiLine = 4] = "ConstantMultiLine";
@@ -2066,7 +2066,7 @@ var kf;
   i[i.None = 0] = "None", i[i.Hidden = 1] = "Hidden", i[i.Constant = 2] = "Constant", i[i.Verify = 4] = "Verify", i[i.Preset = 8] = "Preset";
 })(kf || (kf = {}));
 var QT = Object.defineProperty, eD = (i, t) => QT(i, "name", { value: t, configurable: !0 });
-const Gm = class Gm extends cr {
+const G_ = class G_ extends cr {
   constructor() {
     super();
     n(this, "attributeType", ea.SingleLine);
@@ -2087,10 +2087,10 @@ const Gm = class Gm extends cr {
     this.matchProperties(e), this.thickness = e.thickness, this.insertPoint = e.insertPoint, this.height = e.height, this.value = e.value, this.rotation = e.rotation, this.widthFactor = e.widthFactor, this.obliqueAngle = e.obliqueAngle, this.style.document !== e.style.document ? this.style = e.style.clone() : this.style = e.style, this.mirror = e.mirror, this.horizontalAlignment = e.horizontalAlignment, this.alignmentPoint = e.alignmentPoint, this.normal = e.normal, this.verticalAlignment = e.verticalAlignment, this.version = e.version, this.tag = e.tag, this.flags = e.flags, this.attributeType = e.attributeType, this.isReallyLocked = e.isReallyLocked, this.insertPoint = e.insertPoint;
   }
 };
-eD(Gm, "AttributeBase");
-let ho = Gm;
+eD(G_, "AttributeBase");
+let ho = G_;
 var tD = Object.defineProperty, rD = (i, t) => tD(i, "name", { value: t, configurable: !0 });
-const Xm = class Xm extends ho {
+const X_ = class X_ extends ho {
   constructor(e) {
     super();
     n(this, "prompt", "");
@@ -2106,8 +2106,8 @@ const Xm = class Xm extends ho {
     return p.attributeDefinition;
   }
 };
-rD(Xm, "AttributeDefinition");
-let ms = Xm;
+rD(X_, "AttributeDefinition");
+let _s = X_;
 var Lf;
 (function(i) {
   i[i.OneDistantLight = 0] = "OneDistantLight", i[i.TwoDistantLights = 1] = "TwoDistantLights";
@@ -2271,7 +2271,7 @@ const Un = class Un extends ne {
 Bf(Un, "Viewport"), n(Un, "asdk_xrec_annotation_scale_info", "ASDK_XREC_ANNOTATION_SCALE_INFO"), n(Un, "paperViewId", 1);
 let Zr = Un;
 var aD = Object.defineProperty, oD = (i, t) => aD(i, "name", { value: t, configurable: !0 });
-const Ym = class Ym extends Ie {
+const Y_ = class Y_ extends Ie {
   constructor(e) {
     super();
     n(this, "onNameChanged", null);
@@ -2295,8 +2295,8 @@ const Ym = class Ym extends Ie {
     return this._name ? `${this.objectName}:${this._name}:${this.handle}` : `${this.objectName}:${this.handle}`;
   }
 };
-oD(Ym, "NonGraphicalObject");
-let pe = Ym;
+oD(Y_, "NonGraphicalObject");
+let pe = Y_;
 var Fc;
 (function(i) {
   i[i.NotApplicable = 0] = "NotApplicable", i[i.KeepExisting = 1] = "KeepExisting", i[i.UseClone = 2] = "UseClone", i[i.XrefName = 3] = "XrefName", i[i.Name = 4] = "Name", i[i.UnmangleName = 5] = "UnmangleName";
@@ -2377,7 +2377,7 @@ const te = class te extends pe {
 };
 cD(te, "CadDictionary"), n(te, "acadColor", "ACAD_COLOR"), n(te, "acadFieldList", "ACAD_FIELDLIST"), n(te, "acadGroup", "ACAD_GROUP"), n(te, "acadImageDict", "ACAD_IMAGE_DICT"), n(te, "acadLayout", "ACAD_LAYOUT"), n(te, "acadMaterial", "ACAD_MATERIAL"), n(te, "acadMLeaderStyle", "ACAD_MLEADERSTYLE"), n(te, "acadMLineStyle", "ACAD_MLINESTYLE"), n(te, "acadPdfDefinitions", "ACAD_PDFDEFINITIONS"), n(te, "acadPlotSettings", "ACAD_PLOTSETTINGS"), n(te, "acadPlotStyleName", "ACAD_PLOTSTYLENAME"), n(te, "acadScaleList", "ACAD_SCALELIST"), n(te, "acadSortEnts", "ACAD_SORTENTS"), n(te, "acadTableStyle", "ACAD_TABLESTYLE"), n(te, "acadVisualStyle", "ACAD_VISUALSTYLE"), n(te, "geographicData", "ACAD_GEOGRAPHICDATA"), n(te, "root", "ROOT"), n(te, "variableDictionary", "AcDbVariableDictionary");
 let Ee = te;
-var hD = Object.defineProperty, q_ = (i, t) => hD(i, "name", { value: t, configurable: !0 });
+var hD = Object.defineProperty, qm = (i, t) => hD(i, "name", { value: t, configurable: !0 });
 const yu = class yu {
   constructor() {
     n(this, "index", 0);
@@ -2395,7 +2395,7 @@ const yu = class yu {
     return Object.assign(new yu(), this);
   }
 };
-q_(yu, "EvaluationGraphEdge");
+qm(yu, "EvaluationGraphEdge");
 let Gc = yu;
 const Cu = class Cu {
   constructor() {
@@ -2414,7 +2414,7 @@ const Cu = class Cu {
     return t.index = this.index, t.nextNodeIndex = this.nextNodeIndex, t.flags = this.flags, t.data1 = this.data1, t.data2 = this.data2, t.data3 = this.data3, t.data4 = this.data4, t.next = this.next?.clone() ?? null, t.expression = this.expression?.clone() ?? null, t;
   }
 };
-q_(Cu, "EvaluationGraphNode");
+qm(Cu, "EvaluationGraphNode");
 let Of = Cu;
 const Bu = class Bu extends pe {
   constructor() {
@@ -2438,7 +2438,7 @@ const Bu = class Bu extends pe {
     return e.nodes = this.nodes.map((r) => r.clone()), e.edges = this.edges.map((r) => r.clone()), e;
   }
 };
-q_(Bu, "EvaluationGraph"), n(Bu, "dictionaryEntryName", "ACAD_ENHANCEDBLOCK");
+qm(Bu, "EvaluationGraph"), n(Bu, "dictionaryEntryName", "ACAD_ENHANCEDBLOCK");
 let Fr = Bu;
 var Ha;
 (function(i) {
@@ -2461,7 +2461,7 @@ var Mf;
   i[i.Draft = 0] = "Draft", i[i.Preview = 1] = "Preview", i[i.Normal = 2] = "Normal", i[i.Presentation = 3] = "Presentation", i[i.Maximum = 4] = "Maximum", i[i.Custom = 5] = "Custom";
 })(Mf || (Mf = {}));
 var dD = Object.defineProperty, uD = (i, t) => dD(i, "name", { value: t, configurable: !0 });
-const Zm = class Zm {
+const Z_ = class Z_ {
   constructor(t = 0, e = 0, r = 0, s = 0) {
     n(this, "left");
     n(this, "bottom");
@@ -2476,8 +2476,8 @@ const Zm = class Zm {
     return new P(this.right, this.top);
   }
 };
-uD(Zm, "PaperMargin");
-let ui = Zm;
+uD(Z_, "PaperMargin");
+let ui = Z_;
 var fD = Object.defineProperty, pD = (i, t) => fD(i, "name", { value: t, configurable: !0 }), Vf;
 (function(i) {
   i[i.DrawingExtents = 0] = "DrawingExtents", i[i.Limits = 1] = "Limits", i[i.View = 2] = "View", i[i.Window = 3] = "Window", i[i.Layout = 4] = "Layout", i[i.Display = 5] = "Display";
@@ -2486,7 +2486,7 @@ var Hf;
 (function(i) {
   i[i.ScaleToFit = 0] = "ScaleToFit", i[i.UserDefined = 1] = "UserDefined";
 })(Hf || (Hf = {}));
-const qm = class qm extends pe {
+const q_ = class q_ extends pe {
   constructor(e) {
     super(e);
     n(this, "_denominatorScale", 1);
@@ -2556,13 +2556,13 @@ const qm = class qm extends pe {
     return p.plotSettings;
   }
 };
-pD(qm, "PlotSettings");
-let vi = qm;
+pD(q_, "PlotSettings");
+let vi = q_;
 var $f;
 (function(i) {
   i[i.None = 0] = "None", i[i.PaperSpaceLinetypeScaling = 1] = "PaperSpaceLinetypeScaling", i[i.LimitsChecking = 2] = "LimitsChecking";
 })($f || ($f = {}));
-var _D = Object.defineProperty, mD = (i, t) => _D(i, "name", { value: t, configurable: !0 });
+var mD = Object.defineProperty, _D = (i, t) => mD(i, "name", { value: t, configurable: !0 });
 const Fa = class Fa extends vi {
   constructor(e, r) {
     super();
@@ -2644,10 +2644,10 @@ const Fa = class Fa extends vi {
     return r._blockRecord = null, r._lastViewport = null, !e || this._blockRecord == null || (r.associatedBlock = this._blockRecord.cloneWithoutLayout(), this._lastViewport != null && (r._lastViewport = r.viewports?.find((s) => s.id === this._lastViewport?.id) ?? null)), r;
   }
 };
-mD(Fa, "Layout"), n(Fa, "modelLayoutName", "Model"), n(Fa, "paperLayoutName", "Layout1");
+_D(Fa, "Layout"), n(Fa, "modelLayoutName", "Model"), n(Fa, "paperLayoutName", "Layout1");
 let Gt = Fa;
 var wD = Object.defineProperty, ax = (i, t) => wD(i, "name", { value: t, configurable: !0 });
-const Km = class Km {
+const K_ = class K_ {
   constructor(t, e) {
     n(this, "sortHandle", 0);
     n(this, "entity");
@@ -2660,8 +2660,8 @@ const Km = class Km {
     return this.sortHandle < t.sortHandle ? -1 : this.sortHandle > t.sortHandle ? 1 : 0;
   }
 };
-ax(Km, "Sorter");
-let Xc = Km;
+ax(K_, "Sorter");
+let Xc = K_;
 const fl = class fl extends pe {
   constructor(e) {
     super(fl.dictionaryEntryName);
@@ -2733,7 +2733,7 @@ var Fe;
   i[i.Unitless = 0] = "Unitless", i[i.Inches = 1] = "Inches", i[i.Feet = 2] = "Feet", i[i.Miles = 3] = "Miles", i[i.Millimeters = 4] = "Millimeters", i[i.Centimeters = 5] = "Centimeters", i[i.Meters = 6] = "Meters", i[i.Kilometers = 7] = "Kilometers", i[i.Microinches = 8] = "Microinches", i[i.Mils = 9] = "Mils", i[i.Yards = 10] = "Yards", i[i.Angstroms = 11] = "Angstroms", i[i.Nanometers = 12] = "Nanometers", i[i.Microns = 13] = "Microns", i[i.Decimeters = 14] = "Decimeters", i[i.Decameters = 15] = "Decameters", i[i.Hectometers = 16] = "Hectometers", i[i.Gigameters = 17] = "Gigameters", i[i.AstronomicalUnits = 18] = "AstronomicalUnits", i[i.LightYears = 19] = "LightYears", i[i.Parsecs = 20] = "Parsecs", i[i.USSurveyFeet = 21] = "USSurveyFeet", i[i.USSurveyInches = 22] = "USSurveyInches", i[i.USSurveyYards = 23] = "USSurveyYards";
 })(Fe || (Fe = {}));
 var bD = Object.defineProperty, gD = (i, t) => bD(i, "name", { value: t, configurable: !0 });
-const Jm = class Jm extends Jt {
+const J_ = class J_ extends Jt {
   constructor(t, e) {
     super(t, e);
   }
@@ -2741,16 +2741,16 @@ const Jm = class Jm extends Jt {
     return t.getCadObject(this.value);
   }
 };
-gD(Jm, "ExtendedDataReference");
-let Yc = Jm;
+gD(J_, "ExtendedDataReference");
+let Yc = J_;
 var yD = Object.defineProperty, CD = (i, t) => yD(i, "name", { value: t, configurable: !0 });
-const Qm = class Qm extends Yc {
+const Q_ = class Q_ extends Yc {
   constructor(t) {
     super(B.ExtendedDataHandle, t);
   }
 };
-CD(Qm, "ExtendedDataHandle");
-let uo = Qm;
+CD(Q_, "ExtendedDataHandle");
+let uo = Q_;
 var BD = Object.defineProperty, SD = (i, t) => BD(i, "name", { value: t, configurable: !0 });
 const Ls = class Ls extends Ar {
   static get default() {
@@ -2797,7 +2797,7 @@ const jr = class jr extends Ar {
     return r.associatedBlock = e, e;
   }
   get attributeDefinitions() {
-    return Array.from(this.entities).filter((e) => e instanceof ms);
+    return Array.from(this.entities).filter((e) => e instanceof _s);
   }
   get blockEnd() {
     return this._blockEnd;
@@ -3061,8 +3061,8 @@ const pl = class pl extends it {
   }
   /** @internal */
   static getBulge(e, r, s, a) {
-    const o = r.x - e.x, l = r.y - e.y, c = -l, h = o, d = s.x - e.x, _ = s.y - e.y;
-    let w = Math.atan2(o * d + l * _, c * d + h * _);
+    const o = r.x - e.x, l = r.y - e.y, c = -l, h = o, d = s.x - e.x, m = s.y - e.y;
+    let w = Math.atan2(o * d + l * m, c * d + h * m);
     return a ? w > 0 && (w -= Math.PI * 2) : w < 0 && (w += Math.PI * 2), Math.tan(w / 4);
   }
   /** @internal */
@@ -3070,8 +3070,8 @@ const pl = class pl extends it {
     return Math.tan(e / 4);
   }
   static getCenter(e, r, s) {
-    const a = 4 * Math.atan(Math.abs(s)), o = r.x - e.x, l = r.y - e.y, h = Math.sqrt(o * o + l * l) / 2 / Math.sin(a / 2), d = (Math.PI - a) / 2, _ = Math.atan2(l, o) + Math.sign(s) * d;
-    return { center: new P(e.x + h * Math.cos(_), e.y + h * Math.sin(_)), radius: h };
+    const a = 4 * Math.atan(Math.abs(s)), o = r.x - e.x, l = r.y - e.y, h = Math.sqrt(o * o + l * l) / 2 / Math.sin(a / 2), d = (Math.PI - a) / 2, m = Math.atan2(l, o) + Math.sign(s) * d;
+    return { center: new P(e.x + h * Math.cos(m), e.y + h * Math.sin(m)), radius: h };
   }
   applyTransform(e) {
     e instanceof Ve && (super.applyTransform(e), this.startAngle += e.eulerRotation.z, this.endAngle += e.eulerRotation.z);
@@ -3126,10 +3126,10 @@ const rw = class rw extends ne {
 };
 LD(rw, "Line");
 let Nt = rw;
-var mi;
+var _i;
 (function(i) {
   i[i.Default = 0] = "Default", i[i.Closed = 1] = "Closed", i[i.Plinegen = 128] = "Plinegen";
-})(mi || (mi = {}));
+})(_i || (_i = {}));
 var OD = Object.defineProperty, ox = (i, t) => OD(i, "name", { value: t, configurable: !0 });
 function Dc(i) {
   return i.dimension === 3;
@@ -3163,8 +3163,8 @@ const iw = class iw {
   static _createSegment(t, e, r) {
     const s = e.bulge ?? 0, a = this._getElevation(t, e, r), o = this._toXYZ(e.location, a), l = this._toXYZ(r.location, a);
     if (Math.abs(s) < 1e-12) {
-      const _ = new Nt(o, l);
-      return _.thickness = t.thickness, _.normal = t.normal, t instanceof ne && _.matchProperties(t), _;
+      const m = new Nt(o, l);
+      return m.thickness = t.thickness, m.normal = t.normal, t instanceof ne && m.matchProperties(t), m;
     }
     const c = this._toXY(e.location), h = this._toXY(r.location);
     if (c.x === h.x && c.y === h.y)
@@ -3179,13 +3179,13 @@ const iw = class iw {
     const h = this._toXY(e.location), d = this._toXY(r.location);
     if (h.x === d.x && h.y === d.y)
       return [l, c];
-    const { center: _, radius: w } = At.getCenter(h, d, a), v = Math.atan2(h.y - _.y, h.x - _.x);
-    let g = Math.atan2(d.y - _.y, d.x - _.x);
+    const { center: m, radius: w } = At.getCenter(h, d, a), v = Math.atan2(h.y - m.y, h.x - m.x);
+    let g = Math.atan2(d.y - m.y, d.x - m.x);
     a > 0 && g < v ? g += Math.PI * 2 : a < 0 && g > v && (g -= Math.PI * 2);
     const T = Math.max(2, Math.floor(s)), k = (g - v) / (T - 1), R = [];
     for (let O = 0; O < T; O++) {
       const j = v + k * O;
-      R.push(new u(_.x + w * Math.cos(j), _.y + w * Math.sin(j), o));
+      R.push(new u(m.x + w * Math.cos(j), m.y + w * Math.sin(j), o));
     }
     return R[0] = l, R[R.length - 1] = c, R;
   }
@@ -3219,7 +3219,7 @@ const sw = class sw {
   }
 };
 lx(sw, "LwPolylineVertex");
-let mt = sw;
+let _t = sw;
 const nw = class nw extends ne {
   constructor(e) {
     super();
@@ -3228,8 +3228,8 @@ const nw = class nw extends ne {
     n(this, "normal", new u(0, 0, 1));
     n(this, "thickness", 0);
     n(this, "vertices", []);
-    n(this, "_flags", mi.Default);
-    e && e.length > 0 && ("location" in e[0] ? this.vertices = e : this.vertices = e.map((r) => new mt(new P(r[0], r[1]))));
+    n(this, "_flags", _i.Default);
+    e && e.length > 0 && ("location" in e[0] ? this.vertices = e : this.vertices = e.map((r) => new _t(new P(r[0], r[1]))));
   }
   get flags() {
     return this._flags;
@@ -3238,10 +3238,10 @@ const nw = class nw extends ne {
     this._flags = e;
   }
   get isClosed() {
-    return (this._flags & mi.Closed) !== 0;
+    return (this._flags & _i.Closed) !== 0;
   }
   set isClosed(e) {
-    e ? this._flags = this._flags | mi.Closed : this._flags = this._flags & ~mi.Closed;
+    e ? this._flags = this._flags | _i.Closed : this._flags = this._flags & ~_i.Closed;
   }
   get objectName() {
     return f.entityLwPolyline;
@@ -3269,7 +3269,7 @@ const nw = class nw extends ne {
   clone() {
     const e = super.clone();
     return e.vertices = this.vertices.map((r) => {
-      const s = new mt();
+      const s = new _t();
       return s.location = new P(r.location.x, r.location.y), s.startWidth = r.startWidth, s.endWidth = r.endWidth, s.bulge = r.bulge, s.flags = r.flags, s.curveTangent = r.curveTangent, s.id = r.id, s;
     }), e;
   }
@@ -3318,7 +3318,7 @@ let Ei = aw;
 var VD = Object.defineProperty, HD = (i, t) => VD(i, "name", { value: t, configurable: !0 });
 const Ye = class Ye {
   static get architecturalTick() {
-    const t = [new mt(new P(-0.5, -0.5)), new mt(new P(0.5, 0.5))], e = this._defaults(new Zt(t));
+    const t = [new _t(new P(-0.5, -0.5)), new _t(new P(0.5, 0.5))], e = this._defaults(new Zt(t));
     return e.isClosed = !0, e.constantWidth = 0.15, this._block(this.architecturalTickName, e);
   }
   static get boxBlank() {
@@ -3341,7 +3341,7 @@ const Ye = class Ye {
     return this._block(this.datumBlankName, this._line(0, t, -1, 0), this._line(-1, 0, 0, -t), this._line(0, -t, 0, t));
   }
   static get dot() {
-    const t = [new mt(new P(-0.25, 0)), new mt(new P(0.25, 0))];
+    const t = [new _t(new P(-0.25, 0)), new _t(new P(0.25, 0))];
     t[0].bulge = t[1].bulge = 1;
     const e = this._defaults(new Zt(t));
     return e.isClosed = !0, e.constantWidth = 0.5, this._block(this.dotName, e, this._line(-0.5, 0, -1, 0));
@@ -3350,7 +3350,7 @@ const Ye = class Ye {
     return this._block(this.dotBlankName, this._defaults(new it(u.zero, 0.5)), this._line(-0.5, 0, -1, 0));
   }
   static get dotSmall() {
-    const t = [new mt(new P(-0.0625, 0)), new mt(new P(0.0625, 0))];
+    const t = [new _t(new P(-0.0625, 0)), new _t(new P(0.0625, 0))];
     t[0].bulge = t[1].bulge = 1;
     const e = this._defaults(new Zt(t));
     return e.isClosed = !0, e.constantWidth = 0.5, this._block(this.dotSmallName, e);
@@ -3474,23 +3474,23 @@ const ir = class ir {
     let e = t.getFullYear(), r = t.getMonth() + 1;
     const s = t.getDate(), a = t.getHours(), o = t.getMinutes(), l = t.getSeconds(), c = t.getMilliseconds(), h = s + a / 24 + o / 1440 + (l + c / 1e3) / 86400;
     r < 3 && (e -= 1, r += 12);
-    const d = Math.floor(e / 100), _ = 2 - d + Math.floor(d / 4);
+    const d = Math.floor(e / 100), m = 2 - d + Math.floor(d / 4);
     let w;
     e < 0 ? w = Math.floor(365.25 * e - 0.75) : w = Math.floor(365.25 * e);
     const v = Math.floor(30.6001 * (r + 1));
-    return _ + w + v + 1720995 + h;
+    return m + w + v + 1720995 + h;
   }
   static fromJulianCalendar(t) {
     if (t < 1721426 || t > 5373484)
       throw new RangeError("The valid values range from 1721426 and 5373484.");
     const e = Math.floor(t);
     let r = t - e;
-    const s = Math.floor((e - 186721625e-2) / 36524.25), o = e + 1 + s - Math.floor(s / 4) + 1524, l = Math.floor((o - 122.1) / 365.25), c = Math.floor(365.25 * l), h = Math.floor((o - c) / 30.6001), d = h < 14 ? h - 1 : h - 13, _ = d > 2 ? l - 4716 : l - 4715, w = o - c - Math.floor(30.6001 * h), v = Math.floor(r * 24);
+    const s = Math.floor((e - 186721625e-2) / 36524.25), o = e + 1 + s - Math.floor(s / 4) + 1524, l = Math.floor((o - 122.1) / 365.25), c = Math.floor(365.25 * l), h = Math.floor((o - c) / 30.6001), d = h < 14 ? h - 1 : h - 13, m = d > 2 ? l - 4716 : l - 4715, w = o - c - Math.floor(30.6001 * h), v = Math.floor(r * 24);
     r -= v / 24;
     const g = Math.floor(r * 1440);
     r -= g / 1440;
     const T = r * 86400, k = Math.floor(T), R = Math.floor((T - k) * 1e3);
-    return new Date(_, d - 1, w, v, g, k, R);
+    return new Date(m, d - 1, w, v, g, k, R);
   }
   static editingTime(t) {
     const e = Math.floor(t);
@@ -4184,9 +4184,9 @@ var C;
   i[i.None = 0] = "None", i[i.String = 1] = "String", i[i.Point3D = 2] = "Point3D", i[i.Double = 3] = "Double", i[i.Byte = 4] = "Byte", i[i.Int16 = 5] = "Int16", i[i.Int32 = 6] = "Int32", i[i.Int64 = 7] = "Int64", i[i.Handle = 8] = "Handle", i[i.ObjectId = 9] = "ObjectId", i[i.Bool = 10] = "Bool", i[i.Chunk = 11] = "Chunk", i[i.Comment = 12] = "Comment", i[i.ExtendedDataString = 13] = "ExtendedDataString", i[i.ExtendedDataChunk = 14] = "ExtendedDataChunk", i[i.ExtendedDataHandle = 15] = "ExtendedDataHandle", i[i.ExtendedDataDouble = 16] = "ExtendedDataDouble", i[i.ExtendedDataInt16 = 17] = "ExtendedDataInt16", i[i.ExtendedDataInt32 = 18] = "ExtendedDataInt32";
 })(C || (C = {}));
 var KD = Object.defineProperty, JD = (i, t) => KD(i, "name", { value: t, configurable: !0 });
-const _l = class _l {
+const ml = class ml {
   static isValidCode(t, e) {
-    return _l.isValidGroupCode(_l.transformValue(t), e);
+    return ml.isValidGroupCode(ml.transformValue(t), e);
   }
   static isValidGroupCode(t, e) {
     switch (t) {
@@ -4227,17 +4227,17 @@ const _l = class _l {
     return t >= 0 && t <= 4 ? C.String : t === 5 ? C.Handle : t >= 6 && t <= 9 ? C.String : t >= 10 && t <= 39 ? C.Point3D : t >= 40 && t <= 59 ? C.Double : t >= 60 && t <= 79 ? C.Int16 : t >= 90 && t <= 99 ? C.Int32 : t === 100 || t === 101 || t === 102 ? C.String : t === 105 ? C.Handle : t >= 110 && t <= 119 || t >= 120 && t <= 129 || t >= 130 && t <= 139 || t >= 140 && t <= 149 ? C.Double : t >= 160 && t <= 169 ? C.Int64 : t >= 170 && t <= 179 ? C.Int16 : t >= 210 && t <= 239 ? C.Double : t >= 270 && t <= 279 ? C.Int16 : t >= 280 && t <= 289 ? C.Byte : t >= 290 && t <= 299 ? C.Bool : t >= 300 && t <= 309 ? C.String : t >= 310 && t <= 319 ? C.Chunk : t >= 320 && t <= 329 ? C.Handle : t >= 330 && t <= 369 ? C.ObjectId : t >= 370 && t <= 379 || t >= 380 && t <= 389 ? C.Int16 : t >= 390 && t <= 399 ? C.ObjectId : t >= 400 && t <= 409 ? C.Int16 : t >= 410 && t <= 419 ? C.String : t >= 420 && t <= 429 ? C.Int32 : t >= 430 && t <= 439 ? C.String : t >= 440 && t <= 449 || t >= 450 && t <= 459 ? C.Int32 : t >= 460 && t <= 469 ? C.Double : t >= 470 && t <= 479 ? C.String : t >= 480 && t <= 481 ? C.Handle : t === 999 ? C.Comment : t >= 1e3 && t <= 1003 ? C.ExtendedDataString : t === 1004 ? C.ExtendedDataChunk : t >= 1005 && t <= 1009 ? C.ExtendedDataHandle : t >= 1010 && t <= 1059 ? C.ExtendedDataDouble : t >= 1060 && t <= 1070 ? C.ExtendedDataInt16 : t === 1071 ? C.ExtendedDataInt32 : C.None;
   }
 };
-JD(_l, "GroupCodeValue");
-let ur = _l;
-var QD = Object.defineProperty, K_ = (i, t) => QD(i, "name", { value: t, configurable: !0 });
+JD(ml, "GroupCodeValue");
+let ur = ml;
+var QD = Object.defineProperty, Km = (i, t) => QD(i, "name", { value: t, configurable: !0 });
 function rp(i) {
   return i instanceof P || i instanceof u;
 }
-K_(rp, "isVector");
+Km(rp, "isVector");
 function Xe(i) {
   return typeof i == "number" ? i : Number(i);
 }
-K_(Xe, "toNumber");
+Km(Xe, "toNumber");
 const cw = class cw {
   constructor(t, e = []) {
     n(this, "dxfCodes", []);
@@ -4471,7 +4471,7 @@ const cw = class cw {
     }
   }
 };
-K_(cw, "DxfPropertyBase");
+Km(cw, "DxfPropertyBase");
 let Jc = cw;
 var Ht;
 (function(i) {
@@ -14964,7 +14964,7 @@ const rA = [
   ...aA
 ];
 var lA = Object.defineProperty, Mn = (i, t) => lA(i, "name", { value: t, configurable: !0 });
-const J_ = /* @__PURE__ */ new Map();
+const Jm = /* @__PURE__ */ new Map();
 let sp = !1;
 function Qc(i) {
   return {
@@ -14974,43 +14974,43 @@ function Qc(i) {
   };
 }
 Mn(Qc, "clonePropertyMetadata");
-function Q_(i) {
+function Qm(i) {
   return {
     ...i,
     properties: i.properties.map(Qc),
     systemVariables: i.systemVariables.map(Qc)
   };
 }
-Mn(Q_, "cloneClassMetadata");
+Mn(Qm, "cloneClassMetadata");
 function cx() {
   if (!sp) {
     for (const i of oA)
-      J_.set(i.typeName, Q_(i));
+      Jm.set(i.typeName, Qm(i));
     sp = !0;
   }
 }
 Mn(cx, "ensureInitialized");
 function cA() {
-  sp = !1, J_.clear();
+  sp = !1, Jm.clear();
 }
 Mn(cA, "clearMetadataCache");
 function sa(i) {
   cx();
-  const t = typeof i == "string" ? i : i.name, e = J_.get(t);
-  return e ? Q_(e) : void 0;
+  const t = typeof i == "string" ? i : i.name, e = Jm.get(t);
+  return e ? Qm(e) : void 0;
 }
 Mn(sa, "getClassMetadata");
-function em(i) {
+function e_(i) {
   return sa(i)?.properties ?? [];
 }
-Mn(em, "getClassPropertyMetadata");
-function tm(i) {
+Mn(e_, "getClassPropertyMetadata");
+function t_(i) {
   return sa(i)?.systemVariables ?? [];
 }
-Mn(tm, "getSystemVariableMetadata");
+Mn(t_, "getSystemVariableMetadata");
 function hx(i) {
   const t = /* @__PURE__ */ new Map();
-  for (const e of tm(i))
+  for (const e of t_(i))
     t.set(e.name, Qc(e));
   return t;
 }
@@ -15896,7 +15896,7 @@ const dw = class dw {
 };
 fA(dw, "CadObjectReferenceHandler");
 let eh = dw;
-var pA = Object.defineProperty, _A = (i, t) => pA(i, "name", { value: t, configurable: !0 });
+var pA = Object.defineProperty, mA = (i, t) => pA(i, "name", { value: t, configurable: !0 });
 const uw = class uw {
   constructor(t) {
     n(this, "onAdd", null);
@@ -15958,9 +15958,9 @@ const uw = class uw {
     return t[Symbol.iterator]();
   }
 };
-_A(uw, "ObjectDictionaryCollection");
+mA(uw, "ObjectDictionaryCollection");
 let fr = uw;
-var mA = Object.defineProperty, wA = (i, t) => mA(i, "name", { value: t, configurable: !0 });
+var _A = Object.defineProperty, wA = (i, t) => _A(i, "name", { value: t, configurable: !0 });
 const fw = class fw extends fr {
   constructor(t) {
     super(t);
@@ -16018,7 +16018,7 @@ const pw = class pw extends pe {
 gA(pw, "Group");
 let sn = pw;
 var yA = Object.defineProperty, CA = (i, t) => yA(i, "name", { value: t, configurable: !0 });
-const _w = class _w extends fr {
+const mw = class mw extends fr {
   constructor(t) {
     super(t), this._dictionary = t;
   }
@@ -16045,10 +16045,10 @@ const _w = class _w extends fr {
     }
   }
 };
-CA(_w, "GroupCollection");
-let op = _w;
+CA(mw, "GroupCollection");
+let op = mw;
 var BA = Object.defineProperty, SA = (i, t) => BA(i, "name", { value: t, configurable: !0 });
-const mw = class mw extends fr {
+const _w = class _w extends fr {
   constructor(t) {
     super(t), this._dictionary = t;
   }
@@ -16058,8 +16058,8 @@ const mw = class mw extends fr {
     return super.remove(t);
   }
 };
-SA(mw, "LayoutCollection");
-let lp = mw;
+SA(_w, "LayoutCollection");
+let lp = _w;
 var Ps;
 (function(i) {
   i[i.None = 0] = "None", i[i.NoAutoTransform = 1] = "NoAutoTransform", i[i.ScaleMapper = 2] = "ScaleMapper", i[i.IncludeCurrentBlock = 4] = "IncludeCurrentBlock";
@@ -16239,7 +16239,7 @@ const Su = class Su {
   }
 };
 dx(Su, "MLineStyleElement");
-let _o = Su;
+let mo = Su;
 const Xa = class Xa extends pe {
   constructor(e) {
     super(e);
@@ -16253,9 +16253,9 @@ const Xa = class Xa extends pe {
   static get default_() {
     const e = new Xa(Xa.defaultName);
     e.startAngle = Math.PI / 2, e.endAngle = Math.PI / 2;
-    const r = new _o();
+    const r = new mo();
     r.offset = 0.5, e.addElement(r);
-    const s = new _o();
+    const s = new mo();
     return s.offset = -0.5, e.addElement(s), e;
   }
   get elements() {
@@ -16419,7 +16419,7 @@ const yw = class yw extends ne {
       return;
     const e = this.getTransform();
     for (const r of this.block.getSortedEntities()) {
-      if (r instanceof ms)
+      if (r instanceof _s)
         continue;
       const s = r.clone();
       s.applyTransform(e), yield s;
@@ -16573,18 +16573,18 @@ function ft(i) {
 }
 ux(ft, "tableOwnedList");
 var HA = Object.defineProperty, lt = (i, t) => HA(i, "name", { value: t, configurable: !0 });
-function mo(i) {
+function _o(i) {
   return new u(i.x, i.y, i.z);
 }
-lt(mo, "copyTablePoint");
-var _p;
-(function(i) {
-  i[i.Single = 1] = "Single", i[i.Double = 2] = "Double";
-})(_p || (_p = {}));
+lt(_o, "copyTablePoint");
 var mp;
 (function(i) {
-  i[i.Right = 1] = "Right", i[i.Vertical = 2] = "Vertical", i[i.Left = 4] = "Left";
+  i[i.Single = 1] = "Single", i[i.Double = 2] = "Double";
 })(mp || (mp = {}));
+var _p;
+(function(i) {
+  i[i.Right = 1] = "Right", i[i.Vertical = 2] = "Vertical", i[i.Left = 4] = "Left";
+})(_p || (_p = {}));
 var wp;
 (function(i) {
   i[i.None = 0] = "None", i[i.EnableBreaks = 1] = "EnableBreaks", i[i.RepeatTopLabels = 2] = "RepeatTopLabels", i[i.RepeatBottomLabels = 4] = "RepeatBottomLabels", i[i.AllowManualPositions = 8] = "AllowManualPositions", i[i.AllowManualHeights = 16] = "AllowManualHeights";
@@ -16683,7 +16683,7 @@ const Au = class Au {
     n(this, "flags", 0);
   }
   clone() {
-    return Object.assign(new Au(), this, { distanceTopLeft: mo(this.distanceTopLeft), distanceCenter: mo(this.distanceCenter) });
+    return Object.assign(new Au(), this, { distanceTopLeft: _o(this.distanceTopLeft), distanceCenter: _o(this.distanceCenter) });
   }
 };
 lt(Au, "CellContentGeometry");
@@ -16746,7 +16746,7 @@ const Pu = class Pu {
     n(this, "lineWeight", se.Default);
     n(this, "_lineType", null);
     n(this, "propertyOverrideFlags", 0);
-    n(this, "type", _p.Single);
+    n(this, "type", mp.Single);
     this.edgeFlags = t;
   }
   clone() {
@@ -16957,7 +16957,7 @@ const ku = class ku {
     n(this, "height", 0);
   }
   clone() {
-    return Object.assign(new ku(), this, { position: mo(this.position) });
+    return Object.assign(new ku(), this, { position: _o(this.position) });
   }
 };
 lt(ku, "BreakHeight");
@@ -16965,7 +16965,7 @@ let Sp = ku;
 const Lu = class Lu {
   constructor() {
     n(this, "flags", wp.None);
-    n(this, "flowDirection", mp.Right);
+    n(this, "flowDirection", _p.Right);
     n(this, "breakSpacing", 0);
     n(this, "heights", []);
   }
@@ -16982,7 +16982,7 @@ const Ou = class Ou {
     n(this, "endRowIndex", 0);
   }
   clone() {
-    return Object.assign(new Ou(), this, { position: mo(this.position) });
+    return Object.assign(new Ou(), this, { position: _o(this.position) });
   }
 };
 lt(Ou, "BreakRowRange");
@@ -17041,7 +17041,7 @@ const Tw = class Tw extends Qt {
   }
   clone() {
     const e = super.clone();
-    return e._content = this._content.clone(), e._content.owner = e, e.tableBreakData = this.tableBreakData.clone(), e.breakRowRanges = this.breakRowRanges.map((r) => r.clone()), e.horizontalDirection = mo(this.horizontalDirection), e;
+    return e._content = this._content.clone(), e._content.owner = e, e.tableBreakData = this.tableBreakData.clone(), e.breakRowRanges = this.breakRowRanges.map((r) => r.clone()), e.horizontalDirection = _o(this.horizontalDirection), e;
   }
   getBoundingBox() {
     return null;
@@ -17601,7 +17601,7 @@ const Mw = class Mw extends Nr {
 };
 fN(Mw, "UCSTable");
 let Zs = Mw;
-var pN = Object.defineProperty, _N = (i, t) => pN(i, "name", { value: t, configurable: !0 });
+var pN = Object.defineProperty, mN = (i, t) => pN(i, "name", { value: t, configurable: !0 });
 const Vw = class Vw extends Nr {
   get objectType() {
     return x.VP_ENT_HDR_CTRL_OBJ;
@@ -17613,9 +17613,9 @@ const Vw = class Vw extends Nr {
     super();
   }
 };
-_N(Vw, "ViewportEntityControl");
+mN(Vw, "ViewportEntityControl");
 let Bo = Vw;
-var mN = Object.defineProperty, wN = (i, t) => mN(i, "name", { value: t, configurable: !0 });
+var _N = Object.defineProperty, wN = (i, t) => _N(i, "name", { value: t, configurable: !0 });
 const Hw = class Hw extends Nr {
   get objectType() {
     return x.VIEW_CONTROL_OBJ;
@@ -18517,7 +18517,7 @@ const Vu = class Vu {
       t.dxfProperties.set(s, a), r != null && (a.storedValue = a.getRawValue(r));
   }
   static *cadObjectMapDxf(t) {
-    for (const e of em(t))
+    for (const e of e_(t))
       for (const r of e.valueCodes)
         yield [r, new Ep(r, e)];
   }
@@ -18647,10 +18647,10 @@ const rb = class rb extends kp {
     let c = -this.width / 2, h = this.width / 2;
     this.justification === rl.Left ? (c = 0, h = this.width) : this.justification === rl.Right && (c = -this.width, h = 0);
     const d = [];
-    for (const _ of [this.startPoint, o])
+    for (const m of [this.startPoint, o])
       for (const w of [c, h])
         for (const v of [this.baseHeight, this.baseHeight + this.height])
-          d.push(new u(_.x + l.x * w + r.x * v, _.y + l.y * w + r.y * v, _.z + l.z * w + r.z * v));
+          d.push(new u(m.x + l.x * w + r.x * v, m.y + l.y * w + r.y * v, m.z + l.z * w + r.z * v));
     return oe.fromPoints(d);
   }
   applyTransform(e) {
@@ -18982,8 +18982,8 @@ const sb = class sb extends ne {
       new P(o, l + a),
       new P(o + s, l + a)
     ].map((d) => {
-      const _ = P.rotate(d, c);
-      return new u(this.insertPoint.x + _.x, this.insertPoint.y + _.y, this.insertPoint.z);
+      const m = P.rotate(d, c);
+      return new u(this.insertPoint.x + m.x, this.insertPoint.y + m.y, this.insertPoint.z);
     });
     return oe.fromPoints(h);
   }
@@ -19008,7 +19008,7 @@ const sb = class sb extends ne {
 };
 px(sb, "MText");
 let dt = sb;
-var _P = Object.defineProperty, mP = (i, t) => _P(i, "name", { value: t, configurable: !0 });
+var mP = Object.defineProperty, _P = (i, t) => mP(i, "name", { value: t, configurable: !0 });
 const nb = class nb extends ne {
   constructor(e) {
     super();
@@ -19034,7 +19034,7 @@ const nb = class nb extends ne {
     return oe.fromPoints([this.location]);
   }
 };
-mP(nb, "Point");
+_P(nb, "Point");
 let bs = nb;
 var wP = Object.defineProperty, bP = (i, t) => wP(i, "name", { value: t, configurable: !0 });
 const $u = class $u extends ne {
@@ -19154,10 +19154,10 @@ const $u = class $u extends ne {
     if (e == null || e.size === 0) {
       if (a.found && a.value != null)
         for (const [l] of this.extendedData)
-          l.name.toUpperCase() === r.toUpperCase() && this.extendedData.set(l, new _s());
+          l.name.toUpperCase() === r.toUpperCase() && this.extendedData.set(l, new ms());
       return;
     }
-    const o = new _s(s);
+    const o = new ms(s);
     if (a.found) {
       for (const [l] of this.extendedData)
         l.name.toUpperCase() === r.toUpperCase() && this.extendedData.set(l, o);
@@ -19247,12 +19247,12 @@ const $u = class $u extends ne {
 };
 bP($u, "Dimension");
 let Ne = $u;
-var gP = Object.defineProperty, _x = (i, t) => gP(i, "name", { value: t, configurable: !0 });
+var gP = Object.defineProperty, mx = (i, t) => gP(i, "name", { value: t, configurable: !0 });
 function Ip(i, t) {
   const e = i.x - t.x, r = i.y - t.y, s = i.z - t.z;
   return Math.sqrt(e * e + r * r + s * s);
 }
-_x(Ip, "distanceFrom");
+mx(Ip, "distanceFrom");
 const Uu = class Uu extends Ne {
   constructor(e, r) {
     super(xe.Aligned);
@@ -19295,7 +19295,7 @@ const Uu = class Uu extends Ne {
     this.populateBlock([[this.firstPoint, this.secondPoint]], [this.firstPoint, this.secondPoint, this.definitionPoint]);
   }
 };
-_x(Uu, "DimensionAligned");
+mx(Uu, "DimensionAligned");
 let $t = Uu;
 var yP = Object.defineProperty, CP = (i, t) => yP(i, "name", { value: t, configurable: !0 });
 const ab = class ab extends Ne {
@@ -19421,16 +19421,16 @@ const lb = class lb extends Ne {
 };
 vP(lb, "DimensionArc");
 let Sr = lb;
-var TP = Object.defineProperty, rm = (i, t) => TP(i, "name", { value: t, configurable: !0 });
-function mx(i, t) {
+var TP = Object.defineProperty, r_ = (i, t) => TP(i, "name", { value: t, configurable: !0 });
+function _x(i, t) {
   const e = i.x - t.x, r = i.y - t.y, s = i.z - t.z;
   return Math.sqrt(e * e + r * r + s * s);
 }
-rm(mx, "distanceFrom");
+r_(_x, "distanceFrom");
 function wx(i, t) {
   return new u((i.x + t.x) / 2, (i.y + t.y) / 2, (i.z + t.z) / 2);
 }
-rm(wx, "mid");
+r_(wx, "mid");
 const cb = class cb extends Ne {
   constructor() {
     super(xe.Diameter);
@@ -19441,7 +19441,7 @@ const cb = class cb extends Ne {
     return wx(this.angleVertex, this.definitionPoint);
   }
   get measurement() {
-    return mx(this.definitionPoint, this.angleVertex);
+    return _x(this.definitionPoint, this.angleVertex);
   }
   get objectName() {
     return f.entityDimension;
@@ -19462,7 +19462,7 @@ const cb = class cb extends Ne {
     this.populateBlock([[this.angleVertex, this.definitionPoint]], [this.angleVertex, this.definitionPoint, this.insertionPoint, this.textMiddlePoint]);
   }
 };
-rm(cb, "DimensionDiameter");
+r_(cb, "DimensionDiameter");
 let $r = cb;
 var DP = Object.defineProperty, AP = (i, t) => DP(i, "name", { value: t, configurable: !0 });
 const hb = class hb extends $t {
@@ -19635,9 +19635,9 @@ const fb = class fb extends ne {
     const r = this.applyTransformToPoint(e, this.center), s = this.applyTransformToVector(e, this.majorAxisEndPoint), a = this.applyTransformToVector(e, this.minorAxisEndpoint);
     let o = s, l = a, c = this.startParameter, h = this.endParameter;
     a.getLength() > s.getLength() && (o = a, l = s, c = Math.PI / 2 - this.startParameter, h = Math.PI / 2 - this.endParameter);
-    const d = o.getLength(), _ = l.getLength();
-    if (d > Number.EPSILON && _ > Number.EPSILON) {
-      this.majorAxisEndPoint = o, this.radiusRatio = Math.max(Number.EPSILON, Math.min(1, _ / d)), this.startParameter = c, this.endParameter = h;
+    const d = o.getLength(), m = l.getLength();
+    if (d > Number.EPSILON && m > Number.EPSILON) {
+      this.majorAxisEndPoint = o, this.radiusRatio = Math.max(Number.EPSILON, Math.min(1, m / d)), this.startParameter = c, this.endParameter = h;
       const w = o.cross(l).normalize();
       !Number.isNaN(w.x) && !Number.isNaN(w.y) && !Number.isNaN(w.z) && w.getLength() > 0 && (this.normal = w);
     }
@@ -19673,10 +19673,10 @@ const fb = class fb extends ne {
 };
 kP(fb, "Ellipse");
 let Jr = fb;
-var _h;
+var mh;
 (function(i) {
   i[i.None = 0] = "None", i[i.First = 1] = "First", i[i.Second = 2] = "Second", i[i.Third = 4] = "Third", i[i.Fourth = 8] = "Fourth";
-})(_h || (_h = {}));
+})(mh || (mh = {}));
 var LP = Object.defineProperty, OP = (i, t) => LP(i, "name", { value: t, configurable: !0 });
 const pb = class pb extends ne {
   constructor() {
@@ -19685,7 +19685,7 @@ const pb = class pb extends ne {
     n(this, "secondCorner", new u(0, 0, 0));
     n(this, "thirdCorner", new u(0, 0, 0));
     n(this, "fourthCorner", new u(0, 0, 0));
-    n(this, "flags", _h.None);
+    n(this, "flags", mh.None);
   }
   get objectType() {
     return x.FACE3D;
@@ -19722,7 +19722,7 @@ const zu = class zu {
   }
 };
 IP(zu, "GradientColor");
-let mh = zu;
+let _h = zu;
 var MP = Object.defineProperty, VP = (i, t) => MP(i, "name", { value: t, configurable: !0 });
 const Wu = class Wu {
   constructor(t) {
@@ -19769,7 +19769,7 @@ const Fu = class Fu {
 };
 yx(Fu, "HatchPatternLine");
 let wh = Fu;
-const ml = class ml {
+const _l = class _l {
   constructor(t) {
     n(this, "description", "");
     n(this, "lines", []);
@@ -19777,10 +19777,10 @@ const ml = class ml {
     this.name = t;
   }
   static get solid() {
-    return new ml("SOLID");
+    return new _l("SOLID");
   }
   clone() {
-    const t = new ml(this.name);
+    const t = new _l(this.name);
     return t.description = this.description, t.lines = this.lines.map((e) => e.clone()), t;
   }
   toString() {
@@ -19793,8 +19793,8 @@ const ml = class ml {
     }
   }
 };
-yx(ml, "HatchPattern");
-let bh = ml;
+yx(_l, "HatchPattern");
+let bh = _l;
 var Vp;
 (function(i) {
   i[i.PatternFill = 0] = "PatternFill", i[i.SolidFill = 1] = "SolidFill", i[i.Custom = 2] = "Custom";
@@ -19884,7 +19884,7 @@ const Za = class Za extends ne {
 UP(Za, "Polyline"), n(Za, "matchVerticesEntityProperties", !1);
 let an = Za;
 var zP = Object.defineProperty, WP = (i, t) => zP(i, "name", { value: t, configurable: !0 });
-const _b = class _b extends an {
+const mb = class mb extends an {
   get objectName() {
     return f.entityPolyline;
   }
@@ -19898,8 +19898,8 @@ const _b = class _b extends an {
     return super.getBoundingBox();
   }
 };
-WP(_b, "Polyline2D");
-let zt = _b;
+WP(mb, "Polyline2D");
+let zt = mb;
 var vt;
 (function(i) {
   i[i.None = 0] = "None", i[i.Closed = 1] = "Closed", i[i.Periodic = 2] = "Periodic", i[i.Rational = 4] = "Rational", i[i.Planar = 8] = "Planar", i[i.Linear = 16] = "Linear";
@@ -19996,8 +19996,8 @@ const Ir = class Ir extends ne {
     !this.isClosed && !this.isPeriodic && (e -= 1);
     const h = (c - l) / e;
     for (let d = 0; d < e; d++) {
-      const _ = l + h * d;
-      r.push(Ir._c(s, a, o, this.degree, _));
+      const m = l + h * d;
+      r.push(Ir._c(s, a, o, this.degree, m));
     }
     return this.isClosed || this.isPeriodic || r.push(s[s.length - 1]), r;
   }
@@ -20032,8 +20032,8 @@ const Ir = class Ir extends ne {
     }
     if (Math.abs(d) < Number.EPSILON)
       return new u(0, 0, 0);
-    const _ = 1 / d;
-    return new u(_ * l, _ * c, _ * h);
+    const m = 1 / d;
+    return new u(m * l, m * c, m * h);
   }
   static _computeNurb(e, r, s, a) {
     if (s <= 0)
@@ -20096,7 +20096,7 @@ var gh;
   i[i.Default = 0] = "Default", i[i.CurveFittingExtraVertex = 1] = "CurveFittingExtraVertex", i[i.CurveFitTangent = 2] = "CurveFitTangent", i[i.NotUsed = 4] = "NotUsed", i[i.SplineVertexFromSplineFitting = 8] = "SplineVertexFromSplineFitting", i[i.SplineFrameControlPoint = 16] = "SplineFrameControlPoint", i[i.PolylineVertex3D = 32] = "PolylineVertex3D", i[i.PolygonMesh3D = 64] = "PolygonMesh3D", i[i.PolyfaceMeshVertex = 128] = "PolyfaceMeshVertex";
 })(gh || (gh = {}));
 var XP = Object.defineProperty, YP = (i, t) => XP(i, "name", { value: t, configurable: !0 });
-const mb = class mb extends ne {
+const _b = class _b extends ne {
   constructor(e) {
     super();
     n(this, "bulge", 0);
@@ -20127,8 +20127,8 @@ const mb = class mb extends ne {
     return `${this.subclassMarker}|${this.location.x},${this.location.y},${this.location.z}`;
   }
 };
-YP(mb, "Vertex");
-let Mi = mb;
+YP(_b, "Vertex");
+let Mi = _b;
 var ZP = Object.defineProperty, qP = (i, t) => ZP(i, "name", { value: t, configurable: !0 });
 const wb = class wb extends Mi {
   get objectType() {
@@ -20195,8 +20195,8 @@ const bb = class bb {
   }
 };
 pr(bb, "HatchBoundaryPathEdge");
-let _a = bb;
-const gb = class gb extends _a {
+let ma = bb;
+const gb = class gb extends ma {
   constructor() {
     super(...arguments);
     n(this, "center", new P(0, 0));
@@ -20228,7 +20228,7 @@ const gb = class gb extends _a {
 };
 pr(gb, "HatchBoundaryPathArc");
 let os = gb;
-const yb = class yb extends _a {
+const yb = class yb extends ma {
   constructor() {
     super(...arguments);
     n(this, "center", new P(0, 0));
@@ -20261,7 +20261,7 @@ const yb = class yb extends _a {
 };
 pr(yb, "HatchBoundaryPathEllipse");
 let ls = yb;
-const Cb = class Cb extends _a {
+const Cb = class Cb extends ma {
   constructor() {
     super(...arguments);
     n(this, "end", new P(0, 0));
@@ -20285,7 +20285,7 @@ const Cb = class Cb extends _a {
 };
 pr(Cb, "HatchBoundaryPathLine");
 let cs = Cb;
-const Bb = class Bb extends _a {
+const Bb = class Bb extends ma {
   constructor() {
     super(...arguments);
     n(this, "isClosed", !1);
@@ -20325,7 +20325,7 @@ const Bb = class Bb extends _a {
 };
 pr(Bb, "HatchBoundaryPathPolyline");
 let pi = Bb;
-const Sb = class Sb extends _a {
+const Sb = class Sb extends ma {
   constructor() {
     super(...arguments);
     n(this, "controlPoints", []);
@@ -20419,8 +20419,8 @@ const Gu = class Gu {
       const c = new P(l.x - o.x, l.y - o.y), h = e.cross(c);
       if (Math.abs(h) <= fe.epsilon)
         return;
-      const d = new P(o.x - t.x, o.y - t.y), _ = d.cross(c) / h, w = d.cross(e) / h;
-      w < -fe.epsilon || w > 1 + fe.epsilon || s.push(new P(t.x + e.x * _, t.y + e.y * _));
+      const d = new P(o.x - t.x, o.y - t.y), m = d.cross(c) / h, w = d.cross(e) / h;
+      w < -fe.epsilon || w > 1 + fe.epsilon || s.push(new P(t.x + e.x * m, t.y + e.y * m));
     }, "addSegmentIntersection");
     for (const o of this.edges) {
       if (o instanceof cs) {
@@ -20540,10 +20540,10 @@ const js = class js extends ne {
       const o = a.direction.normalize();
       if (o.getLength() <= fe.epsilon)
         continue;
-      const l = new P(-o.y, o.x), c = s.map((g) => g.dot(l)), h = Math.min(...c), d = Math.max(...c), _ = a.basePoint.dot(l);
+      const l = new P(-o.y, o.x), c = s.map((g) => g.dot(l)), h = Math.min(...c), d = Math.max(...c), m = a.basePoint.dot(l);
       let w = 0, v = 0;
       if (Math.abs(a.lineOffset) > fe.epsilon) {
-        const g = (h - _) / a.lineOffset, T = (d - _) / a.lineOffset;
+        const g = (h - m) / a.lineOffset, T = (d - m) / a.lineOffset;
         w = Math.floor(Math.min(g, T)) - 1, v = Math.ceil(Math.max(g, T)) + 1;
       }
       for (let g = w; g <= v; g++) {
@@ -20588,12 +20588,12 @@ const js = class js extends ne {
       return [];
     let h = s % c;
     h < 0 && (h += c);
-    let d = 0, _ = 0;
-    for (; d < o.length && _ + Math.abs(o[d]) <= h + fe.epsilon; )
-      _ += Math.abs(o[d]), d++;
-    d >= o.length && (d = 0, _ = 0, h = 0);
+    let d = 0, m = 0;
+    for (; d < o.length && m + Math.abs(o[d]) <= h + fe.epsilon; )
+      m += Math.abs(o[d]), d++;
+    d >= o.length && (d = 0, m = 0, h = 0);
     const w = [];
-    let v = s, g = Math.abs(o[d]) - (h - _);
+    let v = s, g = Math.abs(o[d]) - (h - m);
     for (; v < a - fe.epsilon; ) {
       let T = 0;
       for (; g <= fe.epsilon && T < o.length + 1; )
@@ -20815,7 +20815,7 @@ const Xi = class Xi extends ne {
   }
 };
 Bx(Xi, "Mesh"), n(Xi, "textureCoordsXRecordName", "ADSK_XREC_SUBDVERTEXTEXCOORDS");
-let ma = Xi;
+let _a = Xi;
 var Do;
 (function(i) {
   i[i.None = 0] = "None", i[i.HasVertices = 1] = "HasVertices", i[i.Closed = 2] = "Closed", i[i.NoStartCaps = 4] = "NoStartCaps", i[i.NoEndCaps = 8] = "NoEndCaps";
@@ -20834,11 +20834,11 @@ function Wp(i, t) {
   return new u(r.x - e.x, r.y - e.y, r.z - e.z);
 }
 Xo(Wp, "transformVector");
-function im(i) {
+function i_(i) {
   const t = i.matrix, e = Math.hypot(t.m00, t.m10, t.m20), r = Math.hypot(t.m01, t.m11, t.m21), s = Math.hypot(t.m02, t.m12, t.m22), a = [e, r, s].filter((o) => o > 0);
   return a.length > 0 ? a.reduce((o, l) => o + l, 0) / a.length : 1;
 }
-Xo(im, "getAverageScale");
+Xo(i_, "getAverageScale");
 const Xu = class Xu {
   constructor() {
     n(this, "parameters", []);
@@ -20866,7 +20866,7 @@ const Yu = class Yu {
       return;
     const e = this.miter.getLength();
     this.position = Sx(t, this.position), this.direction = Wp(t, this.direction), this.miter = Wp(t, this.miter);
-    const r = this.miter.getLength(), s = e > 0 ? r / e : im(t);
+    const r = this.miter.getLength(), s = e > 0 ? r / e : i_(t);
     for (const a of this.segments)
       a.applyScale(s);
   }
@@ -20909,7 +20909,7 @@ const Ab = class Ab extends ne {
     this.startPoint = this.applyTransformToPoint(e, this.startPoint), this.normal = this.transformNormal(e, this.normal);
     for (const r of this.vertices)
       r.applyTransform(e);
-    e instanceof Ve && (this.scaleFactor *= im(e));
+    e instanceof Ve && (this.scaleFactor *= i_(e));
   }
   clone() {
     const e = super.clone();
@@ -21308,7 +21308,7 @@ const Eb = class Eb extends ne {
     const r = this.getTransformAxisScale(e), s = r.x === 0 ? 1 : Math.abs(r.x), a = r.y === 0 ? 1 : Math.abs(r.y), o = r.z === 0 ? 1 : Math.abs(r.z), l = (s + a) / 2, c = /* @__PURE__ */ zi((v) => this.applyTransformToPoint(e, v), "point"), h = /* @__PURE__ */ zi((v) => this.applyTransformToVector(e, v), "vector"), d = /* @__PURE__ */ zi((v) => {
       const g = h(v);
       return g.getLength() === 0 ? g : g.normalize();
-    }, "direction"), _ = /* @__PURE__ */ zi((v) => {
+    }, "direction"), m = /* @__PURE__ */ zi((v) => {
       v.startPoint = c(v.startPoint), v.endPoint = c(v.endPoint);
     }, "transformPair");
     this.arrowheadSize *= l, this.landingDistance *= l, this.scaleFactor *= l, this.blockContentScale = new u(this.blockContentScale.x * s, this.blockContentScale.y * a, this.blockContentScale.z * o), e instanceof Ve && (this.blockContentRotation += e.eulerRotation.z, this.textAngle += e.eulerRotation.z);
@@ -21317,12 +21317,12 @@ const Eb = class Eb extends ne {
     for (const v of w.leaderRoots) {
       v.connectionPoint = c(v.connectionPoint), v.direction = d(v.direction), v.landingDistance *= l;
       for (const g of v.breakStartEndPointsPairs)
-        _(g);
+        m(g);
       for (const g of v.lines) {
         g.points = g.points.map(c), g.arrowheadSize *= l;
         for (const T of g.breakInfoEntries)
           for (const k of T.startEndPoints)
-            _(k);
+            m(k);
       }
     }
   }
@@ -21365,7 +21365,7 @@ var Qp;
 (function(i) {
   i[i.Link = 1] = "Link", i[i.Embedded = 2] = "Embedded", i[i.Static = 3] = "Static";
 })(Qp || (Qp = {}));
-var pR = Object.defineProperty, _R = (i, t) => pR(i, "name", { value: t, configurable: !0 });
+var pR = Object.defineProperty, mR = (i, t) => pR(i, "name", { value: t, configurable: !0 });
 const kb = class kb extends ne {
   constructor() {
     super(...arguments);
@@ -21395,13 +21395,13 @@ const kb = class kb extends ne {
     return oe.fromPoints([this.upperLeftCorner, this.lowerRightCorner]);
   }
 };
-_R(kb, "Ole2Frame");
+mR(kb, "Ole2Frame");
 let ga = kb;
 var e0;
 (function(i) {
   i[i.ClippingOn = 1] = "ClippingOn", i[i.ShowUnderlay = 2] = "ShowUnderlay", i[i.Monochrome = 4] = "Monochrome", i[i.AdjustForBackground = 8] = "AdjustForBackground", i[i.ClipInsideMode = 16] = "ClipInsideMode", i[i.Default = 11] = "Default";
 })(e0 || (e0 = {}));
-var mR = Object.defineProperty, wR = (i, t) => mR(i, "name", { value: t, configurable: !0 });
+var _R = Object.defineProperty, wR = (i, t) => _R(i, "name", { value: t, configurable: !0 });
 const Lb = class Lb extends ne {
   constructor(e) {
     super();
@@ -22435,14 +22435,14 @@ function us(i) {
 ii(us, "getDecoderEncodingLabel");
 function Mt(i, t) {
   const e = i ?? "", r = us(t);
-  return r === "utf-8" ? new TextEncoder().encode(e) : r === "utf-16le" ? sm(e) : YR.has(r) ? Dx(e, r) : Px(e);
+  return r === "utf-8" ? new TextEncoder().encode(e) : r === "utf-16le" ? s_(e) : YR.has(r) ? Dx(e, r) : Px(e);
 }
 ii(Mt, "encodeCadString");
 function Ji(i, t) {
   return !i || i.length === 0 ? "" : new TextDecoder(us(t)).decode(i);
 }
 ii(Ji, "decodeCadString");
-function sm(i) {
+function s_(i) {
   const t = i ?? "", e = new Uint8Array(t.length * 2);
   for (let r = 0; r < t.length; r++) {
     const s = t.charCodeAt(r);
@@ -22450,7 +22450,7 @@ function sm(i) {
   }
   return e;
 }
-ii(sm, "encodeUtf16Le");
+ii(s_, "encodeUtf16Le");
 function Dx(i, t) {
   const e = Ax(t), r = new Uint8Array(i.length);
   for (let s = 0; s < i.length; s++) {
@@ -22624,16 +22624,16 @@ function Ex(i) {
   }
 }
 ii(Ex, "normalizeExplicitEncodingLabel");
-var qR = Object.defineProperty, nm = (i, t) => qR(i, "name", { value: t, configurable: !0 });
+var qR = Object.defineProperty, n_ = (i, t) => qR(i, "name", { value: t, configurable: !0 });
 const i0 = /* @__PURE__ */ new Map(), kx = /* @__PURE__ */ new Map();
 function Zo(i, t) {
   i0.set(i, t);
 }
-nm(Zo, "registerStreamWriter");
-function am(i, t) {
+n_(Zo, "registerStreamWriter");
+function a_(i, t) {
   kx.set(i, t);
 }
-nm(am, "registerMergedWriter");
+n_(a_, "registerMergedWriter");
 const Zb = class Zb {
   constructor(t, e) {
     n(this, "savedPositionInBits", 0);
@@ -23009,7 +23009,7 @@ const Zb = class Zb {
     }
   }
 };
-nm(Zb, "DwgStreamWriterBase");
+n_(Zb, "DwgStreamWriterBase");
 let Kt = Zb;
 var KR = Object.defineProperty, JR = (i, t) => KR(i, "name", { value: t, configurable: !0 });
 const qb = class qb extends Kt {
@@ -23309,8 +23309,8 @@ Zo("AC15", Lh);
 Zo("AC18", Oh);
 Zo("AC21", jh);
 Zo("AC24", s0);
-am("MergedAC14", n0);
-am("Merged", Il);
+a_("MergedAC14", n0);
+a_("Merged", Il);
 var d3 = Object.defineProperty, u3 = (i, t) => d3(i, "name", { value: t, configurable: !0 });
 const ig = class ig extends ne {
   constructor() {
@@ -23384,7 +23384,7 @@ const sg = class sg extends ne {
 };
 p3(sg, "Ray");
 let Ca = sg;
-var _3 = Object.defineProperty, m3 = (i, t) => _3(i, "name", { value: t, configurable: !0 });
+var m3 = Object.defineProperty, _3 = (i, t) => m3(i, "name", { value: t, configurable: !0 });
 const ng = class ng extends hr {
   get objectType() {
     return x.REGION;
@@ -23393,7 +23393,7 @@ const ng = class ng extends hr {
     return f.entityRegion;
   }
 };
-m3(ng, "Region");
+_3(ng, "Region");
 let hn = ng;
 var w3 = Object.defineProperty, b3 = (i, t) => w3(i, "name", { value: t, configurable: !0 });
 const ag = class ag extends hr {
@@ -23417,9 +23417,9 @@ const ag = class ag extends hr {
   }
 };
 b3(ag, "Surface");
-let _r = ag;
+let mr = ag;
 var g3 = Object.defineProperty, y3 = (i, t) => g3(i, "name", { value: t, configurable: !0 });
-const og = class og extends _r {
+const og = class og extends mr {
   getDxfClass() {
     const t = new bt();
     return t.cppClassName = this.subclassMarker, t.dxfName = this.objectName, t.dwgVersion = 26, t.itemClassId = 498, t.proxyFlags = 0, t;
@@ -23434,7 +23434,7 @@ const og = class og extends _r {
 y3(og, "ExtrudedSurface");
 let Ml = og;
 var C3 = Object.defineProperty, B3 = (i, t) => C3(i, "name", { value: t, configurable: !0 });
-const lg = class lg extends _r {
+const lg = class lg extends mr {
   getDxfClass() {
     const t = new bt();
     return t.cppClassName = this.subclassMarker, t.dxfName = this.objectName, t.dwgVersion = 26, t.itemClassId = 498, t.proxyFlags = 0, t;
@@ -23449,7 +23449,7 @@ const lg = class lg extends _r {
 B3(lg, "LoftedSurface");
 let Vl = lg;
 var S3 = Object.defineProperty, x3 = (i, t) => S3(i, "name", { value: t, configurable: !0 });
-const cg = class cg extends _r {
+const cg = class cg extends mr {
   getDxfClass() {
     const t = new bt();
     return t.cppClassName = this.subclassMarker, t.dxfName = this.objectName, t.dwgVersion = 26, t.itemClassId = 498, t.proxyFlags = 4095, t;
@@ -23464,7 +23464,7 @@ const cg = class cg extends _r {
 x3(cg, "NurbSurface");
 let Hl = cg;
 var v3 = Object.defineProperty, T3 = (i, t) => v3(i, "name", { value: t, configurable: !0 });
-const hg = class hg extends _r {
+const hg = class hg extends mr {
   getDxfClass() {
     const t = new bt();
     return t.cppClassName = this.subclassMarker, t.dxfName = this.objectName, t.dwgVersion = 26, t.itemClassId = 498, t.proxyFlags = 4095, t;
@@ -23479,7 +23479,7 @@ const hg = class hg extends _r {
 T3(hg, "PlaneSurface");
 let $l = hg;
 var D3 = Object.defineProperty, A3 = (i, t) => D3(i, "name", { value: t, configurable: !0 });
-const dg = class dg extends _r {
+const dg = class dg extends mr {
   getDxfClass() {
     const t = new bt();
     return t.cppClassName = this.subclassMarker, t.dxfName = this.objectName, t.dwgVersion = 26, t.itemClassId = 498, t.proxyFlags = 0, t;
@@ -23494,7 +23494,7 @@ const dg = class dg extends _r {
 A3(dg, "RevolvedSurface");
 let Ul = dg;
 var N3 = Object.defineProperty, P3 = (i, t) => N3(i, "name", { value: t, configurable: !0 });
-const ug = class ug extends _r {
+const ug = class ug extends mr {
   getDxfClass() {
     const t = new bt();
     return t.cppClassName = this.subclassMarker, t.dxfName = this.objectName, t.dwgVersion = 26, t.itemClassId = 498, t.proxyFlags = 0, t;
@@ -23527,10 +23527,10 @@ const fg = class fg extends ne {
 };
 E3(fg, "Seqend");
 let nt = fg;
-var _S;
+var mS;
 (function(i) {
   i[i.CastsAndReceivesShadows = 0] = "CastsAndReceivesShadows", i[i.CastsShadows = 1] = "CastsShadows", i[i.ReceivesShadows = 2] = "ReceivesShadows", i[i.IgnoresShadows = 3] = "IgnoresShadows";
-})(_S || (_S = {}));
+})(mS || (mS = {}));
 var k3 = Object.defineProperty, L3 = (i, t) => k3(i, "name", { value: t, configurable: !0 });
 const pg = class pg extends ne {
   /** @internal */
@@ -23601,7 +23601,7 @@ const pg = class pg extends ne {
 L3(pg, "Shape");
 let dn = pg;
 var O3 = Object.defineProperty, j3 = (i, t) => O3(i, "name", { value: t, configurable: !0 });
-const _g = class _g extends hr {
+const mg = class mg extends hr {
   get objectType() {
     return x.SOLID3D;
   }
@@ -23612,10 +23612,10 @@ const _g = class _g extends hr {
     return p.solid3D;
   }
 };
-j3(_g, "Solid3D");
-let fs = _g;
+j3(mg, "Solid3D");
+let fs = mg;
 var I3 = Object.defineProperty, M3 = (i, t) => I3(i, "name", { value: t, configurable: !0 });
-const mg = class mg extends ne {
+const _g = class _g extends ne {
   constructor() {
     super(...arguments);
     n(this, "direction", new u(0, 0, 0));
@@ -23665,8 +23665,8 @@ const mg = class mg extends ne {
     this.document?.dimensionStyles?.removeReference(this._style.name, this), super.unassignDocument(), this._style = this._style.clone();
   }
 };
-M3(mg, "Tolerance");
-let un = mg;
+M3(_g, "Tolerance");
+let un = _g;
 var V3 = Object.defineProperty, H3 = (i, t) => V3(i, "name", { value: t, configurable: !0 });
 const wg = class wg extends ne {
   constructor(e) {
@@ -23728,10 +23728,10 @@ const gg = class gg extends Mi {
 };
 W3(gg, "VertexFaceRecord");
 let Bi = gg;
-var mS;
+var _S;
 (function(i) {
   i[i.Top = 0] = "Top", i[i.Middle = 1] = "Middle", i[i.Bottom = 2] = "Bottom";
-})(mS || (mS = {}));
+})(_S || (_S = {}));
 var F3 = Object.defineProperty, G3 = (i, t) => F3(i, "name", { value: t, configurable: !0 });
 const yg = class yg extends Rl {
   get objectType() {
@@ -24085,7 +24085,7 @@ const Rg = class Rg {
 };
 fE(Rg, "CadDocumentBuilder");
 let Vh = Rg;
-var pE = Object.defineProperty, _E = (i, t) => pE(i, "name", { value: t, configurable: !0 });
+var pE = Object.defineProperty, mE = (i, t) => pE(i, "name", { value: t, configurable: !0 });
 const Eg = class Eg {
   static decode(t) {
     if (typeof t == "string")
@@ -24116,9 +24116,9 @@ const Eg = class Eg {
     return t;
   }
 };
-_E(Eg, "AcisTextCodec");
+mE(Eg, "AcisTextCodec");
 let io = Eg;
-var mE = Object.defineProperty, wE = (i, t) => mE(i, "name", { value: t, configurable: !0 });
+var _E = Object.defineProperty, wE = (i, t) => _E(i, "name", { value: t, configurable: !0 });
 const kg = class kg {
   constructor(t, e = null) {
     n(this, "onNotification", null);
@@ -24252,9 +24252,9 @@ const tf = class tf extends No {
   }
 };
 vE(tf, "DwgFileHeaderAC15"), n(tf, "endSentinel", new Uint8Array([149, 160, 78, 40, 153, 130, 26, 229, 94, 65, 224, 95, 157, 58, 77, 0]));
-let _n = tf;
+let mn = tf;
 var TE = Object.defineProperty, DE = (i, t) => TE(i, "name", { value: t, configurable: !0 });
-const jg = class jg extends _n {
+const jg = class jg extends mn {
   constructor(e) {
     super(e);
     n(this, "dwgVersion", 0);
@@ -24314,11 +24314,11 @@ No.registerFactory((i) => {
     case b.AC1006:
       throw new Yt(i);
     case b.AC1009:
-      return new _n(i);
+      return new mn(i);
     case b.AC1012:
     case b.AC1014:
     case b.AC1015:
-      return new _n(i);
+      return new mn(i);
     case b.AC1018:
       return new Po(i);
     case b.AC1021:
@@ -24350,7 +24350,7 @@ const Mg = class Mg {
   }
 };
 RE(Mg, "DwgLocalSectionMap");
-let _i = Mg;
+let mi = Mg;
 var EE = Object.defineProperty, kE = (i, t) => EE(i, "name", { value: t, configurable: !0 });
 const Vg = class Vg {
   constructor(t, e, r) {
@@ -25687,8 +25687,8 @@ const Yg = class Yg extends Qe {
     h >= 0 && h <= 2047 && (this._header.surfaceIsolineCount = h), this._header.currentMultiLineJustification = this._reader.readBitShort();
     const d = this._reader.readBitShort();
     d >= 0 && d <= 100 && (this._header.textQuality = d), this._header.lineTypeScale = this._reader.readBitDouble(), this._header.textHeightDefault = this._reader.readBitDouble(), this._header.traceWidthDefault = this._reader.readBitDouble(), this._header.sketchIncrement = this._reader.readBitDouble(), this._header.filletRadius = this._reader.readBitDouble(), this._header.thicknessDefault = this._reader.readBitDouble(), this._header.angleBase = this._reader.readBitDouble(), this._header.pointDisplaySize = this._reader.readBitDouble(), this._header.polylineWidthDefault = this._reader.readBitDouble(), this._header.userDouble1 = this._reader.readBitDouble(), this._header.userDouble2 = this._reader.readBitDouble(), this._header.userDouble3 = this._reader.readBitDouble(), this._header.userDouble4 = this._reader.readBitDouble(), this._header.userDouble5 = this._reader.readBitDouble(), this._header.chamferDistance1 = this._reader.readBitDouble(), this._header.chamferDistance2 = this._reader.readBitDouble(), this._header.chamferLength = this._reader.readBitDouble(), this._header.chamferAngle = this._reader.readBitDouble();
-    const _ = this._reader.readBitDouble();
-    if (_ > 0 && _ <= 10 && (this._header.facetResolution = _), this._header.currentMultilineScale = this._reader.readBitDouble(), this._header.currentEntityLinetypeScale = this._reader.readBitDouble(), this._header.menuFileName = this._reader.readVariableText(), this._header.createDateTime = this._reader.readDateTime(), this._header.updateDateTime = this._reader.readDateTime(), this.r2004Plus && (this._reader.readBitLong(), this._reader.readBitLong(), this._reader.readBitLong()), this._header.totalEditingTime = this._reader.readTimeSpan(), this._header.userElapsedTimeSpan = this._reader.readTimeSpan(), this._header.currentEntityColor = this._reader.readCmColor(), this._header.handleSeed = r.handleReference(), s.clayer = this._reader.handleReference(), s.textstyle = this._reader.handleReference(), s.celtype = this._reader.handleReference(), this.r2007Plus && (s.cmaterial = this._reader.handleReference()), s.dimstyle = this._reader.handleReference(), s.cmlstyle = this._reader.handleReference(), this.r2000Plus && (this._header.viewportDefaultViewScaleFactor = this._reader.readBitDouble()), this._header.paperSpaceInsertionBase = this._reader.read3BitDouble(), this._header.paperSpaceExtMin = this._reader.read3BitDouble(), this._header.paperSpaceExtMax = this._reader.read3BitDouble(), this._header.paperSpaceLimitsMin = this._reader.read2RawDouble(), this._header.paperSpaceLimitsMax = this._reader.read2RawDouble(), this._header.paperSpaceElevation = this._reader.readBitDouble(), this._header.paperSpaceUcs.origin = this._reader.read3BitDouble(), this._header.paperSpaceXAxis = this._reader.read3BitDouble(), this._header.paperSpaceYAxis = this._reader.read3BitDouble(), s.ucsname_pspace = this._reader.handleReference(), this.r2000Plus && (s.pucsorthoref = this._reader.handleReference(), this._reader.readBitShort(), s.pucsbase = this._reader.handleReference(), this._header.paperSpaceOrthographicTopDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicBottomDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicLeftDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicRightDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicFrontDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicBackDOrigin = this._reader.read3BitDouble()), this._header.modelSpaceInsertionBase = this._reader.read3BitDouble(), this._header.modelSpaceExtMin = this._reader.read3BitDouble(), this._header.modelSpaceExtMax = this._reader.read3BitDouble(), this._header.modelSpaceLimitsMin = this._reader.read2RawDouble(), this._header.modelSpaceLimitsMax = this._reader.read2RawDouble(), this._header.elevation = this._reader.readBitDouble(), this._header.modelSpaceOrigin = this._reader.read3BitDouble(), this._header.modelSpaceXAxis = this._reader.read3BitDouble(), this._header.modelSpaceYAxis = this._reader.read3BitDouble(), s.ucsname_mspace = this._reader.handleReference(), this.r2000Plus && (s.ucsorthoref = this._reader.handleReference(), this._reader.readBitShort(), s.ucsbase = this._reader.handleReference(), this._header.modelSpaceOrthographicTopDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicBottomDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicLeftDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicRightDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicFrontDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicBackDOrigin = this._reader.read3BitDouble(), this._header.dimensionPostFix = this._reader.readVariableText(), this._header.dimensionAlternateDimensioningSuffix = this._reader.readVariableText()), this.r13_14Only && (this._header.dimensionGenerateTolerances = this._reader.readBit(), this._header.dimensionLimitsGeneration = this._reader.readBit(), this._header.dimensionTextInsideHorizontal = this._reader.readBit(), this._header.dimensionTextOutsideHorizontal = this._reader.readBit(), this._header.dimensionSuppressFirstExtensionLine = this._reader.readBit(), this._header.dimensionSuppressSecondExtensionLine = this._reader.readBit(), this._header.dimensionAlternateUnitDimensioning = this._reader.readBit(), this._header.dimensionTextOutsideExtensions = this._reader.readBit(), this._header.dimensionSeparateArrowBlocks = this._reader.readBit(), this._header.dimensionTextInsideExtensions = this._reader.readBit(), this._header.dimensionSuppressOutsideExtensions = this._reader.readBit(), this._header.dimensionAlternateUnitDecimalPlaces = this._reader.readRawChar(), this._header.dimensionZeroHandling = this._reader.readRawChar(), this._header.dimensionSuppressFirstDimensionLine = this._reader.readBit(), this._header.dimensionSuppressSecondDimensionLine = this._reader.readBit(), this._header.dimensionToleranceAlignment = this._reader.readRawChar(), this._header.dimensionTextHorizontalAlignment = this._reader.readRawChar(), this._header.dimensionFit = this._reader.readRawChar(), this._header.dimensionCursorUpdate = this._reader.readBit(), this._header.dimensionToleranceZeroHandling = this._reader.readRawChar(), this._header.dimensionAlternateUnitZeroHandling = this._reader.readRawChar(), this._header.dimensionAlternateUnitToleranceZeroHandling = this._reader.readRawChar(), this._header.dimensionTextVerticalAlignment = this._reader.readRawChar(), this._header.dimensionUnit = this._reader.readBitShort(), this._header.dimensionAngularDimensionDecimalPlaces = this._reader.readBitShort(), this._header.dimensionDecimalPlaces = this._reader.readBitShort(), this._header.dimensionToleranceDecimalPlaces = this._reader.readBitShort(), this._header.dimensionAlternateUnitFormat = this._reader.readBitShort(), this._header.dimensionAlternateUnitToleranceDecimalPlaces = this._reader.readBitShort(), s.dimtxsty = this._reader.handleReference()), this._header.dimensionScaleFactor = this._reader.readBitDouble(), this._header.dimensionArrowSize = this._reader.readBitDouble(), this._header.dimensionExtensionLineOffset = this._reader.readBitDouble(), this._header.dimensionLineIncrement = this._reader.readBitDouble(), this._header.dimensionExtensionLineExtension = this._reader.readBitDouble(), this._header.dimensionRounding = this._reader.readBitDouble(), this._header.dimensionLineExtension = this._reader.readBitDouble(), this._header.dimensionPlusTolerance = this._reader.readBitDouble(), this._header.dimensionMinusTolerance = this._reader.readBitDouble(), this.r2007Plus) {
+    const m = this._reader.readBitDouble();
+    if (m > 0 && m <= 10 && (this._header.facetResolution = m), this._header.currentMultilineScale = this._reader.readBitDouble(), this._header.currentEntityLinetypeScale = this._reader.readBitDouble(), this._header.menuFileName = this._reader.readVariableText(), this._header.createDateTime = this._reader.readDateTime(), this._header.updateDateTime = this._reader.readDateTime(), this.r2004Plus && (this._reader.readBitLong(), this._reader.readBitLong(), this._reader.readBitLong()), this._header.totalEditingTime = this._reader.readTimeSpan(), this._header.userElapsedTimeSpan = this._reader.readTimeSpan(), this._header.currentEntityColor = this._reader.readCmColor(), this._header.handleSeed = r.handleReference(), s.clayer = this._reader.handleReference(), s.textstyle = this._reader.handleReference(), s.celtype = this._reader.handleReference(), this.r2007Plus && (s.cmaterial = this._reader.handleReference()), s.dimstyle = this._reader.handleReference(), s.cmlstyle = this._reader.handleReference(), this.r2000Plus && (this._header.viewportDefaultViewScaleFactor = this._reader.readBitDouble()), this._header.paperSpaceInsertionBase = this._reader.read3BitDouble(), this._header.paperSpaceExtMin = this._reader.read3BitDouble(), this._header.paperSpaceExtMax = this._reader.read3BitDouble(), this._header.paperSpaceLimitsMin = this._reader.read2RawDouble(), this._header.paperSpaceLimitsMax = this._reader.read2RawDouble(), this._header.paperSpaceElevation = this._reader.readBitDouble(), this._header.paperSpaceUcs.origin = this._reader.read3BitDouble(), this._header.paperSpaceXAxis = this._reader.read3BitDouble(), this._header.paperSpaceYAxis = this._reader.read3BitDouble(), s.ucsname_pspace = this._reader.handleReference(), this.r2000Plus && (s.pucsorthoref = this._reader.handleReference(), this._reader.readBitShort(), s.pucsbase = this._reader.handleReference(), this._header.paperSpaceOrthographicTopDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicBottomDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicLeftDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicRightDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicFrontDOrigin = this._reader.read3BitDouble(), this._header.paperSpaceOrthographicBackDOrigin = this._reader.read3BitDouble()), this._header.modelSpaceInsertionBase = this._reader.read3BitDouble(), this._header.modelSpaceExtMin = this._reader.read3BitDouble(), this._header.modelSpaceExtMax = this._reader.read3BitDouble(), this._header.modelSpaceLimitsMin = this._reader.read2RawDouble(), this._header.modelSpaceLimitsMax = this._reader.read2RawDouble(), this._header.elevation = this._reader.readBitDouble(), this._header.modelSpaceOrigin = this._reader.read3BitDouble(), this._header.modelSpaceXAxis = this._reader.read3BitDouble(), this._header.modelSpaceYAxis = this._reader.read3BitDouble(), s.ucsname_mspace = this._reader.handleReference(), this.r2000Plus && (s.ucsorthoref = this._reader.handleReference(), this._reader.readBitShort(), s.ucsbase = this._reader.handleReference(), this._header.modelSpaceOrthographicTopDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicBottomDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicLeftDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicRightDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicFrontDOrigin = this._reader.read3BitDouble(), this._header.modelSpaceOrthographicBackDOrigin = this._reader.read3BitDouble(), this._header.dimensionPostFix = this._reader.readVariableText(), this._header.dimensionAlternateDimensioningSuffix = this._reader.readVariableText()), this.r13_14Only && (this._header.dimensionGenerateTolerances = this._reader.readBit(), this._header.dimensionLimitsGeneration = this._reader.readBit(), this._header.dimensionTextInsideHorizontal = this._reader.readBit(), this._header.dimensionTextOutsideHorizontal = this._reader.readBit(), this._header.dimensionSuppressFirstExtensionLine = this._reader.readBit(), this._header.dimensionSuppressSecondExtensionLine = this._reader.readBit(), this._header.dimensionAlternateUnitDimensioning = this._reader.readBit(), this._header.dimensionTextOutsideExtensions = this._reader.readBit(), this._header.dimensionSeparateArrowBlocks = this._reader.readBit(), this._header.dimensionTextInsideExtensions = this._reader.readBit(), this._header.dimensionSuppressOutsideExtensions = this._reader.readBit(), this._header.dimensionAlternateUnitDecimalPlaces = this._reader.readRawChar(), this._header.dimensionZeroHandling = this._reader.readRawChar(), this._header.dimensionSuppressFirstDimensionLine = this._reader.readBit(), this._header.dimensionSuppressSecondDimensionLine = this._reader.readBit(), this._header.dimensionToleranceAlignment = this._reader.readRawChar(), this._header.dimensionTextHorizontalAlignment = this._reader.readRawChar(), this._header.dimensionFit = this._reader.readRawChar(), this._header.dimensionCursorUpdate = this._reader.readBit(), this._header.dimensionToleranceZeroHandling = this._reader.readRawChar(), this._header.dimensionAlternateUnitZeroHandling = this._reader.readRawChar(), this._header.dimensionAlternateUnitToleranceZeroHandling = this._reader.readRawChar(), this._header.dimensionTextVerticalAlignment = this._reader.readRawChar(), this._header.dimensionUnit = this._reader.readBitShort(), this._header.dimensionAngularDimensionDecimalPlaces = this._reader.readBitShort(), this._header.dimensionDecimalPlaces = this._reader.readBitShort(), this._header.dimensionToleranceDecimalPlaces = this._reader.readBitShort(), this._header.dimensionAlternateUnitFormat = this._reader.readBitShort(), this._header.dimensionAlternateUnitToleranceDecimalPlaces = this._reader.readBitShort(), s.dimtxsty = this._reader.handleReference()), this._header.dimensionScaleFactor = this._reader.readBitDouble(), this._header.dimensionArrowSize = this._reader.readBitDouble(), this._header.dimensionExtensionLineOffset = this._reader.readBitDouble(), this._header.dimensionLineIncrement = this._reader.readBitDouble(), this._header.dimensionExtensionLineExtension = this._reader.readBitDouble(), this._header.dimensionRounding = this._reader.readBitDouble(), this._header.dimensionLineExtension = this._reader.readBitDouble(), this._header.dimensionPlusTolerance = this._reader.readBitDouble(), this._header.dimensionMinusTolerance = this._reader.readBitDouble(), this.r2007Plus) {
       this._header.dimensionFixedExtensionLineLength = this._reader.readBitDouble();
       const w = this._reader.readBitDouble(), v = Math.round(w * 1e6) / 1e6, g = 5 * Math.PI / 180;
       v > g && v < Math.PI / 2 && (this._header.dimensionJoggedRadiusDimensionTransverseSegmentAngle = w), this._header.dimensionTextBackgroundFillMode = this._reader.readBitShort(), this._header.dimensionTextBackgroundColor = this._reader.readCmColor();
@@ -25738,10 +25738,10 @@ const Zg = class Zg extends pe {
   }
 };
 n2(Zg, "ProxyObject");
-let mn = Zg;
+let _n = Zg;
 var a2 = Object.defineProperty, qo = (i, t) => a2(i, "name", { value: t, configurable: !0 });
 const Ox = 16777216, jx = 33554432;
-function om(i) {
+function o_(i) {
   const t = Mx(i.trueType);
   if (t === 0 || i.isShapeFile || Hx(i.filename))
     return i.extendedData;
@@ -25761,9 +25761,9 @@ function om(i) {
   for (const [h, d] of i.extendedData)
     h.name.toUpperCase() !== rt.defaultName && a.set(h, d);
   const o = r ? [...r[1].records] : [], l = new qr(e), c = new ji(t);
-  return o[0] instanceof qr && o[1] instanceof ji ? o.splice(0, 2, l, c) : o.unshift(l, c), a.set(s, new _s(o)), a;
+  return o[0] instanceof qr && o[1] instanceof ji ? o.splice(0, 2, l, c) : o.unshift(l, c), a.set(s, new ms(o)), a;
 }
-qo(om, "getTextStyleExtendedDataForWrite");
+qo(o_, "getTextStyleExtendedDataForWrite");
 function Ix(i) {
   const t = i.extendedData.tryGetByName(rt.defaultName);
   if (!t.found)
@@ -25812,7 +25812,7 @@ const qg = class qg {
     this.cadObject = t;
   }
   build(t) {
-    this.hasBeenBuilt || (this.hasBeenBuilt = !0, this._build(t), this.dxfClass != null && this.cadObject.getDxfClass() == null && !(this.cadObject instanceof cn) && !(this.cadObject instanceof mn) && !(this.cadObject instanceof ys) && !(this.cadObject instanceof fn) && t.notify(`${this.cadObject.constructor.name} does not provide DXF class metadata`, D.Warning), t.notifyProgress(Mh.Build, this.cadObject));
+    this.hasBeenBuilt || (this.hasBeenBuilt = !0, this._build(t), this.dxfClass != null && this.cadObject.getDxfClass() == null && !(this.cadObject instanceof cn) && !(this.cadObject instanceof _n) && !(this.cadObject instanceof ys) && !(this.cadObject instanceof fn) && t.notify(`${this.cadObject.constructor.name} does not provide DXF class metadata`, D.Warning), t.notifyProgress(Mh.Build, this.cadObject));
   }
   toString() {
     return `${this.cadObject?.toString()}`;
@@ -25826,11 +25826,11 @@ const qg = class qg {
     }
     for (const [s, a] of this.eDataTemplate) {
       const o = t.tryGetCadObject(s);
-      o ? this.cadObject.extendedData.set(o, new _s(a)) : t.notify(`AppId in extended data with handle ${s} not found`, D.Warning);
+      o ? this.cadObject.extendedData.set(o, new ms(a)) : t.notify(`AppId in extended data with handle ${s} not found`, D.Warning);
     }
     for (const [s, a] of this.eDataTemplateByAppName) {
       const o = t.tryGetTableEntry(s);
-      o ? this.cadObject.extendedData.set(o, new _s(a)) : t.notify(`AppId in extended data with handle ${s} not found`, D.Warning);
+      o ? this.cadObject.extendedData.set(o, new ms(a)) : t.notify(`AppId in extended data with handle ${s} not found`, D.Warning);
     }
     const r = this.cadObject;
     r instanceof Me && Ix(r);
@@ -25970,7 +25970,7 @@ const Qg = class Qg {
           const c = r.int32();
           c < 0 && s.holes.push(s.faces.length);
           const h = Math.abs(c), d = [];
-          for (let _ = 0; _ < h && r.remaining >= 4; _++)
+          for (let m = 0; m < h && r.remaining >= 4; m++)
             d.push(r.int32());
           s.faces.push(d);
         }
@@ -26082,7 +26082,7 @@ const ry = class ry extends Ke {
 };
 f2(ry, "CadNonGraphicalObjectTemplate");
 let Ce = ry;
-var p2 = Object.defineProperty, _2 = (i, t) => p2(i, "name", { value: t, configurable: !0 });
+var p2 = Object.defineProperty, m2 = (i, t) => p2(i, "name", { value: t, configurable: !0 });
 const iy = class iy extends Ke {
   get type() {
     return this.cadObject.constructor.name;
@@ -26097,9 +26097,9 @@ const iy = class iy extends Ke {
     super._build(t);
   }
 };
-_2(iy, "CadTableEntryTemplate");
+m2(iy, "CadTableEntryTemplate");
 let er = iy;
-var m2 = Object.defineProperty, w2 = (i, t) => m2(i, "name", { value: t, configurable: !0 });
+var _2 = Object.defineProperty, w2 = (i, t) => _2(i, "name", { value: t, configurable: !0 });
 const sy = class sy extends er {
   constructor(e) {
     super(e ?? new re());
@@ -26406,7 +26406,7 @@ const py = class py extends ei {
 k2(py, "CadLeaderTemplate");
 let qh = py;
 var L2 = Object.defineProperty, Gx = (i, t) => L2(i, "name", { value: t, configurable: !0 });
-const _y = class _y extends er {
+const my = class my extends er {
   constructor(e) {
     super(e ?? new ae());
     n(this, "ltypeControlHandle", null);
@@ -26419,8 +26419,8 @@ const _y = class _y extends er {
       r.build(e), this.cadObject.addSegment(r.segment);
   }
 };
-Gx(_y, "CadLineTypeTemplate");
-let Cn = _y;
+Gx(my, "CadLineTypeTemplate");
+let Cn = my;
 (function(i) {
   const e = class e {
     constructor() {
@@ -26437,7 +26437,7 @@ let Cn = _y;
   i.SegmentTemplate = t;
 })(Cn || (Cn = {}));
 var O2 = Object.defineProperty, j2 = (i, t) => O2(i, "name", { value: t, configurable: !0 });
-const my = class my extends Ce {
+const _y = class _y extends Ce {
   constructor(e) {
     super(e);
     n(this, "scaleHandle", null);
@@ -26448,8 +26448,8 @@ const my = class my extends Ce {
     s && (r.scale = s);
   }
 };
-j2(my, "CadAnnotScaleObjectContextDataTemplate");
-let Sa = my;
+j2(_y, "CadAnnotScaleObjectContextDataTemplate");
+let Sa = _y;
 var I2 = Object.defineProperty, Xx = (i, t) => I2(i, "name", { value: t, configurable: !0 });
 const wy = class wy extends Sa {
   constructor(e) {
@@ -26517,11 +26517,11 @@ const by = class by extends ei {
     const c = e.tryGetCadObject(this.arrowheadHandle);
     c && (r.arrowhead = c);
     const h = r.contextData.leaderRoots.flatMap((d) => d.lines);
-    for (const [d, _] of this.arrowheadHandles) {
+    for (const [d, m] of this.arrowheadHandles) {
       const w = e.tryGetCadObject(d);
       if (w == null)
         continue;
-      if (_) {
+      if (m) {
         r.arrowhead ?? (r.arrowhead = w);
         continue;
       }
@@ -26529,9 +26529,9 @@ const by = class by extends ei {
       v != null ? v.arrowhead = w : r.arrowhead ?? (r.arrowhead = w);
     }
     for (const d of r.blockAttributes) {
-      const _ = this.blockAttributeHandles.get(d);
-      if (_ !== void 0) {
-        const w = e.tryGetCadObject(_);
+      const m = this.blockAttributeHandles.get(d);
+      if (m !== void 0) {
+        const w = e.tryGetCadObject(m);
         w && (d.attributeDefinition = w);
       }
     }
@@ -26539,14 +26539,14 @@ const by = class by extends ei {
 };
 V2(by, "CadMLeaderTemplate");
 let Kh = by;
-var _0;
-(function(i) {
-  i[i.LeaderHeadFirst = 0] = "LeaderHeadFirst", i[i.LeaderTailFirst = 1] = "LeaderTailFirst";
-})(_0 || (_0 = {}));
 var m0;
 (function(i) {
-  i[i.ContentFirst = 0] = "ContentFirst", i[i.LeaderFirst = 1] = "LeaderFirst";
+  i[i.LeaderHeadFirst = 0] = "LeaderHeadFirst", i[i.LeaderTailFirst = 1] = "LeaderTailFirst";
 })(m0 || (m0 = {}));
+var _0;
+(function(i) {
+  i[i.ContentFirst = 0] = "ContentFirst", i[i.LeaderFirst = 1] = "LeaderFirst";
+})(_0 || (_0 = {}));
 var H2 = Object.defineProperty, $2 = (i, t) => H2(i, "name", { value: t, configurable: !0 });
 const Ja = class Ja extends pe {
   constructor(e = "") {
@@ -26571,12 +26571,12 @@ const Ja = class Ja extends pe {
     n(this, "isAnnotative", !1);
     n(this, "landingDistance", 0.36);
     n(this, "landingGap", 0.09);
-    n(this, "leaderDrawOrder", _0.LeaderHeadFirst);
+    n(this, "leaderDrawOrder", m0.LeaderHeadFirst);
     n(this, "_leaderLineType", null);
     n(this, "leaderLineWeight", 0);
     n(this, "lineColor", V.byLayer);
     n(this, "maxLeaderSegmentsPoints", 2);
-    n(this, "multiLeaderDrawOrder", m0.ContentFirst);
+    n(this, "multiLeaderDrawOrder", _0.ContentFirst);
     n(this, "overwritePropertyValue", !1);
     n(this, "pathType", 0);
     n(this, "scaleFactor", 1);
@@ -26813,7 +26813,7 @@ let ed = By;
 var Z2 = Object.defineProperty, q2 = (i, t) => Z2(i, "name", { value: t, configurable: !0 });
 const Sy = class Sy extends ei {
   constructor(e) {
-    super(e ?? new ma());
+    super(e ?? new _a());
     n(this, "subclassMarker", !1);
   }
 };
@@ -27015,15 +27015,15 @@ const ky = class ky extends Y {
 };
 fk(ky, "CadToleranceTemplate");
 let ad = ky;
-var pk = Object.defineProperty, _k = (i, t) => pk(i, "name", { value: t, configurable: !0 });
+var pk = Object.defineProperty, mk = (i, t) => pk(i, "name", { value: t, configurable: !0 });
 const Ly = class Ly extends er {
   constructor(t) {
     super(t ?? new wi());
   }
 };
-_k(Ly, "CadUcsTemplate");
+mk(Ly, "CadUcsTemplate");
 let od = Ly;
-var mk = Object.defineProperty, wk = (i, t) => mk(i, "name", { value: t, configurable: !0 });
+var _k = Object.defineProperty, wk = (i, t) => _k(i, "name", { value: t, configurable: !0 });
 const Oy = class Oy extends Ar {
   constructor(e) {
     super(e);
@@ -27252,7 +27252,7 @@ var B0;
 (function(i) {
   i[i.None = 1] = "None", i[i.UserSpecifiedScaleFactor = 2] = "UserSpecifiedScaleFactor", i[i.GridScaleAtReferencePoint = 3] = "GridScaleAtReferencePoint", i[i.Prismodial = 4] = "Prismodial";
 })(B0 || (B0 = {}));
-var Lk = Object.defineProperty, lm = (i, t) => Lk(i, "name", { value: t, configurable: !0 });
+var Lk = Object.defineProperty, l_ = (i, t) => Lk(i, "name", { value: t, configurable: !0 });
 const Fy = class Fy {
   constructor() {
     n(this, "index1", 0);
@@ -27260,7 +27260,7 @@ const Fy = class Fy {
     n(this, "index3", 0);
   }
 };
-lm(Fy, "GeoMeshFace");
+l_(Fy, "GeoMeshFace");
 let ud = Fy;
 const Gy = class Gy {
   constructor() {
@@ -27271,7 +27271,7 @@ const Gy = class Gy {
     return `src:${this.source.x},${this.source.y} dest:${this.destination.x},${this.destination.y}`;
   }
 };
-lm(Gy, "GeoMeshPoint");
+l_(Gy, "GeoMeshPoint");
 let fd = Gy;
 const Xy = class Xy extends pe {
   constructor() {
@@ -27324,7 +27324,7 @@ const Xy = class Xy extends pe {
     this.document?.blockRecords?.removeReference(this._hostBlock?.name, this), super.unassignDocument(), this._hostBlock = this._hostBlock?.clone() ?? null;
   }
 };
-lm(Xy, "GeoData");
+l_(Xy, "GeoData");
 let xn = Xy;
 var Ok = Object.defineProperty, jk = (i, t) => Ok(i, "name", { value: t, configurable: !0 });
 const Yy = class Yy extends Ke {
@@ -27363,7 +27363,7 @@ const Zy = class Zy extends Ke {
   }
 };
 Mk(Zy, "CadGroupTemplate");
-let _d = Zy;
+let md = Zy;
 var Vk = Object.defineProperty, Hk = (i, t) => Vk(i, "name", { value: t, configurable: !0 });
 const qy = class qy extends Ke {
   constructor(e) {
@@ -27392,7 +27392,7 @@ const qy = class qy extends Ke {
   }
 };
 Hk(qy, "CadSortensTableTemplate");
-let md = qy;
+let _d = qy;
 var $k = Object.defineProperty, Ko = (i, t) => $k(i, "name", { value: t, configurable: !0 });
 const Ky = class Ky extends yn {
   constructor(e) {
@@ -27773,7 +27773,7 @@ const p1 = class p1 extends qi {
 nL(p1, "CadBlockFlipActionTemplate");
 let v0 = p1;
 var aL = Object.defineProperty, oL = (i, t) => aL(i, "name", { value: t, configurable: !0 });
-const _1 = class _1 extends ql {
+const m1 = class m1 extends ql {
   get blockParameter() {
     return this.cadObject;
   }
@@ -27781,10 +27781,10 @@ const _1 = class _1 extends ql {
     super(t);
   }
 };
-oL(_1, "CadBlockParameterTemplate");
-let Dd = _1;
+oL(m1, "CadBlockParameterTemplate");
+let Dd = m1;
 var lL = Object.defineProperty, cL = (i, t) => lL(i, "name", { value: t, configurable: !0 });
-const m1 = class m1 extends Dd {
+const _1 = class _1 extends Dd {
   get block2PtParameter() {
     return this.cadObject;
   }
@@ -27792,8 +27792,8 @@ const m1 = class m1 extends Dd {
     super(t);
   }
 };
-cL(m1, "CadBlock2PtParameterTemplate");
-let Hs = m1;
+cL(_1, "CadBlock2PtParameterTemplate");
+let Hs = _1;
 var hL = Object.defineProperty, dL = (i, t) => hL(i, "name", { value: t, configurable: !0 });
 const w1 = class w1 extends Hs {
   get blockFlipParameter() {
@@ -27822,7 +27822,7 @@ const b1 = class b1 extends Ie {
 };
 fL(b1, "EvaluationExpression");
 let ko = b1;
-var pL = Object.defineProperty, _L = (i, t) => pL(i, "name", { value: t, configurable: !0 });
+var pL = Object.defineProperty, mL = (i, t) => pL(i, "name", { value: t, configurable: !0 });
 const g1 = class g1 extends ko {
   constructor() {
     super(...arguments);
@@ -27833,9 +27833,9 @@ const g1 = class g1 extends ko {
     return p.blockElement;
   }
 };
-_L(g1, "BlockElement");
+mL(g1, "BlockElement");
 let Lo = g1;
-var mL = Object.defineProperty, wL = (i, t) => mL(i, "name", { value: t, configurable: !0 });
+var _L = Object.defineProperty, wL = (i, t) => _L(i, "name", { value: t, configurable: !0 });
 const y1 = class y1 extends Lo {
   constructor() {
     super(...arguments);
@@ -28340,7 +28340,7 @@ const F1 = class F1 extends Ke {
 };
 f4(F1, "CadFieldTemplate");
 let Vd = F1;
-var p4 = Object.defineProperty, _4 = (i, t) => p4(i, "name", { value: t, configurable: !0 });
+var p4 = Object.defineProperty, m4 = (i, t) => p4(i, "name", { value: t, configurable: !0 });
 const G1 = class G1 extends Ke {
   constructor(e) {
     super(e);
@@ -28354,9 +28354,9 @@ const G1 = class G1 extends Ke {
     }
   }
 };
-_4(G1, "CadFieldListTemplate");
+m4(G1, "CadFieldListTemplate");
 let Hd = G1;
-var m4 = Object.defineProperty, w4 = (i, t) => m4(i, "name", { value: t, configurable: !0 });
+var _4 = Object.defineProperty, w4 = (i, t) => _4(i, "name", { value: t, configurable: !0 });
 const X1 = class X1 {
   constructor(t) {
     n(this, "cadValue");
@@ -28606,7 +28606,7 @@ function k0(i, t, e) {
   }
 }
 Cc(k0, "writeValue");
-function cm() {
+function c_() {
   return [
     ...za.slice(0, 3),
     ...za.slice(4, 7),
@@ -28628,12 +28628,12 @@ function cm() {
     ["shadowType", "BL"]
   ];
 }
-Cc(cm, "legacyFields");
+Cc(c_, "legacyFields");
 function iv(i, t, e) {
   e.description = i.readVariableText(), e.type = i.readBitLong();
   const r = t >= b.AC1024;
   r && (e.dwgLightingModel = i.readBitShort(), e.internalFlag = i.readBit());
-  for (const [s, [a, o]] of (r ? za : cm()).entries())
+  for (const [s, [a, o]] of (r ? za : c_()).entries())
     Reflect.set(e, a, E0(i, o)), r && (e.dwgPropertyOperations[s] = i.readBitShort());
   r || (t >= b.AC1021 && (e.dwgLegacyUnknown = i.readBitDouble()), e.internalFlag = i.readBit()), t >= b.AC1027 && (e.dwgExtendedProperties = rv.map((s) => ({
     value: E0(i, s),
@@ -28645,7 +28645,7 @@ function sv(i, t, e) {
   i.writeVariableText(e.description), i.writeBitLong(e.type);
   const r = t >= b.AC1024;
   r && (i.writeBitShort(e.dwgLightingModel), i.writeBit(e.internalFlag));
-  for (const [s, [a, o]] of (r ? za : cm()).entries())
+  for (const [s, [a, o]] of (r ? za : c_()).entries())
     k0(i, o, Reflect.get(e, a)), r && i.writeBitShort(e.dwgPropertyOperations[s] ?? 1);
   if (r || (t >= b.AC1021 && i.writeBitDouble(e.dwgLegacyUnknown), i.writeBit(e.internalFlag)), t >= b.AC1027)
     for (const [s, a] of rv.entries()) {
@@ -29086,7 +29086,7 @@ const pC = class pC extends Ss {
 nv(pC, "BlockLookupAction");
 let sc = pC;
 var uO = Object.defineProperty, fO = (i, t) => uO(i, "name", { value: t, configurable: !0 });
-const _C = class _C extends ri {
+const mC = class mC extends ri {
   get objectName() {
     return f.objectBlockLookupGrip;
   }
@@ -29094,10 +29094,10 @@ const _C = class _C extends ri {
     return p.blockLookupGrip;
   }
 };
-fO(_C, "BlockLookupGrip");
-let Xd = _C;
-var pO = Object.defineProperty, _O = (i, t) => pO(i, "name", { value: t, configurable: !0 });
-const mC = class mC extends ri {
+fO(mC, "BlockLookupGrip");
+let Xd = mC;
+var pO = Object.defineProperty, mO = (i, t) => pO(i, "name", { value: t, configurable: !0 });
+const _C = class _C extends ri {
   constructor() {
     super(...arguments);
     n(this, "alignmentX", 0);
@@ -29111,9 +29111,9 @@ const mC = class mC extends ri {
     return p.blockAlignmentGrip;
   }
 };
-_O(mC, "BlockAlignmentGrip");
-let Ho = mC;
-var mO = Object.defineProperty, wO = (i, t) => mO(i, "name", { value: t, configurable: !0 });
+mO(_C, "BlockAlignmentGrip");
+let Ho = _C;
+var _O = Object.defineProperty, wO = (i, t) => _O(i, "name", { value: t, configurable: !0 });
 const wC = class wC extends Cs {
   constructor() {
     super(...arguments);
@@ -30124,7 +30124,7 @@ const Yi = class Yi extends Qe {
         s = this._readSortentsTable();
         break;
       case f.entitySurface:
-        s = this._readModelerGeometry(new Y(new _r()));
+        s = this._readModelerGeometry(new Y(new mr()));
         break;
       case f.entityExtrudedSurface:
         s = this._readModelerGeometry(new Y(new Ml()));
@@ -30551,7 +30551,7 @@ const Yi = class Yi extends Qe {
     return this._readCommonTextData(r), this._readCommonAttData(r), r;
   }
   _readAttributeDefinition() {
-    const e = new ms(), r = new Kn(e);
+    const e = new _s(), r = new Kn(e);
     return this._readCommonTextData(r), this._readCommonAttData(r), this.r2010Plus && (e.version = this._objectReader.readByte()), e.prompt = this._textReader.readVariableText(), r;
   }
   _readCommonAttData(e) {
@@ -30687,7 +30687,7 @@ const Yi = class Yi extends Qe {
     try {
       this._readCommonEntityData(r);
       const s = this._objectReader.readBitShort();
-      (s & 256) !== 0 && (e.flags |= mi.Plinegen), (s & 512) !== 0 && (e.flags |= mi.Closed), (s & 4) !== 0 && (e.constantWidth = this._objectReader.readBitDouble()), (s & 8) !== 0 && (e.elevation = this._objectReader.readBitDouble()), (s & 2) !== 0 && (e.thickness = this._objectReader.readBitDouble()), (s & 1) !== 0 && (e.normal = this._objectReader.read3BitDouble());
+      (s & 256) !== 0 && (e.flags |= _i.Plinegen), (s & 512) !== 0 && (e.flags |= _i.Closed), (s & 4) !== 0 && (e.constantWidth = this._objectReader.readBitDouble()), (s & 8) !== 0 && (e.elevation = this._objectReader.readBitDouble()), (s & 2) !== 0 && (e.thickness = this._objectReader.readBitDouble()), (s & 1) !== 0 && (e.normal = this._objectReader.read3BitDouble());
       const a = this._objectReader.readBitLong();
       let o = 0;
       (s & 16) !== 0 && (o = this._objectReader.readBitLong());
@@ -30697,13 +30697,13 @@ const Yi = class Yi extends Qe {
       if ((s & 32) !== 0 && (c = this._objectReader.readBitLong()), this.r13_14Only)
         for (let h = 0; h < a; h++) {
           const d = this._objectReader.read2RawDouble();
-          e.vertices.push(new mt(d));
+          e.vertices.push(new _t(d));
         }
       if (this.r2000Plus && a > 0) {
         let h = this._objectReader.read2RawDouble();
-        e.vertices.push(new mt(h));
+        e.vertices.push(new _t(h));
         for (let d = 1; d < a; d++)
-          h = this._objectReader.read2BitDoubleWithDefault(h), e.vertices.push(new mt(h));
+          h = this._objectReader.read2BitDoubleWithDefault(h), e.vertices.push(new _t(h));
       }
       for (let h = 0; h < o; h++)
         e.vertices[h].bulge = this._objectReader.readBitDouble();
@@ -30744,7 +30744,7 @@ const Yi = class Yi extends Qe {
   }
   // ==================== MESH ====================
   _readMesh() {
-    const e = new ma(), r = new td(e);
+    const e = new _a(), r = new td(e);
     this._readCommonEntityData(r), e.version = this._objectReader.readBitShort(), e.blendCrease = this._objectReader.readBit() ? 1 : 0, e.subdivisionLevel = this._objectReader.readBitLong();
     const s = this._objectReader.readBitLong();
     for (let c = 0; c < s; c++)
@@ -30752,8 +30752,8 @@ const Yi = class Yi extends Qe {
     const a = this._objectReader.readBitLong();
     for (let c = 0; c < a; c++) {
       const h = this._objectReader.readBitLong(), d = new Array(h);
-      for (let _ = 0; _ < h; _++)
-        d[_] = this._objectReader.readBitLong();
+      for (let m = 0; m < h; m++)
+        d[m] = this._objectReader.readBitLong();
       c += h, e.faces.push(d);
     }
     const o = this._objectReader.readBitLong();
@@ -30819,7 +30819,7 @@ const Yi = class Yi extends Qe {
       e.gradientColor.enabled = this._objectReader.readBitLong() !== 0, e.gradientColor.reserved = this._objectReader.readBitLong(), e.gradientColor.angle = this._objectReader.readBitDouble(), e.gradientColor.shift = this._objectReader.readBitDouble(), e.gradientColor.isSingleColorGradient = this._objectReader.readBitLong() > 0, e.gradientColor.colorTint = this._objectReader.readBitDouble();
       const l = this._objectReader.readBitLong();
       for (let c = 0; c < l; ++c) {
-        const h = new mh();
+        const h = new _h();
         h.value = this._objectReader.readBitDouble(), h.color = this._mergedReaders.readCmColor(), e.gradientColor.colors.push(h);
       }
       e.gradientColor.name = this._textReader.readVariableText();
@@ -30830,18 +30830,18 @@ const Yi = class Yi extends Qe {
     for (let l = 0; l < s; l++) {
       const c = new gn.CadBoundaryPathTemplate(), h = this._objectReader.readBitLong();
       if (c.path.flags = h, h & Kr.Derived && (a = !0), h & Kr.Polyline) {
-        const _ = new pi(), w = this._objectReader.readBit();
-        _.isClosed = this._objectReader.readBit();
+        const m = new pi(), w = this._objectReader.readBit();
+        m.isClosed = this._objectReader.readBit();
         const v = this._objectReader.readBitLong();
         for (let g = 0; g < v; ++g) {
           const T = this._objectReader.read2RawDouble();
           let k = 0;
-          w && (k = this._objectReader.readBitDouble()), _.vertices.push(new u(T.x, T.y, k));
+          w && (k = this._objectReader.readBitDouble()), m.vertices.push(new u(T.x, T.y, k));
         }
-        c.path.edges.push(_);
+        c.path.edges.push(m);
       } else {
-        const _ = this._objectReader.readBitLong();
-        for (let w = 0; w < _; ++w)
+        const m = this._objectReader.readBitLong();
+        for (let w = 0; w < m; ++w)
           switch (this._objectReader.readByte()) {
             case 1:
               {
@@ -30886,7 +30886,7 @@ const Yi = class Yi extends Qe {
           }
       }
       const d = this._objectReader.readBitLong();
-      for (let _ = 0; _ < d; _++)
+      for (let m = 0; m < d; m++)
         c.handles.add(this._handleReference());
       r.pathTemplates.push(c);
     }
@@ -30897,7 +30897,7 @@ const Yi = class Yi extends Qe {
         const h = new wh();
         h.angle = this._objectReader.readBitDouble(), h.basePoint = this._objectReader.read2BitDouble(), h.offset = this._objectReader.read2BitDouble();
         const d = this._objectReader.readBitShort();
-        for (let _ = 0; _ < d; ++_)
+        for (let m = 0; m < d; ++m)
           h.dashLengths.push(this._objectReader.readBitDouble());
         e.pattern.lines.push(h);
       }
@@ -30931,8 +30931,8 @@ const Yi = class Yi extends Qe {
         if (c.viewportId = this.r2010Plus ? this._mergedReaders.readBitLongLong() : this._mergedReaders.readBitLong(), c.viewportTarget = this._mergedReaders.read3BitDouble(), c.viewportDirectionFromTarget = this._mergedReaders.read3BitDouble(), c.viewportUpDirection = this._mergedReaders.read3BitDouble(), c.viewportPerspective = this._mergedReaders.readBit(), this._mergedReaders.readBit()) {
           const h = this._mergedReaders.readBitLong();
           for (let d = 0; d < h; d++) {
-            const _ = new ch();
-            this._readWire(_), c.wires.push(_);
+            const m = new ch();
+            this._readWire(m), c.wires.push(m);
           }
         }
         r.silhouettes.push(c);
@@ -31083,7 +31083,7 @@ const Yi = class Yi extends Qe {
     return this._readCommonEntityData(r), this._readCommonProxyData(e), r;
   }
   _readProxyObject() {
-    const e = new mn(), r = new Ce(e);
+    const e = new _n(), r = new Ce(e);
     return this._readCommonNonEntityData(r), this._readCommonProxyData(e), r;
   }
   _readCommonProxyData(e) {
@@ -31124,7 +31124,7 @@ const Yi = class Yi extends Qe {
     }
   }
   _readGroup() {
-    const e = new sn(), r = new _d(e);
+    const e = new sn(), r = new md(e);
     this._readCommonNonEntityData(r), e.description = this._textReader.readVariableText(), this._objectReader.readBitShort(), e.selectable = this._objectReader.readBitShort() > 0;
     const s = this._objectReader.readBitLong();
     for (let a = 0; a < s; ++a)
@@ -31190,7 +31190,7 @@ const Yi = class Yi extends Qe {
     return r;
   }
   _readSortentsTable() {
-    const e = new Ti(), r = new md(e);
+    const e = new Ti(), r = new _d(e);
     this._readCommonNonEntityData(r), r.blockOwnerHandle = this._handleReference();
     const s = this._mergedReaders.readBitLong();
     for (let a = 0; a < s; a++) {
@@ -31298,8 +31298,8 @@ const Yi = class Yi extends Qe {
       e.wordBreak = this._objectReader.readBit(), this._objectReader.readBit();
     } else if (e.hasContentsBlock = this._objectReader.readBit()) {
       r.blockRecordHandle = this._handleReference(), e.blockContentNormal = this._objectReader.read3BitDouble(), e.blockContentLocation = this._objectReader.read3BitDouble(), e.blockContentScale = this._objectReader.read3BitDouble(), e.blockContentRotation = this._objectReader.readBitDouble(), e.blockContentColor = this._mergedReaders.readCmColor();
-      const a = this._objectReader.readBitDouble(), o = this._objectReader.readBitDouble(), l = this._objectReader.readBitDouble(), c = this._objectReader.readBitDouble(), h = this._objectReader.readBitDouble(), d = this._objectReader.readBitDouble(), _ = this._objectReader.readBitDouble(), w = this._objectReader.readBitDouble(), v = this._objectReader.readBitDouble(), g = this._objectReader.readBitDouble(), T = this._objectReader.readBitDouble(), k = this._objectReader.readBitDouble(), R = this._objectReader.readBitDouble(), O = this._objectReader.readBitDouble(), j = this._objectReader.readBitDouble(), I = this._objectReader.readBitDouble(), H = Yr.identity();
-      H.m00 = a, H.m10 = o, H.m20 = l, H.m30 = c, H.m01 = h, H.m11 = d, H.m21 = _, H.m31 = w, H.m02 = v, H.m12 = g, H.m22 = T, H.m32 = k, H.m03 = R, H.m13 = O, H.m23 = j, H.m33 = I, e.transformationMatrix = H;
+      const a = this._objectReader.readBitDouble(), o = this._objectReader.readBitDouble(), l = this._objectReader.readBitDouble(), c = this._objectReader.readBitDouble(), h = this._objectReader.readBitDouble(), d = this._objectReader.readBitDouble(), m = this._objectReader.readBitDouble(), w = this._objectReader.readBitDouble(), v = this._objectReader.readBitDouble(), g = this._objectReader.readBitDouble(), T = this._objectReader.readBitDouble(), k = this._objectReader.readBitDouble(), R = this._objectReader.readBitDouble(), O = this._objectReader.readBitDouble(), j = this._objectReader.readBitDouble(), I = this._objectReader.readBitDouble(), H = Yr.identity();
+      H.m00 = a, H.m10 = o, H.m20 = l, H.m30 = c, H.m01 = h, H.m11 = d, H.m21 = m, H.m31 = w, H.m02 = v, H.m12 = g, H.m22 = T, H.m32 = k, H.m03 = R, H.m13 = O, H.m23 = j, H.m33 = I, e.transformationMatrix = H;
     }
     return e.basePoint = this._objectReader.read3BitDouble(), e.baseDirection = this._objectReader.read3BitDouble(), e.baseVertical = this._objectReader.read3BitDouble(), e.normalReversed = this._objectReader.readBit(), this.r2010Plus && (e.textTopAttachment = this._objectReader.readBitShort(), e.textBottomAttachment = this._objectReader.readBitShort()), e;
   }
@@ -31346,8 +31346,8 @@ const Yi = class Yi extends Qe {
         const h = new Sh(), d = this._objectReader.readBitShort();
         for (let w = 0; w < d; w++)
           h.parameters.push(this._objectReader.readBitDouble());
-        const _ = this._objectReader.readBitShort();
-        for (let w = 0; w < _; w++)
+        const m = this._objectReader.readBitShort();
+        for (let w = 0; w < m; w++)
           h.areaFillParameters.push(this._objectReader.readBitDouble());
         l.segments.push(h);
       }
@@ -31362,7 +31362,7 @@ const Yi = class Yi extends Qe {
     (s & 1) > 0 && (e.flags |= tt.DisplayJoints), (s & 2) > 0 && (e.flags |= tt.FillOn), (s & 16) > 0 && (e.flags |= tt.StartSquareCap), (s & 32) > 0 && (e.flags |= tt.StartRoundCap), (s & 64) > 0 && (e.flags |= tt.StartInnerArcsCap), (s & 256) > 0 && (e.flags |= tt.EndSquareCap), (s & 512) > 0 && (e.flags |= tt.EndRoundCap), (s & 1024) > 0 && (e.flags |= tt.EndInnerArcsCap), e.fillColor = this._mergedReaders.readCmColor(), e.startAngle = this._objectReader.readBitDouble(), e.endAngle = this._objectReader.readBitDouble();
     const a = this._objectReader.readByte();
     for (let o = 0; o < a; o++) {
-      const l = new _o(), c = new Sn.ElementTemplate(l);
+      const l = new mo(), c = new Sn.ElementTemplate(l);
       l.offset = this._objectReader.readBitDouble(), l.color = this._mergedReaders.readCmColor(), this.r2018Plus ? c.lineTypeHandle = this._handleReference() : c.linetypeIndex = this._objectReader.readBitShort(), r.elementTemplates.push(c), e.addElement(l);
     }
     return r;
@@ -31527,7 +31527,7 @@ const Yi = class Yi extends Qe {
     const o = this._mergedReaders.readBitLong();
     for (let l = 0; l < o; l++) {
       const c = this._mergedReaders.readBitLong(), h = [], d = this._mergedReaders.readBitLong();
-      for (let _ = 0; _ < d; _++)
+      for (let m = 0; m < d; m++)
         h.push(this._mergedReaders.readBitLong());
       e.stretchNodes.push(new z0(c, h));
     }
@@ -32089,11 +32089,11 @@ const Yi = class Yi extends Qe {
       }
       g.customData = s.readBitLong(), o(g.customDataCollection), l(g.cellStyleOverride), g.styleId = s.readBitLong(), g.height = s.readBitDouble(), e.rows.push(g);
     }
-    const d = s.readBitLong(), _ = [];
+    const d = s.readBitLong(), m = [];
     for (let v = 0; v < d; v++)
-      _.push(this._handleReference());
+      m.push(this._handleReference());
     r.componentTemplates.push({ build: /* @__PURE__ */ Oa((v) => {
-      for (const g of _) {
+      for (const g of m) {
         const T = v.tryGetCadObject(g);
         T && e.fieldReferences.push(T);
       }
@@ -32219,7 +32219,7 @@ const Yi = class Yi extends Qe {
 };
 Oa(Yi, "DwgObjectReader");
 let Y0 = Yi;
-var _5 = Object.defineProperty, m5 = (i, t) => _5(i, "name", { value: t, configurable: !0 });
+var m5 = Object.defineProperty, _5 = (i, t) => m5(i, "name", { value: t, configurable: !0 });
 const zC = class zC extends Qe {
   constructor(e, r, s) {
     super(e);
@@ -32247,7 +32247,7 @@ const zC = class zC extends Qe {
     return this.checkSentinel(this._reader, U.endSentinels.get(this.sectionName)), new Zn(o, s, a);
   }
 };
-m5(zC, "DwgPreviewReader");
+_5(zC, "DwgPreviewReader");
 let Z0 = zC;
 var w5 = Object.defineProperty, b5 = (i, t) => w5(i, "name", { value: t, configurable: !0 });
 const WC = class WC extends Qe {
@@ -32458,12 +32458,12 @@ const GC = class GC extends Qe {
     const r = new Set([...this._schemaIndex.schemaPointers, ...this._schemaIndex.propertyPointers].map((s) => s.segmentIndex));
     for (const s of r) {
       this._seek(this._segmentOffset(s));
-      const a = this._readSegmentHeader(), o = this._schemaIndex.propertyPointers.filter((_) => _.segmentIndex === a.segmentIndex);
+      const a = this._readSegmentHeader(), o = this._schemaIndex.propertyPointers.filter((m) => m.segmentIndex === a.segmentIndex);
       this._bytes(o.length * 8);
       const l = [];
-      for (const _ of this._schemaIndex.schemaPointers.filter((w) => w.segmentIndex === a.segmentIndex)) {
+      for (const m of this._schemaIndex.schemaPointers.filter((w) => w.segmentIndex === a.segmentIndex)) {
         const w = new El();
-        w.index = _.index, w.name = this._schemaIndex.names[_.index] ?? "";
+        w.index = m.index, w.name = this._schemaIndex.names[m.index] ?? "";
         const v = this._ushort();
         this._requireBytes(v * 8);
         for (let T = 0; T < v; T++)
@@ -32478,15 +32478,15 @@ const GC = class GC extends Qe {
       const h = this._uint();
       this._requireBytes(h);
       const d = [];
-      for (let _ = 0; _ < h; _++)
+      for (let m = 0; m < h; m++)
         d.push(this._readString());
-      for (const _ of l) {
-        for (const w of _.embeddedRecords) {
+      for (const m of l) {
+        for (const w of m.embeddedRecords) {
           if (d[w.nameIndex] === void 0)
             throw new Error("Invalid Prototype1b property name index");
           w.name = d[w.nameIndex];
         }
-        e.schemes.push(_);
+        e.schemes.push(m);
       }
     }
   }
@@ -32519,15 +32519,15 @@ const GC = class GC extends Qe {
         continue;
       const o = this._reader.position, c = this._dataIndex.filter((d) => d.segmentIndex === r).map((d) => (this._seek(o + d.localOffset), this._uint(), this._uint(), { entry: d, handle: this._ulong(), localOffset: this._uint() })), h = s + a.objectDataAlignmentOffset * 16;
       for (let d = 0; d < c.length; d++) {
-        const _ = c[d];
+        const m = c[d];
         let w = a.segmentSize - a.objectDataAlignmentOffset * 16;
         for (const T of c)
-          T.localOffset > _.localOffset && (w = Math.min(w, T.localOffset));
-        const v = w - _.localOffset;
-        this._seek(h + _.localOffset);
+          T.localOffset > m.localOffset && (w = Math.min(w, T.localOffset));
+        const v = w - m.localOffset;
+        this._seek(h + m.localOffset);
         const g = this._uint();
         if (g + 4 <= v)
-          this._storeData(e, _.entry.schemaIndex, _.handle, this._bytes(g));
+          this._storeData(e, m.entry.schemaIndex, m.handle, this._bytes(g));
         else if (g === 3138415537) {
           const T = this._ulong(), k = this._uint();
           this._bytes(20), this._requireBytes(k * 8);
@@ -32550,7 +32550,7 @@ const GC = class GC extends Qe {
           let H = 0;
           for (const $ of O)
             I.set($, H), H += $.length;
-          this._storeData(e, _.entry.schemaIndex, _.handle, I);
+          this._storeData(e, m.entry.schemaIndex, m.handle, I);
         } else
           throw new Error("Prototype1b record exceeds its segment");
       }
@@ -32609,9 +32609,9 @@ const pt = class pt {
       }
       const d = a;
       o.length < h && (o = new Uint8Array(h));
-      const _ = d - c, w = Math.min(h, c);
+      const m = d - c, w = Math.min(h, c);
       for (let k = 0; k < w; k++)
-        o[k] = r[_ + k];
+        o[k] = r[m + k];
       let v = h, g = d;
       for (; v > 0; ) {
         const k = Math.min(v, c);
@@ -32881,9 +32881,9 @@ const YC = class YC {
   }
 };
 E5(YC, "CadWriterConfiguration");
-let _c = YC;
+let mc = YC;
 var k5 = Object.defineProperty, L5 = (i, t) => k5(i, "name", { value: t, configurable: !0 });
-const Qa = class Qa extends _c {
+const Qa = class Qa extends mc {
   constructor() {
     super();
     /** Maximum decimal places for ASCII DXF doubles. Null preserves round-trip precision. */
@@ -32950,7 +32950,7 @@ L5(Qa, "DxfWriterConfiguration"), n(Qa, "variables", [
   "$TDUUPDATE",
   "$TDINDWG"
 ]);
-let mc = Qa;
+let _c = Qa;
 var O5 = Object.defineProperty, j5 = (i, t) => O5(i, "name", { value: t, configurable: !0 });
 const ZC = class ZC {
   constructor() {
@@ -33071,8 +33071,8 @@ const qC = class qC extends eu {
         const o = r, l = 127, c = [];
         for (let h = 0; h < o.length; h += l) {
           let d = "";
-          const _ = Math.min(h + l, o.length);
-          for (let w = h; w < _; w++)
+          const m = Math.min(h + l, o.length);
+          for (let w = h; w < m; w++)
             d += o[w].toString(16).toUpperCase().padStart(2, "0");
           c.push(d);
         }
@@ -33204,7 +33204,7 @@ H5(wl, "DxfBinaryWriter"), n(wl, "sentinelBytes", new Uint8Array([
   26,
   0
 ]));
-let e_ = wl;
+let em = wl;
 var $5 = Object.defineProperty, av = (i, t) => $5(i, "name", { value: t, configurable: !0 });
 const KC = class KC {
   constructor() {
@@ -33424,7 +33424,7 @@ const QC = class QC {
     }
     this._writer.write(B.Start, t.objectName), this.writeCommonObjectData(t), this.writeCommonEntityData(t);
     const r = qt.create(t.constructor.name);
-    t instanceof At ? this._writeArc(t, r) : t instanceof it ? this._writeCircle(t, r) : t instanceof Ut ? this._writeDimension(t, r) : t instanceof $t ? this._writeDimension(t, r) : t instanceof Ur ? this._writeDimension(t, r) : t instanceof $r ? this._writeDimension(t, r) : t instanceof gi ? this._writeDimension(t, r) : t instanceof yi ? this._writeDimension(t, r) : t instanceof Ci ? this._writeDimension(t, r) : t instanceof Jr ? this._writeEllipse(t, r) : t instanceof fa ? this._writeFace3D(t, r) : t instanceof gs ? this._writeHatch(t, r) : t instanceof Qt ? this._writeInsert(t, r) : t instanceof on ? this._writeLeader(t, r) : t instanceof Nt ? this._writeLine(t, r) : t instanceof Zt ? this._writeLwPolyline(t, r) : t instanceof ma ? this._writeMesh(t, r) : t instanceof wa ? this._writeMLine(t, r) : t instanceof dt ? this._writeMText(t, r) : t instanceof ba ? this._writeMultiLeader(t, r) : t instanceof ga ? this._writeOle2Frame(t, r) : t instanceof ya ? this._writePdfUnderlay(t, r) : t instanceof bs ? this._writePoint(t, r) : t instanceof zt ? this._writePolyline(t, r) : t instanceof Tr ? this._writePolyline(t, r) : t instanceof ut ? this._writePolyline(t, r) : t instanceof vr ? this._writePolyline(t, r) : t instanceof Ca ? this._writeRay(t, r) : t instanceof dn ? this._writeShape(t, r) : t instanceof cn ? this._writeProxyEntity(t) : t instanceof hn || t instanceof fs || t instanceof nn ? this._writeModelerGeometry(t) : t instanceof Ei ? this._writeSolid(t, r) : t instanceof Ii ? this._writeSpline(t, r) : t instanceof ho ? this._writeAttributeBase(t, r) : t instanceof cr ? this._writeTextEntity(t, r) : t instanceof un ? this._writeTolerance(t, r) : t instanceof Zr ? this._writeViewport(t, r) : t instanceof Ba ? this._writeXLine(t, r) : t instanceof aa || t instanceof Ao ? this._writeCadImage(t, r) : t instanceof nt || this.notify(`Entity not implemented: ${t.constructor.name}`, D.NotImplemented), this.writeExtendedData(t.extendedData);
+    t instanceof At ? this._writeArc(t, r) : t instanceof it ? this._writeCircle(t, r) : t instanceof Ut ? this._writeDimension(t, r) : t instanceof $t ? this._writeDimension(t, r) : t instanceof Ur ? this._writeDimension(t, r) : t instanceof $r ? this._writeDimension(t, r) : t instanceof gi ? this._writeDimension(t, r) : t instanceof yi ? this._writeDimension(t, r) : t instanceof Ci ? this._writeDimension(t, r) : t instanceof Jr ? this._writeEllipse(t, r) : t instanceof fa ? this._writeFace3D(t, r) : t instanceof gs ? this._writeHatch(t, r) : t instanceof Qt ? this._writeInsert(t, r) : t instanceof on ? this._writeLeader(t, r) : t instanceof Nt ? this._writeLine(t, r) : t instanceof Zt ? this._writeLwPolyline(t, r) : t instanceof _a ? this._writeMesh(t, r) : t instanceof wa ? this._writeMLine(t, r) : t instanceof dt ? this._writeMText(t, r) : t instanceof ba ? this._writeMultiLeader(t, r) : t instanceof ga ? this._writeOle2Frame(t, r) : t instanceof ya ? this._writePdfUnderlay(t, r) : t instanceof bs ? this._writePoint(t, r) : t instanceof zt ? this._writePolyline(t, r) : t instanceof Tr ? this._writePolyline(t, r) : t instanceof ut ? this._writePolyline(t, r) : t instanceof vr ? this._writePolyline(t, r) : t instanceof Ca ? this._writeRay(t, r) : t instanceof dn ? this._writeShape(t, r) : t instanceof cn ? this._writeProxyEntity(t) : t instanceof hn || t instanceof fs || t instanceof nn ? this._writeModelerGeometry(t) : t instanceof Ei ? this._writeSolid(t, r) : t instanceof Ii ? this._writeSpline(t, r) : t instanceof ho ? this._writeAttributeBase(t, r) : t instanceof cr ? this._writeTextEntity(t, r) : t instanceof un ? this._writeTolerance(t, r) : t instanceof Zr ? this._writeViewport(t, r) : t instanceof Ba ? this._writeXLine(t, r) : t instanceof aa || t instanceof Ao ? this._writeCadImage(t, r) : t instanceof nt || this.notify(`Entity not implemented: ${t.constructor.name}`, D.NotImplemented), this.writeExtendedData(t.extendedData);
   }
   _isEntitySupported(t) {
     return this.version < b.AC1014 && (t instanceof nn || t instanceof hn || t instanceof fs) ? !1 : this.version <= b.AC1009 && ![
@@ -33445,7 +33445,7 @@ const QC = class QC {
       "SHAPE",
       "DIMENSION",
       "VIEWPORT"
-    ].includes(t.objectName) ? (this.notify(`Entity ${t.objectName} is not supported by R12 DXF.`, D.NotImplemented), !1) : !(t instanceof _r || t instanceof ys);
+    ].includes(t.objectName) ? (this.notify(`Entity ${t.objectName} is not supported by R12 DXF.`, D.NotImplemented), !1) : !(t instanceof mr || t instanceof ys);
   }
   _writeR12LwPolyline(t) {
     this._writer.write(0, "POLYLINE"), this.writeCommonObjectData(t), this.writeCommonEntityData(t), this._writer.write(66, 1), this._writer.write(70, t.flags), this._writer.writeVector(10, new u(0, 0, t.elevation)), this._writer.write(39, t.thickness), this._writer.writeVector(210, t.normal), this.writeExtendedData(t.extendedData);
@@ -33778,7 +33778,7 @@ const QC = class QC {
     t && (this._writer.write(B.Start, t.objectName), this.writeCommonObjectData(t), this.writeCommonEntityData(t));
   }
   _writeAttributeBase(t, e) {
-    this._writeTextEntity(t, e), this._writer.write(B.Subclass, t.subclassMarker), this._writer.write(2, t.tag), t instanceof ms && this._writer.write(3, t.prompt), this._writer.write(70, t.flags), this._writer.write(73, 0), this._writer.write(74, t.verticalAlignment), this._writer.write(280, t.isReallyLocked ? 1 : 0);
+    this._writeTextEntity(t, e), this._writer.write(B.Subclass, t.subclassMarker), this._writer.write(2, t.tag), t instanceof _s && this._writer.write(3, t.prompt), this._writer.write(70, t.flags), this._writer.write(73, 0), this._writer.write(74, t.verticalAlignment), this._writer.write(280, t.isReallyLocked ? 1 : 0);
   }
 };
 xS(QC, "DxfSectionWriterBase");
@@ -33833,7 +33833,7 @@ n(bl, "r12Variables", new Set(`
     $SHADEDIF $TILEMODE $MAXACTVP $PLIMCHECK $PEXTMIN $PEXTMAX $PLIMMIN
     $PLIMMAX $UNITMODE $VISRETAIN $PLINEGEN $PSLTSCALE
   `.trim().split(/\s+/)));
-let t_ = bl;
+let tm = bl;
 var F5 = Object.defineProperty, G5 = (i, t) => F5(i, "name", { value: t, configurable: !0 });
 const eB = class eB extends vs {
   get sectionName() {
@@ -33850,7 +33850,7 @@ const eB = class eB extends vs {
   }
 };
 G5(eB, "DxfClassesSectionWriter");
-let r_ = eB;
+let rm = eB;
 var X5 = Object.defineProperty, Y5 = (i, t) => X5(i, "name", { value: t, configurable: !0 });
 const tB = class tB extends vs {
   get sectionName() {
@@ -33876,7 +33876,7 @@ const tB = class tB extends vs {
     }
     const s = qt.create(t.constructor.name);
     this._writer.write(B.Start, t.objectName), this.writeCommonObjectData(t), this._writer.write(B.Subclass, p.tableRecord), this._writer.write(B.Subclass, t.subclassMarker), t instanceof Me && t.isShapeFile ? this._writer.write(B.SymbolTableName, "") : this._writer.write(B.SymbolTableName, t.name), e && this._writer.write(70, t.flags), t instanceof rt || (t instanceof re ? this._writeBlockRecord(t, s.subClasses.get(t.subclassMarker)) : t instanceof Re ? this._writeDimensionStyle(t, s.subClasses.get(t.subclassMarker)) : t instanceof qe ? this._writeLayer(t, s.subClasses.get(t.subclassMarker)) : t instanceof ae ? this._writeLineType(t, s.subClasses.get(t.subclassMarker)) : t instanceof Me ? this._writeTextStyle(t, s.subClasses.get(t.subclassMarker)) : t instanceof wi ? this._writeUcs(t, s.subClasses.get(t.subclassMarker)) : t instanceof Eo ? this._writeView(t, s.subClasses.get(t.subclassMarker)) : t instanceof Gr && this._writeVPort(t, s.subClasses.get(t.subclassMarker)));
-    const a = t instanceof Me ? om(t) : t.extendedData;
+    const a = t instanceof Me ? o_(t) : t.extendedData;
     this.writeExtendedData(a);
   }
   _writeBlockRecord(t, e) {
@@ -33908,7 +33908,7 @@ const tB = class tB extends vs {
   }
 };
 Y5(tB, "DxfTablesSectionWriter");
-let i_ = tB;
+let im = tB;
 var Z5 = Object.defineProperty, q5 = (i, t) => Z5(i, "name", { value: t, configurable: !0 });
 const rB = class rB extends vs {
   get sectionName() {
@@ -33944,7 +33944,7 @@ const rB = class rB extends vs {
   }
 };
 q5(rB, "DxfBlocksSectionWriter");
-let s_ = rB;
+let sm = rB;
 var K5 = Object.defineProperty, J5 = (i, t) => K5(i, "name", { value: t, configurable: !0 });
 const iB = class iB extends vs {
   get sectionName() {
@@ -33962,7 +33962,7 @@ const iB = class iB extends vs {
   }
 };
 J5(iB, "DxfEntitiesSectionWriter");
-let n_ = iB;
+let nm = iB;
 var Q5 = Object.defineProperty, ej = (i, t) => Q5(i, "name", { value: t, configurable: !0 });
 const sB = class sB extends pe {
   constructor() {
@@ -34175,8 +34175,8 @@ const nB = class nB extends vs {
         if (h && Array.isArray(c)) {
           this._writer.write(o, c.length, a);
           for (const d of c) {
-            const _ = d instanceof Ie ? d.handle : d;
-            this._writer.write(h[0], _);
+            const m = d instanceof Ie ? d.handle : d;
+            this._writer.write(h[0], m);
           }
         } else
           this._writer.write(o, l.getRawValue(e), a);
@@ -34250,7 +34250,7 @@ const nB = class nB extends vs {
       }
   }
   _isObjectSupported(e) {
-    return e instanceof fn || !this.configuration.writeDynamicBlockData && (e instanceof Fr || e instanceof Ri || e instanceof xs) ? !1 : e instanceof dc || e instanceof hc || e instanceof uc || e instanceof Dr || e instanceof Di || e instanceof ln || e instanceof Ta || e instanceof mn ? (this.notify(`Object not implemented : ${e.constructor.name}`, D.NotImplemented), !1) : !0;
+    return e instanceof fn || !this.configuration.writeDynamicBlockData && (e instanceof Fr || e instanceof Ri || e instanceof xs) ? !1 : e instanceof dc || e instanceof hc || e instanceof uc || e instanceof Dr || e instanceof Di || e instanceof ln || e instanceof Ta || e instanceof _n ? (this.notify(`Object not implemented : ${e.constructor.name}`, D.NotImplemented), !1) : !0;
   }
   _writeAcdbPlaceHolder(e) {
   }
@@ -34350,7 +34350,7 @@ const nB = class nB extends vs {
   }
 };
 rj(nB, "DxfObjectsSectionWriter");
-let a_ = nB;
+let am = nB;
 var ij = Object.defineProperty, sj = (i, t) => ij(i, "name", { value: t, configurable: !0 });
 const aB = class aB extends vs {
   constructor(e, r, s, a, o) {
@@ -34385,7 +34385,7 @@ const aB = class aB extends vs {
   }
 };
 sj(aB, "DxfAcdsDataSectionWriter");
-let o_ = aB;
+let om = aB;
 var nj = Object.defineProperty, aj = (i, t) => nj(i, "name", { value: t, configurable: !0 });
 const oB = class oB {
   constructor() {
@@ -34395,8 +34395,8 @@ const oB = class oB {
   }
 };
 aj(oB, "CadObjectHolder");
-let l_ = oB;
-var oj = Object.defineProperty, hm = (i, t) => oj(i, "name", { value: t, configurable: !0 });
+let lm = oB;
+var oj = Object.defineProperty, h_ = (i, t) => oj(i, "name", { value: t, configurable: !0 });
 const lB = class lB {
   constructor(t, e) {
     n(this, "_stream");
@@ -34417,8 +34417,8 @@ const lB = class lB {
       throw new Error("DXF output buffer is too small.");
   }
 };
-hm(lB, "Uint8ArrayTextOutput");
-let c_ = lB;
+h_(lB, "Uint8ArrayTextOutput");
+let cm = lB;
 const cB = class cB {
   constructor(t) {
     n(this, "_stream");
@@ -34437,15 +34437,15 @@ const cB = class cB {
       throw new Error("DXF output buffer is too small.");
   }
 };
-hm(cB, "Uint8ArrayBinaryOutput");
-let h_ = cB;
+h_(cB, "Uint8ArrayBinaryOutput");
+let hm = cB;
 const df = class df extends pc {
   constructor(e, r, s = !1) {
     super(e, r);
     n(this, "isBinary");
     n(this, "_writer");
-    n(this, "_objectHolder", new l_());
-    this.isBinary = s, this.configuration = new mc();
+    n(this, "_objectHolder", new lm());
+    this.isBinary = s, this.configuration = new _c();
   }
   write() {
     super.write();
@@ -34500,7 +34500,7 @@ const df = class df extends pc {
   }
   _createStreamWriter() {
     if (this._document.header.version >= b.AC1021 && (this._encoding = "utf-8"), this.isBinary)
-      this._writer = new e_(this._createBinaryTarget(), this._encoding);
+      this._writer = new em(this._createBinaryTarget(), this._encoding);
     else {
       const e = new Q0(this._createTextTarget());
       e.decimalPrecision = this.configuration.decimalPrecision, this._writer = e;
@@ -34508,46 +34508,46 @@ const df = class df extends pc {
     this._writer.writeOptional = this.configuration.writeOptionalValues, this._writer.legacyR12 = this._document.header.version <= b.AC1009;
   }
   _createTextTarget() {
-    return this._stream instanceof Uint8Array ? new c_(this._stream, this._encoding) : this._stream;
+    return this._stream instanceof Uint8Array ? new cm(this._stream, this._encoding) : this._stream;
   }
   _createBinaryTarget() {
-    return this._stream instanceof Uint8Array ? new h_(this._stream) : this._stream;
+    return this._stream instanceof Uint8Array ? new hm(this._stream) : this._stream;
   }
   _writeHeader() {
-    const e = new t_(this._writer, this._document, this._objectHolder, this.configuration);
+    const e = new tm(this._writer, this._document, this._objectHolder, this.configuration);
     e.onNotification = this.triggerNotification.bind(this), e.write();
   }
   _writeDxfClasses() {
-    const e = new r_(this._writer, this._document, this._objectHolder, this.configuration);
+    const e = new rm(this._writer, this._document, this._objectHolder, this.configuration);
     e.onNotification = this.triggerNotification.bind(this), e.write();
   }
   _writeTables() {
-    const e = new i_(this._writer, this._document, this._objectHolder, this.configuration);
+    const e = new im(this._writer, this._document, this._objectHolder, this.configuration);
     e.onNotification = this.triggerNotification.bind(this), e.write();
   }
   _writeBlocks() {
-    const e = new s_(this._writer, this._document, this._objectHolder, this.configuration);
+    const e = new sm(this._writer, this._document, this._objectHolder, this.configuration);
     e.onNotification = this.triggerNotification.bind(this), e.write();
   }
   _writeEntities() {
-    const e = new n_(this._writer, this._document, this._objectHolder, this.configuration);
+    const e = new nm(this._writer, this._document, this._objectHolder, this.configuration);
     e.onNotification = this.triggerNotification.bind(this), e.write();
   }
   _writeObjects() {
-    const e = new a_(this._writer, this._document, this._objectHolder, this.configuration);
+    const e = new am(this._writer, this._document, this._objectHolder, this.configuration);
     e.onNotification = this.triggerNotification.bind(this), e.write();
   }
   _writeACDSData() {
     if (this._document.header.version < b.AC1027 || !this.configuration.writeACISData)
       return;
     const e = this._document.createDataStorage();
-    e && new o_(e, this._writer, this._document, this._objectHolder, this.configuration).write();
+    e && new om(e, this._writer, this._document, this._objectHolder, this.configuration).write();
   }
   createDefaultConfiguration() {
-    return new mc();
+    return new _c();
   }
 };
-hm(df, "DxfWriter");
+h_(df, "DxfWriter");
 let iu = df;
 var lj = Object.defineProperty, cj = (i, t) => lj(i, "name", { value: t, configurable: !0 });
 const hB = class hB extends Wh {
@@ -34688,7 +34688,7 @@ const dB = class dB {
       case f.entityAttribute:
         return this.readEntityCodes(new Kn(new Hr()), this._readAttributeDefinition.bind(this), Hr);
       case f.entityAttributeDefinition:
-        return this.readEntityCodes(new Kn(new ms()), this._readAttributeDefinition.bind(this), ms);
+        return this.readEntityCodes(new Kn(new _s()), this._readAttributeDefinition.bind(this), _s);
       case f.entityArc:
         return this.readEntityCodes(new Y(new At()), this._readArc.bind(this), At);
       case f.entityBody:
@@ -34712,7 +34712,7 @@ const dB = class dB {
       case f.entityLwPolyline:
         return this.readEntityCodes(new Y(new Zt()), this._readLwPolyline.bind(this), Zt);
       case f.entityMesh:
-        return this.readEntityCodes(new td(), this._readMesh.bind(this), ma);
+        return this.readEntityCodes(new td(), this._readMesh.bind(this), _a);
       case f.entityHatch:
         return this.readEntityCodes(new gn(), this.readHatch.bind(this), gs);
       case f.entityInsert:
@@ -34759,7 +34759,7 @@ const dB = class dB {
       case f.entityProxyEntity:
         return this.readEntityCodes(new Y(new cn()), this._readProxyEntity.bind(this), cn);
       case f.entitySurface:
-        return this.readEntityCodes(new Y(new _r()), this._readSurface.bind(this), _r);
+        return this.readEntityCodes(new Y(new mr()), this._readSurface.bind(this), mr);
       case f.entityExtrudedSurface:
         return this.readEntityCodes(new Y(new Ml()), this._readSurface.bind(this), Ml);
       case f.entityLoftedSurface:
@@ -35229,7 +35229,7 @@ const dB = class dB {
       case 462:
         return a.gradientColor.colorTint = this._reader.valueAsDouble, !0;
       case 463: {
-        const o = new mh();
+        const o = new _h();
         return o.value = this._reader.valueAsDouble, a.gradientColor.colors.push(o), !0;
       }
       case 63: {
@@ -35361,7 +35361,7 @@ const dB = class dB {
     const s = t, a = s.cadObject, o = a.vertices[a.vertices.length - 1] ?? null;
     switch (this._reader.code) {
       case 10:
-        return a.vertices.push(new mt(new P(this._reader.valueAsDouble, 0))), !0;
+        return a.vertices.push(new _t(new P(this._reader.valueAsDouble, 0))), !0;
       case 20:
         return o !== null && (o.location = new P(o.location.x, this._reader.valueAsDouble)), !0;
       case 40:
@@ -36264,8 +36264,8 @@ const uB = class uB extends Ra {
   }
 };
 pj(uB, "DxfAcdsDataSectionReader");
-let d_ = uB;
-var _j = Object.defineProperty, mj = (i, t) => _j(i, "name", { value: t, configurable: !0 });
+let dm = uB;
+var mj = Object.defineProperty, _j = (i, t) => mj(i, "name", { value: t, configurable: !0 });
 const fB = class fB extends Vh {
   constructor(e, r, s) {
     super(e, r);
@@ -36327,7 +36327,7 @@ const fB = class fB extends Vh {
       this.notify(`Owner ${e.ownerHandle} not found for ${e.constructor.name} with handle ${e.cadObject.handle}`, D.Warning);
   }
 };
-mj(fB, "DxfDocumentBuilder");
+_j(fB, "DxfDocumentBuilder");
 let al = fB;
 var wj = Object.defineProperty, bj = (i, t) => wj(i, "name", { value: t, configurable: !0 });
 const pB = class pB {
@@ -36436,7 +36436,7 @@ const pB = class pB {
 bj(pB, "DxfStreamReaderBase");
 let nu = pB;
 var gj = Object.defineProperty, yj = (i, t) => gj(i, "name", { value: t, configurable: !0 });
-const _B = class _B extends nu {
+const mB = class mB extends nu {
   constructor(e) {
     super();
     n(this, "_data");
@@ -36501,8 +36501,8 @@ const _B = class _B extends nu {
     return new Uint8Array(r);
   }
 };
-yj(_B, "DxfTextReader");
-let u_ = _B;
+yj(mB, "DxfTextReader");
+let um = mB;
 var Cj = Object.defineProperty, Bj = (i, t) => Cj(i, "name", { value: t, configurable: !0 });
 const gl = class gl extends nu {
   constructor(e) {
@@ -36588,7 +36588,7 @@ Bj(gl, "DxfBinaryReader"), n(gl, "sentinel", `AutoCAD Binary DXF\r
 ]));
 let Xn = gl;
 var Sj = Object.defineProperty, xj = (i, t) => Sj(i, "name", { value: t, configurable: !0 });
-const mB = class mB extends Xn {
+const _B = class _B extends Xn {
   constructor(t) {
     super(t);
   }
@@ -36597,8 +36597,8 @@ const mB = class mB extends Xn {
     return t === 255 && (t = this._view.getInt16(this._pos, !0), this._pos += 2), t;
   }
 };
-xj(mB, "DxfBinaryReaderAC1009");
-let f_ = mB;
+xj(_B, "DxfBinaryReaderAC1009");
+let fm = _B;
 var vj = Object.defineProperty, Tj = (i, t) => vj(i, "name", { value: t, configurable: !0 });
 const wB = class wB extends Ra {
   constructor(t, e) {
@@ -37061,7 +37061,7 @@ const bB = class bB extends Y {
   }
 };
 Aj(bB, "CadBlockEntityTemplate");
-let p_ = bB;
+let pm = bB;
 var Nj = Object.defineProperty, Pj = (i, t) => Nj(i, "name", { value: t, configurable: !0 });
 const gB = class gB extends Ra {
   constructor(t, e) {
@@ -37083,7 +37083,7 @@ const gB = class gB extends Ra {
   }
   _readBlock() {
     this._reader.readNext();
-    const t = qt.create(ra), e = new ra(), r = new p_(e);
+    const t = qt.create(ra), e = new ra(), r = new pm(e);
     let s = null, a = null, o = null;
     for (; this._reader.dxfCode !== B.Start; ) {
       switch (this._reader.code) {
@@ -37138,7 +37138,7 @@ const gB = class gB extends Ra {
   }
 };
 Pj(gB, "DxfBlockSectionReader");
-let __ = gB;
+let mm = gB;
 var Rj = Object.defineProperty, Ej = (i, t) => Rj(i, "name", { value: t, configurable: !0 });
 const yB = class yB extends Ra {
   constructor(t, e) {
@@ -37164,8 +37164,8 @@ const yB = class yB extends Ra {
   }
 };
 Ej(yB, "DxfEntitiesSectionReader");
-let m_ = yB;
-var kj = Object.defineProperty, dm = (i, t) => kj(i, "name", { value: t, configurable: !0 });
+let _m = yB;
+var kj = Object.defineProperty, d_ = (i, t) => kj(i, "name", { value: t, configurable: !0 });
 const CB = class CB extends pe {
   constructor() {
     super(...arguments);
@@ -37175,9 +37175,9 @@ const CB = class CB extends pe {
     return p.linkedData;
   }
 };
-dm(CB, "LinkedData");
-let w_ = CB;
-const BB = class BB extends w_ {
+d_(CB, "LinkedData");
+let wm = CB;
+const BB = class BB extends wm {
   constructor() {
     super(...arguments);
     n(this, "rows", ft(() => this));
@@ -37191,9 +37191,9 @@ const BB = class BB extends w_ {
     return e.rows = ft(() => e), e.columns = ft(() => e), e.rows.push(...this.rows.map((r) => r.clone())), e.columns.push(...this.columns.map((r) => r.clone())), e;
   }
 };
-dm(BB, "LinkedTableData");
-let b_ = BB;
-const SB = class SB extends b_ {
+d_(BB, "LinkedTableData");
+let bm = BB;
+const SB = class SB extends bm {
   constructor() {
     super(...arguments);
     n(this, "mergedCellRanges", []);
@@ -37207,10 +37207,10 @@ const SB = class SB extends b_ {
     return p.formattedTableData;
   }
 };
-dm(SB, "FormattedTableData");
-let g_ = SB;
+d_(SB, "FormattedTableData");
+let gm = SB;
 var Lj = Object.defineProperty, Oj = (i, t) => Lj(i, "name", { value: t, configurable: !0 });
-const xB = class xB extends g_ {
+const xB = class xB extends gm {
   constructor() {
     super(...arguments);
     n(this, "_style", Pt.default_);
@@ -37252,7 +37252,7 @@ const vB = class vB extends Ke {
   }
 };
 Ij(vB, "CadTableContentTemplate");
-let y_ = vB;
+let ym = vB;
 var Mj = Object.defineProperty, Vj = (i, t) => Mj(i, "name", { value: t, configurable: !0 });
 const TB = class TB extends Ce {
   constructor(e) {
@@ -37262,16 +37262,16 @@ const TB = class TB extends Ce {
   }
 };
 Vj(TB, "CadSpatialFilterTemplate");
-let C_ = TB;
+let Cm = TB;
 var Hj = Object.defineProperty, $j = (i, t) => Hj(i, "name", { value: t, configurable: !0 });
 const DB = class DB extends wn {
   constructor(e) {
-    super(e ?? new mn());
+    super(e ?? new _n());
     n(this, "entries", []);
   }
 };
 $j(DB, "CadProxyObjectTemplate");
-let B_ = DB;
+let Bm = DB;
 var Uj = Object.defineProperty, zj = (i, t) => Uj(i, "name", { value: t, configurable: !0 });
 const AB = class AB extends wn {
   constructor() {
@@ -37289,7 +37289,7 @@ const AB = class AB extends wn {
   }
 };
 zj(AB, "CadCellStyleMapTemplate");
-let S_ = AB;
+let Sm = AB;
 var Wj = Object.defineProperty, vS = (i, t) => Wj(i, "name", { value: t, configurable: !0 });
 const NB = class NB extends Ra {
   constructor(t, e) {
@@ -37342,13 +37342,13 @@ const NB = class NB extends Ra {
       case f.objectImageDefinitionReactor:
         return this.readObjectCodes(new Ce(new ws()), this._readObjectSubclassMap.bind(this), ws);
       case f.objectProxyObject:
-        return this.readObjectCodes(new B_(), this._readProxyObject.bind(this), mn);
+        return this.readObjectCodes(new Bm(), this._readProxyObject.bind(this), _n);
       case f.objectRasterVariables:
         return this.readObjectCodes(new Ce(new Nn()), this._readObjectSubclassMap.bind(this), Nn);
       case f.objectWipeoutVariables:
         return this.readObjectCodes(new Ce(new Pn()), this._readObjectSubclassMap.bind(this), Pn);
       case f.objectGroup:
-        return this.readObjectCodes(new _d(), this._readGroup.bind(this), sn);
+        return this.readObjectCodes(new md(), this._readGroup.bind(this), sn);
       case f.objectGeoData:
         return this.readObjectCodes(new pd(), this._readGeoData.bind(this), xn);
       case f.objectMaterial:
@@ -37356,13 +37356,13 @@ const NB = class NB extends Ra {
       case f.objectScale:
         return this.readObjectCodes(new Ce(new Qr()), this._readScale.bind(this), Qr);
       case f.objectCellStyleMap:
-        return this.readObjectCodes(new S_(), this._readCellStyleMap.bind(this), Pa);
+        return this.readObjectCodes(new Sm(), this._readCellStyleMap.bind(this), Pa);
       case f.objectTableContent:
-        return this.readObjectCodes(new y_(), this._readTableContent.bind(this), ou);
+        return this.readObjectCodes(new ym(), this._readTableContent.bind(this), ou);
       case f.objectVisualStyle:
         return this.readObjectCodes(new Ce(new Ta()), this._readVisualStyle.bind(this), Ta);
       case f.objectSpatialFilter:
-        return this.readObjectCodes(new C_(), this._readSpatialFilter.bind(this), Rn);
+        return this.readObjectCodes(new Cm(), this._readSpatialFilter.bind(this), Rn);
       case f.objectMLineStyle:
         return this.readObjectCodes(new Sn(), this._readMLineStyle.bind(this), ki);
       case f.objectMLeaderStyle:
@@ -38377,7 +38377,7 @@ const NB = class NB extends Ra {
         return a && (a.lineTypeName = this._reader.valueAsString), !0;
       }
       case 49: {
-        const a = new _o(), o = new Sn.ElementTemplate(a);
+        const a = new mo(), o = new Sn.ElementTemplate(a);
         return a.offset = this._reader.valueAsDouble, r.elementTemplates.push(o), s.addElement(a), !0;
       }
       default:
@@ -38705,7 +38705,7 @@ const NB = class NB extends Ra {
     return this._reader.code === 340 ? (r.defaultEntryHandle = this._reader.valueAsHandle, !0) : this.tryAssignCurrentValue(t.cadObject, e.subClasses.get(p.dictionaryWithDefault)) ? !0 : this._readDictionary(t, e);
   }
   _readSortentsTable() {
-    const t = new Ti(), e = new md(t);
+    const t = new Ti(), e = new _d(t);
     this._reader.readNext(), this.readCommonObjectData(e), this._reader.readNext();
     let r = { item1: null, item2: null };
     for (; this._reader.dxfCode !== B.Start; ) {
@@ -38735,7 +38735,7 @@ const NB = class NB extends Ra {
   }
 };
 vS(NB, "DxfObjectsSectionReader");
-let x_ = NB;
+let xm = NB;
 var Fj = Object.defineProperty, Gj = (i, t) => Fj(i, "name", { value: t, configurable: !0 });
 const Fn = class Fn extends Hh {
   constructor(e, r) {
@@ -38803,7 +38803,7 @@ const Fn = class Fn extends Hh {
           this._readObjects();
           break;
         case f.acdsDataSection:
-          new d_(this._reader, this._builder).read();
+          new dm(this._reader, this._builder).read();
           break;
         default:
           this.triggerNotification(`Section not implemented ${this._reader.valueAsString}`, D.NotImplemented);
@@ -38920,13 +38920,13 @@ const Fn = class Fn extends Hh {
     this._reader = this._goToSection(f.tablesSection), new au(this._reader, this._builder).read();
   }
   _readBlocks() {
-    this._reader = this._goToSection(f.blocksSection), new __(this._reader, this._builder).read();
+    this._reader = this._goToSection(f.blocksSection), new mm(this._reader, this._builder).read();
   }
   _readEntitiesSection() {
-    this._reader = this._goToSection(f.entitiesSection), new m_(this._reader, this._builder).read();
+    this._reader = this._goToSection(f.entitiesSection), new _m(this._reader, this._builder).read();
   }
   _readObjects() {
-    this._reader = this._goToSection(f.objectsSection), new x_(this._reader, this._builder).read();
+    this._reader = this._goToSection(f.objectsSection), new xm(this._reader, this._builder).read();
   }
   _getReader() {
     this._version = b.Unknown, this._encoding = us("ANSI_1252");
@@ -38954,7 +38954,7 @@ const Fn = class Fn extends Hh {
   _createReader(e, r) {
     const s = this.fileStream;
     let a;
-    return e ? r ? a = new f_(s) : a = new Xn(s) : a = new u_(s), a.encoding = this._encoding, a;
+    return e ? r ? a = new fm(s) : a = new Xn(s) : a = new um(s), a.encoding = this._encoding, a;
   }
   createDefaultConfiguration() {
     return new su();
@@ -39016,11 +39016,11 @@ const xf = {
     t.set(r, e), e += r.length;
   return t;
 }, "concat");
-function v_(i) {
+function vm(i) {
   const t = new Uint8Array(i.length + 2);
   return t.set(i), new DataView(t.buffer).setUint16(i.length, ar.applyCrc8(49345, i), !0), t;
 }
-nr(v_, "checked");
+nr(vm, "checked");
 const PB = class PB {
   constructor(t, e = "windows-1252") {
     n(this, "data");
@@ -39110,13 +39110,13 @@ const RB = class RB {
     }
   }
   geometry(t, e, r, s, a, o) {
-    const l = /* @__PURE__ */ nr((_, w = "double", v) => this.field(e, r, s, _, w, v), "field"), c = /* @__PURE__ */ nr((_, w = 2) => {
+    const l = /* @__PURE__ */ nr((m, w = "double", v) => this.field(e, r, s, m, w, v), "field"), c = /* @__PURE__ */ nr((m, w = 2) => {
       for (let v = 0; v < w; v++)
-        l(_ + 10 * v);
-    }, "point"), h = /* @__PURE__ */ nr((_, w, v = "double", g) => {
-      !s && e.some((T) => T[0] === w) && (a |= _), a & _ && l(w, v, g);
-    }, "optional"), d = /* @__PURE__ */ nr((_) => {
-      !s && [210, 220, 230].some((w) => e.some((v) => v[0] === w)) && (a |= _), a & _ && c(210, 3);
+        l(m + 10 * v);
+    }, "point"), h = /* @__PURE__ */ nr((m, w, v = "double", g) => {
+      !s && e.some((T) => T[0] === w) && (a |= m), a & m && l(w, v, g);
+    }, "optional"), d = /* @__PURE__ */ nr((m) => {
+      !s && [210, 220, 230].some((w) => e.some((v) => v[0] === w)) && (a |= m), a & m && c(210, 3);
     }, "extrusion");
     switch (t) {
       case "LINE":
@@ -39133,8 +39133,8 @@ const RB = class RB {
       case "ATTRIB":
       case "ATTDEF": {
         c(10), l(40), l(1, "text");
-        const _ = t === "TEXT" ? 1 : 2;
-        t === "ATTDEF" && l(3, "text"), t !== "TEXT" && (l(2, "text"), l(70, "byte")), h(_, 50), h(_ * 2, 41), h(_ * 4, 51), h(_ * 8, 7, "byte", "STYLE"), h(_ * 16, 71, "byte"), h(_ * 32, 72, "byte"), !s && e.some((w) => w[0] === 11) && (a |= _ * 64), a & _ * 64 && c(11), d(_ * 128), h(_ * 256, t === "TEXT" ? 73 : 74, "byte");
+        const m = t === "TEXT" ? 1 : 2;
+        t === "ATTDEF" && l(3, "text"), t !== "TEXT" && (l(2, "text"), l(70, "byte")), h(m, 50), h(m * 2, 41), h(m * 4, 51), h(m * 8, 7, "byte", "STYLE"), h(m * 16, 71, "byte"), h(m * 32, 72, "byte"), !s && e.some((w) => w[0] === 11) && (a |= m * 64), a & m * 64 && c(11), d(m * 128), h(m * 256, t === "TEXT" ? 73 : 74, "byte");
         break;
       }
       case "BLOCK":
@@ -39147,30 +39147,30 @@ const RB = class RB {
         break;
       case "INSERT":
         l(2, "short", "BLOCK"), c(10);
-        for (const [_, w] of [[1, 41], [2, 42], [4, 50], [8, 43], [16, 70], [32, 71], [64, 44], [128, 45]])
-          h(_, w, _ === 16 || _ === 32 ? "short" : "double");
+        for (const [m, w] of [[1, 41], [2, 42], [4, 50], [8, 43], [16, 70], [32, 71], [64, 44], [128, 45]])
+          h(m, w, m === 16 || m === 32 ? "short" : "double");
         d(256), s && o & 128 && e.push([66, "1"]);
         break;
       case "POLYLINE":
         h(1, 70, "byte"), h(2, 40), h(4, 41), d(8);
-        for (const [_, w] of [[16, 71], [32, 72], [64, 73], [128, 74], [256, 75]])
-          h(_, w, "short");
+        for (const [m, w] of [[16, 71], [32, 72], [64, 73], [128, 74], [256, 75]])
+          h(m, w, "short");
         s && e.push([66, "1"], [10, "0"], [20, "0"]);
         break;
       case "VERTEX":
         !s && ja(e, 70) === 128 && (a |= 16384), a & 16384 || c(10), h(1, 40), h(2, 41), h(4, 42), h(8, 70, "byte"), h(16, 50);
-        for (let _ = 0; _ < 4; _++)
-          h(32 << _, 71 + _, "short");
+        for (let m = 0; m < 4; m++)
+          h(32 << m, 71 + m, "short");
         break;
       case "SOLID":
       case "TRACE":
-        for (let _ = 10; _ < 14; _++)
-          c(_);
+        for (let m = 10; m < 14; m++)
+          c(m);
         d(1);
         break;
       case "3DFACE":
-        for (let _ = 10; _ < 14; _++)
-          c(_, o & 4 ? 2 : 3);
+        for (let m = 10; m < 14; m++)
+          c(m, o & 4 ? 2 : 3);
         h(1, 70, "short");
         break;
       default:
@@ -39195,7 +39195,7 @@ const RB = class RB {
     const h = this.geometry(e, t, s, !1, 0, a);
     if (s.position + 2 > 65535)
       throw new Error("R12 entity record exceeds 65535 bytes.");
-    return s.data[0] = r, s.data[1] = a, s.view.setUint16(2, s.position + 2, !0), s.view.setInt16(4, this.tables.get("LAYER")?.findIndex((d) => be(d, 2) === be(t, 8, "0")) ?? 0, !0), s.view.setUint16(6, h, !0), v_(s.data.subarray(0, s.position));
+    return s.data[0] = r, s.data[1] = a, s.view.setUint16(2, s.position + 2, !0), s.view.setInt16(4, this.tables.get("LAYER")?.findIndex((d) => be(d, 2) === be(t, 8, "0")) ?? 0, !0), s.view.setUint16(6, h, !0), vm(s.data.subarray(0, s.position));
   }
   patchSequenceAddresses(t, e, r) {
     let s = r, a = r;
@@ -39230,28 +39230,28 @@ const RB = class RB {
         r(T);
         continue;
       }
-      const _ = [[0, d]], w = new ks(c.subarray(0, -2), this.encoding);
+      const m = [[0, d]], w = new ks(c.subarray(0, -2), this.encoding);
       w.position = 8;
       const v = c[1], g = o.getUint16(6, !0);
-      _.push([8, be(this.tables.get("LAYER")?.[o.getUint16(4, !0)] ?? [], 2, "0")]);
+      m.push([8, be(this.tables.get("LAYER")?.[o.getUint16(4, !0)] ?? [], 2, "0")]);
       try {
         let T = 0;
-        if (v & 64 && (T = Number(w.read("byte")), _.push([67, "1"])), T & 2) {
+        if (v & 64 && (T = Number(w.read("byte")), m.push([67, "1"])), T & 2) {
           const k = Number(w.read("short"));
           w.position += k, r("R12 extended entity data is not retained.");
         }
-        if (v & 1 && this.field(_, w, !0, 62, "byte"), v & 2 && this.field(_, w, !0, 6, "short", "LTYPE"), v & 4 && !["LINE", "POINT", "3DFACE"].includes(d) && this.field(_, w, !0, 30, "double"), v & 8 && this.field(_, w, !0, 39, "double"), v & 32) {
+        if (v & 1 && this.field(m, w, !0, 62, "byte"), v & 2 && this.field(m, w, !0, 6, "short", "LTYPE"), v & 4 && !["LINE", "POINT", "3DFACE"].includes(d) && this.field(m, w, !0, 30, "double"), v & 8 && this.field(m, w, !0, 39, "double"), v & 32) {
           const k = Number(w.read("byte"));
           let R = "";
           for (let O = 0; O < k; O++)
             R += Number(w.read("byte")).toString(16).padStart(2, "0");
-          _.push([5, R]);
+          m.push([5, R]);
         }
         if (T & 4 && w.read("short"), d === "POLYLINE" && g & 32768)
           throw new Error("R12 overflow polylines are unsupported.");
-        if (this.geometry(d, _, w, !0, g, v), w.position > c.length - 2)
+        if (this.geometry(d, m, w, !0, g, v), w.position > c.length - 2)
           throw new Error("Truncated R12 " + d + " record.");
-        s.push(_);
+        s.push(m);
       } catch (T) {
         if (e)
           throw T;
@@ -39304,7 +39304,7 @@ const RB = class RB {
       const T = (this.tables.get("LAYER") ?? []).indexOf(g), k = xc.LAYER, R = a.getUint32(k + 6, !0) + T * a.getUint16(k, !0) + 37, O = be(this.tables.get("LTYPE")?.[a.getUint16(R, !0)] ?? [], 2, "CONTINUOUS"), j = g.find((I) => I[0] === 6);
       j && (j[1] = O);
     }
-    const c = this.decode(o(a.getUint32(20, !0), a.getUint32(24, !0) - a.getUint32(20, !0)), e, r), h = a.getUint32(28, !0), d = a.getUint32(32, !0) & 1073741823, _ = [];
+    const c = this.decode(o(a.getUint32(20, !0), a.getUint32(24, !0) - a.getUint32(20, !0)), e, r), h = a.getUint32(28, !0), d = a.getUint32(32, !0) & 1073741823, m = [];
     for (let g = 0; g < this.blockOffsets.length; g++) {
       const T = this.blockOffsets[g], k = g + 1 < this.blockOffsets.length ? this.blockOffsets[g + 1] : d;
       if (!be(this.tables.get("BLOCK")?.[g] ?? [], 2))
@@ -39313,7 +39313,7 @@ const RB = class RB {
       if (O) {
         for (let j = O.length - 1; j >= 0; j--)
           O[j][0] === 2 && O.splice(j, 1);
-        O.push([2, be(this.tables.get("BLOCK")[g], 2)]), _.push(...R);
+        O.push([2, be(this.tables.get("BLOCK")[g], 2)]), m.push(...R);
       }
     }
     const w = [[0, "SECTION"], [2, "HEADER"], [9, "$ACADVER"], [1, "AC1009"], [9, "$DWGCODEPAGE"], [3, "ANSI_1252"]];
@@ -39326,7 +39326,7 @@ const RB = class RB {
     w.push([0, "ENDSEC"], [0, "SECTION"], [2, "TABLES"]);
     for (const [g, T] of this.tables)
       ["LAYER", "LTYPE", "STYLE", "APPID"].includes(g) && w.push([0, "TABLE"], [2, g], [70, String(T.length)], ...T.filter((k) => be(k, 2)).flat(), [0, "ENDTAB"]);
-    w.push([0, "ENDSEC"], [0, "SECTION"], [2, "BLOCKS"], ..._.flat(), [0, "ENDSEC"], [0, "SECTION"], [2, "ENTITIES"], ...c.flat(), [0, "ENDSEC"], [0, "EOF"]);
+    w.push([0, "ENDSEC"], [0, "SECTION"], [2, "BLOCKS"], ...m.flat(), [0, "ENDSEC"], [0, "SECTION"], [2, "ENTITIES"], ...c.flat(), [0, "ENDSEC"], [0, "EOF"]);
     const v = lu.readFromStream(Mt(w.map(([g, T]) => g + `
 ` + T + `
 `).join(""), this.encoding));
@@ -39348,8 +39348,8 @@ const RB = class RB {
       const De = be(ee, 0);
       De === "SECTION" ? (c = be(ee, 2), l.set(c, [])) : De === "TABLE" ? (h = be(ee, 2), this.tables.set(h, [])) : De === "ENDTAB" ? h = "" : De !== "ENDSEC" && De !== "EOF" && (h ? this.tables.get(h).push(ee) : l.get(c)?.push(ee));
     }
-    const d = l.get("BLOCKS") ?? [], _ = d.filter((ee) => be(ee, 0) === "BLOCK");
-    this.tables.set("BLOCK", _), this.tables.set("LTYPE", (this.tables.get("LTYPE") ?? []).filter((ee) => !["BYLAYER", "BYBLOCK"].includes(be(ee, 2).toUpperCase())));
+    const d = l.get("BLOCKS") ?? [], m = d.filter((ee) => be(ee, 0) === "BLOCK");
+    this.tables.set("BLOCK", m), this.tables.set("LTYPE", (this.tables.get("LTYPE") ?? []).filter((ee) => !["BYLAYER", "BYBLOCK"].includes(be(ee, 2).toUpperCase())));
     const w = lv(), v = new DataView(w.buffer), g = w.slice(0, 1743), T = new DataView(g.buffer), k = DS.get(t);
     k && g.set(k), T.setUint16(17, 205, !0), T.setUint32(20, g.length, !0);
     const R = a.find((ee) => be(ee, 0) === "SECTION" && be(ee, 2) === "HEADER") ?? [];
@@ -39389,19 +39389,19 @@ const RB = class RB {
           if (Mt(be(de, 2), this.encoding).length > 31)
             throw new Error("R12 table names must fit in 31 bytes.");
           if (Oe[0] = ja(de, 70), Oe.set(Mt(be(de, 2), this.encoding).subarray(0, 31), 1), ge.position = 33, ge.write("short", "-1"), ee === "BLOCK" && (ge.write("long", String(this.blockOffsets[ce])), ge.write("short", "0"), ge.write("short", "0")), ee === "LAYER" && (this.field(de, ge, !1, 62, "short"), this.field(de, ge, !1, 6, "short", "LTYPE")), ee === "STYLE") {
-            for (const mr of [40, 41, 50])
-              this.field(de, ge, !1, mr, "double");
+            for (const _r of [40, 41, 50])
+              this.field(de, ge, !1, _r, "double");
             this.field(de, ge, !1, 71, "byte"), this.field(de, ge, !1, 42, "double"), Oe.set(Mt(be(de, 3), this.encoding).subarray(0, 63), 68), Oe.set(Mt(be(de, 4), this.encoding).subarray(0, 63), 132);
           }
           if (ee === "LTYPE") {
             Oe.set(Mt(be(de, 3), this.encoding).subarray(0, 47), 35), ge.position = 83, this.field(de, ge, !1, 72, "byte"), this.field(de, ge, !1, 73, "byte"), this.field(de, ge, !1, 40, "double");
-            const mr = de.filter((wr) => wr[0] === 49);
-            if (mr.length > 12)
+            const _r = de.filter((wr) => wr[0] === 49);
+            if (_r.length > 12)
               throw new Error("R12 linetypes support at most 12 dashes.");
-            for (const [, wr] of mr)
+            for (const [, wr] of _r)
               ge.write("double", wr);
           }
-          I(v_(Oe));
+          I(vm(Oe));
         }
       } else
         I(w.subarray(Ge, Ge + Er * Ct));
@@ -39523,7 +39523,7 @@ const yl = class yl extends Hh {
     const e = this._getSectionStream(U.template);
     if (!e)
       return;
-    const r = this._fileHeader instanceof _n ? this._fileHeader.records.get(4)?.size ?? 0 : e.stream.length - e.position;
+    const r = this._fileHeader instanceof mn ? this._fileHeader.records.get(4)?.size ?? 0 : e.stream.length - e.position;
     if (r < 4)
       return;
     const s = e.readShort() * (this._fileHeader.acadVersion >= b.AC1021 ? 2 : 1);
@@ -39608,7 +39608,7 @@ const yl = class yl extends Hh {
     }
     r.resetShift();
     const a = r.readSentinel();
-    Qe.checkSentinel(a, _n.endSentinel);
+    Qe.checkSentinel(a, mn.endSentinel);
   }
   _readFileMetaData(e, r) {
     r.advance(5), e.acadMaintenanceVersion = r.readByte(), r.advance(1), e.previewAddress = r.readRawLong(), e.dwgVersion = r.readByte(), e.appReleaseVersion = r.readByte(), e.drawingCodePage = ke.getCodePage(r.readShort()), this._encoding = this.getListedEncoding(e.drawingCodePage), r.advance(3), e.securityType = r.readRawLong(), r.readRawLong(), e.summaryInfoAddr = r.readRawLong(), e.vbaProjectAddr = r.readRawLong(), r.readRawLong(), r.readRawLong(), r.advance(80);
@@ -39634,9 +39634,9 @@ const yl = class yl extends Hh {
       return M.getUint32(4, !0) * 4294967296 + F;
     }, "readULong");
     c(), c(), c(), e.rootTreeNodeGap = c(), e.leftGap = c(), e.rigthGap = c(), c(), e.lastPageId = c(), e.lastSectionAddr = d(), e.secondHeaderAddr = d(), e.gapAmount = h(), e.sectionAmount = h(), c(), c(), c(), e.sectionPageMapId = h(), e.pageMapAddress = d() + 256, e.sectionMapId = h(), e.sectionArrayPageSize = h(), e.gapArraySize = h(), e.crcSeed = h(), r.position = e.pageMapAddress, r.readRawLong();
-    const _ = r.readRawLong();
+    const m = r.readRawLong();
     r.readRawLong(), r.readRawLong(), r.readRawLong();
-    const w = sl.decompress(r.stream, r.position, _);
+    const w = sl.decompress(r.stream, r.position, m);
     let v = 256, g = 0;
     const T = new DataView(w.buffer, w.byteOffset, w.byteLength);
     for (; g < w.length; ) {
@@ -39666,9 +39666,9 @@ const yl = class yl extends Hh {
       M.compressedSize = H(), M.pageCount = I(), M.decompressedSize = I(), I(), M.compressedCode = I(), M.sectionId = I(), M.encrypted = I(), M.name = $(64);
       let F = 0;
       for (let Q = 0; Q < M.pageCount; ++Q) {
-        const Be = new _i();
+        const Be = new mi();
         for (Be.pageNumber = I(), Be.compressedSize = I(), Be.offset = H(); F < Be.offset; ) {
-          const Pe = new _i();
+          const Pe = new mi();
           Pe.isEmpty = !0, Pe.offset = F, Pe.compressedSize = 0, Pe.decompressedSize = M.decompressedSize, M.localSections.push(Pe), F += M.decompressedSize;
         }
         Be.decompressedSize = M.decompressedSize, Be.seeker = e.records.get(Be.pageNumber)?.seeker ?? 0, M.localSections.push(Be), F += Be.decompressedSize;
@@ -39676,7 +39676,7 @@ const yl = class yl extends Hh {
       if (M.decompressedSize <= 0)
         throw new Error("Invalid DWG section page size");
       for (; F < M.compressedSize; ) {
-        const Q = new _i();
+        const Q = new mi();
         Q.isEmpty = !0, Q.offset = F, Q.decompressedSize = M.decompressedSize, M.localSections.push(Q), F += M.decompressedSize;
       }
       const he = M.compressedSize % M.decompressedSize;
@@ -39695,11 +39695,11 @@ const yl = class yl extends Hh {
     l < 0 ? c.set(a.subarray(32, 32 + Math.abs(l))) : nl.decompress(a, 32, l, c);
     const h = new DataView(c.buffer);
     let d = 0;
-    const _ = /* @__PURE__ */ ni(() => {
+    const m = /* @__PURE__ */ ni(() => {
       const H = h.getUint32(d, !0), $ = h.getUint32(d + 4, !0);
       return d += 8, $ * 4294967296 + H;
     }, "readBufULong");
-    e.compressedMetadata = new c0(), e.compressedMetadata.headerSize = _(), e.compressedMetadata.fileSize = _(), e.compressedMetadata.pagesMapCrcCompressed = _(), e.compressedMetadata.pagesMapCorrectionFactor = _(), e.compressedMetadata.pagesMapCrcSeed = _(), e.compressedMetadata.map2Offset = _(), e.compressedMetadata.map2Id = _(), e.compressedMetadata.pagesMapOffset = _(), e.compressedMetadata.pagesMapId = _(), e.compressedMetadata.header2offset = _(), e.compressedMetadata.pagesMapSizeCompressed = _(), e.compressedMetadata.pagesMapSizeUncompressed = _(), e.compressedMetadata.pagesAmount = _(), e.compressedMetadata.pagesMaxId = _(), e.compressedMetadata.unknow0x20 = _(), e.compressedMetadata.unknow0x40 = _(), e.compressedMetadata.pagesMapCrcUncompressed = _(), e.compressedMetadata.unknown0xF800 = _(), e.compressedMetadata.unknown4 = _(), e.compressedMetadata.unknown1 = _(), e.compressedMetadata.sectionsAmount = _(), e.compressedMetadata.sectionsMapCrcUncompressed = _(), e.compressedMetadata.sectionsMapSizeCompressed = _(), e.compressedMetadata.sectionsMap2Id = _(), e.compressedMetadata.sectionsMapId = _(), e.compressedMetadata.sectionsMapSizeUncompressed = _(), e.compressedMetadata.sectionsMapCrcCompressed = _(), e.compressedMetadata.sectionsMapCorrectionFactor = _(), e.compressedMetadata.sectionsMapCrcSeed = _(), e.compressedMetadata.streamVersion = _(), e.compressedMetadata.crcSeed = _(), e.compressedMetadata.crcSeedEncoded = _(), e.compressedMetadata.randomSeed = _(), e.compressedMetadata.headerCRC64 = _();
+    e.compressedMetadata = new c0(), e.compressedMetadata.headerSize = m(), e.compressedMetadata.fileSize = m(), e.compressedMetadata.pagesMapCrcCompressed = m(), e.compressedMetadata.pagesMapCorrectionFactor = m(), e.compressedMetadata.pagesMapCrcSeed = m(), e.compressedMetadata.map2Offset = m(), e.compressedMetadata.map2Id = m(), e.compressedMetadata.pagesMapOffset = m(), e.compressedMetadata.pagesMapId = m(), e.compressedMetadata.header2offset = m(), e.compressedMetadata.pagesMapSizeCompressed = m(), e.compressedMetadata.pagesMapSizeUncompressed = m(), e.compressedMetadata.pagesAmount = m(), e.compressedMetadata.pagesMaxId = m(), e.compressedMetadata.unknow0x20 = m(), e.compressedMetadata.unknow0x40 = m(), e.compressedMetadata.pagesMapCrcUncompressed = m(), e.compressedMetadata.unknown0xF800 = m(), e.compressedMetadata.unknown4 = m(), e.compressedMetadata.unknown1 = m(), e.compressedMetadata.sectionsAmount = m(), e.compressedMetadata.sectionsMapCrcUncompressed = m(), e.compressedMetadata.sectionsMapSizeCompressed = m(), e.compressedMetadata.sectionsMap2Id = m(), e.compressedMetadata.sectionsMapId = m(), e.compressedMetadata.sectionsMapSizeUncompressed = m(), e.compressedMetadata.sectionsMapCrcCompressed = m(), e.compressedMetadata.sectionsMapCorrectionFactor = m(), e.compressedMetadata.sectionsMapCrcSeed = m(), e.compressedMetadata.streamVersion = m(), e.compressedMetadata.crcSeed = m(), e.compressedMetadata.crcSeedEncoded = m(), e.compressedMetadata.randomSeed = m(), e.compressedMetadata.headerCRC64 = m();
     const w = this._getPageBuffer(e.compressedMetadata.pagesMapOffset, e.compressedMetadata.pagesMapSizeCompressed, e.compressedMetadata.pagesMapSizeUncompressed, e.compressedMetadata.pagesMapCorrectionFactor, 239, this._fileBytes), v = new DataView(w.buffer, w.byteOffset, w.byteLength);
     let g = 0, T = 0;
     for (; g < w.length; ) {
@@ -39731,9 +39731,9 @@ const yl = class yl extends Hh {
       }
       let ie = 0;
       for (let L = 0; L < H.pageCount; ++L) {
-        const M = new _i();
+        const M = new mi();
         if (M.offset = j(), M.size = I(), M.pageNumber = I(), M.decompressedSize = j(), M.compressedSize = j(), M.checksum = j(), M.crc = j(), ie < M.offset) {
-          const F = new _i();
+          const F = new mi();
           F.isEmpty = !0, F.offset = ie, F.compressedSize = 0, F.decompressedSize = M.offset - ie, H.localSections.push(F);
         }
         H.localSections.push(M), ie = M.offset + M.decompressedSize;
@@ -39796,18 +39796,18 @@ const yl = class yl extends Hh {
         if (!h)
           continue;
         const d = h.seeker + 1152;
-        let _ = this._fileBytes.slice(d, d + h.size);
+        let m = this._fileBytes.slice(d, d + h.size);
         if (s.encoding === 4) {
           let w = c.compressedSize + 7;
           w = w & 4294967288;
           const v = Math.floor((w + 251 - 1) / 251), g = new Uint8Array(v * 251);
-          this._reedSolomonDecoding(_, g, v, 251), _ = g;
+          this._reedSolomonDecoding(m, g, v, 251), m = g;
         }
         if (c.compressedSize !== c.decompressedSize) {
           const w = new Uint8Array(c.decompressedSize);
-          nl.decompress(_, 0, c.compressedSize, w), _ = w;
+          nl.decompress(m, 0, c.compressedSize, w), m = w;
         }
-        o.set(_.subarray(0, c.decompressedSize), l), l += c.decompressedSize;
+        o.set(m.subarray(0, c.decompressedSize), l), l += c.decompressedSize;
       }
     return o.subarray(0, l);
   }
@@ -39815,8 +39815,8 @@ const yl = class yl extends Hh {
   _getPageBuffer(e, r, s, a, o, l) {
     let c = r + 7;
     c = c & 4294967288;
-    const h = c * a, d = Math.floor((h + o - 1) / o), _ = d * 255, w = new Uint8Array(_), v = 1152 + e;
-    w.set(l.subarray(v, v + _));
+    const h = c * a, d = Math.floor((h + o - 1) / o), m = d * 255, w = new Uint8Array(m), v = 1152 + e;
+    w.set(l.subarray(v, v + m));
     const g = new Uint8Array(h);
     this._reedSolomonDecoding(w, g, d, o);
     const T = new Uint8Array(s);
@@ -39835,9 +39835,9 @@ const yl = class yl extends Hh {
     for (let h = 0; h < s; ++h) {
       let d = l;
       if (l < e.length) {
-        const _ = Math.min(c, a);
-        c -= _;
-        const w = o + _;
+        const m = Math.min(c, a);
+        c -= m;
+        const w = o + m;
         for (; o < w; )
           r[o] = e[d], ++o, d += s;
       }
@@ -39985,7 +39985,7 @@ const kB = class kB extends Qe {
   }
 };
 aI(kB, "DwgAppInfoWriter");
-let T_ = kB;
+let Tm = kB;
 var oI = Object.defineProperty, lI = (i, t) => oI(i, "name", { value: t, configurable: !0 });
 const LB = class LB extends Qe {
   constructor(e, r, s) {
@@ -40016,7 +40016,7 @@ const LB = class LB extends Qe {
   }
 };
 lI(LB, "DwgAuxHeaderWriter");
-let D_ = LB;
+let Dm = LB;
 var cI = Object.defineProperty, hI = (i, t) => cI(i, "name", { value: t, configurable: !0 });
 const OB = class OB extends Qe {
   constructor(e, r, s) {
@@ -40100,7 +40100,7 @@ const OB = class OB extends Qe {
   }
 };
 hI(OB, "DwgClassesWriter");
-let A_ = OB;
+let Am = OB;
 var dI = Object.defineProperty, uI = (i, t) => dI(i, "name", { value: t, configurable: !0 });
 const jB = class jB {
   constructor(t, e, r, s) {
@@ -40183,7 +40183,7 @@ let wc = jB;
 var fI = Object.defineProperty, pI = (i, t) => fI(i, "name", { value: t, configurable: !0 });
 const Cl = class Cl extends wc {
   constructor(e, r, s) {
-    super(e, r, s, new _n());
+    super(e, r, s, new mn());
     n(this, "_endSentinel", new Uint8Array([
       149,
       160,
@@ -40232,8 +40232,8 @@ const Cl = class Cl extends wc {
         e.push(c & 255);
       },
       writeBytes(c, h = 0, d) {
-        const _ = d ?? c.length;
-        for (let w = 0; w < _; w++)
+        const m = d ?? c.length;
+        for (let w = 0; w < m; w++)
           e.push(c[h + w]);
       },
       writeRawLong(c) {
@@ -40258,8 +40258,8 @@ const Cl = class Cl extends wc {
   }
 };
 pI(Cl, "DwgFileHeaderWriterAC15"), n(Cl, "_nRecords", 6);
-let N_ = Cl;
-var _I = Object.defineProperty, mI = (i, t) => _I(i, "name", { value: t, configurable: !0 });
+let Nm = Cl;
+var mI = Object.defineProperty, _I = (i, t) => mI(i, "name", { value: t, configurable: !0 });
 const IB = class IB {
   constructor() {
     n(this, "_source");
@@ -40331,8 +40331,8 @@ const IB = class IB {
     return this._block[l] = this._currPosition, t.value >= 3;
   }
 };
-mI(IB, "DwgLZ77AC18Compressor");
-let P_ = IB;
+_I(IB, "DwgLZ77AC18Compressor");
+let Pm = IB;
 var wI = Object.defineProperty, Ia = (i, t) => wI(i, "name", { value: t, configurable: !0 });
 const MB = class MB extends wc {
   constructor(e, r, s) {
@@ -40347,7 +40347,7 @@ const MB = class MB extends wc {
     return 0;
   }
   get compressor() {
-    return new P_();
+    return new Pm();
   }
   get _descriptors() {
     return this.fileHeader.descriptors;
@@ -40382,14 +40382,14 @@ const MB = class MB extends wc {
   createLocalSection(e, r, s, a, o, l) {
     const c = this.applyCompression(r, s, a, o, l);
     this.writeMagicNumber();
-    const h = this._streamPosition, d = new _i();
+    const h = this._streamPosition, d = new mi();
     d.offset = a, d.seeker = h, d.pageNumber = this._localSectionsMaps.length + 1, d.oda = Lt.calculate(0, c, 0, c.length);
-    const _ = Lt.compressionCalculator(c.length);
-    d.compressedSize = c.length, d.decompressedSize = o, d.pageSize = d.compressedSize + 32 + _, d.checksum = 0;
+    const m = Lt.compressionCalculator(c.length);
+    d.compressedSize = c.length, d.decompressedSize = o, d.pageSize = d.compressedSize + 32 + m, d.checksum = 0;
     let w = this._buildDataSection(e, d, e.pageType);
     if (d.checksum = Lt.calculate(d.oda, w, 0, w.length), w = this._buildDataSection(e, d, e.pageType), this.applyMask(w, 0, w.length), this.writeToStream(w), this.writeToStream(c), l)
-      this.writeToStream(Lt.magicSequence, 0, _);
-    else if (_ !== 0)
+      this.writeToStream(Lt.magicSequence, 0, m);
+    else if (m !== 0)
       throw new Error("Compression diff should be 0 for uncompressed data");
     d.pageNumber > 0 && e.pageCount++, d.size = this._streamPosition - h, e.localSections.push(d), this._localSectionsMaps.push(d);
   }
@@ -40423,7 +40423,7 @@ const MB = class MB extends wc {
     this.writeToStream(l), this.writeToStream(a);
   }
   _setSeeker(e, r) {
-    const s = new _i();
+    const s = new mi();
     return s.sectionMap = e, this.writeMagicNumber(), s.seeker = this._streamPosition, this._compressChecksum(s, r), s;
   }
   _buildDataSection(e, r, s) {
@@ -40435,8 +40435,8 @@ const MB = class MB extends wc {
       e.push(h & 255), e.push(h >>> 8 & 255), e.push(h >>> 16 & 255), e.push(h >>> 24 & 255);
     }, "writeInt"), s = /* @__PURE__ */ Ia((h) => {
       r(h), r(0);
-    }, "writeInt64"), a = /* @__PURE__ */ Ia((h, d = 0, _) => {
-      const w = _ ?? h.length;
+    }, "writeInt64"), a = /* @__PURE__ */ Ia((h, d = 0, m) => {
+      const w = m ?? h.length;
       for (let v = 0; v < w; v++)
         e.push(h[d + v]);
     }, "writeBytes");
@@ -40445,13 +40445,13 @@ const MB = class MB extends wc {
       s(h.compressedSize), r(h.pageCount), r(h.decompressedSize), r(1), r(h.compressedCode), r(h.sectionId), r(h.encrypted);
       const d = new Uint8Array(64);
       if (h.name) {
-        const _ = new TextEncoder().encode(h.name), w = Math.min(_.length, d.length);
+        const m = new TextEncoder().encode(h.name), w = Math.min(m.length, d.length);
         for (let v = 0; v < w; v++)
-          d[v] = _[v];
+          d[v] = m[v];
       }
       a(d);
-      for (const _ of h.localSections)
-        _.pageNumber > 0 && (r(_.pageNumber), r(_.compressedSize), s(_.offset));
+      for (const m of h.localSections)
+        m.pageNumber > 0 && (r(m.pageNumber), r(m.compressedSize), s(m.offset));
     }
     const o = new Uint8Array(e), l = this._setSeeker(1097007163, o), c = Lt.compressionCalculator(this._streamPosition - l.seeker);
     this.writeToStream(Lt.magicSequence, 0, c), l.size = this._streamPosition - l.seeker, this._addSectionMap(l);
@@ -40478,7 +40478,7 @@ const MB = class MB extends wc {
   }
   _writeRecords() {
     this.writeMagicNumber();
-    const e = new _i();
+    const e = new mi();
     e.sectionMap = 1097010747, this._addSectionMap(e);
     const r = this._localSectionsMaps.length * 8;
     e.seeker = this._streamPosition;
@@ -40548,7 +40548,7 @@ const gI = [
     let l = e, c = !0, h = 0;
     const d = /* @__PURE__ */ Ma((k) => {
       c || s.push(h), c = !1, h = k & 255;
-    }, "write"), _ = /* @__PURE__ */ Ma((k) => {
+    }, "write"), m = /* @__PURE__ */ Ma((k) => {
       if (k <= 7)
         s.length === o && (d(32), d(0), d(0), d(0)), h |= k;
       else if (k <= 22)
@@ -40574,7 +40574,7 @@ const gI = [
       (R < 15 || R === 15 && O !== 0) && k < 513 ? (d(R << 4 | j & 15), d(j >> 1 & 248)) : R <= 18 && k < 8193 ? (d(R - 3 | 16), d(j), d(j >> 5 & 248)) : R <= 50 && k < 4097 ? (d(O === 0 ? R - 3 | 240 : R - 3 & 15), d(j), d(R + 13 << 3 & 128 | j >> 5 & 120)) : R <= 255 ? (d(R & 7 | 32), d(k), d(k >> 8), d(R & 248)) : (d(R & 7 | 40), d(j), d(j >> 8), d(R - 256 >> 3), d(R - 256 >> 8 & 248));
     }, "match"), g = /* @__PURE__ */ Ma((k) => ((t[k] | t[k + 1] << 8 | t[k + 2] << 16) & 131071) << 2, "hash");
     if (r < 3) {
-      _(r), w(e, r), s.push(h);
+      m(r), w(e, r), s.push(h);
       return;
     }
     this.hashTable[g(l)] = l++;
@@ -40607,13 +40607,13 @@ const gI = [
         l++, T++;
         continue;
       }
-      T && (_(T), w(l - T, T)), v(O, R, T), l += R, T = 0;
+      T && (m(T), w(l - T, T)), v(O, R, T), l += R, T = 0;
     }
-    T += a - l, T && (_(T), w(a - T, T)), s.push(h);
+    T += a - l, T && (m(T), w(a - T, T)), s.push(h);
   }
 };
 Ma(VB, "DwgLZ77AC21Compressor");
-let R_ = VB;
+let Rm = VB;
 var yI = Object.defineProperty, As = (i, t) => yI(i, "name", { value: t, configurable: !0 });
 const tn = 0xffffffffffffffffn, cv = [], hv = [];
 for (let i = 0; i < 256; i++) {
@@ -40627,7 +40627,7 @@ function Wi(i, t = !1) {
   return t ? e = e * (0x100000000n + 0x343fdn) + BigInt(i) + 0x269ec3n : e |= e * (0x343fdn << 32n) + (0x269ec3n << 32n), ~e & tn;
 }
 As(Wi, "r2007Seed");
-function um(i) {
+function u_(i) {
   const t = new Uint8Array(i.length);
   let e = 0;
   for (let r = 0; r < i.length; r += 8) {
@@ -40637,10 +40637,10 @@ function um(i) {
   }
   return t;
 }
-As(um, "r2007Order");
+As(u_, "r2007Order");
 function kr(i, t, e = !1) {
   let r = t & tn;
-  for (const s of um(i))
+  for (const s of u_(i))
     r = e ? hv[Number((r ^ BigInt(s)) & 255n)] ^ r >> 8n : (cv[Number(r >> 56n ^ BigInt(s))] ^ r << 8n) & tn;
   return e ? r : ~r & tn;
 }
@@ -40673,37 +40673,37 @@ const HB = class HB {
   }
 };
 As(HB, "R2007Random");
-let E_ = HB;
+let Em = HB;
 function Nc(i, t, e = !0) {
   const r = Math.ceil(i.length / t), s = 255 - t, a = new Uint8Array(510), o = new Uint8Array(256);
   a[0] = 1;
   for (let d = 1; d < 255; d++) {
-    const _ = a[d - 1] << 1;
-    a[d] = _ ^ (_ & 256 ? t === 239 ? 361 : 285 : 0);
+    const m = a[d - 1] << 1;
+    a[d] = m ^ (m & 256 ? t === 239 ? 361 : 285 : 0);
   }
   for (let d = 0; d < 255; d++)
     o[a[d]] = d, a[d + 255] = a[d];
-  const l = /* @__PURE__ */ As((d, _) => d && _ ? a[o[d] + o[_]] : 0, "mul");
+  const l = /* @__PURE__ */ As((d, m) => d && m ? a[o[d] + o[m]] : 0, "mul");
   let c = [1];
   for (let d = 1; d <= s; d++) {
-    const _ = new Array(c.length + 1).fill(0);
+    const m = new Array(c.length + 1).fill(0);
     c.forEach((w, v) => {
-      _[v] ^= w, _[v + 1] ^= l(w, a[d]);
-    }), c = _;
+      m[v] ^= w, m[v + 1] ^= l(w, a[d]);
+    }), c = m;
   }
   const h = new Uint8Array(r * 255);
   for (let d = 0; d < r; d++) {
-    const _ = new Uint8Array(t);
-    _.set(i.subarray(d * t, (d + 1) * t));
+    const m = new Uint8Array(t);
+    m.set(i.subarray(d * t, (d + 1) * t));
     const w = new Uint8Array(255);
-    w.set(_.slice().reverse());
+    w.set(m.slice().reverse());
     for (let g = 0; g < t; g++) {
       const T = w[g];
       for (let k = 1; k <= s; k++)
         w[g + k] ^= l(T, c[k]);
     }
     const v = new Uint8Array(255);
-    v.set(_), v.set(w.subarray(t).reverse(), t);
+    v.set(m), v.set(w.subarray(t).reverse(), t);
     for (let g = 0; g < 255; g++) {
       const T = e ? g * r + d : g < t ? d * t + g : r * t + d * s + g - t;
       h[T] = v[g];
@@ -40715,7 +40715,7 @@ As(Nc, "r2007ReedSolomon");
 function uv(i) {
   const t = BigInt(i.length) * 0x343fdn + 0x269ec3n;
   let e = Number(t & 65535n), r = Number(t >> 16n & 65535n);
-  const s = um(i);
+  const s = u_(i);
   for (let a = 0; a < s.length; a += 5552) {
     for (const o of s.subarray(a, a + 5552))
       e = e + o >>> 0, r = r + e >>> 0;
@@ -40746,12 +40746,12 @@ const vc = /* @__PURE__ */ Pc((i, t) => Math.ceil(i / t) * t, "align"), $B = cla
     }, "add"), s = /* @__PURE__ */ Pc((ce) => {
       const de = new Uint8Array(vc(ce.length, 8));
       de.set(ce);
-      const Oe = Math.max(1024, vc(Math.ceil(de.length * 2 / 239) * 255, 32)), ge = Math.floor(Math.floor(Oe / 255) * 239 / de.length), mr = new Uint8Array(de.length * ge);
+      const Oe = Math.max(1024, vc(Math.ceil(de.length * 2 / 239) * 255, 32)), ge = Math.floor(Math.floor(Oe / 255) * 239 / de.length), _r = new Uint8Array(de.length * ge);
       for (let si = 0; si < ge; si++)
-        mr.set(de, si * de.length);
+        _r.set(de, si * de.length);
       const wr = new Uint8Array(Oe);
-      return wr.set(Nc(mr, 239)), { bytes: wr, factor: ge };
-    }, "system"), a = this.sections.reduce((ce, de) => ce + Math.ceil(de.data.length / 63488), 0) + 4, o = s(new Uint8Array(a * 16)), l = r(o.bytes), c = r(o.bytes), h = new R_();
+      return wr.set(Nc(_r, 239)), { bytes: wr, factor: ge };
+    }, "system"), a = this.sections.reduce((ce, de) => ce + Math.ceil(de.data.length / 63488), 0) + 4, o = s(new Uint8Array(a * 16)), l = r(o.bytes), c = r(o.bytes), h = new Rm();
     for (const ce of this.sections)
       for (let de = 0; de < ce.data.length; de += 63488) {
         const Oe = ce.data.slice(de, de + 63488);
@@ -40760,9 +40760,9 @@ const vc = /* @__PURE__ */ Pc((i, t) => Math.ceil(i / t) * t, "align"), $B = cla
           const Cf = [];
           h.compress(Oe, 0, Oe.length, Cf), Cf.length < Oe.length && (ge = Uint8Array.from(Cf));
         }
-        const mr = new Uint8Array(vc(ge.length, 8));
-        mr.set(ge);
-        const wr = Nc(mr, 251), si = new Uint8Array(vc(wr.length, 32));
+        const _r = new Uint8Array(vc(ge.length, 8));
+        _r.set(ge);
+        const wr = Nc(_r, 251), si = new Uint8Array(vc(wr.length, 32));
         si.set(wr), ce.pages.push({ page: r(si), offset: de, data: Oe, stored: ge });
       }
     const d = {
@@ -40778,15 +40778,15 @@ const vc = /* @__PURE__ */ Pc((i, t) => Math.ceil(i / t) * t, "align"), $B = cla
       "AcDb:Template": 1242825934,
       "AcDb:Handles": 1064174672,
       "AcDb:AuxHeader": 1425016074
-    }, _ = [];
+    }, m = [];
     for (const ce of this.sections) {
       const de = new Uint8Array((ce.name.length + 1) * 2), Oe = new DataView(de.buffer);
       for (let ge = 0; ge < ce.name.length; ge++)
         Oe.setUint16(ge * 2, ce.name.charCodeAt(ge), !0);
-      _.push(ai([ce.data.length, 63488, 0, d[ce.name] ?? 0, de.length, 0, 4, ce.pages.length]), de);
-      for (const { page: ge, offset: mr, data: wr, stored: si } of ce.pages)
-        _.push(ai([
-          mr,
+      m.push(ai([ce.data.length, 63488, 0, d[ce.name] ?? 0, de.length, 0, 4, ce.pages.length]), de);
+      for (const { page: ge, offset: _r, data: wr, stored: si } of ce.pages)
+        m.push(ai([
+          _r,
           ge.bytes.length,
           ge.id,
           wr.length,
@@ -40795,9 +40795,9 @@ const vc = /* @__PURE__ */ Pc((i, t) => Math.ceil(i / t) * t, "align"), $B = cla
           kr(si, Wi(si.length), !0)
         ]));
     }
-    const w = new Uint8Array(_.reduce((ce, de) => ce + de.length, 0));
+    const w = new Uint8Array(m.reduce((ce, de) => ce + de.length, 0));
     let v = 0;
-    for (const ce of _)
+    for (const ce of m)
       w.set(ce, v), v += ce.length;
     const g = s(w), T = r(g.bytes), k = r(g.bytes), R = ai(e.flatMap((ce) => [ce.bytes.length, ce.id])), O = s(R);
     l.bytes = c.bytes = O.bytes;
@@ -40805,7 +40805,7 @@ const vc = /* @__PURE__ */ Pc((i, t) => Math.ceil(i / t) * t, "align"), $B = cla
     v = 0;
     for (const ce of e)
       j.set(ce.id, v), v += ce.bytes.length;
-    const I = new E_(), H = I.encodeZero(), $ = I.encodeZero(), ie = I.next(), L = I.next(), M = I.encodeZero(), F = dv, he = [F(ie, L)];
+    const I = new Em(), H = I.encodeZero(), $ = I.encodeZero(), ie = I.next(), L = I.next(), M = I.encodeZero(), F = dv, he = [F(ie, L)];
     for (he.push(F(he[0], he[0]), F(L, F(he[0], he[0]))), he.push(F(he[2], he[2]), F(ie, F(he[2], he[2]))); he.length < 8; )
       he.push(F(he[he.length - 1], he[he.length - 1]));
     const Q = kr(ai(he), ~L), Be = [F(ie, L)];
@@ -40871,7 +40871,7 @@ const vc = /* @__PURE__ */ Pc((i, t) => Math.ceil(i / t) * t, "align"), $B = cla
   }
 };
 Pc($B, "DwgFileHeaderWriterAC21");
-let k_ = $B;
+let km = $B;
 var BI = Object.defineProperty, SI = (i, t) => BI(i, "name", { value: t, configurable: !0 });
 const UB = class UB extends Qe {
   constructor(e, r) {
@@ -40889,18 +40889,18 @@ const UB = class UB extends Qe {
     this._buffer.push(0), this._buffer.push(0);
     for (const [c, h] of this._handleMap) {
       let d = c - a;
-      const _ = h + e;
-      let w = _ - o, v = this._modularShortToValue(d, r), g = this._signedModularShortToValue(w, s);
+      const m = h + e;
+      let w = m - o, v = this._modularShortToValue(d, r), g = this._signedModularShortToValue(w, s);
       if (this._buffer.length - l + (v + g) > 2032) {
         if (this._processPosition(l), a = 0, o = 0, l = this._buffer.length, this._buffer.push(0), this._buffer.push(0), a = 0, o = 0, d = c - a, d === 0)
           throw new Error("Handle offset is zero");
-        w = _ - o, v = this._modularShortToValue(d, r), g = this._signedModularShortToValue(w, s);
+        w = m - o, v = this._modularShortToValue(d, r), g = this._signedModularShortToValue(w, s);
       }
       for (let T = 0; T < v; T++)
         this._buffer.push(r[T]);
       for (let T = 0; T < g; T++)
         this._buffer.push(s[T]);
-      a = c, o = _;
+      a = c, o = m;
     }
     return this._processPosition(l), l = this._buffer.length, this._buffer.push(0), this._buffer.push(0), this._processPosition(l), new Uint8Array(this._buffer);
   }
@@ -40929,7 +40929,7 @@ const UB = class UB extends Qe {
   }
 };
 SI(UB, "DwgHandleWriter");
-let L_ = UB;
+let Lm = UB;
 var xI = Object.defineProperty, vI = (i, t) => xI(i, "name", { value: t, configurable: !0 });
 const zB = class zB extends Qe {
   constructor(e, r, s) {
@@ -40975,7 +40975,7 @@ const zB = class zB extends Qe {
   }
 };
 vI(zB, "DwgHeaderWriter");
-let O_ = zB;
+let Om = zB;
 var TI = Object.defineProperty, Ui = (i, t) => TI(i, "name", { value: t, configurable: !0 });
 const WB = class WB extends Qe {
   constructor(e, r, s, a = !0, o = !0, l = !0, c = !1) {
@@ -41069,7 +41069,7 @@ const WB = class WB extends Qe {
     return Array.from(e).filter((r) => this._isEntitySupported(r));
   }
   _isEntitySupported(e) {
-    return e instanceof _r || e instanceof nt || e instanceof ys ? !1 : e instanceof dn ? this.writeShapes : !0;
+    return e instanceof mr || e instanceof nt || e instanceof ys ? !1 : e instanceof dn ? this.writeShapes : !0;
   }
   // ==================== Table Entry Writers ====================
   _writeAppId(e) {
@@ -41103,13 +41103,13 @@ const WB = class WB extends Qe {
     }
     if (this.r2007Plus && (this._writer.writeBitShort(e.units), this._writer.writeBit(e.isExplodable), this._writer.writeByte(e.canScale ? 1 : 0)), this._writer.handleReferenceTyped(y.HardPointer, 0), this._writer.handleReferenceTyped(y.HardOwnership, e.blockEntity), this._version >= b.AC1012 && this._version <= b.AC1015 && (o & We.XRef) === 0 && (o & We.XRefOverlay) === 0 && (r.length > 0 ? (this._writer.handleReferenceTyped(y.SoftPointer, r[0]), this._writer.handleReferenceTyped(y.SoftPointer, r[r.length - 1])) : (this._writer.handleReferenceTyped(y.SoftPointer, 0), this._writer.handleReferenceTyped(y.SoftPointer, 0))), this.r2004Plus)
       for (const d of a) {
-        const _ = r.find((w) => w.handle === d);
-        _ ? this._writer.handleReferenceTyped(y.HardOwnership, _) : this._writer.handleReferenceTypedHandle(y.HardOwnership, d);
+        const m = r.find((w) => w.handle === d);
+        m ? this._writer.handleReferenceTyped(y.HardOwnership, m) : this._writer.handleReferenceTypedHandle(y.HardOwnership, d);
       }
     if (this._writer.handleReferenceTyped(y.HardOwnership, e.blockEnd), this.r2000Plus) {
       for (const d of c) {
-        const _ = h.get(d);
-        _ ? this._writer.handleReferenceTyped(y.SoftPointer, _) : this._writer.handleReferenceTypedHandle(y.SoftPointer, d);
+        const m = h.get(d);
+        m ? this._writer.handleReferenceTyped(y.SoftPointer, m) : this._writer.handleReferenceTypedHandle(y.SoftPointer, d);
       }
       this._writer.handleReferenceTyped(y.HardPointer, e.layout);
     }
@@ -41252,7 +41252,7 @@ const WB = class WB extends Qe {
         break;
     }
     this._version >= b.AC1015 && this._version < b.AC1024 && this._writer.savePositonForSize(), this._writer.main.handleReference(e);
-    const r = e instanceof Me ? om(e) : e.extendedData;
+    const r = e instanceof Me ? o_(e) : e.extendedData;
     this._writeExtendedData(r);
   }
   _writeCommonNonEntityData(e) {
@@ -41332,9 +41332,9 @@ const WB = class WB extends Qe {
         const d = new DataView(c);
         for (let w = 7; w >= 0; w--)
           d.setUint8(w, Number(h & 0xffn)), h >>= 8n;
-        const _ = new Uint8Array(c);
+        const m = new Uint8Array(c);
         for (let w = 0; w < 8; w++)
-          s.push(_[w]);
+          s.push(m[w]);
       } else if (a instanceof qr)
         if (this.r2007Plus) {
           const o = a.value.length + 1, l = new ArrayBuffer(2);
@@ -41419,7 +41419,7 @@ const WB = class WB extends Qe {
       this._writeLine(e);
     else if (e instanceof Zt)
       this._writeLwPolyline(e);
-    else if (e instanceof ma)
+    else if (e instanceof _a)
       this._writeMesh(e);
     else if (e instanceof wa)
       this._writeMLine(e);
@@ -41463,7 +41463,7 @@ const WB = class WB extends Qe {
       this._writeCadImage(e);
     else if (e instanceof Hr)
       this._writeAttribute(e);
-    else if (e instanceof ms)
+    else if (e instanceof _s)
       this._writeAttDefinition(e);
     else if (e instanceof cr)
       this._writeTextEntity(e);
@@ -41558,7 +41558,7 @@ const WB = class WB extends Qe {
   }
   _writeFace3D(e) {
     if (this.r13_14Only && (this._writer.write3BitDouble(e.firstCorner), this._writer.write3BitDouble(e.secondCorner), this._writer.write3BitDouble(e.thirdCorner), this._writer.write3BitDouble(e.fourthCorner), this._writer.writeBitShort(e.flags)), this.r2000Plus) {
-      const r = e.flags === _h.None;
+      const r = e.flags === mh.None;
       this._writer.writeBit(r);
       const s = e.firstCorner.z === 0;
       this._writer.writeBit(s), this._writer.writeRawDouble(e.firstCorner.x), this._writer.writeRawDouble(e.firstCorner.y), s || this._writer.writeRawDouble(e.firstCorner.z), this._writer.write3BitDoubleWithDefault(e.secondCorner, e.firstCorner), this._writer.write3BitDoubleWithDefault(e.thirdCorner, e.secondCorner), this._writer.write3BitDoubleWithDefault(e.fourthCorner, e.thirdCorner), r || this._writer.writeBitShort(e.flags);
@@ -41606,7 +41606,7 @@ const WB = class WB extends Qe {
     for (const o of e.vertices)
       !r && o.bulge !== 0 && (r = !0), !s && (o.startWidth !== 0 || o.endWidth !== 0) && (s = !0);
     let a = 0;
-    if ((e.flags & mi.Plinegen) !== 0 && (a |= 256), (e.flags & mi.Closed) !== 0 && (a |= 512), e.constantWidth !== 0 && (a |= 4), e.elevation !== 0 && (a |= 8), e.thickness !== 0 && (a |= 2), u.equals(e.normal, u.axisZ) || (a |= 1), r && (a |= 16), s && (a |= 32), this._writer.writeBitShort(a), e.constantWidth !== 0 && this._writer.writeBitDouble(e.constantWidth), e.elevation !== 0 && this._writer.writeBitDouble(e.elevation), e.thickness !== 0 && this._writer.writeBitDouble(e.thickness), u.equals(e.normal, u.axisZ) || this._writer.write3BitDouble(e.normal), this._writer.writeBitLong(e.vertices.length), r && this._writer.writeBitLong(e.vertices.length), s && this._writer.writeBitLong(e.vertices.length), this.r13_14Only)
+    if ((e.flags & _i.Plinegen) !== 0 && (a |= 256), (e.flags & _i.Closed) !== 0 && (a |= 512), e.constantWidth !== 0 && (a |= 4), e.elevation !== 0 && (a |= 8), e.thickness !== 0 && (a |= 2), u.equals(e.normal, u.axisZ) || (a |= 1), r && (a |= 16), s && (a |= 32), this._writer.writeBitShort(a), e.constantWidth !== 0 && this._writer.writeBitDouble(e.constantWidth), e.elevation !== 0 && this._writer.writeBitDouble(e.elevation), e.thickness !== 0 && this._writer.writeBitDouble(e.thickness), u.equals(e.normal, u.axisZ) || this._writer.write3BitDouble(e.normal), this._writer.writeBitLong(e.vertices.length), r && this._writer.writeBitLong(e.vertices.length), s && this._writer.writeBitLong(e.vertices.length), this.r13_14Only)
       for (const o of e.vertices)
         this._writer.write2RawDouble(o.location);
     if (this.r2000Plus && e.vertices.length > 0) {
@@ -41887,11 +41887,11 @@ const WB = class WB extends Qe {
     this._writeModelerGeometry(e);
   }
   _writeModelerGeometry(e) {
-    const r = /* @__PURE__ */ Ui((d, _ = !1) => {
+    const r = /* @__PURE__ */ Ui((d, m = !1) => {
       if (!hr.isBinaryPayload(d))
         return d;
       const w = hr.isAsmPayload(d);
-      return !this.r2004Plus || !this.r2013Plus && w && !this.writeLegacyAsmData ? (this.notify(`${_ ? "Secondary binary" : "Binary"} modeler data for ${e.objectName} (handle ${e.handle.toString(16).toUpperCase()}) is not supported by this writer in ${this._version}; the ${_ ? "secondary " : ""}modeler payload will be written empty.`, D.Warning), new Uint8Array(0)) : (w && !this.r2013Plus && this.notify(`ASM data for ${e.objectName} (handle ${e.handle.toString(16).toUpperCase()}) will be preserved unchanged in ${this._version}. Compatibility depends on the target application's modeling kernel; no kernel conversion is performed.`, D.Warning), d);
+      return !this.r2004Plus || !this.r2013Plus && w && !this.writeLegacyAsmData ? (this.notify(`${m ? "Secondary binary" : "Binary"} modeler data for ${e.objectName} (handle ${e.handle.toString(16).toUpperCase()}) is not supported by this writer in ${this._version}; the ${m ? "secondary " : ""}modeler payload will be written empty.`, D.Warning), new Uint8Array(0)) : (w && !this.r2013Plus && this.notify(`ASM data for ${e.objectName} (handle ${e.handle.toString(16).toUpperCase()}) will be preserved unchanged in ${this._version}. Compatibility depends on the target application's modeling kernel; no kernel conversion is performed.`, D.Warning), d);
     }, "compatible"), s = r(e.binaryData), a = r(e.secondaryAcisData, !0), o = this.r2013Plus && s.length > 0 && e.isBinaryAcisData, l = s.length > 0 && e.isBinaryAcisData ? 2 : 1;
     o || this._writer.writeBit(s.length === 0), s.length > 0 && !o && this._writeModelerGeometryData(s, l, l === 1 || e.modelerDataFlag === !0);
     const c = e.point.x !== 0 || e.point.y !== 0 || e.point.z !== 0, h = c || e.wires.length > 0 || e.silhouettes.length > 0 || a.length > 0;
@@ -41905,8 +41905,8 @@ const WB = class WB extends Qe {
       for (const d of e.silhouettes)
         if (this.r2010Plus ? this._writer.writeBitLongLong(d.viewportId) : this._writer.writeBitLong(d.viewportId), this._writer.write3BitDouble(d.viewportTarget), this._writer.write3BitDouble(d.viewportDirectionFromTarget), this._writer.write3BitDouble(d.viewportUpDirection), this._writer.writeBit(d.viewportPerspective), this._writer.writeBit(d.wires.length > 0), d.wires.length > 0) {
           this._writer.writeBitLong(d.wires.length);
-          for (const _ of d.wires)
-            this._writeModelerGeometryWire(_);
+          for (const m of d.wires)
+            this._writeModelerGeometryWire(m);
         }
       if (this._writer.writeBit(a.length === 0), a.length > 0) {
         const d = e.secondaryModelerFormatVersion ?? (hr.isBinaryPayload(a) ? 2 : 1);
@@ -42096,7 +42096,7 @@ const WB = class WB extends Qe {
       this._writeMaterial(e);
     else if (e instanceof Ta)
       this._writeVisualStyle(e);
-    else if (e instanceof mn)
+    else if (e instanceof _n)
       this._writeProxyObject(e);
     else if (e instanceof Ri)
       this._writeBlockRepresentationData(e);
@@ -42242,13 +42242,13 @@ const WB = class WB extends Qe {
     sv(this._writer, this._version, e);
   }
   _writeTableStyle(e) {
-    const r = [...e.xDictionary ?? []].find((h) => h instanceof Pa)?.cellStyles ?? [], s = /* @__PURE__ */ Ui((h, d, _) => r.find((w) => w.name.toLowerCase() === h) ?? r.find((w) => !w.name && w.id === d) ?? _, "mappedStyle"), a = s("_title", 1, e.titleCellStyle), o = s("_header", 2, e.headerCellStyle), l = s("_data", 3, e.dataCellStyle), c = s("table", 4, e.tableCellStyle);
+    const r = [...e.xDictionary ?? []].find((h) => h instanceof Pa)?.cellStyles ?? [], s = /* @__PURE__ */ Ui((h, d, m) => r.find((w) => w.name.toLowerCase() === h) ?? r.find((w) => !w.name && w.id === d) ?? m, "mappedStyle"), a = s("_title", 1, e.titleCellStyle), o = s("_header", 2, e.headerCellStyle), l = s("_data", 3, e.dataCellStyle), c = s("table", 4, e.tableCellStyle);
     if (this.r2007Plus) {
       const h = e.xDictionary?.getEntry("ACAD_XREC_ROUNDTRIP");
       if (h instanceof Xt && h.entries.some((d) => d.code === 102 && d.value === "ACAD_ROUNDTRIP_PRE2007_TABLESTYLE"))
-        for (const [d, _] of [e.dataCellStyle, e.titleCellStyle, e.headerCellStyle].entries()) {
+        for (const [d, m] of [e.dataCellStyle, e.titleCellStyle, e.headerCellStyle].entries()) {
           const w = h.entries.find((T) => T.code === 90 + d * 2)?.value, v = h.entries.find((T) => T.code === 91 + d * 2)?.value, g = h.entries.find((T) => T.code === 1 + d)?.value;
-          typeof w == "number" && (_.valueDataType = w), typeof v == "number" && (_.valueUnitType = v), typeof g == "string" && (_.valueFormatString = g);
+          typeof w == "number" && (m.valueDataType = w), typeof v == "number" && (m.valueUnitType = v), typeof g == "string" && (m.valueFormatString = g);
         }
     }
     if (this.r2010Plus) {
@@ -42261,8 +42261,8 @@ const WB = class WB extends Qe {
       ])];
       this._writer.writeByte(0), this._writer.writeVariableText(e.description), this._writer.writeBitLong(0), this._writer.writeBitLong(0), this._writer.handleReferenceTyped(y.HardOwnership, null), this._writeCellStyle(c), this._writer.writeBitLong(c.id), this._writer.writeBitLong(c.styleClass), this._writer.writeVariableText(c.name), this._writer.writeBitLong(h.length);
       for (let d = 0; d < h.length; d++) {
-        const _ = h[d];
-        this._writer.writeBitLong(d < 3 ? d + 1 : d + 98), this._writeCellStyle(_), this._writer.writeBitLong(_.id), this._writer.writeBitLong(_.styleClass), this._writer.writeVariableText(_.name);
+        const m = h[d];
+        this._writer.writeBitLong(d < 3 ? d + 1 : d + 98), this._writeCellStyle(m), this._writer.writeBitLong(m.id), this._writer.writeBitLong(m.styleClass), this._writer.writeVariableText(m.name);
       }
       return;
     }
@@ -42642,14 +42642,14 @@ const WB = class WB extends Qe {
     }, "pushInt32LE"), l = /* @__PURE__ */ Ui((h) => {
       let d = typeof h == "bigint" ? h : BigInt(Math.trunc(h));
       d = BigInt.asUintN(64, d);
-      for (let _ = 0; _ < 8; _++)
-        r.push(Number(d >> BigInt(_ * 8) & 0xffn));
+      for (let m = 0; m < 8; m++)
+        r.push(Number(d >> BigInt(m * 8) & 0xffn));
     }, "pushInt64LE"), c = /* @__PURE__ */ Ui((h) => {
       const d = new ArrayBuffer(8);
       new DataView(d).setFloat64(0, h, !0);
-      const _ = new Uint8Array(d);
+      const m = new Uint8Array(d);
       for (let w = 0; w < 8; w++)
-        r.push(_[w]);
+        r.push(m[w]);
     }, "pushFloat64LE");
     for (const h of e.entries) {
       if (h.value == null)
@@ -42677,21 +42677,21 @@ const WB = class WB extends Qe {
             c(Number(h.value));
             break;
           case C.Point3D: {
-            const _ = h.value;
-            c(_.x), c(_.y), c(_.z);
+            const m = h.value;
+            c(m.x), c(m.y), c(m.z);
             break;
           }
           case C.Chunk:
           case C.ExtendedDataChunk: {
-            const _ = h.value;
-            r.push(_.length & 255);
-            for (let w = 0; w < _.length; w++)
-              r.push(_[w]);
+            const m = h.value;
+            r.push(m.length & 255);
+            for (let w = 0; w < m.length; w++)
+              r.push(m[w]);
             break;
           }
           case C.Handle: {
-            const _ = s(h.value);
-            l(_);
+            const m = s(h.value);
+            l(m);
             break;
           }
           case C.String:
@@ -42700,8 +42700,8 @@ const WB = class WB extends Qe {
             break;
           case C.ObjectId:
           case C.ExtendedDataHandle: {
-            const _ = s(h.value);
-            l(_);
+            const m = s(h.value);
+            l(m);
             break;
           }
           default:
@@ -42736,14 +42736,14 @@ const WB = class WB extends Qe {
     }
   }
   _encodeUtf16LE(e) {
-    return sm(e);
+    return s_(e);
   }
   _encodeText(e) {
     return Mt(e, this._writer.encoding);
   }
 };
 Ui(WB, "DwgObjectWriter");
-let j_ = WB;
+let jm = WB;
 var DI = Object.defineProperty, AI = (i, t) => DI(i, "name", { value: t, configurable: !0 });
 const FB = class FB extends Qe {
   constructor(e, r) {
@@ -42775,7 +42775,7 @@ const FB = class FB extends Qe {
   }
 };
 AI(FB, "DwgPreviewWriter");
-let I_ = FB;
+let Im = FB;
 var NI = Object.defineProperty, PI = (i, t) => NI(i, "name", { value: t, configurable: !0 });
 const GB = class GB extends Qe {
   constructor(e, r, s) {
@@ -42808,9 +42808,9 @@ const GB = class GB extends Qe {
   }
 };
 PI(GB, "DwgSummaryInfoWriter");
-let M_ = GB;
+let Mm = GB;
 var RI = Object.defineProperty, EI = (i, t) => RI(i, "name", { value: t, configurable: !0 });
-const XB = class XB extends _c {
+const XB = class XB extends mc {
   constructor() {
     super(...arguments);
     /** Preserve original ASM bytes inline in DWG 2004–2010 without kernel conversion. */
@@ -42818,8 +42818,8 @@ const XB = class XB extends _c {
   }
 };
 EI(XB, "DwgWriterConfiguration");
-let V_ = XB;
-var kI = Object.defineProperty, H_ = (i, t) => kI(i, "name", { value: t, configurable: !0 });
+let Vm = XB;
+var kI = Object.defineProperty, Hm = (i, t) => kI(i, "name", { value: t, configurable: !0 });
 const YB = class YB {
   constructor() {
     n(this, "_bytes", new Uint8Array(128));
@@ -42856,7 +42856,7 @@ const YB = class YB {
     this._reserve(r), this._bytes.fill(e, this._length, this._length + r), this._length += r;
   }
 };
-H_(YB, "StorageBytes");
+Hm(YB, "StorageBytes");
 let oi = YB;
 const ZB = class ZB {
   static write(t) {
@@ -42870,7 +42870,7 @@ const ZB = class ZB {
         size: Math.min(e, L.binaryData.length - Q * e)
       }));
       return { entity: L, pages: F, size: M ? 36 + M * 8 : 4 + L.binaryData.length };
-    }), a = [], o = /* @__PURE__ */ H_((L, M, F = 0, he = 0, Q = !1) => {
+    }), a = [], o = /* @__PURE__ */ Hm((L, M, F = 0, he = 0, Q = !1) => {
       const Be = Math.ceil((48 + M.bytes.length) / 64) * 64, Pe = new oi();
       Pe.uint16(54700), Pe.append(new TextEncoder().encode(L)), Pe.uint32(a.length), Pe.uint32(Q ? 1 : 0), Pe.uint32(Be), Pe.uint32(0), Pe.uint32(1), Pe.uint32(0), Pe.uint32(F), Pe.uint32(he), Pe.append(new Uint8Array(8).fill(85)), Pe.append(M.bytes), Pe.align(64, 112), a.push(Pe.bytes);
     }, "segment"), l = new oi();
@@ -42886,13 +42886,13 @@ const ZB = class ZB {
     ], d = new oi();
     for (let L = 0; L < 4; L++)
       d.uint32(8), d.uint32(L === 3 ? 0 : 1);
-    const _ = [d.bytes.length];
+    const m = [d.bytes.length];
     d.uint16(2), d.uint64(0), d.uint64(1), d.uint16(2), d.uint32(0), d.uint32(0), d.uint32(10), d.uint16(2), d.uint64(2), d.uint64(3), d.uint32(0), d.uint32(1), d.uint32(15), d.uint16(0);
     for (let L = 1; L < h.length; L++)
-      _.push(d.bytes.length), d.uint16(0), d.uint16(1), d.uint32(L === 4 ? 8 : 0), d.uint32(L + 1), d.uint32(L === 4 ? 7 : 1), L === 4 && d.uint32(1), d.uint16(L === 4 ? 1 : 0), L === 4 && d.append([0]);
+      m.push(d.bytes.length), d.uint16(0), d.uint16(1), d.uint32(L === 4 ? 8 : 0), d.uint32(L + 1), d.uint32(L === 4 ? 7 : 1), L === 4 && d.uint32(1), d.uint16(L === 4 ? 1 : 0), L === 4 && d.append([0]);
     c.uint32(h.length), c.uint32(0);
     for (let L = 0; L < h.length; L++)
-      c.uint32(L), c.uint32(2), c.uint32(_[L]);
+      c.uint32(L), c.uint32(2), c.uint32(m[L]);
     c.uint64(717068), c.uint32(4), c.uint32(0);
     for (let L = 0; L < 4; L++)
       c.uint32(2), c.uint32(L * 8), c.uint32(L);
@@ -42957,8 +42957,8 @@ const ZB = class ZB {
     }), H;
   }
 };
-H_(ZB, "DwgPrototype1bWriter");
-let $_ = ZB;
+Hm(ZB, "DwgPrototype1bWriter");
+let $m = ZB;
 var LI = Object.defineProperty, OI = (i, t) => LI(i, "name", { value: t, configurable: !0 });
 const Bl = class Bl extends pc {
   constructor(e, r) {
@@ -42978,7 +42978,7 @@ const Bl = class Bl extends pc {
     return this._fileHeaderWriter?.bytesWritten ?? this._legacyBytesWritten;
   }
   createDefaultConfiguration() {
-    return new V_();
+    return new Vm();
   }
   write() {
     if (super.write(), this._version === b.AC1009) {
@@ -43034,13 +43034,13 @@ const Bl = class Bl extends pc {
       case b.AC1012:
       case b.AC1014:
       case b.AC1015:
-        this._fileHeaderWriter = new N_(e, this._encoding, this._document);
+        this._fileHeaderWriter = new Nm(e, this._encoding, this._document);
         break;
       case b.AC1018:
         this._fileHeaderWriter = new du(e, this._encoding, this._document);
         break;
       case b.AC1021:
-        this._fileHeaderWriter = new k_(e, this._encoding, this._document);
+        this._fileHeaderWriter = new km(e, this._encoding, this._document);
         break;
       case b.AC1024:
       case b.AC1027:
@@ -43052,13 +43052,13 @@ const Bl = class Bl extends pc {
     }
   }
   _writeHeader() {
-    const e = new Uint8Array(0), r = new O_(e, this._document, this._encoding);
+    const e = new Uint8Array(0), r = new Om(e, this._document, this._encoding);
     r.onNotification = (a, o) => this.triggerNotification(a, o), r.write();
     const s = new Uint8Array(r.startWriterStream).slice(0, r.bytesWritten);
     this._fileHeaderWriter.addSection(U.header, s, !0);
   }
   _writeClasses() {
-    const e = new Uint8Array(0), r = new A_(e, this._document, this._encoding);
+    const e = new Uint8Array(0), r = new Am(e, this._document, this._encoding);
     r.write();
     const s = new Uint8Array(r.startWriterStream).slice(0, r.bytesWritten);
     this._fileHeaderWriter.addSection(U.classes, s, !0);
@@ -43066,7 +43066,7 @@ const Bl = class Bl extends pc {
   _writeSummaryInfo() {
     if (!(this._fileHeader.acadVersion < b.AC1018))
       if (this._document.summaryInfo) {
-        const e = new Uint8Array(8192), r = new M_(this._version, e, this._encoding);
+        const e = new Uint8Array(8192), r = new Mm(this._version, e, this._encoding);
         r.write(this._document.summaryInfo);
         const s = new Uint8Array(r.writerStream).slice(0, r.bytesWritten);
         this._fileHeaderWriter.addSection(U.summaryInfo, s, !1, 256);
@@ -43074,7 +43074,7 @@ const Bl = class Bl extends pc {
         this._fileHeaderWriter.addSection(U.summaryInfo, new Uint8Array(0), !1, 256);
   }
   _writePreview() {
-    const e = new Uint8Array(4096), r = new I_(this._version, e);
+    const e = new Uint8Array(4096), r = new Im(this._version, e);
     this.preview && this.preview.code !== 0 ? r.writePreview(this.preview, 0) : r.write();
     const s = new Uint8Array(r.writerStream).slice(0, r.bytesWritten);
     this._fileHeaderWriter.addSection(U.preview, s, !1, 1024);
@@ -43082,7 +43082,7 @@ const Bl = class Bl extends pc {
   _writeAppInfo() {
     if (this._fileHeader.acadVersion < b.AC1018)
       return;
-    const e = new Uint8Array(4096), r = new T_(this._version, e);
+    const e = new Uint8Array(4096), r = new Tm(this._version, e);
     r.write();
     const s = new Uint8Array(r.writerStream).slice(0, r.bytesWritten);
     this._fileHeaderWriter.addSection(U.appInfo, s, !1, 128);
@@ -43100,14 +43100,14 @@ const Bl = class Bl extends pc {
     r.setUint32(0, 0, !0), r.setUint32(4, 0, !0), r.setUint32(8, 1, !0), r.setUint32(12, 0, !0), this._fileHeaderWriter.addSection(U.revHistory, e, !0);
   }
   _writeObjects() {
-    const e = new Uint8Array(0), r = new j_(e, this._document, this._encoding, this.configuration.writeXRecords, this.configuration.writeXData, this.configuration.writeShapes, this.configuration.writeDynamicBlockData);
+    const e = new Uint8Array(0), r = new jm(e, this._document, this._encoding, this.configuration.writeXRecords, this.configuration.writeXData, this.configuration.writeShapes, this.configuration.writeDynamicBlockData);
     if (r.onNotification = (s, a) => this.triggerNotification(s, a), r.writeLegacyAsmData = this.configuration.writeLegacyAsmData, r.write(), this._handlesMap = r.map, this._fileHeaderWriter.addSection(U.acDbObjects, r.getWrittenData(), !0), this._version >= b.AC1027) {
       const s = [];
       for (const a of r.map.keys()) {
         const o = this._document.getCadObject(a);
         o instanceof hr && o.binaryData.length > 0 && o.isBinaryAcisData && s.push(o);
       }
-      s.length > 0 && this._fileHeaderWriter.addSection(U.acDsPrototype, $_.write(s), !0);
+      s.length > 0 && this._fileHeaderWriter.addSection(U.acDsPrototype, $m.write(s), !0);
     }
   }
   _writeObjFreeSpace() {
@@ -43122,11 +43122,11 @@ const Bl = class Bl extends pc {
     r.setInt16(0, 0, !0), r.setUint16(2, this._document.header.measurementUnits, !0), this._fileHeaderWriter.addSection(U.template, e, !0);
   }
   _writeHandles() {
-    const r = new L_(this._version, this._handlesMap).write(this._fileHeaderWriter.handleSectionOffset);
+    const r = new Lm(this._version, this._handlesMap).write(this._fileHeaderWriter.handleSectionOffset);
     this._fileHeaderWriter.addSection(U.handles, r, !0);
   }
   _writeAuxHeader() {
-    const e = new Uint8Array(4096), r = new D_(e, this._encoding, this._document.header);
+    const e = new Uint8Array(4096), r = new Dm(e, this._encoding, this._document.header);
     r.write();
     const s = new Uint8Array(r.writerStream).slice(0, r.bytesWritten);
     this._fileHeaderWriter.addSection(U.auxHeader, s, !0);
@@ -43139,7 +43139,7 @@ var PS;
   i[i.AcDb_Unknown = 0] = "AcDb_Unknown", i[i.AcDb_Security = 1241646314] = "AcDb_Security", i[i.AcDb_FileDepList = 1816266186] = "AcDb_FileDepList", i[i.AcDb_VBAProject = 1483605316] = "AcDb_VBAProject", i[i.AcDb_AppInfo = 1067451454] = "AcDb_AppInfo", i[i.AcDb_Preview = 1084884083] = "AcDb_Preview", i[i.AcDb_SummaryInfo = 1903822351] = "AcDb_SummaryInfo", i[i.AcDb_RevHistory = 1621231027] = "AcDb_RevHistory", i[i.AcDb_AcDbObjects = 1733035433] = "AcDb_AcDbObjects", i[i.AcDb_ObjFreeSpace = 2011301407] = "AcDb_ObjFreeSpace", i[i.AcDb_Template = 1242825934] = "AcDb_Template", i[i.AcDb_Handles = 1064174672] = "AcDb_Handles", i[i.AcDb_Classes = 1062470751] = "AcDb_Classes", i[i.AcDb_AuxHeader = 1425016074] = "AcDb_AuxHeader", i[i.AcDb_Header = 850920409] = "AcDb_Header", i[i.AcDb_Signature = -1] = "AcDb_Signature";
 })(PS || (PS = {}));
 var jI = Object.defineProperty, II = (i, t) => jI(i, "name", { value: t, configurable: !0 });
-const _t = class _t {
+const mt = class mt {
   constructor(t) {
     n(this, "_currentChunk");
     n(this, "_currentInChunk", 0);
@@ -43151,7 +43151,7 @@ const _t = class _t {
       this._length = e, this._position = 0, this._chunks = [];
       let r = e;
       for (; r > 0; ) {
-        const s = Math.min(r, _t._maxChunkSize);
+        const s = Math.min(r, mt._maxChunkSize);
         this._chunks.push(new Uint8Array(s)), r -= s;
       }
       this.position = 0;
@@ -43159,7 +43159,7 @@ const _t = class _t {
       this._chunks = t, this._length = t.reduce((e, r) => e + r.length, 0), this.position = 0;
   }
   static create(t) {
-    return t <= 2147483647 ? new Uint8Array(t) : new _t(t);
+    return t <= 2147483647 ? new Uint8Array(t) : new mt(t);
   }
   get canRead() {
     return !0;
@@ -43177,13 +43177,13 @@ const _t = class _t {
     return this._position;
   }
   set position(t) {
-    this._position = t, this._currentChunk = this._chunks[t >> _t._maxChunkShift], this._currentInChunk = t & _t._maxChunkMask;
+    this._position = t, this._currentChunk = this._chunks[t >> mt._maxChunkShift], this._currentInChunk = t & mt._maxChunkMask;
   }
   read(t, e, r) {
     if (r === 1)
       return t[e] = this._currentChunk[this._currentInChunk], this.position++, 1;
-    if (this._currentInChunk + r > _t._maxChunkSize) {
-      const s = _t._maxChunkSize - this._currentInChunk;
+    if (this._currentInChunk + r > mt._maxChunkSize) {
+      const s = mt._maxChunkSize - this._currentInChunk;
       return t.set(this._currentChunk.subarray(this._currentInChunk, this._currentInChunk + s), e), this.position += s, s + this.read(t, e + s, r - s);
     } else
       return t.set(this._currentChunk.subarray(this._currentInChunk, this._currentInChunk + r), e), this.position += r, r;
@@ -43197,8 +43197,8 @@ const _t = class _t {
       this._currentChunk[this._currentInChunk] = t[e], this.position++;
       return;
     }
-    if (this._currentInChunk + r > _t._maxChunkSize) {
-      const s = _t._maxChunkSize - this._currentInChunk;
+    if (this._currentInChunk + r > mt._maxChunkSize) {
+      const s = mt._maxChunkSize - this._currentInChunk;
       this._currentChunk.set(t.subarray(e, e + s), this._currentInChunk), this.position += s, this.write(t, e + s, r - s);
     } else
       this._currentChunk.set(t.subarray(e, e + r), this._currentInChunk), this.position += r;
@@ -43207,20 +43207,20 @@ const _t = class _t {
     this._currentChunk[this._currentInChunk] = t, this.position++;
   }
   clone() {
-    return new _t(this._chunks);
+    return new mt(this._chunks);
   }
   static cloneStream(t) {
-    if (t instanceof _t)
+    if (t instanceof mt)
       return t.clone();
     if (t instanceof Uint8Array)
       return new Uint8Array(t);
     throw new Error("The provided stream type is not supported for cloning.");
   }
 };
-II(_t, "HugeMemoryStream"), n(_t, "_maxChunkSize", 1048576 * 1024), n(_t, "_maxChunkShift", 30), n(_t, "_maxChunkMask", 1048576 * 1024 - 1);
-let RS = _t;
+II(mt, "HugeMemoryStream"), n(mt, "_maxChunkSize", 1048576 * 1024), n(mt, "_maxChunkShift", 30), n(mt, "_maxChunkMask", 1048576 * 1024 - 1);
+let RS = mt;
 var MI = Object.defineProperty, VI = (i, t) => MI(i, "name", { value: t, configurable: !0 });
-const qB = class qB extends _c {
+const qB = class qB extends mc {
   constructor() {
     super(...arguments);
     /** Resolves adaptive ACI 7 colors for a display background; SVG remains transparent. */
@@ -43244,7 +43244,7 @@ const qB = class qB extends _c {
   }
 };
 VI(qB, "SvgConfiguration");
-let U_ = qB;
+let Um = qB;
 var HI = Object.defineProperty, $I = (i, t) => HI(i, "name", { value: t, configurable: !0 });
 const hi = class hi {
   static toSvg(t) {
@@ -43448,9 +43448,9 @@ const JB = class JB {
     for (const d of t.entities) {
       if (!(d instanceof ne) || !this._isVisible(d))
         continue;
-      const _ = d instanceof it ? this._circleWorldPoints(d) : null, w = _?.length ? {
-        min: new u(Math.min(..._.map((v) => v.x)), Math.min(..._.map((v) => v.y)), Math.min(..._.map((v) => v.z))),
-        max: new u(Math.max(..._.map((v) => v.x)), Math.max(..._.map((v) => v.y)), Math.max(..._.map((v) => v.z)))
+      const m = d instanceof it ? this._circleWorldPoints(d) : null, w = m?.length ? {
+        min: new u(Math.min(...m.map((v) => v.x)), Math.min(...m.map((v) => v.y)), Math.min(...m.map((v) => v.z))),
+        max: new u(Math.max(...m.map((v) => v.x)), Math.max(...m.map((v) => v.y)), Math.max(...m.map((v) => v.z)))
       } : this._normalizeBoundingBox(d instanceof Qt ? this._getInsertBoundingBox(d) : d.getBoundingBox());
       w && (e = Math.min(e, w.min.x), r = Math.min(r, w.min.y), s = Math.min(s, w.min.z), a = Math.max(a, w.max.x), o = Math.max(o, w.max.y), l = Math.max(l, w.max.z));
     }
@@ -43679,8 +43679,8 @@ const JB = class JB {
     const a = t.vertices[0], o = t.vertices.find((w) => w.x !== a.x || w.y !== a.y);
     if (!o)
       return;
-    const l = Math.hypot(o.x - a.x, o.y - a.y), c = t.style.arrowSize * t.style.scaleFactor, h = (o.x - a.x) / l * c, d = (o.y - a.y) / l * c, _ = [a, new u(a.x + h - d / 3, a.y + d + h / 3), new u(a.x + h + d / 3, a.y + d - h / 3)];
-    this.writeStartElement("polygon"), this._writeEntityHeader(t, e, !1), this.writeAttributeString("points", this._svgPoints(_, e)), this.writeAttributeString("fill", this._colorSvg(t.getActiveColor())), this.writeEndElement();
+    const l = Math.hypot(o.x - a.x, o.y - a.y), c = t.style.arrowSize * t.style.scaleFactor, h = (o.x - a.x) / l * c, d = (o.y - a.y) / l * c, m = [a, new u(a.x + h - d / 3, a.y + d + h / 3), new u(a.x + h + d / 3, a.y + d - h / 3)];
+    this.writeStartElement("polygon"), this._writeEntityHeader(t, e, !1), this.writeAttributeString("points", this._svgPoints(m, e)), this.writeAttributeString("fill", this._colorSvg(t.getActiveColor())), this.writeEndElement();
   }
   _writePoint(t, e) {
     this.writeStartElement("circle"), this._writeEntityHeader(t, e), this.writeAttributeString("r", X.toSvgWithUnits(this.configuration.pointRadius, Fe.Unitless)), this.writeAttributeString("cx", X.toSvgWithUnits(t.location.x, this.units)), this.writeAttributeString("cy", X.toSvgWithUnits(t.location.y, this.units)), this.writeAttributeString("fill", this._colorSvg(t.color)), this.writeEndElement();
@@ -43825,7 +43825,7 @@ const eS = class eS extends pc {
     n(this, "_writer");
   }
   createDefaultConfiguration() {
-    return new U_();
+    return new Um();
   }
   dispose() {
   }
@@ -43958,13 +43958,13 @@ const to = class to {
   }
   static fromClassProperties(t, e) {
     const r = new to(e);
-    for (const s of em(t))
+    for (const s of e_(t))
       r.registerProperty(s.propertyName, s);
     return r;
   }
   static fromSystemVariables(t, e) {
     const r = new to(e);
-    for (const s of tm(t))
+    for (const s of t_(t))
       r.registerProperty(s.propertyName, s);
     return r;
   }
@@ -44000,9 +44000,9 @@ var WS;
 (function(i) {
   i[i.NoDisplayOrPlotted = 0] = "NoDisplayOrPlotted", i[i.DisplayAndPlotted = 1] = "DisplayAndPlotted", i[i.DisplayNoPlotted = 2] = "DisplayNoPlotted";
 })(WS || (WS = {}));
-const z_ = 1024 * 1024;
+const zm = 1024 * 1024;
 function s6(i) {
-  if (i.byteLength > z_ || !/^AC10[0-9]{2}$/.test(new TextDecoder().decode(i.slice(0, 6))))
+  if (i.byteLength > zm || !/^AC10[0-9]{2}$/.test(new TextDecoder().decode(i.slice(0, 6))))
     throw new Error("Invalid DWG header or file size");
   const t = (l) => {
     if (l.notificationType === D.Error || l.notificationType === D.NotSupported || l.notificationType === D.NotImplemented || /read as an UnknownEntity$|not found in classes dictionary\.$/.test(l.message))
@@ -44015,16 +44015,16 @@ function s6(i) {
   r.header.version = b.AC1032;
   const s = [];
   let a = 0;
-  const o = new mc();
+  const o = new _c();
   return o.updateDimensionsInBlocks = !1, o.updateDimensionsInModel = !1, iu.writeToStream({ write(l) {
-    if (a += l.length, a > z_)
+    if (a += l.length, a > zm)
       throw new Error("Decoded DWG exceeds sketch exchange limit");
     s.push(l);
   } }, r, !1, o, (l, c) => {
     c.notificationType === D.NotImplemented && c.message.startsWith("Object not implemented : ") || t(c);
   }), s.join("");
 }
-var n6 = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 78, 5, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 266, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 543, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 1418, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239], _v = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 8, 70, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 57, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 200, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 261, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 110, 18, 195, 2637, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7381, 42, 31, 98, 114, 8702, 3, 2, 6, 2, 1, 2, 290, 16, 0, 30, 2, 3, 0, 15, 3, 9, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 339, 3, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 30, 7, 5, 262, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4381, 3, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489], a6 = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୕-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫝᫠-᫫ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･", mv = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-Ƛ꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ", Tf = {
+var n6 = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 78, 5, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 266, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 543, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 1418, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239], mv = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 8, 70, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 57, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 200, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 261, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 110, 18, 195, 2637, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7381, 42, 31, 98, 114, 8702, 3, 2, 6, 2, 1, 2, 290, 16, 0, 30, 2, 3, 0, 15, 3, 9, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 339, 3, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 30, 7, 5, 262, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4381, 3, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489], a6 = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୕-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫝᫠-᫫ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･", _v = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-Ƛ꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ", Tf = {
   3: "abstract boolean byte char class double enum export extends final float goto implements import int interface long native package private protected public short static super synchronized throws transient volatile",
   5: "class enum extends super const export import",
   6: "enum",
@@ -44034,8 +44034,8 @@ var n6 = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166,
   5: Df,
   "5module": Df + " export import",
   6: Df + " const class extends export import super"
-}, wv = /^in(stanceof)?$/, l6 = new RegExp("[" + mv + "]"), c6 = new RegExp("[" + mv + a6 + "]");
-function W_(i, t) {
+}, wv = /^in(stanceof)?$/, l6 = new RegExp("[" + _v + "]"), c6 = new RegExp("[" + _v + a6 + "]");
+function Wm(i, t) {
   for (var e = 65536, r = 0; r < t.length; r += 2) {
     if (e += t[r], e > i)
       return !1;
@@ -44045,10 +44045,10 @@ function W_(i, t) {
   return !1;
 }
 function Hi(i, t) {
-  return i < 65 ? i === 36 : i < 91 ? !0 : i < 97 ? i === 95 : i < 123 ? !0 : i <= 65535 ? i >= 170 && l6.test(String.fromCharCode(i)) : t === !1 ? !1 : W_(i, _v);
+  return i < 65 ? i === 36 : i < 91 ? !0 : i < 97 ? i === 95 : i < 123 ? !0 : i <= 65535 ? i >= 170 && l6.test(String.fromCharCode(i)) : t === !1 ? !1 : Wm(i, mv);
 }
 function In(i, t) {
-  return i < 48 ? i === 36 : i < 58 ? !0 : i < 65 ? !1 : i < 91 ? !0 : i < 97 ? i === 95 : i < 123 ? !0 : i <= 65535 ? i >= 170 && c6.test(String.fromCharCode(i)) : t === !1 ? !1 : W_(i, _v) || W_(i, n6);
+  return i < 48 ? i === 36 : i < 58 ? !0 : i < 65 ? !1 : i < 91 ? !0 : i < 97 ? i === 95 : i < 123 ? !0 : i <= 65535 ? i >= 170 && c6.test(String.fromCharCode(i)) : t === !1 ? !1 : Wm(i, mv) || Wm(i, n6);
 }
 var Se = function(t, e) {
   e === void 0 && (e = {}), this.label = t, this.keyword = e.keyword, this.beforeExpr = !!e.beforeExpr, this.startsExpr = !!e.startsExpr, this.isLoop = !!e.isLoop, this.isAssign = !!e.isAssign, this.prefix = !!e.prefix, this.postfix = !!e.postfix, this.binop = e.binop || null, this.updateContext = null;
@@ -44056,11 +44056,11 @@ var Se = function(t, e) {
 function br(i, t) {
   return new Se(i, { beforeExpr: !0, binop: t });
 }
-var gr = { beforeExpr: !0 }, Et = { startsExpr: !0 }, fm = {};
+var gr = { beforeExpr: !0 }, Et = { startsExpr: !0 }, f_ = {};
 function we(i, t) {
-  return t === void 0 && (t = {}), t.keyword = i, fm[i] = new Se(i, t);
+  return t === void 0 && (t = {}), t.keyword = i, f_[i] = new Se(i, t);
 }
-var m = {
+var _ = {
   num: new Se("num", Et),
   regexp: new Se("regexp", Et),
   string: new Se("string", Et),
@@ -44183,7 +44183,7 @@ var f6 = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\u
 gc.prototype.offset = function(t) {
   return new gc(this.line, this.column + t);
 };
-var _f = function(t, e, r) {
+var mf = function(t, e, r) {
   this.start = e, this.end = r, t.sourceFile !== null && (this.source = t.sourceFile);
 };
 function Cv(i, t) {
@@ -44194,7 +44194,7 @@ function Cv(i, t) {
     ++e, r = s;
   }
 }
-var F_ = {
+var Fm = {
   // `ecmaVersion` indicates the ECMAScript version to parse. Must be
   // either 3, 5, 6 (or 2015), 7 (2016), 8 (2017), 9 (2018), 10
   // (2019), 11 (2020), 12 (2021), 13 (2022), 14 (2023), or `"latest"`
@@ -44296,8 +44296,8 @@ var F_ = {
 }, XS = !1;
 function p6(i) {
   var t = {};
-  for (var e in F_)
-    t[e] = i && Qo(i, e) ? i[e] : F_[e];
+  for (var e in Fm)
+    t[e] = i && Qo(i, e) ? i[e] : Fm[e];
   if (t.ecmaVersion === "latest" ? t.ecmaVersion = 1e8 : t.ecmaVersion == null ? (!XS && typeof console == "object" && console.warn && (XS = !0, console.warn(`Since Acorn 8.0.0, options.ecmaVersion is required.
 Defaulting to 2020, but this will stop working in the future.`)), t.ecmaVersion = 11) : t.ecmaVersion >= 2015 && (t.ecmaVersion -= 2009), t.allowReserved == null && (t.allowReserved = t.ecmaVersion < 5), (!i || i.allowHashBang == null) && (t.allowHashBang = t.ecmaVersion >= 14), FS(t.onToken)) {
     var r = t.onToken;
@@ -44305,11 +44305,11 @@ Defaulting to 2020, but this will stop working in the future.`)), t.ecmaVersion 
       return r.push(s);
     };
   }
-  if (FS(t.onComment) && (t.onComment = _6(t, t.onComment)), t.sourceType === "commonjs" && t.allowAwaitOutsideFunction)
+  if (FS(t.onComment) && (t.onComment = m6(t, t.onComment)), t.sourceType === "commonjs" && t.allowAwaitOutsideFunction)
     throw new Error("Cannot use allowAwaitOutsideFunction with sourceType: commonjs");
   return t;
 }
-function _6(i, t) {
+function m6(i, t) {
   return function(e, r, s, a, o, l) {
     var c = {
       type: e ? "Block" : "Line",
@@ -44317,20 +44317,20 @@ function _6(i, t) {
       start: s,
       end: a
     };
-    i.locations && (c.loc = new _f(this, o, l)), i.ranges && (c.range = [s, a]), t.push(c);
+    i.locations && (c.loc = new mf(this, o, l)), i.ranges && (c.range = [s, a]), t.push(c);
   };
 }
-var Ea = 1, ka = 2, pm = 4, Bv = 8, _m = 16, Sv = 32, mf = 64, xv = 128, La = 256, Bc = 512, vv = 1024, wf = Ea | ka | La;
-function mm(i, t) {
-  return ka | (i ? pm : 0) | (t ? Bv : 0);
+var Ea = 1, ka = 2, p_ = 4, Bv = 8, m_ = 16, Sv = 32, _f = 64, xv = 128, La = 256, Bc = 512, vv = 1024, wf = Ea | ka | La;
+function __(i, t) {
+  return ka | (i ? p_ : 0) | (t ? Bv : 0);
 }
-var pu = 0, wm = 1, Ns = 2, Tv = 3, Dv = 4, Av = 5, ot = function(t, e, r) {
+var pu = 0, w_ = 1, Ns = 2, Tv = 3, Dv = 4, Av = 5, ot = function(t, e, r) {
   this.options = t = p6(t), this.sourceFile = t.sourceFile, this.keywords = $s(o6[t.ecmaVersion >= 6 ? 6 : t.sourceType === "module" ? "5module" : 5]);
   var s = "";
   t.allowReserved !== !0 && (s = Tf[t.ecmaVersion >= 6 ? 6 : t.ecmaVersion === 5 ? 5 : 3], t.sourceType === "module" && (s += " await")), this.reservedWords = $s(s);
   var a = (s ? s + " " : "") + Tf.strict;
   this.reservedWordsStrict = $s(a), this.reservedWordsStrictBind = $s(a + " " + Tf.strictBind), this.input = String(e), this.containsEsc = !1, r ? (this.pos = r, this.lineStart = this.input.lastIndexOf(`
-`, r - 1) + 1, this.curLine = this.input.slice(0, this.lineStart).split(tr).length) : (this.pos = this.lineStart = 0, this.curLine = 1), this.type = m.eof, this.value = null, this.start = this.end = this.pos, this.startLoc = this.endLoc = this.curPosition(), this.lastTokEndLoc = this.lastTokStartLoc = null, this.lastTokStart = this.lastTokEnd = this.pos, this.context = this.initialContext(), this.exprAllowed = !0, this.inModule = t.sourceType === "module", this.strict = this.inModule || t.strict === !0 || this.strictDirective(this.pos), this.potentialArrowAt = -1, this.potentialArrowInForAwait = !1, this.yieldPos = this.awaitPos = this.awaitIdentPos = 0, this.labels = [], this.undefinedExports = /* @__PURE__ */ Object.create(null), this.pos === 0 && t.allowHashBang && this.input.slice(0, 2) === "#!" && this.skipLineComment(2), this.scopeStack = [], this.enterScope(
+`, r - 1) + 1, this.curLine = this.input.slice(0, this.lineStart).split(tr).length) : (this.pos = this.lineStart = 0, this.curLine = 1), this.type = _.eof, this.value = null, this.start = this.end = this.pos, this.startLoc = this.endLoc = this.curPosition(), this.lastTokEndLoc = this.lastTokStartLoc = null, this.lastTokStart = this.lastTokEnd = this.pos, this.context = this.initialContext(), this.exprAllowed = !0, this.inModule = t.sourceType === "module", this.strict = this.inModule || t.strict === !0 || this.strictDirective(this.pos), this.potentialArrowAt = -1, this.potentialArrowInForAwait = !1, this.yieldPos = this.awaitPos = this.awaitIdentPos = 0, this.labels = [], this.undefinedExports = /* @__PURE__ */ Object.create(null), this.pos === 0 && t.allowHashBang && this.input.slice(0, 2) === "#!" && this.skipLineComment(2), this.scopeStack = [], this.enterScope(
     this.options.sourceType === "commonjs" ? ka : Ea
   ), this.regexpState = null, this.privateNameStack = [];
 }, Pr = { inFunction: { configurable: !0 }, inGenerator: { configurable: !0 }, inAsync: { configurable: !0 }, canAwait: { configurable: !0 }, allowReturn: { configurable: !0 }, allowSuper: { configurable: !0 }, allowDirectSuper: { configurable: !0 }, treatFunctionsAsVar: { configurable: !0 }, allowNewDotTarget: { configurable: !0 }, allowUsing: { configurable: !0 }, inClassStaticBlock: { configurable: !0 } };
@@ -44347,7 +44347,7 @@ Pr.inGenerator.get = function() {
   return (this.currentVarScope().flags & Bv) > 0;
 };
 Pr.inAsync.get = function() {
-  return (this.currentVarScope().flags & pm) > 0;
+  return (this.currentVarScope().flags & p_) > 0;
 };
 Pr.canAwait.get = function() {
   for (var i = this.scopeStack.length - 1; i >= 0; i--) {
@@ -44355,7 +44355,7 @@ Pr.canAwait.get = function() {
     if (e & (La | Bc))
       return !1;
     if (e & ka)
-      return (e & pm) > 0;
+      return (e & p_) > 0;
   }
   return this.inModule && this.options.ecmaVersion >= 13 || this.options.allowAwaitOutsideFunction;
 };
@@ -44364,7 +44364,7 @@ Pr.allowReturn.get = function() {
 };
 Pr.allowSuper.get = function() {
   var i = this.currentThisScope(), t = i.flags;
-  return (t & mf) > 0 || this.options.allowSuperOutsideMethod;
+  return (t & _f) > 0 || this.options.allowSuperOutsideMethod;
 };
 Pr.allowDirectSuper.get = function() {
   return (this.currentThisScope().flags & xv) > 0;
@@ -44375,7 +44375,7 @@ Pr.treatFunctionsAsVar.get = function() {
 Pr.allowNewDotTarget.get = function() {
   for (var i = this.scopeStack.length - 1; i >= 0; i--) {
     var t = this.scopeStack[i], e = t.flags;
-    if (e & (La | Bc) || e & ka && !(e & _m))
+    if (e & (La | Bc) || e & ka && !(e & m_))
       return !0;
   }
   return !1;
@@ -44404,13 +44404,13 @@ ot.tokenizer = function(t, e) {
   return new this(e, t);
 };
 Object.defineProperties(ot.prototype, Pr);
-var yt = ot.prototype, m6 = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
+var yt = ot.prototype, _6 = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
 yt.strictDirective = function(i) {
   if (this.options.ecmaVersion < 5)
     return !1;
   for (; ; ) {
     at.lastIndex = i, i += at.exec(this.input)[0].length;
-    var t = m6.exec(this.input.slice(i));
+    var t = _6.exec(this.input.slice(i));
     if (!t)
       return !1;
     if ((t[1] || t[2]) === "use strict") {
@@ -44425,7 +44425,7 @@ yt.eat = function(i) {
   return this.type === i ? (this.next(), !0) : !1;
 };
 yt.isContextual = function(i) {
-  return this.type === m.name && this.value === i && !this.containsEsc;
+  return this.type === _.name && this.value === i && !this.containsEsc;
 };
 yt.eatContextual = function(i) {
   return this.isContextual(i) ? (this.next(), !0) : !1;
@@ -44444,14 +44444,14 @@ yt.expectContextual = function(i) {
   this.eatContextual(i) || this.unexpected();
 };
 yt.canInsertSemicolon = function() {
-  return this.type === m.eof || this.type === m.braceR || tr.test(this.input.slice(this.lastTokEnd, this.start));
+  return this.type === _.eof || this.type === _.braceR || tr.test(this.input.slice(this.lastTokEnd, this.start));
 };
 yt.insertSemicolon = function() {
   if (this.canInsertSemicolon())
     return this.options.onInsertedSemicolon && this.options.onInsertedSemicolon(this.lastTokEnd, this.lastTokEndLoc), !0;
 };
 yt.semicolon = function() {
-  !this.eat(m.semi) && !this.insertSemicolon() && this.unexpected();
+  !this.eat(_.semi) && !this.insertSemicolon() && this.unexpected();
 };
 yt.afterTrailingComma = function(i, t) {
   if (this.type === i)
@@ -44490,7 +44490,7 @@ yt.isSimpleAssignTarget = function(i) {
 var q = ot.prototype;
 q.parseTopLevel = function(i) {
   var t = /* @__PURE__ */ Object.create(null);
-  for (i.body || (i.body = []); this.type !== m.eof; ) {
+  for (i.body || (i.body = []); this.type !== _.eof; ) {
     var e = this.parseStatement(null, !0, t);
     i.body.push(e);
   }
@@ -44501,7 +44501,7 @@ q.parseTopLevel = function(i) {
     }
   return this.adaptDirectivePrologue(i.body), this.next(), i.sourceType = this.options.sourceType === "commonjs" ? "script" : this.options.sourceType, this.finishNode(i, "Program");
 };
-var bm = { kind: "loop" }, w6 = { kind: "switch" };
+var b_ = { kind: "loop" }, w6 = { kind: "switch" };
 q.isLet = function(i) {
   if (this.options.ecmaVersion < 6 || !this.isContextual("let"))
     return !1;
@@ -44578,50 +44578,50 @@ q.isUsing = function(i) {
 };
 q.parseStatement = function(i, t, e) {
   var r = this.type, s = this.startNode(), a;
-  switch (this.isLet(i) && (r = m._var, a = "let"), r) {
-    case m._break:
-    case m._continue:
+  switch (this.isLet(i) && (r = _._var, a = "let"), r) {
+    case _._break:
+    case _._continue:
       return this.parseBreakContinueStatement(s, r.keyword);
-    case m._debugger:
+    case _._debugger:
       return this.parseDebuggerStatement(s);
-    case m._do:
+    case _._do:
       return this.parseDoStatement(s);
-    case m._for:
+    case _._for:
       return this.parseForStatement(s);
-    case m._function:
+    case _._function:
       return i && (this.strict || i !== "if" && i !== "label") && this.options.ecmaVersion >= 6 && this.unexpected(), this.parseFunctionStatement(s, !1, !i);
-    case m._class:
+    case _._class:
       return i && this.unexpected(), this.parseClass(s, !0);
-    case m._if:
+    case _._if:
       return this.parseIfStatement(s);
-    case m._return:
+    case _._return:
       return this.parseReturnStatement(s);
-    case m._switch:
+    case _._switch:
       return this.parseSwitchStatement(s);
-    case m._throw:
+    case _._throw:
       return this.parseThrowStatement(s);
-    case m._try:
+    case _._try:
       return this.parseTryStatement(s);
-    case m._const:
-    case m._var:
+    case _._const:
+    case _._var:
       return a = a || this.value, i && a !== "var" && this.unexpected(), this.parseVarStatement(s, a);
-    case m._while:
+    case _._while:
       return this.parseWhileStatement(s);
-    case m._with:
+    case _._with:
       return this.parseWithStatement(s);
-    case m.braceL:
+    case _.braceL:
       return this.parseBlock(!0, s);
-    case m.semi:
+    case _.semi:
       return this.parseEmptyStatement(s);
-    case m._export:
-    case m._import:
-      if (this.options.ecmaVersion > 10 && r === m._import) {
+    case _._export:
+    case _._import:
+      if (this.options.ecmaVersion > 10 && r === _._import) {
         at.lastIndex = this.pos;
         var o = at.exec(this.input), l = this.pos + o[0].length, c = this.input.charCodeAt(l);
         if (c === 40 || c === 46)
           return this.parseExpressionStatement(s, this.parseExpression());
       }
-      return this.options.allowImportExportEverywhere || (t || this.raise(this.start, "'import' and 'export' may only appear at the top level"), this.inModule || this.raise(this.start, "'import' and 'export' may appear only with 'sourceType: module'")), r === m._import ? this.parseImport(s) : this.parseExport(s, e);
+      return this.options.allowImportExportEverywhere || (t || this.raise(this.start, "'import' and 'export' may only appear at the top level"), this.inModule || this.raise(this.start, "'import' and 'export' may appear only with 'sourceType: module'")), r === _._import ? this.parseImport(s) : this.parseExport(s, e);
     // If the statement does not start with a statement keyword or a
     // brace, it's an ExpressionStatement or LabeledStatement. We
     // simply start parsing an expression, and afterwards, if the
@@ -44633,13 +44633,13 @@ q.parseStatement = function(i, t, e) {
       var h = this.isAwaitUsing(!1) ? "await using" : this.isUsing(!1) ? "using" : null;
       if (h)
         return this.allowUsing || this.raise(this.start, "Using declaration cannot appear in the top level when source type is `script` or in the bare case statement"), i && this.raise(this.start, "Using declaration is not allowed in single-statement positions"), h === "await using" && (this.canAwait || this.raise(this.start, "Await using cannot appear outside of async function"), this.next()), this.next(), this.parseVar(s, !1, h), this.semicolon(), this.finishNode(s, "VariableDeclaration");
-      var d = this.value, _ = this.parseExpression();
-      return r === m.name && _.type === "Identifier" && this.eat(m.colon) ? this.parseLabeledStatement(s, d, _, i) : this.parseExpressionStatement(s, _);
+      var d = this.value, m = this.parseExpression();
+      return r === _.name && m.type === "Identifier" && this.eat(_.colon) ? this.parseLabeledStatement(s, d, m, i) : this.parseExpressionStatement(s, m);
   }
 };
 q.parseBreakContinueStatement = function(i, t) {
   var e = t === "break";
-  this.next(), this.eat(m.semi) || this.insertSemicolon() ? i.label = null : this.type !== m.name ? this.unexpected() : (i.label = this.parseIdent(), this.semicolon());
+  this.next(), this.eat(_.semi) || this.insertSemicolon() ? i.label = null : this.type !== _.name ? this.unexpected() : (i.label = this.parseIdent(), this.semicolon());
   for (var r = 0; r < this.labels.length; ++r) {
     var s = this.labels[r];
     if ((i.label == null || s.name === i.label.name) && (s.kind != null && (e || s.kind === "loop") || i.label && e))
@@ -44651,15 +44651,15 @@ q.parseDebuggerStatement = function(i) {
   return this.next(), this.semicolon(), this.finishNode(i, "DebuggerStatement");
 };
 q.parseDoStatement = function(i) {
-  return this.next(), this.labels.push(bm), i.body = this.parseStatement("do"), this.labels.pop(), this.expect(m._while), i.test = this.parseParenExpression(), this.options.ecmaVersion >= 6 ? this.eat(m.semi) : this.semicolon(), this.finishNode(i, "DoWhileStatement");
+  return this.next(), this.labels.push(b_), i.body = this.parseStatement("do"), this.labels.pop(), this.expect(_._while), i.test = this.parseParenExpression(), this.options.ecmaVersion >= 6 ? this.eat(_.semi) : this.semicolon(), this.finishNode(i, "DoWhileStatement");
 };
 q.parseForStatement = function(i) {
   this.next();
   var t = this.options.ecmaVersion >= 9 && this.canAwait && this.eatContextual("await") ? this.lastTokStart : -1;
-  if (this.labels.push(bm), this.enterScope(0), this.expect(m.parenL), this.type === m.semi)
+  if (this.labels.push(b_), this.enterScope(0), this.expect(_.parenL), this.type === _.semi)
     return t > -1 && this.unexpected(t), this.parseFor(i, null);
   var e = this.isLet();
-  if (this.type === m._var || this.type === m._const || e) {
+  if (this.type === _._var || this.type === _._const || e) {
     var r = this.startNode(), s = e ? "let" : this.value;
     return this.next(), this.parseVar(r, !0, s), this.finishNode(r, "VariableDeclaration"), this.parseForAfterInit(i, r, t);
   }
@@ -44668,27 +44668,27 @@ q.parseForStatement = function(i) {
     var c = this.startNode();
     return this.next(), l === "await using" && (this.canAwait || this.raise(this.start, "Await using cannot appear outside of async function"), this.next()), this.parseVar(c, !0, l), this.finishNode(c, "VariableDeclaration"), this.parseForAfterInit(i, c, t);
   }
-  var h = this.containsEsc, d = new bf(), _ = this.start, w = t > -1 ? this.parseExprSubscripts(d, "await") : this.parseExpression(!0, d);
-  return this.type === m._in || (o = this.options.ecmaVersion >= 6 && this.isContextual("of")) ? (t > -1 ? (this.type === m._in && this.unexpected(t), i.await = !0) : o && this.options.ecmaVersion >= 8 && (w.start === _ && !h && w.type === "Identifier" && w.name === "async" ? this.unexpected() : this.options.ecmaVersion >= 9 && (i.await = !1)), a && o && this.raise(w.start, "The left-hand side of a for-of loop may not start with 'let'."), this.toAssignable(w, !1, d), this.checkLValPattern(w), this.parseForIn(i, w)) : (this.checkExpressionErrors(d, !0), t > -1 && this.unexpected(t), this.parseFor(i, w));
+  var h = this.containsEsc, d = new bf(), m = this.start, w = t > -1 ? this.parseExprSubscripts(d, "await") : this.parseExpression(!0, d);
+  return this.type === _._in || (o = this.options.ecmaVersion >= 6 && this.isContextual("of")) ? (t > -1 ? (this.type === _._in && this.unexpected(t), i.await = !0) : o && this.options.ecmaVersion >= 8 && (w.start === m && !h && w.type === "Identifier" && w.name === "async" ? this.unexpected() : this.options.ecmaVersion >= 9 && (i.await = !1)), a && o && this.raise(w.start, "The left-hand side of a for-of loop may not start with 'let'."), this.toAssignable(w, !1, d), this.checkLValPattern(w), this.parseForIn(i, w)) : (this.checkExpressionErrors(d, !0), t > -1 && this.unexpected(t), this.parseFor(i, w));
 };
 q.parseForAfterInit = function(i, t, e) {
-  return (this.type === m._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) && t.declarations.length === 1 ? (this.type === m._in ? ((t.kind === "using" || t.kind === "await using") && !t.declarations[0].init && this.raise(this.start, "Using declaration is not allowed in for-in loops"), this.options.ecmaVersion >= 9 && e > -1 && this.unexpected(e)) : this.options.ecmaVersion >= 9 && (i.await = e > -1), this.parseForIn(i, t)) : (e > -1 && this.unexpected(e), this.parseFor(i, t));
+  return (this.type === _._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) && t.declarations.length === 1 ? (this.type === _._in ? ((t.kind === "using" || t.kind === "await using") && !t.declarations[0].init && this.raise(this.start, "Using declaration is not allowed in for-in loops"), this.options.ecmaVersion >= 9 && e > -1 && this.unexpected(e)) : this.options.ecmaVersion >= 9 && (i.await = e > -1), this.parseForIn(i, t)) : (e > -1 && this.unexpected(e), this.parseFor(i, t));
 };
 q.parseFunctionStatement = function(i, t, e) {
-  return this.next(), this.parseFunction(i, ll | (e ? 0 : G_), !1, t);
+  return this.next(), this.parseFunction(i, ll | (e ? 0 : Gm), !1, t);
 };
 q.parseIfStatement = function(i) {
-  return this.next(), i.test = this.parseParenExpression(), i.consequent = this.parseStatement("if"), i.alternate = this.eat(m._else) ? this.parseStatement("if") : null, this.finishNode(i, "IfStatement");
+  return this.next(), i.test = this.parseParenExpression(), i.consequent = this.parseStatement("if"), i.alternate = this.eat(_._else) ? this.parseStatement("if") : null, this.finishNode(i, "IfStatement");
 };
 q.parseReturnStatement = function(i) {
-  return this.allowReturn || this.raise(this.start, "'return' outside of function"), this.next(), this.eat(m.semi) || this.insertSemicolon() ? i.argument = null : (i.argument = this.parseExpression(), this.semicolon()), this.finishNode(i, "ReturnStatement");
+  return this.allowReturn || this.raise(this.start, "'return' outside of function"), this.next(), this.eat(_.semi) || this.insertSemicolon() ? i.argument = null : (i.argument = this.parseExpression(), this.semicolon()), this.finishNode(i, "ReturnStatement");
 };
 q.parseSwitchStatement = function(i) {
-  this.next(), i.discriminant = this.parseParenExpression(), i.cases = [], this.expect(m.braceL), this.labels.push(w6), this.enterScope(vv);
-  for (var t, e = !1; this.type !== m.braceR; )
-    if (this.type === m._case || this.type === m._default) {
-      var r = this.type === m._case;
-      t && this.finishNode(t, "SwitchCase"), i.cases.push(t = this.startNode()), t.consequent = [], this.next(), r ? t.test = this.parseExpression() : (e && this.raiseRecoverable(this.lastTokStart, "Multiple default clauses"), e = !0, t.test = null), this.expect(m.colon);
+  this.next(), i.discriminant = this.parseParenExpression(), i.cases = [], this.expect(_.braceL), this.labels.push(w6), this.enterScope(vv);
+  for (var t, e = !1; this.type !== _.braceR; )
+    if (this.type === _._case || this.type === _._default) {
+      var r = this.type === _._case;
+      t && this.finishNode(t, "SwitchCase"), i.cases.push(t = this.startNode()), t.consequent = [], this.next(), r ? t.test = this.parseExpression() : (e && this.raiseRecoverable(this.lastTokStart, "Multiple default clauses"), e = !0, t.test = null), this.expect(_.colon);
     } else
       t || this.unexpected(), t.consequent.push(this.parseStatement(null));
   return this.exitScope(), t && this.finishNode(t, "SwitchCase"), this.next(), this.labels.pop(), this.finishNode(i, "SwitchStatement");
@@ -44699,20 +44699,20 @@ q.parseThrowStatement = function(i) {
 var b6 = [];
 q.parseCatchClauseParam = function() {
   var i = this.parseBindingAtom(), t = i.type === "Identifier";
-  return this.enterScope(t ? Sv : 0), this.checkLValPattern(i, t ? Dv : Ns), this.expect(m.parenR), i;
+  return this.enterScope(t ? Sv : 0), this.checkLValPattern(i, t ? Dv : Ns), this.expect(_.parenR), i;
 };
 q.parseTryStatement = function(i) {
-  if (this.next(), i.block = this.parseBlock(), i.handler = null, this.type === m._catch) {
+  if (this.next(), i.block = this.parseBlock(), i.handler = null, this.type === _._catch) {
     var t = this.startNode();
-    this.next(), this.eat(m.parenL) ? t.param = this.parseCatchClauseParam() : (this.options.ecmaVersion < 10 && this.unexpected(), t.param = null, this.enterScope(0)), t.body = this.parseBlock(!1), this.exitScope(), i.handler = this.finishNode(t, "CatchClause");
+    this.next(), this.eat(_.parenL) ? t.param = this.parseCatchClauseParam() : (this.options.ecmaVersion < 10 && this.unexpected(), t.param = null, this.enterScope(0)), t.body = this.parseBlock(!1), this.exitScope(), i.handler = this.finishNode(t, "CatchClause");
   }
-  return i.finalizer = this.eat(m._finally) ? this.parseBlock() : null, !i.handler && !i.finalizer && this.raise(i.start, "Missing catch or finally clause"), this.finishNode(i, "TryStatement");
+  return i.finalizer = this.eat(_._finally) ? this.parseBlock() : null, !i.handler && !i.finalizer && this.raise(i.start, "Missing catch or finally clause"), this.finishNode(i, "TryStatement");
 };
 q.parseVarStatement = function(i, t, e) {
   return this.next(), this.parseVar(i, !1, t, e), this.semicolon(), this.finishNode(i, "VariableDeclaration");
 };
 q.parseWhileStatement = function(i) {
-  return this.next(), i.test = this.parseParenExpression(), this.labels.push(bm), i.body = this.parseStatement("while"), this.labels.pop(), this.finishNode(i, "WhileStatement");
+  return this.next(), i.test = this.parseParenExpression(), this.labels.push(b_), i.body = this.parseStatement("while"), this.labels.pop(), this.finishNode(i, "WhileStatement");
 };
 q.parseWithStatement = function(i) {
   return this.strict && this.raise(this.start, "'with' in strict mode"), this.next(), i.object = this.parseParenExpression(), i.body = this.parseStatement("with"), this.finishNode(i, "WithStatement");
@@ -44725,7 +44725,7 @@ q.parseLabeledStatement = function(i, t, e, r) {
     var o = a[s];
     o.name === t && this.raise(e.start, "Label '" + t + "' is already declared");
   }
-  for (var l = this.type.isLoop ? "loop" : this.type === m._switch ? "switch" : null, c = this.labels.length - 1; c >= 0; c--) {
+  for (var l = this.type.isLoop ? "loop" : this.type === _._switch ? "switch" : null, c = this.labels.length - 1; c >= 0; c--) {
     var h = this.labels[c];
     if (h.statementStart === i.start)
       h.statementStart = this.start, h.kind = l;
@@ -44738,102 +44738,102 @@ q.parseExpressionStatement = function(i, t) {
   return i.expression = t, this.semicolon(), this.finishNode(i, "ExpressionStatement");
 };
 q.parseBlock = function(i, t, e) {
-  for (i === void 0 && (i = !0), t === void 0 && (t = this.startNode()), t.body = [], this.expect(m.braceL), i && this.enterScope(0); this.type !== m.braceR; ) {
+  for (i === void 0 && (i = !0), t === void 0 && (t = this.startNode()), t.body = [], this.expect(_.braceL), i && this.enterScope(0); this.type !== _.braceR; ) {
     var r = this.parseStatement(null);
     t.body.push(r);
   }
   return e && (this.strict = !1), this.next(), i && this.exitScope(), this.finishNode(t, "BlockStatement");
 };
 q.parseFor = function(i, t) {
-  return i.init = t, this.expect(m.semi), i.test = this.type === m.semi ? null : this.parseExpression(), this.expect(m.semi), i.update = this.type === m.parenR ? null : this.parseExpression(), this.expect(m.parenR), i.body = this.parseStatement("for"), this.exitScope(), this.labels.pop(), this.finishNode(i, "ForStatement");
+  return i.init = t, this.expect(_.semi), i.test = this.type === _.semi ? null : this.parseExpression(), this.expect(_.semi), i.update = this.type === _.parenR ? null : this.parseExpression(), this.expect(_.parenR), i.body = this.parseStatement("for"), this.exitScope(), this.labels.pop(), this.finishNode(i, "ForStatement");
 };
 q.parseForIn = function(i, t) {
-  var e = this.type === m._in;
+  var e = this.type === _._in;
   return this.next(), t.type === "VariableDeclaration" && t.declarations[0].init != null && (!e || this.options.ecmaVersion < 8 || this.strict || t.kind !== "var" || t.declarations[0].id.type !== "Identifier") && this.raise(
     t.start,
     (e ? "for-in" : "for-of") + " loop variable declaration may not have an initializer"
-  ), i.left = t, i.right = e ? this.parseExpression() : this.parseMaybeAssign(), this.expect(m.parenR), i.body = this.parseStatement("for"), this.exitScope(), this.labels.pop(), this.finishNode(i, e ? "ForInStatement" : "ForOfStatement");
+  ), i.left = t, i.right = e ? this.parseExpression() : this.parseMaybeAssign(), this.expect(_.parenR), i.body = this.parseStatement("for"), this.exitScope(), this.labels.pop(), this.finishNode(i, e ? "ForInStatement" : "ForOfStatement");
 };
 q.parseVar = function(i, t, e, r) {
   for (i.declarations = [], i.kind = e; ; ) {
     var s = this.startNode();
-    if (this.parseVarId(s, e), this.eat(m.eq) ? s.init = this.parseMaybeAssign(t) : !r && e === "const" && !(this.type === m._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) ? this.unexpected() : !r && (e === "using" || e === "await using") && this.options.ecmaVersion >= 17 && this.type !== m._in && !this.isContextual("of") ? this.raise(this.lastTokEnd, "Missing initializer in " + e + " declaration") : !r && s.id.type !== "Identifier" && !(t && (this.type === m._in || this.isContextual("of"))) ? this.raise(this.lastTokEnd, "Complex binding patterns require an initialization value") : s.init = null, i.declarations.push(this.finishNode(s, "VariableDeclarator")), !this.eat(m.comma))
+    if (this.parseVarId(s, e), this.eat(_.eq) ? s.init = this.parseMaybeAssign(t) : !r && e === "const" && !(this.type === _._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) ? this.unexpected() : !r && (e === "using" || e === "await using") && this.options.ecmaVersion >= 17 && this.type !== _._in && !this.isContextual("of") ? this.raise(this.lastTokEnd, "Missing initializer in " + e + " declaration") : !r && s.id.type !== "Identifier" && !(t && (this.type === _._in || this.isContextual("of"))) ? this.raise(this.lastTokEnd, "Complex binding patterns require an initialization value") : s.init = null, i.declarations.push(this.finishNode(s, "VariableDeclarator")), !this.eat(_.comma))
       break;
   }
   return i;
 };
 q.parseVarId = function(i, t) {
-  i.id = t === "using" || t === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(i.id, t === "var" ? wm : Ns, !1);
+  i.id = t === "using" || t === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(i.id, t === "var" ? w_ : Ns, !1);
 };
-var ll = 1, G_ = 2, Nv = 4;
+var ll = 1, Gm = 2, Nv = 4;
 q.parseFunction = function(i, t, e, r, s) {
-  this.initFunction(i), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !r) && (this.type === m.star && t & G_ && this.unexpected(), i.generator = this.eat(m.star)), this.options.ecmaVersion >= 8 && (i.async = !!r), t & ll && (i.id = t & Nv && this.type !== m.name ? null : this.parseIdent(), i.id && !(t & G_) && this.checkLValSimple(i.id, this.strict || i.generator || i.async ? this.treatFunctionsAsVar ? wm : Ns : Tv));
+  this.initFunction(i), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !r) && (this.type === _.star && t & Gm && this.unexpected(), i.generator = this.eat(_.star)), this.options.ecmaVersion >= 8 && (i.async = !!r), t & ll && (i.id = t & Nv && this.type !== _.name ? null : this.parseIdent(), i.id && !(t & Gm) && this.checkLValSimple(i.id, this.strict || i.generator || i.async ? this.treatFunctionsAsVar ? w_ : Ns : Tv));
   var a = this.yieldPos, o = this.awaitPos, l = this.awaitIdentPos;
-  return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(mm(i.async, i.generator)), t & ll || (i.id = this.type === m.name ? this.parseIdent() : null), this.parseFunctionParams(i), this.parseFunctionBody(i, e, !1, s), this.yieldPos = a, this.awaitPos = o, this.awaitIdentPos = l, this.finishNode(i, t & ll ? "FunctionDeclaration" : "FunctionExpression");
+  return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(__(i.async, i.generator)), t & ll || (i.id = this.type === _.name ? this.parseIdent() : null), this.parseFunctionParams(i), this.parseFunctionBody(i, e, !1, s), this.yieldPos = a, this.awaitPos = o, this.awaitIdentPos = l, this.finishNode(i, t & ll ? "FunctionDeclaration" : "FunctionExpression");
 };
 q.parseFunctionParams = function(i) {
-  this.expect(m.parenL), i.params = this.parseBindingList(m.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams();
+  this.expect(_.parenL), i.params = this.parseBindingList(_.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams();
 };
 q.parseClass = function(i, t) {
   this.next();
   var e = this.strict;
   this.strict = !0, this.parseClassId(i, t), this.parseClassSuper(i);
   var r = this.enterClassBody(), s = this.startNode(), a = !1;
-  for (s.body = [], this.expect(m.braceL); this.type !== m.braceR; ) {
+  for (s.body = [], this.expect(_.braceL); this.type !== _.braceR; ) {
     var o = this.parseClassElement(i.superClass !== null);
     o && (s.body.push(o), o.type === "MethodDefinition" && o.kind === "constructor" ? (a && this.raiseRecoverable(o.start, "Duplicate constructor in the same class"), a = !0) : o.key && o.key.type === "PrivateIdentifier" && g6(r, o) && this.raiseRecoverable(o.key.start, "Identifier '#" + o.key.name + "' has already been declared"));
   }
   return this.strict = e, this.next(), i.body = this.finishNode(s, "ClassBody"), this.exitClassBody(), this.finishNode(i, t ? "ClassDeclaration" : "ClassExpression");
 };
 q.parseClassElement = function(i) {
-  if (this.eat(m.semi))
+  if (this.eat(_.semi))
     return null;
   var t = this.options.ecmaVersion, e = this.startNode(), r = "", s = !1, a = !1, o = "method", l = !1;
   if (this.eatContextual("static")) {
-    if (t >= 13 && this.eat(m.braceL))
+    if (t >= 13 && this.eat(_.braceL))
       return this.parseClassStaticBlock(e), e;
-    this.isClassElementNameStart() || this.type === m.star ? l = !0 : r = "static";
+    this.isClassElementNameStart() || this.type === _.star ? l = !0 : r = "static";
   }
-  if (e.static = l, !r && t >= 8 && this.eatContextual("async") && ((this.isClassElementNameStart() || this.type === m.star) && !this.canInsertSemicolon() ? a = !0 : r = "async"), !r && (t >= 9 || !a) && this.eat(m.star) && (s = !0), !r && !a && !s) {
+  if (e.static = l, !r && t >= 8 && this.eatContextual("async") && ((this.isClassElementNameStart() || this.type === _.star) && !this.canInsertSemicolon() ? a = !0 : r = "async"), !r && (t >= 9 || !a) && this.eat(_.star) && (s = !0), !r && !a && !s) {
     var c = this.value;
     (this.eatContextual("get") || this.eatContextual("set")) && (this.isClassElementNameStart() ? o = c : r = c);
   }
-  if (r ? (e.computed = !1, e.key = this.startNodeAt(this.lastTokStart, this.lastTokStartLoc), e.key.name = r, this.finishNode(e.key, "Identifier")) : this.parseClassElementName(e), t < 13 || this.type === m.parenL || o !== "method" || s || a) {
-    var h = !e.static && _u(e, "constructor"), d = h && i;
+  if (r ? (e.computed = !1, e.key = this.startNodeAt(this.lastTokStart, this.lastTokStartLoc), e.key.name = r, this.finishNode(e.key, "Identifier")) : this.parseClassElementName(e), t < 13 || this.type === _.parenL || o !== "method" || s || a) {
+    var h = !e.static && mu(e, "constructor"), d = h && i;
     h && o !== "method" && this.raise(e.key.start, "Constructor can't have get/set modifier"), e.kind = h ? "constructor" : o, this.parseClassMethod(e, s, a, d);
   } else
     this.parseClassField(e);
   return e;
 };
 q.isClassElementNameStart = function() {
-  return this.type === m.name || this.type === m.privateId || this.type === m.num || this.type === m.string || this.type === m.bracketL || this.type.keyword;
+  return this.type === _.name || this.type === _.privateId || this.type === _.num || this.type === _.string || this.type === _.bracketL || this.type.keyword;
 };
 q.parseClassElementName = function(i) {
-  this.type === m.privateId ? (this.value === "constructor" && this.raise(this.start, "Classes can't have an element named '#constructor'"), i.computed = !1, i.key = this.parsePrivateIdent()) : this.parsePropertyName(i);
+  this.type === _.privateId ? (this.value === "constructor" && this.raise(this.start, "Classes can't have an element named '#constructor'"), i.computed = !1, i.key = this.parsePrivateIdent()) : this.parsePropertyName(i);
 };
 q.parseClassMethod = function(i, t, e, r) {
   var s = i.key;
-  i.kind === "constructor" ? (t && this.raise(s.start, "Constructor can't be a generator"), e && this.raise(s.start, "Constructor can't be an async method")) : i.static && _u(i, "prototype") && this.raise(s.start, "Classes may not have a static property named prototype");
+  i.kind === "constructor" ? (t && this.raise(s.start, "Constructor can't be a generator"), e && this.raise(s.start, "Constructor can't be an async method")) : i.static && mu(i, "prototype") && this.raise(s.start, "Classes may not have a static property named prototype");
   var a = i.value = this.parseMethod(t, e, r);
   return i.kind === "get" && a.params.length !== 0 && this.raiseRecoverable(a.start, "getter should have no params"), i.kind === "set" && a.params.length !== 1 && this.raiseRecoverable(a.start, "setter should have exactly one param"), i.kind === "set" && a.params[0].type === "RestElement" && this.raiseRecoverable(a.params[0].start, "Setter cannot use rest params"), this.finishNode(i, "MethodDefinition");
 };
 q.parseClassField = function(i) {
-  return _u(i, "constructor") ? this.raise(i.key.start, "Classes can't have a field named 'constructor'") : i.static && _u(i, "prototype") && this.raise(i.key.start, "Classes can't have a static field named 'prototype'"), this.eat(m.eq) ? (this.enterScope(Bc | mf), i.value = this.parseMaybeAssign(), this.exitScope()) : i.value = null, this.semicolon(), this.finishNode(i, "PropertyDefinition");
+  return mu(i, "constructor") ? this.raise(i.key.start, "Classes can't have a field named 'constructor'") : i.static && mu(i, "prototype") && this.raise(i.key.start, "Classes can't have a static field named 'prototype'"), this.eat(_.eq) ? (this.enterScope(Bc | _f), i.value = this.parseMaybeAssign(), this.exitScope()) : i.value = null, this.semicolon(), this.finishNode(i, "PropertyDefinition");
 };
 q.parseClassStaticBlock = function(i) {
   i.body = [];
   var t = this.labels;
-  for (this.labels = [], this.enterScope(La | mf); this.type !== m.braceR; ) {
+  for (this.labels = [], this.enterScope(La | _f); this.type !== _.braceR; ) {
     var e = this.parseStatement(null);
     i.body.push(e);
   }
   return this.next(), this.exitScope(), this.labels = t, this.finishNode(i, "StaticBlock");
 };
 q.parseClassId = function(i, t) {
-  this.type === m.name ? (i.id = this.parseIdent(), t && this.checkLValSimple(i.id, Ns, !1)) : (t === !0 && this.unexpected(), i.id = null);
+  this.type === _.name ? (i.id = this.parseIdent(), t && this.checkLValSimple(i.id, Ns, !1)) : (t === !0 && this.unexpected(), i.id = null);
 };
 q.parseClassSuper = function(i) {
-  i.superClass = this.eat(m._extends) ? this.parseExprSubscripts(null, !1) : null;
+  i.superClass = this.eat(_._extends) ? this.parseExprSubscripts(null, !1) : null;
 };
 q.enterClassBody = function() {
   var i = { declared: /* @__PURE__ */ Object.create(null), used: [] };
@@ -44851,23 +44851,23 @@ function g6(i, t) {
   var e = t.key.name, r = i[e], s = "true";
   return t.type === "MethodDefinition" && (t.kind === "get" || t.kind === "set") && (s = (t.static ? "s" : "i") + t.kind), r === "iget" && s === "iset" || r === "iset" && s === "iget" || r === "sget" && s === "sset" || r === "sset" && s === "sget" ? (i[e] = "true", !1) : r ? !0 : (i[e] = s, !1);
 }
-function _u(i, t) {
+function mu(i, t) {
   var e = i.computed, r = i.key;
   return !e && (r.type === "Identifier" && r.name === t || r.type === "Literal" && r.value === t);
 }
 q.parseExportAllDeclaration = function(i, t) {
-  return this.options.ecmaVersion >= 11 && (this.eatContextual("as") ? (i.exported = this.parseModuleExportName(), this.checkExport(t, i.exported, this.lastTokStart)) : i.exported = null), this.expectContextual("from"), this.type !== m.string && this.unexpected(), i.source = this.parseExprAtom(), this.options.ecmaVersion >= 16 && (i.attributes = this.parseWithClause()), this.semicolon(), this.finishNode(i, "ExportAllDeclaration");
+  return this.options.ecmaVersion >= 11 && (this.eatContextual("as") ? (i.exported = this.parseModuleExportName(), this.checkExport(t, i.exported, this.lastTokStart)) : i.exported = null), this.expectContextual("from"), this.type !== _.string && this.unexpected(), i.source = this.parseExprAtom(), this.options.ecmaVersion >= 16 && (i.attributes = this.parseWithClause()), this.semicolon(), this.finishNode(i, "ExportAllDeclaration");
 };
 q.parseExport = function(i, t) {
-  if (this.next(), this.eat(m.star))
+  if (this.next(), this.eat(_.star))
     return this.parseExportAllDeclaration(i, t);
-  if (this.eat(m._default))
+  if (this.eat(_._default))
     return this.checkExport(t, "default", this.lastTokStart), i.declaration = this.parseExportDefaultDeclaration(), this.finishNode(i, "ExportDefaultDeclaration");
   if (this.shouldParseExportStatement())
     i.declaration = this.parseExportDeclaration(i), i.declaration.type === "VariableDeclaration" ? this.checkVariableExport(t, i.declaration.declarations) : this.checkExport(t, i.declaration.id, i.declaration.id.start), i.specifiers = [], i.source = null, this.options.ecmaVersion >= 16 && (i.attributes = []);
   else {
     if (i.declaration = null, i.specifiers = this.parseExportSpecifiers(t), this.eatContextual("from"))
-      this.type !== m.string && this.unexpected(), i.source = this.parseExprAtom(), this.options.ecmaVersion >= 16 && (i.attributes = this.parseWithClause());
+      this.type !== _.string && this.unexpected(), i.source = this.parseExprAtom(), this.options.ecmaVersion >= 16 && (i.attributes = this.parseWithClause());
     else {
       for (var e = 0, r = i.specifiers; e < r.length; e += 1) {
         var s = r[e];
@@ -44884,10 +44884,10 @@ q.parseExportDeclaration = function(i) {
 };
 q.parseExportDefaultDeclaration = function() {
   var i;
-  if (this.type === m._function || (i = this.isAsyncFunction())) {
+  if (this.type === _._function || (i = this.isAsyncFunction())) {
     var t = this.startNode();
     return this.next(), i && this.next(), this.parseFunction(t, ll | Nv, !1, i);
-  } else if (this.type === m._class) {
+  } else if (this.type === _._class) {
     var e = this.startNode();
     return this.parseClass(e, "nullableID");
   } else {
@@ -44934,17 +44934,17 @@ q.parseExportSpecifier = function(i) {
 };
 q.parseExportSpecifiers = function(i) {
   var t = [], e = !0;
-  for (this.expect(m.braceL); !this.eat(m.braceR); ) {
+  for (this.expect(_.braceL); !this.eat(_.braceR); ) {
     if (e)
       e = !1;
-    else if (this.expect(m.comma), this.afterTrailingComma(m.braceR))
+    else if (this.expect(_.comma), this.afterTrailingComma(_.braceR))
       break;
     t.push(this.parseExportSpecifier(i));
   }
   return t;
 };
 q.parseImport = function(i) {
-  return this.next(), this.type === m.string ? (i.specifiers = b6, i.source = this.parseExprAtom()) : (i.specifiers = this.parseImportSpecifiers(), this.expectContextual("from"), i.source = this.type === m.string ? this.parseExprAtom() : this.unexpected()), this.options.ecmaVersion >= 16 && (i.attributes = this.parseWithClause()), this.semicolon(), this.finishNode(i, "ImportDeclaration");
+  return this.next(), this.type === _.string ? (i.specifiers = b6, i.source = this.parseExprAtom()) : (i.specifiers = this.parseImportSpecifiers(), this.expectContextual("from"), i.source = this.type === _.string ? this.parseExprAtom() : this.unexpected()), this.options.ecmaVersion >= 16 && (i.attributes = this.parseWithClause()), this.semicolon(), this.finishNode(i, "ImportDeclaration");
 };
 q.parseImportSpecifier = function() {
   var i = this.startNode();
@@ -44960,14 +44960,14 @@ q.parseImportNamespaceSpecifier = function() {
 };
 q.parseImportSpecifiers = function() {
   var i = [], t = !0;
-  if (this.type === m.name && (i.push(this.parseImportDefaultSpecifier()), !this.eat(m.comma)))
+  if (this.type === _.name && (i.push(this.parseImportDefaultSpecifier()), !this.eat(_.comma)))
     return i;
-  if (this.type === m.star)
+  if (this.type === _.star)
     return i.push(this.parseImportNamespaceSpecifier()), i;
-  for (this.expect(m.braceL); !this.eat(m.braceR); ) {
+  for (this.expect(_.braceL); !this.eat(_.braceR); ) {
     if (t)
       t = !1;
-    else if (this.expect(m.comma), this.afterTrailingComma(m.braceR))
+    else if (this.expect(_.comma), this.afterTrailingComma(_.braceR))
       break;
     i.push(this.parseImportSpecifier());
   }
@@ -44975,13 +44975,13 @@ q.parseImportSpecifiers = function() {
 };
 q.parseWithClause = function() {
   var i = [];
-  if (!this.eat(m._with))
+  if (!this.eat(_._with))
     return i;
-  this.expect(m.braceL);
-  for (var t = {}, e = !0; !this.eat(m.braceR); ) {
+  this.expect(_.braceL);
+  for (var t = {}, e = !0; !this.eat(_.braceR); ) {
     if (e)
       e = !1;
-    else if (this.expect(m.comma), this.afterTrailingComma(m.braceR))
+    else if (this.expect(_.comma), this.afterTrailingComma(_.braceR))
       break;
     var r = this.parseImportAttribute(), s = r.key.type === "Identifier" ? r.key.name : r.key.value;
     Qo(t, s) && this.raiseRecoverable(r.key.start, "Duplicate attribute key '" + s + "'"), t[s] = !0, i.push(r);
@@ -44990,10 +44990,10 @@ q.parseWithClause = function() {
 };
 q.parseImportAttribute = function() {
   var i = this.startNode();
-  return i.key = this.type === m.string ? this.parseExprAtom() : this.parseIdent(this.options.allowReserved !== "never"), this.expect(m.colon), this.type !== m.string && this.unexpected(), i.value = this.parseExprAtom(), this.finishNode(i, "ImportAttribute");
+  return i.key = this.type === _.string ? this.parseExprAtom() : this.parseIdent(this.options.allowReserved !== "never"), this.expect(_.colon), this.type !== _.string && this.unexpected(), i.value = this.parseExprAtom(), this.finishNode(i, "ImportAttribute");
 };
 q.parseModuleExportName = function() {
-  if (this.options.ecmaVersion >= 13 && this.type === m.string) {
+  if (this.options.ecmaVersion >= 13 && this.type === _.string) {
     var i = this.parseLiteral(this.value);
     return f6.test(i.value) && this.raise(i.start, "An export name cannot include a lone surrogate."), i;
   }
@@ -45070,29 +45070,29 @@ Rr.parseSpread = function(i) {
 };
 Rr.parseRestBinding = function() {
   var i = this.startNode();
-  return this.next(), this.options.ecmaVersion === 6 && this.type !== m.name && this.unexpected(), i.argument = this.parseBindingAtom(), this.finishNode(i, "RestElement");
+  return this.next(), this.options.ecmaVersion === 6 && this.type !== _.name && this.unexpected(), i.argument = this.parseBindingAtom(), this.finishNode(i, "RestElement");
 };
 Rr.parseBindingAtom = function() {
   if (this.options.ecmaVersion >= 6)
     switch (this.type) {
-      case m.bracketL:
+      case _.bracketL:
         var i = this.startNode();
-        return this.next(), i.elements = this.parseBindingList(m.bracketR, !0, !0), this.finishNode(i, "ArrayPattern");
-      case m.braceL:
+        return this.next(), i.elements = this.parseBindingList(_.bracketR, !0, !0), this.finishNode(i, "ArrayPattern");
+      case _.braceL:
         return this.parseObj(!0);
     }
   return this.parseIdent();
 };
 Rr.parseBindingList = function(i, t, e, r) {
   for (var s = [], a = !0; !this.eat(i); )
-    if (a ? a = !1 : this.expect(m.comma), t && this.type === m.comma)
+    if (a ? a = !1 : this.expect(_.comma), t && this.type === _.comma)
       s.push(null);
     else {
       if (e && this.afterTrailingComma(i))
         break;
-      if (this.type === m.ellipsis) {
+      if (this.type === _.ellipsis) {
         var o = this.parseRestBinding();
-        this.parseBindingListItem(o), s.push(o), this.type === m.comma && this.raiseRecoverable(this.start, "Comma is not permitted after the rest element"), this.expect(i);
+        this.parseBindingListItem(o), s.push(o), this.type === _.comma && this.raiseRecoverable(this.start, "Comma is not permitted after the rest element"), this.expect(i);
         break;
       } else
         s.push(this.parseAssignableListItem(r));
@@ -45107,7 +45107,7 @@ Rr.parseBindingListItem = function(i) {
   return i;
 };
 Rr.parseMaybeDefault = function(i, t, e) {
-  if (e = e || this.parseBindingAtom(), this.options.ecmaVersion < 6 || !this.eat(m.eq))
+  if (e = e || this.parseBindingAtom(), this.options.ecmaVersion < 6 || !this.eat(_.eq))
     return e;
   var r = this.startNodeAt(i, t);
   return r.left = e, r.right = this.parseMaybeAssign(), this.finishNode(r, "AssignmentPattern");
@@ -45188,7 +45188,7 @@ el.curContext = function() {
 };
 el.braceIsBlock = function(i) {
   var t = this.curContext();
-  return t === $e.f_expr || t === $e.f_stat ? !0 : i === m.colon && (t === $e.b_stat || t === $e.b_expr) ? !t.isExpr : i === m._return || i === m.name && this.exprAllowed ? tr.test(this.input.slice(this.lastTokEnd, this.start)) : i === m._else || i === m.semi || i === m.eof || i === m.parenR || i === m.arrow ? !0 : i === m.braceL ? t === $e.b_stat : i === m._var || i === m._const || i === m.name ? !1 : !this.exprAllowed;
+  return t === $e.f_expr || t === $e.f_stat ? !0 : i === _.colon && (t === $e.b_stat || t === $e.b_expr) ? !t.isExpr : i === _._return || i === _.name && this.exprAllowed ? tr.test(this.input.slice(this.lastTokEnd, this.start)) : i === _._else || i === _.semi || i === _.eof || i === _.parenR || i === _.arrow ? !0 : i === _.braceL ? t === $e.b_stat : i === _._var || i === _._const || i === _.name ? !1 : !this.exprAllowed;
 };
 el.inGeneratorContext = function() {
   for (var i = this.context.length - 1; i >= 1; i--) {
@@ -45200,12 +45200,12 @@ el.inGeneratorContext = function() {
 };
 el.updateContext = function(i) {
   var t, e = this.type;
-  e.keyword && i === m.dot ? this.exprAllowed = !1 : (t = e.updateContext) ? t.call(this, i) : this.exprAllowed = e.beforeExpr;
+  e.keyword && i === _.dot ? this.exprAllowed = !1 : (t = e.updateContext) ? t.call(this, i) : this.exprAllowed = e.beforeExpr;
 };
 el.overrideContext = function(i) {
   this.curContext() !== i && (this.context[this.context.length - 1] = i);
 };
-m.parenR.updateContext = m.braceR.updateContext = function() {
+_.parenR.updateContext = _.braceR.updateContext = function() {
   if (this.context.length === 1) {
     this.exprAllowed = !0;
     return;
@@ -45213,37 +45213,37 @@ m.parenR.updateContext = m.braceR.updateContext = function() {
   var i = this.context.pop();
   i === $e.b_stat && this.curContext().token === "function" && (i = this.context.pop()), this.exprAllowed = !i.isExpr;
 };
-m.braceL.updateContext = function(i) {
+_.braceL.updateContext = function(i) {
   this.context.push(this.braceIsBlock(i) ? $e.b_stat : $e.b_expr), this.exprAllowed = !0;
 };
-m.dollarBraceL.updateContext = function() {
+_.dollarBraceL.updateContext = function() {
   this.context.push($e.b_tmpl), this.exprAllowed = !0;
 };
-m.parenL.updateContext = function(i) {
-  var t = i === m._if || i === m._for || i === m._with || i === m._while;
+_.parenL.updateContext = function(i) {
+  var t = i === _._if || i === _._for || i === _._with || i === _._while;
   this.context.push(t ? $e.p_stat : $e.p_expr), this.exprAllowed = !0;
 };
-m.incDec.updateContext = function() {
+_.incDec.updateContext = function() {
 };
-m._function.updateContext = m._class.updateContext = function(i) {
-  i.beforeExpr && i !== m._else && !(i === m.semi && this.curContext() !== $e.p_stat) && !(i === m._return && tr.test(this.input.slice(this.lastTokEnd, this.start))) && !((i === m.colon || i === m.braceL) && this.curContext() === $e.b_stat) ? this.context.push($e.f_expr) : this.context.push($e.f_stat), this.exprAllowed = !1;
+_._function.updateContext = _._class.updateContext = function(i) {
+  i.beforeExpr && i !== _._else && !(i === _.semi && this.curContext() !== $e.p_stat) && !(i === _._return && tr.test(this.input.slice(this.lastTokEnd, this.start))) && !((i === _.colon || i === _.braceL) && this.curContext() === $e.b_stat) ? this.context.push($e.f_expr) : this.context.push($e.f_stat), this.exprAllowed = !1;
 };
-m.colon.updateContext = function() {
+_.colon.updateContext = function() {
   this.curContext().token === "function" && this.context.pop(), this.exprAllowed = !0;
 };
-m.backQuote.updateContext = function() {
+_.backQuote.updateContext = function() {
   this.curContext() === $e.q_tmpl ? this.context.pop() : this.context.push($e.q_tmpl), this.exprAllowed = !1;
 };
-m.star.updateContext = function(i) {
-  if (i === m._function) {
+_.star.updateContext = function(i) {
+  if (i === _._function) {
     var t = this.context.length - 1;
     this.context[t] === $e.f_expr ? this.context[t] = $e.f_expr_gen : this.context[t] = $e.f_gen;
   }
   this.exprAllowed = !0;
 };
-m.name.updateContext = function(i) {
+_.name.updateContext = function(i) {
   var t = !1;
-  this.options.ecmaVersion >= 6 && i !== m.dot && (this.value === "of" && !this.exprAllowed || this.value === "yield" && this.inGeneratorContext()) && (t = !0), this.exprAllowed = t;
+  this.options.ecmaVersion >= 6 && i !== _.dot && (this.value === "of" && !this.exprAllowed || this.value === "yield" && this.inGeneratorContext()) && (t = !0), this.exprAllowed = t;
 };
 var le = ot.prototype;
 le.checkPropClash = function(i, t, e) {
@@ -45282,9 +45282,9 @@ le.parseExpression = function(i, t) {
   var e = this;
   return this.catchStackOverflow(function() {
     var r = e.start, s = e.startLoc, a = e.parseMaybeAssign(i, t);
-    if (e.type === m.comma) {
+    if (e.type === _.comma) {
       var o = e.startNodeAt(r, s);
-      for (o.expressions = [a]; e.eat(m.comma); )
+      for (o.expressions = [a]; e.eat(_.comma); )
         o.expressions.push(e.parseMaybeAssign(i, t));
       return e.finishNode(o, "SequenceExpression");
     }
@@ -45300,11 +45300,11 @@ le.parseMaybeAssign = function(i, t, e) {
   var r = !1, s = -1, a = -1, o = -1;
   t ? (s = t.parenthesizedAssign, a = t.trailingComma, o = t.doubleProto, t.parenthesizedAssign = t.trailingComma = -1) : (t = new bf(), r = !0);
   var l = this.start, c = this.startLoc;
-  (this.type === m.parenL || this.type === m.name) && (this.potentialArrowAt = this.start, this.potentialArrowInForAwait = i === "await");
+  (this.type === _.parenL || this.type === _.name) && (this.potentialArrowAt = this.start, this.potentialArrowInForAwait = i === "await");
   var h = this.parseMaybeConditional(i, t);
   if (e && (h = e.call(this, h, l, c)), this.type.isAssign) {
     var d = this.startNodeAt(l, c);
-    return d.operator = this.value, this.type === m.eq && (h = this.toAssignable(h, !1, t)), r || (t.parenthesizedAssign = t.trailingComma = t.doubleProto = -1), t.shorthandAssign >= h.start && (t.shorthandAssign = -1), this.type === m.eq ? this.checkLValPattern(h) : this.checkLValSimple(h), d.left = h, this.next(), d.right = this.parseMaybeAssign(i), o > -1 && (t.doubleProto = o), this.finishNode(d, "AssignmentExpression");
+    return d.operator = this.value, this.type === _.eq && (h = this.toAssignable(h, !1, t)), r || (t.parenthesizedAssign = t.trailingComma = t.doubleProto = -1), t.shorthandAssign >= h.start && (t.shorthandAssign = -1), this.type === _.eq ? this.checkLValPattern(h) : this.checkLValSimple(h), d.left = h, this.next(), d.right = this.parseMaybeAssign(i), o > -1 && (t.doubleProto = o), this.finishNode(d, "AssignmentExpression");
   } else
     r && this.checkExpressionErrors(t, !0);
   return s > -1 && (t.parenthesizedAssign = s), a > -1 && (t.trailingComma = a), h;
@@ -45313,9 +45313,9 @@ le.parseMaybeConditional = function(i, t) {
   var e = this.start, r = this.startLoc, s = this.parseExprOps(i, t);
   if (this.checkExpressionErrors(t))
     return s;
-  if (!(s.type === "ArrowFunctionExpression" && s.start === e) && this.eat(m.question)) {
+  if (!(s.type === "ArrowFunctionExpression" && s.start === e) && this.eat(_.question)) {
     var a = this.startNodeAt(e, r);
-    return a.test = s, a.consequent = this.parseMaybeAssign(), this.expect(m.colon), a.alternate = this.parseMaybeAssign(i), this.finishNode(a, "ConditionalExpression");
+    return a.test = s, a.consequent = this.parseMaybeAssign(), this.expect(_.colon), a.alternate = this.parseMaybeAssign(i), this.finishNode(a, "ConditionalExpression");
   }
   return s;
 };
@@ -45325,13 +45325,13 @@ le.parseExprOps = function(i, t) {
 };
 le.parseExprOp = function(i, t, e, r, s) {
   var a = this.type.binop;
-  if (a != null && (!s || this.type !== m._in) && a > r) {
-    var o = this.type === m.logicalOR || this.type === m.logicalAND, l = this.type === m.coalesce;
-    l && (a = m.logicalAND.binop);
+  if (a != null && (!s || this.type !== _._in) && a > r) {
+    var o = this.type === _.logicalOR || this.type === _.logicalAND, l = this.type === _.coalesce;
+    l && (a = _.logicalAND.binop);
     var c = this.value;
     this.next();
-    var h = this.start, d = this.startLoc, _ = this.parseExprOp(this.parseMaybeUnary(null, !1, !1, s), h, d, a, s), w = this.buildBinary(t, e, i, _, c, o || l);
-    return (o && this.type === m.coalesce || l && (this.type === m.logicalOR || this.type === m.logicalAND)) && this.raiseRecoverable(this.start, "Logical expressions and coalesce expressions cannot be mixed. Wrap either by parentheses"), this.parseExprOp(w, t, e, r, s);
+    var h = this.start, d = this.startLoc, m = this.parseExprOp(this.parseMaybeUnary(null, !1, !1, s), h, d, a, s), w = this.buildBinary(t, e, i, m, c, o || l);
+    return (o && this.type === _.coalesce || l && (this.type === _.logicalOR || this.type === _.logicalAND)) && this.raiseRecoverable(this.start, "Logical expressions and coalesce expressions cannot be mixed. Wrap either by parentheses"), this.parseExprOp(w, t, e, r, s);
   }
   return i;
 };
@@ -45345,10 +45345,10 @@ le.parseMaybeUnary = function(i, t, e, r) {
   if (this.isContextual("await") && this.canAwait)
     o = this.parseAwait(r), t = !0;
   else if (this.type.prefix) {
-    var l = this.startNode(), c = this.type === m.incDec;
-    l.operator = this.value, l.prefix = !0, this.next(), l.argument = this.parseMaybeUnary(null, !0, c, r), this.checkExpressionErrors(i, !0), c ? this.checkLValSimple(l.argument) : this.strict && l.operator === "delete" && Pv(l.argument) ? this.raiseRecoverable(l.start, "Deleting local variable in strict mode") : l.operator === "delete" && X_(l.argument) ? this.raiseRecoverable(l.start, "Private fields can not be deleted") : t = !0, o = this.finishNode(l, c ? "UpdateExpression" : "UnaryExpression");
-  } else if (!t && this.type === m.privateId)
-    (r || this.privateNameStack.length === 0) && this.options.checkPrivateFields && this.unexpected(), o = this.parsePrivateIdent(), this.type !== m._in && this.unexpected();
+    var l = this.startNode(), c = this.type === _.incDec;
+    l.operator = this.value, l.prefix = !0, this.next(), l.argument = this.parseMaybeUnary(null, !0, c, r), this.checkExpressionErrors(i, !0), c ? this.checkLValSimple(l.argument) : this.strict && l.operator === "delete" && Pv(l.argument) ? this.raiseRecoverable(l.start, "Deleting local variable in strict mode") : l.operator === "delete" && Xm(l.argument) ? this.raiseRecoverable(l.start, "Private fields can not be deleted") : t = !0, o = this.finishNode(l, c ? "UpdateExpression" : "UnaryExpression");
+  } else if (!t && this.type === _.privateId)
+    (r || this.privateNameStack.length === 0) && this.options.checkPrivateFields && this.unexpected(), o = this.parsePrivateIdent(), this.type !== _._in && this.unexpected();
   else {
     if (o = this.parseExprSubscripts(i, r), this.checkExpressionErrors(i))
       return o;
@@ -45357,7 +45357,7 @@ le.parseMaybeUnary = function(i, t, e, r) {
       h.operator = this.value, h.prefix = !1, h.argument = o, this.checkLValSimple(o), this.next(), o = this.finishNode(h, "UpdateExpression");
     }
   }
-  if (!e && this.eat(m.starstar))
+  if (!e && this.eat(_.starstar))
     if (t)
       this.unexpected(this.lastTokStart);
     else
@@ -45368,8 +45368,8 @@ le.parseMaybeUnary = function(i, t, e, r) {
 function Pv(i) {
   return i.type === "Identifier" || i.type === "ParenthesizedExpression" && Pv(i.expression);
 }
-function X_(i) {
-  return i.type === "MemberExpression" && i.property.type === "PrivateIdentifier" || i.type === "ChainExpression" && X_(i.expression) || i.type === "ParenthesizedExpression" && X_(i.expression);
+function Xm(i) {
+  return i.type === "MemberExpression" && i.property.type === "PrivateIdentifier" || i.type === "ChainExpression" && Xm(i.expression) || i.type === "ParenthesizedExpression" && Xm(i.expression);
 }
 le.parseExprSubscripts = function(i, t) {
   var e = this.start, r = this.startLoc, s = this.parseExprAtom(i, t);
@@ -45392,28 +45392,28 @@ le.parseSubscripts = function(i, t, e, r, s) {
   }
 };
 le.shouldParseAsyncArrow = function() {
-  return !this.canInsertSemicolon() && this.eat(m.arrow);
+  return !this.canInsertSemicolon() && this.eat(_.arrow);
 };
 le.parseSubscriptAsyncArrow = function(i, t, e, r) {
   return this.parseArrowExpression(this.startNodeAt(i, t), e, !0, r);
 };
 le.parseSubscript = function(i, t, e, r, s, a, o) {
-  var l = this.options.ecmaVersion >= 11, c = l && this.eat(m.questionDot);
+  var l = this.options.ecmaVersion >= 11, c = l && this.eat(_.questionDot);
   r && c && this.raise(this.lastTokStart, "Optional chaining cannot appear in the callee of new expressions");
-  var h = this.eat(m.bracketL);
-  if (h || c && this.type !== m.parenL && this.type !== m.backQuote || this.eat(m.dot)) {
+  var h = this.eat(_.bracketL);
+  if (h || c && this.type !== _.parenL && this.type !== _.backQuote || this.eat(_.dot)) {
     var d = this.startNodeAt(t, e);
-    d.object = i, h ? (d.property = this.parseExpression(), this.expect(m.bracketR)) : this.type === m.privateId && i.type !== "Super" ? d.property = this.parsePrivateIdent() : d.property = this.parseIdent(this.options.allowReserved !== "never"), d.computed = !!h, l && (d.optional = c), i = this.finishNode(d, "MemberExpression");
-  } else if (!r && this.eat(m.parenL)) {
-    var _ = new bf(), w = this.yieldPos, v = this.awaitPos, g = this.awaitIdentPos;
+    d.object = i, h ? (d.property = this.parseExpression(), this.expect(_.bracketR)) : this.type === _.privateId && i.type !== "Super" ? d.property = this.parsePrivateIdent() : d.property = this.parseIdent(this.options.allowReserved !== "never"), d.computed = !!h, l && (d.optional = c), i = this.finishNode(d, "MemberExpression");
+  } else if (!r && this.eat(_.parenL)) {
+    var m = new bf(), w = this.yieldPos, v = this.awaitPos, g = this.awaitIdentPos;
     this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0;
-    var T = this.parseExprList(m.parenR, this.options.ecmaVersion >= 8, !1, _);
+    var T = this.parseExprList(_.parenR, this.options.ecmaVersion >= 8, !1, m);
     if (s && !c && this.shouldParseAsyncArrow())
-      return this.checkPatternErrors(_, !1), this.checkYieldAwaitInDefaultParams(), this.awaitIdentPos > 0 && this.raise(this.awaitIdentPos, "Cannot use 'await' as identifier inside an async function"), this.yieldPos = w, this.awaitPos = v, this.awaitIdentPos = g, this.parseSubscriptAsyncArrow(t, e, T, o);
-    this.checkExpressionErrors(_, !0), this.yieldPos = w || this.yieldPos, this.awaitPos = v || this.awaitPos, this.awaitIdentPos = g || this.awaitIdentPos;
+      return this.checkPatternErrors(m, !1), this.checkYieldAwaitInDefaultParams(), this.awaitIdentPos > 0 && this.raise(this.awaitIdentPos, "Cannot use 'await' as identifier inside an async function"), this.yieldPos = w, this.awaitPos = v, this.awaitIdentPos = g, this.parseSubscriptAsyncArrow(t, e, T, o);
+    this.checkExpressionErrors(m, !0), this.yieldPos = w || this.yieldPos, this.awaitPos = v || this.awaitPos, this.awaitIdentPos = g || this.awaitIdentPos;
     var k = this.startNodeAt(t, e);
     k.callee = i, k.arguments = T, l && (k.optional = c), i = this.finishNode(k, "CallExpression");
-  } else if (this.type === m.backQuote) {
+  } else if (this.type === _.backQuote) {
     (c || a) && this.raise(this.start, "Optional chaining cannot appear in the tag of tagged template expressions");
     var R = this.startNodeAt(t, e);
     R.tag = i, R.quasi = this.parseTemplate({ isTagged: !0 }), i = this.finishNode(R, "TaggedTemplateExpression");
@@ -45421,50 +45421,50 @@ le.parseSubscript = function(i, t, e, r, s, a, o) {
   return i;
 };
 le.parseExprAtom = function(i, t, e) {
-  this.type === m.slash && this.readRegexp();
+  this.type === _.slash && this.readRegexp();
   var r, s = this.potentialArrowAt === this.start;
   switch (this.type) {
-    case m._super:
-      return this.allowSuper || this.raise(this.start, "'super' keyword outside a method"), r = this.startNode(), this.next(), this.type === m.parenL && !this.allowDirectSuper && this.raise(r.start, "super() call outside constructor of a subclass"), this.type !== m.dot && this.type !== m.bracketL && this.type !== m.parenL && this.unexpected(), this.finishNode(r, "Super");
-    case m._this:
+    case _._super:
+      return this.allowSuper || this.raise(this.start, "'super' keyword outside a method"), r = this.startNode(), this.next(), this.type === _.parenL && !this.allowDirectSuper && this.raise(r.start, "super() call outside constructor of a subclass"), this.type !== _.dot && this.type !== _.bracketL && this.type !== _.parenL && this.unexpected(), this.finishNode(r, "Super");
+    case _._this:
       return r = this.startNode(), this.next(), this.finishNode(r, "ThisExpression");
-    case m.name:
+    case _.name:
       var a = this.start, o = this.startLoc, l = this.containsEsc, c = this.parseIdent(!1);
-      if (this.options.ecmaVersion >= 8 && !l && c.name === "async" && !this.canInsertSemicolon() && this.eat(m._function))
+      if (this.options.ecmaVersion >= 8 && !l && c.name === "async" && !this.canInsertSemicolon() && this.eat(_._function))
         return this.overrideContext($e.f_expr), this.parseFunction(this.startNodeAt(a, o), 0, !1, !0, t);
       if (s && !this.canInsertSemicolon()) {
-        if (this.eat(m.arrow))
+        if (this.eat(_.arrow))
           return this.parseArrowExpression(this.startNodeAt(a, o), [c], !1, t);
-        if (this.options.ecmaVersion >= 8 && c.name === "async" && this.type === m.name && !l && (!this.potentialArrowInForAwait || this.value !== "of" || this.containsEsc))
-          return c = this.parseIdent(!1), (this.canInsertSemicolon() || !this.eat(m.arrow)) && this.unexpected(), this.parseArrowExpression(this.startNodeAt(a, o), [c], !0, t);
+        if (this.options.ecmaVersion >= 8 && c.name === "async" && this.type === _.name && !l && (!this.potentialArrowInForAwait || this.value !== "of" || this.containsEsc))
+          return c = this.parseIdent(!1), (this.canInsertSemicolon() || !this.eat(_.arrow)) && this.unexpected(), this.parseArrowExpression(this.startNodeAt(a, o), [c], !0, t);
       }
       return c;
-    case m.regexp:
+    case _.regexp:
       var h = this.value;
       return r = this.parseLiteral(h.value), r.regex = { pattern: h.pattern, flags: h.flags }, r;
-    case m.num:
-    case m.string:
+    case _.num:
+    case _.string:
       return this.parseLiteral(this.value);
-    case m._null:
-    case m._true:
-    case m._false:
-      return r = this.startNode(), r.value = this.type === m._null ? null : this.type === m._true, r.raw = this.type.keyword, this.next(), this.finishNode(r, "Literal");
-    case m.parenL:
-      var d = this.start, _ = this.parseParenAndDistinguishExpression(s, t);
-      return i && (i.parenthesizedAssign < 0 && !this.isSimpleAssignTarget(_) && (i.parenthesizedAssign = d), i.parenthesizedBind < 0 && (i.parenthesizedBind = d)), _;
-    case m.bracketL:
-      return r = this.startNode(), this.next(), r.elements = this.parseExprList(m.bracketR, !0, !0, i), this.finishNode(r, "ArrayExpression");
-    case m.braceL:
+    case _._null:
+    case _._true:
+    case _._false:
+      return r = this.startNode(), r.value = this.type === _._null ? null : this.type === _._true, r.raw = this.type.keyword, this.next(), this.finishNode(r, "Literal");
+    case _.parenL:
+      var d = this.start, m = this.parseParenAndDistinguishExpression(s, t);
+      return i && (i.parenthesizedAssign < 0 && !this.isSimpleAssignTarget(m) && (i.parenthesizedAssign = d), i.parenthesizedBind < 0 && (i.parenthesizedBind = d)), m;
+    case _.bracketL:
+      return r = this.startNode(), this.next(), r.elements = this.parseExprList(_.bracketR, !0, !0, i), this.finishNode(r, "ArrayExpression");
+    case _.braceL:
       return this.overrideContext($e.b_expr), this.parseObj(!1, i);
-    case m._function:
+    case _._function:
       return r = this.startNode(), this.next(), this.parseFunction(r, 0);
-    case m._class:
+    case _._class:
       return this.parseClass(this.startNode(), !1);
-    case m._new:
+    case _._new:
       return this.parseNew();
-    case m.backQuote:
+    case _.backQuote:
       return this.parseTemplate();
-    case m._import:
+    case _._import:
       return this.options.ecmaVersion >= 11 ? this.parseExprImport(e) : this.unexpected();
     default:
       return this.parseExprAtomDefault();
@@ -45475,9 +45475,9 @@ le.parseExprAtomDefault = function() {
 };
 le.parseExprImport = function(i) {
   var t = this.startNode();
-  if (this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword import"), this.next(), this.type === m.parenL && !i)
+  if (this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword import"), this.next(), this.type === _.parenL && !i)
     return this.parseDynamicImport(t);
-  if (this.type === m.dot) {
+  if (this.type === _.dot) {
     var e = this.startNodeAt(t.start, t.loc && t.loc.start);
     return e.name = "import", t.meta = this.finishNode(e, "Identifier"), this.parseImportMeta(t);
   } else
@@ -45485,10 +45485,10 @@ le.parseExprImport = function(i) {
 };
 le.parseDynamicImport = function(i) {
   if (this.next(), i.source = this.parseMaybeAssign(), this.options.ecmaVersion >= 16)
-    this.eat(m.parenR) ? i.options = null : (this.expect(m.comma), this.afterTrailingComma(m.parenR) ? i.options = null : (i.options = this.parseMaybeAssign(), this.eat(m.parenR) || (this.expect(m.comma), this.afterTrailingComma(m.parenR) || this.unexpected())));
-  else if (!this.eat(m.parenR)) {
+    this.eat(_.parenR) ? i.options = null : (this.expect(_.comma), this.afterTrailingComma(_.parenR) ? i.options = null : (i.options = this.parseMaybeAssign(), this.eat(_.parenR) || (this.expect(_.comma), this.afterTrailingComma(_.parenR) || this.unexpected())));
+  else if (!this.eat(_.parenR)) {
     var t = this.start;
-    this.eat(m.comma) && this.eat(m.parenR) ? this.raiseRecoverable(t, "Trailing comma is not allowed in import()") : this.unexpected(t);
+    this.eat(_.comma) && this.eat(_.parenR) ? this.raiseRecoverable(t, "Trailing comma is not allowed in import()") : this.unexpected(t);
   }
   return this.finishNode(i, "ImportExpression");
 };
@@ -45502,9 +45502,9 @@ le.parseLiteral = function(i) {
   return t.value = i, t.raw = this.input.slice(this.start, this.end), t.raw.charCodeAt(t.raw.length - 1) === 110 && (t.bigint = t.value != null ? t.value.toString() : t.raw.slice(0, -1).replace(/_/g, "")), this.next(), this.finishNode(t, "Literal");
 };
 le.parseParenExpression = function() {
-  this.expect(m.parenL);
+  this.expect(_.parenL);
   var i = this.parseExpression();
-  return this.expect(m.parenR), i;
+  return this.expect(_.parenR), i;
 };
 le.shouldParseArrow = function(i) {
   return !this.canInsertSemicolon();
@@ -45513,23 +45513,23 @@ le.parseParenAndDistinguishExpression = function(i, t) {
   var e = this.start, r = this.startLoc, s, a = this.options.ecmaVersion >= 8;
   if (this.options.ecmaVersion >= 6) {
     this.next();
-    var o = this.start, l = this.startLoc, c = [], h = !0, d = !1, _ = new bf(), w = this.yieldPos, v = this.awaitPos, g;
-    for (this.yieldPos = 0, this.awaitPos = 0; this.type !== m.parenR; )
-      if (h ? h = !1 : this.expect(m.comma), a && this.afterTrailingComma(m.parenR, !0)) {
+    var o = this.start, l = this.startLoc, c = [], h = !0, d = !1, m = new bf(), w = this.yieldPos, v = this.awaitPos, g;
+    for (this.yieldPos = 0, this.awaitPos = 0; this.type !== _.parenR; )
+      if (h ? h = !1 : this.expect(_.comma), a && this.afterTrailingComma(_.parenR, !0)) {
         d = !0;
         break;
-      } else if (this.type === m.ellipsis) {
-        g = this.start, c.push(this.parseParenItem(this.parseRestBinding())), this.type === m.comma && this.raiseRecoverable(
+      } else if (this.type === _.ellipsis) {
+        g = this.start, c.push(this.parseParenItem(this.parseRestBinding())), this.type === _.comma && this.raiseRecoverable(
           this.start,
           "Comma is not permitted after the rest element"
         );
         break;
       } else
-        c.push(this.parseMaybeAssign(!1, _, this.parseParenItem));
+        c.push(this.parseMaybeAssign(!1, m, this.parseParenItem));
     var T = this.lastTokEnd, k = this.lastTokEndLoc;
-    if (this.expect(m.parenR), i && this.shouldParseArrow(c) && this.eat(m.arrow))
-      return this.checkPatternErrors(_, !1), this.checkYieldAwaitInDefaultParams(), this.yieldPos = w, this.awaitPos = v, this.parseParenArrowList(e, r, c, t);
-    (!c.length || d) && this.unexpected(this.lastTokStart), g && this.unexpected(g), this.checkExpressionErrors(_, !0), this.yieldPos = w || this.yieldPos, this.awaitPos = v || this.awaitPos, c.length > 1 ? (s = this.startNodeAt(o, l), s.expressions = c, this.finishNodeAt(s, "SequenceExpression", T, k)) : s = c[0];
+    if (this.expect(_.parenR), i && this.shouldParseArrow(c) && this.eat(_.arrow))
+      return this.checkPatternErrors(m, !1), this.checkYieldAwaitInDefaultParams(), this.yieldPos = w, this.awaitPos = v, this.parseParenArrowList(e, r, c, t);
+    (!c.length || d) && this.unexpected(this.lastTokStart), g && this.unexpected(g), this.checkExpressionErrors(m, !0), this.yieldPos = w || this.yieldPos, this.awaitPos = v || this.awaitPos, c.length > 1 ? (s = this.startNodeAt(o, l), s.expressions = c, this.finishNodeAt(s, "SequenceExpression", T, k)) : s = c[0];
   } else
     s = this.parseParenExpression();
   if (this.options.preserveParens) {
@@ -45548,18 +45548,18 @@ var y6 = [];
 le.parseNew = function() {
   this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword new");
   var i = this.startNode();
-  if (this.next(), this.options.ecmaVersion >= 6 && this.type === m.dot) {
+  if (this.next(), this.options.ecmaVersion >= 6 && this.type === _.dot) {
     var t = this.startNodeAt(i.start, i.loc && i.loc.start);
     t.name = "new", i.meta = this.finishNode(t, "Identifier"), this.next();
     var e = this.containsEsc;
     return i.property = this.parseIdent(!0), i.property.name !== "target" && this.raiseRecoverable(i.property.start, "The only valid meta property for new is 'new.target'"), e && this.raiseRecoverable(i.start, "'new.target' must not contain escaped characters"), this.allowNewDotTarget || this.raiseRecoverable(i.start, "'new.target' can only be used in functions and class static block"), this.finishNode(i, "MetaProperty");
   }
   var r = this.start, s = this.startLoc;
-  return i.callee = this.parseSubscripts(this.parseExprAtom(null, !1, !0), r, s, !0, !1), i.callee.type === "Super" && this.raiseRecoverable(r, "Invalid use of 'super'"), this.eat(m.parenL) ? i.arguments = this.parseExprList(m.parenR, this.options.ecmaVersion >= 8, !1) : i.arguments = y6, this.finishNode(i, "NewExpression");
+  return i.callee = this.parseSubscripts(this.parseExprAtom(null, !1, !0), r, s, !0, !1), i.callee.type === "Super" && this.raiseRecoverable(r, "Invalid use of 'super'"), this.eat(_.parenL) ? i.arguments = this.parseExprList(_.parenR, this.options.ecmaVersion >= 8, !1) : i.arguments = y6, this.finishNode(i, "NewExpression");
 };
 le.parseTemplateElement = function(i) {
   var t = i.isTagged, e = this.startNode();
-  return this.type === m.invalidTemplate ? (t || this.raiseRecoverable(this.start, "Bad escape sequence in untagged template literal"), e.value = {
+  return this.type === _.invalidTemplate ? (t || this.raiseRecoverable(this.start, "Bad escape sequence in untagged template literal"), e.value = {
     raw: this.value.replace(/\r\n?/g, `
 `),
     cooked: null
@@ -45567,7 +45567,7 @@ le.parseTemplateElement = function(i) {
     raw: this.input.slice(this.start, this.end).replace(/\r\n?/g, `
 `),
     cooked: this.value
-  }, this.next(), e.tail = this.type === m.backQuote, this.finishNode(e, "TemplateElement");
+  }, this.next(), e.tail = this.type === _.backQuote, this.finishNode(e, "TemplateElement");
 };
 le.parseTemplate = function(i) {
   i === void 0 && (i = {});
@@ -45577,18 +45577,18 @@ le.parseTemplate = function(i) {
   this.next(), e.expressions = [];
   var r = this.parseTemplateElement({ isTagged: t });
   for (e.quasis = [r]; !r.tail; )
-    this.type === m.eof && this.raise(this.pos, "Unterminated template literal"), this.expect(m.dollarBraceL), e.expressions.push(this.parseExpression()), this.expect(m.braceR), e.quasis.push(r = this.parseTemplateElement({ isTagged: t }));
+    this.type === _.eof && this.raise(this.pos, "Unterminated template literal"), this.expect(_.dollarBraceL), e.expressions.push(this.parseExpression()), this.expect(_.braceR), e.quasis.push(r = this.parseTemplateElement({ isTagged: t }));
   return this.next(), this.finishNode(e, "TemplateLiteral");
 };
 le.isAsyncProp = function(i) {
-  return !i.computed && i.key.type === "Identifier" && i.key.name === "async" && (this.type === m.name || this.type === m.num || this.type === m.string || this.type === m.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === m.star) && !tr.test(this.input.slice(this.lastTokEnd, this.start));
+  return !i.computed && i.key.type === "Identifier" && i.key.name === "async" && (this.type === _.name || this.type === _.num || this.type === _.string || this.type === _.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === _.star) && !tr.test(this.input.slice(this.lastTokEnd, this.start));
 };
 le.parseObj = function(i, t) {
   var e = this.startNode(), r = !0, s = {};
-  for (e.properties = [], this.next(); !this.eat(m.braceR); ) {
+  for (e.properties = [], this.next(); !this.eat(_.braceR); ) {
     if (r)
       r = !1;
-    else if (this.expect(m.comma), this.options.ecmaVersion >= 5 && this.afterTrailingComma(m.braceR))
+    else if (this.expect(_.comma), this.options.ecmaVersion >= 5 && this.afterTrailingComma(_.braceR))
       break;
     var a = this.parseProperty(i, t);
     i || this.checkPropClash(a, s, t), e.properties.push(a);
@@ -45597,11 +45597,11 @@ le.parseObj = function(i, t) {
 };
 le.parseProperty = function(i, t) {
   var e = this.startNode(), r, s, a, o;
-  if (this.options.ecmaVersion >= 9 && this.eat(m.ellipsis))
-    return i ? (e.argument = this.parseIdent(!1), this.type === m.comma && this.raiseRecoverable(this.start, "Comma is not permitted after the rest element"), this.finishNode(e, "RestElement")) : (e.argument = this.parseMaybeAssign(!1, t), this.type === m.comma && t && t.trailingComma < 0 && (t.trailingComma = this.start), this.finishNode(e, "SpreadElement"));
-  this.options.ecmaVersion >= 6 && (e.method = !1, e.shorthand = !1, (i || t) && (a = this.start, o = this.startLoc), i || (r = this.eat(m.star)));
+  if (this.options.ecmaVersion >= 9 && this.eat(_.ellipsis))
+    return i ? (e.argument = this.parseIdent(!1), this.type === _.comma && this.raiseRecoverable(this.start, "Comma is not permitted after the rest element"), this.finishNode(e, "RestElement")) : (e.argument = this.parseMaybeAssign(!1, t), this.type === _.comma && t && t.trailingComma < 0 && (t.trailingComma = this.start), this.finishNode(e, "SpreadElement"));
+  this.options.ecmaVersion >= 6 && (e.method = !1, e.shorthand = !1, (i || t) && (a = this.start, o = this.startLoc), i || (r = this.eat(_.star)));
   var l = this.containsEsc;
-  return this.parsePropertyName(e), !i && !l && this.options.ecmaVersion >= 8 && !r && this.isAsyncProp(e) ? (s = !0, r = this.options.ecmaVersion >= 9 && this.eat(m.star), this.parsePropertyName(e)) : s = !1, this.parsePropertyValue(e, i, r, s, a, o, t, l), this.finishNode(e, "Property");
+  return this.parsePropertyName(e), !i && !l && this.options.ecmaVersion >= 8 && !r && this.isAsyncProp(e) ? (s = !0, r = this.options.ecmaVersion >= 9 && this.eat(_.star), this.parsePropertyName(e)) : s = !1, this.parsePropertyValue(e, i, r, s, a, o, t, l), this.finishNode(e, "Property");
 };
 le.parseGetterSetter = function(i) {
   var t = i.key.name;
@@ -45614,29 +45614,29 @@ le.parseGetterSetter = function(i) {
     i.kind === "set" && i.value.params[0].type === "RestElement" && this.raiseRecoverable(i.value.params[0].start, "Setter cannot use rest params");
 };
 le.parsePropertyValue = function(i, t, e, r, s, a, o, l) {
-  (e || r) && this.type === m.colon && this.unexpected(), this.eat(m.colon) ? (i.value = t ? this.parseMaybeDefault(this.start, this.startLoc) : this.parseMaybeAssign(!1, o), i.kind = "init") : this.options.ecmaVersion >= 6 && this.type === m.parenL ? (t && this.unexpected(), i.method = !0, i.value = this.parseMethod(e, r), i.kind = "init") : !t && !l && this.options.ecmaVersion >= 5 && !i.computed && i.key.type === "Identifier" && (i.key.name === "get" || i.key.name === "set") && this.type !== m.comma && this.type !== m.braceR && this.type !== m.eq ? ((e || r) && this.unexpected(), this.parseGetterSetter(i)) : this.options.ecmaVersion >= 6 && !i.computed && i.key.type === "Identifier" ? ((e || r) && this.unexpected(), this.checkUnreserved(i.key), i.key.name === "await" && !this.awaitIdentPos && (this.awaitIdentPos = s), t ? i.value = this.parseMaybeDefault(s, a, this.copyNode(i.key)) : this.type === m.eq && o ? (o.shorthandAssign < 0 && (o.shorthandAssign = this.start), i.value = this.parseMaybeDefault(s, a, this.copyNode(i.key))) : i.value = this.copyNode(i.key), i.kind = "init", i.shorthand = !0) : this.unexpected();
+  (e || r) && this.type === _.colon && this.unexpected(), this.eat(_.colon) ? (i.value = t ? this.parseMaybeDefault(this.start, this.startLoc) : this.parseMaybeAssign(!1, o), i.kind = "init") : this.options.ecmaVersion >= 6 && this.type === _.parenL ? (t && this.unexpected(), i.method = !0, i.value = this.parseMethod(e, r), i.kind = "init") : !t && !l && this.options.ecmaVersion >= 5 && !i.computed && i.key.type === "Identifier" && (i.key.name === "get" || i.key.name === "set") && this.type !== _.comma && this.type !== _.braceR && this.type !== _.eq ? ((e || r) && this.unexpected(), this.parseGetterSetter(i)) : this.options.ecmaVersion >= 6 && !i.computed && i.key.type === "Identifier" ? ((e || r) && this.unexpected(), this.checkUnreserved(i.key), i.key.name === "await" && !this.awaitIdentPos && (this.awaitIdentPos = s), t ? i.value = this.parseMaybeDefault(s, a, this.copyNode(i.key)) : this.type === _.eq && o ? (o.shorthandAssign < 0 && (o.shorthandAssign = this.start), i.value = this.parseMaybeDefault(s, a, this.copyNode(i.key))) : i.value = this.copyNode(i.key), i.kind = "init", i.shorthand = !0) : this.unexpected();
 };
 le.parsePropertyName = function(i) {
   if (this.options.ecmaVersion >= 6) {
-    if (this.eat(m.bracketL))
-      return i.computed = !0, i.key = this.parseMaybeAssign(), this.expect(m.bracketR), i.key;
+    if (this.eat(_.bracketL))
+      return i.computed = !0, i.key = this.parseMaybeAssign(), this.expect(_.bracketR), i.key;
     i.computed = !1;
   }
-  return i.key = this.type === m.num || this.type === m.string ? this.parseExprAtom() : this.parseIdent(this.options.allowReserved !== "never");
+  return i.key = this.type === _.num || this.type === _.string ? this.parseExprAtom() : this.parseIdent(this.options.allowReserved !== "never");
 };
 le.initFunction = function(i) {
   i.id = null, this.options.ecmaVersion >= 6 && (i.generator = i.expression = !1), this.options.ecmaVersion >= 8 && (i.async = !1);
 };
 le.parseMethod = function(i, t, e) {
   var r = this.startNode(), s = this.yieldPos, a = this.awaitPos, o = this.awaitIdentPos;
-  return this.initFunction(r), this.options.ecmaVersion >= 6 && (r.generator = i), this.options.ecmaVersion >= 8 && (r.async = !!t), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(mm(t, r.generator) | mf | (e ? xv : 0)), this.expect(m.parenL), r.params = this.parseBindingList(m.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams(), this.parseFunctionBody(r, !1, !0, !1), this.yieldPos = s, this.awaitPos = a, this.awaitIdentPos = o, this.finishNode(r, "FunctionExpression");
+  return this.initFunction(r), this.options.ecmaVersion >= 6 && (r.generator = i), this.options.ecmaVersion >= 8 && (r.async = !!t), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(__(t, r.generator) | _f | (e ? xv : 0)), this.expect(_.parenL), r.params = this.parseBindingList(_.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams(), this.parseFunctionBody(r, !1, !0, !1), this.yieldPos = s, this.awaitPos = a, this.awaitIdentPos = o, this.finishNode(r, "FunctionExpression");
 };
 le.parseArrowExpression = function(i, t, e, r) {
   var s = this.yieldPos, a = this.awaitPos, o = this.awaitIdentPos;
-  return this.enterScope(mm(e, !1) | _m), this.initFunction(i), this.options.ecmaVersion >= 8 && (i.async = !!e), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, i.params = this.toAssignableList(t, !0), this.parseFunctionBody(i, !0, !1, r), this.yieldPos = s, this.awaitPos = a, this.awaitIdentPos = o, this.finishNode(i, "ArrowFunctionExpression");
+  return this.enterScope(__(e, !1) | m_), this.initFunction(i), this.options.ecmaVersion >= 8 && (i.async = !!e), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, i.params = this.toAssignableList(t, !0), this.parseFunctionBody(i, !0, !1, r), this.yieldPos = s, this.awaitPos = a, this.awaitIdentPos = o, this.finishNode(i, "ArrowFunctionExpression");
 };
 le.parseFunctionBody = function(i, t, e, r) {
-  var s = t && this.type !== m.braceL, a = this.strict, o = !1;
+  var s = t && this.type !== _.braceL, a = this.strict, o = !1;
   if (s)
     i.body = this.parseMaybeAssign(r), i.expression = !0, this.checkParams(i, !1);
   else {
@@ -45658,17 +45658,17 @@ le.isSimpleParamList = function(i) {
 le.checkParams = function(i, t) {
   for (var e = /* @__PURE__ */ Object.create(null), r = 0, s = i.params; r < s.length; r += 1) {
     var a = s[r];
-    this.checkLValInnerPattern(a, wm, t ? null : e);
+    this.checkLValInnerPattern(a, w_, t ? null : e);
   }
 };
 le.parseExprList = function(i, t, e, r) {
   for (var s = [], a = !0; !this.eat(i); ) {
     if (a)
       a = !1;
-    else if (this.expect(m.comma), t && this.afterTrailingComma(i))
+    else if (this.expect(_.comma), t && this.afterTrailingComma(i))
       break;
     var o = void 0;
-    e && this.type === m.comma ? o = null : this.type === m.ellipsis ? (o = this.parseSpread(r), r && this.type === m.comma && r.trailingComma < 0 && (r.trailingComma = this.start)) : o = this.parseMaybeAssign(!1, r), s.push(o);
+    e && this.type === _.comma ? o = null : this.type === _.ellipsis ? (o = this.parseSpread(r), r && this.type === _.comma && r.trailingComma < 0 && (r.trailingComma = this.start)) : o = this.parseMaybeAssign(!1, r), s.push(o);
   }
   return s;
 };
@@ -45685,31 +45685,31 @@ le.parseIdent = function(i) {
 };
 le.parseIdentNode = function() {
   var i = this.startNode();
-  return this.type === m.name ? i.name = this.value : this.type.keyword ? (i.name = this.type.keyword, (i.name === "class" || i.name === "function") && (this.lastTokEnd !== this.lastTokStart + 1 || this.input.charCodeAt(this.lastTokStart) !== 46) && this.context.pop(), this.type = m.name) : this.unexpected(), i;
+  return this.type === _.name ? i.name = this.value : this.type.keyword ? (i.name = this.type.keyword, (i.name === "class" || i.name === "function") && (this.lastTokEnd !== this.lastTokStart + 1 || this.input.charCodeAt(this.lastTokStart) !== 46) && this.context.pop(), this.type = _.name) : this.unexpected(), i;
 };
 le.parsePrivateIdent = function() {
   var i = this.startNode();
-  return this.type === m.privateId ? i.name = this.value : this.unexpected(), this.next(), this.finishNode(i, "PrivateIdentifier"), this.options.checkPrivateFields && (this.privateNameStack.length === 0 ? this.raise(i.start, "Private field '#" + i.name + "' must be declared in an enclosing class") : this.privateNameStack[this.privateNameStack.length - 1].used.push(i)), i;
+  return this.type === _.privateId ? i.name = this.value : this.unexpected(), this.next(), this.finishNode(i, "PrivateIdentifier"), this.options.checkPrivateFields && (this.privateNameStack.length === 0 ? this.raise(i.start, "Private field '#" + i.name + "' must be declared in an enclosing class") : this.privateNameStack[this.privateNameStack.length - 1].used.push(i)), i;
 };
 le.parseYield = function(i) {
   this.yieldPos || (this.yieldPos = this.start);
   var t = this.startNode();
-  return this.next(), this.type === m.semi || this.canInsertSemicolon() || this.type !== m.star && !this.type.startsExpr ? (t.delegate = !1, t.argument = null) : (t.delegate = this.eat(m.star), t.argument = this.parseMaybeAssign(i)), this.finishNode(t, "YieldExpression");
+  return this.next(), this.type === _.semi || this.canInsertSemicolon() || this.type !== _.star && !this.type.startsExpr ? (t.delegate = !1, t.argument = null) : (t.delegate = this.eat(_.star), t.argument = this.parseMaybeAssign(i)), this.finishNode(t, "YieldExpression");
 };
 le.parseAwait = function(i) {
   this.awaitPos || (this.awaitPos = this.start);
   var t = this.startNode();
   return this.next(), t.argument = this.parseMaybeUnary(null, !0, !1, i), this.finishNode(t, "AwaitExpression");
 };
-var mu = ot.prototype;
-mu.raise = function(i, t) {
+var _u = ot.prototype;
+_u.raise = function(i, t) {
   var e = Cv(this.input, i);
   t += " (" + e.line + ":" + e.column + ")", this.sourceFile && (t += " in " + this.sourceFile);
   var r = new SyntaxError(t);
   throw r.pos = i, r.loc = e, r.raisedAt = this.pos, r;
 };
-mu.raiseRecoverable = mu.raise;
-mu.curPosition = function() {
+_u.raiseRecoverable = _u.raise;
+_u.curPosition = function() {
   if (this.options.locations)
     return new gc(this.curLine, this.pos - this.lineStart);
 };
@@ -45764,12 +45764,12 @@ Vn.currentVarScope = function() {
 Vn.currentThisScope = function() {
   for (var i = this.scopeStack.length - 1; ; i--) {
     var t = this.scopeStack[i];
-    if (t.flags & (wf | Bc | La) && !(t.flags & _m))
+    if (t.flags & (wf | Bc | La) && !(t.flags & m_))
       return t;
   }
 };
 var gf = function(t, e, r) {
-  this.type = "", this.start = e, this.end = 0, t.options.locations && (this.loc = new _f(t, r)), t.options.directSourceFile && (this.sourceFile = t.options.directSourceFile), t.options.ranges && (this.range = [e, 0]);
+  this.type = "", this.start = e, this.end = 0, t.options.locations && (this.loc = new mf(t, r)), t.options.directSourceFile && (this.sourceFile = t.options.directSourceFile), t.options.ranges && (this.range = [e, 0]);
 }, Sc = ot.prototype;
 Sc.startNode = function() {
   return new gf(this, this.start, this.startLoc);
@@ -46659,49 +46659,49 @@ Z.regexp_eatFixedHexDigits = function(i, t) {
   }
   return !0;
 };
-var gm = function(t) {
-  this.type = t.type, this.value = t.value, this.start = t.start, this.end = t.end, t.options.locations && (this.loc = new _f(t, t.startLoc, t.endLoc)), t.options.ranges && (this.range = [t.start, t.end]);
-}, _e = ot.prototype;
-_e.next = function(i) {
-  !i && this.type.keyword && this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword " + this.type.keyword), this.options.onToken && this.options.onToken(new gm(this)), this.lastTokEnd = this.end, this.lastTokStart = this.start, this.lastTokEndLoc = this.endLoc, this.lastTokStartLoc = this.startLoc, this.nextToken();
+var g_ = function(t) {
+  this.type = t.type, this.value = t.value, this.start = t.start, this.end = t.end, t.options.locations && (this.loc = new mf(t, t.startLoc, t.endLoc)), t.options.ranges && (this.range = [t.start, t.end]);
+}, me = ot.prototype;
+me.next = function(i) {
+  !i && this.type.keyword && this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword " + this.type.keyword), this.options.onToken && this.options.onToken(new g_(this)), this.lastTokEnd = this.end, this.lastTokStart = this.start, this.lastTokEndLoc = this.endLoc, this.lastTokStartLoc = this.startLoc, this.nextToken();
 };
-_e.getToken = function() {
-  return this.next(), new gm(this);
+me.getToken = function() {
+  return this.next(), new g_(this);
 };
-typeof Symbol < "u" && (_e[Symbol.iterator] = function() {
+typeof Symbol < "u" && (me[Symbol.iterator] = function() {
   var i = this;
   return {
     next: function() {
       var t = i.getToken();
       return {
-        done: t.type === m.eof,
+        done: t.type === _.eof,
         value: t
       };
     }
   };
 });
-_e.nextToken = function() {
+me.nextToken = function() {
   var i = this.curContext();
   if ((!i || !i.preserveSpace) && this.skipSpace(), this.start = this.pos, this.options.locations && (this.startLoc = this.curPosition()), this.pos >= this.input.length)
-    return this.finishToken(m.eof);
+    return this.finishToken(_.eof);
   if (i.override)
     return i.override(this);
   this.readToken(this.fullCharCodeAtPos());
 };
-_e.readToken = function(i) {
+me.readToken = function(i) {
   return Hi(i, this.options.ecmaVersion >= 6) || i === 92 ? this.readWord() : this.getTokenFromCode(i);
 };
-_e.fullCharCodeAt = function(i) {
+me.fullCharCodeAt = function(i) {
   var t = this.input.charCodeAt(i);
   if (t <= 55295 || t >= 56320)
     return t;
   var e = this.input.charCodeAt(i + 1);
   return e <= 56319 || e >= 57344 ? t : (t << 10) + e - 56613888;
 };
-_e.fullCharCodeAtPos = function() {
+me.fullCharCodeAtPos = function() {
   return this.fullCharCodeAt(this.pos);
 };
-_e.skipBlockComment = function() {
+me.skipBlockComment = function() {
   var i = this.options.onComment && this.curPosition(), t = this.pos, e = this.input.indexOf("*/", this.pos += 2);
   if (e === -1 && this.raise(this.pos - 2, "Unterminated comment"), this.pos = e + 2, this.options.locations)
     for (var r = void 0, s = t; (r = bv(this.input, s, this.pos)) > -1; )
@@ -46715,7 +46715,7 @@ _e.skipBlockComment = function() {
     this.curPosition()
   );
 };
-_e.skipLineComment = function(i) {
+me.skipLineComment = function(i) {
   for (var t = this.pos, e = this.options.onComment && this.curPosition(), r = this.input.charCodeAt(this.pos += i); this.pos < this.input.length && !Jo(r); )
     r = this.input.charCodeAt(++this.pos);
   this.options.onComment && this.options.onComment(
@@ -46727,7 +46727,7 @@ _e.skipLineComment = function(i) {
     this.curPosition()
   );
 };
-_e.skipSpace = function() {
+me.skipSpace = function() {
   e: for (; this.pos < this.input.length; ) {
     var i = this.input.charCodeAt(this.pos);
     switch (i) {
@@ -46762,81 +46762,81 @@ _e.skipSpace = function() {
     }
   }
 };
-_e.finishToken = function(i, t) {
+me.finishToken = function(i, t) {
   this.end = this.pos, this.options.locations && (this.endLoc = this.curPosition());
   var e = this.type;
   this.type = i, this.value = t, this.updateContext(e);
 };
-_e.readToken_dot = function() {
+me.readToken_dot = function() {
   var i = this.input.charCodeAt(this.pos + 1);
   if (i >= 48 && i <= 57)
     return this.readNumber(!0);
   var t = this.input.charCodeAt(this.pos + 2);
-  return this.options.ecmaVersion >= 6 && i === 46 && t === 46 ? (this.pos += 3, this.finishToken(m.ellipsis)) : (++this.pos, this.finishToken(m.dot));
+  return this.options.ecmaVersion >= 6 && i === 46 && t === 46 ? (this.pos += 3, this.finishToken(_.ellipsis)) : (++this.pos, this.finishToken(_.dot));
 };
-_e.readToken_slash = function() {
+me.readToken_slash = function() {
   var i = this.input.charCodeAt(this.pos + 1);
-  return this.exprAllowed ? (++this.pos, this.readRegexp()) : i === 61 ? this.finishOp(m.assign, 2) : this.finishOp(m.slash, 1);
+  return this.exprAllowed ? (++this.pos, this.readRegexp()) : i === 61 ? this.finishOp(_.assign, 2) : this.finishOp(_.slash, 1);
 };
-_e.readToken_mult_modulo_exp = function(i) {
-  var t = this.input.charCodeAt(this.pos + 1), e = 1, r = i === 42 ? m.star : m.modulo;
-  return this.options.ecmaVersion >= 7 && i === 42 && t === 42 && (++e, r = m.starstar, t = this.input.charCodeAt(this.pos + 2)), t === 61 ? this.finishOp(m.assign, e + 1) : this.finishOp(r, e);
+me.readToken_mult_modulo_exp = function(i) {
+  var t = this.input.charCodeAt(this.pos + 1), e = 1, r = i === 42 ? _.star : _.modulo;
+  return this.options.ecmaVersion >= 7 && i === 42 && t === 42 && (++e, r = _.starstar, t = this.input.charCodeAt(this.pos + 2)), t === 61 ? this.finishOp(_.assign, e + 1) : this.finishOp(r, e);
 };
-_e.readToken_pipe_amp = function(i) {
+me.readToken_pipe_amp = function(i) {
   var t = this.input.charCodeAt(this.pos + 1);
   if (t === i) {
     if (this.options.ecmaVersion >= 12) {
       var e = this.input.charCodeAt(this.pos + 2);
       if (e === 61)
-        return this.finishOp(m.assign, 3);
+        return this.finishOp(_.assign, 3);
     }
-    return this.finishOp(i === 124 ? m.logicalOR : m.logicalAND, 2);
+    return this.finishOp(i === 124 ? _.logicalOR : _.logicalAND, 2);
   }
-  return t === 61 ? this.finishOp(m.assign, 2) : this.finishOp(i === 124 ? m.bitwiseOR : m.bitwiseAND, 1);
+  return t === 61 ? this.finishOp(_.assign, 2) : this.finishOp(i === 124 ? _.bitwiseOR : _.bitwiseAND, 1);
 };
-_e.readToken_caret = function() {
+me.readToken_caret = function() {
   var i = this.input.charCodeAt(this.pos + 1);
-  return i === 61 ? this.finishOp(m.assign, 2) : this.finishOp(m.bitwiseXOR, 1);
+  return i === 61 ? this.finishOp(_.assign, 2) : this.finishOp(_.bitwiseXOR, 1);
 };
-_e.readToken_plus_min = function(i) {
+me.readToken_plus_min = function(i) {
   var t = this.input.charCodeAt(this.pos + 1);
-  return t === i ? t === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || tr.test(this.input.slice(this.lastTokEnd, this.pos))) ? (this.skipLineComment(3), this.skipSpace(), this.nextToken()) : this.finishOp(m.incDec, 2) : t === 61 ? this.finishOp(m.assign, 2) : this.finishOp(m.plusMin, 1);
+  return t === i ? t === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || tr.test(this.input.slice(this.lastTokEnd, this.pos))) ? (this.skipLineComment(3), this.skipSpace(), this.nextToken()) : this.finishOp(_.incDec, 2) : t === 61 ? this.finishOp(_.assign, 2) : this.finishOp(_.plusMin, 1);
 };
-_e.readToken_lt_gt = function(i) {
+me.readToken_lt_gt = function(i) {
   var t = this.input.charCodeAt(this.pos + 1), e = 1;
-  return t === i ? (e = i === 62 && this.input.charCodeAt(this.pos + 2) === 62 ? 3 : 2, this.input.charCodeAt(this.pos + e) === 61 ? this.finishOp(m.assign, e + 1) : this.finishOp(m.bitShift, e)) : t === 33 && i === 60 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 45 && this.input.charCodeAt(this.pos + 3) === 45 ? (this.skipLineComment(4), this.skipSpace(), this.nextToken()) : (t === 61 && (e = 2), this.finishOp(m.relational, e));
+  return t === i ? (e = i === 62 && this.input.charCodeAt(this.pos + 2) === 62 ? 3 : 2, this.input.charCodeAt(this.pos + e) === 61 ? this.finishOp(_.assign, e + 1) : this.finishOp(_.bitShift, e)) : t === 33 && i === 60 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 45 && this.input.charCodeAt(this.pos + 3) === 45 ? (this.skipLineComment(4), this.skipSpace(), this.nextToken()) : (t === 61 && (e = 2), this.finishOp(_.relational, e));
 };
-_e.readToken_eq_excl = function(i) {
+me.readToken_eq_excl = function(i) {
   var t = this.input.charCodeAt(this.pos + 1);
-  return t === 61 ? this.finishOp(m.equality, this.input.charCodeAt(this.pos + 2) === 61 ? 3 : 2) : i === 61 && t === 62 && this.options.ecmaVersion >= 6 ? (this.pos += 2, this.finishToken(m.arrow)) : this.finishOp(i === 61 ? m.eq : m.prefix, 1);
+  return t === 61 ? this.finishOp(_.equality, this.input.charCodeAt(this.pos + 2) === 61 ? 3 : 2) : i === 61 && t === 62 && this.options.ecmaVersion >= 6 ? (this.pos += 2, this.finishToken(_.arrow)) : this.finishOp(i === 61 ? _.eq : _.prefix, 1);
 };
-_e.readToken_question = function() {
+me.readToken_question = function() {
   var i = this.options.ecmaVersion;
   if (i >= 11) {
     var t = this.input.charCodeAt(this.pos + 1);
     if (t === 46) {
       var e = this.input.charCodeAt(this.pos + 2);
       if (e < 48 || e > 57)
-        return this.finishOp(m.questionDot, 2);
+        return this.finishOp(_.questionDot, 2);
     }
     if (t === 63) {
       if (i >= 12) {
         var r = this.input.charCodeAt(this.pos + 2);
         if (r === 61)
-          return this.finishOp(m.assign, 3);
+          return this.finishOp(_.assign, 3);
       }
-      return this.finishOp(m.coalesce, 2);
+      return this.finishOp(_.coalesce, 2);
     }
   }
-  return this.finishOp(m.question, 1);
+  return this.finishOp(_.question, 1);
 };
-_e.readToken_numberSign = function() {
+me.readToken_numberSign = function() {
   var i = this.options.ecmaVersion, t = 35;
   if (i >= 13 && (++this.pos, t = this.fullCharCodeAtPos(), Hi(t, !0) || t === 92))
-    return this.finishToken(m.privateId, this.readWord1());
+    return this.finishToken(_.privateId, this.readWord1());
   this.raise(this.pos, "Unexpected character '" + Ts(t) + "'");
 };
-_e.getTokenFromCode = function(i) {
+me.getTokenFromCode = function(i) {
   switch (i) {
     // The interpretation of a dot depends on whether it is followed
     // by a digit or another two dots.
@@ -46844,27 +46844,27 @@ _e.getTokenFromCode = function(i) {
       return this.readToken_dot();
     // Punctuation tokens.
     case 40:
-      return ++this.pos, this.finishToken(m.parenL);
+      return ++this.pos, this.finishToken(_.parenL);
     case 41:
-      return ++this.pos, this.finishToken(m.parenR);
+      return ++this.pos, this.finishToken(_.parenR);
     case 59:
-      return ++this.pos, this.finishToken(m.semi);
+      return ++this.pos, this.finishToken(_.semi);
     case 44:
-      return ++this.pos, this.finishToken(m.comma);
+      return ++this.pos, this.finishToken(_.comma);
     case 91:
-      return ++this.pos, this.finishToken(m.bracketL);
+      return ++this.pos, this.finishToken(_.bracketL);
     case 93:
-      return ++this.pos, this.finishToken(m.bracketR);
+      return ++this.pos, this.finishToken(_.bracketR);
     case 123:
-      return ++this.pos, this.finishToken(m.braceL);
+      return ++this.pos, this.finishToken(_.braceL);
     case 125:
-      return ++this.pos, this.finishToken(m.braceR);
+      return ++this.pos, this.finishToken(_.braceR);
     case 58:
-      return ++this.pos, this.finishToken(m.colon);
+      return ++this.pos, this.finishToken(_.colon);
     case 96:
       if (this.options.ecmaVersion < 6)
         break;
-      return ++this.pos, this.finishToken(m.backQuote);
+      return ++this.pos, this.finishToken(_.backQuote);
     case 48:
       var t = this.input.charCodeAt(this.pos + 1);
       if (t === 120 || t === 88)
@@ -46917,17 +46917,17 @@ _e.getTokenFromCode = function(i) {
     case 63:
       return this.readToken_question();
     case 126:
-      return this.finishOp(m.prefix, 1);
+      return this.finishOp(_.prefix, 1);
     case 35:
       return this.readToken_numberSign();
   }
   this.raise(this.pos, "Unexpected character '" + Ts(i) + "'");
 };
-_e.finishOp = function(i, t) {
+me.finishOp = function(i, t) {
   var e = this.input.slice(this.pos, this.pos + t);
   return this.pos += t, this.finishToken(i, e);
 };
-_e.readRegexp = function() {
+me.readRegexp = function() {
   for (var i, t, e = this.pos; ; ) {
     this.pos >= this.input.length && this.raise(e, "Unterminated regular expression");
     var r = this.input.charAt(this.pos);
@@ -46955,18 +46955,18 @@ _e.readRegexp = function() {
     c = new RegExp(s, o);
   } catch {
   }
-  return this.finishToken(m.regexp, { pattern: s, flags: o, value: c });
+  return this.finishToken(_.regexp, { pattern: s, flags: o, value: c });
 };
-_e.readInt = function(i, t, e) {
+me.readInt = function(i, t, e) {
   for (var r = this.options.ecmaVersion >= 12 && t === void 0, s = e && this.input.charCodeAt(this.pos) === 48, a = this.pos, o = 0, l = 0, c = 0, h = t ?? 1 / 0; c < h; ++c, ++this.pos) {
-    var d = this.input.charCodeAt(this.pos), _ = void 0;
+    var d = this.input.charCodeAt(this.pos), m = void 0;
     if (r && d === 95) {
       s && this.raiseRecoverable(this.pos, "Numeric separator is not allowed in legacy octal numeric literals"), l === 95 && this.raiseRecoverable(this.pos, "Numeric separator must be exactly one underscore"), c === 0 && this.raiseRecoverable(this.pos, "Numeric separator is not allowed at the first of digits"), l = d;
       continue;
     }
-    if (d >= 97 ? _ = d - 97 + 10 : d >= 65 ? _ = d - 65 + 10 : d >= 48 && d <= 57 ? _ = d - 48 : _ = 1 / 0, _ >= i)
+    if (d >= 97 ? m = d - 97 + 10 : d >= 65 ? m = d - 65 + 10 : d >= 48 && d <= 57 ? m = d - 48 : m = 1 / 0, m >= i)
       break;
-    l = d, o = o * i + _;
+    l = d, o = o * i + m;
   }
   return r && l === 95 && this.raiseRecoverable(this.pos - 1, "Numeric separator is not allowed at the last of digits"), this.pos === a || t != null && this.pos - a !== t ? null : o;
 };
@@ -46976,13 +46976,13 @@ function $6(i, t) {
 function qv(i) {
   return typeof BigInt != "function" ? null : BigInt(i.replace(/_/g, ""));
 }
-_e.readRadixNumber = function(i) {
+me.readRadixNumber = function(i) {
   var t = this.pos;
   this.pos += 2;
   var e = this.readInt(i);
-  return e == null && this.raise(this.start + 2, "Expected number in radix " + i), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (e = qv(this.input.slice(t, this.pos)), ++this.pos) : Hi(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(m.num, e);
+  return e == null && this.raise(this.start + 2, "Expected number in radix " + i), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (e = qv(this.input.slice(t, this.pos)), ++this.pos) : Hi(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(_.num, e);
 };
-_e.readNumber = function(i) {
+me.readNumber = function(i) {
   var t = this.pos;
   !i && this.readInt(10, void 0, !0) === null && this.raise(t, "Invalid number");
   var e = this.pos - t >= 2 && this.input.charCodeAt(t) === 48;
@@ -46990,13 +46990,13 @@ _e.readNumber = function(i) {
   var r = this.input.charCodeAt(this.pos);
   if (!e && !i && this.options.ecmaVersion >= 11 && r === 110) {
     var s = qv(this.input.slice(t, this.pos));
-    return ++this.pos, Hi(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(m.num, s);
+    return ++this.pos, Hi(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(_.num, s);
   }
   e && /[89]/.test(this.input.slice(t, this.pos)) && (e = !1), r === 46 && !e && (++this.pos, this.readInt(10), r = this.input.charCodeAt(this.pos)), (r === 69 || r === 101) && !e && (r = this.input.charCodeAt(++this.pos), (r === 43 || r === 45) && ++this.pos, this.readInt(10) === null && this.raise(t, "Invalid number")), Hi(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number");
   var a = $6(this.input.slice(t, this.pos), e);
-  return this.finishToken(m.num, a);
+  return this.finishToken(_.num, a);
 };
-_e.readCodePoint = function() {
+me.readCodePoint = function() {
   var i = this.input.charCodeAt(this.pos), t;
   if (i === 123) {
     this.options.ecmaVersion < 6 && this.unexpected();
@@ -47006,7 +47006,7 @@ _e.readCodePoint = function() {
     t = this.readHexChar(4);
   return t;
 };
-_e.readString = function(i) {
+me.readString = function(i) {
   for (var t = "", e = ++this.pos; ; ) {
     this.pos >= this.input.length && this.raise(this.start, "Unterminated string constant");
     var r = this.input.charCodeAt(this.pos);
@@ -47014,10 +47014,10 @@ _e.readString = function(i) {
       break;
     r === 92 ? (t += this.input.slice(e, this.pos), t += this.readEscapedChar(!1), e = this.pos) : r === 8232 || r === 8233 ? (this.options.ecmaVersion < 10 && this.raise(this.start, "Unterminated string constant"), ++this.pos, this.options.locations && (this.curLine++, this.lineStart = this.pos)) : (Jo(r) && this.raise(this.start, "Unterminated string constant"), ++this.pos);
   }
-  return t += this.input.slice(e, this.pos++), this.finishToken(m.string, t);
+  return t += this.input.slice(e, this.pos++), this.finishToken(_.string, t);
 };
 var Kv = {};
-_e.tryReadTemplateToken = function() {
+me.tryReadTemplateToken = function() {
   this.inTemplateElement = !0;
   try {
     this.readTmplToken();
@@ -47029,17 +47029,17 @@ _e.tryReadTemplateToken = function() {
   }
   this.inTemplateElement = !1;
 };
-_e.invalidStringToken = function(i, t) {
+me.invalidStringToken = function(i, t) {
   if (this.inTemplateElement && this.options.ecmaVersion >= 9)
     throw Kv;
   this.raise(i, t);
 };
-_e.readTmplToken = function() {
+me.readTmplToken = function() {
   for (var i = "", t = this.pos; ; ) {
     this.pos >= this.input.length && this.raise(this.start, "Unterminated template");
     var e = this.input.charCodeAt(this.pos);
     if (e === 96 || e === 36 && this.input.charCodeAt(this.pos + 1) === 123)
-      return this.pos === this.start && (this.type === m.template || this.type === m.invalidTemplate) ? e === 36 ? (this.pos += 2, this.finishToken(m.dollarBraceL)) : (++this.pos, this.finishToken(m.backQuote)) : (i += this.input.slice(t, this.pos), this.finishToken(m.template, i));
+      return this.pos === this.start && (this.type === _.template || this.type === _.invalidTemplate) ? e === 36 ? (this.pos += 2, this.finishToken(_.dollarBraceL)) : (++this.pos, this.finishToken(_.backQuote)) : (i += this.input.slice(t, this.pos), this.finishToken(_.template, i));
     if (e === 92)
       i += this.input.slice(t, this.pos), i += this.readEscapedChar(!0), t = this.pos;
     else if (Jo(e)) {
@@ -47059,7 +47059,7 @@ _e.readTmplToken = function() {
       ++this.pos;
   }
 };
-_e.readInvalidTemplateToken = function() {
+me.readInvalidTemplateToken = function() {
   for (; this.pos < this.input.length; this.pos++)
     switch (this.input[this.pos]) {
       case "\\":
@@ -47070,7 +47070,7 @@ _e.readInvalidTemplateToken = function() {
           break;
       // fall through
       case "`":
-        return this.finishToken(m.invalidTemplate, this.input.slice(this.start, this.pos));
+        return this.finishToken(_.invalidTemplate, this.input.slice(this.start, this.pos));
       case "\r":
         this.input[this.pos + 1] === `
 ` && ++this.pos;
@@ -47084,7 +47084,7 @@ _e.readInvalidTemplateToken = function() {
     }
   this.raise(this.start, "Unterminated template");
 };
-_e.readEscapedChar = function(i) {
+me.readEscapedChar = function(i) {
   var t = this.input.charCodeAt(++this.pos);
   switch (++this.pos, t) {
     case 110:
@@ -47140,11 +47140,11 @@ _e.readEscapedChar = function(i) {
       return Jo(t) ? (this.options.locations && (this.lineStart = this.pos, ++this.curLine), "") : String.fromCharCode(t);
   }
 };
-_e.readHexChar = function(i) {
+me.readHexChar = function(i) {
   var t = this.pos, e = this.readInt(16, i);
   return e === null && this.invalidStringToken(t, "Bad character escape sequence"), e;
 };
-_e.readWord1 = function() {
+me.readWord1 = function() {
   this.containsEsc = !1;
   for (var i = "", t = !0, e = this.pos, r = this.options.ecmaVersion >= 6; this.pos < this.input.length; ) {
     var s = this.fullCharCodeAtPos();
@@ -47162,27 +47162,27 @@ _e.readWord1 = function() {
   }
   return i + this.input.slice(e, this.pos);
 };
-_e.readWord = function() {
-  var i = this.readWord1(), t = m.name;
-  return this.keywords.test(i) && (t = fm[i]), this.finishToken(t, i);
+me.readWord = function() {
+  var i = this.readWord1(), t = _.name;
+  return this.keywords.test(i) && (t = f_[i]), this.finishToken(t, i);
 };
 var U6 = "8.17.0";
 ot.acorn = {
   Parser: ot,
   version: U6,
-  defaultOptions: F_,
+  defaultOptions: Fm,
   Position: gc,
-  SourceLocation: _f,
+  SourceLocation: mf,
   getLineInfo: Cv,
   Node: gf,
   TokenType: Se,
-  tokTypes: m,
-  keywordTypes: fm,
+  tokTypes: _,
+  keywordTypes: f_,
   TokContext: Lr,
   tokContexts: $e,
   isIdentifierChar: In,
   isIdentifierStart: Hi,
-  Token: gm,
+  Token: g_,
   isNewLine: Jo,
   lineBreak: tr,
   lineBreakG: h6,
@@ -47282,7 +47282,7 @@ const W = (i, t, e = {}) => ({ name: i, kind: t, ...e }), tl = (i) => W(i, "poin
   { name: "export", aliases: [], description: "Export geometry", usage: 'export [step [all|"name"|id ...]]', category: "exchange", editsModel: !1, arguments: [W("format", "keyword", { optional: !0, values: ["step"] }), W("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
   { name: "import", aliases: [], description: "Import a STEP file as exact bodies with the B-rep kernel", usage: "import step [file]", category: "exchange", editsModel: !0, arguments: [W("format", "keyword", { values: ["step"] }), W("file", "file", { optional: !0 })], headless: !0, kernel: "exact" },
   { name: "measure", aliases: [], description: "Measure volume, area and bounds exactly with the B-rep kernel", usage: 'measure exact [all|"name"|id ...]', category: "analysis", editsModel: !1, arguments: [W("mode", "keyword", { values: ["exact"] }), W("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "check", aliases: ["dfm"], description: "Check bodies for manufacturing (FDM, CNC milling, laser-cut sheet, injection moulding) on the exact B-rep where they have one; read-only", usage: 'check fdm|cnc|laser|molding [all|"name"|id ...] [--tool <mm>] [--axes +z,+x] [--depth-ratio <n>] [--dogbones] [--pull +z] [--draft <deg>] [--min-wall <mm>] [--max-wall <mm>] [--variation <fraction>] [--nozzle <mm>] [--min-hole <mm>] [--min-radius <mm>] [--max-radius <mm>] [--edge-break none|external|internal|all] [--mesh]', category: "analysis", editsModel: !1, arguments: [W("process", "keyword", { values: ["fdm", "cnc", "laser", "molding"] }), W("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "check", aliases: ["dfm"], description: "Check bodies for manufacturing (FDM, CNC milling, laser-cut sheet, injection moulding, bent sheet metal) on the exact B-rep where they have one; read-only", usage: 'check fdm|cnc|laser|molding|sheet-metal [all|"name"|id ...] [--tool <mm>] [--axes +z,+x] [--depth-ratio <n>] [--dogbones] [--pull +z] [--draft <deg>] [--min-wall <mm>] [--max-wall <mm>] [--variation <fraction>] [--nozzle <mm>] [--min-hole <mm>] [--min-radius <mm>] [--max-radius <mm>] [--edge-break none|external|internal|all] [--bend-ratio <n>] [--flange <n>] [--mesh]', category: "analysis", editsModel: !1, arguments: [W("process", "keyword", { values: ["fdm", "cnc", "laser", "molding"] }), W("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "edges", aliases: [], description: "List the exact B-rep edges of bodies, numbered for fillet and chamfer", usage: 'edges ["name"|id ...]', category: "analysis", editsModel: !1, arguments: [W("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
   { name: "fillet", aliases: [], description: "Round edges exactly with the B-rep kernel", usage: 'fillet <radius> [all|"name"|id ...] [--face <normal>] | fillet <radius> "name"|id edges <number|reference> ...', category: "feature", editsModel: !0, arguments: [W("radius", "number", { min: 0.01, max: 1e4 }), W("targets", "bodies", { optional: !0, repeated: !0 }), W("face", "keyword", { optional: !0, values: ["--face"] })], headless: !0, kernel: "exact" },
   { name: "chamfer", aliases: [], description: "Bevel edges exactly with the B-rep kernel", usage: 'chamfer <distance> [all|"name"|id ...] [--face <normal>] | chamfer <distance> "name"|id edges <number|reference> ...', category: "feature", editsModel: !0, arguments: [W("distance", "number", { min: 0.01, max: 1e4 }), W("targets", "bodies", { optional: !0, repeated: !0 }), W("face", "keyword", { optional: !0, values: ["--face"] })], headless: !0, kernel: "exact" },
@@ -47309,8 +47309,10 @@ const W = (i, t, e = {}) => ({ name: i, kind: t, ...e }), tl = (i) => W(i, "poin
   { name: "unlink", aliases: [], description: "Make linked instances independent copies of their part", usage: "unlink [instances…]", category: "edit", editsModel: !0, arguments: [W("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "mate", aliases: ["mates"], description: "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete", usage: 'mate [coincident|concentric "A" <face> "B" <face> [aligned] | distance <mm> "A" <face> "B" <face> [aligned] | faces "body" | solve | delete <number>]', category: "edit", editsModel: !0, arguments: [W("action", "keyword", { optional: !0, values: ["coincident", "concentric", "distance", "faces", "solve", "delete"] })], headless: !0 },
   { name: "planetary", aliases: [], description: "Insert a planetary gear set: sun, planets and ring gear on hinges with gear meshes; the carrier is held, or turns with the ring or the sun fixed", usage: "planetary [sun <teeth>] [planet <teeth>] [planets <n>] [module <mm>] [width <mm>] [backlash <mm>] [fixed carrier|ring|sun]", category: "create", editsModel: !0, arguments: [], headless: !0 },
+  { name: "datum", aliases: ["datums"], description: "Place a datum feature symbol on a face or edge of a saved exact drawing sheet, remove one, or list the datums and tolerances", usage: 'datum ["sheet"] | datum "sheet" <letter> <face|edge> [top|front|right] [at X,Y] | datum delete "sheet" <letter>', category: "edit", editsModel: !0, arguments: [W("sheet", "keyword", { optional: !0 })], headless: !0 },
+  { name: "tolerance", aliases: ["tolerances", "fcf"], description: "Place a geometric tolerance frame on a face or edge of a saved exact drawing sheet, remove one, or list them", usage: 'tolerance ["sheet"] | tolerance "sheet" <characteristic> <mm> [diameter] [M|L] [datums A,B,C] <face|edge> [top|front|right] [at X,Y] | tolerance delete "sheet" <number|id>', category: "edit", editsModel: !0, arguments: [W("sheet", "keyword", { optional: !0 })], headless: !0 },
   { name: "journal", aliases: [], description: "Summarize or export the command journal", usage: "journal [export [cadscript|replay]]", category: "terminal", editsModel: !1, arguments: [W("action", "keyword", { optional: !0, values: ["export"] }), W("format", "keyword", { optional: !0, values: ["cadscript", "replay"] })], headless: !0 }
-], Y_ = [
+], Ym = [
   { command: "shapes", label: "Find a shape", alias: "shape browser primitives" },
   { command: "model-library", label: "Model library", alias: "parts catalog" },
   { command: "sketch", label: "Sketch & extrude", alias: "profile DXF" },
@@ -47379,10 +47381,10 @@ const W = (i, t, e = {}) => ({ name: i, kind: t, ...e }), tl = (i) => W(i, "poin
     t && typeof t == "object" && !Object.isFrozen(t) && Jv(t);
   return i;
 }, KS = (i) => {
-  const t = Y_.findIndex((r) => r.command === i);
+  const t = Ym.findIndex((r) => r.command === i);
   if (t < 0)
     return;
-  const e = Y_[t];
+  const e = Ym[t];
   return { label: e.label, order: t, ...e.alias ? { keywords: e.alias } : {}, ...e.requires ? { requires: e.requires } : {} };
 };
 Jv([
@@ -47390,7 +47392,7 @@ Jv([
     const e = KS(t.name);
     return { ...t, headless: !!i, terminal: !0, editorBridge: !1, ...e ? { palette: e } : {} };
   }),
-  ...Y_.filter((i) => !qS.some((t) => t.name === i.command)).map(({ command: i, label: t }) => {
+  ...Ym.filter((i) => !qS.some((t) => t.name === i.command)).map(({ command: i, label: t }) => {
     const e = KS(i);
     return { name: i, aliases: W6[i] ?? [], description: t, usage: i, category: F6[i] ?? "panel", editsModel: X6.has(i), arguments: [], headless: G6.has(i), terminal: !Y6.has(i), editorBridge: !0, palette: e };
   })
@@ -47401,14 +47403,14 @@ function Z6({ layers: i, entities: t }) {
     throw new Error("DWG drawing tables are missing");
   r.version = b.AC1032, r.insUnits = Fe.Millimeters;
   const l = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map();
-  for (const { name: d, style: _ } of i) {
+  for (const { name: d, style: m } of i) {
     const w = d === "0" ? a.get("0") : new qe(d);
-    if (_ && (w.color = _.trueColor === void 0 ? new V(Math.abs(_.color ?? 7)) : V.fromTrueColor(_.trueColor), w.isOn = (_.color ?? 7) > 0, _.flags !== void 0 && (w.layerFlags = _.flags), _.plot !== void 0 && (w.plotFlag = _.plot), _.lineweight !== void 0 && (w.lineWeight = _.lineweight), _.linetype)) {
-      const v = _.linetype.name.toUpperCase();
+    if (m && (w.color = m.trueColor === void 0 ? new V(Math.abs(m.color ?? 7)) : V.fromTrueColor(m.trueColor), w.isOn = (m.color ?? 7) > 0, m.flags !== void 0 && (w.layerFlags = m.flags), m.plot !== void 0 && (w.plotFlag = m.plot), m.lineweight !== void 0 && (w.lineWeight = m.lineweight), m.linetype)) {
+      const v = m.linetype.name.toUpperCase();
       let g = c.get(v);
       if (!g) {
-        g = new ae(_.linetype.name);
-        for (const T of _.linetype.pattern) {
+        g = new ae(m.linetype.name);
+        for (const T of m.linetype.pattern) {
           const k = new Sl();
           k.length = T, g.addSegment(k);
         }
@@ -47419,23 +47421,23 @@ function Z6({ layers: i, entities: t }) {
     d !== "0" && a.add(w), l.set(d, w);
   }
   for (const d of t) {
-    const _ = l.get(d.layer);
+    const m = l.get(d.layer);
     if (d.kind === "circle") {
       const g = new it();
-      g.center = new u(...d.center, 0), g.radius = d.radius, g.layer = _, s.entities.add(g);
+      g.center = new u(...d.center, 0), g.radius = d.radius, g.layer = m, s.entities.add(g);
       continue;
     }
     const w = d.widths ? z6(d.widths, d.closed) : void 0, v = new Zt(d.points.map(([g, T], k) => {
-      const R = new mt(new P(g, T));
+      const R = new _t(new P(g, T));
       return R.bulge = d.bulges?.[k] ?? 0, d.widths && !w && ([R.startWidth, R.endWidth] = d.widths[k]), R;
     }));
-    v.isClosed = d.closed, w && (v.constantWidth = w), v.layer = _, s.entities.add(v);
+    v.isClosed = d.closed, w && (v.constantWidth = w), v.layer = m, s.entities.add(v);
   }
-  const h = uu.writeToBuffer(e, null, (d, _) => {
-    if (_.notificationType === D.Error || _.notificationType === D.NotSupported || _.notificationType === D.NotImplemented)
-      throw new Error(_.message);
+  const h = uu.writeToBuffer(e, null, (d, m) => {
+    if (m.notificationType === D.Error || m.notificationType === D.NotSupported || m.notificationType === D.NotImplemented)
+      throw new Error(m.message);
   });
-  if (h.byteLength > z_)
+  if (h.byteLength > zm)
     throw new Error("DWG exceeds the sketch exchange limit");
   return new Uint8Array(h).buffer;
 }
@@ -47590,7 +47592,7 @@ function e8(i) {
     j = new qe(O.name), j.color = new V(O.color), j.lineWeight = O.weight;
     const I = c.get(O.linetype);
     return I && (j.lineType = I), s.add(j), h.set(O.name, j), j;
-  }, _ = (O) => d(O === "thread" || O === "error" ? JS[O] : $n[O]);
+  }, m = (O) => d(O === "thread" || O === "error" ? JS[O] : $n[O]);
   for (const O of Object.values($n))
     d(O);
   const w = new Re("Sheet");
@@ -47598,12 +47600,12 @@ function e8(i) {
   const v = i.dimensions ?? [], g = { paths: new Set(v.flatMap((O) => O.paths)), texts: new Set(v.flatMap((O) => O.texts)) }, T = ({ points: O, stroke: j, closed: I }) => {
     if (O.length < 2)
       return;
-    const H = _(j);
+    const H = m(j);
     if (O.length === 2 && !I) {
       const ie = new Nt(kt(O[0]), kt(O[1]));
       return ie.layer = H, ie;
     }
-    const $ = new Zt(O.map(([ie, L]) => new mt(new P(ie, L))));
+    const $ = new Zt(O.map(([ie, L]) => new _t(new P(ie, L))));
     return $.isClosed = !!I, $.layer = H, $;
   }, k = ({ x: O, y: j, size: I, text: H, angle: $ }) => {
     const ie = new cr(H);
