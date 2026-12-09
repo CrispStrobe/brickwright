@@ -7971,12 +7971,6 @@
    "max": null,
    "readings": []
   },
-  "Browser gate \u2014 CAD robot projects": {
-   "n": 0,
-   "p95": null,
-   "max": null,
-   "readings": []
-  },
   "Browser gate \u2014 Circuit and CAD interaction": {
    "n": 0,
    "p95": null,
@@ -8362,6 +8356,24 @@
    "readings": []
   },
   "Browser gate \u2014 Controller example routing and Arcade output": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 CAD robot projects (1 of 3)": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 CAD robot projects (2 of 3)": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 CAD robot projects (3 of 3)": {
    "n": 0,
    "p95": null,
    "max": null,
