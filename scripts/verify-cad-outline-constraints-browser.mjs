@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
+import {sketchDialogClosed,traceSketchDialog} from './lib/sketch-dialog-trace.mjs';
 import {CAD_PROJECT_PATH} from '../overlay/scratch-gui/src/lib/bw-cad-project.js';
 
 const [url]=process.argv.slice(2);
@@ -317,6 +318,7 @@ try{
   await reopened.locator('.sketch-snap-marker').waitFor();
   await reopened.locator('.sketch-live-outline').waitFor({state:'attached'});
  }
+ await traceSketchDialog(reopened);
  await startTouchDrag(reopened.locator('[data-resize="vertex"][data-vertex="2"]'),8,6);
  assert.equal(await draftCoordinates.inputValue(),initial);
  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -327,6 +329,7 @@ try{
  assert.ok(Math.abs(dragged[2][1]-26)<.5);
  assert.equal(await restored.evaluate(()=>window.__bwCad.editor.session.state.revision),dragRevision);
  await reopened.getByRole('button',{name:'Close sketch',exact:true}).tap();
+ await sketchDialogClosed(reopened,'Close after the touch drag');
  await restored.getByRole('button',{name:'Sketch',exact:true}).tap();
  await reopened.getByLabel('Profile',{exact:true}).selectOption('region');
  const regionRows=reopened.getByLabel('Region loops (mm)');

@@ -2,6 +2,7 @@
 import {chromium} from 'playwright';
 import {copyFile, readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {sketchDialogClosed,traceSketchDialog} from './lib/sketch-dialog-trace.mjs';
 const [url = 'http://127.0.0.1:8165/', input, output, pdfOutput] = process.argv.slice(2);
 const fixture = ['0','SECTION','2','HEADER','9','$ACADVER','1','AC1021','9','$INSUNITS','70',4,'0','ENDSEC',
  '0','SECTION','2','TABLES','0','TABLE','2','LAYER',
@@ -41,6 +42,7 @@ try {
  await closeParameters.tap();
  await cad.getByRole('button',{name:'Sketch',exact:true}).tap();
  const dialog=cad.getByRole('dialog',{name:'Sketch and extrusion'});
+ await traceSketchDialog(dialog);
  await dialog.getByText('Import DXF or DWG outline',{exact:true}).tap();
  await dialog.getByLabel('Choose DXF file').setInputFiles(input || {
   name:'Motor plate.dxf', mimeType:'application/dxf', buffer:Buffer.from(fixture)
@@ -91,13 +93,7 @@ try {
  // Apply closes the dialog only after the kernel accepts the draft; otherwise the
  // dialog stays open with its reason in Sketch status (or ignores the press while
  // a solve or drag is pending). Name that reason instead of a bare timeout.
- const applied=async()=>{
-  await dialog.waitFor({state:'hidden'}).catch(async error=>{
-   const status=await dialog.getByRole('status',{name:'Sketch status'}).innerText().catch(()=>'(no status)');
-   throw new Error(`The sketch dialog stayed open after Create: status ${JSON.stringify(status)}, `+
-    `Create ${await create.isDisabled().catch(()=>null)?'disabled':'enabled'}`,{cause:error});
-  });
- };
+ const applied=()=>sketchDialogClosed(dialog,'Create');
  await loops.fill(original.replace('CIRCLE 10, 15, 2','CIRCLE 0, 15, 4'));
  assert.ok(await create.isDisabled());
  assert.match(await dialog.getByRole('status',{name:'Sketch status'}).innerText(),/separate holes/);
