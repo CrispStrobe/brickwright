@@ -60,8 +60,21 @@ changed the ADC voltage, but its wire missed the drawn header.
 - [x] Add the missing header terminals to the two independently generated
   ultrasonic variants, Mega D22 and ATmega168P D12. A trigger produces a
   low–high–low echo on each input before and after the declaration update.
-- [ ] Trace how retargeting generated the ultrasonic benches with stale
-  terminal lists and add a regeneration check for their header declarations.
+- [x] Trace how the benches lost their terminals and add a regeneration check.
+  The Mega and ultrasonic losses came from bw-circuit-ui's seating power pass:
+  it compared `D13` with the sidecar's `d13` case-sensitively, skipped the
+  wire, then replaced the list with the supply pins (fixed in
+  bw-circuit-ui#216, `cdf852c`). The STC losses came from hand edits to the
+  vendored benches (`c726c7d8a5`, `ab87dc9f6e`). sb3-creator's authored
+  transform declares every MCU net wire and was not at fault.
+  `scripts/lib/circuit-terminal-audit.mjs` now fails any wire endpoint that
+  names a pin its part does not declare: in `sync-examples.mjs` before
+  anything is written, in `test/circuit-terminal-declarations.test.mjs` over
+  the shipped corpus, and in sb3-creator's bench generators before each write
+  (`gen-device-benches`, `seat-lab-benches`, `reseat-mirrored-dips`,
+  `normalize-controller-seating`, `vendor-flat-partitions`). Removing the pin
+  from today's benches reproduces all 20 confirmed losses. sb3-creator at
+  `980de9f` still carries them, so the next sync would have reverted the repairs.
 - [ ] Review the 74 flat Nano/Pico files flagged for omitted supply terminals.
   Their supply nets all resolve and their simulated rail voltages agree within
   50 mV with a copy that declares the terminals explicitly. Check rendering
@@ -69,7 +82,11 @@ changed the ADC voltage, but its wire missed the drawn header.
 - [ ] Add a reseat gate for every affected board family. Compare authored
   connection pairs before and after the generator, check that each physical
   endpoint exists in the part's terminals and rendered geometry, and assert
-  representative sensor, LED and supply behavior.
+  representative sensor, LED and supply behavior. Done so far: the generators
+  already refuse a changed net partition, and the declared-terminal audit
+  covers every endpoint on every family. The 780 omitted supply endpoints in
+  219 flat files are a ratchet (`SUPPLY_BASELINE`) that may only fall. Still
+  open: rendered-geometry checks and per-family behavior assertions.
 
 The expanded chip audit loaded 2,265 files with MCU, board, or related chip
 models. It found four remaining signal declarations to fix, all on flat
