@@ -772,6 +772,26 @@ const CENSUS = [
            + 'version tag IS the name, and the hash is the gate.'
     },
     {
+        file: '.github/workflows/toolchain-gated-tests.yml',
+        kind: 'release',
+        text: 'github.com/ZakKemble/avr-gcc-build/releases/download/v14.1.0-1/avr-gcc-14.1.0-x64-linux.tar.bz2',
+        class: 'content-hash',
+        why: 'avr-gcc 14.1.0 (64-bit double), CI-only, for test/avr-basic-source-debug.test.mjs; Ubuntu\'s '
+           + 'gcc-avr 7.3 is too old. The tag is movable, so the job-level AVR_GCC_SHA256 in the same '
+           + 'workflow is what decides: `sha256sum -c` runs BEFORE tar extracts, and --version is asserted '
+           + 'after. Nothing fetched enters the tree or the bundle.'
+    },
+    {
+        file: '.github/workflows/toolchain-gated-tests.yml',
+        kind: 'release',
+        text: 'github.com/earlephilhower/esp-quick-toolchain/releases/download/3.1.0-gcc10.3/x86_64-linux-gnu.xtensa-lx106-elf-e5f9fec.220621.tar.gz',
+        class: 'content-hash',
+        why: 'Xtensa LX106 GCC 10.3.0 (the build PlatformIO ships as toolchain-xtensa 2.100300.220621), '
+           + 'CI-only, for test/esp8266-basic-gallery.test.mjs. The tag is movable, so the job-level '
+           + 'XTENSA_GCC_SHA256 in the same workflow is what decides: `sha256sum -c` runs BEFORE tar '
+           + 'extracts, and --version is asserted after. Nothing fetched enters the tree or the bundle.'
+    },
+    {
         file: 'scripts/sync-arm-toolchain.mjs',
         kind: 'arm',
         text: 'developer.arm.com/-/media/Files/downloads/gnu/13.2.rel1/binrel/arm-gnu-toolchain-13.2.rel1-x86_64-arm-none-eabi.tar.xz',
