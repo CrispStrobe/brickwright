@@ -27,7 +27,15 @@
 
 ## Exhaustive test bank
 
+The current catalog has 274 available profile rows and 5,525 example/profile
+assignments. Every row has at least twelve titles. The two open-ROM BASIC
+profiles now have actual simulator-output checks for all twelve of their new
+listings. The third profile uses owner-supplied CPC 6128 ROMs and has source
+validation for its twelve listings. The inventory is a selection manifest,
+not a record of 5,525 successful executions.
+
 - [ ] Generate the cases with `node scripts/audit-code-example-coverage.mjs --cases`. Resolve every example against its declared machine, language, profile and run or export action. Add expected observable output for each runnable case, and validate produced artifacts for export-only cases. Use an accepted fixture for firmware, ROM and media that require consent. Carry a separate unavailable result for policy-gated or unconfigured routes.
 - [ ] Shard the inventory by route, use a real browser for the editor journeys, and retain deterministic compiler or simulator tests where available. Unit and live tests must fail on an empty output, stale output from the previous case, an unexpected route or widget, or a program that never starts. A route count or successful compiler call alone does not qualify execution.
-- [ ] Resolve the zero-example profiles identified by the case inventory. Check whether a recipe is missing or whether the inventory omits a valid route before adding content. Reach at least twelve verified lessons per supported profile.
+- [x] Fill the three zero-example profiles identified by the inventory. C64 BASIC, CrispBASIC CPC and the owner-ROM CPC BASIC profile each now have twelve lessons.
+- [ ] Qualify the owner-ROM CPC BASIC set with supplied media and complete runtime checks across the full inventory.
 - [ ] Commit the fixes and qualification together. Close an item only with exact source and runtime evidence, and keep the remaining cases visible.

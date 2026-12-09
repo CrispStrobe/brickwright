@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {closeCodeActions, openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url, ...requested] = process.argv.slice(2);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -184,6 +185,17 @@ const cases = {
         await face.getByTestId('bw-controller-microbit-widget').waitFor();
         await serial.getByTestId('bw-serial-console').waitFor();
         assert.equal(await page.getByTestId('bw-ctl-widget-cp1').count(), 0);
+        await page.getByTestId('bw-ctl-mode-edit').click();
+        for (const widget of [face, serial]) {
+            const start = await widget.evaluate(node => node.style.left);
+            await widget.focus();
+            await widget.press('ArrowRight');
+            assert.ok(parseFloat(await widget.evaluate(node => node.style.left)) > parseFloat(start));
+            const width = await widget.evaluate(node => node.offsetWidth);
+            await widget.getByRole('button', {name: /Resize/}).press('ArrowRight');
+            assert.ok(await widget.evaluate(node => node.offsetWidth) > width);
+        }
+        assert.equal(await page.getByTestId('bw-ctl-widget-cp1').count(), 0, 'edit mode also excludes the retired trainer');
     },
     async kim1 (page) {
         await selectCodeLanguage(page, '📺 BAS');
@@ -197,6 +209,12 @@ const cases = {
         await terminal.waitFor();
         await page.waitForFunction(() => /6\s+4\s+2\s+0/.test(
             document.querySelector('[data-testid=bw-serial-console]')?.textContent || ''));
+        await typeIntoEditor(page, 'PRINT 1.25');
+        await page.getByTestId('bw-basic-run-kim1').filter({visible: true}).first().click();
+        const diagnostic = page.getByTestId('bw-crispbasic-diagnostic');
+        await diagnostic.waitFor();
+        await diagnostic.getByRole('button', {name: 'Dismiss warning'}).click();
+        await diagnostic.waitFor({state: 'hidden'});
     },
     async profiles (page) {
         await chooseMachine(page, 'generic-8052');
