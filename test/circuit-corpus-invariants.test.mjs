@@ -422,10 +422,10 @@ test('every selectable example × MCU combination resolves to an overlap-free be
         // 138/1177 -> 138/1185 (total 1315 -> 1323) on 2026-11-28:
         // disp-led-matrix gains its eight explicit MAX7219 retarget benches:
         // Uno, Mega, Nano, ATmega168P, ATtiny85/88, Pico and STM32F030.
-        // The authored STC12 bench and every other example target are unchanged.
-        authored: 138,
+        // The authored ESP8266 shift-register chaser adds one selectable bench.
+        authored: 139,
         retargeted: 1185,
-        total: 1323
+        total: 1324
     });
 });
 

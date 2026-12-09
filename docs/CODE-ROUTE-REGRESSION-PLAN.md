@@ -71,6 +71,35 @@ changed the ADC voltage, but its wire missed the drawn header.
   endpoint exists in the part's terminals and rendered geometry, and assert
   representative sensor, LED and supply behavior.
 
+The expanded chip audit loaded 2,265 files with MCU, board, or related chip
+models. It found four remaining signal declarations to fix, all on flat
+STC variants. STC12 `arduino-05-while-statement` left its P1.4 PWM LED dark.
+Three STC12/STC15/STC89 `arduino-06-ping` variants omitted the P1.1 echo
+terminal even though the simulator still read its pulse. The seated and
+flat fixtures now declare these wires and have electrical regression tests.
+The signal wires had been moved by `c726c7d8a5` (PWM) and
+`ab87dc9f6e` (echo) without updating the chip terminals.
+
+The 140 historical reseats touched 69 controller-bearing files. The only
+lost MCU terminals were in the three Mega lessons described above. Compared
+before and after the pass, Pico's two potentiometer readings, button input,
+and two LED paths retained their measured behavior. The wider audit found
+219 flat files with omitted supply terminals across seven part kinds.
+All supply nets resolved and their voltages stayed within 50 mV when the
+missing supply terminals were declared for comparison. Export rendering
+and full program behavior remain separate checks.
+
+The LED census measured 1,282 seated and 722 flat responses with a stable
+polarity. Each surface reported the same five STC declaration differences.
+Direct clocking on the two affected shift-register boards and output
+driving on the three optocoupler boards matched the examples' raw pin
+instructions. The census now keeps the Nano's seated rail leads connected
+to the swapped supplies during its deliberate inversion test.
+All selected bench checks passed after rerunning the two larger AVR shift
+register cases with a longer test budget. The set covered 10 thermostat
+benches, 11 shift-register benches, 11 optocoupler benches and the STC12
+calibration bench.
+
 The current catalog has 274 available profile rows and 5,525 example/profile
 assignments. Every row has at least twelve titles. The two open-ROM BASIC
 profiles now have actual simulator-output checks for all twelve of their new

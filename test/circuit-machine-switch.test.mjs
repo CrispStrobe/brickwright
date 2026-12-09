@@ -243,21 +243,42 @@ test('the Mega current and ADC lessons expose their wired signals on the board h
 });
 
 test('the retargeted ultrasonic benches expose the pins where their echoes arrive', () => {
-    for (const [machine, echo] of [['arduino-mega', 'd22'], ['atmega168p', 'd12']]) {
-        const fixture = new URL(`../overlay/scratch-gui/examples/arduino-06-ping/circuit.${machine}.json`, import.meta.url);
+    const fixtures = [['circuit.arduino-mega.json', 'd13', 'd22'], ['circuit.atmega168p.json', 'd13', 'd12']];
+    for (const machine of ['stc12c5a60s2', 'stc15f2k60s2', 'stc89c52rc']) {
+        for (const layout of ['circuit', 'circuit-flat']) {
+            fixtures.push([`${layout}.${machine}.json`, 'P1.0', 'P1.1']);
+        }
+    }
+    for (const [file, trigger, echo] of fixtures) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/arduino-06-ping/${file}`, import.meta.url);
         const model = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
-        assert.ok(model.getPart('board').terminals.includes(echo), machine);
+        assert.ok(model.getPart('board').terminals.includes(echo), file);
         model.setPower(true);
         model.setPin(echo, 'input', false);
-        model.setPin('d13', 'pushpull', false);
+        model.setPin(trigger, 'pushpull', false);
         model.advanceTo(10_000n);
         assert.equal(model.board.readPin(echo), 0);
-        model.setPin('d13', 'pushpull', true);
+        model.setPin(trigger, 'pushpull', true);
         model.advanceTo(30_000n);
-        model.setPin('d13', 'pushpull', false);
+        model.setPin(trigger, 'pushpull', false);
         model.advanceTo(250_000n);
         assert.equal(model.board.readPin(echo), 1);
         model.advanceTo(20_000_000n);
         assert.equal(model.board.readPin(echo), 0);
+    }
+});
+
+test('STC12 calibration uses the wired P1.4 PWM LED on the seated and flat benches', () => {
+    for (const layout of ['circuit', 'circuit-flat']) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/arduino-05-while-statement/${layout}.stc12c5a60s2.json`,
+            import.meta.url);
+        const model = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
+        assert.ok(model.getPart('board').terminals.includes('P1.4'), layout);
+        model.setPower(true);
+        for (const high of [false, true, false]) {
+            model.setPin('P1.4', 'pushpull', high);
+            model.advanceTo(model.board.timeNs + 10_000_000n);
+            assert.equal(model.board.ledBrightnessNow('led1') > 0.02, high, layout);
+        }
     }
 });
