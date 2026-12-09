@@ -70,5 +70,14 @@ export const screenFaceLabel = (face, locale) => {
 };
 export const addScreenFace = (panel, face, label = screenFaceLabel(face)) => {
     if (!SCREEN_FACES[face]) throw new Error(`Unknown screen face ${face}`);
-    return addMachineFace(panel, face, label, undefined, SCREEN_WIDGET_HEIGHT);
+    // Only one screen runs at a time and an unbound face hides outside edit
+    // mode, so a new screen face takes the place of the one laid out before.
+    const slot = panel.getWidgets().find(isScreenFace);
+    if (!slot || panel.getWidgets().some(widget => isScreenFace(widget) && widget.config.face === face)) {
+        return addMachineFace(panel, face, label, undefined, SCREEN_WIDGET_HEIGHT);
+    }
+    let name = face;
+    for (let suffix = 1; panel.getWidget(name); suffix++) name = `${face}${suffix}`;
+    const {x, y, w, h} = slot.layout;
+    return panel.addWidget(name, 'machine', {face}, {x, y, ...(w ? {w} : {}), h: h || SCREEN_WIDGET_HEIGHT, label});
 };

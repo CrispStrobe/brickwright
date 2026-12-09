@@ -28,10 +28,13 @@ test('screen faces are added once per machine below the existing layout and surv
     assert.deepEqual({face: cpc.config.face, y: cpc.layout.y, h: cpc.layout.h, label: cpc.layout.label},
         {face: 'cpc', y: 156, h: SCREEN_WIDGET_HEIGHT, label: 'Amstrad CPC 6128'});
     assert.equal(addScreenFace(panel, 'cpc'), undefined, 'a second CPC face is not added');
+    panel.setWidgetLayout(cpc.name, {w: 520});
     const c64 = addScreenFace(panel, 'c64');
     const code = addScreenFace(panel, CODE_SCREEN_FACE, screenFaceLabel(CODE_SCREEN_FACE, 'de'));
     assert.equal(code.layout.label, 'Programmbildschirm');
-    assert.equal(c64.layout.y, 156 + SCREEN_WIDGET_HEIGHT + 16);
+    assert.deepEqual([c64.layout.x, c64.layout.y, c64.layout.w, c64.layout.h], [8, 156, 520, SCREEN_WIDGET_HEIGHT],
+        'the next machine screen takes the laid-out screen slot (only one is bound at a time)');
+    assert.deepEqual([code.layout.y, code.layout.w], [156, 520]);
     assert.throws(() => addScreenFace(panel, 'spectrum'), /Unknown screen face/);
 
     // Move and resize like any widget, then round-trip through the saved form.

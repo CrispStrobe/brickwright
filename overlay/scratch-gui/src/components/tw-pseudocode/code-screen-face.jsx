@@ -65,7 +65,7 @@ export default function CodeScreenFace ({display, title, locale, mode, isFullScr
     } : undefined;
     const help = keyboard ? (german ? 'Klicke auf den Bildschirm und tippe: INKEY$, GET und INPUT lesen diese Tasten.' :
         'Click the screen and type: INKEY$, GET and INPUT read these keys.') : null;
-    return <ScreenFace title={title || value.title} locale={locale} mode={mode} help={help}
+    return <ScreenFace title={value.title || title} locale={locale} mode={mode} help={help}
         onKey={lineInput ? undefined : onKey} autoFocus={Boolean(keyboard)}
         isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
         footer={lineInput ? <LineInput german={german} onSend={line => keyboard.sendLine(line)} /> : null}>
