@@ -65,16 +65,23 @@ for (const {id: language} of codeProfileLanguages) {
             const variants = language === 'c' && route.id === 'shecc' ?
                 [{...route, riscvCompiler: 'browser'}, {...route, id: 'shecc', riscvCompiler: 'server'}] : [route];
             for (const variant of variants) {
-                const count = groupCodeExamples(examplesForRoute(language, machine, variant),
-                    item => item.label || title(item)).length;
+                const groups = groupCodeExamples(examplesForRoute(language, machine, variant),
+                    item => item.label || title(item));
+                const count = groups.length;
                 rows.push({machine: machine || 'stage', language, profile: variant.riscvCompiler || variant.id,
-                    count, missing: Math.max(12 - count, 0)});
+                    count, missing: Math.max(12 - count, 0), ...(process.argv.includes('--cases') && {
+                        examples: groups.flatMap(group => group.variants.map(example => ({
+                            id: example.id, title: group.title, runProfile: example.runProfile || null,
+                            program: example.files?.program || null,
+                            circuit: example.circuitPath || example.benches?.[machine] || example.files?.circuit || null
+                        })))
+                    })});
             }
         }
     }
 }
 
-if (process.argv.includes('--json')) {
+if (process.argv.includes('--json') || process.argv.includes('--cases')) {
     console.log(JSON.stringify(rows, null, 2));
 } else {
     const gaps = rows.filter(row => row.missing);

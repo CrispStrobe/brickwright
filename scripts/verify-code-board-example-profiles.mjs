@@ -65,7 +65,7 @@ try {
     }
 
     const esp = await open('esp8266', '🔧 C');
-    await esp.page.getByTestId('bw-c-profile').selectOption('bw-run-direct-c');
+    await esp.page.getByTestId('bw-code-primary-run-options').selectOption('bw-run-direct-c');
     await esp.page.getByTestId('bw-code-examples-trigger').click();
     const espExamples = esp.page.getByTestId('bw-code-examples-picker');
     const greeting = espExamples.getByRole('button', {name: 'Send a message on ESP8266 UART0', exact: true});
@@ -86,7 +86,7 @@ try {
     console.log('ESP8266 direct C ran from Examples and printed the expected UART text.');
 
     const {page, machine} = await open('z80', '🔧 C');
-    await page.getByTestId('bw-c-profile').selectOption('bw-ack-run');
+    await page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-run');
     await page.getByTestId('bw-code-examples-trigger').click();
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
@@ -105,7 +105,7 @@ try {
     await page.close();
 
     const z80Rom = await open('z80', '🔧 C');
-    await z80Rom.page.getByTestId('bw-c-profile').selectOption('bw-ack-z80bench-run');
+    await z80Rom.page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-z80bench-run');
     await z80Rom.page.getByTestId('bw-code-examples-trigger').click();
     const romExamples = z80Rom.page.getByTestId('bw-code-examples-picker');
     const gcd = romExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true});
@@ -120,7 +120,7 @@ try {
     console.log('Both ACK Z80 profiles ran examples with the expected console output.');
 
     const sdcc = await open('z80', '🔧 C');
-    await sdcc.page.getByTestId('bw-c-profile').selectOption('bw-run-c-z80');
+    await sdcc.page.getByTestId('bw-code-primary-run-options').selectOption('bw-run-c-z80');
     await sdcc.page.getByTestId('bw-code-examples-trigger').click();
     const sdccExamples = sdcc.page.getByTestId('bw-code-examples-picker');
     const led = sdccExamples.getByRole('button', {name: 'Move a dark position along eight LEDs', exact: true});
@@ -150,7 +150,7 @@ try {
     console.log('The twelve SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
 
     const avr = await open('arduino-uno', '🔧 C');
-    await avr.page.getByTestId('bw-c-profile').selectOption('bw-run-arduino-sketch');
+    await avr.page.getByTestId('bw-code-primary-run-options').selectOption('bw-run-arduino-sketch');
     await avr.page.getByTestId('bw-code-examples-trigger').click();
     const avrExamples = avr.page.getByTestId('bw-code-examples-picker');
     await avrExamples.getByRole('button', {name: 'Hello, Serial', exact: true}).click();

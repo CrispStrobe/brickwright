@@ -921,6 +921,14 @@ const GUIComponent = props => {
             stopKbd();
             stopAudio();
         };
+        const onMachineChange = () => {
+            setMachineTerminal(null);
+            setCodeDisplay(null);
+            stop();
+            stopKbd();
+            stopAudio();
+        };
+        window.addEventListener(MACHINE_CHANGE_EVENT, onMachineChange);
         window.addEventListener('bw-machine-extracted', onTrainerSelected);
         window.addEventListener('bw-machine-video', onStart);
         window.addEventListener('bw-machine-video-stop', onStop);
@@ -966,6 +974,7 @@ const GUIComponent = props => {
         window.bwPlayMachineAudio = payload => startAudio(payload);
         window.bwStopMachineAudio = () => stopAudio();
         return () => {
+            window.removeEventListener(MACHINE_CHANGE_EVENT, onMachineChange);
             window.removeEventListener('bw-machine-extracted', onTrainerSelected);
             window.removeEventListener('bw-machine-video', onStart);
             window.removeEventListener('bw-machine-video-stop', onStop);
@@ -1837,7 +1846,7 @@ const GUIComponent = props => {
                                             machineTerminal={machineTerminal}
                                             codeDisplay={codeDisplay}
                                             microbitWidget={dockMode === 'microbit' ? (
-                                                <React.Suspense fallback={null}><MicrobitSimPane vm={vm} /></React.Suspense>
+                                                <React.Suspense fallback={null}><MicrobitSimPane vm={vm} controllerSerial /></React.Suspense>
                                             ) : null}
                                             simulatorWidget={
                                                 dockMode === 'arcade' ? <ArcadeDevicePane vm={vm} /> :

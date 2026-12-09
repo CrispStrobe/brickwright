@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {closeCodeActions, openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+
+const [url, ...requested] = process.argv.slice(2);
+assert.ok(url, 'Pass the assembled Brickwright URL.');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const code = page => page.getByTestId('bw-code-editor').locator('.cm-content');
+const dock = (page, name) => page.locator(`[data-bw-stage-dock=${name}]:visible`);
+const chooseMachine = async (page, machine) => {
+    const picker = page.getByTestId('bw-device-select');
+    if (await picker.locator(`option[value="${machine}"]`).isDisabled()) await picker.selectOption('__all_machines__');
+    await picker.selectOption(machine);
+    await page.waitForFunction(value => document.querySelector('[data-testid=bw-device-select]')?.value === value, machine);
+};
+const examples = async (page, search) => {
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const picker = page.getByTestId('bw-code-examples-picker');
+    await picker.locator('[data-catalog=ready]').waitFor();
+    await picker.getByTestId('bw-catalog-search').fill(search);
+    return picker;
+};
+const load = async (page, title) => {
+    const picker = await examples(page, title);
+    await picker.getByRole('button', {name: title, exact: true}).click();
+    await picker.waitFor({state: 'hidden'});
+};
+const circuit = page => page.locator('[data-bw-circuit-stage-slot]:visible');
+const selectRun = async (page, id) => {
+    const choices = page.getByTestId('bw-code-primary-run-options');
+    if (await choices.inputValue() !== id) await choices.selectOption(id);
+    await page.getByTestId(id).filter({visible: true}).first().click();
+};
+const cases = {
+    async pico (page) {
+        await chooseMachine(page, 'pico');
+        const title = 'Area of a rectangle';
+        const picker = await examples(page, title);
+        assert.equal(await picker.getByRole('button', {name: title, exact: true}).count(), 0);
+        await page.keyboard.press('Escape');
+        await selectCodeLanguage(page, '🐍 Py');
+        await load(page, title);
+        await code(page).getByText(/print\(width \* height\)/).waitFor();
+        await page.setViewportSize({width: 820, height: 600});
+        const run = page.getByTestId('bw-code-run');
+        const bounds = await run.boundingBox();
+        assert.ok(bounds && bounds.x + bounds.width <= 820, JSON.stringify(bounds));
+        assert.equal(await page.getByTestId('bw-python-options-row').count(), 0);
+        await run.click();
+        const terminal = dock(page, 'controller').getByTestId('bw-serial-console');
+        await terminal.waitFor();
+        await page.waitForFunction(() => /^42\s*$/m.test(
+            document.querySelector('[data-testid=bw-serial-console]')?.textContent || ''));
+    },
+    async scratch (page) {
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-settings-change', {
+            detail: {key: 'bw-debug-dock', value: 'controller'}
+        })));
+        await dock(page, 'controller').waitFor();
+        await load(page, 'Area of a rectangle');
+        await code(page).getByText(/say .*6 \* 7/).waitFor();
+        await dock(page, 'controller').waitFor({state: 'hidden'});
+        await page.getByTestId('bw-code-primary-run').click();
+        await page.waitForFunction(() => {
+            const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+            return runtime?.targets.some(target => target.getCustomState('Scratch.looks')?.text === '42');
+        });
+    },
+    async esp8266 (page) {
+        await chooseMachine(page, 'esp8266');
+        await load(page, '8-LED chaser with shift register');
+        await code(page).getByText(/GP5 clock GP4 latch GP14/).waitFor();
+        await circuit(page).waitFor();
+        await circuit(page).locator('[data-selectors-toggle][aria-expanded=false]').waitFor();
+        await circuit(page).getByRole('button', {name: 'Expand instruments panel', exact: true}).waitFor();
+        const observe = () => page.evaluate(() => {
+            const board = window.__circuit?.board;
+            return new Promise(resolve => {
+                const seen = new Set();
+                let next;
+                const end = setTimeout(() => {clearInterval(next); resolve([...seen]);}, 2200);
+                next = setInterval(() => {
+                    const lit = board?.getLeds().filter(id => board.ledBrightnessNow(id) > 0.02);
+                    if (lit?.length === 1) seen.add(lit[0]);
+                    if (seen.size === 8) {clearTimeout(end); clearInterval(next); resolve([...seen]);}
+                }, 12);
+            });
+        });
+        await page.getByTestId('bw-code-primary-run').click();
+        assert.equal((await observe()).length, 8, 'Blue Run advances all eight physical LEDs');
+        await circuit(page).waitFor();
+        assert.equal(await dock(page, 'controller').count(), 0);
+    },
+    async tiny (page) {
+        await chooseMachine(page, 'attiny85');
+        await selectCodeLanguage(page, '🔧 C');
+        await load(page, 'Dim an LED with Timer0 PWM');
+        await code(page).getByText(/OCR0A = 63/).waitFor();
+        await circuit(page).waitFor();
+        await page.waitForFunction(() => window.__circuit?.board?.getLeds().includes('LED_led1'));
+        await page.getByTestId('bw-run-arduino-sketch').filter({visible: true}).first().click();
+        await page.waitForFunction(() => {
+            const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+            return runtime.bwRunBoard?.ledBrightnessNow('LED_led1') > 0.02;
+        });
+        await circuit(page).waitFor();
+    },
+    async stc (page) {
+        await chooseMachine(page, 'stc89c52rc');
+        await selectCodeLanguage(page, '🔧 C');
+        const choices = page.getByTestId('bw-code-primary-run-options');
+        await choices.selectOption('bw-run-direct-c');
+        await load(page, 'Classify a temperature reading');
+        await code(page).getByText(/Comfortable/).waitFor();
+        await selectRun(page, 'bw-run-direct-c');
+        await dock(page, 'controller').getByText('Comfortable', {exact: true}).first().waitFor();
+    },
+    async riscv (page) {
+        await chooseMachine(page, 'riscv32');
+        await selectCodeLanguage(page, '🔧 C');
+        await page.getByTestId('bw-riscv-c-route').selectOption('server');
+        await load(page, 'Average decimal readings');
+        await selectRun(page, 'bw-debug-c-riscv');
+        const ide = page.getByTestId('bw-code-ide').filter({visible: true});
+        await ide.locator('button[data-testid=bw-code-ide-step]:enabled').waitFor();
+        await ide.getByTestId('bw-code-ide-step').click();
+        await ide.getByTestId('bw-code-ide-stop-reason').getByText(/Ln \d+/).waitFor();
+        await ide.getByTestId('bw-code-ide-continue').click();
+        await dock(page, 'controller').getByTestId('bw-serial-console').getByText('21.75', {exact: false}).first().waitFor();
+        await ide.getByTestId('bw-code-ide-state').getByText(/Program exited/).waitFor();
+        assert.equal(await ide.getByTestId('bw-code-ide-step').isDisabled(), true);
+    },
+    async eater (page) {
+        await chooseMachine(page, 'eater6502');
+        for (const [title, expected] of [
+            ['Use a subroutine for a warning light', ['led0']],
+            ['Alternate two LEDs', ['led0', 'led1']]
+        ]) {
+            await load(page, title);
+            await circuit(page).waitFor();
+            await page.getByTestId('bw-run-pseudocode-eater6502').filter({visible: true}).first().click();
+            const lit = await page.evaluate(async () => {
+                const state = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+                const masks = new Set();
+                await new Promise(resolve => {
+                    const timer = setInterval(() => {
+                        const board = state.bwRunBoard || state.circuitBoard;
+                        for (const id of board?.getLeds() || []) if (board.ledBrightnessNow(id) > 0.02) masks.add(id);
+                    }, 10);
+                    setTimeout(() => {clearInterval(timer); resolve();}, 2500);
+                });
+                return [...masks].sort();
+            });
+            assert.deepEqual(lit, expected, title);
+        }
+    },
+    async arduboy (page) {
+        await chooseMachine(page, 'arduboy');
+        await selectCodeLanguage(page, '🔧 C');
+        await load(page, 'Show a greeting');
+        await code(page).getByText(/Hello, Arduboy/).waitFor();
+        await page.getByTestId('bw-run-arduino-sketch').filter({visible: true}).first().click();
+        await page.getByTestId('bw-arduboy-screen').waitFor();
+        await page.waitForFunction(() => {
+            const screen = document.querySelector('[data-testid=bw-arduboy-screen]');
+            const canvas = screen?.matches('canvas') ? screen : screen?.querySelector('canvas');
+            const context = canvas?.getContext('2d');
+            return context && context.getImageData(0, 0, canvas.width, canvas.height).data.some(
+                (value, index) => index % 4 !== 3 && value > 150);
+        });
+    },
+    async calliope (page) {
+        await chooseMachine(page, 'kosmos-cp1');
+        await load(page, 'Double a number by adding it to itself');
+        await page.getByTestId('bw-code-primary-run').click();
+        await page.locator('[data-cp1-widget-slot]').waitFor();
+        await chooseMachine(page, 'calliopemini');
+        await selectCodeLanguage(page, '🧩 Pseudo');
+        await load(page, 'Animate a traffic signal');
+        await page.getByTestId('bw-microbit-pseudocode-run').filter({visible: true}).first().click();
+        const face = page.getByTestId('bw-ctl-widget-microbit-sim');
+        const serial = page.getByTestId('bw-ctl-widget-serial');
+        await face.getByTestId('bw-controller-microbit-widget').waitFor();
+        await serial.getByTestId('bw-serial-console').waitFor();
+        assert.equal(await page.getByTestId('bw-ctl-widget-cp1').count(), 0);
+    },
+    async kim1 (page) {
+        await selectCodeLanguage(page, '📺 BAS');
+        await chooseMachine(page, 'kim1');
+        const profile = page.getByTestId('bw-basic-profile');
+        await profile.locator('option[value="source:kim1"]:checked').waitFor({state: 'attached'});
+        await load(page, 'Count down in steps of two');
+        assert.equal(await profile.inputValue(), 'source:kim1');
+        await page.getByTestId('bw-basic-run-kim1').filter({visible: true}).first().click();
+        const terminal = dock(page, 'controller').getByTestId('bw-serial-console');
+        await terminal.waitFor();
+        await page.waitForFunction(() => /6\s+4\s+2\s+0/.test(
+            document.querySelector('[data-testid=bw-serial-console]')?.textContent || ''));
+    },
+    async profiles (page) {
+        await chooseMachine(page, 'generic-8052');
+        await selectCodeLanguage(page, '🔧 C');
+        const recipe = await examples(page, '');
+        await recipe.getByTestId('bw-catalog-item').first().click();
+        await recipe.waitFor({state: 'hidden'});
+        assert.equal(await page.getByTestId('bw-c-options-row').count(), 0);
+        await openCodeActions(page);
+        await page.getByText('C options', {exact: true}).click();
+        await page.getByTestId('bw-c-profile').locator('option[value=__all_profiles__]').waitFor({state: 'attached'});
+        await closeCodeActions(page);
+    }
+};
+let failures = 0;
+try {
+    for (const [name, run] of Object.entries(cases)) {
+        if (requested.length && !requested.includes(name)) continue;
+        const page = await browser.newPage({viewport: {width: 1560, height: 960}, locale: 'en-US', serviceWorkers: 'block'});
+        page.setDefaultTimeout(18000);
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        page.on('dialog', dialog => dialog.accept());
+        await page.addInitScript(() => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            localStorage.setItem('bw-right-pane-hidden', '0');
+            Object.defineProperty(navigator, 'serial', {configurable: true, value: undefined});
+        });
+        try {
+            await page.goto(url, {waitUntil: 'domcontentloaded'});
+            await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            await run(page);
+            assert.deepEqual(errors, []);
+            console.log(`PASS ${name}`);
+        } catch (error) {
+            failures++;
+            console.error(`FAIL ${name}`, error.message, errors, await page.getByTestId('bw-code-editor')
+                .getAttribute('data-code-operation-status', {timeout: 1000}).catch(() => null), await page.evaluate(() => {
+                    const state = window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime;
+                    return {
+                        dock: [...document.querySelectorAll('[data-bw-stage-dock]')].map(node => node.getAttribute('data-bw-stage-dock')),
+                        terminal: document.querySelector('[data-testid=bw-serial-console]')?.textContent?.slice(-250),
+                        codeOutput: document.querySelector('[data-testid=bw-code-output]')?.textContent?.slice(-250),
+                        runLeds: state?.bwRunBoard?.getLeds().map(id => [id, state.bwRunBoard.ledBrightnessNow(id)]),
+                        debug: document.querySelector('[data-testid=bw-code-ide-state]')?.textContent
+                    };
+                }).catch(() => null));
+        } finally {
+            await page.close();
+        }
+    }
+} finally {
+    await browser.close();
+}
+process.exitCode = failures ? 1 : 0;

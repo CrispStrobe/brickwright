@@ -710,6 +710,8 @@ class CircuitTab extends React.Component {
             }
         };
         window.addEventListener('bw-example-bench', this._benchHandler);
+        this._focusExampleCanvas = () => this.setState({exampleCanvasFocus: {}});
+        window.addEventListener('bw-focus-example-canvas', this._focusExampleCanvas);
         this._openMachineExample = event => {
             const {example, complete, isCurrent, signal} = event.detail || {};
             if (!example?.files?.rom || typeof complete !== 'function') return;
@@ -971,6 +973,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-code-run-route-change', this._codeRouteChanged);
         window.removeEventListener('bw-asm-rom-ready', this._asmStashHandler);
         window.removeEventListener('bw-example-bench', this._benchHandler);
+        window.removeEventListener('bw-focus-example-canvas', this._focusExampleCanvas);
         window.removeEventListener('bw-open-wired-machine-example', this._openMachineExample);
         window.removeEventListener('bw-green-flag', this._greenFlagHandler);
         window.removeEventListener('bw-stop-all', this._stopAllHandler);
@@ -3477,6 +3480,7 @@ class CircuitTab extends React.Component {
                     onEditorMenuActions={this.handleDesignerMenuActions}
                     onCircuitReady={c => { window.__circuit = c; if (this.props.vm && this.props.vm.runtime) this.props.vm.runtime.circuitModel = c; this.handleCircuitReady(c); }}
                     circuitData={this.state.circuitData || undefined}
+                    canvasFocusToken={this.state.exampleCanvasFocus}
                     microtronicInstruments={false}
                     kim1Instruments={window.__bwMachineExtracted?.kind !== 'kim1'}
                     onWiredBootReady={this.handleWiredBootReady}

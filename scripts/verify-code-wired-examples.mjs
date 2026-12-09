@@ -43,7 +43,7 @@ try {
         const designer = page.locator('[data-bw-circuit-stage-slot]');
         assert.equal(await designer.isVisible(), false, 'the right pane starts on Scratch stage');
         if (compiler) {
-            await page.getByTestId('bw-c-profile').selectOption(compiler);
+            await page.getByTestId('bw-code-primary-run-options').selectOption(compiler);
             await page.evaluate(() => {
                 const mirror = window.bwMirrorMachineTerminal;
                 window.bwMirrorMachineTerminal = (session, focus) => {
@@ -82,7 +82,7 @@ try {
         if (compiler) {
             await page.waitForFunction(() => typeof window.bwTestExampleTerminalFocus === 'boolean');
             assert.equal(await page.evaluate(() => window.bwTestExampleTerminalFocus), false);
-            assert.equal(await page.getByTestId('bw-c-profile').inputValue(), compiler);
+            assert.equal(await page.getByTestId('bw-code-primary-run-options').inputValue(), compiler);
             await page.getByTestId(compiler).click();
             await page.waitForFunction(() => {
                 const board = window.__circuit?.board;

@@ -833,7 +833,7 @@ class DebugPanel extends React.Component {
                 // A hosted GCC build's source map (pseudocode-importer runCOnRiscv).
                 riscvDebugInfo: e.detail?.debugInfo || null, sourceBreakpoints: e.detail?.sourceBreakpoints || null,
                 keepCircuitView: e.detail?.keepCircuitView,
-                ...(startPaused && {startPaused})
+                startPaused: startPaused || e.detail?.startPaused === true
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -1698,7 +1698,7 @@ class DebugPanel extends React.Component {
         const focusRequested = focusOnOpen && !keepFirmwareView;
         if ((!focusRequested && this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
             typeof window.bwMirrorMachineTerminal !== 'function' ||
-            !['ready', 'running', 'paused', 'stepping'].includes(ui.phase)) return;
+            !['ready', 'running', 'paused', 'stepping', 'exited'].includes(ui.phase)) return;
         const raw = runner.terminal;
         const captureFilesystem = runner.captureXv6Filesystem;
         const writable = typeof runner.sendSerial === 'function';
@@ -1757,13 +1757,14 @@ class DebugPanel extends React.Component {
                 return () => sink.delete(listener);
             }
         };
-        const focus = focusRequested || (!keepFirmwareView && preferController &&
-            (Boolean(raw) || this._userFirmware?.focusController ||
+        const canFocusOutput = !keepFirmwareView && preferController;
+        let focused = focusRequested || (canFocusOutput &&
+            (Boolean(raw) || Boolean(text.trim()) || this._userFirmware?.focusController ||
             ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
             pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia)));
         this._guestTerminal?.close();
         const route = enabled => {
-            if (enabled && !release) release = window.bwMirrorMachineTerminal(session, focus);
+            if (enabled && !release) release = window.bwMirrorMachineTerminal(session, focused);
             if (!enabled && release) {
                 release();
                 release = null;
@@ -1781,6 +1782,10 @@ class DebugPanel extends React.Component {
             if (next === text) return;
             text = next;
             for (const listener of sink) listener(text);
+            if (canFocusOutput && !focused && release && text.trim()) {
+                focused = true;
+                this._showPcController();
+            }
         }};
         route(!runner.console6502Source || this.state.consoleDestination === 'controller');
     }

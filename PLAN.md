@@ -1,5 +1,9 @@
 # Brickwright improvement plan
 
+## Code route regressions and coverage
+
+[Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.
+
 ## Shared Code IDE across languages and targets — 2026-12-01
 
 Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),

@@ -6471,12 +6471,12 @@ ${pseudo}`;
         return route?.kind === 'stage' ? {...route, label: this.L.noChips} : route;
     }
 
-    async runDirectC () {
-        if (this.state.lang !== 'c' || this.state.busy || this.state.running) return;
+    async runDirectC ({pseudocode = false} = {}) {
+        if (this.state.lang !== (pseudocode ? 'pseudocode' : 'c') || this.state.busy || this.state.running) return;
         const route = this.directCExecutionTarget();
         const device = this.codeDevice();
-        const source = this.activeCode();
-        if (!route || !source.trim()) return;
+        const editorSource = this.activeCode();
+        if (!route || !editorSource.trim()) return;
         const german = pickLocale(this.props.locale) === 'de';
         if (route.kind === 'stage') {
             try {
@@ -6491,12 +6491,15 @@ ${pseudo}`;
             return;
         }
 
-        const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
+        const build = this.beginCodeCBuild(pseudocode ? () => this.activeCode() : undefined, {allowLanguageSwitch: true});
         if (!build) return;
         this.setState({busy: true, output: null, status: german ? 'C wird kompiliert…' : 'Compiling C…'});
         let detail;
         try {
             const circuit = route.target === 'eater6502' ? this.captureWiredCodeCircuit('w65c02') : null;
+            if (pseudocode && !circuit) throw new Error('Open a wired Eater 6502 example before running this program.');
+            const source = pseudocode ? lowerMachinePseudocode((await this.lib()).default, editorSource, device) : editorSource;
+            if (!build.current()) { build.finish(); return; }
             // The generated ESP8266 scheduler intentionally falls through
             // between states. The hosted ESP compiler promotes this to an error.
             const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
@@ -6513,7 +6516,7 @@ ${pseudo}`;
             }
             // The Pico's SRAM image comes with GCC's line table when the service
             // offers one (stc-compiler `lines`); an older service ignores the key.
-            if (route.target === 'rp2040' || route.target === 'eater6502') options.lines = true;
+            if (!pseudocode && (route.target === 'rp2040' || route.target === 'eater6502')) options.lines = true;
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options, build.signal);
             if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
@@ -6720,7 +6723,7 @@ ${pseudo}`;
             return;
         }
         if (!build.current()) { build.finish(); return; }
-        const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
+        const detail = {rom: null, image: out.image, listing: null, target: 'riscv32', startPaused: debug.startPaused === true,
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
         if (debugLanguage && out.lineTable) {
             try {
@@ -11175,7 +11178,8 @@ ${document.code}` : document.code;
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
         if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
-            return basicProfileFor(null, 'crispbasic');
+            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
+            if (circuitProfile) return circuitProfile;
         }
         const program = this.state.libraryProgram;
         const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
@@ -11185,7 +11189,6 @@ ${document.code}` : document.code;
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
         return Boolean(profile?.browser ||
-            (state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) ||
             (profile?.id === 'bbc' && !this.codeDevice() && state.basicEngine === 'crispbasic'));
     }
 
@@ -11949,8 +11952,9 @@ ${document.code}` : document.code;
             setCircuitView({fullWidth: false, dock: 'controller'});
         } else if (hasBench || (language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source))) {
             setCircuitView({fullWidth: true, dock: 'off'});
+            window.dispatchEvent(new CustomEvent('bw-focus-example-canvas'));
         } else if (idle) {
-            setCircuitView({fullWidth: false, dock: 'off', rightPaneVisible: !idle.machine});
+            setCircuitView({fullWidth: false, dock: idle.machine ? 'off' : 'top', rightPaneVisible: !idle.machine});
         }
     }
 
@@ -12332,6 +12336,14 @@ ${document.code}` : document.code;
             const SB3Creator = (await this.lib()).default;
             const creator = new SB3Creator();
             creator.parse(source);
+            const circuitDeclaration = creator.project.stc;
+            const pinSpelling = SB3Creator.PIN_SPELLING?.[codeTargetFromSource('pseudocode', source)];
+            if (pinSpelling && circuitDeclaration) {
+                for (const part of circuitDeclaration.parts || []) {
+                    const invalid = (part.claims || []).find(pin => typeof pin === 'string' && !pinSpelling[0].test(pin));
+                    if (invalid) throw new Error(`${part.name}: ${invalid} is unavailable on ${circuitDeclaration.device}. Use ${pinSpelling[1]}.`);
+                }
+            }
             if (lang === 'cowgol' && strict && scratchExample && creator.project.stc?.device) {
                 throw new Error(this.L.cowgolRequiresStageSource);
             }
@@ -13184,7 +13196,7 @@ ${document.code}` : document.code;
         const exampleProfile = library.codeExampleBasicProfile(example);
         const standaloneExample = selectedMachine !== 'stage' && example.language === 'basic' && !isCrispBasicConsoleRunProfile(example.runProfile) &&
             !library.codeExampleMachines(example).length &&
-            selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
+            !currentMachine && selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
             library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
         const targets = library.codeExampleMachines(example);
@@ -13301,7 +13313,8 @@ ${document.code}` : document.code;
                 if (!isCurrent()) return;
                 if (example.crispLibCircuit) this._ownsCrispLibCircuit = ownsCircuit;
             }
-            const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
+            const prepareWiredSource = example.language === 'pseudocode' &&
+                ['z80', 'eater6502', 'w65c02'].includes(exampleMachine);
             if (example.circuitId && prepareWiredSource) setCircuitView({fullWidth: true, dock: 'off'});
             if (example.circuitId && !await openCircuit(example.circuitId, {keepCircuitView: true, prepareWiredSource})) return;
             if (!isCurrent()) return;
@@ -13360,7 +13373,10 @@ ${document.code}` : document.code;
                 ...(nextRunProfile && {[runKey]: nextRunProfile}),
                 ...(example.riscvCompiler && {riscvCRoute: example.riscvCompiler, riscvCanRetryServer: false}),
                 basicProfileDevice: language === 'basic' && (exampleProfile || activeProfile) ? machine : null,
-                basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
+                basicPortableLibrary: false,
+                basicConnectCircuit: Boolean(example.connectCircuit && (standalone ||
+                    basicProfilesFor(machine).some(candidate => candidate.id === profileId && candidate.circuitHost))),
+                basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [], cpcFrame: null,
@@ -14667,10 +14683,11 @@ ${document.code}` : document.code;
                             {action: choice.id, language: this.state.lang, machine: codeDevice || 'scratch-stage'});
                         return choice.action(event);
                     }} aria-label={choice.label} title={choice.label}>{symbol}</button>
-                <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
+                <span aria-hidden="true" style={{...actionBtn, boxSizing: 'border-box', width: 26,
+                    textAlign: 'center', borderRadius: '0 6px 6px 0', paddingInline: 0}}>▾</span>
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
                     onChange={event => this.setCodeActionPreference(stateKey, event.target.value)}
-                    style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
+                    style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 26, opacity: 0, cursor: 'pointer'}}>
                     {options.map(option => <option key={option.id} value={option.id}
                         disabled={option.disabled && !option.selectableWhileDisabled}>{option.label}</option>)}
                 </select>
@@ -14864,6 +14881,11 @@ ${document.code}` : document.code;
                                         title={this.L.runCRiscvTitle}
                                         style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
                                         {this.L.runCRiscv}
+                                    </button>
+                                    <button data-code-action="run" data-code-explicit-run
+                                        data-testid="bw-debug-c-riscv" disabled={this.state.busy || !this.activeCode().trim()}
+                                        onClick={() => this.runCOnRiscv(undefined, undefined, {startPaused: true})}>
+                                        {german ? 'RISC-V debuggen (am Einstieg anhalten)' : 'Debug on RISC-V (pause at entry)'}
                                     </button>
                                     {/* Smart hint: the browser subset rejected this program;
                                         offer the full compiler on the server in one click. */}
@@ -15592,7 +15614,8 @@ ${document.code}` : document.code;
                 primary.run.unshift({
                     id: nativeProfile.id, testId: nativeProfile.testId,
                     label: german ? nativeProfile.runLabelDe : nativeProfile.runLabel,
-                    action: () => codeDevice === 'z80' ? this.runCOnZ80() : this.runPseudocodeOnRiscv(),
+                    action: () => codeDevice === 'z80' ? this.runCOnZ80() :
+                        codeDevice === 'riscv32' ? this.runPseudocodeOnRiscv() : this.runDirectC({pseudocode: true}),
                     disabled: this.state.busy || !this.activeCode().trim()
                 });
             }
@@ -15649,7 +15672,8 @@ ${document.code}` : document.code;
                 action: () => this.flashMicrobitSimDebugAuthored(),
                 disabled: this.state.busy || !this.activeCode().trim()});
         }
-        const nativeRiscv = codeDevice === 'riscv32' ? `bw-${this.state.lang}-run-riscv` : null;
+        const nativeRiscv = codeDevice === 'riscv32' ?
+            (this.state.lang === 'c' ? 'bw-run-c-riscv' : `bw-${this.state.lang}-run-riscv`) : null;
         const defaultC = !codeDevice && this.state.lang === 'c' && !this.state.libraryProgram &&
             !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
         const defaultRun = [defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
@@ -15700,11 +15724,11 @@ ${document.code}` : document.code;
                 style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: hasAsmOptions ? 8 : 16, padding: '6px 12px',
                     background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                 {fields}
-                <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
+                {!menuOnlyProfile && <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
                     aria-label={german ? `${profileName}-Optionen ${menu ? 'einblenden' : 'ausblenden'}` :
                         `${menu ? 'Show' : 'Hide'} ${profileName} options row`}>
                     {menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}
-                </button>
+                </button>}
             </div>
         );
         const renderProfileChoices = (profiles, onCurrentMachine, option, override) => {
@@ -16026,16 +16050,16 @@ ${document.code}` : document.code;
                         {pascal.provider === 'standalone-pascal' ? 'CrispLib · Standalone Pascal' : pascal.provider}
                     </span>)}
                 {pascalRefusal && <span role="status">{pascalRefusal}</span>}
-                <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
+                {(!singleRuntimeProfile || menu) && <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
                         disabled={(this.state.busy && !libraryBuildCanCancel) || this.state.running || (!choice && !machineProfiles.length)}
                         onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
                         {pascalRefusal && !genericProfiles.some(item => item.id === choice?.id) &&
                             <option value={choice?.id || ''}>{choice?.label || pascalRefusal}</option>}
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
-                        {renderRuntimeProfileChoices(genericProfiles)}
+                        {renderRuntimeProfileChoices(genericProfiles.filter(profile => !profile.explicit))}
                     </select>
-                </label>
+                </label>}
                 {language === 'c' && codeDevice === 'riscv32' && <label title={this.L.runCRiscvRouteTitle}>
                     Compiler{' '}
                     <select value={this.state.riscvCRoute}
@@ -16049,13 +16073,22 @@ ${document.code}` : document.code;
                 </label>}
             </>;
         })();
-        const profileInMenu = Boolean(this.state[collapseKey]);
+        const singlePythonProfile = profileKind === 'python' && pythonProfiles.length < 2;
+        const singleRuntimeProfile = profileKind === language && !hasBasicOptions && !hasAsmOptions &&
+            !['javascript', 'logo', 'sql', 'pascal', 'python', 'micropython'].includes(language) &&
+            genericProfiles.filter(profile => !profile.explicit).length < 2;
+        const hasCompilerChoice = language === 'c' && codeDevice === 'riscv32';
+        const menuOnlyProfile = (singlePythonProfile && !showDriverOptions) ||
+            (singleRuntimeProfile && !hasCompilerChoice);
+        const profileInMenu = menuOnlyProfile || Boolean(this.state[collapseKey]);
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
             hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
                 profileKind === 'python' ? renderPythonOptions() :
                     profileKind === 'sql' ? renderSqlProfile() : profileKind === 'logo' ? renderLogoProfile() :
                         renderRuntimeOptions(profileInMenu));
-        const profileOptionsInMenu = profileKind && profileInMenu ? {
+        const hasProfileMenuChoice = !menuOnlyProfile ||
+            (singlePythonProfile ? otherPythonProfiles.length > 0 : machineProfiles.length > 0);
+        const profileOptionsInMenu = profileKind && profileInMenu && hasProfileMenuChoice ? {
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions
         } : null;
@@ -16158,6 +16191,11 @@ ${document.code}` : document.code;
                     @container bw-code-toolbar (max-width: 830px) {
                         [data-testid="bw-code-examples-trigger"] [data-code-examples-label] {display:none}
                         [data-testid="bw-code-action-row"] {display:none !important}
+                    }
+                    @container bw-code-toolbar (max-width: 830px) {
+                        [data-testid="bw-device-picker-trigger"], [data-testid="bw-device-select"] {max-width: 150px !important}
+                        [data-testid="bw-lang-row"] [data-bw-scroll-row],
+                        [data-testid="bw-lang-row"] [data-bw-scroll-row-end] {gap: 3px !important}
                     }
                     @container bw-code-toolbar (max-width: 540px) {
                         [data-testid="bw-device-picker-trigger"], [data-testid="bw-device-select"] {max-width: 92px !important}
@@ -16540,7 +16578,11 @@ ${document.code}` : document.code;
                     <div role="alert" style={{padding: '8px 12px', color: '#991b1b', background: '#fef2f2',
                         border: '1px solid #fecaca', borderRadius: 6, overflowWrap: 'anywhere'}}
                         data-testid="bw-crispbasic-diagnostic">
-                        {this.state.basicDiagnostic.message}
+                        <div style={{display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: 8}}>
+                            <span>{this.state.basicDiagnostic.message}</span>
+                            <button type="button" onClick={() => this.setState({basicDiagnostic: null})}
+                                aria-label={german ? 'Meldung schließen' : 'Dismiss warning'}>×</button>
+                        </div>
                     </div>
                 ) : null}
                 {arduboySourceMismatch && <div role="status" data-testid="bw-code-source-target-mismatch"

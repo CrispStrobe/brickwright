@@ -1,0 +1,653 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
+      "id": "bb2",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 690,
+      "rotation": 0
+    },
+    {
+      "id": "vcc1",
+      "kind": "vcc",
+      "params": {},
+      "x": 58,
+      "y": 115
+    },
+    {
+      "id": "gnd1",
+      "kind": "gnd",
+      "params": {},
+      "x": 134,
+      "y": 115
+    },
+    {
+      "id": "sr1",
+      "kind": "74hc595",
+      "params": {},
+      "x": 400,
+      "y": 349,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "qb": "f27",
+          "qc": "f28",
+          "qd": "f29",
+          "qe": "f30",
+          "qf": "f31",
+          "qg": "f32",
+          "qh": "f33",
+          "gnd": "f34",
+          "qh_s": "e34",
+          "srclr": "e33",
+          "srclk": "e32",
+          "rclk": "e31",
+          "oe": "e30",
+          "ser": "e29",
+          "qa": "e28",
+          "vcc": "e27"
+        }
+      }
+    },
+    {
+      "id": "r1",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 568,
+      "y": 255,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a39",
+          "b": "a43"
+        }
+      }
+    },
+    {
+      "id": "r2",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 652,
+      "y": 255,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a45",
+          "b": "a49"
+        }
+      }
+    },
+    {
+      "id": "r3",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 736,
+      "y": 255,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a51",
+          "b": "a55"
+        }
+      }
+    },
+    {
+      "id": "r4",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 820,
+      "y": 255,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a57",
+          "b": "a61"
+        }
+      }
+    },
+    {
+      "id": "r5",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 568,
+      "y": 349,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f39",
+          "b": "f43"
+        }
+      }
+    },
+    {
+      "id": "r6",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 652,
+      "y": 349,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f45",
+          "b": "f49"
+        }
+      }
+    },
+    {
+      "id": "r7",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 736,
+      "y": 349,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f51",
+          "b": "f55"
+        }
+      }
+    },
+    {
+      "id": "r8",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "x": 820,
+      "y": 349,
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "f57",
+          "b": "f61"
+        }
+      }
+    },
+    {
+      "id": "d1",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 64,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a3",
+          "cathode": "a4"
+        }
+      }
+    },
+    {
+      "id": "d2",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 120,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a7",
+          "cathode": "a8"
+        }
+      }
+    },
+    {
+      "id": "d3",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 176,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a11",
+          "cathode": "a12"
+        }
+      }
+    },
+    {
+      "id": "d4",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 232,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a15",
+          "cathode": "a16"
+        }
+      }
+    },
+    {
+      "id": "d5",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 288,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a19",
+          "cathode": "a20"
+        }
+      }
+    },
+    {
+      "id": "d6",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 344,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a23",
+          "cathode": "a24"
+        }
+      }
+    },
+    {
+      "id": "d7",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 400,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a27",
+          "cathode": "a28"
+        }
+      }
+    },
+    {
+      "id": "d8",
+      "kind": "led",
+      "params": {
+        "vf": 2,
+        "color": "red"
+      },
+      "x": 456,
+      "y": 615,
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a31",
+          "cathode": "a32"
+        }
+      }
+    },
+    {
+      "id": "esp1",
+      "kind": "mcu",
+      "params": {
+        "device": "esp8266",
+        "pins": [
+          "GP5",
+          "GP4",
+          "GP14"
+        ]
+      },
+      "x": 64,
+      "y": 255,
+      "rotation": 0,
+      "terminals": [
+        "gp5",
+        "gp4",
+        "gp14",
+        "VCC",
+        "GND"
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "from": "sr1",
+      "fromTerminal": "qa",
+      "to": "r1",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qb",
+      "to": "r2",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qc",
+      "to": "r3",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qd",
+      "to": "r4",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qe",
+      "to": "r5",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qf",
+      "to": "r6",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qg",
+      "to": "r7",
+      "toTerminal": "a"
+    },
+    {
+      "from": "sr1",
+      "fromTerminal": "qh",
+      "to": "r8",
+      "toTerminal": "a"
+    },
+    {
+      "from": "r1",
+      "fromTerminal": "b",
+      "to": "d1",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r2",
+      "fromTerminal": "b",
+      "to": "d2",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r3",
+      "fromTerminal": "b",
+      "to": "d3",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r4",
+      "fromTerminal": "b",
+      "to": "d4",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r5",
+      "fromTerminal": "b",
+      "to": "d5",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r6",
+      "fromTerminal": "b",
+      "to": "d6",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r7",
+      "fromTerminal": "b",
+      "to": "d7",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "r8",
+      "fromTerminal": "b",
+      "to": "d8",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "d1",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d2",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d3",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d4",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d5",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d6",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d7",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "d8",
+      "fromTerminal": "cathode",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "gp5",
+      "to": "sr1",
+      "toTerminal": "ser"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "gp4",
+      "to": "sr1",
+      "toTerminal": "srclk"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "gp14",
+      "to": "sr1",
+      "toTerminal": "rclk"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d1",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d2",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d3",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d4",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d5",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d6",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d7",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "d8",
+      "toTerminal": "cathode"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "gnd1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "GND",
+      "to": "sr1",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "esp1",
+      "fromTerminal": "VCC",
+      "to": "vcc1",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": {
+        "board": "bb2",
+        "hole": "b-3"
+      },
+      "color": "black",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "sr1",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "sr1",
+        "terminal": "srclr"
+      }
+    },
+    {
+      "from": {
+        "part": "sr1",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "sr1",
+        "terminal": "oe"
+      }
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "sr1",
+      "toTerminal": "vcc",
+      "color": "red"
+    },
+    {
+      "from": "vcc1",
+      "fromTerminal": "vcc",
+      "to": "sr1",
+      "toTerminal": "srclr",
+      "color": "red"
+    },
+    {
+      "from": "gnd1",
+      "fromTerminal": "gnd",
+      "to": "sr1",
+      "toTerminal": "oe",
+      "color": "black"
+    }
+  ],
+  "holeWires": []
+}

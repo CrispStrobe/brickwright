@@ -325,6 +325,26 @@
     "authored": "stc12c5a60s2"
   },
   {
+    "id": "08-led-chaser-595-esp8266",
+    "title": {
+      "en": "8-LED chaser with shift register",
+      "de": "8-LED-Lauflicht mit Schieberegister"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "files": {
+      "program": "08-led-chaser-595/program.esp8266.bw",
+      "circuit": "08-led-chaser-595/circuit.esp8266.json",
+      "intro": "08-led-chaser-595/intro.md",
+      "introDE": "08-led-chaser-595/intro.de.md"
+    },
+    "kind": "program",
+    "devices": [
+      "esp8266"
+    ],
+    "authored": "esp8266"
+  },
+  {
     "id": "08-led-chaser-595",
     "title": {
       "en": "8-LED chaser with shift register",

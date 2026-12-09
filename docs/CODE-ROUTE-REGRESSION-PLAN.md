@@ -1,0 +1,33 @@
+# Code route, example and Controller qualification
+
+## Intake and builds
+
+- [ ] Fetch Brickwright, bw-board, bw-circuit-ui, ACK, CrispBASIC and Cowgol main branches and PR heads before each batch. Record the exact Brickwright tree, vendor pins, PR heads checked and any outstanding checks in the build receipt. Reconcile already-merged work and qualified open PRs before opening a parallel fix. Merge only the exact green heads. Keep overlapping hosted jobs to a minimum.
+- [ ] Serve the clean production web build with the same packaged assets and policy configuration used by the tests. Give the owner its URL, full filesystem path and revision. Keep a previous build available until the replacement passes the reproduction tests.
+
+## Editor, Profiles and choice routing
+
+- [ ] Test narrow Code panes, page zoom and split view. Use the actual toolbar hit targets. Run, Stop, Examples and machine selection must fit, and the overflow menu must expose collapsed actions. Test widths including 820 CSS pixels with Web Serial unavailable.
+- [ ] Use the route registry for languages, machine choices, profiles, and the matrix. Hide a Profile row when there is no local choice or meaningful setting. Keep other-machine choices under Code actions. Test Generic 8052 C and Pico Python specifically. Verify switching language after selecting and running Arduboy, plus Stop and switching away.
+- [ ] Test Scratch and machine variants of lessons with the same title. Scratch Pseudocode that uses speech opens the Scratch stage and produces the bubble. Pico Python runs MicroPython and prints through Controller. Pico Pseudocode excludes the Scratch-only variant.
+- [ ] Keep source, profile, circuit and machine selection transactional. Test cross-machine consent, default selection, Undo and Redo with an actual wired lesson. A user-selected profile and an existing example must survive an unrelated route selection. Stop, a failed build or a cancelled picker must leave the editor interactive.
+
+## Execution and output
+
+- [ ] For each catalog entry with pins or parts, validate the actual target pin vocabulary and its circuit bindings. Load Circuit with the selectors rail and instruments collapsed, then allow either to reopen. Verify the ESP8266 chaser advances all eight LEDs, stays in Circuit, and rejects an old draft that uses GP25. Repeat with the blue Run and green flag.
+- [ ] Verify rendered behavior, including the ATtiny85 Timer0 PWM bench and both Eater 6502 reports. The warning-light subroutine may drive only PB0. Alternate two LEDs may drive only PB0 and PB1. A reused circuit must not play another lesson's shipped ROM. Check all remaining GPIO and firmware recipes with declared pin/power/observable-output assertions.
+- [ ] On console routes, let first real output select Controller and render in a serial widget. An explicitly wired run stays on its circuit unless the user opens Controller. Test the STC89 temperature lesson, Pico MicroPython and KIM-1 BASIC countdown. Run KIM-1 with the configured compiler and assert 6, 4, 2, 0 in the monitor transcript. Without the compiler configuration, omit Run and retain the supported export.
+- [ ] Test debugger entry, breakpoint, line/statement and instruction stepping where supported, Continue, exit and Stop. Verify that RISC-V GCC entry stepping reaches authored lines and that normal exit disables unavailable commands. Put status and PC in the debug toolbar. Leave errors and actionable warnings dismissible with a named close control and preserve the diagnostic in the Code log.
+- [ ] Arduboy Pseudocode currently has a Scratch Blocks conversion route. Keep the matrix explicit. For native support, implement a compiler path with documented display, buttons and timing semantics, then qualify actual Arduboy screen or input behavior before publishing simulator examples. Maintain the existing C sketch and HEX routes.
+
+## Controller lifecycle
+
+- [ ] Drive machine transitions in both directions across trainer, console, circuit, console-game and Scratch routes. Include CP1 → Calliope, CARDIAC → ATtiny, Pico console → Scratch and same-machine reruns. Both edit and play must suppress detached faces. User-created controls and undoable layout changes must survive.
+- [ ] Put board faces and machine serial output on the shared widget grid. Verify Calliope and micro:bit as independent widgets, then audit the other machine panes for bypasses. Exercise move, resize, Remove, Undo, fullscreen serial, reconnect, Stop, and a late message from the old session. The live board and serial source must remain the same through layout operations.
+
+## Exhaustive test bank
+
+- [ ] Generate the cases with `node scripts/audit-code-example-coverage.mjs --cases`. Resolve every example against its declared machine, language, profile and run or export action. Add expected observable output for each runnable case, and validate produced artifacts for export-only cases. Use an accepted fixture for firmware, ROM and media that require consent. Carry a separate unavailable result for policy-gated or unconfigured routes.
+- [ ] Shard the inventory by route, use a real browser for the editor journeys, and retain deterministic compiler or simulator tests where available. Unit and live tests must fail on an empty output, stale output from the previous case, an unexpected route or widget, or a program that never starts. A route count or successful compiler call alone does not qualify execution.
+- [ ] Resolve the zero-example profiles identified by the case inventory. Check whether a recipe is missing or whether the inventory omits a valid route before adding content. Reach at least twelve verified lessons per supported profile.
+- [ ] Commit the fixes and qualification together. Close an item only with exact source and runtime evidence, and keep the remaining cases visible.

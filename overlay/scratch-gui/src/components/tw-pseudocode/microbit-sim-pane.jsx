@@ -203,9 +203,21 @@ class MicrobitSimPane extends React.Component {
         let pending = null;
         try { pending = window.__bwMicrobitPendingFlash || null; } catch { /* noop */ }
         if (pending) this._handleFlash(pending);
+        if (this.props.controllerSerial) {
+            this._serialListeners = new Set();
+            this._removeControllerSerial = window.bwMirrorMachineTerminal?.({
+                title: 'Serial', simulator: true,
+                subscribe: listener => {
+                    this._serialListeners.add(listener);
+                    listener(this.state.serial);
+                    return () => this._serialListeners.delete(listener);
+                }
+            }, false);
+        }
     }
 
     componentWillUnmount () {
+        this._removeControllerSerial?.();
         this._unmounted = true;
         this._activeFlash = null;
         this._releaseIdeDebug();
@@ -222,8 +234,11 @@ class MicrobitSimPane extends React.Component {
         this._dbg.stop();
     }
 
-    componentDidUpdate (previous) {
+    componentDidUpdate (previous, previousState) {
         if (previous.vm !== this.props.vm) this._stop();
+        if (previousState.serial !== this.state.serial) {
+            for (const listener of this._serialListeners || []) listener(this.state.serial);
+        }
     }
 
     _onFlashEvent (e) { this._handleFlash((e && e.detail) || {}); }
@@ -897,7 +912,7 @@ class MicrobitSimPane extends React.Component {
                     </div>
                 )}
                 {/* Serial terminal */}
-                <div style={{
+                {!this.props.controllerSerial && <div style={{
                     flex: '1 1 0', minHeight: 96, overflow: 'auto',
                     padding: '6px 8px', background: '#1e293b', color: '#e2e8f0',
                     fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace',
@@ -906,14 +921,15 @@ class MicrobitSimPane extends React.Component {
                 }}
                     data-testid="bw-microbit-serial">
                     {this.state.serial || t.serialPlaceholder}
-                </div>
+                </div>}
             </div>
         );
     }
 }
 
 MicrobitSimPane.propTypes = {
-    vm: PropTypes.shape({runtime: PropTypes.object})
+    vm: PropTypes.shape({runtime: PropTypes.object}),
+    controllerSerial: PropTypes.bool
 };
 
 export default connect(state => ({
