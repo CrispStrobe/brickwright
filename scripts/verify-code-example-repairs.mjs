@@ -68,6 +68,91 @@ const cases = {
             return runtime?.targets.some(target => target.getCustomState('Scratch.looks')?.text === '42');
         });
     },
+    async uno (page) {
+        await chooseMachine(page, 'arduino-uno');
+        await selectCodeLanguage(page, '🔧 C');
+        const face = circuit(page).locator('wokwi-arduino-uno');
+        const sim = circuit(page).getByRole('radio', {name: 'Sim mode'});
+        const stop = page.getByRole('img', {name: 'Stop', exact: true});
+        const observe = async extraLed => {
+            await face.waitFor();
+            const states = await face.evaluate((boardFace, checkExternal) => new Promise(resolve => {
+                const seen = new Set();
+                const deadline = performance.now() + 4200;
+                let litTransitions = 0;
+                let wasLit = false;
+                const sample = () => {
+                    const led = Boolean(boardFace.led13);
+                    if (led && !wasLit) litTransitions++;
+                    wasLit = led;
+                    const runBoard = window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard;
+                    const external = checkExternal && runBoard?.ledBrightnessNow('output-led') > 0.02;
+                    seen.add(Number(led) + 2 * Number(external));
+                    if ((litTransitions >= 2 && seen.has(0) && (!checkExternal || seen.has(2) || seen.has(3))) ||
+                        performance.now() > deadline) resolve({seen: [...seen], litTransitions});
+                    else requestAnimationFrame(sample);
+                };
+                sample();
+            }), extraLed);
+            assert.ok(states.litTransitions >= 2 && states.seen.includes(0),
+                JSON.stringify(states));
+            if (extraLed) assert.ok(states.seen.some(value => value >= 2), JSON.stringify(states));
+            assert.equal(await dock(page, 'controller').count(), 0);
+        };
+        await load(page, 'Send a two-pulse heartbeat');
+        await face.waitFor();
+        await sim.click();
+        await page.waitForFunction(() => Boolean(window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard));
+        await observe(false);
+        await stop.click();
+        await page.waitForFunction(() => document.querySelector('wokwi-arduino-uno')?.led13 === false);
+        await load(page, 'A class: two blinkers, no delay()');
+        await face.waitFor();
+        await page.getByTestId('bw-run-arduino-sketch').filter({visible: true}).first().click();
+        await page.waitForFunction(() => Boolean(window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard));
+        await observe(true);
+    },
+    async reaction (page) {
+        await chooseMachine(page, 'arduino-uno');
+        await selectCodeLanguage(page, '🔧 C');
+        await load(page, 'Wire: find the I2C parts');
+        await page.getByTestId('bw-run-arduino-sketch').filter({visible: true}).first().click();
+        await dock(page, 'controller').getByText(/0 part\(s\) found/).waitFor();
+        await page.getByRole('tab', {name: 'Circuit', exact: true}).click();
+        const search = page.getByPlaceholder(/Search \d+ examples/);
+        if (!await search.isVisible()) {
+            const selectors = page.locator('[data-selectors-toggle][aria-expanded=false]:visible');
+            if (await selectors.count()) await selectors.first().click();
+            const examplesRail = page.getByRole('button', {name: 'Expand Examples', exact: true}).filter({visible: true});
+            if (await examplesRail.count()) await examplesRail.first().click();
+        }
+        await search.fill('Reaction timer');
+        await page.locator('[data-example-list]').getByText('Reaction timer', {exact: true}).click();
+        const dialog = page.getByRole('dialog', {name: /Reaction timer/});
+        await dialog.getByLabel('Chip').selectOption('stc12c5a60s2');
+        await dialog.getByRole('button', {name: 'OK', exact: true}).click();
+        await page.waitForFunction(() => window.__bwActiveExample?.id === '25-reaction-timer');
+        const sim = page.getByRole('radio', {name: 'Sim mode'}).filter({visible: true});
+        await sim.click();
+        await page.waitForFunction(() => {
+            const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+            return runtime?.circuitBoard?.ledBrightnessNow('led1') > 0.02;
+        });
+        assert.equal(await page.getByText(/0 part\(s\) found/).count(), 0);
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-settings-change', {
+            detail: {key: 'bw-debug-dock', value: 'right'}
+        })));
+        const pinValues = page.locator('[data-debug-pin-value]:visible');
+        await pinValues.first().waitFor();
+        assert.ok((await pinValues.allTextContents()).some(value => value === 'on'));
+        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        await page.waitForFunction(() => {
+            const pins = [...document.querySelectorAll('[data-debug-pin-value]')];
+            const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+            return pins.length > 0 && pins.every(pin => pin.textContent === '—') &&
+                runtime?.circuitBoard?.ledBrightnessNow('led1') < 0.02;
+        });
+    },
     async esp8266 (page) {
         await chooseMachine(page, 'esp8266');
         await load(page, '8-LED chaser with shift register');

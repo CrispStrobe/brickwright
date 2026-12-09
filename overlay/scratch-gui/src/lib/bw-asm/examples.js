@@ -561,7 +561,7 @@ void loop() {}
     },
     {
         id: 'ino-class', label: 'A class: two blinkers, no delay()', labelDe: 'Eine Klasse: zwei Blinker ohne delay()',
-        serial: false,
+        serial: false, outputLed: 'd3',
         source: `// A class with its own state, and millis() instead of delay(),
 // so two LEDs blink at different rates at the same time.
 class Blinker {

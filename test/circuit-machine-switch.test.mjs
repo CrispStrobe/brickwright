@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {fileURLToPath} from 'node:url';
 const {Circuit} = await loadCircuitModel(fileURLToPath(new URL('..', import.meta.url)));
-import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
+import {planCircuitMachineSwitch, sketchBoardCircuit} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 
 test('removing CP1 keeps the breadboard and unrelated wires', () => {
     const original = {vcc: 5, parts: [{id: 'cpu', kind: 'kosmos-cp1'}, {id: 'bench', kind: 'breadboard'},
@@ -180,4 +180,20 @@ test('an example without its own circuit clears what another machine left in Cir
     }
     // A whole board keeps its bare board.
     assert.deepEqual(exampleCircuitWithoutBench('arduino-uno', old).parts.map(part => part.kind), ['arduino_uno']);
+});
+
+test('the Arduino sketch bench preserves the built-in LED and wires a second LED on the declared pin', () => {
+    const boards = {'arduino-uno': 'arduino_uno', 'arduino-nano': 'arduino_nano', 'arduino-mega': 'arduino_mega'};
+    for (const [machine, kind] of Object.entries(boards)) {
+        const bare = Circuit.fromJSON(sketchBoardCircuit(machine));
+        assert.deepEqual(bare.board.getParts().map(part => part.kind), [kind]);
+        const circuit = Circuit.fromJSON(sketchBoardCircuit(machine, 'd3'));
+        assert.ok(!circuit.netlistError, circuit.netlistError);
+        circuit.board.setPower(true);
+        circuit.board.setPin('d3', 'pushpull', true);
+        assert.ok(circuit.board.ledBrightnessNow('output-led') > 0.02, machine);
+        circuit.board.setPin('d3', 'pushpull', false);
+        assert.ok(circuit.board.ledBrightnessNow('output-led') < 0.02, machine);
+    }
+    assert.equal(sketchBoardCircuit('attiny85'), null);
 });

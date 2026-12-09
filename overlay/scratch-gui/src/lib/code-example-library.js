@@ -178,7 +178,8 @@ for (const machine of Object.keys(ARDUINO_SKETCH_BOARDS)) {
     for (const example of arduinoSketchExamplesFor(machine)) {
         if (!arduinoStarters.has(example.id)) {
             arduinoStarters.set(example.id, {
-                ...asCStarter(example, 'arduino', 'bw-run-arduino-sketch'), machines: []
+                ...asCStarter(example, 'arduino', 'bw-run-arduino-sketch'), machines: [],
+                sketchBoardOutput: example.serial === false, outputLed: example.outputLed
             });
         }
         arduinoStarters.get(example.id).machines.push(machine);

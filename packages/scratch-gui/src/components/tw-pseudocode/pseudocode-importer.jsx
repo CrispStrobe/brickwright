@@ -96,7 +96,7 @@ import {LOGO_BERKELEY_PROFILE, logoDiagnostic, logoEmAvailable, logoEmLabel, log
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
-import {exampleCircuitWithoutBench, planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
+import {exampleCircuitWithoutBench, planCircuitMachineSwitch, sketchBoardCircuit} from '../../lib/circuit-machine-switch.js';
 import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
     ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable,
@@ -2096,6 +2096,11 @@ class PseudocodeImporter extends React.Component {
         if (!this.state.microtronicActive && circuitSource && board && (circuitIntent ? this._ownsCrispLibCircuit?.() : this.props.isVisible)) {
             event.preventDefault();
             return this.runCrispLibCircuit();
+        }
+        if (circuitIntent && this.state.lang === 'c' && this.activeVisualSketchCircuit()) {
+            event.preventDefault();
+            if (!this.state.busy) return this.runSketchOnAvr();
+            return;
         }
         if (circuitIntent || !this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
             this.state.kim1Active) return;
@@ -6916,14 +6921,23 @@ ${pseudo}`;
      * the compile itself is this component's ONE hosted compile, called here
      * by name so it counts as the caller it is.
      */
+    activeVisualSketchCircuit () {
+        const example = this._lastCatalogExample;
+        const device = this.currentDevice();
+        if (!example?.sketchBoardOutput || !example.machines.includes(device)) return null;
+        const board = sketchBoardCircuit(device)?.parts[0];
+        return board && this.captureWiredCodeCircuit(board.kind);
+    }
+
     async runSketchOnAvr () {
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
         const drawing = this.props.vm.runtime?.circuitModel?.toJSON();
-        const wired = drawing?.parts?.some(part => part.kind === device) &&
-            Boolean(drawing.wires?.length || drawing.holeWires?.length);
-        const circuit = wired ? this.captureWiredCodeCircuit(device) : null;
+        const circuitKind = sketchBoardCircuit(device)?.parts[0].kind || device;
+        const wired = Boolean(drawing?.wires?.length || drawing?.holeWires?.length) &&
+            drawing?.parts?.some(part => part.kind === circuitKind);
+        const circuit = this.activeVisualSketchCircuit() || (wired ? this.captureWiredCodeCircuit(circuitKind) : null);
         const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
         if (!build) return;
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
@@ -6957,8 +6971,9 @@ ${pseudo}`;
             return;
         }
         const detail = {format: 'avr-sketch', target: built.target, kind: built.kind,
-            firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-        if (wired) setCircuitView({fullWidth: true, dock: 'off'});
+            firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute,
+            keepCircuitView: Boolean(circuit)};
+        if (circuit) setCircuitView({fullWidth: true, dock: 'off'});
         else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         const mismatch = built.builtForHz && built.builtForHz !== built.clockHz
@@ -13290,6 +13305,11 @@ ${document.code}` : document.code;
                 this.props.dispatch(setProjectTitle(title));
                 return true;
             }
+            const sketchBench = example.sketchBoardOutput && sketchBoardCircuit(exampleMachine, example.outputLed);
+            if (sketchBench) {
+                await this.applyMachineCircuit(sketchBench, {isCurrent, galleryRequest});
+                if (!isCurrent()) return;
+            }
             if (example.circuitPath) {
                 const path = example.circuitPath.startsWith('examples/') ? example.circuitPath :
                     `static/code-examples/${example.circuitPath}`;
@@ -13339,7 +13359,7 @@ ${document.code}` : document.code;
             this.leaveCardiac();
             this.leaveCp1();
             this.disposeCodeRun();
-            this.replaceCatalogExample();
+            this.replaceCatalogExample(sketchBench ? example : null);
             delete window.__bwExampleBench;
             this.publishGameControls(null);
             if (this.state.picoBasicMachine && (machine !== 'pico' || profileId !== this.state.picoBasicMachine.profile.id)) {
@@ -13388,7 +13408,7 @@ ${document.code}` : document.code;
             })) return;
             if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
                 !await this.compileCodeExample(request, {preserveHistory: true})) return;
-            if (!example.circuitPath && !example.circuitId) {
+            if (!sketchBench && !example.circuitPath && !example.circuitId) {
                 await this.retireStaleTrainers(machine, isCurrent);
                 if (!isCurrent()) return;
                 // An example without a circuit of its own runs on its machine's board,
@@ -13405,7 +13425,7 @@ ${document.code}` : document.code;
                     window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: next}}));
                 }
             } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
-            this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId), false,
+            this.revealCodeExampleOutput(language, source, Boolean(sketchBench || example.circuitPath || example.circuitId), false,
                 !example.connectCircuit && {machine});
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,

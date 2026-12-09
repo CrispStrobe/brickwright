@@ -1118,6 +1118,9 @@ class CircuitTab extends React.Component {
         const device = vm?.runtime?.bwDeviceId || stc?.device;
         const programBench = circuitData?.catalogProgramDevice &&
             circuitData.catalogProgramDevice === normalizeDeviceId(device);
+        if (vm && !this._coupledBoard && !window.dispatchEvent(new CustomEvent('bw-run-active-code', {
+            cancelable: true, detail: {editor: 'circuit'}
+        }))) return;
         if (!vm || this._coupledBoard || machineBooted || (circuitData?.fileOnly && !programBench) ||
             !stcDrives(stc) || device === 'microbit' || device === 'calliopemini') {
             this.handleProjectStart();
@@ -2904,7 +2907,7 @@ class CircuitTab extends React.Component {
             if (cp1Draft) localStorage.setItem(CP1_WORKSPACE_KEY, JSON.stringify(cp1Draft));
             this._firmwareCircuitRequest = null;
             this.announceMachineChange?.();
-            this.retireCircuitDebugger();
+            this.retireCircuitDebugger(hasProgram);
             if (ex.files?.cp1) {
                 const config = this.activateCp1Circuit(data, !opts?.keepCp1Draft);
                 if (cp1Draft) {

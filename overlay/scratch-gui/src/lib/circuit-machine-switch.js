@@ -98,6 +98,25 @@ export function bareMachineCircuit (machine, current = null) {
     return {vcc: 5, parts: [{id: 'board', kind, x: 220, y: 170, params: {}, terminals: []}], wires: []};
 }
 
+export function sketchBoardCircuit (machine, outputLed) {
+    if (!machine?.startsWith('arduino-')) return null;
+    const circuit = bareMachineCircuit(machine);
+    if (!circuit) return null;
+    // Omit an explicit terminal list so Circuit uses the board model's pads.
+    delete circuit.parts[0].terminals;
+    if (!outputLed) return circuit;
+    circuit.parts.push(
+        {id: 'output-resistor', kind: 'resistor', x: 510, y: 145, params: {ohms: 330}},
+        {id: 'output-led', kind: 'led', x: 590, y: 145, params: {color: 'red'}}
+    );
+    circuit.wires.push(
+        {from: 'board', fromTerminal: outputLed, to: 'output-resistor', toTerminal: 'a'},
+        {from: 'output-resistor', fromTerminal: 'b', to: 'output-led', toTerminal: 'anode'},
+        {from: 'output-led', fromTerminal: 'cathode', to: 'board', toTerminal: 'gnd'}
+    );
+    return circuit;
+}
+
 /**
  * What Circuit should hold after loading an example that brings no circuit:
  * a whole board's bare board, and for any other machine (STM32, a bare chip,
