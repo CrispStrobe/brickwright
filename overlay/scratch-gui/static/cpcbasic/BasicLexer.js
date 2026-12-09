@@ -102,7 +102,7 @@ BasicLexer.prototype = {
 			},
 			aTokens = [],
 			iIndex = 0,
-			sToken, sChar, iStartPos,
+			sToken, sChar, iStartPos, iSplit,
 
 			testChar = function (iAdd) {
 				return input.charAt(iIndex + iAdd);
@@ -120,6 +120,61 @@ BasicLexer.prototype = {
 					sChar = advance();
 				} while (fn(sChar));
 				return sToken2;
+			},
+			// Brickwright change: Locomotive BASIC finds keywords without spaces
+			// ("INK0,13", "MODE2", "1TO15", "FORX=1"). Split a leading keyword off
+			// an identifier when digits follow it, or when a statement keyword
+			// starts a statement and a one-letter variable follows. Measured on
+			// CrispStrobe/locomotive-basic-corpus. Returns the keyword length, or 0.
+			fnKeywordPrefix = function (sWord) {
+				var mKeywords = typeof BasicParser !== "undefined" && BasicParser.mKeywords,
+					sLower = sWord.toLowerCase(),
+					oPrev = aTokens[aTokens.length - 1],
+					oPrev2 = aTokens[aTokens.length - 2],
+					sAfter = input.slice(iStartPos + sWord.length),
+					bAtStatement, iLen, sKey, sRest, sTail, iDepth, i;
+
+				if (!mKeywords || mKeywords[sLower] || sLower.length < 3) {
+					return 0;
+				}
+				bAtStatement = !oPrev || oPrev.type === ":" || oPrev.type === "(eol)"
+					|| (oPrev.type === "identifier" && (/^(then|else)$/i).test(oPrev.value))
+					|| (oPrev.type === "number" && (!oPrev2 || oPrev2.type === "(eol)"));
+				// is the word assigned to? skip a type suffix, spaces and one (...) index
+				sTail = sAfter.replace(/^[$%!]?\s*/, "");
+				if (sTail.charAt(0) === "(") {
+					for (iDepth = 0, i = 0; i < sTail.length; i += 1) {
+						iDepth += sTail.charAt(i) === "(" ? 1 : sTail.charAt(i) === ")" ? -1 : 0;
+						if (iDepth === 0) {
+							break;
+						}
+					}
+					sTail = sTail.slice(i + 1).replace(/^\s*/, "");
+				}
+				for (iLen = sLower.length - 1; iLen >= 2; iLen -= 1) {
+					sKey = sLower.slice(0, iLen);
+					if (!Object.prototype.hasOwnProperty.call(mKeywords, sKey)) {
+						continue;
+					}
+					sRest = sLower.slice(iLen);
+					if ((/^[0-9]+$/).test(sRest) && !(/^\s*[=+\-*\/^<>)($%!]/).test(sAfter)) {
+						// "THEN100", "GOTO200" anywhere; "1TO15", "2STEP3" after a number;
+						// "INK0,13", "MODE2" as a statement. Names such as "pen1" in
+						// expressions stay names (CPCBasic programs use them).
+						if ((/^(then|else|goto|gosub)$/).test(sKey)
+							|| ((/^(to|step)$/).test(sKey) && oPrev && oPrev.type === "number")
+							|| (bAtStatement && mKeywords[sKey].charAt(0) === "c")) {
+							return iLen;
+						}
+					}
+					// "FORX=1", "PRINTA": a statement keyword starting a statement,
+					// followed by a one-letter variable that is not assigned to
+					if (bAtStatement && mKeywords[sKey].charAt(0) === "c" && (/^[a-z]$/).test(sRest)
+						&& (sKey === "for" || sTail.charAt(0) !== "=")) {
+						return iLen;
+					}
+				}
+				return 0;
 			},
 			addToken = function (type, value, iPos, sOrig) { // optional original value
 				var oNode = {
@@ -264,7 +319,11 @@ BasicLexer.prototype = {
 			if (isWhiteSpace(sChar)) {
 				sChar = advance();
 			} else if (isNewLine(sChar)) {
-				addToken("(eol)", "", iStartPos);
+				// Brickwright change: blank lines carry no statement (the CPC
+				// ignores them); emit one end of line per program line only.
+				if (aTokens.length && aTokens[aTokens.length - 1].type !== "(eol)") {
+					addToken("(eol)", "", iStartPos);
+				}
 				sChar = advance();
 				this.bTakeNumberAsLine = true;
 			} else if (isComment(sChar)) {
@@ -321,7 +380,12 @@ BasicLexer.prototype = {
 				if (isIdentifierMiddle(sChar)) {
 					sToken += advanceWhile(isIdentifierMiddle);
 				}
-				if (isIdentifierEnd(sChar)) {
+				iSplit = fnKeywordPrefix(sToken);
+				if (iSplit) { // continue lexing right after the keyword
+					sToken = sToken.slice(0, iSplit);
+					iIndex = iStartPos + iSplit;
+					sChar = input.charAt(iIndex);
+				} else if (isIdentifierEnd(sChar)) {
 					sToken += sChar;
 					sChar = advance();
 				}
