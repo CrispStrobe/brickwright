@@ -13861,12 +13861,12 @@ ${document.code}` : document.code;
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : isRetroProfile(standalone?.id) ? local(
             standalone.id === 'crispbasic-cpc' ?
-                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL and WAIT drive the CPC screen; files and sound are not available yet.' :
+                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND and WAIT drive the CPC; SAVE, LOAD and *CAT keep programs in this browser.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
                 'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
             standalone.id === 'crispbasic-cpc' ?
-                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL und WAIT steuern den CPC-Bildschirm; Dateien und Ton gibt es noch nicht.' :
+                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND und WAIT steuern den CPC; SAVE, LOAD und *CAT speichern Programme in diesem Browser.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'
