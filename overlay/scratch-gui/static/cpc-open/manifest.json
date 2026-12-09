@@ -1,23 +1,31 @@
 {
   "name": "cpc-open",
-  "description": "An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ROM) and CrispBASIC CPC (upper ROM slot 0).",
+  "description": "An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ROM) and CrispBASIC CPC (upper ROM slot 0) with its inline assembler (slot 1).",
   "cpc-firmware.rom": {
     "source": "https://github.com/CrispStrobe/open-cpc-firmware",
-    "commit": "e00e579efd1398efae0d39bdb920953a607c6ffd",
+    "commit": "98e801a31bf16909e669061ac1abd2d1e6592139",
     "build": "./build.sh",
     "license": "BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)"
   },
   "crispbasic-cpc.rom": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "8358f055a2f4512e9f6959882206cf790ab42370",
+    "commit": "08be5f5012be6e4dcf4a2533f2023ed78d7be3b3",
     "build": "rom/cpc/build.sh",
     "license": "BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause"
   },
   "sha256": {
-    "cpc-firmware.rom": "d3364804aa5cd0f949d53a7aa61a3c03fef5ed8ac54d355d33cf80fe276014e5",
-    "crispbasic-cpc.rom": "24de2b872448334409edacea2694ec50581ece4ec19e2ee64a9f339a4704ac5a",
+    "cpc-firmware.rom": "1404cd324118387267be71018c024d280e51023fe94c59c3a77d7a8060adca04",
+    "crispbasic-cpc.rom": "3b2fc84abc7463f24a7b18249596794168484fa864dba77702ef481661b05cb4",
     "LICENSE-open-cpc-firmware": "1b6edfe11148a0b7f7cbf6bec70ec0bb81d884d3021ef34148979848a63ac245",
     "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
-    "NOTICE-crispbasic-cpc.md": "abdf7bd38b83fed1002730d053b0d14188f774145b7f8d5f5cc3c0e1bd89bdd2"
+    "NOTICE-crispbasic-cpc.md": "abdf7bd38b83fed1002730d053b0d14188f774145b7f8d5f5cc3c0e1bd89bdd2",
+    "crispbasic-cpc-asm.rom": "75974c5ba871398e739f746d77482fbd7f76773599db5730651e3455e4dbcd8f"
+  },
+  "crispbasic-cpc-asm.rom": {
+    "source": "https://github.com/CrispStrobe/crispbasic",
+    "commit": "08be5f5012be6e4dcf4a2533f2023ed78d7be3b3",
+    "build": "rom/cpc/build.sh",
+    "license": "BBCZ80 assembler zlib (R.T. Russell), link glue BSD-3-Clause",
+    "slot": 1
   }
 }
