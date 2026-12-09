@@ -63,8 +63,8 @@ export function createCrispBasicEditorHarness(sourceText) {
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
     const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
-    const cpcDisplayBinding = extract(sourceText, '        const cpcFrame = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
+    const cpcDisplayBinding = extract(sourceText, '        const cpcFrameProfile = ', '        const showBasicVdu = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -87,6 +87,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
 import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
+import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,

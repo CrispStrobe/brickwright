@@ -1,0 +1,30 @@
+{
+  "name": "c64-open",
+  "description": "Commodore 64 system ROMs with no Commodore code: Pascual's BASIC (Microsoft 6502 BASIC, MIT) and its independently written KERNAL (MIT), plus a Brickwright character ROM.",
+  "kernal.bin": {
+    "source": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC",
+    "commit": "84f96d0563d636bc8b4917653d4b6a0eae67864e",
+    "path": "bin/kernal_c64.bin",
+    "license": "MIT"
+  },
+  "basic.bin": {
+    "source": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC",
+    "commit": "84f96d0563d636bc8b4917653d4b6a0eae67864e",
+    "path": "bin/basic_c64.bin",
+    "license": "MIT (Microsoft BASIC-M6502)"
+  },
+  "chargen.bin": {
+    "generator": "scripts/c64-chargen.py",
+    "letters": "Spleen 5x8, fcambus/spleen 64aa9c9e106206d4b37d132d1dc6ee4336bf917e (BSD-2-Clause)",
+    "graphics": "drawn by the generator",
+    "note": "replaces Pascual's LGPL chargen (MEGA65 PXL font)"
+  },
+  "sha256": {
+    "kernal.bin": "b83798085fe9512d8b6822ad40610fac47b219508f7d844c2b674d0604f4c518",
+    "basic.bin": "a0d0b47d554114729a7888cc6bdc07cc4d426b01889b5717860aed5990961f65",
+    "chargen.bin": "45e489ca0e845739a3d0a6b2a1aceae4b2011b0c9bad8993b0489ef510b50a38",
+    "LICENSE-Pascuals-BASIC": "51fd03770723656523a3fe7e3fdaa403b6a7912009c7af671201b80fa80c185e",
+    "LICENSE-Microsoft-BASIC": "561ee3b30fa5ad0b65e542e85212960769eb9b26d68dca285b739486fa2ce10a",
+    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af"
+  }
+}
