@@ -34,6 +34,7 @@ import {indentOnInput, foldGutter, syntaxHighlighting, defaultHighlightStyle,
 import {oneDark} from '@codemirror/theme-one-dark';
 
 import LatestLanguageRequest from './latest-language-request.js';
+import CodeMirrorLanguageServices from './codemirror-language-services.js';
 import {
     immediateCodeMirrorLanguage,
     loadDeferredCodeMirrorLanguage,
@@ -212,6 +213,7 @@ const bwDarkTheme = EditorView.theme({
 class CodeMirrorEditor extends React.Component {
     constructor (props) {
         super(props);
+        this.state = {languageToolsVersion: 0};
         this._ref = React.createRef();
         this._view = null;
         this._updating = false; // prevent feedback loop
@@ -225,6 +227,14 @@ class CodeMirrorEditor extends React.Component {
         this._invalidatedDiagnosticRows = new WeakSet();
         this._onSettingsChange = this._onSettingsChange.bind(this);
         this._onMenuCommand = this._onMenuCommand.bind(this);
+        this._editorServices = new CodeMirrorLanguageServices({
+            getView: () => this._view,
+            getContext: () => ({...this.props.languageServiceContext,
+                language: this.props.lang, sourceIdentity: this.props.sourceIdentity,
+                active: this.props.isVisible !== false}),
+            isReadOnly: () => Boolean(this.props.readOnly),
+            onChange: () => this.setState(state => ({languageToolsVersion: state.languageToolsVersion + 1}))
+        });
         this._languageRequest = new LatestLanguageRequest({
             getImmediate: immediateCodeMirrorLanguage,
             loadDeferred: loadDeferredCodeMirrorLanguage,
@@ -252,6 +262,7 @@ class CodeMirrorEditor extends React.Component {
             this._breakpointCompartment.of(this._breakpointExtensions()),
             lintGutter(),
             clearEditedDiagnostics,
+            this._editorServices.extensions(),
             lineNumbers(),
             highlightActiveLine(),
             highlightSpecialChars(),
@@ -286,6 +297,7 @@ class CodeMirrorEditor extends React.Component {
             EditorView.updateListener.of(update => {
                 // Invalidate before onChange can synchronously render new props.
                 if (update.docChanged) this._invalidateDiagnostics();
+                this._editorServices.sync({docChanged: update.docChanged, selectionChanged: update.selectionSet});
                 if (update.docChanged && !this._updating && this.props.onChange) {
                     this._updating = true;
                     this.props.onChange(update.state.doc.toString());
@@ -332,6 +344,7 @@ class CodeMirrorEditor extends React.Component {
         this.setHighlightedLine(this.props.highlightedLine ?? null);
         this._applyBreakpointProps();
         this._applyDiagnostics();
+        this._editorServices.sync();
         this._notifyCursorChange();
     }
 
@@ -369,6 +382,11 @@ class CodeMirrorEditor extends React.Component {
 
         const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
             this.props.lang !== prevProps.lang;
+        const serviceChanged = ['language', 'runtime', 'profile', 'environment'].some(field =>
+            this.props.languageServiceContext?.[field] !== prevProps.languageServiceContext?.[field]);
+        this._editorServices.sync({closePopups: serviceChanged ||
+            (sourceChanged && this.props.value === prevProps.value) ||
+            this.props.isVisible !== prevProps.isVisible || this.props.readOnly !== prevProps.readOnly});
         if (sourceChanged) {
             this._invalidateDiagnostics();
             if (diagnosticCount(this._view.state)) this._view.dispatch(setDiagnostics(this._view.state, []));
@@ -429,6 +447,7 @@ class CodeMirrorEditor extends React.Component {
         window.removeEventListener('bw-settings-change', this._onSettingsChange);
         window.removeEventListener('bw-code-editor-command', this._onMenuCommand);
         this._languageRequest.dispose();
+        this._editorServices.dispose();
         if (this._unregisterUndo) this._unregisterUndo();
         if (this._view) {
             this._view.destroy();
@@ -447,6 +466,9 @@ class CodeMirrorEditor extends React.Component {
     runCommand (name) {
         // Tabs stay mounted when hidden. Never edit or focus an inactive editor.
         if (!this._view || this.props.isVisible === false) return false;
+        if (['complete', 'symbol-info', 'signature', 'outline', 'definition'].includes(name)) {
+            return this._editorServices.command(name);
+        }
         const commands = {find: openSearchPanel, replace: openSearchPanel,
             'go-to-line': gotoLine, gotoLine, 'select-all': selectAll};
         if (!Object.prototype.hasOwnProperty.call(commands, name)) return false;
@@ -592,6 +614,80 @@ class CodeMirrorEditor extends React.Component {
         if (this._view) this._view.focus();
     }
 
+    renderLanguageTools () {
+        const service = this._editorServices.read();
+        if (!service.capabilities.length) return null;
+        const de = String(this.props.locale || '').startsWith('de');
+        const labels = de ? {
+            tools: 'Sprachwerkzeuge', complete: 'Vervollständigen', info: 'Symbolinfo', signature: 'Parameter',
+            definition: 'Definition', outline: 'Gliederung', loading: 'Gliederung wird geladen …',
+            empty: 'Keine unterstützten lokalen Symbole verfügbar.', line: 'Zeile', close: 'Schließen',
+            parameter: 'Parameter', 'no-info': 'Für diese Position sind keine Symbolinformationen verfügbar.',
+            'no-definition': 'Für dieses Symbol ist keine lokale Definition verfügbar.',
+            unavailable: 'Die Codehilfe ist nicht verfügbar. Erneut versuchen.'
+        } : {
+            tools: 'Language tools', complete: 'Complete', info: 'Symbol info', signature: 'Parameters',
+            definition: 'Definition', outline: 'Outline', loading: 'Loading outline …',
+            empty: 'No supported local symbols available.', line: 'Line', close: 'Close',
+            parameter: 'Parameter', 'no-info': 'No symbol information is available at this position.',
+            'no-definition': 'No local definition is available for this symbol.',
+            unavailable: 'Code assistance is unavailable. Try again.'
+        };
+        const button = {font: 'inherit', fontSize: 12, padding: '3px 7px', cursor: 'pointer'};
+        const help = service.help?.value;
+        return <React.Fragment>
+            <div data-testid="bw-code-language-tools" role="group" aria-label={labels.tools}
+                style={{display: 'flex', flexWrap: 'wrap', gap: 4, padding: '4px 6px', borderBottom: '1px solid #94a3b8'}}>
+                {service.capabilities.includes('completion') ? <button type="button" style={button}
+                    data-testid="bw-code-complete" title={`${labels.complete} (Ctrl+Space)`}
+                    disabled={this.props.readOnly} onClick={() => this.runCommand('complete')}>{labels.complete}</button> : null}
+                {service.capabilities.includes('hover') ? <button type="button" style={button}
+                    data-testid="bw-code-symbol-info" onClick={() => this.runCommand('symbol-info')}>{labels.info}</button> : null}
+                {service.capabilities.includes('signature') ? <button type="button" style={button}
+                    data-testid="bw-code-signature" title={`${labels.signature} (Ctrl+Shift+Space)`}
+                    onClick={() => this.runCommand('signature')}>{labels.signature}</button> : null}
+                {service.capabilities.includes('definition') ? <button type="button" style={button}
+                    data-testid="bw-code-definition" title={`${labels.definition} (F12)`}
+                    onClick={() => this.runCommand('definition')}>{labels.definition}</button> : null}
+                {service.capabilities.includes('outline') ? <button type="button" style={button}
+                    data-testid="bw-code-outline-toggle" aria-expanded={service.outlineOpen}
+                    title={`${labels.outline} (Ctrl/Cmd+Shift+O)`}
+                    onClick={() => this.runCommand('outline')}>{labels.outline}</button> : null}
+            </div>
+            {service.outlineOpen ? <div data-testid="bw-code-outline" role="region" aria-label={labels.outline}
+                style={{fontSize: 12, maxHeight: 160, overflow: 'auto', borderBottom: '1px solid #94a3b8'}}>
+                {service.loadingOutline ? <div role="status" style={{padding: 6}}>{labels.loading}</div> : null}
+                {!service.loadingOutline && !service.outline?.value.length ?
+                    <div style={{padding: 6}}>{labels.empty}</div> : null}
+                {service.outline ? <ul style={{listStyle: 'none', margin: 0, padding: 4}}>
+                    {service.outline.value.map((symbol, index) => <li key={`${symbol.from}:${index}`}>
+                        <button type="button" data-testid="bw-code-outline-symbol"
+                            style={{...button, display: 'block', width: '100%', textAlign: 'left', overflowWrap: 'anywhere',
+                                paddingLeft: 7 + Math.min(8, Math.max(0, symbol.depth || 0)) * 12}}
+                            onClick={() => this._editorServices.reveal(service.outline, symbol)}>
+                            <strong>{symbol.name}</strong>{' '}
+                            <span>{symbol.detail || symbol.kind} · {labels.line}{' '}
+                                {this._view.state.doc.lineAt(symbol.from).number}</span>
+                        </button>
+                    </li>)}
+                </ul> : null}
+            </div> : null}
+            {help || service.status ? <div data-testid="bw-code-language-help" role="status" aria-live="polite"
+                data-active-parameter={help?.activeParameter}
+                style={{fontSize: 12, maxHeight: 150, overflow: 'auto', padding: 6, borderBottom: '1px solid #94a3b8',
+                    overflowWrap: 'anywhere'}}>
+                <button type="button" style={{...button, float: 'right', marginLeft: 6}}
+                    aria-label={labels.close} onClick={() => this._editorServices.dismissHelp()}>×</button>
+                {help ? <React.Fragment>
+                    {help.label || help.signature ? <div><code>{help.label || help.signature}</code></div> : null}
+                    {help.parameters?.[help.activeParameter] ? <div><strong>{labels.parameter}{' '}
+                        {help.activeParameter + 1}: {help.parameters[help.activeParameter]}</strong></div> : null}
+                    {help.text ? <div style={{whiteSpace: 'pre-wrap'}}>{help.text}</div> : null}
+                </React.Fragment> : labels[service.status]}
+            </div> : null}
+        </React.Fragment>;
+    }
+
     render () {
         // flex:1 + minHeight:0 is the classic flex column trick: it makes
         // this container take remaining space, and minHeight:0 overrides
@@ -601,12 +697,16 @@ class CodeMirrorEditor extends React.Component {
             flex: '1 1 0',
             minHeight: 0,
             width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
             border: this.props.readOnly ? '1px solid #e2e8f0' : '1px solid #cbd5e1',
             borderRadius: 8,
             overflow: 'hidden'
         };
-        return <div ref={this._ref} style={style} data-testid="bw-codemirror"
-            onPointerDown={() => activateUndoSurface('code')} />;
+        return <div style={style} data-testid="bw-codemirror" onPointerDown={() => activateUndoSurface('code')}>
+            {this.renderLanguageTools()}
+            <div ref={this._ref} style={{flex: '1 1 0', minHeight: 0, overflow: 'hidden'}} />
+        </div>;
     }
 }
 
@@ -618,6 +718,8 @@ CodeMirrorEditor.propTypes = {
     isVisible: PropTypes.bool,
     highlightedLine: PropTypes.number,
     sourceIdentity: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    languageServiceContext: PropTypes.object,
+    locale: PropTypes.string,
     onCursorChange: PropTypes.func,
     /** Normalized problems belonging to the current source identity. */
     diagnostics: PropTypes.arrayOf(PropTypes.object),

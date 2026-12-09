@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated: 2026-12-09. Status: approved; first IDE-01 and IDE-02 slices implemented.
+Updated: 2026-12-09. Status: approved; first IDE-01, IDE-02 and IDE-03 slices implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -79,14 +79,34 @@ slice's Node, browser and dependency evidence.
 
 ## IDE-03 — Completion and navigation
 
-**Planned.** Add a language-service interface for completion, hover/signatures,
-outline and go-to-definition. Start with one qualified language and local API
-information; add providers incrementally.
+**First provider implemented; expansion remains.** A shared language-service
+interface supplies completion, hover/signatures, outline and go-to-definition.
+The first provider is the in-app JavaScript console, with local declarations
+from the packaged parser and explicit console/runtime API information.
 
 **Done when:** suggestions reflect the selected language/runtime and available
 APIs; outline and navigation use the current revision; stale replies are
 ignored. The first provider works offline with packaged assets. Further
 providers load on demand and declare the operations they actually implement.
+
+**Implemented:** a lazy, capability-declared provider; source/revision/profile
+and per-operation ownership; guarded completion acceptance and current-symbol
+navigation; compact English/German controls and keyboard commands. Local
+bindings shadow the API catalogue; owned task helpers appear only for the
+owned console profile. Board, simulator and guest routes do not inherit
+console suggestions. Editing/undo, cursor movement, profile changes and
+replacement invalidate stale results. Navigation preserves source, Problems
+and debug markers; completion is an ordinary undoable source edit with the
+existing invalidation rules. Loaded packaged assets work offline.
+
+**Remaining:** qualify additional language/runtime providers; expand supported
+JavaScript binding and type information where producer evidence supports it.
+The first provider is single-document lexical analysis, with no imported
+symbol resolution, general object/type inference or assignment dataflow.
+Fresh-launch offline packaging and assembled-app qualification remain separate
+from the reproducible component check. See the [usage and contract](CODE-IDE.md#language-tools-first-ide-03-provider)
+and [lane record](../lanes/2026-12-09-code-ide-language-services.md) for the
+delivered subset and evidence carried into integration PR #2609.
 
 ## IDE-04 — Debug workspace
 
@@ -164,7 +184,7 @@ Record browser/build evidence, keyboard access, offline behavior and responsive
 layout as relevant. Packaged hosts and physical boards need separate evidence.
 Keep optional assets lazy and respect the existing distribution policy.
 
-Start with IDE-01, then IDE-02 and the first IDE-03 provider. Deliver IDE-04–06
+Extend the first IDE-01–03 slices by qualified language and producer. Deliver IDE-04–06
 incrementally; IDE-07 builds on document identities and diagnostics. IDE-08
 uses separately qualified supplier/consumer slices. Follow the [lane protocol](../LANES.md)
 and [CI policy](CI-ON-DEMAND.md); implementation details remain in the contract

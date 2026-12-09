@@ -6,6 +6,18 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-12-09
 
+- **The first IDE-03 completion/navigation provider is implemented and locally
+  qualified.** The in-app JavaScript console has lazy completion, hover,
+  signature help, a keyboard-accessible outline and local definitions, backed
+  by the packaged parser and runtime-specific API catalogue. Source, revision,
+  profile, cursor and request guards reject stale results and retained actions.
+  Node 22 passed **252 focused checks**; Chromium passed **15 component checks**,
+  including controlled typing, profile/load races, cached offline operation and
+  a 380-pixel German layout. Navigation preserves Problems/debug state;
+  completion follows ordinary edit invalidation. The [lane record](lanes/2026-12-09-code-ide-language-services.md)
+  records the bounded lexical scope, evidence and hosted qualification in
+  integration PR #2609. Other providers remain in the [roadmap](docs/CODE-IDE-ROADMAP.md).
+
 - **The first IDE-02 Problems slice is implemented and locally qualified.**
   Python and pseudocode To blocks failures and CrispBASIC compiler errors now
   have source-bound Problems, CodeMirror lint markers and keyboard navigation.

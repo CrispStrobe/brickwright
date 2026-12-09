@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Language services inspect an immutable editor snapshot. They do not execute
+// source or own the compiler/debugger. All offsets are UTF-16 document offsets.
+
+export const CODE_LANGUAGE_OPERATIONS = Object.freeze([
+    'completion', 'hover', 'signature', 'outline', 'definition'
+]);
+const NO_CAPABILITIES = Object.freeze([]);
+const JAVASCRIPT_CONSOLE = Object.freeze({
+    id: 'javascript-console',
+    capabilities: CODE_LANGUAGE_OPERATIONS
+});
+
+// The runtime is supplied by the run-route owner, not inferred from a language
+// label. In particular DOjS, board shims and MakeCode do not share this API.
+const descriptorFor = context => (context && context.active !== false &&
+    context.language === 'javascript' && context.runtime === 'javascript-console' &&
+    ['classic', 'owned-console-v1'].includes(context.profile) ? JAVASCRIPT_CONSOLE : null);
+
+export const codeLanguageCapabilities = context => descriptorFor(context)?.capabilities || NO_CAPABILITIES;
+
+let javascriptProvider;
+export const loadCodeLanguageProvider = context => {
+    if (!descriptorFor(context)) return Promise.resolve(null);
+    if (!javascriptProvider) {
+        javascriptProvider = import(/* webpackChunkName: "bw-code-language-javascript" */
+            './code-language-services/javascript.js').then(module => module.default).catch(error => {
+            // A failed optional chunk must not disable later retries.
+            javascriptProvider = null;
+            throw error;
+        });
+    }
+    return javascriptProvider;
+};
+
+const snapshot = context => Object.freeze({
+    sourceIdentity: context?.sourceIdentity ?? null,
+    revision: context?.revision ?? null,
+    language: context?.language || '',
+    runtime: context?.runtime || '',
+    profile: context?.profile || '',
+    environment: context?.environment || '',
+    source: typeof context?.source === 'string' ? context.source : '',
+    active: context?.active !== false
+});
+
+export const sameCodeLanguageContext = (left, right) => Boolean(left && right &&
+    Object.keys(snapshot(null)).every(key => left[key] === right[key]));
+
+const validRange = (value, length) => Boolean(value && Number.isSafeInteger(value.from) &&
+    Number.isSafeInteger(value.to) && value.from >= 0 && value.to >= value.from && value.to <= length);
+const boundedString = value => (typeof value === 'string' ? value.slice(0, 8192) : '');
+
+// Keep the boundary small and serializable: provider replies cannot install
+// editor callbacks or evaluate source. Future worker/native providers can use
+// the same shapes. Invalid locations remain unavailable, never clamped.
+const normalizeValue = (operation, value, source) => {
+    if (value === null || typeof value === 'undefined') return null;
+    const length = source.length;
+    if (operation === 'outline') {
+        if (!Array.isArray(value)) return null;
+        return Object.freeze(value.filter(row => validRange(row, length) && typeof row.name === 'string')
+            .slice(0, 1024)
+            .map(row => Object.freeze({
+                name: boundedString(row.name),
+                kind: boundedString(row.kind),
+                from: row.from,
+                to: row.to,
+                detail: boundedString(row.detail),
+                depth: Number.isSafeInteger(row.depth) && row.depth >= 0 ? Math.min(row.depth, 32) : 0
+            })));
+    }
+    if (!validRange(value, length)) return null;
+    const range = {from: value.from, to: value.to};
+    if (operation === 'completion') {
+        if (!Array.isArray(value.options)) return null;
+        const options = value.options.filter(option => option && typeof option.label === 'string' && option.label)
+            .slice(0, 256)
+            .map(option => Object.freeze({
+                label: boundedString(option.label),
+                type: boundedString(option.type),
+                detail: boundedString(option.detail),
+                info: boundedString(option.info),
+                ...(typeof option.apply === 'string' ? {apply: boundedString(option.apply)} : {})
+            }));
+        return Object.freeze({...range, options: Object.freeze(options)});
+    }
+    if (operation === 'hover') {
+        return Object.freeze({...range,
+            signature: boundedString(value.signature),
+            text: boundedString(value.text)});
+    }
+    if (operation === 'signature') {
+        if (typeof value.label !== 'string' || !Array.isArray(value.parameters)) return null;
+        return Object.freeze({...range,
+            label: boundedString(value.label),
+            parameters: Object.freeze(value.parameters.slice(0, 128).map(boundedString)),
+            activeParameter: Number.isSafeInteger(value.activeParameter) && value.activeParameter >= 0 ?
+                value.activeParameter : 0,
+            text: boundedString(value.text)});
+    }
+    if (operation === 'definition') {
+        return Object.freeze({...range,
+            name: boundedString(value.name),
+            kind: boundedString(value.kind)});
+    }
+    return null;
+};
+
+/**
+ * One session belongs to one editor. update() must run before publishing an
+ * edit to the parent; increment revision for every edit, including undo.
+ * A reply remains usable only while isCurrent(reply) is true. Each operation
+ * has its own request sequence so hovering does not invalidate the outline.
+ */
+export class CodeLanguageServiceSession {
+    constructor ({loadProvider = loadCodeLanguageProvider, onError = () => {}} = {}) {
+        this._loadProvider = loadProvider;
+        this._onError = onError;
+        this._context = null;
+        this._epoch = 0;
+        this._sequences = new Map();
+        this._pending = new Map();
+        this._replies = new WeakMap();
+        this._disposed = false;
+    }
+
+    update (context) {
+        if (this._disposed) return false;
+        const next = snapshot(context);
+        if (sameCodeLanguageContext(next, this._context)) return false;
+        this.invalidate();
+        this._context = next;
+        return true;
+    }
+
+    invalidate () {
+        this._epoch++;
+        for (const controller of this._pending.values()) controller.abort();
+        this._pending.clear();
+    }
+
+    dispose () {
+        this.invalidate();
+        this._disposed = true;
+        this._context = null;
+    }
+
+    async request (operation, options = {}) {
+        const context = this._context;
+        if (this._disposed || !context || !context.active || context.sourceIdentity === null ||
+            !CODE_LANGUAGE_OPERATIONS.includes(operation)) return null;
+        this._pending.get(operation)?.abort();
+        const sequence = (this._sequences.get(operation) || 0) + 1;
+        this._sequences.set(operation, sequence);
+        const epoch = this._epoch;
+        const controller = new AbortController();
+        this._pending.set(operation, controller);
+        const current = () => !this._disposed && !controller.signal.aborted && this._epoch === epoch &&
+            this._context === context && this._sequences.get(operation) === sequence;
+        try {
+            if (operation !== 'outline' && (!Number.isSafeInteger(options.position) ||
+                options.position < 0 || options.position > context.source.length)) return null;
+            const provider = await this._loadProvider(context);
+            if (!current() || !provider || !Array.isArray(provider.capabilities) ||
+                !provider.capabilities.includes(operation) || typeof provider[operation] !== 'function') return null;
+            const raw = await provider[operation](context, {...options, signal: controller.signal});
+            if (!current()) return null;
+            const value = normalizeValue(operation, raw, context.source);
+            if (value === null) return null;
+            const reply = Object.freeze({value, operation, context, providerId: provider.id});
+            this._replies.set(reply, {epoch, sequence});
+            return reply;
+        } catch (error) {
+            if (current()) this._onError(error, operation);
+            return null;
+        } finally {
+            if (this._pending.get(operation) === controller) this._pending.delete(operation);
+        }
+    }
+
+    isCurrent (reply) {
+        const ticket = reply && this._replies.get(reply);
+        return Boolean(ticket && !this._disposed && this._context?.active &&
+            ticket.epoch === this._epoch && reply.context === this._context &&
+            ticket.sequence === this._sequences.get(reply.operation));
+    }
+}
