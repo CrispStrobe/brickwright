@@ -416,10 +416,12 @@ test('electricity-motor-flyback: the bench opens unpowered, and the spike needs 
 test('starter-circuit-path: the loop is closed and the numbers are the ones a learner traces', async () => {
     const {board} = await fresh('47-battery-led');
     board.advanceTo(50n * MS);
-    near(volts(board, 'bat1', 'pos'), 9.0, 0.01, 'battery +');
+    near(volts(board, 'bat1', 'pos'), 3.0, 0.01, 'battery +');
     near(volts(board, 'bat1', 'neg'), 0.0, 0.01, 'battery -');
-    near(milliamps(board, 'r1', 'b'), 7.1724, 0.01, 'loop current');
-    assert.ok(board.ledBrightness('led1') > 0.3, 'the LED is lit');
+    // 2xAA (3 V) through 470 ohm since sb3-creator#294; was 9 V / 1 kohm, 7.17 mA.
+    near(milliamps(board, 'r1', 'b'), 2.6916, 0.01, 'loop current');
+    // ~0.13 at 2.7 mA (was > 0.3 at 7 mA): a red LED is plainly lit at a few mA.
+    assert.ok(board.ledBrightness('led1') > 0.1, 'the LED is lit');
 });
 
 test('starter-circuit-path: the edits its checkpoint asks for now reach the lesson', async () => {
@@ -448,7 +450,8 @@ test('starter-circuit-path: the edits its checkpoint asks for now reach the less
     };
     const base = of(structuredClone(raw));
     const changedResistance = structuredClone(raw);
-    changedResistance.parts.find(p => p.id === 'r1').params.ohms = 470;
+    // A value the bench does not already have (it ships 470 ohm since sb3-creator#294).
+    changedResistance.parts.find(p => p.id === 'r1').params.ohms = 1000;
     const brokenWire = structuredClone(raw);
     brokenWire.wires = brokenWire.wires.slice(0, -1);
 

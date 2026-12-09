@@ -174,6 +174,15 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                                     {value: '0', label: t('gui.workspace.off', 'Off')},
                                     {value: '1', label: t('gui.workspace.on', 'On')}
                                 ], t('gui.workspace.fpgaHint', 'Show the ⬢ FPGA tab: synthesise Verilog for the Tang Nano 20K and drive the on-screen board')) : null}
+                            {workspaceSelect(t('gui.workspace.autoSeat', de ? 'Beispiele auf Steckbretter setzen' : 'Auto-seat on breadboards'),
+                                workspaceValue('bw-auto-seat', '0'), value => {
+                                    try { localStorage.setItem('bw-auto-seat', value); } catch { /* session only */ }
+                                    setWorkspace('bw-auto-seat', value);
+                                }, [
+                                    {value: '0', label: de ? 'Aus (Bauteile frei)' : 'Off (parts float)'},
+                                    {value: '1', label: t('gui.workspace.on', 'On')}
+                                ], de ? 'Beispiele ohne eigenes Steckbrett beim Laden auf Steckbretter setzen und verdrahten' :
+                                    'Lay examples that define no breadboard out on breadboards when they load')}
                             {workspaceSelect(t('gui.workspace.platePreview', de ? 'Steckplatten-Ansicht' : 'Snap plate view'),
                                 workspaceValue('bw-plate-view', '0'), value => {
                                     // Stored here too: Circuit may not be mounted to keep it.
