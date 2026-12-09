@@ -126,7 +126,7 @@ test('a stalled fence releases the newest pose and keeps fallback frames paced',
     time=751;
     v.render({pose:3});
     assert.deepEqual(v.drawn,[1,3]);
-    assert.deepEqual(gl.deleted,[1]);
+    assert.deepEqual(gl.deleted,[],'the stalled fence stays as a probe: a slow GPU signals it late');
     assert.equal(v.queue.pending,0);
     time=800;
     v.render({pose:4});
@@ -134,6 +134,43 @@ test('a stalled fence releases the newest pose and keeps fallback frames paced',
     v.render({pose:5});
     assert.deepEqual(v.drawn,[1,3,5]);
     assert.equal(gl.flushed,1,'a driver with a stuck fence does not get another');
+});
+
+test('a slow GPU that signals its stalled fence late gets fence pacing back, with a timeout that fits it', () => {
+    let time=0;
+    const gl=context();
+    let signaledFences=new Set();
+    gl.getSyncParameter=f=>signaledFences.has(f)?2:0;
+    const q=createGpuFrameQueue(gl,()=>time);
+    q.submitted();
+    time=751;
+    assert.equal(q.busy(),false,'a fence past the timeout no longer holds frames back');
+    assert.deepEqual(gl.deleted,[]);
+    q.submitted();
+    time=800;
+    assert.equal(q.busy(),true,'paced at 100 ms while the probe is out');
+    assert.equal(gl.flushed,1,'no new fence while falling back');
+    time=900;
+    assert.equal(q.busy(),false);
+    q.submitted();time=950;
+    assert.equal(q.busy(),true,'paced fallback frames');
+    signaledFences.add(1);
+    time=4900;
+    assert.equal(q.busy(),false,'the probe signalled: a slow GPU, not a stuck one');
+    assert.deepEqual(gl.deleted,[1]);
+    q.submitted();
+    assert.equal(gl.flushed,2,'fences are used again');
+    assert.equal(q.pending,1);
+    time=4900+5000;
+    assert.equal(q.busy(),true,'a 5 s frame is now within the timeout (twice the 4.9 s the probe took)');
+    signaledFences.add(2);
+    assert.equal(q.busy(),false);
+    assert.deepEqual(gl.deleted,[1,2]);
+    q.submitted();
+    time+=10000;
+    assert.equal(q.busy(),false,'a fence stuck past the raised timeout still falls back');
+    q.dispose();
+    assert.deepEqual(gl.deleted,[1,2,3],'dispose releases the probe');
 });
 
 test('a driver that refuses a fence still presents future poses', () => {
@@ -306,7 +343,7 @@ test('Build uses paced rendering if a GPU fence stalls instead of freezing its c
     now = 751;
     assert.equal(v.render(), true);
     assert.deepEqual(v.sizes, [[120, 100]]);
-    assert.deepEqual(gl.deleted, [1]);
+    assert.deepEqual(gl.deleted, [], 'the stalled fence is kept as a probe');
     v.container.clientWidth = 130;
     now = 800;
     assert.equal(v.render(), false);

@@ -3,32 +3,63 @@
 
 const FENCE_TIMEOUT_MS = 750;
 const FALLBACK_FRAME_MS = 100;
+// A late fence raises the timeout to twice its latency, never past this (a stuck fence is still caught).
+const MAX_FENCE_TIMEOUT_MS = 15000;
 
 // Keep at most one frame in flight. A driver that stops reporting fence
 // progress falls back to paced drawing so a running scene never freezes.
+//
+// A fence that outlives the timeout is kept as a probe, not deleted: a slow
+// GPU (SwiftShader on a CPU, a school laptop: 4-5 s for a 2,000-part Build
+// frame) does signal it, only late. Once it does, the driver reports progress
+// after all, so fence pacing comes back with a timeout that fits what it
+// took. Without that, one slow frame switched the queue to 100 ms pacing for
+// good and every pointer move queued another multi-second frame (CI run
+// 48399075797: 7 Build frames submitted in 973 ms at 4.9 s a frame).
 export const createGpuFrameQueue = (gl, now = () => performance.now()) => {
     const supported = typeof gl.fenceSync === 'function';
     let fence = null;
     let submittedAt = 0;
     let fallback = false;
     let nextFrame = 0;
+    let probe = null;
+    let probeAt = 0;
+    let timeout = FENCE_TIMEOUT_MS;
     const release = () => {
         if (fence && !gl.isContextLost()) gl.deleteSync(fence);
         fence = null;
     };
+    const releaseProbe = () => {
+        if (probe && !gl.isContextLost()) gl.deleteSync(probe);
+        probe = null;
+    };
     return {
         busy () {
             if (!supported) return false;
-            if (gl.isContextLost()) { fence = null; return false; }
-            if (fallback) return now() < nextFrame;
+            if (gl.isContextLost()) { fence = null; probe = null; return false; }
+            if (fallback) {
+                if (probe && gl.getSyncParameter(probe, gl.SYNC_STATUS) === gl.SIGNALED) {
+                    // Late, not stuck: back to one frame in flight, with room for frames this slow.
+                    timeout = Math.min(MAX_FENCE_TIMEOUT_MS, Math.max(timeout, 2 * (now() - probeAt)));
+                    releaseProbe();
+                    fallback = false;
+                    return false;
+                }
+                return now() < nextFrame;
+            }
             if (!fence) return false;
             const status = gl.getSyncParameter(fence, gl.SYNC_STATUS);
             if (status === gl.SIGNALED) {
                 release();
                 return false;
             }
-            if (status === gl.UNSIGNALED && now() - submittedAt < FENCE_TIMEOUT_MS) return true;
-            release();
+            if (status === gl.UNSIGNALED && now() - submittedAt < timeout) return true;
+            if (status === gl.UNSIGNALED) {
+                releaseProbe();
+                probe = fence;
+                probeAt = submittedAt;
+                fence = null;
+            } else release();
             fallback = true;
             return false;
         },
@@ -46,7 +77,10 @@ export const createGpuFrameQueue = (gl, now = () => performance.now()) => {
                 nextFrame = time + FALLBACK_FRAME_MS;
             }
         },
-        dispose: release,
+        dispose () {
+            release();
+            releaseProbe();
+        },
         get pending () { return fence ? 1 : 0; }
     };
 };
