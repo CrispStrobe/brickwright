@@ -98,7 +98,7 @@ try {
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
         await running.waitFor({state: 'detached'});
         await editor.fill(`PRINT "${restarted}"`);
-        await run.click();
+        await run();
         await waitForScreenText(page, restarted);
         await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
         assert.equal(await picker.inputValue(), machine);
