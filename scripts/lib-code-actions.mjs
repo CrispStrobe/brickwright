@@ -165,3 +165,19 @@ export async function dismissConversionReport (page, panel) {
         await snapshot.dispose();
     }
 }
+
+/**
+ * Press "To blocks". On a narrow Code pane (for example with the right pane
+ * open) the action row moves into the "More Code controls" menu; use the
+ * visible toolbar button when there is one, else the same action in the menu.
+ */
+export async function clickToBlocks (page, {timeout = 30000} = {}) {
+    const name = /To blocks|Zu Blöcken/i;
+    const inline = page.getByTestId('bw-code-action-row').getByRole('button', {name}).first();
+    if (await inline.isVisible().catch(() => false)) {
+        await inline.click({timeout});
+        return;
+    }
+    await openCodeActions(page, {timeout});
+    await page.getByTestId('bw-code-actions-menu').getByRole('button', {name}).first().click({timeout});
+}
