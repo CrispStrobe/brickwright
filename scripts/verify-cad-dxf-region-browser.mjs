@@ -88,13 +88,23 @@ try {
  const rootCount=()=>page.evaluate(()=>window.__bwCad.editor.session.state.document.roots.length);
  assert.equal(await rootCount(),0);
  const create=dialog.getByRole('button',{name:'Create extrusion'});
+ // Apply closes the dialog only after the kernel accepts the draft; otherwise the
+ // dialog stays open with its reason in Sketch status (or ignores the press while
+ // a solve or drag is pending). Name that reason instead of a bare timeout.
+ const applied=async()=>{
+  await dialog.waitFor({state:'hidden'}).catch(async error=>{
+   const status=await dialog.getByRole('status',{name:'Sketch status'}).innerText().catch(()=>'(no status)');
+   throw new Error(`The sketch dialog stayed open after Create: status ${JSON.stringify(status)}, `+
+    `Create ${await create.isDisabled().catch(()=>null)?'disabled':'enabled'}`,{cause:error});
+  });
+ };
  await loops.fill(original.replace('CIRCLE 10, 15, 2','CIRCLE 0, 15, 4'));
  assert.ok(await create.isDisabled());
  assert.match(await dialog.getByRole('status',{name:'Sketch status'}).innerText(),/separate holes/);
  const edited=original.replace('CIRCLE 10, 15, 2','CIRCLE 20 mm - spacing / 2, 15, 4').replace('CIRCLE 30, 15, 3','CIRCLE 20 mm + spacing / 2, 15, 3');
  await loops.fill(edited);
  await create.tap();
- await dialog.waitFor({state:'hidden'});
+ await applied();
  await page.evaluate(()=>window.__bwCad.editor.whenIdle());
  const profile=await page.evaluate(()=>Object.values(window.__bwCad.editor.session.state.document.sketches)[0].profile);
  assert.equal(profile.kind,'region');
@@ -162,7 +172,7 @@ try {
  assert.equal(await dialog.getByLabel('Outline points X, Y (mm)').inputValue(),'0, 0\n12.5, 15\n30, 30\n0, 30');
  assert.equal(await rootCount(),0);
  await create.tap();
- await dialog.waitFor({state:'hidden'});
+ await applied();
  await page.evaluate(()=>window.__bwCad.editor.whenIdle());
  assert.equal(await rootCount(),1);
  await undo.tap();
@@ -174,7 +184,7 @@ try {
  assert.equal(await dialog.getByLabel('Outline points X, Y (mm)').inputValue(),'0, 0, 0.5\n40, 0\n30, 30\n0, 30');
  await cdp.detach();
  await create.tap();
- await dialog.waitFor({state:'hidden'});
+ await applied();
  await page.evaluate(()=>window.__bwCad.editor.whenIdle());
  const curve=await page.evaluate(()=>{
   const d=window.__bwCad.editor.session.state.document;
