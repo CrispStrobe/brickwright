@@ -17,6 +17,8 @@ export const RETRO_PROFILES = Object.freeze({
         labelDe: 'Commodore-64-BASIC (offene ROMs)'},
     'crispbasic-cpc': {machine: 'cpc6128', open: true, label: 'CrispBASIC CPC (open ROMs)',
         labelDe: 'CrispBASIC CPC (offene ROMs)'},
+    'compact-cpc': {machine: 'cpc6128', open: true, compact: true, label: 'CrispBASIC Compact CPC (open ROMs)',
+        labelDe: 'CrispBASIC Compact CPC (offene ROMs)'},
     'cpc6128-basic': {machine: 'cpc6128', label: 'Amstrad CPC 6128 BASIC (your ROMs)',
         labelDe: 'Amstrad-CPC-6128-BASIC (eigene ROMs)'}
 });
@@ -55,6 +57,13 @@ export async function loadOpenC64Roms (baseURI = globalThis.document?.baseURI) {
  * (BBCZ80 interpreter + CPC layer) as the BASIC ROM. chips maps every empty
  * upper slot to its BASIC ROM, so CrispBASIC answers in slot 0.
  */
+/** CrispBASIC Compact (clean-room C89 interpreter) on the Open CPC firmware: two upper ROMs. */
+export async function loadCompactCpcRoms (baseURI = globalThis.document?.baseURI) {
+    const [os, slot0, slot1] = await Promise.all(['cpc-firmware.rom', 'compact-cpc-slot0.rom', 'compact-cpc-slot1.rom']
+        .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
+    return {os, basic: slot0, amsdos: null, upper: [{slot: 1, bytes: slot1}]};
+}
+
 export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
     const [os, basic, assembler] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom', 'crispbasic-cpc-asm.rom']
         .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));

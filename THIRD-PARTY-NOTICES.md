@@ -3138,6 +3138,8 @@ CrispBASIC CPC from [CrispStrobe/crispbasic](https://github.com/CrispStrobe/cris
 (`rom/cpc`): the generic interpreter of R.T. Russell's
 [BBCZ80](https://github.com/rtrussell/BBCZ80) (zlib licence; converted and
 marked as altered, renamed because the BBC BASIC name does not transfer) with a
-BSD-3-Clause CPC layer. Commits, licences and hashes ship in
+BSD-3-Clause CPC layer. The "CrispBASIC Compact CPC (open ROMs)" profile runs
+CrispBASIC Compact (`compact/` in the same repository, BSD-3-Clause, a clean-room
+C89 interpreter) on the same firmware. Commits, licences and hashes ship in
 `overlay/scratch-gui/static/cpc-open/`.
 
