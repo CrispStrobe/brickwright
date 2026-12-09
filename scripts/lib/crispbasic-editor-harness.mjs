@@ -87,6 +87,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
 import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
+import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '/test-gui/lib/code-problems.js';
 import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
@@ -100,6 +101,7 @@ import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
 const process = {env: {BW_ENABLE_CAD: false}};
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
+const NO_CODE_PROBLEMS = Object.freeze([]);
 ${locale}
 ${labels}
 
@@ -116,7 +118,8 @@ export default class CrispBasicEditorHarness extends React.Component {
             buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(language => [language, ''])),
                 basic: props.source || 'PRINT "CrispBASIC"\\n'},
             output: '', basicRawOutput: '', basicIsBbc: false, running: false,
-            crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null
+            crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null,
+            codeProblems: null
         };
     }
     componentDidMount() {

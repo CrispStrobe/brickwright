@@ -11,6 +11,8 @@
  *   debugger positions. Edits/source replacement clear stale decorations.
  * - `onCursorChange` reports 1-based source positions; `runCommand` exposes
  *   the editor's existing search/navigation commands to the IDE toolbar.
+ * - Source-owned `diagnostics` use native lint markers. `revealDiagnostic`
+ *   selects a current problem without changing the debugger's paused line.
  * - Theme follows `bw-circuit-theme` localStorage (light/dark).
  * - Language modes switch when the `lang` prop changes.
  * - Auto-indent rule: increase indent after lines ending with a colon
@@ -24,6 +26,7 @@ import {EditorView, keymap, lineNumbers, highlightActiveLine, highlightSpecialCh
 import {EditorState, Compartment} from '@codemirror/state';
 import {defaultKeymap, indentWithTab, history, historyKeymap, undo, redo, selectAll, undoDepth, redoDepth} from '@codemirror/commands';
 import {searchKeymap, openSearchPanel, gotoLine} from '@codemirror/search';
+import {diagnosticCount, lintGutter, setDiagnostics, setDiagnosticsEffect} from '@codemirror/lint';
 import {bracketMatching} from '@codemirror/language';
 import {closeBrackets, closeBracketsKeymap} from '@codemirror/autocomplete';
 import {indentOnInput, foldGutter, syntaxHighlighting, defaultHighlightStyle,
@@ -63,6 +66,13 @@ const highlightedLineField = StateField.define({
     },
     provide: f => EditorView.decorations.from(f)
 });
+
+// Compiler/conversion results describe one source revision. Clear them in the
+// editing transaction instead of letting lint's default mapping make an old
+// result look current, or dispatching a second edit from an update listener.
+const clearEditedDiagnostics = EditorState.transactionExtender.of(transaction =>
+    transaction.docChanged && diagnosticCount(transaction.startState)
+        ? {effects: setDiagnosticsEffect.of([])} : null);
 
 // ── Source breakpoints (gutter) ───────────────────────────────────
 // Positions map through edits like any document range, so a breakpoint stays
@@ -209,6 +219,10 @@ class CodeMirrorEditor extends React.Component {
         this._themeCompartment = new Compartment();
         this._readOnlyCompartment = new Compartment();
         this._breakpointCompartment = new Compartment();
+        this._diagnosticBatch = null;
+        this._diagnosticRows = new Set();
+        this._invalidatedDiagnosticBatches = new WeakSet();
+        this._invalidatedDiagnosticRows = new WeakSet();
         this._onSettingsChange = this._onSettingsChange.bind(this);
         this._onMenuCommand = this._onMenuCommand.bind(this);
         this._languageRequest = new LatestLanguageRequest({
@@ -236,6 +250,8 @@ class CodeMirrorEditor extends React.Component {
             breakpointField,
             bindingField,
             this._breakpointCompartment.of(this._breakpointExtensions()),
+            lintGutter(),
+            clearEditedDiagnostics,
             lineNumbers(),
             highlightActiveLine(),
             highlightSpecialChars(),
@@ -268,6 +284,8 @@ class CodeMirrorEditor extends React.Component {
             this._themeCompartment.of(dark ? [oneDark, bwDarkTheme] : [bwLightTheme]),
             this._readOnlyCompartment.of(EditorState.readOnly.of(!!this.props.readOnly)),
             EditorView.updateListener.of(update => {
+                // Invalidate before onChange can synchronously render new props.
+                if (update.docChanged) this._invalidateDiagnostics();
                 if (update.docChanged && !this._updating && this.props.onChange) {
                     this._updating = true;
                     this.props.onChange(update.state.doc.toString());
@@ -313,6 +331,7 @@ class CodeMirrorEditor extends React.Component {
         // The lazy editor may mount after a paused position was published.
         this.setHighlightedLine(this.props.highlightedLine ?? null);
         this._applyBreakpointProps();
+        this._applyDiagnostics();
         this._notifyCursorChange();
     }
 
@@ -348,6 +367,13 @@ class CodeMirrorEditor extends React.Component {
         if (!this._view) return;
         if (this.props.isVisible && !prevProps.isVisible) activateUndoSurface('code');
 
+        const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
+            this.props.lang !== prevProps.lang;
+        if (sourceChanged) {
+            this._invalidateDiagnostics();
+            if (diagnosticCount(this._view.state)) this._view.dispatch(setDiagnostics(this._view.state, []));
+        }
+
         // External value change (tab switch, example load, from-blocks, etc.)
         if (this.props.value !== prevProps.value && !this._updating) {
             const current = this._view.state.doc.toString();
@@ -377,9 +403,8 @@ class CodeMirrorEditor extends React.Component {
         if (this.props.breakpoints !== prevProps.breakpoints ||
             this.props.breakpointBindings !== prevProps.breakpointBindings) this._applyBreakpointProps();
 
-        const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
-            this.props.lang !== prevProps.lang;
         if (sourceChanged) this.setHighlightedLine(null);
+        if (sourceChanged || this.props.diagnostics !== prevProps.diagnostics) this._applyDiagnostics();
         // An unchanged number from the previous source is not a new position.
         // A caller can publish a fresh position after clearing the old one.
         if (this.props.highlightedLine !== prevProps.highlightedLine) {
@@ -481,6 +506,48 @@ class CodeMirrorEditor extends React.Component {
         this.props.onCursorChange(position);
     }
 
+    _invalidateDiagnostics () {
+        if (this._diagnosticBatch) this._invalidatedDiagnosticBatches.add(this._diagnosticBatch);
+        for (const problem of this._diagnosticRows) this._invalidatedDiagnosticRows.add(problem);
+        this._diagnosticBatch = null;
+        this._diagnosticRows.clear();
+    }
+
+    _validDiagnosticRange (problem) {
+        return Boolean(problem && problem.sourceIdentity != null &&
+            problem.sourceIdentity === this.props.sourceIdentity &&
+            (problem.language == null || problem.language === this.props.lang) &&
+            Number.isSafeInteger(problem.from) && Number.isSafeInteger(problem.to) &&
+            problem.from >= 0 && problem.to >= problem.from && problem.to <= this._view.state.doc.length);
+    }
+
+    _applyDiagnostics () {
+        const batch = this.props.diagnostics;
+        const current = Array.isArray(batch) && !this._invalidatedDiagnosticBatches.has(batch);
+        const rows = current ? batch.filter(problem => !this._invalidatedDiagnosticRows.has(problem) &&
+            this._validDiagnosticRange(problem) &&
+            typeof problem.message === 'string') : [];
+        this._diagnosticBatch = current ? batch : null;
+        this._diagnosticRows = new Set(rows);
+        this._view.dispatch(setDiagnostics(this._view.state, rows.map(problem => ({
+            from: problem.from, to: problem.to,
+            severity: ['error', 'warning', 'info', 'hint'].includes(problem.severity) ? problem.severity : 'error',
+            message: problem.message
+        }))));
+    }
+
+    /** Select a current Problems row's exact UTF-16 range; never a pause marker. */
+    revealDiagnostic (problem) {
+        if (!this._view || this.props.isVisible === false || !this._diagnosticRows.has(problem) ||
+            !this._validDiagnosticRange(problem)) return false;
+        this._view.dispatch({
+            selection: {anchor: problem.from, head: problem.to},
+            effects: EditorView.scrollIntoView(problem.from, {y: 'center'})
+        });
+        this._view.focus();
+        return true;
+    }
+
     _isDark () {
         try { return localStorage.getItem('bw-circuit-theme') === 'dark'; } catch { return false; }
     }
@@ -552,6 +619,8 @@ CodeMirrorEditor.propTypes = {
     highlightedLine: PropTypes.number,
     sourceIdentity: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     onCursorChange: PropTypes.func,
+    /** Normalized problems belonging to the current source identity. */
+    diagnostics: PropTypes.arrayOf(PropTypes.object),
     /** Requested source breakpoint lines (1-based). */
     breakpoints: PropTypes.arrayOf(PropTypes.number),
     /** The running image's answer per requested line: bound/adjusted/unbound/refused. */

@@ -203,7 +203,7 @@ test('Compile BASIC loads the locked compiler on demand and retains the authored
         'the compiler route must not load an interpreter');
 });
 
-test('Compile BASIC exposes a source refusal without replacing the authored listing', {timeout: 15000}, async t => {
+test('Compile BASIC exposes a separate Problem without replacing the authored listing or execution marker', {timeout: 15000}, async t => {
     const {page, requests} = await pageFor(t);
     // EVAL compiles since CrispBASIC 69ff5fe; a native call is still refused.
     const source = 'REM physical line one\nPRINT USR(0)\n';
@@ -212,12 +212,17 @@ test('Compile BASIC exposes a source refusal without replacing the authored list
     await page.waitForFunction(() => !crispBasicEditor.state.busy && Boolean(crispBasicEditor.state.basicDiagnostic));
     const result = await page.evaluate(() => ({lang: crispBasicEditor.state.lang,
         source: crispBasicEditor.activeCode(), diagnostic: crispBasicEditor.state.basicDiagnostic,
-        highlightedLine: crispBasicEditor.highlightedLine, c: crispBasicEditor.state.buffers.c}));
+        highlightedLine: crispBasicEditor.highlightedLine, c: crispBasicEditor.state.buffers.c,
+        problems: crispBasicEditor.visibleCodeProblems()}));
     assert.equal(result.lang, 'basic');
     assert.equal(result.source, source);
     assert.equal(result.c, '');
     assert.equal(result.diagnostic.line, 2);
-    assert.equal(result.highlightedLine, 2);
+    assert.equal(result.highlightedLine, null);
+    assert.equal(result.problems.length, 1);
+    assert.equal(result.problems[0].line, 2);
+    assert.equal(result.problems[0].from, source.indexOf('USR'));
+    assert.equal(result.problems[0].locationKind, 'point');
     assert.match(result.diagnostic.message, /native calls/);
     assert.equal(requests.some(url => url.includes('/static/crispbasic/')), false);
 });

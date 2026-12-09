@@ -6,6 +6,15 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-12-09
 
+- **The first IDE-02 Problems slice is implemented and locally qualified.**
+  Python and pseudocode To blocks failures and CrispBASIC compiler errors now
+  have source-bound Problems, CodeMirror lint markers and keyboard navigation.
+  Stale results are rejected; generated output stays unlinked without a map.
+  Node 22 passed 192 checks and Chromium passed 10 focused checks. The
+  [lane record](lanes/2026-12-09-code-ide-problems.md) records limits and the
+  pending hosted qualification in integration PR #2609; further providers and
+  legacy runtime highlights remain in the [roadmap](docs/CODE-IDE-ROADMAP.md).
+
 - **The shared Code IDE roadmap has eight scoped stages**, with the first
   language-correctness slice implemented: explicit mode selection, common
   Pascal syntax, ACK BASIC colouring and language-specific pseudocode
