@@ -179,7 +179,7 @@ import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
-    storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
+    retroErrorMessage, storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
 import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
@@ -8868,7 +8868,7 @@ ${pseudo}`;
                 'Läuft. Klicke auf den Bildschirm, um zu tippen.' : 'Running. Click the screen to type.'});
             await session.promise;
         } catch (error) {
-            if (owns()) this.setState({status: this.L.stError(error.message)});
+            if (owns()) this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
         } finally {
             if (owns()) {
                 this._codeRunRequest = null;
@@ -8899,7 +8899,7 @@ ${pseudo}`;
                     close();
                     this.setState({status: de ? 'CPC-ROMs gespeichert.' : 'CPC ROMs saved.'});
                     this.runBasic();
-                }, error => this.setState({status: this.L.stError(error.message)}));
+                }, error => this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))}));
             }}>
                 <strong>{title}</strong>
                 <span>{de ?
