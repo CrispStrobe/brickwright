@@ -21,7 +21,7 @@
   },
   "compact-c64.prg": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "7b084ceee552209e6e51acc928fba2b87db92d5a",
+    "commit": "e52a58663d47b036b034fd5debda94ce218f4744",
     "build": "sh compact/hal/c64/build.sh (cc65 2.19)",
     "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter); cc65 runtime: zlib"
   },
@@ -32,6 +32,6 @@
     "LICENSE-Pascuals-BASIC": "51fd03770723656523a3fe7e3fdaa403b6a7912009c7af671201b80fa80c185e",
     "LICENSE-Microsoft-BASIC": "561ee3b30fa5ad0b65e542e85212960769eb9b26d68dca285b739486fa2ce10a",
     "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
-    "compact-c64.prg": "ba0f557df96be8e2719a14f18f5d65de3bb3bbb669b058c9655401bfea343610"
+    "compact-c64.prg": "f8bab31afee15308f797476c44e7f26027d58da1a6c3ed77e6c6cbc1bc8645c4"
   }
 }
