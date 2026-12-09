@@ -158,6 +158,27 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## DWG export of drawing sheets (9 December 2026)
+
+Lite pins CrispCAD SDK `c79218fc27e11a363e16459bc1613b6ede64d61a` (previously
+`fd498bd`). Over `fd498bd` it brings CrispCAD's task 6: **Export drawing DWG**
+beside DXF in the Drawing sheet dialog. It writes the views page as an AutoCAD 2018
+DWG with the DXF R2000 export's layers, linetypes, entities and dimensions,
+in the CAD SDK's existing DWG worker (the one sketch DWG import and export
+already use, so acad-ts is not bundled twice). The shared menu entry now reads
+**Export drawing (PDF, SVG, DXF or DWG)…**, so `scripts/verify-cad-editor.mjs`
+looks for that label. No document change, no host code change; the exact
+kernel stays at 0.1.11.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 53) and
+`verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`
+(22 byte-identical); the CAD SDK fetch-pin tests (9 pass) and `prove:pins`
+(19/19); `verify-built-cad-sdk` (846 files) and `verify-built-cad-robot-projects`
+(22); the seven `verify-cad-editor.mjs` variants; the menu walkthrough and the
+two-tap face-picking mate on desktop and iPad. The `BW_ENABLE_CAD=0` build
+passes `--expect-absent`.
+
 ## A planetary set with a turning carrier in the simulation (8 December 2026)
 
 Lite pins CrispCAD SDK `fd498bdead5dc6262cf20812c86a87f4eeb5eb03` (previously

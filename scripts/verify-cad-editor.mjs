@@ -139,7 +139,7 @@ try{
    const checkMenu=async where=>{
     await fileMenu();
     for(const name of ['New CAD design…','Import STEP as exact bodies…','Export STEP (exact B-rep)…','STEP evidence…','Check printability…'])await item(name).waitFor();
-    for(const [submenu,entries] of [['Exact modeling (B-rep)',['Fillet, chamfer or shell…','Fillet or chamfer chosen edges…','Measure exactly','Recompute exact features','Inspect surface blends…']],['Holes and fasteners',['Standard hole','Fasten holes','Standard parts']],['Assemblies',['Groups and suppression…','Exploded view','Configurations…','Check mechanism…','Insert planetary gear set']],['Drawings and checks',['Assembly drawing…','Assembly drawing from exact edges…','Export drawing (PDF, SVG or DXF)…','Check for manufacturing…','Materials and mass…']]]){
+    for(const [submenu,entries] of [['Exact modeling (B-rep)',['Fillet, chamfer or shell…','Fillet or chamfer chosen edges…','Measure exactly','Recompute exact features','Inspect surface blends…']],['Holes and fasteners',['Standard hole','Fasten holes','Standard parts']],['Assemblies',['Groups and suppression…','Exploded view','Configurations…','Check mechanism…','Insert planetary gear set']],['Drawings and checks',['Assembly drawing…','Assembly drawing from exact edges…','Export drawing (PDF, SVG, DXF or DWG)…','Check for manufacturing…','Materials and mass…']]]){
      await item(submenu).click();
      for(const name of entries){const entry=item(name);await entry.waitFor();const view=page.viewportSize();let box=await entry.boundingBox();
       // The submenu is fitted into the window on the next animation frame (menu.jsx).
