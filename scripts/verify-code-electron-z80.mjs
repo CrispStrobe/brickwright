@@ -8,9 +8,10 @@ import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-elect
 
 const url = new URL(process.argv[2]);
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
-const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const serial = process.env.BW_ELECTRON_SERIAL === '1';
 
-async function check(id, lang) {
+async function check(browser, id, lang) {
     const de = lang === 'de';
     const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
     const errors = [];
@@ -249,22 +250,30 @@ async function check(id, lang) {
         await page.close();
     }
 }
-try {
-    const failures = [];
-    for (const id of liveActivities) {
-        const run = async lang => {
-            try { await check(id, lang); }
-            catch (error) {
-                console.error(lang, id, error.message);
-                failures.push(error);
-            }
-        };
-        if (process.env.BW_ELECTRON_SERIAL === '1') {
-            await run('en');
-            await run('de');
-        } else await Promise.all(['en', 'de'].map(run));
+const failures = [];
+async function run(browser, id, lang) {
+    try { await check(browser, id, lang); }
+    catch (error) {
+        console.error(lang, id, error.message);
+        failures.push(error);
     }
-    if (failures.length) throw new AggregateError(failures, 'Failed interactive Z80 journeys');
-} finally {
-    await browser.close();
 }
+
+// On memory-constrained hosts release all Chromium and GPU processes
+// between activities. Keep the same pages, checks and timeouts.
+const shared = serial ? null : await launch();
+try {
+    for (const id of liveActivities) {
+        if (shared) await Promise.all(['en', 'de'].map(lang => run(shared, id, lang)));
+        else {
+            const browser = await launch();
+            try {
+                await run(browser, id, 'en');
+                await run(browser, id, 'de');
+            } finally { await browser.close(); }
+        }
+    }
+} finally {
+    await shared?.close();
+}
+if (failures.length) throw new AggregateError(failures, 'Failed interactive Z80 journeys');
