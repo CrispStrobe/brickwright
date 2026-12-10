@@ -142,8 +142,47 @@ export class SimLabClock {
         runtime.updateCurrentMSecs = this._update;
         runtime.currentMSecs = this.now();
         runtime.bwProgramClock = this;
+        this._installWorkBudget(runtime);
         this._sample();
         return true;
+    }
+
+    /**
+     * Fast forward's share of a VM step's wall-clock work budget.
+     *
+     * scratch-vm's sequencer keeps re-running yielding threads inside one step until 75 % of
+     * `currentStepTime` (25 ms) of WALL time has passed (sequencer.js stepThreads, WORK_TIME). On
+     * this clock that spin buys nothing: program time and the world only advance between steps,
+     * so a `wait until`, a `broadcast and wait` or a polling `repeat until` re-reads the same state
+     * for 25 ms. Every step then cost at least 25 ms of wall time, and 4× fast forward could not
+     * pass about 1×: Atlas Six, six motors joined by broadcast-and-wait, ran at 0.6 of real time
+     * when asked for 4× (measured locally 2026-12-10; 46 % of the page's CPU in garbage
+     * collection from the spin), and its CI intake took 8 minutes. So while the clock is
+     * installed, the sequencer's timer runs `timeScale` times faster above 1×: a step's work
+     * budget is the wall time that step stands for (8.3 ms at 4×). Measured with the same
+     * scaling on Atlas Six: 0.6 → 1.5 of real time. 1× and slow motion keep the VM's own budget.
+     * @param {object} runtime the scratch-vm Runtime being installed
+     */
+    _installWorkBudget (runtime) {
+        const timer = runtime.sequencer && runtime.sequencer.timer;
+        if (!timer || !timer.nowObj || typeof timer.nowObj.now !== 'function') return;
+        const base = timer.nowObj;
+        let lastRaw = base.now();
+        let scaled = lastRaw;
+        const scaledNow = {now: () => {
+            const raw = base.now();
+            scaled += (raw - lastRaw) * Math.max(1, this.timeScale || 1);
+            lastRaw = raw;
+            return scaled;
+        }};
+        timer.nowObj = scaledNow;
+        this._workBudget = {timer, base, scaledNow};
+    }
+
+    _uninstallWorkBudget () {
+        const budget = this._workBudget;
+        this._workBudget = null;
+        if (budget && budget.timer.nowObj === budget.scaledNow) budget.timer.nowObj = budget.base;
     }
 
     /** Back to wall time: the VM steps freely again, pending timers move to the wall clock. */
@@ -151,6 +190,7 @@ export class SimLabClock {
         const runtime = this.runtime;
         if (!runtime) return false;
         this.steps.uninstall();
+        this._uninstallWorkBudget();
         if (runtime.updateCurrentMSecs === this._update) {
             if (this._ownUpdate) runtime.updateCurrentMSecs = this._ownUpdate;
             else delete runtime.updateCurrentMSecs;
