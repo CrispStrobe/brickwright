@@ -5,7 +5,7 @@
  *
  *   node scripts/verify-code-example-matrix.mjs <url> [--shard i/n] [--route machine:language:profile]...
  *       [--limit N] [--offset N] [--out results.json] [--resume] [--cases cases.json] [--extra-cases more.json]
- *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--verbose] [--trace]
+ *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--shot-at S] [--verbose] [--trace]
  *
  * The inventory is `node scripts/audit-code-example-coverage.mjs --cases` (run here
  * unless --cases names a saved copy). For every case this drives the real UI:
@@ -563,10 +563,24 @@ async function pressStop (page) {
     await page.keyboard.press('Escape').catch(() => {});
 }
 
-async function glShots (page) {
+// The micro:bit / Calliope simulator is a same-origin iframe whose 5x5
+// display is `#LEDsOn > *`; its lit pattern is a direct output signal.
+async function simulatorLeds (page) {
+    const out = {};
+    for (const [index, frame] of page.frames().filter(frame => /microbit-sim/.test(frame.url())).entries()) {
+        const lit = await frame.evaluate(() => [...document.querySelectorAll('#LEDsOn > *')].map(led => {
+            const style = getComputedStyle(led);
+            return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0.05 ? '1' : '0';
+        }).join('')).catch(() => '');
+        if (lit) out[`sim${index}`] = lit;
+    }
+    return out;
+}
+
+async function glShots (page, {framesOnly = false} = {}) {
     const out = {};
     const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
-    const count = Math.min(await nodes.count(), 3);
+    const count = framesOnly ? 0 : Math.min(await nodes.count(), 3);
     for (let index = 0; index < count; index++) {
         const node = nodes.nth(index);
         const key = await node.getAttribute('data-bw-matrix-gl');
@@ -663,6 +677,7 @@ async function runCase (page, row, example, previousText) {
     }
     const baseline = await page.evaluate(() => window.__bwMatrix.start());
     const glBefore = await glShots(page);
+    const ledsBefore = await simulatorLeds(page);
     const diagBefore = await lastDiagnosticId(page);
     const clickedAt = Date.now();
     await runButton.click();
@@ -670,8 +685,20 @@ async function runCase (page, row, example, previousText) {
     let observed = null;
     let sawSignalAt = 0;
     let pressedStart = false;
+    // --shot-at S: one screenshot per case S seconds after Run, before a
+    // short-lived output (a scrolled word) has gone again.
+    const shotAt = Number(value('shot-at', 0)) * 1000;
+    let shotTaken = !shotAt;
+    const frameFirst = {};
+    let frameChanged = null, lastFrameSample = 0;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
+        if (!shotTaken && Date.now() - clickedAt >= shotAt) {
+            shotTaken = true;
+            mkdirSync(shotDir, {recursive: true});
+            const file = join(shotDir, `${result.route}_${result.id}_t${shotAt / 1000}s.png`.replace(/[^\w.-]+/g, '_'));
+            await page.screenshot({path: file, timeout: 8000}).then(() => { result.timedShot = file; }).catch(() => {});
+        }
         // Some routes (CrispBASIC SDL) wait for the Controller's Start, as a user would press it.
         if (!pressedStart && /Press Start/i.test(await editor(page).getAttribute('data-code-operation-status').catch(() => '') || '')) {
             const start = page.locator('[data-bw-stage-dock] button, [data-testid^=bw-ctl-widget-] button')
@@ -680,8 +707,25 @@ async function runCase (page, row, example, previousText) {
         }
         observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
         if (!observed) continue;
+        // A simulator iframe that mounts at Run and then shows a still image
+        // (a heart) has no "before" and never animates: sample it while
+        // waiting, and count any change from its first sampled pixels.
+        if (!frameChanged && Date.now() - lastFrameSample > 1200) {
+            lastFrameSample = Date.now();
+            const shots = await glShots(page, {framesOnly: true});
+            if (flag('trace')) (result.frameSamples ||= []).push(shots);
+            for (const [key, hash] of Object.entries(shots)) {
+                if (!(key in frameFirst)) frameFirst[key] = glBefore[key] || hash;
+                else if (frameFirst[key] !== hash) frameChanged = key;
+            }
+            // A lit display that differs from before Run (or a fresh simulator
+            // that lights anything) is the program's output.
+            for (const [key, lit] of Object.entries(await simulatorLeds(page))) {
+                if (lit.includes('1') && lit !== ledsBefore[key]) { frameChanged = key; result.leds = lit; }
+            }
+        }
         const signal = observed.fresh.length || observed.ledChanges || observed.vmChanges || observed.boardChanges ||
-            observed.changedCanvases.length;
+            observed.changedCanvases.length || frameChanged;
         if (signal && !sawSignalAt) sawSignalAt = Date.now();
         // Collect a little more after the first signal, then stop early.
         if (sawSignalAt && Date.now() - sawSignalAt > 2500) break;
@@ -700,6 +744,7 @@ async function runCase (page, row, example, previousText) {
     const glChanged = [...Object.keys(glAfter).filter(key => (stageRoute || key.startsWith('frame')) &&
         glBefore[key] && glBefore[key] !== glAfter[key]),
     ...frameKeys.filter(key => glLater[key] && glLater[key] !== glAfter[key])];
+    if (frameChanged && !glChanged.includes(frameChanged)) glChanged.push(frameChanged);
     await page.evaluate(() => window.__bwMatrix.stop()).catch(() => {});
     const entries = (await diagnostics(page)).filter(entry => entry.id > diagBefore);
     const runClicked = entries.find(entry => entry.event === 'run clicked');
