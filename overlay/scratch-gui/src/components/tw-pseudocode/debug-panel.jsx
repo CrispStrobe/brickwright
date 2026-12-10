@@ -29,6 +29,7 @@ import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
 import {captureMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
+import {recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {runTaliRecovery} from '../../lib/bw-machines/tali-recovery.js';
 import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {add6502ControllerDevices} from '../../lib/bw-debug/6502-controller-devices.js';
@@ -1238,6 +1239,11 @@ class DebugPanel extends React.Component {
      * by name with its clear button, exactly as a picked .hex file would be —
      * clearing it returns the panel to debugging the blocks.
      */
+    /** A run that never starts says why in the diagnostic log, not only 'Stopped'. */
+    _recordBootRefusal (event, fields) {
+        recordDiagnostic('debug', event, fields, 'warn');
+    }
+
     async _runSketch (detail) {
         const {firmware, kind, labwiredChip, asmBlink} = detail || {};
         const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
@@ -1257,6 +1263,15 @@ class DebugPanel extends React.Component {
                 this._stopGeneration === stopGeneration && bootCompletion?.isCurrent?.() !== false && this._ownsCodeMedia(detail),
             cancel: () => {
                 if (!cancelled) {
+                    // A firmware that never starts must say why in the diagnostic log:
+                    // otherwise the machine only reads 'Stopped'.
+                    this._recordBootRefusal?.('firmware boot cancelled', {
+                        firmware: firmware?.name || null, kind: kind || null,
+                        replaced: this._mediaBoot !== boot, vmChanged: this.props?.vm !== vm,
+                        stopped: this._stopGeneration !== stopGeneration,
+                        completionStale: bootCompletion?.isCurrent?.() === false,
+                        foreignMedia: !this._ownsCodeMedia(detail)
+                    });
                     cancelled = true;
                     bootCompletion?.cancel?.();
                 }
@@ -1597,6 +1612,10 @@ class DebugPanel extends React.Component {
             if (!paused && !restart && this.state.ui.phase === 'paused') runner.resume();
             else {
                 const started = await this._startRunner(runner, paused ? {paused: true} : undefined);
+                if (started?.accepted === false && started.code !== 'pending') {
+                    this._recordBootRefusal?.('machine start refused', {code: started.code || null,
+                        reason: started.reason || null, kind: this.state.kind || null});
+                }
                 if (!ownsStart() || started?.accepted === false) return false;
                 if (this.state.kind === 'labwired') this.mirrorRunnerDisplay(runner);
                 else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
