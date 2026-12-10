@@ -89,5 +89,7 @@ export function bbcKeyInput (key) {
 // Machine keys the browser keyboard cannot type, per screen face.
 export const SCREEN_FACE_KEYS = Object.freeze({
     cpc: Object.freeze([{label: 'ESC', key: 'Escape'}]),
-    c64: Object.freeze([{label: 'RUN/STOP', key: 'Escape'}, {label: 'CLR/HOME', key: 'Home'}])
+    c64: Object.freeze([{label: 'RUN/STOP', key: 'Escape'}, {label: 'RESTORE', key: 'Restore'},
+        {label: 'RUN/STOP+RESTORE', chord: ['Escape', 'Restore'], title: 'Break out of a program (NMI)'},
+        {label: 'CLR/HOME', key: 'Home'}])
 });

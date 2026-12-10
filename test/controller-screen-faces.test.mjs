@@ -141,7 +141,8 @@ test('browser keys map to the bytes BBC BASIC reads with INKEY$ and GET', () => 
         [136, 137, 138, 139]);
     assert.equal(bbcKeyInput('Shift'), null);
     assert.equal(bbcKeyInput('€'), null);
-    assert.deepEqual(SCREEN_FACE_KEYS.c64.map(({label}) => label), ['RUN/STOP', 'CLR/HOME']);
+    assert.deepEqual(SCREEN_FACE_KEYS.c64.map(({label}) => label), ['RUN/STOP', 'RESTORE', 'RUN/STOP+RESTORE', 'CLR/HOME']);
+    assert.deepEqual(SCREEN_FACE_KEYS.c64[2].chord, ['Escape', 'Restore']);
 });
 
 async function loadComponent (file, t) {
