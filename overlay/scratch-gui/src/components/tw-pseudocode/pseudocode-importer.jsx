@@ -6655,7 +6655,9 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
+            // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
+            ...(out.variant && {dosVariant: out.variant})};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -7023,7 +7025,9 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
+            // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
+            ...(out.variant && {dosVariant: out.variant})};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
