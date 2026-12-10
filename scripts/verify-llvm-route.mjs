@@ -148,8 +148,23 @@ try {
         await openCodeActions(page);
         return page.getByTestId(`${id}-menu`);
     };
-    const serialShows = (text, timeout = 180000) => page.getByTestId('bw-serial-console').filter({hasText: text}).first()
-        .waitFor({timeout});
+    // Board output is the Controller terminal: open it from the Debug panel and
+    // show the Widgets surface (as the other board journeys do) when it is not visible.
+    const serialShows = async (text, timeout = 180000) => {
+        const deadline = Date.now() + timeout;
+        while (Date.now() < deadline) {
+            const terminal = page.getByTestId('bw-serial-console').filter({hasText: text}).first();
+            if (await terminal.isVisible().catch(() => false)) return;
+            const open = page.getByRole('button', {name: 'Controller terminal', exact: true});
+            if (await open.isVisible().catch(() => false)) await open.click();
+            const surface = page.locator('[data-bw-stage-dock="controller"]').getByRole('combobox', {name: 'Controller surface'});
+            if (await surface.isVisible().catch(() => false) && await surface.inputValue() !== 'widgets') {
+                await surface.selectOption('widgets');
+            }
+            await page.waitForTimeout(1000);
+        }
+        throw new Error(`the Controller terminal did not show "${text}" within ${timeout} ms`);
+    };
 
     // LLVM-05: only when the pinned pack declares riscv32-console.
     if ((record.targets || []).includes('riscv32-console')) {
