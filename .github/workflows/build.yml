@@ -3707,6 +3707,13 @@ jobs:
         timeout-minutes: 3  # derived: p95 8 s × 3 → 3 min over 20 green runs to 36823340082; max 9 s in run 36154379521 (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-i8086-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: bw_browser_audit_0155
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
+        with:
+          name: i8086-production-browser-proof
+          path: artifacts/i8086-browser/*
+          if-no-files-found: error
       - name: Browser gate — 386 local DOSBox HDD boot in Widgets
         id: bw_browser_audit_0153
         timeout-minutes: 3  # derived: p95 7 s × 3 → 3 min over 20 green runs to 36823340082; max 12 s in run 36544779088 (gen-gate-budgets.mjs)
@@ -3767,13 +3774,6 @@ jobs:
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 36327909922 (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-machine-widgets.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        id: bw_browser_audit_0155
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
-        with:
-          name: i8086-production-browser-proof
-          path: artifacts/i8086-browser/*
-          if-no-files-found: error
       # N10: the Code tab exports the assembled .COM and a bootable .img.
       # Judged by the DOWNLOADED artefact — a different program yields a
       # different .COM, and the .img carries the exact .COM from LBA 1.
@@ -4929,6 +4929,7 @@ jobs:
             bw_browser_audit_0150	${{ steps['bw_browser_audit_0150'].outcome }}	${{ steps['bw_browser_audit_0150'].conclusion }}
             bw_browser_audit_0151	${{ steps['bw_browser_audit_0151'].outcome }}	${{ steps['bw_browser_audit_0151'].conclusion }}
             bw_browser_audit_0152	${{ steps['bw_browser_audit_0152'].outcome }}	${{ steps['bw_browser_audit_0152'].conclusion }}
+            bw_browser_audit_0155	${{ steps['bw_browser_audit_0155'].outcome }}	${{ steps['bw_browser_audit_0155'].conclusion }}
             bw_browser_audit_0153	${{ steps['bw_browser_audit_0153'].outcome }}	${{ steps['bw_browser_audit_0153'].conclusion }}
             bw_browser_code_basic_profiles	${{ steps['bw_browser_code_basic_profiles'].outcome }}	${{ steps['bw_browser_code_basic_profiles'].conclusion }}
             bw_browser_code_asm_blink	${{ steps['bw_browser_code_asm_blink'].outcome }}	${{ steps['bw_browser_code_asm_blink'].conclusion }}
@@ -4940,7 +4941,6 @@ jobs:
             bw_browser_tms1600_controller	${{ steps['bw_browser_tms1600_controller'].outcome }}	${{ steps['bw_browser_tms1600_controller'].conclusion }}
             bw_browser_audit_0264	${{ steps['bw_browser_audit_0264'].outcome }}	${{ steps['bw_browser_audit_0264'].conclusion }}
             bw_browser_audit_0154	${{ steps['bw_browser_audit_0154'].outcome }}	${{ steps['bw_browser_audit_0154'].conclusion }}
-            bw_browser_audit_0155	${{ steps['bw_browser_audit_0155'].outcome }}	${{ steps['bw_browser_audit_0155'].conclusion }}
             bw_browser_audit_0156	${{ steps['bw_browser_audit_0156'].outcome }}	${{ steps['bw_browser_audit_0156'].conclusion }}
             bw_browser_audit_0157	${{ steps['bw_browser_audit_0157'].outcome }}	${{ steps['bw_browser_audit_0157'].conclusion }}
             bw_browser_audit_0158	${{ steps['bw_browser_audit_0158'].outcome }}	${{ steps['bw_browser_audit_0158'].conclusion }}
