@@ -1,12 +1,15 @@
 # LLVM in WebAssembly: executable roadmap
 
-Updated: 2026-12-10. Status: planned; no compiler package or target is qualified
-by this document. Task IDs describe acceptance work, not implemented features.
+Updated: 2026-12-10. Status: supplier work started in
+[CrispStrobe/CrispLLVM](https://github.com/CrispStrobe/CrispLLVM); no compiler
+package or target is qualified yet. Task IDs describe acceptance work, not
+implemented features. Supplier status (LLVM-00–03 and the supplier halves of
+later tasks) lives only in [CrispLLVM `PLAN.md`](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md).
 
 ## Decision and document ownership
 
-Create **one small new repository, `CrispStrobe/CrispLLVM`**, when starting
-LLVM-00. It owns reproducible compiler builds, the worker API, target/runtime
+**One small new repository, [`CrispStrobe/CrispLLVM`](https://github.com/CrispStrobe/CrispLLVM)**,
+was created on 2026-12-10 for LLVM-00. It owns reproducible compiler builds, the worker API, target/runtime
 packages and release evidence. Initially consume upstream sources at immutable
 revisions; creating a compiler fork is not a prerequisite.
 
@@ -15,8 +18,7 @@ short links in Brickwright's root plans. On creating CrispLLVM, put the active
 supplier queue in its `PLAN.md`, link back here and retain these task IDs; do not
 maintain two editable copies of supplier status. Completed supplier work moves
 to its `HISTORY.md`. Brickwright retains application integration and qualification.
-The new repository and the suggested forks below are proposals, not existing
-deliverables of this planning change.
+The suggested forks below remain proposals; none has been created.
 
 | Repository | Responsibility |
 | --- | --- |
@@ -91,7 +93,9 @@ Then prove a native output target with LLVM-05. ARM and AVR, generated-C
 consumers and the optional MOS/Z80/Xtensa packs can follow independently.
 LLVM-12–14 extend language/runtime and IDE capabilities separately.
 
-All tasks below are **open**. Each needs a scoped branch/PR in its owning
+Status of each task is tracked by its owner: CrispLLVM `PLAN.md` for supplier
+work, this repository's plans for LLVM-04 and the Brickwright halves of later
+tasks. Each needs a scoped branch/PR in its owning
 repository. Claim implementation ownership under that repository's current
 rules when work begins; this planning document claims no implementation lane.
 
