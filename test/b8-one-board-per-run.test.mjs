@@ -243,6 +243,49 @@ test('the circuit tab shows a runner\'s board only while its run lives', () => {
     assert.match(tab, /onRunnerGone=\{this\.handleRunnerGone\}/);
 });
 
+test('only a green flag on the lent board turns the runner\'s release into a hand-back', () => {
+    const tab = read('components/tw-pseudocode/circuit-tab.jsx');
+    // eslint-disable-next-line no-new-func
+    const start = new Function('event', method(tab, 'handleProjectStart (event)'));
+    // eslint-disable-next-line no-new-func
+    const clear = new Function('replacementBoard = null', method(tab, 'clearDesignerRunner (replacementBoard = null)'));
+    const lent = {id: 'runner'};
+    const host = (state = {}) => {
+        const self = {state: {board: lent, designerExternalRun: true, designerStopToken: 0, runToken: 0, ...state},
+            setState (patch) { Object.assign(self.state, typeof patch === 'function' ? patch(self.state) : patch); }};
+        return self;
+    };
+    const flag = new CustomEvent('bw-green-flag', {detail: {runMachine: true}});
+    // The flag during the session: the release that follows keeps the designer in SIM.
+    const handBack = host();
+    start.call(handBack, flag);
+    clear.call(handBack);
+    assert.equal(handBack.state.designerStopToken, 0, 'the flag\'s run already owns the display');
+    assert.equal(handBack._ownStopAt, undefined, 'no designer stop, so no echo to swallow');
+    // A VM PROJECT_START (example load, machine boot) carries no event: still a stop.
+    const vmStart = host();
+    start.call(vmStart);
+    clear.call(vmStart);
+    assert.equal(vmStart.state.designerStopToken, 1, 'a VM start is not the user\'s flag');
+    // The mark is spent by the first release: a later session's release is a stop.
+    const spent = host();
+    start.call(spent, flag);
+    clear.call(spent);
+    Object.assign(spent.state, {board: lent, designerExternalRun: true});
+    clear.call(spent);
+    assert.equal(spent.state.designerStopToken, 1, 'one flag hands back one session');
+    // A mark left on another runner's board does not cover this one.
+    const other = host();
+    start.call(other, flag);
+    other.state.board = {id: 'next runner'};
+    clear.call(other);
+    assert.equal(other.state.designerStopToken, 1, 'the mark names the board lent when the flag fired');
+    // A flag with no session lent marks nothing.
+    const idle = host({board: null, designerExternalRun: false});
+    start.call(idle, flag);
+    assert.ok(!idle._flagTakesDisplay);
+});
+
 test('a board that outlives a run keeps its clock moving when the target\'s restarts at zero', () => {
     // The runner's own board after a stop, or the designer's board a machine
     // bench attaches to: both have lived; the restarted target has not.

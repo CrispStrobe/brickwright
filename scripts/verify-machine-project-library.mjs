@@ -43,10 +43,16 @@ async function check({id, machine}) {
             await page.waitForFunction(() => window.__board?.parts.length > 0);
         }
         if (id === 'i8086-blink') {
-            const sim = page.getByRole('radio', {name: 'Sim mode', exact: true});
-            await sim.and(page.locator('[aria-checked="false"]')).waitFor();
-            await sim.click();
-            await sim.and(page.locator('[aria-checked="true"]')).waitFor();
+            // The handoff boots the 8086 paused on the wired board: its runner
+            // lends the designer that board, which powers it (SIM). Build is
+            // only the window before that boot lands, so wait for SIM itself,
+            // then run the paused machine from the Debugger and see it blink.
+            await page.getByRole('radio', {name: 'Sim mode', exact: true})
+                .and(page.locator('[aria-checked="true"]')).waitFor();
+            await page.locator('[class*="toggle-buttons_row"]').getByRole('button', {name: 'Debugger', exact: true}).click();
+            const run = page.locator('[data-debug-panel]').getByRole('button', {name: 'Run', exact: true});
+            await run.and(page.locator(':enabled')).waitFor();
+            await run.click();
             for (const lit of [true, false, true]) {
                 await page.waitForFunction(expected => {
                     const board = window.__board;
