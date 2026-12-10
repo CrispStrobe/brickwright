@@ -42,7 +42,7 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {DOS_LANG: {}, isRetroProfile, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });

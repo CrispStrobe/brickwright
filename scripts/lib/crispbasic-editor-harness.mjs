@@ -84,6 +84,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
     MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '/test-gui/lib/bw-debug/microbit-basic-firmware.js';
 import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
+import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';

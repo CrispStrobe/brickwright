@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import * as retroApi from '../overlay/scratch-gui/src/lib/retro-chips.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
@@ -112,6 +113,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         }
     }}};
     const namespaces = new Map([
+        ['/test-gui/lib/retro-chips.js', retroApi],
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-source-document.js', documentApi],

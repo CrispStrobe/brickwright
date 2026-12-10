@@ -3,6 +3,7 @@ import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui
 // Source-method fixtures use the production document implementation and the
 // importer's actual adapter methods. Only their external VM/transport edges
 // belong to the individual fixture; no replacement document model lives here.
+import {isRetroProfile} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
 import {ACK_SOURCE_LANGUAGES, isAckSourceLanguage} from '../../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -113,7 +114,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
-    const environment = {...documentApi, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
+    const environment = {...documentApi, isRetroProfile, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
