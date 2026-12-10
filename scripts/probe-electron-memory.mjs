@@ -56,7 +56,7 @@ async function boot (checkout) {
 // Drive OSWORD 0 (line editor) at the 6502 call boundary. This accelerates
 // entry and preserves case. Tokenization, program insertion, execution and
 // all allocations still happen in the unmodified BASIC II ROM.
-async function runPrompts (checkout, commands) {
+export async function runPrompts (checkout, commands, play) {
     const {cpu, memory, advance} = await boot(checkout);
     const read = memory.readmem;
     const word = address => read(address, true) + 256 * read(address + 1, true);
@@ -66,14 +66,29 @@ async function runPrompts (checkout, commands) {
     let input;
     let frames = 0;
     let result;
+    let running = false;
     memory.readmem = (address, direct) => {
-        if (address !== 0xfff1 && address !== writeChar) return read(address, direct);
+        if (address !== 0xfff1 && address !== writeChar && !(play && (address === 0xffe0 || address === 0xfff4))) return read(address, direct);
         const regs = cpu.makeSnapshotData();
         if (regs[6] + 256 * regs[7] !== address) return read(address, direct);
         if (address === writeChar) {
             output += String.fromCharCode(regs[1]);
             stackAtOutput = Math.max(stackAtOutput, word(6) - word(4));
             return read(address, direct);
+        }
+        // During an optional port check, supply GET and positive INKEY
+        // reads at OSRDCH and OSBYTE 129. Leave other OS services alone.
+        if (address === 0xffe0 || address === 0xfff4) {
+            const timed = address === 0xfff4;
+            if (result?.done || !running || (timed && (regs[1] !== 129 || regs[4] !== 0))) return read(address, direct);
+            const code = play({output, frames, memory, timed, stack: word(4), free: word(2), top: word(0x12)});
+            if (code === undefined) return read(address, direct);
+            frames = 0;
+            regs[timed ? 3 : 1] = code;
+            if (timed) regs[4] = 0;
+            regs[2] &= ~1;
+            cpu.loadSnapshot(regs, 1);
+            return 0x60;
         }
         if (regs[1] !== 0 || result?.done) return read(address, direct);
         writeChar = word(0x20e); // WRCHV
@@ -83,11 +98,12 @@ async function runPrompts (checkout, commands) {
         });
         if (result.done) return read(address, direct);
         input = result.value;
+        if (play && input === 'RUN') running = true;
         output = '';
         stackAtOutput = 0;
         const control = regs[3] + 256 * regs[4];
         const buffer = word(control);
-        assert.match(input, /^[ -~]+$/);
+        assert.match(input, /^[ -~]*$/);
         assert.ok(input.length <= read(control + 2, true), 'Too long for OSWORD 0: ' + input);
         for (let i = 0; i < input.length; i++) memory.writemem(buffer + i, input.charCodeAt(i));
         memory.writemem(buffer + input.length, 13);
@@ -97,10 +113,10 @@ async function runPrompts (checkout, commands) {
         return 0x60; // RTS in place of the OSWORD entry jump for this call only
     };
     while (!result?.done) {
-        if (++frames > 500) throw Error('No prompt after ' + (input || 'boot'));
+        if (++frames > (running ? 2500 : 500)) throw Error('No prompt after ' + (input ?? 'boot'));
         // While inserting numbered lines we only need CPU execution.
         // Advance a normal frame during boot and for interactive commands.
-        if (!input || !/^\d/.test(input)) advance();
+        if (running || !input || !/^\d/.test(input)) advance();
         else for (let row = 0; row < 312; row++) cpu.runCode();
     }
     return result.value;

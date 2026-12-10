@@ -1,14 +1,57 @@
 # Electron Starter in a 32 KiB Acorn Electron
 
 **None of the 38 numbered slim editions starts unchanged in BASIC II.**
-The four best MODE 1 port candidates are MESSAGE, BYE, CLOCK and BIORHYTHMS.
-Their English and German programs fit alongside a 20 KiB screen and use no
-arrays. Their first two obstacles are reproducible language differences.
+The [MODE 1 ports](#four-standalone-ports) now run MESSAGE, BYE, CLOCK
+and BIORHYTHMS in both languages on the emulated machine.
 
 This experiment uses [Brickwright's ASCII listings](../scripts/probe-electron-profiles.mjs)
 generated from CrispBASIC revision `986aa687`, including the packed SOLVER.
 It boots a 32 KiB Electron in ElkJS with the stock Electron OS and BASIC II.
 It uses no historical cassette. The results concern the project's own programs.
+
+## Four standalone ports
+
+[Eight new listings](../examples/electron-basic-ii/) now pass the same
+English and German action checks as their Stage counterparts in the
+BASIC II ROM. The unchanged input survey below remains the baseline.
+The ports use four physical colours, cursor control via VDU 23, numbered
+branches, BASIC II string functions and graphics built from MOVE, DRAW
+and PLOT. The first MODE change happens before PROCmain.
+
+| Activity | Program bytes EN / DE | Smallest gap at a key EN / DE | Frames to first key EN / DE | Checked response before Q |
+| --- | ---: | ---: | ---: | --- |
+| MESSAGE | 4,455 / 4,499 | 4,005 / 3,961 | 240 / 240 | Space revealed the five side B activities. |
+| BYE | 4,546 / 4,577 | 3,966 / 3,933 | 50 / 48 | N suggested changing the clock hand. |
+| CLOCK | 7,100 / 7,138 | 1,036 / 997 | 150 / 151 | A blank answer at Hours drew the noon display and its localized instructions. |
+| BIORHYTHMS | 7,153 / 7,188 | 759 / 730 | 774 / 774 | A blank start date selected the leap day example and reported day 59. |
+
+Program size is TOP minus PAGE after ROM tokenization. The gap in bytes
+is the live BASIC stack pointer minus the next free address when GET or
+INKEY asked for a key on the short path. Deeper paths can leave less.
+Frames count ElkJS frame advances since RUN or the last line input. They
+exclude entering the program. BIORHYTHMS takes about 15 seconds to draw
+at 50 frames per second even with per-cycle lookup tables.
+
+An earlier CLOCK port took 1,530 frames for its initial English dial.
+The final version reads quarter-circle tick positions and the twelve
+label coordinates from DATA, then updates the second hand with XOR.
+The first update after the initial dial took 22 frames. The hour and
+minute hands advance at minute boundaries. The large digits still redraw
+more slowly. MESSAGE uses octagonal reels with precomputed hole offsets.
+
+Additional runs reached the English CLOCK digit view, challenges and
+hint, the German BIORHYTHMS explanation of crossings, and the German
+MESSAGE recorder controls. In German BYE the workshop accepted “Hallo”,
+stepped, changed the repeat count, ran, undid the change and printed the
+message three times in the finale. All four runs returned to the prompt.
+
+The [port probe](../scripts/probe-electron-basic-ii.mjs) supplies input
+at OSWORD 0, OSRDCH and OSBYTE 129. It checks the output string, a
+nonempty screen memory region at each key, sufficient space at those
+points and a return to BASIC without a reported line error. The observed
+runs used the pinned ElkJS sources in a standalone V8 host. The Node
+file interface, physical keyboard timing, cassette loading, audio fidelity,
+pixel accuracy and extended sessions remain unverified.
 
 ## Workspace measured at the BASIC prompt
 
@@ -86,9 +129,8 @@ samples and are **excluded** from this column.
 4. In each of the eight editions small enough for MODE 1, changing line 2
    to `MODE 1:PROCmain` and line 6 to `REM` advanced execution to
    `Syntax error at line 7`. CLOCK and BIORHYTHMS use four-argument
-   RGB `COLOUR` there. MESSAGE and BYE use `OFF`. The first port should
-   move screen setup out of the procedure and implement compatible
-   cursor and colour handling before assessing later syntax.
+   RGB `COLOUR` there. MESSAGE and BYE use `OFF`. The four ports above
+   implement those changes and address later language differences.
 
 ## How the measurements work
 

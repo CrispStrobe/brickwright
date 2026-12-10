@@ -1,0 +1,330 @@
+1REM SPDX-License-Identifier: BSD-3-Clause
+2MODE 1:save%=@%:@%=0:PROCmain:@%=save%
+3END
+4DEF PROCmain
+5LOCAL h%,m%,s%,z%,a$
+6VDU 19,0,0,0,0,0
+7VDU 19,1,7,0,0,0
+8VDU 19,2,6,0,0,0
+9VDU 19,3,1,0,0,0
+10COLOUR 1
+11VDU 23,1,0;0;0;0;
+12aa%=3
+13PROCbj(TIME)
+14REPEAT
+15IF (NOT ah%)=0 THEN 31
+16CLS
+17PRINT "CLOCK - set a time"
+18PRINT "Hours, minutes, seconds then Return."
+19PRINT "Return now for 12:00:00. Q to finish."
+20PRINT
+21h%=FNai("Hours (0-23): ",23)
+22IF h%=-1 VDU 23,1,1;0;0;0;:ENDPROC
+23IF (h%=-2)=0 THEN 26
+24h%=12:m%=0:s%=0
+25GOTO 30
+26m%=FNai("Minutes (0-59): ",59)
+27IF m%<0 VDU 23,1,1;0;0;0;:ENDPROC
+28s%=FNai("Seconds (0-59): ",59)
+29IF s%<0 VDU 23,1,1;0;0;0;:ENDPROC
+30PROCay(h%,m%,s%,TIME)
+31z%=-1
+32REPEAT
+33PROCaj(TIME)
+34IF g%<>z% PROCbk:z%=g%
+35a$=FNak(INKEY$(5))
+36IF a$>="1" AND a$<="3" aa%=VAL(a$):z%=-1
+37IF (a$="L")=0 THEN 41
+38PROCbl
+39z%=-1
+40IF al% a$="Q"
+41IF a$="4" a$="R"
+42IF a$=" " aa%=aa% MOD 3+1:z%=-1
+43UNTIL a$="Q" OR a$="R"
+44PROCbm(TIME)
+45ah%=FALSE
+46UNTIL a$="Q"
+47VDU 23,1,1;0;0;0;
+48ENDPROC
+49DEF PROCbj(k%)
+50ah%=(Z%=&454C53 AND V%=&434C4B AND X%>=0 AND X%<86400)
+51IF NOT ah% ENDPROC
+52PROCay(X% DIV 3600,(X% DIV 60) MOD 60,X% MOD 60,W%)
+53PROCaj(k%)
+54ENDPROC
+55DEF PROCbm(k%)
+56IF Z%<>&454C53 ENDPROC
+57PROCaj(k%)
+58X%=g%:V%=&434C4B
+59W%=am%-an%
+60ENDPROC
+61DEF FNbn(h%,m%,s%)
+62=(h%>=0 AND h%<24 AND m%>=0 AND m%<60 AND s%>=0 AND s%<60)
+63DEF FNbo(c$,ag%)
+64LOCAL i%,j%,e%
+65j%=(LEN(c$)>0 AND LEN(c$)<=2)
+66FOR i%=1 TO LEN(c$)
+67e%=ASC(MID$(c$,i%,1))
+68IF e%<48 OR e%>57 j%=FALSE
+69NEXT
+70IF j% IF VAL(c$)>ag% j%=FALSE
+71=j%
+72DEF FNai(bp$,ag%)
+73LOCAL c$,j%
+74REPEAT
+75PRINT bp$;
+76INPUT LINE c$
+77IF FNak(c$)="Q" =-1
+78IF c$="" AND ag%=23 =-2
+79j%=FNbo(c$,ag%)
+80IF NOT j% PRINT "Use a whole number in the range."
+81UNTIL j%
+82=VAL(c$)
+83DEF PROCay(h%,m%,s%,k%)
+84aa%=3
+85g%=h%*3600+m%*60+s%
+86am%=k%
+87an%=0
+88ENDPROC
+89DEF PROCaj(k%)
+90LOCAL ad,ao,ap%
+91ad=1.0*k%-am%
+92IF ad<0 ad=ad+4294967296
+93ao=an%+ad
+94ap%=INT(ao/100)
+95an%=ao-ap%*100.0
+96g%=(g%+ap%) MOD 86400
+97am%=k%
+98ENDPROC
+99DEF FNae(bq%)
+100=RIGHT$("0"+STR$(bq%),2)
+101DEF FNaz
+102=FNae(g% DIV 3600)+":"+FNae((g% DIV 60) MOD 60)+":"+FNae(g% MOD 60)
+103DEF PROCbk
+104IF z%>=0 AND aa%<>2 PROCrefresh:ENDPROC
+105CLS
+106COLOUR 2
+107PRINT TAB(1,0);"CLOCK - follow the hands"
+108COLOUR 1
+109PRINT TAB(1,2);"1 hands   2 digits   3 both   4 set"
+110IF (aa%=2)=0 THEN 113
+111PROCbr
+112GOTO 118
+113IF aa%<>1 COLOUR 2:PRINT TAB(16,4);FNaz
+114PROCba(g%,TRUE)
+115COLOUR 1:PRINT TAB(2,28);"Hour"
+116COLOUR 2:PRINT TAB(12,28);"Minute"
+117COLOUR 3:PRINT TAB(25,28);"Second"
+118COLOUR 1:PRINT TAB(0,30);"Space cycle   L lesson   R set   Q quit"
+119ENDPROC
+120DEF PROCba(c%,bs%)
+121LOCAL i%,x%,y%,u1%,v1%
+122GCOL 0,2
+123RESTORE
+124FOR i%=1 TO 15
+125READ x%,y%,u1%,v1%
+126MOVE 640+x%,480+y%:DRAW 640+u1%,480+v1%
+127MOVE 640-x%,480-y%:DRAW 640-u1%,480-v1%
+128MOVE 640+y%,480-x%:DRAW 640+v1%,480-u1%
+129MOVE 640-y%,480+x%:DRAW 640-v1%,480+u1%
+130NEXT
+131GCOL 0,1:VDU 5
+132FOR i%=1 TO 12
+133READ x%,y%:MOVE x%,y%:PRINT STR$(i%);
+134NEXT
+135VDU 4
+136PROChands(c%,bs%)
+137ENDPROC
+138DEF PROChands(c%,bs%)
+139LOCAL aq,ab,bb
+140aq=c% MOD 60
+141ab=(c% DIV 60) MOD 60+aq/60
+142bb=(c% DIV 3600) MOD 12+ab/60
+143PROCar(bb*PI/6,152,1)
+144PROCar(ab*PI/30,224,2)
+145GCOL 0,1:PROCdisc(640,480,11)
+146IF bs% PROCsec(aq)
+147ENDPROC
+148DEF PROCbr
+149LOCAL i%,x%,bc$,af$
+150bc$=FNaz:x%=96
+151GCOL 0,2
+152PROCbox(44,316,1192,392,0)
+153FOR i%=1 TO 8
+154af$=MID$(bc$,i%,1)
+155IF (af$=":")=0 THEN 161
+156GCOL 0,1
+157PROCdisc(x%+32,558,14)
+158PROCdisc(x%+32,456,14)
+159x%=x%+80
+160GOTO 162
+161PROCbt(x%,VAL(af$)):x%=x%+156
+162NEXT
+163COLOUR 2
+164PRINT TAB(6,24);"HOURS"
+165PRINT TAB(16,24);"MINUTES"
+166PRINT TAB(28,24);"SECONDS"
+167ENDPROC
+168DEF PROCbt(x%,af%)
+169LOCAL l%
+170l%=VAL(MID$("063006091079102109125007127111",af%*3+1,3))
+171GCOL 0,2
+172IF l% AND 1 PROCbox(x%+16,624,94,16,1)
+173IF l% AND 2 PROCbox(x%+110,520,16,104,1)
+174IF l% AND 4 PROCbox(x%+110,400,16,104,1)
+175IF l% AND 8 PROCbox(x%+16,384,94,16,1)
+176IF l% AND 16 PROCbox(x%,400,16,104,1)
+177IF l% AND 32 PROCbox(x%,520,16,104,1)
+178IF l% AND 64 PROCbox(x%+16,504,94,16,1)
+179ENDPROC
+180DEF PROCar(f,bd%,bu%)
+181GCOL 0,bu%
+182MOVE 640,480
+183IF bu%=1 hx%=640+bd%*SIN(f):hy%=480+bd%*COS(f):DRAW hx%,hy%:ENDPROC
+184mx%=640+bd%*SIN(f):my%=480+bd%*COS(f):DRAW mx%,my%
+185ENDPROC
+186DEF FNak(a$)
+187IF LEN(a$)<>1 =a$
+188IF ASC(a$)>=97 AND ASC(a$)<=122 =CHR$(ASC(a$)-32)
+189=a$
+190DEF PROCbl
+191LOCAL a$
+192PROCd(0)
+193REPEAT
+194PROCbv
+195a$=FNak(GET$)
+196PROCbw(a$)
+197UNTIL al% OR be%
+198ENDPROC
+199DEF PROCd(bx%)
+200as%=0:al%=FALSE:be%=FALSE
+201bf%=bx% MOD 12
+202PROCp(1)
+203ENDPROC
+204DEF PROCp(at%)
+205p%=at%:b$="":au%=FALSE
+206ac%=FALSE:q%=FALSE:bg%=0:t%=FALSE
+207n%=0:av%=FALSE:bh%=FALSE
+208IF (at%=1)=0 THEN 211
+209d%=9*60+15:av%=TRUE
+210GOTO 227
+211IF (at%=2)=0 THEN 214
+212d%=14*60+35
+213GOTO 227
+214IF (at%=3)=0 THEN 217
+215d%=12*60+50:n%=25
+216GOTO 227
+217IF (at%=4)=0 THEN 220
+218d%=6*60+7:n%=-20
+219GOTO 227
+220IF (at%=5)=0 THEN 223
+221d%=18*60+53:av%=TRUE
+222GOTO 227
+223IF (at%=6)=0 THEN 226
+224d%=23*60+48:n%=37
+225GOTO 227
+226ENDPROC
+227IF at%<6 d%=(d%+bf%*60) MOD 1440
+228aw%=(1440+d%+n%) MOD 1440
+229u%=(d% DIV 60)*60
+230ENDPROC
+231DEF FNbi(ab%)
+232=FNae(ab% DIV 60)+":"+FNae(ab% MOD 60)
+233DEF PROCbw(a$)
+234LOCAL v%,h%,m%,e%
+235IF a$="Q" al%=TRUE:ENDPROC
+236IF a$="L" be%=TRUE:ENDPROC
+237IF (p%=7)=0 THEN 240
+238IF a$=" " OR a$=CHR$(13) PROCd(bf%+1)
+239ENDPROC
+240IF a$="N" OR ((a$=" " OR a$=CHR$(13)) AND q%) PROCp(p%+1):ENDPROC
+241IF q% OR a$="" ENDPROC
+242IF a$="H" au%=NOT au%:ENDPROC
+243IF (a$="A")=0 THEN 246
+244bh%=TRUE:u%=aw%:b$=""
+245q%=TRUE:ac%=TRUE:t%=FALSE:ENDPROC
+246e%=ASC(a$):v%=0
+247IF e%=136 v%=-1
+248IF e%=137 v%=1
+249IF e%=138 v%=-60
+250IF e%=139 v%=60
+251IF (v%<>0)=0 THEN 254
+252u%=(u%+1440+v%) MOD 1440
+253b$="":t%=FALSE:ac%=FALSE:ENDPROC
+254IF (e%=8 OR e%=127)=0 THEN 257
+255IF LEN(b$)>0 b$=LEFT$(b$,LEN(b$)-1)
+256t%=FALSE:ac%=FALSE:ENDPROC
+257IF (INSTR("0123456789",a$)>0)=0 THEN 260
+258IF LEN(b$)=4 b$=""
+259b$=b$+a$:t%=FALSE:ac%=FALSE:ENDPROC
+260IF a$<>CHR$(13) AND a$<>" " ENDPROC
+261IF (LEN(b$)>0)=0 THEN 266
+262h%=VAL(LEFT$(b$,2)):m%=VAL(RIGHT$(b$,2))
+263t%=(LEN(b$)<>4 OR NOT FNbn(h%,m%,0))
+264IF t% ENDPROC
+265u%=60*h%+m%:b$=""
+266bg%=bg%+1:ac%=TRUE
+267q%=(aw%=u%)
+268IF q% AND bg%=1 as%=as%+1
+269ENDPROC
+270DEF PROCbv
+271LOCAL ax%,o$,w$
+272CLS
+273COLOUR 2:PRINT TAB(1,0);"CLOCK LAB    ";as%;" / 6"
+274IF (p%=7)=0 THEN 279
+275COLOUR 1:PRINT TAB(2,9);"Six rounds complete."
+276PRINT TAB(2,12);"First try";"   ";as%;" / 6"
+277COLOUR 2:PRINT TAB(2,17);"Space for six more    L live time"
+278ENDPROC
+279COLOUR 1:PRINT TAB(26,0);"Round ";p%;"/6"
+280o$="AM"
+281IF d%>=720 o$="PM"
+282w$="Read the dial"
+283IF n%>0 w$=STR$(n%)+" minutes later"
+284IF n%<0 w$=STR$(-n%)+" minutes earlier"
+285IF (av%)=0 THEN 288
+286ax%=u%:w$="Set the hands to "+FNbi(aw%)
+287GOTO 289
+288ax%=d%:w$=w$+"   ("+o$+")"
+289PRINT TAB(1,2);w$
+290IF (au%)=0 THEN 293
+291COLOUR 2:PRINT TAB(1,3);"One mark = 1 min. One number = 5 min."
+292GOTO 294
+293PRINT TAB(1,3);"Type HHMM or use arrows. Enter checks."
+294COLOUR 2:PRINT TAB(1,4);"Guess  ";
+295IF LEN(b$)>0 THEN PRINT LEFT$(b$+"____",4); ELSE PRINT FNbi(u%);
+296IF t% COLOUR 3:PRINT TAB(16,4);"Use 0000 to 2359"
+297IF ac% AND NOT q% COLOUR 3:PRINT TAB(16,4);"Try again"
+298IF (q%)=0 THEN 300
+299IF bh% THEN PRINT TAB(16,4);"Answer. Enter next" ELSE PRINT TAB(16,4);"Correct! Enter next"
+300PROCba(ax%*60,FALSE)
+301COLOUR 1:PRINT TAB(1,28);"Up/down hours   Left/right minutes"
+302COLOUR 2:PRINT TAB(1,29);"H hint   A answer   N skip"
+303COLOUR 1:PRINT TAB(1,30);"L live time   Q finish"
+304ENDPROC
+305DEF PROCrefresh
+306IF aa%=3 COLOUR 2:PRINT TAB(16,4);FNaz
+307GCOL 3,3:MOVE 640,480:DRAW sx%,sy%
+308IF z% DIV 60=g% DIV 60 PROCsec(g% MOD 60):ENDPROC
+309GCOL 0,0:MOVE 640,480:DRAW hx%,hy%:MOVE 640,480:DRAW mx%,my%
+310PROChands(g%,TRUE)
+311ENDPROC
+312DEF PROCsec(t1%)
+313sx%=640+284*SIN(t1%*PI/30):sy%=480+284*COS(t1%*PI/30)
+314GCOL 3,3:MOVE 640,480:DRAW sx%,sy%
+315ENDPROC
+316DATA 0,292,0,318,32,306,33,316,64,301,66,311,95,293,98,302,125,281,129,291,146,253,159,275,181,249,187,257,206,229,213,236
+317DATA 229,206,236,213,249,181,257,187,253,146,275,159,281,125,291,129,293,95,302,98,301,64,311,66,306,32,316,33
+318DATA 753,719,847,625,882,496,847,367,753,273,624,238,495,273,401,367,366,496,385,625,479,719,608,754
+319DEF PROCbox(x%,y%,w%,h%,fill%)
+320MOVE x%,y%
+321IF fill% MOVE x%+w%,y%:PLOT 85,x%,y%+h%:PLOT 85,x%+w%,y%+h%:ENDPROC
+322DRAW x%+w%,y%:DRAW x%+w%,y%+h%:DRAW x%,y%+h%:DRAW x%,y%
+323ENDPROC
+324DEF PROCdisc(x%,y%,r%)
+325LOCAL i%,d%
+326FOR i%=-r% TO r% STEP 4
+327d%=SQR(r%*r%-i%*i%)
+328MOVE x%-d%,y%+i%:DRAW x%+d%,y%+i%
+329NEXT
+330ENDPROC
