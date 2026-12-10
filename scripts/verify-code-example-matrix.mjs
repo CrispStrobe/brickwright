@@ -180,8 +180,12 @@ const MONITOR = () => {
         const entry = {region, text: clean.slice(0, 160), at: Math.round(performance.now() - state.startedAt)};
         if (ERROR.test(clean)) state.errors.length < 20 && state.errors.push(entry);
         // "STARTING ... 42" is a runtime banner followed by the program's output.
-        const status = STATUS.test(clean) && !/\d/.test(clean.replace(STATUS, ''));
-        if ((PROGRESS.test(clean) && clean.length < 40) || status) state.progress.length < 20 && state.progress.push(entry);
+        // Judged line by line: a console showing "Starting the pause." and then
+        // "Pause finished." is the program talking, not a status message.
+        const progressLine = line => (PROGRESS.test(line) && line.length < 40) ||
+            (STATUS.test(line) && !/\d/.test(line.replace(STATUS, '')));
+        const lines = String(text).split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        if ((lines.length ? lines : [clean]).every(progressLine)) state.progress.length < 20 && state.progress.push(entry);
         else if (state.fresh.length < 60) state.fresh.push(entry);
     };
     new MutationObserver(records => {
