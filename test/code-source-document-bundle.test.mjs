@@ -15,6 +15,7 @@ import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDo
     restoreCodeDocumentState, retainPascalExampleDrafts, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const memoryStorage = initial => {
     const values = new Map(Object.entries(initial));
@@ -197,8 +198,7 @@ test('the gallery Pascal checksum runs in Controller before and after editing an
     assert.equal(scoped('z80', 'pascal', lesson.runProfile), false);
     assert.equal(scoped('stage', 'ack-em44', lesson.runProfile), false);
 
-    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const importer = readPseudocodeImporterSource();
     const methods = [
         'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {', 'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {', 'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
         'activeCode () {', 'setActiveCode (text, onChange) {', 'invalidateArcadeReport () {',

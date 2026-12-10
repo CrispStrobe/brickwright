@@ -7,8 +7,9 @@ import {exportToMakeCode} from '../overlay/scratch-gui/src/lib/bw-makecode/expor
 import {exportToMakeCodeCalliope} from '../overlay/scratch-gui/src/lib/bw-makecode/export-calliope.js';
 import {exportToMakeCodeEv3} from '../overlay/scratch-gui/src/lib/bw-makecode/export-ev3.js';
 import {makeCodeProjectFile} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 // Execute the actual UI method. Only its lazy module loader, parser boundary
 // and file download are supplied here; emission and the project writer are real.

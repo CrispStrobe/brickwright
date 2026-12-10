@@ -8,8 +8,9 @@ import {prepareCompiledBasic, basicCompilerTarget, compiledBasicTarget,
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {listCompilerTargets} from '../packages/crisp-basic/src/compiler-targets.mjs';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {',
     'cancelBasicCompilation () {', 'syncCodeRunRoute () {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');

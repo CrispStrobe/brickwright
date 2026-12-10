@@ -20,6 +20,7 @@ import {microbitToPseudocode} from '../overlay/scratch-gui/src/lib/bw-makecode/m
 import {PXT_GLUE_JS} from '../overlay/scratch-gui/src/lib/bw-makecode/pxt-runtime.js';
 import {readBoards, boardTargets, boardProject, makeCodeTargetOf, BOARDS_MAGIC} from
     '../overlay/scratch-gui/src/lib/bw-boards/model.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const COMPILER = path.join(SOURCE, 'src', 'lib', 'sb3-creator.js');
 const canCompile = fs.existsSync(COMPILER);
@@ -189,8 +190,7 @@ test('MakeCode\'s compiler builds each board for its own target, offline', {skip
 });
 
 test('a multi-board program is saved per board, never as one mixed program', () => {
-    const src = fs.readFileSync(path.join(REPO,
-        'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const src = readPseudocodeImporterSource();
     const body = name => {
         const at = src.indexOf(`    async ${name} () {`);
         assert.notEqual(at, -1, name);

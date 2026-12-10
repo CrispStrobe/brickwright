@@ -5,10 +5,11 @@ import {test} from 'node:test';
 import {hasArduinoEntryPoint, requestSketchBuild} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
 import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
-const importer = read('pseudocode-importer');
+const importer = readPseudocodeImporterSource();
 const methods = [
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'syncCodeRunRoute () {',

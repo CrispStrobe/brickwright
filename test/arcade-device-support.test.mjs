@@ -2,6 +2,7 @@ import {packageSourceFile} from './helpers/package-source.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const gui = 'overlay/scratch-gui/src';
 const vm = 'overlay/scratch-vm/src';
@@ -36,7 +37,7 @@ test('PyBadge is a code-drawn circuit board, while LC is not given fake headers'
 });
 
 test('recovered MakeCode source can leave through an honestly labelled project ZIP', () => {
-    const importer = readFileSync(`${gui}/components/tw-pseudocode/pseudocode-importer.jsx`, 'utf8');
+    const importer = readPseudocodeImporterSource();
     assert.match(importer, /bw-export-makecode-source/);
     assert.match(importer, /Object\.entries\(project\.files\)/);
     assert.match(importer, /original files, not a reverse translation/i);

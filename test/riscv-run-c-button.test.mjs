@@ -6,9 +6,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const src = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const src = readPseudocodeImporterSource();
 
 test('the Code tab offers a ▶ Run C on RISC-V button + a route chooser, for the riscv32 device', () => {
     assert.match(src, /data-testid=\{menu \? "bw-run-c-riscv-menu" : "bw-run-c-riscv"\}/, 'the C tab has a ▶ for RISC-V');

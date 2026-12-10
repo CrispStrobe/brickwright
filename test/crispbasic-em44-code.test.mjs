@@ -22,6 +22,7 @@ import {crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicEmAvailable, c
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 let temp;
 let baseURL;
@@ -96,8 +97,7 @@ test('the generated EM44 C cannot enter other ACK routes and rejects out-of-prof
     await assert.rejects(makeC('10 X=1.5\n20 PRINT X\n'), /portable.integer|integer variable/i);
 });
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const methods = ['async runCrispBasicConsole (target, download = false) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     'async runAckConsole (route, image, signal, current) {', 'crispBasicDiagnostic (error, filename) {',

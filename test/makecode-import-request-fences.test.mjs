@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
-const source=fs.readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',import.meta.url),'utf8');
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
+const source=readPseudocodeImporterSource();
 const method=name=>{const match=source.match(new RegExp('^    (?:async )?'+name+' \\([^\\n]*\\) \\{[\\s\\S]*?^    \\}','m'));assert.ok(match,name+' actual method');return match[0];};
 const later=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
 function fixture() {

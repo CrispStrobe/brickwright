@@ -14,9 +14,9 @@ import readCowgol from '../overlay/scratch-gui/src/lib/sb3-creator-cowgol-reader
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, selectCodeDocumentLanguage, selectPascalEngine, addCodeProjection,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'convertedSource ({pseudocode, warnings = []}) {',
     'async deriveBuffer (src, from, to) {',

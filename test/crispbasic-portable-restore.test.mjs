@@ -13,9 +13,9 @@ import {isImportableArtefact} from '../overlay/scratch-gui/src/lib/bw-makecode/a
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import basicToPseudocode from '../overlay/scratch-gui/src/lib/sb3-creator-basic.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const signatures = ['langForFile (name) {', 'openCodeFile (e) {', 'activeCode () {',
     'setActiveCode (text, onChange) {', 'convertedSource ({pseudocode, warnings = []}) {',
     'async deriveBuffer (src, from, to) {', 'async switchTab (to) {', 'writeAutosave () {'];

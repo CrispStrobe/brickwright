@@ -10,6 +10,7 @@ import {sandboxWorld} from '../overlay/scratch-gui/src/lib/spike-arena/arena-san
 import {RenodeArenaSession} from '../overlay/scratch-gui/src/lib/spike-arena/renode-arena-session.js';
 import {createCodeRunFeedback} from '../overlay/scratch-gui/src/lib/spike-arena/code-run-feedback.js';
 import {encodePython, encodeInstructions} from '../overlay/scratch-gui/src/lib/spike-nuttx/upload-protocol.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 // Authored native replies, real session/client/feedback and shipped pane methods.
 // These are protocol controls, not installed-app or actual guest evidence.
@@ -132,7 +133,7 @@ test('Code Stop remains available while replacement waits for the previous poll'
 });
 
 // Execute the original Code dispatcher, including its catch/finally path.
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const codeMethod = pane => spikeCodeMethod(importer, 'runOnNuttxPython',
     {__bwSpikeArena: {_pane: pane, bridge: pane.bridge}});
 const editorFixture = () => ({state: {}, L: {spike3Stopped: 'Stopped.'}, openSpikeArena() {}, activeCode: () => 'print(2)',

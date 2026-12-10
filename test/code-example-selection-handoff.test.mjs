@@ -16,10 +16,11 @@ import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace
     from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 import {deliverTrainerExample} from '../overlay/scratch-gui/src/lib/trainer-example-input.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
-const importer = read('pseudocode-importer');
+const importer = readPseudocodeImporterSource();
 const methods = [
     'loadCatalog () {',
     'async runViaBlocksOnDevice () {',

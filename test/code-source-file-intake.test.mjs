@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {ackExternalEmSourceLanguage} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const CODE_FILES = new Function(`${importer.match(/const CODE_FILES = \{[\s\S]*?\n\};/)[0]}return CODE_FILES;`)();
 const methods = ['langForFile (name) {', 'openCodeFile (e) {', 'async openAckEmSource (file) {',
     'openArtefactFile (file) {', 'saveFileName () {', 'async saveCodeFile () {']

@@ -10,9 +10,9 @@ import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js'
 import {isSpectrumAssemblyTarget} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {M68K_SERIAL_MACHINE} from '../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const methods = ['codeModeSupported (lang, device) {', 'fallbackEditorLanguage (device) {', 'machinePermitsEditorMode (device) {',
     'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'async selectBasicProfile (id) {', 'applyBasicProfile (profile, retargeted = false) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',

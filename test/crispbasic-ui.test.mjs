@@ -18,6 +18,7 @@ import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {isRetroProfile} from '../overlay/scratch-gui/src/lib/retro-chips.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('optional PyBadge compiler imports when the browser has no process global', () => {
     const moduleUrl = new URL('../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js', import.meta.url);
@@ -30,7 +31,7 @@ test('optional PyBadge compiler imports when the browser has no process global',
     `, moduleUrl.href]);
 });
 
-const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const editorSource = readPseudocodeImporterSource();
 function between(source, start, end) {
     const a = source.indexOf(start);
     const b = source.indexOf(end, a);

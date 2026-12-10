@@ -34,6 +34,7 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {
     requestCBuild, cRouteFor, asmTargetForDevice, LOCAL_C_TARGETS, AsmRouteError
 } from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {readImporterSources, readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 // ---- the real compiler, reached the way Node can reach it -----------------
 // The BROWSER calls `compile()`, which resolves the WASM against
@@ -187,12 +188,12 @@ function assertHostedCompileRoutes (src) {
 }
 
 test('the C tab decides the route through this module, and in one place', async () => {
-    const src = await readFileAsync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-        'utf8');
+    const src = await readPseudocodeImporterSource();
     assert.match(src, /data-testid=\{menu \? "bw-run-c-8086-menu" : "bw-run-c-8086"\}/,
         'both the C toolbar and its menu must expose the 8086 run action');
-    assert.match(src, /requestCBuild, asmRouteFor, cRouteFor/,
+    // The C run handlers live in the importer's actions file, which imports the route.
+    const actions = readImporterSources().actions;
+    assert.match(actions, /import \{[^}]*requestCBuild, asmRouteFor, cRouteFor[^}]*\}\s*from '\.\.\/\.\.\/lib\/bw-asm\/assemble-route\.js';/,
         'the tab no longer imports the C route from assemble-route.js');
     assert.match(src, /out = await requestCBuild\(\{source, device\}\);/,
         'the ▶ handler must call requestCBuild with NO injected compiler — an override ' +
@@ -216,8 +217,7 @@ test('the C tab decides the route through this module, and in one place', async 
 });
 
 test('the hosted route census rejects an 8086 fallback or a relaxed CP/M refusal', async () => {
-    const src = await readFileAsync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const src = await readPseudocodeImporterSource();
     const libraryCall = "const out = await this.hostedCompileC(source, program.compilerTarget, 'bin', 'c', {lines: true}, build.signal);";
     const localCall = 'out = await requestCBuild({source, device});';
     assert.ok(src.includes(libraryCall) && src.includes(localCall), 'route mutations still apply');
@@ -232,9 +232,7 @@ test('the hosted route census rejects an 8086 fallback or a relaxed CP/M refusal
 });
 
 test('the image reaches the bench by the SAME event a hand-written program does', async () => {
-    const src = await readFileAsync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-        'utf8');
+    const src = await readPseudocodeImporterSource();
     const handler = src.slice(src.indexOf('async runCOn8086 ()'));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /slotId: out\.slotId, profile: out\.profile/,

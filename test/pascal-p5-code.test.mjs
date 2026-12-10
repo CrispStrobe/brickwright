@@ -8,6 +8,7 @@ import checksum from '../overlay/scratch-gui/src/lib/code-example-pascal-p5.js';
 import {PASCAL_P5_ACTION, createCodeDocument, editCodeDocument, pascalRouteRefusal,
     pascalRunProfile, readCodeDocument, retainPascalExampleDrafts, selectPascalEngine,
     selectPascalRunProfile, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('the Stage checksum has the supplier-qualified original and edited source digests', () => {
     const sha = source => createHash('sha256').update(source).digest('hex');
@@ -42,7 +43,7 @@ test('P5 drafts, checksum selection and Stage profile survive alongside G-Pascal
 });
 
 test('the Code session owns P5 output, Stop, and cancellation when the document changes', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const methods = ['async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'].map(sig => codeEditorMethod(source, sig)).join('\n');
     const displays = [];
     const runs = [];

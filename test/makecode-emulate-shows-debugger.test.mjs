@@ -7,8 +7,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -51,7 +52,8 @@ test('blocked storage still announces every setting', () => {
 
 test('the emulate action shows the debugger before it queues the image', () => {
     for (const tree of ['overlay', 'packages']) {
-        const source = readFileSync(resolve(root, tree, 'scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+        const source = readPseudocodeImporterSource(
+            pathToFileURL(resolve(root, tree, 'scratch-gui/src/components/tw-pseudocode') + '/'));
         const start = source.indexOf('async runOnEmulatedMicrobit () {');
         assert.ok(start > 0, tree);
         const body = source.slice(start, source.indexOf('\n    }\n', start));

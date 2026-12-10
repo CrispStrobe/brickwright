@@ -34,9 +34,11 @@ import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
 import {blinkFamily} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const read = file => readFileSync(path.join(root, file), 'utf8');
+// The importer's action methods live in a sibling file; read the class whole.
+const read = file => file === IMPORTER ? readPseudocodeImporterSource() : readFileSync(path.join(root, file), 'utf8');
 const guiRequire = createRequire(path.join(root, 'packages/scratch-gui/package.json'));
 const babel = guiRequire('@babel/core');
 const presetReact = guiRequire.resolve('@babel/preset-react');

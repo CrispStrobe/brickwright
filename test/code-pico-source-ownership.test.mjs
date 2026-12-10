@@ -9,9 +9,9 @@ import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives, selectedPythonCodeProfile, usesMicrobitPythonSimulator} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const signatures = [
     'async run () {', 'async runPicoSim (pythonSource = null) {', 'stopPicoSim () {',
     'pythonProfiles (target = this.currentDevice()) {', 'otherPythonProfiles () {',

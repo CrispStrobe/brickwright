@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const overlay = resolve(here, '../overlay/scratch-gui');
@@ -24,9 +25,7 @@ test('simulator assets exist in static/microbit-sim/', () => {
 });
 
 test('pseudocode-importer has micropython buffer and tab', () => {
-    const src = readFileSync(
-        resolve(overlay, 'src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8'
-    );
+    const src = readPseudocodeImporterSource();
     assert.ok(src.includes("'micropython'"), 'micropython tab entry not found');
     assert.ok(src.includes('generateMicroPython'), 'generateMicroPython call not found');
     assert.ok(src.includes('flashMicrobitSim'), 'flashMicrobitSim method not found');
@@ -68,8 +67,7 @@ test('pseudocode-importer has micropython buffer and tab', () => {
 });
 
 test('global Run and simulator Play both request the current MicroPython program', () => {
-    const importer = readFileSync(
-        resolve(overlay, 'src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const importer = readPseudocodeImporterSource();
     const pane = readFileSync(
         resolve(overlay, 'src/components/tw-pseudocode/microbit-sim-pane.jsx'), 'utf8');
     const controls = readFileSync(resolve(overlay, 'src/containers/controls.jsx'), 'utf8');

@@ -8,7 +8,8 @@ import {captureCodeArtwork, codeArtworkMatches} from '../overlay/scratch-gui/src
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection, selectCodeDocumentLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
+const source = readPseudocodeImporterSource();
 const methods = ['async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
     'publishAppliedDevice (stc) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +

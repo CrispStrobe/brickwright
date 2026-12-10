@@ -38,7 +38,7 @@ before(async () => {
     const {build, transform} = process.env.CRISP_BASIC_PLAYWRIGHT ?
         createRequire(playwrightPath)('esbuild') : basicRequire('esbuild');
     await Promise.all(['gui/gui.jsx', 'tw-pseudocode/pseudocode-importer.jsx',
-        'tw-pseudocode/circuit-tab.jsx', 'tw-pseudocode/circuit-panels.jsx'].map(async path =>
+        'tw-pseudocode/pseudocode-importer-actions.jsx', 'tw-pseudocode/circuit-tab.jsx', 'tw-pseudocode/circuit-panels.jsx'].map(async path =>
         transform(await readFile(resolve(gui, 'src/components', path), 'utf8'),
             {loader: 'jsx', format: 'esm', target: 'chrome126'})));
     const base = {bundle: true, platform: 'browser', format: 'esm', target: 'chrome126', external: ['node:*'], write: false};

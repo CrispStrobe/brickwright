@@ -17,9 +17,9 @@ import {academyDisplaySource, exportAcademySource} from '../overlay/scratch-gui/
 import {academyLocale, academyUI} from '../overlay/scratch-gui/src/lib/academy-ui-text.mjs';
 import loadProjectFile from '../overlay/scratch-gui/src/lib/bw-project-load.js';
 import * as projectBundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const pack = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/src/lib/academy/pack.json', import.meta.url)));
 const signatures = [
     'onAcademyBeforeUnload (event) {',

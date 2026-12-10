@@ -35,6 +35,7 @@ import {
     requestAssembly, asmRouteFor, asmTargetForDevice, LOCAL_ASM_TARGETS, HOSTED_ASSEMBLER,
     assembleLocal8086, AsmRouteError, ASM_DIALECTS
 } from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 /** A network that cannot be used without being noticed. */
 const forbiddenFetch = () => {
@@ -181,9 +182,7 @@ test('a hosted syntax error and a hosted outage are told apart', async () => {
 });
 
 test('the tab decides the route through this module, and in one place', () => {
-    const src = readFileSync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-        'utf8');
+    const src = readPseudocodeImporterSource();
     // The button, the route, and the delivery.
     assert.match(src, /data-testid="bw-asm-assemble-menu"/, 'the ▶ button is gone');
     assert.match(src, /from '\.\.\/\.\.\/lib\/bw-asm\/assemble-route\.js'/,
@@ -211,9 +210,7 @@ test('the tab decides the route through this module, and in one place', () => {
 });
 
 test('an assembled 8086 image is delivered as a DOS executable, not as a ROM', () => {
-    const importer = readFileSync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-        'utf8');
+    const importer = readPseudocodeImporterSource();
     const panel = readFileSync(
         join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), 'utf8');
     const runner = readFileSync(
@@ -320,7 +317,7 @@ test('the real assembler honours the choice: NASM source assembles as nasm, is r
 });
 
 test('the ASM tab offers the selector for the 8086 only, passes the choice, and names the syntax used', () => {
-    const src = readFileSync(join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const src = readPseudocodeImporterSource();
     assert.match(src, /data-testid="bw-asm-dialect"/);
     assert.match(src, /asmTargetForDevice\(this\._asmDevice\(\)\) === 'i8086' && \(/, 'the selector is gated by the route function');
     assert.match(src, /requestAssembly\(\{source, device, dialect: !machine && target === 'i8086' \? this\.state\.asmDialect : 'auto', signal: build\.signal\}\)/);

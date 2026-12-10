@@ -1,0 +1,85 @@
+// The Code tab's action methods load in their own chunk (P21 activation budget).
+// PseudocodeImporter keeps one forwarding stub per moved method; the methods
+// themselves live verbatim in pseudocode-importer-actions.jsx.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+
+import {
+    importerActionRegions, importerActionStub, readImporterSources, readPseudocodeImporterSource
+} from '../scripts/lib/pseudocode-importer-source.mjs';
+import {forbiddenDosModuleReason} from '../scripts/lib/webpack-ownership.mjs';
+
+const guiRequire = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+const parse = text => guiRequire('@babel/parser').parse(text, {sourceType: 'module', plugins: ['jsx']});
+const {importer, actions} = readImporterSources();
+const regions = importerActionRegions(actions);
+const stubNames = [...importer.matchAll(/^ {4}([A-Za-z_$][\w$]*) \(\.\.\.args\) \{ return importerAction\(this, '([^']+)', args\); \}$/gm)]
+    .map(([, name, forwarded]) => {
+        assert.equal(forwarded, name, `${name} forwards to another action`);
+        return name;
+    });
+
+test('every moved method has exactly one importer stub, and every stub an action', () => {
+    assert.ok(regions.size >= 100, `only ${regions.size} action methods moved`);
+    assert.deepEqual([...stubNames].sort(), [...regions.keys()].sort());
+    for (const name of regions.keys()) {
+        assert.equal(importer.split(importerActionStub(name)).length, 2, name);
+        assert.ok(!new RegExp(`^ {4}async ${name.replace(/\$/g, '\\$')} \\(`, 'm').test(importer),
+            `${name} is still defined in the importer as well`);
+    }
+});
+
+test('the moved methods are the async class methods they were, in place of their stubs', () => {
+    const joined = readPseudocodeImporterSource();
+    const ast = parse(joined);
+    const component = ast.program.body.find(node => node.type === 'ClassDeclaration' &&
+        node.id.name === 'PseudocodeImporter');
+    const methods = new Map(component.body.body.filter(node => node.type === 'ClassMethod')
+        .map(node => [node.key.name, node]));
+    for (const name of regions.keys()) {
+        assert.equal(methods.get(name)?.async, true, `${name} is not an async class method once joined`);
+        assert.equal(methods.get(name).static, false, name);
+    }
+    assert.ok(!joined.includes('return importerAction(this, '), 'a stub survived the join');
+});
+
+test('the importer loads the actions chunk lazily, by a name the P21 probe does not count', () => {
+    const lazy = /import\(\/\* webpackChunkName: "([^"]+)" \*\/ '\.\/pseudocode-importer-actions\.jsx'\)/.exec(importer);
+    assert.ok(lazy, 'the actions module is not a named dynamic import');
+    assert.ok(!/pseudocode-importer/i.test(lazy[1]), 'the P21 receipt expects one pseudocode-importer request');
+    assert.ok(!/^import\b[^;]*pseudocode-importer-actions/m.test(importer), 'the actions module is imported statically');
+    // A stub forwards synchronously once loaded, so an action behaves as the method did.
+    assert.match(importer, /const importerAction = \(component, name, args\) => \(importerActions \?\s+importerActions\[name\]\.apply\(component, args\) :/);
+    const mount = importer.slice(importer.indexOf('    componentDidMount () {'));
+    assert.match(mount.slice(0, 400), /prefetchImporterActions\(\);/);
+    assert.match(importer, /window\.requestIdleCallback\(load, \{timeout: 2000\}\)/);
+});
+
+test('the actions chunk imports nothing the 8086 DOS-load ownership audit forbids', () => {
+    // The chunk can be fetched on the first action, inside that audit's window.
+    const ast = parse(actions);
+    const sources = ast.program.body.filter(node => node.type === 'ImportDeclaration').map(node => node.source.value);
+    assert.ok(sources.includes('./pseudocode-importer.jsx'));
+    for (const source of sources) {
+        assert.equal(forbiddenDosModuleReason(source.replace(/^(\.\.\/)+/, './src/')), null, source);
+    }
+});
+
+test('the shown Code tab requests CodeMirror alongside the importer', () => {
+    const lazy = readFileSync(new URL('../overlay/scratch-gui/src/containers/lazy-pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    assert.match(lazy, /import\(\/\* webpackChunkName: "bw-codemirror" \*\/ '\.\.\/lib\/codemirror-editor\.jsx'\)/);
+    assert.match(lazy, /if \(this\.props\.isVisible && !previousProps\.isVisible\) preloadCodeEditor\(\);/);
+    assert.match(importer, /import\(\/\* webpackChunkName: "bw-codemirror" \*\/ '\.\.\/\.\.\/lib\/codemirror-editor\.jsx'\)/);
+});
+
+test('the debug runner loads other CPU families\' source machines only with their own boot', () => {
+    const runner = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
+    for (const family of ['m6502', 'z80', 'riscv', 'ack-cpm']) {
+        assert.ok(!new RegExp(`^import [^;]*'\\./${family}-source-machine\\.js';`, 'm').test(runner),
+            `${family}-source-machine.js is a static import of the debug runner`);
+        assert.match(runner, new RegExp(`await import\\('\\./${family}-source-machine\\.js'\\)|import\\('\\./${family}-source-machine\\.js'\\)`));
+    }
+});

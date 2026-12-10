@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection, selectCodeDocumentLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const load = scopeAfter(source, 'async loadAsmExample (id) {');
 const body = scopeAfter(source, 'applyAsmExample (example, source, blinkMachine = null) {');
 const once = (text, anchor, replacement) => {

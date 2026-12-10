@@ -6,6 +6,7 @@ import {importSource} from './helpers/bw-integrated.mjs';
 const {default: vectorArt} = await importSource('src/lib/sb3-creator-vector-art.js');
 import games from '../overlay/scratch-gui/src/lib/sb3-creator-game-examples.js';
 import {SB3Creator, VM, clearStrayTimers, runProgram, quitStrandedVMs} from './helpers/bw-vm.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const EXPECTED = [
     'g2048',
@@ -53,8 +54,7 @@ SB3Creator.registerVectorArt(vectorArt);
 test.after(() => quitStrandedVMs());
 
 test('only quality-approved new games are wired into the visible examples gallery', () => {
-    const importer = readFileSync(new URL(
-        '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const importer = readPseudocodeImporterSource();
     for (const [name, source] of Object.entries(games)) {
         assert.ok(source.length > 0, `${name}: empty game source`);
     }

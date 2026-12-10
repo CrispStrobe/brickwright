@@ -9,6 +9,7 @@ import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {VM} from './helpers/bw-vm.mjs';
 import {importGuiDependency} from './helpers/bw-integrated.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('serialized and object VM diagnostics retain every SB3 path and omit unrelated SB2 errors', () => {
     const error = {validationError: 'Invalid project', sb2Errors: [{message: 'missing objName'}], sb3Errors: [
@@ -28,7 +29,7 @@ test('serialized and object VM diagnostics retain every SB3 path and omit unrela
 });
 
 test('actual Code compile catch displays a real VM serialized validation rejection and preserves the loaded project', async () => {
-    const source = await fs.readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const source = await readPseudocodeImporterSource();
     const Editor = codeDocumentEditorClass(source,
         codeEditorMethod(source, 'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'), {
             TWO_WAY: new Set(['pseudocode']), LANG_LABEL: {pseudocode: 'Pseudocode'},
@@ -79,7 +80,7 @@ test('actual Code compile catch displays a real VM serialized validation rejecti
 
 
 test('Arcade reporting is isolated from existing Blocks/Code reports and observer errors', async () => {
-    const source = await fs.readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const source = await readPseudocodeImporterSource();
     const extract = signature => balancedFrom(source, source.indexOf(signature) + signature.length, '{', '}', signature).slice(1, -1);
     const invalidate = new Function(extract('invalidateArcadeReport ()'));
     const publish = new Function('request', 'out', 'operation', 'outcome', extract('publishArcadeReport (request, out, operation, outcome)'));
@@ -266,7 +267,7 @@ test('own undefined and inherited request slots retain exact unavailable causes 
 
 
 const realReportTransitions = async fixture => {
-    const source = await fs.readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const source = await readPseudocodeImporterSource();
     const extract = signature => {
         const at = source.indexOf(signature);assert.ok(at >= 0, signature);
         return balancedFrom(source, at + signature.length, '{', '}', signature).slice(1, -1);

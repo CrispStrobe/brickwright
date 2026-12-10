@@ -39,13 +39,14 @@ import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-pro
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {blinkChoices, blinkFamily, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {isSpectrumDevice} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const gui = join(repo, 'overlay/scratch-gui/src');
 const read = p => readFileSync(p.startsWith('bw-circuit-ui/') ? packageSourceFile(p) : join(gui, p), 'utf8');
 
 test('the Code picker offers the Spectrum assembly lessons on both Spectrum models', () => {
-    const body = scopeAfter(read('components/tw-pseudocode/pseudocode-importer.jsx'), '_asmExamples (device = this.codeDevice())');
+    const body = scopeAfter(readPseudocodeImporterSource(), '_asmExamples (device = this.codeDevice())');
     const select = new Function('isSpectrumDevice', 'asmExamplesFor', 'asmTargetForDevice', 'blinkMachines',
         'const device = this.codeDevice();\n' + body);
     for (const device of ['zx48', 'zx128']) {
@@ -57,7 +58,7 @@ test('the Code picker offers the Spectrum assembly lessons on both Spectrum mode
 });
 
 test('a Spectrum assembly starter replaces the confirmed draft for either model', async () => {
-    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const source = readPseudocodeImporterSource();
     const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
     const load = new AsyncFunction('id', 'blinkFamily', 'blinkChoices', 'blinkSource', 'confirmAsync',
         scopeAfter(source, 'async loadAsmExample (id)'));
@@ -157,7 +158,7 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
     assert.ok(browser.length > 2000, 'the catalogue source did not load');
     assert.doesNotMatch(browser, /deviceCompat\s*\(|deviceCompatReason/);
 
-    const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
+    const importer = code(readPseudocodeImporterSource());
     assertCatalogTargets(importer);
     const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     // A picked variant resolves its target first; a machine-less variant in the full library opens on the stage.
@@ -170,7 +171,7 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
 });
 
 test('the full catalog and the quick picker append matching groups in order, one batch at a time', () => {
-    const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
+    const importer = code(readPseudocodeImporterSource());
     const ids = Array.from({length: 100}, (_, index) => `stage-example-${index}`);
     const extra = ids.map(id => ({id, machine: null, language: 'basic', surfaces: ['stage'], source: 'PRINT 1'}));
     const filters = {catalogMachineFilter: 'stage', catalogLanguageFilter: 'basic', catalogSurfaceFilters: ['stage']};
@@ -183,7 +184,7 @@ test('the full catalog and the quick picker append matching groups in order, one
 });
 
 test('the actual catalog selector rejects lost machine and language scoping', () => {
-    const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
+    const importer = code(readPseudocodeImporterSource());
     for (const [before, after] of [
         ['machine, language, tags, basicProfile: quickProfile', 'machine: null, language, tags, basicProfile: quickProfile'],
         ['machine, language, tags, basicProfile: quickProfile', 'machine, language: null, tags, basicProfile: quickProfile'],
@@ -195,7 +196,7 @@ test('the actual catalog selector rejects lost machine and language scoping', ()
 });
 
 test('compact variants omit machine lists and the full library summarizes generic targets', () => {
-    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const source = readPseudocodeImporterSource();
     const renderer = scopeAfter(source, 'const describe = variant =>');
     const describe = new Function('full', 'multiple', 'machine', 'getMachines', 'machineLabel',
         'library', 'local', 'getLanguages', 'languageLabel', 'getProfile', 'surfaceNames', 'locale',
@@ -213,7 +214,7 @@ test('compact variants omit machine lists and the full library summarizes generi
 });
 
 test('both Spectrum media profiles retain their identity and leave the Code draft intact', () => {
-    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const source = readPseudocodeImporterSource();
     const body = scopeAfter(source, 'onLibraryMachineSelected = event =>');
     const selected = new Function('isSpectrumDevice', 'DEVICE_BY_ID', 'picoBasicProfileForDialect', 'event', body);
     for (const id of ['zx48', 'zx128']) {
@@ -234,7 +235,7 @@ test('both Spectrum media profiles retain their identity and leave the Code draf
 });
 
 test('a guest BASIC profile belongs to its own selected machine', () => {
-    const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const source = readPseudocodeImporterSource();
     const body = scopeAfter(source, 'selectedBasicProfile ()');
     const profileFor = new Function('basicProfileFor', body);
     const profile = {id: 'gwbasic-dos'};
@@ -253,7 +254,7 @@ test('U1-1: the active example reaches the Code tab from BOTH load paths', () =>
     assert.match(circuitTab, /window\.__bwActiveExample\s*=/,
         'the last-loaded example is not stashed, so a consumer mounting later starts blind');
 
-    const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
+    const importer = code(readPseudocodeImporterSource());
     assert.match(importer, /addEventListener\('bw-example-loaded'/,
         'the importer does not listen, so the Examples browser path still leaves it blind');
     assert.match(importer, /removeEventListener\('bw-example-loaded'/,

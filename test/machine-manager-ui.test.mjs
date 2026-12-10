@@ -10,12 +10,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const O = p => readFileSync(join(HERE, '../overlay/scratch-gui/src', p), 'utf8');
 
 test('the device dropdown offers "Manage machines…" and routes it to the modal', () => {
-    const src = O('components/tw-pseudocode/pseudocode-importer.jsx');
+    const src = readPseudocodeImporterSource();
     assert.match(src, /value="__manage__"/, 'a Manage-machines option is offered');
     // Selecting it opens the modal and does NOT change the device.
     assert.match(src, /deviceId === '__manage__'/, 'setDevice special-cases the manage entry');

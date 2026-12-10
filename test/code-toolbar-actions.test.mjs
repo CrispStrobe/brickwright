@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {TOOLBAR_ACTIONS, codeExportMenuScopes, toolbarActionApplies} from '../overlay/scratch-gui/src/lib/code-toolbar-actions.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const scrollRow = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/toolbar-scroll-row.jsx', import.meta.url), 'utf8');
 
 test('SPIKE-only actions are hidden for every non-SPIKE device, even with the SPIKE extension loaded', () => {

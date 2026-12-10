@@ -14,9 +14,9 @@ import {CRISPBASIC_CPM_PROFILE, crispBasicCpmAvailable} from '../overlay/scratch
 import {basicProfileCompatible, basicProfileFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const methods = [
     'syncCodeRunRoute () {',
     'async switchTab (to) {',

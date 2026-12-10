@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spikeCodeMethod} from './helpers/spike-code-dispatcher.mjs';
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
+const importer = readPseudocodeImporterSource();
 const paneSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx', import.meta.url), 'utf8');
 // Execute the actual method with a neutral browser/pane scaffold. Inject only
 // its dynamic module import; encoding still uses the production encoder.

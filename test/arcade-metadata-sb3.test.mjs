@@ -23,6 +23,7 @@ import {spawnSync} from 'node:child_process';
 import JSZip from 'jszip';
 import {REPO, VM, stepFrames} from './helpers/bw-vm.mjs';
 import {importGuiDependency} from './helpers/bw-integrated.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const original = createRequire(import.meta.url)(
     path.join(REPO, 'overlay/scratch-vm/src/serialization/bw-makecode-original.js'));
@@ -131,7 +132,7 @@ test('an edited project keeps the original for reference, marked stale, and expo
 });
 
 test('the Code tab records the original only for an unedited import, and its exports ask whether it is current', () => {
-    const src = fs.readFileSync(path.join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const src = readPseudocodeImporterSource();
     assert.match(src, /import makeCodeOriginal from 'scratch-vm\/src\/serialization\/bw-makecode-original\.js';/);
     assert.match(src, /source === this\._makeCodeImportedCode\) \{\s*creator\.project\.bwMakeCode = makeCodeOriginal\.record\(/,
         'a build of edited code must not carry files that describe the import');

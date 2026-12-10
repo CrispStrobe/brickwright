@@ -7,6 +7,7 @@ import {PDP11_IMAGE_BYTES, PDP11_IMAGE_SHA256, PDP11_KIT_SHA256, downloadPdp11Di
     from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {createPdp11Terminal, runPdp11Command} from '../overlay/scratch-gui/src/lib/bw-machines/pdp11-terminal.js';
 import {runV7Command} from '../overlay/scratch-gui/static/pdp11/command.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const disk = () => new Uint8Array(PDP11_IMAGE_BYTES);
 const hashBytes = hash => Uint8Array.from(Buffer.from(hash, 'hex')).buffer;
@@ -179,8 +180,7 @@ test('worker deadlines and malformed replies release the worker without detachin
 });
 
 test('switching a pending Code download to a local disk clears its spinner and forwards cancellation', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const start = source.indexOf('    async loadPdp11Disk (file, hosted = false) {');
     const end = source.indexOf('\n    async runGPascal', start);
     assert.ok(start >= 0 && end > start);

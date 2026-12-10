@@ -6,6 +6,7 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {
     circuitGalleryExample, isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench
 } from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const example = {
     id: 'comparator',
@@ -45,7 +46,7 @@ test('simulator-only boards retarget without requiring a fictional circuit bench
 });
 
 test('device switching refuses before committing firmware when its reseated bench is unavailable', () => {
-    const importer = readFileSync(resolve('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const importer = readPseudocodeImporterSource();
     const setDevice = codeEditorMethod(importer, 'async applyDeviceSelection (deviceId, {preserveHistory = false, ' +
         'keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {');
     assert.match(setDevice, /resolveExampleBench\(ex, deviceId, sourceDevice\)/);

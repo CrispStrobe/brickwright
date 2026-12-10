@@ -29,6 +29,22 @@ const loadPseudocodeImporter = () => {
     return importerRequest;
 };
 
+// The importer asks for its CodeMirror chunk only once it has rendered, which
+// queued that download (and its parse) behind the importer's own. When the tab
+// is shown, start both together; webpack hands the importer's React.lazy the
+// same request. Hidden activations (Academy, Circuit handoff) stay as they were.
+let codeEditorRequest = null;
+const preloadCodeEditor = () => {
+    if (!codeEditorRequest) {
+        codeEditorRequest = import(/* webpackChunkName: "bw-codemirror" */ '../lib/codemirror-editor.jsx')
+            .catch(() => {
+                codeEditorRequest = null;
+                return null;
+            });
+    }
+    return codeEditorRequest;
+};
+
 // Intent prewarming uses the same cached request as selection. Swallow the
 // speculative rejection here: the rendered error boundary owns the visible
 // failure and retry once the tab is actually selected.
@@ -91,8 +107,10 @@ class LazyPseudocodeImporter extends React.Component {
         window.addEventListener('bw-run-active-code', this.handleNativeFlagWhileLoading);
         window.addEventListener('bw-stop-all', this.clearPendingNativeFlag);
         this.bindRuntime(this.props.vm);
+        if (this.props.isVisible) preloadCodeEditor();
     }
     componentDidUpdate (previousProps) {
+        if (this.props.isVisible && !previousProps.isVisible) preloadCodeEditor();
         if ((this.props.isVisible || this.props.academyRequest || this.props.circuitCodeExample) && !this.state.activated) {
             this.setState({activated: true});
         }

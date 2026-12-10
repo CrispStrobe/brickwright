@@ -18,6 +18,7 @@ import {packageSourceRoot} from './helpers/package-source.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {SPECTRUM_C_PROFILE} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 // Inspect the actual JSX button, including its enclosing availability condition.
 // The menu and toolbar share a renderer; evaluate both IDs and the real gate
@@ -95,7 +96,7 @@ test('the compiled ROM boots on the extracted bench and walks the latch', async 
 });
 
 test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', () => {
-    const src = readFileSync(path.join(SRC, 'components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const src = readPseudocodeImporterSource();
     const button = renderedRunButton(src, 'runCOnZ80');
     assert.equal(button.testId(false), 'bw-run-c-z80');
     assert.equal(button.testId(true), 'bw-run-c-z80-menu');
@@ -126,8 +127,7 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
 
 
 test('compact Code keeps the language picker; pseudocode run choices live in the Run menu, not a Profile bar', () => {
-    const src = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const src = readPseudocodeImporterSource();
     const ast = babel.parseSync(src, {babelrc: false, configFile: false, parserOpts: {plugins: ['jsx']}});
     const code = ast.program.body.find(node => node.type === 'ClassDeclaration' && node.id.name === 'PseudocodeImporter');
     const render = code.body.body.find(node => node.key?.name === 'render');

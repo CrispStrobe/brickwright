@@ -15,9 +15,9 @@ import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-m
 import {ControllerPanel} from 'bw-board/controller.js';
 import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const signatures = [
     'chooseEditorMachine (device) {',
     'chooseCodeTarget (title, options) {',

@@ -10,9 +10,9 @@ import {createCodeDocument, addCodeProjection, selectCodeDocumentLanguage}
     from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const signatures = ['setBasicPortableLibrary (enabled) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'async deriveBuffer (src, from, to) {',
     'async fromBlocks () {', 'writeAutosave () {'];

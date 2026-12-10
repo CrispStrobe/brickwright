@@ -10,10 +10,11 @@ import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-er
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {STC_FIRMWARE_EXAMPLES, STC_FIRMWARE_ASSET_ROOT, loadStcFirmwareExample}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-firmware-examples.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = file => readFileSync(path.join(ROOT, file), 'utf8');
-const importerSource = read('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
+const importerSource = readPseudocodeImporterSource();
 const tabSource = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
 const {Circuit} = await loadCircuitModel(ROOT);
 const CustomEvent = class {

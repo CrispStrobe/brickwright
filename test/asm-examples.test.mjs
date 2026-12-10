@@ -35,6 +35,7 @@ import {
     asmExamplesFor, ALL_ASM_EXAMPLES, LOCAL_ASM_EXAMPLES
 } from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {asmRouteFor} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 /** The examples this file is responsible for: the hosted half. */
 const HOSTED_EXAMPLES = ALL_ASM_EXAMPLES.filter(e => asmRouteFor(e.target) === 'hosted');
@@ -121,9 +122,7 @@ for (const ex of HOSTED_EXAMPLES) {
 }
 
 test('the tab offers them, and does not eat what you typed', () => {
-    const src = readFileSync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-        'utf8');
+    const src = readPseudocodeImporterSource();
     // The gallery offers each listed machine's starters, not only the current target's.
     assert.match(src, /const asmStarters = \[\];[\s\S]*?for \(const example of this\._asmExamples\(target\)\)/);
     assert.match(src, /return this\.loadAsmExample\(variant\.id\);/);
