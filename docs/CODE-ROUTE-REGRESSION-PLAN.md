@@ -124,6 +124,52 @@ listings. The third profile uses owner-supplied CPC 6128 ROMs and has source
 validation for its twelve listings. The inventory is a selection manifest,
 not a record of 5,525 successful executions.
 
+### Functional matrix run, 2026-12-10
+
+`scripts/verify-code-example-matrix.mjs` drives the inventory in a real
+browser, one fresh page per route row, and fails a case on empty output,
+stale output, a wrong route or a program that never starts. Window chrome,
+interpreter banners and boot status lines do not count as output. The first
+run was stratified, not exhaustive (the full 5,561 cases would take about
+13 hours on this machine): two examples on every one of 277 rows, then up
+to twelve on each of the 51 rows with any failure. Of 1,064 distinct cases,
+570 passed (58 only on a changed screen canvas), 386 failed and 108 were
+unavailable. 218 rows passed completely.
+
+Product failures to fix:
+
+- [ ] Cowgol, every route: the offline asset fails SHA-256 verification
+  (`cowfe-16bit.mjs`, `em22/cowfe-em22.mjs`, `em44/cowfe-em44.mjs`); 106 of 108 cases.
+- [ ] AVR assembly on Uno, Nano and ATmega328P stops after "Assembled N bytes …
+  booting the AVR8js bench" and no bench appears (23 cases).
+- [ ] Z80 Spectrum assembly stops after "booting the Z80 bench" (10 cases).
+- [ ] i8086 SmallerC: five cases stop at "booting the 8086 DOS bench"; reverse-array
+  and factorial raise `8086: opcode fe not implemented`.
+- [ ] i80386 SQLite on FreeDOS: only the first run in a page works; later runs
+  report "The SQLite machine is no longer running" (11 cases).
+- [ ] micro:bit and Calliope (Micro)Python: the REPL banner appears but
+  `display.scroll` output does not (5–11 of 12 per row; some need input, check by hand).
+- [ ] ATtiny88 Arduino sketches load but stay "not running" (11 of 12).
+- [ ] Check by hand: CrispBASIC SDL waits at "Press Start in Controller Widgets";
+  STM32F030 C `c-direct-stm32-pa5` and `starter-serial-echo` show nothing.
+
+Inventory and harness gaps:
+
+- [ ] `stage:pascal:pascal-p5` lists the ACK Pascal examples, which that route cannot run.
+- [ ] The audit lists both `asmExamplesFor()` starters and their `asm-*` library
+  copies; the picker shows one of each pair (19 cases).
+- [ ] Pico MicroPython rows duplicate the Pico Python rows; there is no MicroPython tab.
+- [ ] rcx, spike and w65c02 rows have no Code machine entry; `stc89c52rc:basic:bbc-c89`
+  offers Download only.
+- [ ] The audit omits KIM-1 BASIC (it passes when added) and the KIM-1 trainer
+  shows its program outside the Code editor.
+- [ ] 96 register-only 8051, Pico and STM32F030 lab programs need a register or
+  memory assertion; 66 input-driven cases need a stimulus; 22 click timeouts
+  need a rerun with the visible-only filter.
+
+Unavailable without owner media or hardware: PDP-11 V7 (48), G-Pascal (12),
+CPC 6128 BASIC (12), pico-usb (4).
+
 - [ ] Generate the cases with `node scripts/audit-code-example-coverage.mjs --cases`. Resolve every example against its declared machine, language, profile and run or export action. Add expected observable output for each runnable case, and validate produced artifacts for export-only cases. Use an accepted fixture for firmware, ROM and media that require consent. Carry a separate unavailable result for policy-gated or unconfigured routes.
 - [ ] Shard the inventory by route, use a real browser for the editor journeys, and retain deterministic compiler or simulator tests where available. Unit and live tests must fail on an empty output, stale output from the previous case, an unexpected route or widget, or a program that never starts. A route count or successful compiler call alone does not qualify execution.
 - [x] Fill the three zero-example profiles identified by the inventory. C64 BASIC, CrispBASIC CPC and the owner-ROM CPC BASIC profile each now have twelve lessons.

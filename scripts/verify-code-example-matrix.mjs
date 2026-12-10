@@ -1,0 +1,916 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * Browser qualification of every Code example, per machine × language × profile.
+ *
+ *   node scripts/verify-code-example-matrix.mjs <url> [--shard i/n] [--route machine:language:profile]...
+ *       [--limit N] [--offset N] [--out results.json] [--resume] [--cases cases.json] [--extra-cases more.json]
+ *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--verbose]
+ *
+ * The inventory is `node scripts/audit-code-example-coverage.mjs --cases` (run here
+ * unless --cases names a saved copy). For every case this drives the real UI:
+ * choose the machine, the language and the profile; load the example by id
+ * from the Examples picker; check the editor holds that example's source; press
+ * the route's Run; wait for output that appeared after Run (console or terminal
+ * text, the Scratch say bubble or sprite state, LED or board state, a screen
+ * canvas); press Stop. One result per case:
+ *
+ *   pass         fresh output observed after Run
+ *   fail         reason ∈ never-started | empty-output | stale-output | wrong-route |
+ *                error-diagnostic | timeout | not-offered (the id has no picker entry) | harness-error
+ *   unavailable  the route is policy-gated, hardware-only or not configured in this
+ *                build (its machine, language, profile or run action is absent or
+ *                disabled before any example is loaded). Never counted as a pass.
+ *
+ * A route row gets a fresh page, and so does the case after any timeout or harness
+ * error, so one case's failure does not cascade. Results are appended to
+ * <out>.jsonl as they finish and written to <out> at the end.
+ *
+ * Uses the shared Chromium (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH); never downloads one.
+ */
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {cpus, loadavg} from 'node:os';
+import {dirname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const GUI = join(ROOT, 'overlay/scratch-gui');
+
+// ---------------------------------------------------------------- arguments
+const argv = process.argv.slice(2);
+const url = argv.find(arg => /^https?:/.test(arg));
+const flag = name => argv.includes(`--${name}`);
+const values = name => argv.flatMap((arg, index) => arg === `--${name}` ? [argv[index + 1]] : []);
+const value = (name, fallback) => values(name).at(-1) ?? fallback;
+assert.ok(url, 'Pass the Brickwright URL, e.g. http://127.0.0.1:59183/');
+const [shardIndex, shardCount] = (value('shard', '1/1')).split('/').map(Number);
+assert.ok(shardIndex >= 1 && shardIndex <= shardCount, '--shard i/n with 1 <= i <= n');
+const routeFilters = values('route');
+const idFilter = value('ids') ? new Set(value('ids').split(',')) : null;
+const limit = value('limit') ? Number(value('limit')) : Infinity;
+const offset = Number(value('offset', '0'));
+const outPath = resolve(value('out', `code-example-matrix-${shardIndex}of${shardCount}.json`));
+const shotDir = value('shots', join(dirname(outPath), 'shots'));
+const timeScale = Number(value('timeout-scale', '1'));
+const maxLoad = Number(value('max-load', '3'));
+const maxLoadWait = Number(value('max-load-wait', '600')) * 1000;
+const verbose = flag('verbose');
+
+// ---------------------------------------------------------------- inventory
+const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+const inventory = value('cases') ? readJson(value('cases')) : JSON.parse(execFileSync(process.execPath,
+    [join(ROOT, 'scripts/audit-code-example-coverage.mjs'), '--cases'], {cwd: ROOT, maxBuffer: 1 << 28,
+        stdio: ['ignore', 'pipe', 'ignore']}).toString());
+for (const extra of values('extra-cases')) inventory.push(...readJson(extra));
+const routeKey = row => `${row.machine}:${row.language}:${row.profile}`;
+const matchesRoute = row => !routeFilters.length || routeFilters.some(filter => {
+    const key = routeKey(row);
+    return key === filter || key.startsWith(`${filter}:`) || (filter.endsWith('*') && key.startsWith(filter.slice(0, -1)));
+});
+const selected = inventory.filter(matchesRoute).map(row => ({...row,
+    examples: row.examples.filter(example => !idFilter || idFilter.has(example.id)).slice(offset, offset + limit)}))
+    .filter(row => row.examples.length);
+// Balance shards by case count (largest rows first, each to the lightest shard).
+const shards = Array.from({length: shardCount}, () => ({rows: [], cases: 0}));
+for (const row of [...selected].sort((a, b) => b.examples.length - a.examples.length || routeKey(a).localeCompare(routeKey(b)))) {
+    const lightest = shards.reduce((best, shard) => shard.cases < best.cases ? shard : best);
+    lightest.rows.push(row);
+    lightest.cases += row.examples.length;
+}
+const rows = shards[shardIndex - 1].rows.sort((a, b) => routeKey(a).localeCompare(routeKey(b)));
+
+// ---------------------------------------------------------------- example sources
+const library = await import(join(GUI, 'src/lib/code-example-library.js'));
+const {asmExamplesFor} = await import(join(GUI, 'src/lib/bw-asm/examples.js'));
+const sources = new Map(library.examplesForCode.map(example => [example.id, example.source]));
+const sourceFor = (example, machine) => {
+    if (typeof sources.get(example.id) === 'string') return sources.get(example.id);
+    const asm = asmExamplesFor(machine).find(item => item.id === example.id);
+    if (asm) return asm.source;
+    if (example.program) {
+        const path = join(GUI, 'examples', example.program);
+        if (existsSync(path)) return readFileSync(path, 'utf8');
+    }
+    return null;
+};
+// A few distinctive lines that survive the editor's own normalisation (BASIC line
+// numbers, DEVICE/PIN headers regenerated for the machine, comment headers).
+const probeLines = source => {
+    if (!source) return [];
+    const lines = [...new Set(source.split('\n').map(line => line.replace(/\s+/g, ' ').trim())
+        .map(line => line.replace(/^\d+\s+/, ''))
+        .filter(line => line.length >= 6 && !/^(DEVICE|CLOCK|PIN|PART|#|;|\/\/|\/\*|\*|REM\b|'|--|\(\*|\{)/i.test(line)))];
+    return lines.sort((a, b) => b.length - a.length).slice(0, 4).map(line => line.slice(0, 60));
+};
+
+// ---------------------------------------------------------------- route → UI mapping
+// Language tabs and their "+" menu entries (pseudocode-importer.jsx languageRows,
+// BW_OPTIONAL_LANGS and LANG_LABEL).
+const LANGUAGE_NAMES = {
+    pseudocode: ['Pseudocode', '🧩 Pseudo'], python: ['Python', '🐍 Py'], javascript: ['JavaScript', '🟨 JS'],
+    c: ['C', '🔧 C'], basic: ['BASIC', '📺 BAS'], asm: ['ASM', '🔩 ASM'], micropython: ['micro:bit', 'MicroPython', '🤖 micro:bit', '🤖 Calliope', 'Calliope'],
+    fe: ['fe (Lisp)', 'λ fe'], tcl: ['Tcl', '○ Tcl'], forth: ['Forth', '🔺 Forth'], cowgol: ['Cowgol', '🐄 Cowgol'],
+    pascal: ['Pascal'], modula2: ['Modula-2'], fortran: ['Fortran'], occam: ['Occam'], algol68: ['Algol 68S'],
+    'ack-em22': ['EM22'], 'ack-em44': ['EM44'], nqc: ['NQC'], sql: ['SQL'], logo: ['Logo']
+};
+const TRAINERS = {cp1: 'kosmos-cp1', cardiac: 'cardiac', kim1: 'kim1', microtronic: 'microtronic'};
+const HARDWARE_PROFILES = new Set(['pico-usb']);
+// Routes that compile on a server, boot a guest OS or a large emulator get longer.
+const runBudget = row => {
+    const {language, profile, machine} = row;
+    if (/gwbasic|i8086-dos|ubasic|forth-cpm|sqlite-dos|guest-program|pdpv7|opense|gpascal/.test(profile) ||
+        (['fe', 'forth', 'tcl'].includes(language) && profile === 'dos') || language === 'logo' && profile === 'guest-program') return 150000;
+    if (profile.startsWith('ack:') || language === 'cowgol' || /^crispbasic-(em|pc86|msdos|cpm|riscv|spectrum)/.test(profile) ||
+        /sdcc|smallerc|server|browser|direct-c|arduino|bbc-c|riscv|kim1|pico-(bbcbasic|piccolo|stefan|crispbasic)/.test(profile) ||
+        ['asm', 'c', 'pascal', 'modula2', 'fortran', 'occam', 'algol68', 'ack-basic'].includes(language) ||
+        machine === 'i8086' || machine === 'riscv32') return 90000;
+    return 30000;
+};
+
+// ---------------------------------------------------------------- in-page monitor
+// Installed once per page. start() snapshots the pre-Run state; read() reports
+// what changed since start() and what was already there.
+const MONITOR = () => {
+    if (window.__bwMatrix) return;
+    const OUTPUT = ['[data-testid=bw-serial-console]', '[data-testid=bw-code-output]', '[data-testid=bw-machine-terminal]',
+        '[data-testid=bw-machine-console]', '[data-testid=bw-vdu-terminal]', '[data-testid=bw-controller-wasm-console]',
+        '[data-testid=bw-controller-code-display]', '[data-testid=cardiac-output]', '[data-testid=bw-spike3-console]',
+        '[data-testid=bw-microbit-serial]', '[data-testid=bw-makecode-serial]', '[data-testid=bw-arcade-serial]',
+        '[data-testid$="-output"]', '[data-testid$="-console"]', '[data-testid$="-terminal"]', '[data-testid$="-stdout"]',
+        '[data-testid=bw-sqlite-results]', '[data-testid=bw-arduboy-screen]', '[data-testid=native-benchmark-output]', '[data-testid=native-benchmark-stdout]', '.xterm-rows', '.xterm-screen',
+        '[data-cp1-widget-slot]', '[data-testid^=bw-ctl-widget-]', '[data-bw-stage-dock]', '[data-kim1-display]',
+        '[data-testid*=kim1][data-testid*=display]', '[data-testid*=microtronic][data-testid*=display]', '[data-testid=bw-debug-console]'
+    ].join(',');
+    const STATUS = /\b(booting|loading|compiling|assembling|building|linking|starting|connecting|downloading|fetching)\b|^· /i;
+    const BANNER = /MicroPython v[\d.]+[^;]*;[^\n]*?with \S+|Type "help\(\)" for more information\.?|>>>|\bKIM>\s?[0-9A-F]{0,4}\s?[0-9A-F]{0,4}\s?[0-9A-F]{0,2}G?|\bKIM\b|^(READY\.?|Ready\.?|Ok|OK)$|\bA>|C:\\>|↵/g;
+    const PROGRESS = /^(\s|·|compil|build|assembl|link|load|boot|start|running|run\b|stopp|wait|connect|prepar|download|fetch|queued|flash|reset|ready|idle|\.|…|⏳|■|▶|✓|•|\d+\s*%)/i;
+    const ERROR = /\b(error|failed|failure|cannot|can't|unable|exception|panic|trap|fault|abort|undefined reference|not found|syntax)\b/i;
+    const state = {active: false, fresh: [], progress: [], errors: [], led: new Map(), ledChanges: 0, vmChanges: 0,
+        boardChanges: 0, baseline: null, samples: 0};
+    const regionOf = node => {
+        const element = node.nodeType === 1 ? node : node.parentElement;
+        if (!element || element.closest('button,select,option,[data-testid=bw-code-examples-picker],.cm-editor,[role=tooltip]')) return null;
+        const region = element.closest(OUTPUT);
+        if (!region) return null;
+        return region.getAttribute('data-testid') || region.getAttribute('data-bw-stage-dock') && `dock:${region.getAttribute('data-bw-stage-dock')}` ||
+            region.className?.toString().split(' ')[0] || region.tagName.toLowerCase();
+    };
+    const textOf = node => node.nodeType === 3 ? node.data : node.nodeType === 1 && !['SCRIPT', 'STYLE'].includes(node.tagName) ?
+        (node.innerText ?? node.textContent ?? '') : '';
+    const note = (node, text) => {
+        if (!state.active) return;
+        const clean = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!clean) return;
+        const region = regionOf(node);
+        if (!region) return;
+        // Dock and widget wrappers mount their own chrome (titles, "Machine: x ·
+        // Running", Full screen). There only a text node changing counts, and
+        // never the chrome's own wording.
+        if (/^(dock:|bw-ctl-widget-)/.test(region) && (node.nodeType !== 3 ||
+            /^(Controller|Serial|Full screen|Machine: .*|.*· (Running|Stopped|Paused|Idle|Ready))$/i.test(clean) ||
+            /[⛶✎ⓘ]/.test(clean))) return;
+        // Interpreter banners and bare prompts come from the machine, not the program.
+        const program = clean.replace(BANNER, ' ').replace(/\s+/g, ' ').trim();
+        if (!program || /^(K|KI)$/.test(program)) { if (state.progress.length < 20) state.progress.push({region, text: clean.slice(0, 160)}); return; }
+        const entry = {region, text: clean.slice(0, 160), at: Math.round(performance.now() - state.startedAt)};
+        if (ERROR.test(clean)) state.errors.length < 20 && state.errors.push(entry);
+        // "STARTING ... 42" is a runtime banner followed by the program's output.
+        const status = STATUS.test(clean) && !/\d/.test(clean.replace(STATUS, ''));
+        if ((PROGRESS.test(clean) && clean.length < 40) || status) state.progress.length < 20 && state.progress.push(entry);
+        else if (state.fresh.length < 60) state.fresh.push(entry);
+    };
+    new MutationObserver(records => {
+        for (const record of records) {
+            if (record.type === 'characterData') note(record.target, record.target.data);
+            else for (const node of record.addedNodes) note(node, textOf(node));
+        }
+    }).observe(document.documentElement, {subtree: true, childList: true, characterData: true});
+    const runtime = () => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime;
+    const boards = () => {
+        const rt = runtime();
+        return [window.__circuit?.board, rt?.bwRunBoard, rt?.circuitBoard].filter(Boolean);
+    };
+    const ledVector = () => {
+        const out = {};
+        for (const [index, board] of boards().entries()) {
+            try {
+                for (const id of board.getLeds?.() || []) out[`${index}:${id}`] = Number(board.ledBrightnessNow(id)) || 0;
+            } catch { /* A board mid-reset. */ }
+        }
+        for (const face of document.querySelectorAll('wokwi-arduino-uno,wokwi-arduino-mega,wokwi-arduino-nano')) {
+            out[`${face.tagName}:led13`] = face.led13 ? 1 : 0;
+        }
+        return out;
+    };
+    const vmVector = () => {
+        try {
+            return JSON.stringify((runtime()?.targets || []).map(target => [target.x, target.y, target.direction,
+                target.currentCostume, target.size, target.visible, target.getCustomState?.('Scratch.looks')?.text ?? null,
+                Object.values(target.variables || {}).map(variable => Array.isArray(variable.value) ?
+                    variable.value.join('\u0001').slice(0, 200) : String(variable.value).slice(0, 80))]));
+        } catch { return ''; }
+    };
+    const PROPS = ['value', 'brightness', 'values', 'text', 'angle', 'color', 'ledPower', 'led13', 'pixels', 'position', 'hue'];
+    const boardVector = () => {
+        const parts = [];
+        for (const element of document.querySelectorAll('*')) {
+            if (!element.tagName.startsWith('WOKWI-')) continue;
+            parts.push(element.tagName + PROPS.map(key => {
+                try {
+                    const prop = element[key];
+                    return prop === undefined ? '' : typeof prop === 'object' ? JSON.stringify(prop)?.slice(0, 200) : String(prop);
+                } catch { return ''; }
+            }).join('|'));
+        }
+        for (const node of document.querySelectorAll('[data-debug-pin-value],[data-segment-value],[data-led-state],[data-lit],[data-segments],[data-digit]')) {
+            parts.push(node.getAttribute('data-debug-pin-value') ?? node.getAttribute('data-segments') ?? node.getAttribute('data-digit') ?? node.getAttribute('data-segment-value') ??
+                node.getAttribute('data-led-state') ?? node.getAttribute('data-lit'));
+        }
+        return parts.join('\n');
+    };
+    const canvasHash = canvas => {
+        try {
+            const context = canvas.getContext('2d', {willReadFrequently: true});
+            if (!context) return null;
+            const {width, height} = canvas;
+            if (!width || !height) return null;
+            const data = context.getImageData(0, 0, width, height).data;
+            let hash = 2166136261;
+            const step = Math.max(4, Math.floor(data.length / 20000) * 4);
+            for (let index = 0; index < data.length; index += step) hash = Math.imul(hash ^ data[index] ^ data[index + 1] << 8 ^ data[index + 2] << 16, 16777619);
+            return hash >>> 0;
+        } catch { return null; }
+    };
+    const canvases = () => [...document.querySelectorAll('canvas')].filter(canvas => canvas.offsetParent &&
+        canvas.width * canvas.height >= 1000 && !canvas.closest('.blocklyWorkspace,.injectionDiv,[data-testid=bw-code-editor] .cm-editor'));
+    // Canvases with a 2D context: hashed here. WebGL ones (the Scratch stage) are
+    // tagged so the harness can compare element screenshots instead.
+    const canvasVector = () => {
+        const out = {};
+        canvases().forEach((canvas, index) => {
+            const key = canvas.getAttribute('data-retro-screen') || canvas.closest('[data-testid]')?.getAttribute('data-testid') || `canvas${index}`;
+            const hash = canvasHash(canvas);
+            if (hash === null) canvas.setAttribute('data-bw-matrix-gl', `${index}`);
+            else out[`${key}#${index}`] = hash;
+        });
+        return out;
+    };
+    const outputText = () => [...document.querySelectorAll(OUTPUT)].filter(node => node.offsetParent || node.getClientRects().length)
+        .map(node => (node.innerText || '').trim()).filter(Boolean).join('\n').slice(-2000);
+    let timer = null;
+    const sample = () => {
+        state.samples++;
+        const leds = ledVector();
+        for (const [id, level] of Object.entries(leds)) {
+            const before = state.led.get(id);
+            if (before !== undefined && Math.abs(before - level) > 0.02) state.ledChanges++;
+            if (before === undefined && state.baseline && !(id in state.baseline.leds) && level > 0.02) state.ledChanges++;
+            state.led.set(id, level);
+        }
+        try {
+            for (const target of runtime()?.targets || []) {
+                const said = target.getCustomState?.('Scratch.looks')?.text;
+                if (said && state.said.length < 8 && !state.said.includes(said)) state.said.push(String(said).slice(0, 80));
+            }
+        } catch { /* The VM is between projects. */ }
+        const vm = vmVector();
+        if (vm !== state.lastVm) { if (state.lastVm !== undefined) state.vmChanges++; state.lastVm = vm; }
+        if (state.samples % 4 === 0) {
+            const board = boardVector();
+            if (board !== state.lastBoard) { if (state.lastBoard !== undefined) state.boardChanges++; state.lastBoard = board; }
+        }
+    };
+    window.__bwMatrix = {
+        start () {
+            clearInterval(timer);
+            Object.assign(state, {active: true, fresh: [], progress: [], errors: [], led: new Map(), ledChanges: 0,
+                vmChanges: 0, boardChanges: 0, samples: 0, said: [], startedAt: performance.now(), lastVm: undefined, lastBoard: undefined});
+            state.baseline = {leds: ledVector(), canvases: canvasVector(), text: outputText()};
+            for (const [id, level] of Object.entries(state.baseline.leds)) state.led.set(id, level);
+            state.lastVm = vmVector();
+            state.lastBoard = boardVector();
+            timer = setInterval(sample, 40);
+            return {staleText: state.baseline.text.slice(-300), leds: Object.keys(state.baseline.leds).length};
+        },
+        read () {
+            const now = canvasVector();
+            const changedCanvases = Object.keys(now).filter(key => key in state.baseline.canvases ?
+                state.baseline.canvases[key] !== now[key] : true);
+            const text = outputText();
+            return {fresh: state.fresh.slice(), progress: state.progress.slice(), errors: state.errors.slice(),
+                said: state.said.slice(), ledChanges: state.ledChanges, vmChanges: state.vmChanges, boardChanges: state.boardChanges,
+                changedCanvases, staleText: state.baseline.text.slice(-300), text: text.slice(-600),
+                litLeds: [...state.led].filter(([, level]) => level > 0.02).map(([id]) => id).slice(0, 12)};
+        },
+        stop () { state.active = false; clearInterval(timer); }
+    };
+};
+
+// ---------------------------------------------------------------- UI helpers
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+const quick = {timeout: 4000};
+const editor = page => page.getByTestId('bw-code-editor');
+const diagnostics = page => page.evaluate(() => {
+    try { return JSON.parse(sessionStorage.getItem('bw-diagnostic-session-v1') || '[]'); } catch { return []; }
+});
+const lastDiagnosticId = async page => (await diagnostics(page)).at(-1)?.id ?? 0;
+const selectState = page => page.evaluate(() => {
+    const read = id => {
+        const node = document.querySelector(`[data-testid="${id}"]`);
+        return node ? {value: node.value, options: [...node.options].map(option => ({value: option.value,
+            label: option.textContent.trim(), disabled: option.disabled}))} : null;
+    };
+    const ids = [...document.querySelectorAll('[data-testid=bw-code-editor] select[data-testid], [data-testid=bw-code-actions-menu] select[data-testid]')]
+        .map(node => node.getAttribute('data-testid'));
+    return Object.fromEntries([...new Set(['bw-device-select', 'bw-code-primary-run-options', ...ids])].map(id => [id, read(id)]));
+});
+
+async function newPage (context) {
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    page.__errors = [];
+    page.__dialogs = [];
+    page.on('pageerror', error => page.__errors.push(error.message.slice(0, 300)));
+    page.on('dialog', dialog => {
+        page.__dialogs.push(dialog.message().slice(0, 200));
+        dialog.type() === 'prompt' ? dialog.dismiss().catch(() => {}) : dialog.accept().catch(() => {});
+    });
+    await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 120000});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click({timeout: 120000});
+    await page.getByTestId('bw-lang-row').waitFor({timeout: 120000});
+    await page.evaluate(MONITOR);
+    return page;
+}
+
+async function chooseMachine (page, machine) {
+    const id = machine === 'stage' ? '' : machine;
+    const picker = page.getByTestId('bw-device-select');
+    if (await picker.inputValue() === id) return {ok: true};
+    const option = picker.locator(`option[value="${id}"]`);
+    if (!await option.count()) return {ok: false, why: `machine ${machine} is not in the machine list`};
+    if (await option.first().isDisabled()) {
+        await picker.selectOption('__all_machines__');
+        await page.waitForTimeout(300);
+        if (await option.first().isDisabled()) return {ok: false, why: `machine ${machine} stays disabled`};
+    }
+    const before = await lastDiagnosticId(page);
+    await picker.selectOption(id);
+    await page.waitForFunction(({after}) => {
+        try {
+            return JSON.parse(sessionStorage.getItem('bw-diagnostic-session-v1') || '[]')
+                .some(entry => entry.id > after && entry.event === 'machine switch settled');
+        } catch { return false; }
+    }, {after: before}, {timeout: 30000}).catch(() => {});
+    const now = await picker.inputValue();
+    return now === id ? {ok: true} : {ok: false, why: `machine switch to ${machine} ended on ${now || 'stage'}`};
+}
+
+async function chooseLanguage (page, language) {
+    const tab = language === 'ack-basic' ? 'basic' : language;
+    // MicroPython has its own tab only on micro:bit and Calliope; on the Pico it is
+    // the Python tab's Pico profile.
+    if (language === 'micropython' && !await page.getByTestId('bw-lang-row').locator('[data-code-language-tab=micropython]').count() &&
+        !['microbit', 'calliopemini'].includes(await page.getByTestId('bw-device-select').inputValue())) {
+        return chooseLanguage(page, 'python');
+    }
+    const row = page.getByTestId('bw-lang-row');
+    await row.waitFor();
+    const inline = row.locator(`[data-code-language-tab="${tab}"]`);
+    if (await inline.count()) {
+        if (await inline.getAttribute('aria-pressed') !== 'true') await inline.click();
+    } else {
+        const names = LANGUAGE_NAMES[tab] || [tab];
+        await row.getByTestId('bw-lang-more').click();
+        const menu = page.getByTestId('bw-lang-more-menu');
+        await menu.waitFor(quick).catch(() => {});
+        const items = menu.locator('button:not([disabled])');
+        const labels = await items.evaluateAll(nodes => nodes.map(node => [node.textContent.trim(), node.title || '']));
+        const index = labels.findIndex(([text, title]) => names.includes(text) || names.includes(title) ||
+            (tab.startsWith('ack-em') && title.includes(names[0])) || names.some(name => title === `ACK ${name}`));
+        if (index < 0) {
+            await page.keyboard.press('Escape');
+            return {ok: false, why: `language ${language} is not offered (menu: ${labels.map(([text]) => text).join(', ')})`};
+        }
+        await items.nth(index).click();
+    }
+    await page.waitForFunction(lang => document.querySelector(`[data-testid=bw-lang-row] [data-code-language-tab="${lang}"][aria-pressed=true]`),
+        tab, {timeout: 15000}).catch(() => {});
+    const pressed = await row.locator(`[data-code-language-tab="${tab}"][aria-pressed=true]`).count();
+    if (!pressed) return {ok: false, why: `language tab ${language} did not become active`};
+    if (language === 'ack-basic') {
+        const profile = page.getByTestId('bw-basic-profile');
+        const option = profile.locator('option[value="ack-basic"]');
+        if (!await option.count() || await option.isDisabled()) return {ok: false, why: 'ACK BASIC profile is not offered'};
+        if (await profile.inputValue() !== 'ack-basic') await profile.selectOption('ack-basic');
+    }
+    return {ok: true};
+}
+
+// Which select carries the route's profile, and which value it should hold.
+const profileTarget = row => {
+    const {language, profile} = row;
+    if (language === 'basic') return profile === 'bw-basic-run-kim1' ? {select: 'bw-basic-profile', value: 'source:kim1'} :
+        {select: 'bw-basic-profile', value: profile};
+    if (language === 'python' || language === 'micropython') return {select: 'bw-python-profile', value: profile};
+    if (language === 'javascript') return {select: 'bw-js-execution-target', value: profile};
+    if (language === 'sql') return {select: 'bw-sql-profile', value: profile};
+    if (language === 'logo') return profile === 'guest-program' ? null : {select: 'bw-logo-profile', value: profile};
+    if (language === 'c' && row.machine === 'riscv32') return {select: 'bw-riscv-c-route', value: profile};
+    if (language === 'pascal' && profile === 'pascal-p5') return {select: 'bw-pascal-engine', value: 'pascal-p5'};
+    return null;
+};
+// The run action id the route's Run should use, when the inventory says so.
+const expectedRun = (row, example) => {
+    if (example.runProfile) return [example.runProfile];
+    const {language, profile, machine} = row;
+    if (language === 'pseudocode') return profile === 'blocks-circuit' || profile === 'stage' ? ['stage'] : [profile];
+    if (language === 'basic' && profile === 'bw-basic-run-kim1') return ['bw-basic-run-kim1'];
+    if (TRAINERS[language]) return [language];
+    if (language === 'nqc') return ['robot-lab-rcx'];
+    if (language === 'asm') return ['bw-asm-assemble'];
+    if (language === 'c' && machine === 'riscv32') return ['bw-run-c-riscv'];
+    return null;
+};
+
+async function selectByValue (page, testId, wanted) {
+    const select = page.locator(`[data-testid="${testId}"]`).filter({visible: true}).first();
+    let target = select;
+    if (!await select.count()) {
+        // The profile row may be folded into the ⋯ menu ("… options").
+        const menuSelect = page.locator(`[data-testid="${testId}"], [data-testid="${testId}-menu"]`).first();
+        if (!await menuSelect.count()) return {ok: false, notShown: true, why: `${testId} is not shown`};
+        const trigger = page.getByTestId('bw-code-actions-trigger');
+        if (await trigger.count() && await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+        const options = page.getByTestId('bw-code-actions-menu').getByText(/ options$/).first();
+        if (await options.count()) await options.click().catch(() => {});
+        target = page.locator(`[data-testid="${testId}"], [data-testid="${testId}-menu"]`).filter({visible: true}).first();
+        if (!await target.count()) target = menuSelect;
+    }
+    const option = target.locator(`option[value="${wanted}"]`);
+    if (!await option.count()) return {ok: false, missing: true, why: `${testId} has no ${wanted}`};
+    if (await option.first().isDisabled()) {
+        if (await target.inputValue() === wanted) return {ok: true};
+        const override = target.locator('option[value="__all_profiles__"]');
+        return {ok: false, disabled: true, why: `${testId} option ${wanted} is disabled${await override.count() ? ' (other-machine profile)' : ''}`};
+    }
+    if (await target.inputValue() !== wanted) await target.selectOption(wanted, {force: true});
+    const trigger = page.getByTestId('bw-code-actions-trigger');
+    if (await trigger.count() && await trigger.getAttribute('aria-expanded') === 'true') await trigger.click().catch(() => {});
+    return {ok: true};
+}
+
+async function openPicker (page) {
+    const picker = page.getByTestId('bw-code-examples-picker');
+    if (!await picker.isVisible()) await page.getByTestId('bw-code-examples-trigger').click();
+    await picker.locator('[data-catalog=ready]').waitFor({timeout: 60000});
+    return picker;
+}
+
+// Load by id: the quick picker (scoped to the current machine, language and
+// profile) first, then the full library filtered to the route.
+async function loadExample (page, row, example) {
+    const tryScope = async (scope, full) => {
+        const search = scope.getByTestId('bw-catalog-search');
+        await search.fill('');
+        await search.fill(example.id);
+        const item = scope.locator(`[data-testid=bw-catalog-item][title="${example.id}"]`);
+        const card = scope.getByTestId('bw-catalog-card');
+        const deadline = Date.now() + 4000;
+        while (Date.now() < deadline) {
+            const shown = item.filter({visible: true});
+            if (await shown.count()) { await shown.first().click(); return true; }
+            const cards = await card.count();
+            for (let index = 0; index < cards; index++) {
+                const head = card.nth(index).getByTestId('bw-catalog-item');
+                if (await head.getAttribute('aria-expanded') === 'false') await head.click();
+                const variant = card.nth(index).locator(`[data-testid=bw-catalog-variant][title="${example.id}"]`);
+                if (await variant.count()) { await variant.first().click(); return true; }
+            }
+            await sleep(250);
+        }
+        return false;
+    };
+    const picker = await openPicker(page);
+    if (await tryScope(picker, false)) return {via: 'quick'};
+    await picker.getByTestId('bw-open-full-example-library').click();
+    const dialog = page.locator('dialog[open]').filter({has: page.getByTestId('bw-catalog-search')}).last();
+    await dialog.waitFor({timeout: 15000});
+    const machineFilter = dialog.getByTestId('bw-catalog-machine-filter');
+    const languageFilter = dialog.getByTestId('bw-catalog-language-filter');
+    const machine = TRAINERS[row.language] || row.machine;
+    if (await machineFilter.locator(`option[value="${machine}"]`).count()) await machineFilter.selectOption(machine);
+    const language = row.language;
+    if (await languageFilter.locator(`option[value="${language}"]`).count()) await languageFilter.selectOption(language);
+    if (await tryScope(dialog, true)) return {via: 'library'};
+    // Last try: unfiltered.
+    await machineFilter.selectOption('').catch(() => {});
+    await languageFilter.selectOption('').catch(() => {});
+    if (await tryScope(dialog, true)) return {via: 'library-unfiltered'};
+    await page.keyboard.press('Escape');
+    return null;
+}
+
+const editorText = (page, wide) => page.evaluate(wide => {
+    const content = document.querySelector('[data-testid=bw-code-editor] .cm-content');
+    const view = content?.cmView?.view || content?.cmView?.rootView?.view;
+    const doc = view?.state?.doc?.toString?.();
+    const areas = [...document.querySelectorAll('[data-testid=bw-code-editor] textarea, [data-kim1-source], [data-testid*=source] textarea')]
+        .map(node => node.value || node.textContent || '').join('\n');
+    // Trainers (KIM-1, Microtronic, CP1, CARDIAC) show the program in their own
+    // panel rather than the Code editor.
+    const trainer = wide ? [...document.querySelectorAll('textarea')].map(node => node.value).join('\n') + '\n' +
+        document.body.innerText : '';
+    return [doc ?? content?.innerText ?? '', areas, trainer].join('\n');
+}, wide);
+
+async function waitForSource (page, lines, previous, wide) {
+    const normal = text => text.replace(/\s+/g, ' ');
+    let text = '';
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+        text = await editorText(page, wide).catch(() => '');
+        const flat = normal(text);
+        if (lines.length ? lines.some(line => flat.includes(line)) : flat.trim() && flat !== previous) return {ok: true, text: flat};
+        await sleep(300);
+    }
+    return {ok: false, text: normal(text).slice(0, 200)};
+}
+
+// The Run split button; when a route offers no Run the only split is Download.
+const runControl = page => editor(page).locator('[data-code-split-action]')
+    .filter({hasNot: page.locator('button[data-testid=bw-code-primary-download], button[data-testid=bw-download-8086]')}).first();
+async function runSelection (page) {
+    const select = runControl(page).locator('select');
+    if (!await select.count()) return null;
+    return select.evaluate(node => ({value: node.value, options: [...node.options].map(option =>
+        ({value: option.value, label: option.textContent.trim(), disabled: option.disabled}))}));
+}
+
+async function pressStop (page) {
+    const stops = editor(page).locator('button[aria-label^="Stop"], button[title^="Stop"]').filter({visible: true});
+    for (let index = 0; index < await stops.count(); index++) {
+        await stops.nth(index).click({timeout: 2000}).catch(() => {});
+    }
+    const flag = page.getByRole('img', {name: 'Stop', exact: true}).filter({visible: true});
+    if (await flag.count()) await flag.first().click({timeout: 2000}).catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
+}
+
+async function glShots (page) {
+    const out = {};
+    const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
+    const count = Math.min(await nodes.count(), 3);
+    for (let index = 0; index < count; index++) {
+        const node = nodes.nth(index);
+        const key = await node.getAttribute('data-bw-matrix-gl');
+        const shot = await node.screenshot({timeout: 4000}).catch(() => null);
+        if (shot) out[key] = createHash('sha1').update(shot).digest('hex').slice(0, 12);
+    }
+    // Simulators in an iframe (micro:bit / Calliope) are outside the page's DOM
+    // observer; compare their pixels too.
+    const frames = page.locator('[data-bw-stage-dock] iframe, [data-testid^=bw-ctl-widget-] iframe').filter({visible: true});
+    const frameCount = Math.min(await frames.count(), 2);
+    for (let index = 0; index < frameCount; index++) {
+        const shot = await frames.nth(index).screenshot({timeout: 4000}).catch(() => null);
+        if (shot) out[`frame${index}`] = createHash('sha1').update(shot).digest('hex').slice(0, 12);
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------- one case
+async function runCase (page, row, example, previousText) {
+    const started = Date.now();
+    const result = {route: routeKey(row), machine: row.machine, language: row.language, profile: row.profile,
+        id: example.id, title: example.title, status: 'fail', reason: null, detail: '', notes: []};
+    const errorsBefore = page.__errors.length;
+    const dialogsBefore = page.__dialogs.length;
+    const source = sourceFor(example, row.machine);
+    const lines = probeLines(source);
+    // Programs that wait for a button, a key or serial input show nothing without
+    // a stimulus. The verdict is unchanged; the flag lets the report separate them.
+    if (/digitalRead|FNdigitalRead|Serial\.read|Serial\.available|\bINKEY|\bGET\b|\bINPUT\b|input\(|readline|getchar|scanf|button|when key|key pressed|ask .* and wait|\bKEY\b|joystick|analogRead/i
+        .test(source || '')) result.needsInput = true;
+    const loaded = await loadExample(page, row, example);
+    if (!loaded) return {...result, reason: 'not-offered', detail: 'no picker or library entry has this id for the route'};
+    result.loadedVia = loaded.via;
+    if (loaded.via !== 'quick') result.notes.push(`quick picker did not offer ${example.id} for the selected route`);
+    await page.getByTestId('bw-code-examples-picker').waitFor({state: 'hidden', timeout: 30000}).catch(() => {});
+    await page.locator('dialog[open]').filter({has: page.getByTestId('bw-catalog-search')}).waitFor({state: 'hidden', timeout: 30000}).catch(() => {});
+    const held = await waitForSource(page, lines, previousText, Boolean(TRAINERS[row.language]));
+    result.editorText = held.text.slice(0, 200);
+    if (!held.ok) {
+        result.reason = 'wrong-route';
+        result.detail = lines.length ? `editor does not hold the example source (wanted "${lines[0]}")` :
+            'editor did not change after loading';
+        return result;
+    }
+    const prompts = page.__dialogs.slice(dialogsBefore);
+    if (prompts.length) result.notes.push(...prompts.map(text => `confirm: ${text}`));
+    // Route check: the device is the row's machine.
+    const state = await selectState(page);
+    const device = state['bw-device-select']?.value ?? null;
+    const wantedDevice = row.machine === 'stage' ? '' : row.machine;
+    if (!TRAINERS[row.language] && device !== null && device !== wantedDevice && !(device === 'pico-basic-machine' && row.machine === 'pico')) {
+        result.reason = 'wrong-route';
+        result.detail = `loading switched the machine to ${device || 'stage'}`;
+        return result;
+    }
+    const target = profileTarget(row);
+    if (target && state[target.select] && state[target.select].value !== target.value &&
+        state[target.select].options.some(option => option.value === target.value)) {
+        // The example itself chose another profile; reselect the route's.
+        const again = await selectByValue(page, target.select, target.value).catch(error => ({ok: false, why: error.message}));
+        if (!again.ok) {
+            result.reason = 'wrong-route';
+            result.detail = `example switched ${target.select} to ${state[target.select].value}: ${again.why}`;
+            return result;
+        }
+        result.notes.push(`reselected ${target.select}=${target.value} after load (example set ${state[target.select].value})`);
+    }
+    // Run action.
+    const control = runControl(page);
+    if (!await control.count()) {
+        return {...result, status: 'unavailable', reason: 'unavailable', detail: 'the route offers no Run action in this build (download only)'};
+    }
+    const wanted = expectedRun(row, example);
+    let selection = await runSelection(page);
+    result.runOptions = selection?.options.map(option => `${option.disabled ? '!' : ''}${option.value}`);
+    if (wanted && selection) {
+        const option = wanted.find(id => selection.options.some(item => item.value === id));
+        if (!option) {
+            result.reason = 'wrong-route';
+            result.detail = `run action ${wanted.join('|')} not offered (offered: ${result.runOptions.join(', ')})`;
+            return result;
+        }
+        if (selection.value !== option) {
+            await control.locator('select').selectOption(option, {force: true});
+            selection = await runSelection(page);
+        }
+    }
+    result.runAction = selection?.value ?? null;
+    const runButton = control.locator('button').first();
+    await page.waitForFunction(button => !button.disabled, await runButton.elementHandle(), {timeout: 30000}).catch(() => {});
+    if (await runButton.isDisabled()) {
+        return {...result, reason: 'never-started', detail: `Run (${result.runAction}) is disabled after loading`};
+    }
+    const baseline = await page.evaluate(() => window.__bwMatrix.start());
+    const glBefore = await glShots(page);
+    const diagBefore = await lastDiagnosticId(page);
+    const clickedAt = Date.now();
+    await runButton.click();
+    const budget = runBudget(row) * timeScale;
+    let observed = null;
+    let sawSignalAt = 0;
+    let pressedStart = false;
+    while (Date.now() - clickedAt < budget) {
+        await sleep(400);
+        // Some routes (CrispBASIC SDL) wait for the Controller's Start, as a user would press it.
+        if (!pressedStart && /Press Start/i.test(await editor(page).getAttribute('data-code-operation-status').catch(() => '') || '')) {
+            const start = page.locator('[data-bw-stage-dock] button, [data-testid^=bw-ctl-widget-] button')
+                .filter({hasText: /^\s*(▶\s*)?Start\s*$/}).filter({visible: true});
+            if (await start.count()) { await start.first().click().catch(() => {}); pressedStart = true; result.notes.push('pressed Start in Controller'); }
+        }
+        observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
+        if (!observed) continue;
+        const signal = observed.fresh.length || observed.ledChanges || observed.vmChanges || observed.boardChanges ||
+            observed.changedCanvases.length;
+        if (signal && !sawSignalAt) sawSignalAt = Date.now();
+        // Collect a little more after the first signal, then stop early.
+        if (sawSignalAt && Date.now() - sawSignalAt > 2500) break;
+        if (!signal && observed.errors.length && Date.now() - clickedAt > 3000) {
+            const busy = await editor(page).getAttribute('data-code-operation-status').catch(() => '');
+            if (!/compil|build|assembl|load|boot|start/i.test(busy || '')) break;
+        }
+    }
+    const glAfter = await glShots(page);
+    // A WebGL canvas is the Scratch stage; it counts only for routes that draw there.
+    const stageRoute = row.machine === 'stage' && ['pseudocode', 'python', 'javascript'].includes(row.language);
+    // A simulator iframe that mounted at Run has no "before": two frames 0.7 s
+    // apart that differ show it is animating (a scrolling display).
+    const frameKeys = Object.keys(glAfter).filter(key => key.startsWith('frame') && !glBefore[key]);
+    const glLater = frameKeys.length ? await sleep(700).then(() => glShots(page)) : {};
+    const glChanged = [...Object.keys(glAfter).filter(key => (stageRoute || key.startsWith('frame')) &&
+        glBefore[key] && glBefore[key] !== glAfter[key]),
+    ...frameKeys.filter(key => glLater[key] && glLater[key] !== glAfter[key])];
+    await page.evaluate(() => window.__bwMatrix.stop()).catch(() => {});
+    const entries = (await diagnostics(page)).filter(entry => entry.id > diagBefore);
+    const runClicked = entries.find(entry => entry.event === 'run clicked');
+    const status = await editor(page).getAttribute('data-code-operation-status').catch(() => null);
+    const visibleDiagnostic = await page.locator('[data-testid=bw-crispbasic-diagnostic], [data-testid=bw-code-editor] [role=alert]')
+        .filter({visible: true}).allInnerTexts().catch(() => []);
+    const pageErrors = page.__errors.slice(errorsBefore);
+    result.signals = {
+        fresh: observed?.fresh.slice(0, 6).map(entry => `${entry.region}: ${entry.text}`) || [],
+        progress: observed?.progress.slice(0, 4).map(entry => entry.text) || [],
+        // Sprite and variable changes count where the Scratch VM runs the program.
+        said: observed?.said || [], leds: observed?.ledChanges || 0,
+        vm: row.machine === 'stage' || row.language === 'pseudocode' ? observed?.vmChanges || 0 : 0, board: observed?.boardChanges || 0,
+        canvases: [...observed?.changedCanvases || [], ...glChanged.map(key => `gl${key}`)]
+    };
+    result.status_text = status || undefined;
+    result.outputTail = observed?.text?.slice(-160) || undefined;
+    result.runClicked = runClicked?.fields?.action || null;
+    if (pageErrors.length) result.pageErrors = pageErrors.slice(0, 3);
+    const diagErrors = entries.filter(entry => entry.level === 'error' || entry.level === 'warn')
+        .map(entry => `${entry.area}: ${entry.event}${entry.fields?.error ? ` (${entry.fields.error})` : ''}`);
+    if (diagErrors.length) result.diagnosticLog = diagErrors.slice(0, 4);
+    const hasOutput = result.signals.fresh.length || result.signals.leds || result.signals.vm || result.signals.board ||
+        result.signals.canvases.length;
+    const errorText = [...visibleDiagnostic, ...(observed?.errors || []).map(entry => entry.text),
+        /error|failed|cannot|unable|not available|unavailable/i.test(status || '') ? status : null].filter(Boolean);
+    result.evidence = [result.signals.fresh.length && 'text', result.signals.said.length && 'say', result.signals.leds && 'leds',
+        result.signals.board && 'board', result.signals.vm && 'vm', result.signals.canvases.length && 'canvas'].filter(Boolean);
+    // Routes that need owner-supplied media (ROMs) are policy-gated: unavailable,
+    // never a pass, never a product failure.
+    const mediaGate = [...errorText, ...pageErrors, status || ''].find(text =>
+        /import .*\bROM\b|your ROMs|owner.*ROM|supply .*ROM|ROM (image )?(is )?(missing|required)|Load \S+\.dsk .*before running/i.test(text)) ||
+        (await page.getByTestId('bw-cpc-rom-dialog').isVisible().catch(() => false) ? 'CPC ROM dialog asks for the owner\'s ROMs' : null);
+    if (mediaGate && !result.signals.fresh.length) {
+        result.status = 'unavailable';
+        result.reason = 'unavailable';
+        result.detail = `needs owner-supplied media: ${mediaGate.slice(0, 160)}`;
+    } else if (runClicked && wanted && !wanted.includes(runClicked.fields.action) && !(row.language === 'pseudocode' && runClicked.fields.action === 'stage')) {
+        result.reason = 'wrong-route';
+        result.detail = `Run used ${runClicked.fields.action}, expected ${wanted.join('|')}`;
+    } else if (hasOutput && !errorText.length) {
+        result.status = 'pass';
+    } else if (hasOutput && errorText.length && !result.signals.fresh.length && !result.signals.said.length &&
+        !result.signals.leds && !result.signals.board) {
+        result.reason = 'error-diagnostic';
+        result.detail = errorText[0].slice(0, 240);
+    } else if (hasOutput && errorText.length) {
+        // Output plus an error: the program ran and reported a problem, or a
+        // compiler error was itself the only "output" region change.
+        const onlyErrors = result.signals.fresh.length && result.signals.fresh.every(line => /error|failed|cannot|unable/i.test(line)) &&
+            !result.signals.leds && !result.signals.vm && !result.signals.board && !result.signals.canvases.length;
+        if (onlyErrors) { result.reason = 'error-diagnostic'; result.detail = errorText[0].slice(0, 200); }
+        else { result.status = 'pass'; result.notes.push(`error text alongside output: ${errorText[0].slice(0, 120)}`); }
+    } else if (errorText.length || pageErrors.length) {
+        result.reason = 'error-diagnostic';
+        result.detail = (errorText[0] || `page error: ${pageErrors[0]}`).slice(0, 240);
+    } else if (!runClicked && !(observed?.progress.length) && !status) {
+        result.reason = 'never-started';
+        result.detail = 'no run was recorded and nothing reported progress';
+    } else if (/compil|build|assembl|load|boot|start|wait|connect|fetch|download/i.test(status || '') &&
+        !/running it on|\bis running\b/i.test(status || '') && Date.now() - clickedAt >= budget) {
+        result.reason = 'timeout';
+        result.detail = `still "${status}" after ${Math.round(budget / 1000)} s`;
+    } else if (baseline.staleText && observed?.text && observed.text.includes(baseline.staleText.slice(-80))) {
+        result.reason = 'stale-output';
+        result.detail = `only pre-Run output is shown: "${baseline.staleText.slice(-100)}"`;
+    } else {
+        result.reason = Date.now() - clickedAt >= budget && !status ? 'empty-output' : 'empty-output';
+        result.detail = `no fresh output within ${Math.round(budget / 1000)} s${status ? ` (status: ${status})` : ''}`;
+    }
+    await pressStop(page);
+    result.ms = Date.now() - started;
+    result.nextPrevious = held.text;
+    return result;
+}
+
+// ---------------------------------------------------------------- route row
+async function setupRoute (page, row) {
+    if (HARDWARE_PROFILES.has(row.profile)) return {unavailable: `hardware route ${row.profile} needs a physical device`};
+    if (TRAINERS[row.language]) return {trainer: true};
+    const machine = await chooseMachine(page, row.machine);
+    if (!machine.ok) return {unavailable: machine.why};
+    const language = await chooseLanguage(page, row.language);
+    if (!language.ok) return {unavailable: language.why};
+    const target = profileTarget(row);
+    if (target) {
+        const chosen = await selectByValue(page, target.select, target.value).catch(error => ({ok: false, why: error.message}));
+        if (!chosen.ok && chosen.notShown) return {ok: true, note: `${chosen.why}; the route's only profile is implied`};
+        if (!chosen.ok && (chosen.disabled || chosen.missing)) return {unavailable: chosen.why};
+        if (!chosen.ok) return {error: chosen.why};
+    }
+    // Pick the route's run action in the split button when it is listed already.
+    const wanted = expectedRun(row, row.examples[0]);
+    const selection = await runSelection(page);
+    if (wanted && selection) {
+        const option = selection.options.find(item => wanted.includes(item.value));
+        if (option && !option.disabled && selection.value !== option.value) {
+            await runControl(page).locator('select').selectOption(option.value, {force: true}).catch(() => {});
+        }
+    }
+    return {ok: true};
+}
+
+const shotsTaken = new Set();
+async function maybeShot (page, result) {
+    const key = `${result.route}|${result.reason}`;
+    if (result.status !== 'fail' || shotsTaken.has(key)) return;
+    shotsTaken.add(key);
+    mkdirSync(shotDir, {recursive: true});
+    const file = join(shotDir, `${key.replace(/[^\w.-]+/g, '_')}.png`);
+    await page.screenshot({path: file, timeout: 8000}).then(() => { result.screenshot = file; }).catch(() => {});
+}
+
+async function waitForLoad () {
+    const perCpu = () => loadavg()[0] / cpus().length;
+    const since = Date.now();
+    while (perCpu() > maxLoad && Date.now() - since < maxLoadWait) {
+        if (Date.now() - since < 1000) console.error(`load ${perCpu().toFixed(1)}/cpu > ${maxLoad}: waiting up to ${maxLoadWait / 1000} s`);
+        await sleep(15000);
+    }
+    return perCpu();
+}
+
+// ---------------------------------------------------------------- main
+mkdirSync(dirname(outPath), {recursive: true});
+const streamPath = `${outPath}.jsonl`;
+const done = new Set(existsSync(streamPath) && flag('resume') ? readFileSync(streamPath, 'utf8').split('\n').filter(Boolean)
+    .map(line => { const item = JSON.parse(line); return `${item.route}|${item.id}`; }) : []);
+if (!flag('resume')) writeFileSync(streamPath, '');
+const results = [];
+const record = result => {
+    delete result.nextPrevious;
+    results.push(result);
+    appendFileSync(streamPath, `${JSON.stringify(result)}\n`);
+    const tag = result.status === 'pass' ? 'PASS' : result.status === 'unavailable' ? 'UNAV' : 'FAIL';
+    console.log(`${tag} ${result.route} ${result.id}${result.reason ? ` [${result.reason}] ${result.detail}` : ''}` +
+        (verbose ? ` ${JSON.stringify(result.signals || {})}` : ''));
+};
+const total = rows.reduce((sum, row) => sum + row.examples.length, 0);
+console.log(`shard ${shardIndex}/${shardCount}: ${rows.length} routes, ${total} cases → ${outPath}`);
+const startedAt = Date.now();
+const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+let browser = await launch();
+// A crashed or closed browser is replaced, so it cannot fail every later case.
+const freshContext = async () => {
+    if (!browser.isConnected()) {
+        console.error('browser disconnected: relaunching');
+        browser = await launch();
+    }
+    return browser.newContext({viewport: {width: 1560, height: 960}, locale: 'en-US', serviceWorkers: 'block'})
+    .then(async context => {
+        await context.addInitScript(() => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            localStorage.setItem('bw-right-pane-hidden', '0');
+            localStorage.setItem('bw-diagnostic-capture', '1');
+            Object.defineProperty(navigator, 'serial', {configurable: true, value: undefined});
+        });
+        return context;
+    });
+};
+try {
+    for (const row of rows) {
+        const pending = row.examples.filter(example => !done.has(`${routeKey(row)}|${example.id}`));
+        if (!pending.length) continue;
+        const load = await waitForLoad();
+        let context = await freshContext();
+        let page = null;
+        let setup = null;
+        const open = async () => {
+            if (page) await context.close().catch(() => {});
+            if (page) context = await freshContext();
+            page = await newPage(context);
+            setup = await setupRoute(page, row);
+            if (verbose) console.log(routeKey(row), 'setup', JSON.stringify(setup), JSON.stringify(await runSelection(page)));
+        };
+        try {
+            await open();
+        } catch (error) {
+            setup = {error: error.message.split('\n')[0]};
+        }
+        console.log(`-- ${routeKey(row)} (${pending.length} cases, load ${load.toFixed(1)}/cpu)${setup?.ok ? '' : ` ${JSON.stringify(setup)}`}`);
+        let previous = '';
+        for (const example of pending) {
+            const base = {route: routeKey(row), machine: row.machine, language: row.language, profile: row.profile,
+                id: example.id, title: example.title};
+            if (setup?.unavailable) { record({...base, status: 'unavailable', reason: 'unavailable', detail: setup.unavailable}); continue; }
+            if (setup?.error) {
+                // Retry the setup once on a fresh page before blaming the case.
+                try { await open(); } catch (error) { setup = {error: error.message.split('\n')[0]}; }
+                if (setup?.unavailable) { record({...base, status: 'unavailable', reason: 'unavailable', detail: setup.unavailable}); continue; }
+                if (setup?.error) { record({...base, status: 'fail', reason: 'harness-error', detail: `route setup: ${setup.error}`}); continue; }
+            }
+            let result;
+            try {
+                result = await runCase(page, row, example, previous);
+                previous = result.nextPrevious || previous;
+            } catch (error) {
+                result = {...base, status: 'fail', reason: 'harness-error', detail: error.message.split('\n')[0].slice(0, 240)};
+            }
+            if (result.status === 'fail') await maybeShot(page, result);
+            record(result);
+            if (result.status === 'fail' && ['timeout', 'harness-error', 'wrong-route'].includes(result.reason)) {
+                try { await open(); previous = ''; } catch (error) { setup = {error: error.message.split('\n')[0]}; }
+            }
+        }
+        await context.close().catch(() => {});
+    }
+} finally {
+    await browser.close();
+    const summary = {pass: 0, fail: 0, unavailable: 0};
+    for (const result of results) summary[result.status]++;
+    const byReason = {};
+    for (const result of results.filter(item => item.status === 'fail')) byReason[result.reason] = (byReason[result.reason] || 0) + 1;
+    writeFileSync(outPath, JSON.stringify({url, shard: `${shardIndex}/${shardCount}`, routes: rows.map(routeKey),
+        startedAt: new Date(startedAt).toISOString(), seconds: Math.round((Date.now() - startedAt) / 1000),
+        summary, byReason, results}, null, 1));
+    console.log(`done in ${Math.round((Date.now() - startedAt) / 1000)} s: ${JSON.stringify(summary)} ${JSON.stringify(byReason)}`);
+}
