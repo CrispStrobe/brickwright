@@ -1006,10 +1006,14 @@ class AdapterControls(unittest.TestCase):
         original_popen=subprocess.Popen;children=[]
         def spawn(*args,**kwargs):
             child=original_popen(*args,**kwargs);children.append(child);return child
-        records=[b'{"authoredCleanupOnly":true}']
+        records=[b'{"authoredCleanupOnly":true}'];host=sys.platform
         def cleanup(child,**kwargs):
             self.assertIsNone(child.returncode)
-            os.killpg(child.pid,signal.SIGKILL)
+            try:os.killpg(child.pid,signal.SIGKILL)
+            except PermissionError:
+                # A real Darwin host answers EPERM, not ESRCH, for a group whose only
+                # member is the exited, unreaped leader (zombieOnlyGroupNegativeObserved).
+                if host!='darwin':raise
             return tuple(records)
         with mock.patch.object(sys,'platform','darwin'),mock.patch.dict(bounded_simulator_command.__globals__,{'darwin_owned_command_cleanup':cleanup}),mock.patch.object(subprocess,'Popen',side_effect=spawn):
             retained=[];self.run_command(cleanup_originals=retained)
@@ -2251,10 +2255,10 @@ from types import SimpleNamespace
 from unittest import mock
 
 class GroupQuery:
-    def __init__(self):self.count=1;self.pid=37;self.error=0;self.hook=None
+    def __init__(self):self.count=1;self.pid=37;self.rest=();self.error=0;self.hook=None
     def __call__(self,pid,raw,size):
         assert pid==37 and size==8
-        ctypes.cast(raw,ctypes.POINTER(ctypes.c_int32))[0]=self.pid
+        for index,value in enumerate((self.pid,*self.rest)):ctypes.cast(raw,ctypes.POINTER(ctypes.c_int32))[index]=value
         ctypes.set_errno(self.error)
         if self.hook:self.hook()
         return self.count
@@ -2299,6 +2303,15 @@ class DarwinCommandGroupControls(unittest.TestCase):
             with self.subTest(count=count,pid=pid,error=error),self.assertRaises(DarwinCommandCleanupRefused) as caught:self.run_cleanup()
             self.kill.assert_not_called();rows=self.originals(caught.exception.originals)
             self.assertEqual(rows[-1]['kind'],'group')
+    def test_exited_leader_with_live_members_is_signaled_but_never_admits_eperm(self):
+        # Real Darwin lists newest first and truncates at two slots: the leader may be absent.
+        self.query.count,self.query.pid,self.query.rest=2,39,(38,);self.kill.side_effect=None
+        rows=self.originals(self.run_cleanup())
+        self.assertEqual([r['kind'] for r in rows],['wait-terminal','group','group-signal'])
+        self.assertEqual(rows[-1]['status'],0);self.kill.assert_called_once_with(37,signal.SIGKILL)
+        self.kill.side_effect=PermissionError(errno.EPERM,'authored')
+        with self.assertRaises(DarwinCommandCleanupRefused) as caught:self.run_cleanup()
+        self.assertEqual(self.originals(caught.exception.originals)[-1]['kind'],'group-signal')
     def test_changed_second_wait_or_second_group_refuses(self):
         for mode in ('wait','group'):
             self.wait.side_effect=None;self.query.pid=37
@@ -2349,9 +2362,11 @@ test('Darwin command cleanup retains kernel originals and refuses uncertain grou
     try {
         const baseline = run(prefix, 'baseline');
         assert.equal(baseline.status, 0, baseline.stdout + baseline.stderr);
-        assert.match(baseline.stderr, /Ran 10 tests/);
+        assert.match(baseline.stderr, /Ran 11 tests/);
         for (const [index, [before, after]] of [
             ['type(count) is int and count==1 and ctypes.get_errno()==0 and buffer[0]==process.pid', 'True'],
+            ['before is not None and lone)', 'before is not None)'],
+            ['min(buffer[:count])>1', 'True'],
             ['singleton();need(wait_original()==before)', 'singleton()'],
             ['signal_error.errno==errno.EPERM and before is not None', 'True'],
             ['tick<=deadline', 'True']
