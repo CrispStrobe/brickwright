@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createCompiledWasmSession} from '../crispbasic/src/compiled-wasm-session.mjs';
+import {GRAPHICS_OPERATIONS} from '../crispbasic/src/graphics-protocol.mjs';
 import {createSDLStream} from '../crispbasic/src/sdl-stream.mjs';
 import {loadSdlPack} from './program.mjs';
 
@@ -65,6 +66,12 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
                     onStdout: bytes => display.write(bytes),
                     onGraphics: (operation, args, context) => display.request(operation, args, context)
                 });
+                // A short WASI application can return as soon as its bytes enter
+                // the stream ring. An ordered POINT read waits for SDL to consume
+                // the last drawing commands before signalling end-of-stream.
+                if (display.bytesWritten && display.supportsOperation(GRAPHICS_OPERATIONS.POINT)) {
+                    await display.request(GRAPHICS_OPERATIONS.POINT, [0, 0], {signal: abort.signal});
+                }
                 await display.close();
                 if (!abort.signal.aborted) {
                     const detail = new TextDecoder().decode(result.stderr.subarray(0, 2048)).trim();
