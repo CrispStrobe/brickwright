@@ -37,7 +37,7 @@ cpSync(path.join(ROOT, 'overlay', 'scratch-gui'), GUI, { recursive: true });
 console.log('  overlaid scratch-gui delta (Code tab, SoundFX, de-brand, webpack, extension picker)');
 
 // The independent C99 compiler is a small, immutable source payload. Unlike the
-// optional interpreter WASM, every ordinary GUI build supplies Compile BASIC.
+// interpreter WASM, its locked compiler sources can be fetched separately.
 // Fetch only the reviewed standalone commit and verify every packaged file.
 // worktree-deps.mjs link defers this step until it has linked the root
 // packages, because the packager parses the module graph with acorn.
@@ -55,17 +55,12 @@ const pascalP5 = spawnSync(p5Python, [path.join(ROOT, 'services/pascal-variants/
     '--node', process.execPath], {cwd: ROOT, stdio: 'inherit'});
 if (pascalP5.status !== 0) throw new Error('Locked Pascal-P5 Stage packaging failed', {cause: pascalP5.error});
 
-// CrispBASIC is an optional locally built payload, copied as plain ESM/WASM
-// rather than entering webpack's dependency graph. Re-stage after vendor/overlay
-// so a fresh vendored GUI cannot discard a previously built interpreter.
-// If an older payload is present, require its build record as well: never ship
-// a stale engine merely because its generated directory survived a cache restore.
-if (existsSync(path.join(ROOT, 'packages/crisp-basic/.build/wasm/build.json')) ||
-    existsSync(path.join(GUI, 'static/crispbasic'))) {
-    const crispBasic = spawnSync(process.execPath, [path.join(ROOT, 'scripts/package-crispbasic.mjs')],
-        {cwd: ROOT, stdio: 'inherit'});
-    if (crispBasic.status !== 0) throw new Error('CrispBASIC asset packaging failed; run npm run build:crispbasic');
-}
+// Every GUI build needs the interpreter for the in-app Code profile.
+// Use the authenticated offline build where no local SDK build exists.
+// Packaging replaces the complete asset directory, including the sound modules.
+const crispBasic = spawnSync(process.execPath, [path.join(ROOT, 'scripts/package-crispbasic.mjs')],
+    {cwd: ROOT, stdio: 'inherit'});
+if (crispBasic.status !== 0) throw new Error('CrispBASIC asset packaging failed. Run npm run build:crispbasic.');
 
 // 2) micro:bit stub. Install runs with --ignore-scripts (upstream prepublish.mjs downloads
 // micro:bit firmware from a flaky URL), so src/generated/microbit-hex-url.cjs is never created

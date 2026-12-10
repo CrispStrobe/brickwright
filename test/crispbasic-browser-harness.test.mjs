@@ -176,7 +176,7 @@ function initialRenderBindings (editor, source = generated) {
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
     return new Function('retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', source.slice(body, end) +
-        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu};')
+        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame};')
         .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile);
 }
 
@@ -258,6 +258,15 @@ test('the browser render can select the BASIC source download label for micro:bi
     assert.equal(initialRenderBindings(editor).basicSourceLabel, 'micro:bit V2');
     editor.state.lang = 'pseudocode';
     assert.equal(initialRenderBindings(editor).basicSourceLabel, null);
+});
+
+test('text output uses the production CPC frame predicate and ignores stale frames in BBC mode', () => {
+    const editor = shell();
+    editor.state.cpcFrame = {width: 320, height: 200};
+    editor.standaloneBasicProfile = () => ({id: 'cpcbasic'});
+    assert.equal(initialRenderBindings(editor).cpcFrame, editor.state.cpcFrame);
+    editor.standaloneBasicProfile = () => ({id: 'bbc'});
+    assert.equal(initialRenderBindings(editor).cpcFrame, false);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {

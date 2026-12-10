@@ -87,7 +87,7 @@ function fixture({loadGate = null, disposeGate = null, runFailure = null, dispos
         L: {basicCrispLoading: 'loading', basicCrispRunning: 'running', basicCrispError: 'error',
             basicZ80Numbering: line => `Z80 needs valid increasing numbered statements at editor line ${line}; regenerate or use CrispBASIC`,
             basicCrispCompleted: code => `completed:${code}`, basicCrispStopped: 'stopped',
-            basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
+            basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicActivityTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
             basicCrispSimulationLimit: 'simulation-limit',
             basicCrispResetDone: 'reset', basicInputKeyError: 'one Latin-1 character'},
         setState(update) { const patch = typeof update === 'function' ? update(this.state) : update;
@@ -109,7 +109,7 @@ test('BBC Run sends the exact edited source and filename to the interactive WASM
     const source = '100 REM retained filename and physical lines\n\n200 PRINT "é"\n';
     f.editor.state.buffers.basic = source;
     const pending = f.editor.runBasic(); await f.entered.promise;
-    assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
+    assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 600000, maxOutputBytes: 8388608}]);
     assert.equal(f.editor.state.running, true);
     assert.equal(f.runnerOptions.circuit, undefined, 'Circuit access remains opt-in');
     f.emit({...view('é\n'), rawOutput: '\x16\x01é\r\n'});
@@ -676,10 +676,11 @@ function terminal(output, resetKey = 1) {
     const operations = [];
     const paints = [];
     const ctx = Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill',
-        'save', 'rect', 'clip', 'restore'].map(key => [key, (...args) => {
+        'save', 'rect', 'clip', 'restore', 'arc', 'ellipse'].map(key => [key, (...args) => {
         operations.push([key, ...args]);
         if (key === 'fillRect' || key === 'fillText') paints.push([key, ctx.fillStyle, ...args]);
     }]));
+    ctx.getImageData = (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)});
     const component = new Terminal({output, resetKey});
     component._canvasRef.current = {width: 320, height: 256, getContext: () => ctx};
     component.componentDidMount();
@@ -824,8 +825,8 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
 });
 
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {
-    const t = terminal(plot(153, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
-    assert.deepEqual(t.component.state.unsupported, ['PLOT 153', 'GCOL 3']);
+    const t = terminal(plot(161, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
+    assert.deepEqual(t.component.state.unsupported, ['PLOT 161', 'GCOL 3']);
     assert.equal(t.operations.some(op => op[0] === 'stroke' || op[0] === 'lineTo'), false);
     assert.deepEqual([t.component._gx, t.component._gy], [100, 100], 'the final cursor still tracks the requested points');
     t.update('', 2);
@@ -909,4 +910,83 @@ test('the SDL Code profile streams VDU to Controller without acquiring Circuit',
         if (previousIsolation) Object.defineProperty(globalThis, 'crossOriginIsolated', previousIsolation);
         else delete globalThis.crossOriginIsolated;
     }
+});
+
+test('MODE 1 and 9 paint the last cell, preserve split RGB and isolate each run', () => {
+    for (const mode of [1, 9]) {
+        const t = terminal(vdu(22, mode, 19, 12, 16, 9));
+        const canvas = t.component._canvasRef.current;
+        assert.deepEqual([canvas.width, canvas.height], [640, 512]);
+        t.update(t.component.props.output + vdu(20, 255, 17, 12, 31, 39, 31) + 'ü');
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'ü', 626, 509]);
+        assert.deepEqual(t.component.state.unsupported, []);
+        t.update(t.component.props.output + 'Z');
+        assert.match(t.component.state.unsupported[0], /40x32/);
+        t.update('Y', 2);
+        assert.deepEqual([canvas.width, canvas.height], [320, 256]);
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#ffffff', 'Y', 2, 13]);
+    }
+});
+
+test('MODE 9 draws circles, ellipses and transparent VDU 5 text at the graphics cursor', () => {
+    const t = terminal(vdu(22, 9, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0) +
+        plot(4, 100, 100) + plot(153, 20, 0) +
+        plot(4, 100, 100) + plot(4, 160, 100) + plot(197, 160, 120) + vdu(5) + 'B' + vdu(4) + 'C');
+    assert.deepEqual(t.operations.find(op => op[0] === 'arc').slice(1, 4), [50, 461, 10]);
+    assert.deepEqual(t.operations.find(op => op[0] === 'ellipse').slice(1, 5), [50, 461, 30, 10]);
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText'),
+        [['fillText', 'B', 82, 464], ['fillText', 'C', 2, 13]]);
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
+test('PLOT 77 and 133 respect both boundaries and exclude diagonal-only contacts', () => {
+    const t = terminal(vdu(22, 9));
+    t.ctx.getImageData = (x, y, w, h) => {
+        const data = new Uint8ClampedArray(w * h * 4).fill(255);
+        for (const i of [10, 11, w + 11, 2 * w + 12]) data.fill(0, 4 * i, 4 * i + 3);
+        return {data};
+    };
+    t.update(t.component.props.output + plot(77, 20, 1022) + plot(133, 20, 1022));
+    assert.deepEqual(t.operations.slice(-3), [
+        ['fillRect', 10, 0, 2, 1], ['fillRect', 10, 0, 2, 1], ['fillRect', 11, 1, 1, 1]
+    ]);
+});
+
+test('typing in direct mode cannot consume shortcuts or send to an INPUT line or stopped worker', async () => {
+    const f = fixture();
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    const key = (value, extra) => {
+        let captured = false;
+        f.editor.directCrispBasicKey({key: value, ...extra, preventDefault() { captured = true; }, stopPropagation() {}});
+        return captured;
+    };
+    f.emit(view('>', 'key'));
+    assert.equal(key('Tab', {shiftKey: true}), false);
+    assert.equal(key('a', {metaKey: true}), false);
+    assert.equal(key('s', {ctrlKey: true}), false);
+    assert.equal(key('x', {nativeEvent: {isComposing: true}}), false);
+    assert.equal(key('€'), false);
+    for (const value of ['ä', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Tab', 'Backspace', 'Delete', ' ']) {
+        assert.equal(key(value), true);
+    }
+    f.emit(view('name?', 'line'));
+    assert.equal(key('x'), false);
+    f.emit(view('>', 'key'));
+    f.editor.stopCrispBasic();
+    assert.equal(key('q'), false);
+    await pending;
+    assert.deepEqual(f.calls.filter(call => call[0] === 'input').map(call => call[1].charCodeAt(0)),
+        [228, 136, 137, 138, 139, 9, 8, 127, 32]);
+});
+
+test('opening an old portable listing alone cannot grant Circuit access', async () => {
+    const f = fixture();
+    Object.assign(f.editor.state, {libraryTarget: 'arduino-uno', basicPortableLibrary: true,
+        basicProfile: 'crispbasic', basicConnectCircuit: false});
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    assert.equal(f.runnerOptions.circuit, undefined);
+    f.completion.resolve(done);
+    await pending;
 });

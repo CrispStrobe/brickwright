@@ -1,11 +1,15 @@
 ; kernal.s -- KERNAL jump-table wrappers for the C64 HAL (ca65, cc65 fastcall:
-; last argument in A/X, result in A/X, 32-bit results with the high word in sreg).
+; last argument in A/X, result in A/X, 32-bit results with the high word in sreg;
+; for llvm-mos translated by tools/ca65-gnu.mjs: 32-bit results with the high
+; word in __rc2/__rc3, the rest as cc65).
 ; Only the documented jump table ($FF81-$FFF3) and documented hardware registers
 ; are used, so this works on any KERNAL that implements the table.
 
         .export _k_chrout, _k_chrin, _k_getin, _k_plot_get, _k_plot_set
         .export _k_rdtim, _k_stopkey, _hal_mark, _k_nmi_off
+.ifndef LLVM_MOS
         .importzp sreg
+.endif
 
 CHROUT  = $FFD2
 CHRIN   = $FFCF
@@ -49,9 +53,15 @@ _k_plot_set:
 ; u32 k_rdtim(void): jiffy clock (1/60 s)
 _k_rdtim:
         jsr RDTIM       ; A = low, X = middle, Y = high
+.ifdef LLVM_MOS
+        sty mos8(__rc2) ; llvm-mos: bits 16-31 in __rc2/__rc3
+        ldy #0
+        sty mos8(__rc3)
+.else
         sty sreg
         ldy #0
         sty sreg+1
+.endif
         rts
 
 ; u8 k_stopkey(void): 1 while RUN/STOP is held. Reads the keyboard matrix

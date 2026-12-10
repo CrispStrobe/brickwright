@@ -1,0 +1,24 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.10 test:electron-starter:launcher
+> node --import ./tests/helpers/sdl-macos-headless.mjs --test tests/electron-starter-launch.test.mjs
+
+✔ packaged INTRO launches CLOCK and Q returns to the real menu (725.442748ms)
+✔ packaged INTRO launches SKETCH and Q returns to the real menu (365.183937ms)
+✔ packaged INTRO launches PIANO and Q returns to the real menu (335.715296ms)
+✔ packaged INTRO launches MARSLANDER and Q returns to the real menu (329.404422ms)
+✔ one packaged SDL session runs several activities and returns after each (779.757559ms)
+✔ an activity launched from page two returns to page two (349.88298ms)
+✔ packaged INTRO reports a missing menu companion, then accepts another menu command (356.079378ms)
+✔ a generated companion reports a missing return menu and ends gracefully (380.776072ms)
+✔ canonical packaged activity remains standalone even with a stale launcher cookie (281.593233ms)
+✔ a menu companion launched directly without a cookie also remains standalone (277.344441ms)
+✔ INTRO time entry is validated, retained after cancellation and reused across activities (365.745556ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4661.569664

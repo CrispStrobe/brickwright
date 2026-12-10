@@ -395,6 +395,12 @@ const L10N = {
         basicCrispReset: 'Reset', basicCrispResetDone: 'CrispBASIC reset.',
         basicCrispCompleted: code => code ? `Completed (exit ${code}).` : 'Completed.',
         basicCrispTimeout: 'CrispBASIC reached the 60-second run limit.',
+        basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
+        basicKeys: 'Direct keys · click here and type',
+        basicStarter: 'Electron examples…',
+        basicStarterReplace: name => `Replace the current BASIC listing with ${name}? Save any edits you want to keep first.`,
+        basicStarterError: 'Unable to open the packaged Electron listing.',
+        basicKeysHelp: 'Use letters, arrows, Space and Enter. Esc or Shift+Tab releases the keyboard.',
         basicCrispOutputLimit: 'CrispBASIC reached the output limit.',
         basicCrispSimulationLimit: 'CrispBASIC reached a circuit simulation limit.',
         basicConnectCircuit: 'Connect Circuit',
@@ -409,7 +415,7 @@ const L10N = {
         basicInputLine: 'Program input', basicInputKey: 'One character (empty for Enter)',
         basicInputSend: 'Send', basicInputEnd: 'End input',
         basicInputKeyError: 'Enter one Latin-1 character, or leave the field empty for Enter.',
-        basicCrispScope: 'Text, input and basic VDU drawing. Connect Circuit enables digital pins and simulated time on the current circuit; Connect CAD motors also drives its connected mechanical joints. Physical hardware, files, graphics queries, sound and source debugging are unavailable. Runs stop after 60 seconds.',
+        basicCrispScope: 'Text, VDU drawing, timed keys and Web Audio. Run up to 10 minutes in the app or 60 seconds with Circuit or Controller. Connect Circuit enables simulated pins and time. Connect CAD motors drives the linked joints. Physical hardware, files, graphics queries and source debugging are unavailable.',
         basic8086Building: 'Compiling BASIC for the 8086 in this browser…',
         basicRealDosBuilding: 'Compiling BASIC and preparing a real MS-DOS 2.0 boot disk…',
         basicRealDosFailed: (m) => `Could not prepare the MS-DOS boot disk: ${m}`,
@@ -496,7 +502,7 @@ const L10N = {
         stWarn: w => `Loaded with warnings — ${w}`,
         foreverLoop: 'This project has a forever (game) loop, so it runs in the blocks — press the green flag to play it. For a text run, try an algorithmic example (quiz, operators, 2048, …).',
         cNote: 'C for the STC12 / 8051. Paste your own firmware and press ⇦ To blocks, or compile it to a .hex with stc-compiler.vercel.app. One 8051 gap to know: tone (set <buzzer> to N hz) has no STC12 driver yet — it compiles to a SILENT no-op on the 8051 (and on the Pico), with no error; only the Arduino/AVR build makes sound. On the 8086 the C compiles and runs locally (SmallerC + the in-browser assembler); drive the 8255’s pins with the port-I/O primitives bw_outb(port, value) and bw_inb(port) — cdecl, 16-bit args, caller cleans — the same ones the generated C uses. Keep scalar variables and parameters unsigned (word-wide), not unsigned char: reading a byte value makes SmallerC emit MOVZX, an 80386 instruction the 8086 assembler refuses.',
-        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. VDU rendering supports text and basic drawing; full graphics compatibility, graphics queries, files, sound and source debugging are unavailable in CrispBASIC. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
+        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. Use Direct keys for GET and timed INKEY. SOUND and ENVELOPE use Web Audio. MODE 1 and 9 show 32 text rows. Graphics support is partial. Graphics queries, files and source debugging remain unavailable. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
         asmNote: 'Write assembly or view the compiled listing. Source mode: write per-device assembly and assemble+run — the 6502/Z80/8086 benches boot the image directly. TWO ASSEMBLERS, and which one runs is always in the status line: 8086 assembly is built IN THIS BROWSER (no network, MASM syntax), while 8051/6502/Z80/AVR go to the hosted toolchain. Listing mode: generated read-only evidence, linked locally for bundled 8051 targets and explicitly hosted for unsupported targets. To blocks: 8086 assembly that ▶ Run on 8086 produced reads back; anything else is refused by name, with a count.',
         asmLifted: n => `${n} assembly statement(s) read back into the dialect`,
         asmLiftRefused: (why, n) => `Not read back: ${why}${n ? ` (${n} statement(s) before it were)` : ''}`,
@@ -824,6 +830,12 @@ const L10N = {
         basicCrispReset: 'Zurücksetzen', basicCrispResetDone: 'CrispBASIC zurückgesetzt.',
         basicCrispCompleted: code => code ? `Beendet (Exit ${code}).` : 'Beendet.',
         basicCrispTimeout: 'CrispBASIC hat die Laufzeitgrenze von 60 Sekunden erreicht.',
+        basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
+        basicKeys: 'Direkte Tasten · hier klicken und tippen',
+        basicStarter: 'Electron-Beispiele…',
+        basicStarterReplace: name => `Aktuellen BASIC-Text durch ${name} ersetzen? Änderungen bitte zuvor speichern.`,
+        basicStarterError: 'Das mitgelieferte Electron-Beispiel konnte nicht geöffnet werden.',
+        basicKeysHelp: 'Buchstaben, Pfeiltasten, Leertaste und Eingabetaste verwenden. Esc oder Umschalt+Tab gibt die Tastatur frei.',
         basicCrispOutputLimit: 'CrispBASIC hat die Ausgabegrenze erreicht.',
         basicCrispSimulationLimit: 'CrispBASIC hat eine Grenze der Schaltungssimulation erreicht.',
         basicConnectCircuit: 'Schaltung verbinden',
@@ -838,7 +850,7 @@ const L10N = {
         basicInputLine: 'Programmeingabe', basicInputKey: 'Ein Zeichen (leer für Eingabetaste)',
         basicInputSend: 'Senden', basicInputEnd: 'Eingabe beenden',
         basicInputKeyError: 'Ein Latin-1-Zeichen eingeben oder das Feld für die Eingabetaste leer lassen.',
-        basicCrispScope: 'Text, Eingabe und einfache VDU-Zeichnungen. Schaltung verbinden aktiviert digitale Pins und simulierte Zeit; CAD-Motoren verbinden treibt zusätzlich die verbundenen mechanischen Gelenke an. Physische Hardware, Dateien, Grafikabfragen, Ton und Quelltext-Debugging sind nicht verfügbar. Läufe enden nach 60 Sekunden.',
+        basicCrispScope: 'Text, VDU-Grafik, Tasteneingabe mit Zeitlimit und Web Audio. Laufzeit bis zu 10 Minuten in der App oder 60 Sekunden mit Schaltung oder Controller. „Schaltung verbinden“ aktiviert simulierte Pins und Zeit. „CAD-Motoren verbinden“ bewegt verknüpfte Gelenke. Physische Hardware, Dateien, Grafikabfragen und Quelltext-Debugging sind nicht verfügbar.',
         basic8086Building: 'Übersetze BASIC für den 8086 in diesem Browser…',
         basicRealDosBuilding: 'Übersetze BASIC und bereite eine echte MS-DOS-2.0-Bootdiskette vor…',
         basicRealDosFailed: (m) => `Die MS-DOS-Bootdiskette konnte nicht vorbereitet werden: ${m}`,
@@ -925,7 +937,7 @@ const L10N = {
         stWarn: w => `Mit Warnungen geladen — ${w}`,
         foreverLoop: 'Dieses Projekt hat eine Endlosschleife (Spiel), es läuft daher in den Blöcken — klicke die grüne Flagge zum Spielen. Für einen Text-Lauf nimm ein algorithmisches Beispiel (Quiz, Operatoren, 2048, …).',
         cNote: 'C für den STC12 / 8051. Eigene Firmware einfügen und „⇦ Zu Blöcken” drücken, oder auf stc-compiler.vercel.app zu .hex kompilieren. Eine 8051-Lücke: tone (set <buzzer> to N hz) hat noch keinen STC12-Treiber — es kompiliert auf dem 8051 (und dem Pico) zu einem STILLEN No-op, ohne Fehler; nur der Arduino/AVR-Build erzeugt Ton. Auf dem 8086 wird das C lokal kompiliert und ausgeführt (SmallerC + der In-Browser-Assembler); die Pins des 8255 werden mit den Port-I/O-Primitiven bw_outb(port, value) und bw_inb(port) angesteuert — cdecl, 16-Bit-Argumente, der Aufrufer räumt auf — dieselben, die das erzeugte C nutzt. Skalare Variablen und Parameter unsigned (wortbreit) halten, nicht unsigned char: das Lesen eines Byte-Werts lässt SmallerC MOVZX erzeugen, eine 80386-Instruktion, die der 8086-Assembler ablehnt.',
-        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Die VDU-Anzeige unterstützt Text und einfache Zeichnungen. Vollständige Grafikkompatibilität, Grafikabfragen, Dateien, Ton und Quelltext-Debugging sind in CrispBASIC nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
+        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Für GET und INKEY mit Zeitlimit „Direkte Tasten“ nutzen. SOUND und ENVELOPE verwenden Web Audio. MODE 1 und 9 zeigen 32 Textzeilen. Die Grafikunterstützung ist teilweise umgesetzt. Grafikabfragen, Dateien und Quelltext-Debugging sind weiterhin nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
         asmNote: 'Assembler schreiben oder kompiliertes Listing ansehen. Source-Modus: gerätespezifischen Assembler schreiben und assemblieren+ausführen — die 6502-/Z80-/8086-Werkbänke booten das Image direkt. ZWEI ASSEMBLER, und welcher lief, steht immer in der Statuszeile: 8086-Assembler wird IN DIESEM BROWSER gebaut (ohne Netz, MASM-Syntax), 8051/6502/Z80/AVR gehen an den gehosteten Dienst. Listing-Modus: erzeugter, schreibgeschützter Beleg, für gebündelte 8051-Ziele lokal gelinkt und für nicht unterstützte Ziele ausdrücklich gehostet. Zu Blöcken: 8086-Assembler, den ▶ Auf 8086 ausführen erzeugt hat, wird zurückgelesen; alles andere wird namentlich und gezählt abgelehnt.',
         asmLifted: n => `${n} Assembler-Anweisung(en) in den Dialekt zurückgelesen`,
         asmLiftRefused: (why, n) => `Nicht zurückgelesen: ${why}${n ? ` (${n} Anweisung(en) davor schon)` : ''}`,
@@ -10662,7 +10674,7 @@ ${document.code}` : document.code;
         const owns = () => !this._unmounted && this._crispBasicRun === run;
         const ownsOutcome = () => !this._unmounted && this._crispBasicEpoch === epoch;
         this.setState(s => ({output: '', running: true, status: this.L.basicCrispLoading,
-            basicRawOutput: '', basicIsBbc: true, crispBasicActive: true,
+            basicRawOutput: '', basicIsBbc: true, crispBasicActive: true, basicDirectKeys: false,
             basicOutputRunId: s.basicOutputRunId + 1, basicDiagnostic: null,
             basicInputMethod: null, basicInputValue: '', basicInputError: ''}));
         this.setHighlightedLine(null);
@@ -10703,10 +10715,15 @@ ${document.code}` : document.code;
                 // while Stop, Reset, a newer run and unmount revoke stale work.
                 this.setState(() => ownsOutcome() && !run.cancelled ? {
                     output: event.output, basicRawOutput: event.rawOutput,
-                    basicInputMethod: event.inputMethod
+                    basicInputMethod: event.inputMethod,
+                    // Keep the focused target mounted between key requests.
+                    // INPUT returns to the ordinary line editor.
+                    ...(event.inputMethod ? {basicDirectKeys: event.inputMethod === 'key'} : {})
                 } : null);
             }});
-            result = await run.runner.run(code, {filename: run.filename, interactive: true, timeoutMs: 60000});
+            // Leave board leases and controller sessions on the shorter limit.
+            result = await run.runner.run(code, {filename: run.filename, interactive: true,
+                ...(useCircuit || display ? {timeoutMs: 60000} : {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024})});
         } catch (error) {
             failure = error;
         } finally {
@@ -10723,7 +10740,8 @@ ${document.code}` : document.code;
                 if (!failure && result) {
                     if (result.status === 'completed') status = this.L.basicCrispCompleted(result.exitCode);
                     else if (result.status === 'cancelled') status = this.L.basicCrispStopped;
-                    else if (result.status === 'timeout') status = this.L.basicCrispTimeout;
+                    else if (result.status === 'timeout') status = useCircuit || display ?
+                        this.L.basicCrispTimeout : this.L.basicActivityTimeout;
                     else if (result.status === 'output-limit') status = this.L.basicCrispOutputLimit;
                     else if (result.status === 'simulation-limit') status = this.L.basicCrispSimulationLimit;
                 }
@@ -11104,6 +11122,57 @@ ${document.code}` : document.code;
         await run?.runner?.dispose();
     }
 
+    async loadElectronStarter (value) {
+        const match = /^(en|de)-([a-z]+)$/.exec(value);
+        if (!match) return;
+        const [, language, id] = match;
+        const request = this._starterRequest = {};
+        const current = this.activeCode();
+        const documentAtStart = this.state.codeDocument;
+        const available = () => !this._unmounted && this._starterRequest === request &&
+            !this.state.busy && !this.state.running && !this.state.basicResetting &&
+            !this.academyOwnsDocument() && this.state.lang === 'basic' &&
+            this.selectedBasicProfile()?.id === 'crispbasic' && !this.codeDevice() &&
+            this.state.codeDocument === documentAtStart && this.activeCode() === current;
+        if (!available()) return;
+        const filename = id + '-' + language + '.bas';
+        try {
+            const url = new URL('static/crispbasic/electron/' + id + '.json', document.baseURI);
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(String(response.status));
+            const {source, controls} = (await response.json())[language];
+            if (typeof source !== 'string' || !source || typeof controls !== 'string') throw new Error('Invalid listing');
+            if (!available()) return;
+            if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
+            this.setActiveCode(source);
+            this.setState({basicFilename: filename, basicDiagnostic: null, status: controls,
+                basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
+        } catch (error) {
+            if (available()) this.setState({status: this.L.basicStarterError});
+        }
+    }
+
+    directCrispBasicKey (event) {
+        const run = this._crispBasicRun;
+        if (!run?.runner || run.cancelled || !this.state.basicDirectKeys ||
+            event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent?.isComposing ||
+            (event.key === 'Tab' && event.shiftKey)) return;
+        const codes = {ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139,
+            Enter: 13, Tab: 9, Backspace: 8, Delete: 127};
+        const code = codes[event.key] ?? (event.key.length === 1 ? event.key.charCodeAt(0) : 0);
+        if (event.key !== 'Escape' && (!Number.isInteger(code) || !code || code > 255)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Escape') {
+            event.currentTarget.blur();
+            return;
+        }
+        try {
+            run.runner.writeInput(String.fromCharCode(code));
+            this.setState({basicInputValue: '', basicInputError: ''});
+        } catch (error) { this.setState({basicInputError: error.message}); }
+    }
+
     sendCrispBasicInput (event) {
         if (event) event.preventDefault();
         const run = this._crispBasicRun;
@@ -11124,7 +11193,7 @@ ${document.code}` : document.code;
         if (!run || !run.runner || run.cancelled) return;
         try {
             run.runner.endInput();
-            this.setState({basicInputMethod: null, basicInputValue: '', basicInputError: ''});
+            this.setState({basicDirectKeys: false, basicInputMethod: null, basicInputValue: '', basicInputError: ''});
         } catch (error) { this.setState({basicInputError: error.message}); }
     }
 
@@ -11220,8 +11289,10 @@ ${document.code}` : document.code;
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
         if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
-            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
-            if (circuitProfile) return circuitProfile;
+            // Legacy files can carry a target while asking for the in-app
+            // interpreter. A portable listing alone cannot opt in to Circuit.
+            // The explicit crispbasic-circuit profile still binds its controller.
+            return basicProfileFor(null, 'crispbasic');
         }
         const program = this.state.libraryProgram;
         const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
@@ -11231,6 +11302,7 @@ ${document.code}` : document.code;
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
         return Boolean(profile?.browser ||
+            (state.basicProfile === 'crispbasic' && state.basicPortableLibrary) ||
             (profile?.id === 'bbc' && !this.codeDevice() && state.basicEngine === 'crispbasic'));
     }
 
@@ -15917,6 +15989,20 @@ ${document.code}` : document.code;
                     </label>
                 ) : null}
                 {this.usesCrispBasicInterpreter(basicProfile) && <>
+                    {basicProfile?.id === 'crispbasic' && !this.codeDevice() && !this.academyOwnsDocument() &&
+                        <select aria-label={this.L.basicStarter} title={this.L.basicStarter} value=""
+                            data-testid="bw-crispbasic-electron" style={{maxWidth: '15em'}}
+                            disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                            onChange={event => this.loadElectronStarter(event.target.value)}>
+                            <option value="" disabled>{this.L.basicStarter}</option>
+                            {(german ? ['de', 'en'] : ['en', 'de']).map(language =>
+                                <optgroup key={language} label={language === 'de' ? 'Deutsch' : 'English'}>
+                                    {['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock',
+                                        'gomoku', 'message', 'patterns', 'marslander', 'bugzap', 'island',
+                                        'planets', 'bye', 'greeter', 'rivergame', 'turtle', 'solver'].map(id =>
+                                        <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
+                                </optgroup>)}
+                        </select>}
                     <label data-basic-toggle title={this.L.basicConnectCircuit}>
                         <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(basicProfile?.circuitHost || this.state.basicConnectCircuit)}
                             disabled={basicProfile?.circuitHost || this.state.running || this.state.basicResetting}
@@ -16695,6 +16781,17 @@ ${document.code}` : document.code;
                     <React.Suspense fallback={null}>
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
+                ) : null}
+                {this.state.crispBasicActive && this.state.basicDirectKeys ? (
+                    <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8}}>
+                        <button type="button" data-testid="bw-crispbasic-direct-keys"
+                            onClick={event => event.currentTarget.focus()}
+                            onKeyDown={event => this.directCrispBasicKey(event)}
+                            style={{padding: '6px 10px', cursor: 'pointer'}}>
+                            {this.L.basicKeys}
+                        </button>
+                        <span style={{fontSize: 12}}>{this.L.basicKeysHelp}</span>
+                    </div>
                 ) : null}
                 {this.state.crispBasicActive && this.state.basicInputMethod ? (
                     <form onSubmit={event => this.sendCrispBasicInput(event)}

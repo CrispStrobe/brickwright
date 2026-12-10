@@ -10,6 +10,8 @@
 #include "bank_hot.h"
 #elif defined(CB_BANK_COLD)
 #include "bank_cold.h"
+#elif defined(CB_BANK_ROM3)
+#include "bank_rom3.h"
 #elif defined(CB_BANK_COMMON)
 #include "bank_common.h"
 #endif
@@ -18,8 +20,8 @@ typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned short u16;
 typedef short s16;
-/* 16-bit targets (SDCC Z80/6502, cc65): native pointers, 32-bit long */
-#if defined(__SDCC) || defined(__CC65__)
+/* 16-bit targets (SDCC Z80/6502, cc65, llvm-mos): native pointers, 32-bit long */
+#if defined(__SDCC) || defined(__CC65__) || defined(__mos__)
 #define CB_NATIVE16 1
 #endif
 #ifdef CB_NATIVE16

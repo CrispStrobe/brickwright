@@ -27,8 +27,14 @@ float core for releases, as today).
   and 4.7x slower than SDCC (the C89 experiment said 1.3-2.2x and 4.7x).
   The open ACK PRs change nothing for the Z80 (byte-identical output).
 
-**6502 (C64): llvm-mos is the better compiler; move to it once the
-port's assembly is ported, keep cc65 until then.**
+**6502 (C64): llvm-mos is the better compiler. Since December 2026 the C64
+build uses it (`hal/c64/build.sh`, `-Oz -flto`), and cc65 is the fallback
+(`build.sh cc65`).** On the full build (graphics, sound, the assembly float
+core) llvm-mos takes 0.77x cc65's time (BM1-BM7 geo-mean), and its PRG is
+102 bytes larger with a 299-byte larger program arena
+([`hal/c64/README.md`](../hal/c64/README.md#compilers-llvm-mos-default-cc65-fallback)).
+The measurements below (pure C core, console-only HAL) are the ones the
+decision was made on.
 
 - Pure C, llvm-mos `-Oz -flto` is as small as cc65's smallest setting
   (27,457 vs 27,329 B) and takes **0.48x** cc65's time (-Oirs); `-O1 -flto`
@@ -41,10 +47,14 @@ port's assembly is ported, keep cc65 until then.**
 - The cost of switching: the C64 port's assembly is ca65 syntax with
   cc65's calling convention: `hal/c64/kernal.s` (97 lines),
   `bitmap.s` (255), `sound.s` (702) and the float core
-  `src/m6502/fp_6502.s` (642). They have to be ported to llvm-mos's
-  assembler and ABI before the full C64 build (graphics, sound) can move;
-  the float core is then optional (llvm-mos without it is already as fast
-  as cc65 with it).
+  `src/m6502/fp_6502.s` (642). Done: the files stay ca65 source,
+  `tools/ca65-gnu.mjs` translates them for llvm-mos's assembler, and the
+  few lines that depend on the calling convention sit under
+  `.ifdef LLVM_MOS`. The float core is kept. The full build with it is 18-26%
+  faster on BM2-BM7 than the pure C `-Oz` build measured below (BM7 62.6 s
+  vs 77.2 s), and takes about half the time on BM8 (10.4 s vs 19.3 s).
+  Those two builds also differ in their HAL, but the graphics and sound
+  hooks cost next to nothing in these loops.
 - The earlier decision's numbers (cc65 17,635 B vs SDCC 17,828 B on 9
   modules) are superseded: SDCC 4.5's mos6502 port crashes on "pointer
   minus integer" (still in 4.5), is not reentrant by default, and with the
@@ -190,8 +200,9 @@ column: sum of BM1-BM8 relative to SDCC 4.5 with the release flags, pure C):
   objects; with LTO the linked image is smaller than their sum.
 - cc65 uses static locals (`-Cl`) for the modules that are never
   re-entered, as `hal/c64/build.sh` does; "+ asm float core" is
-  `src/m6502/fp_6502.s` (`-DFP_ASM -DFP_ASM_COPY`), which only cc65 can
-  link (ca65 syntax, cc65 fastcall ABI).
+  `src/m6502/fp_6502.s` (`-DFP_ASM -DFP_ASM_COPY`). In this comparison
+  only cc65 linked it; `hal/c64/build.sh` now builds it for llvm-mos too
+  (translated by `tools/ca65-gnu.mjs`).
 - SDCC mos6502 rows: see "Failures". Without `--stack-auto` its code is
   29.7 KB but not reentrant (the recursive descent breaks: 18-20/24, BM3-BM7
   "Syntax error in 510"); with it (correct by construction) the code is

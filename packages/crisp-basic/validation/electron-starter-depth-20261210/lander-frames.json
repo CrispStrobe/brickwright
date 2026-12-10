@@ -1,0 +1,19 @@
+{
+  "emulator": "31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107",
+  "image": "f935988b2c30a87c6bb57d5e35f2e4bd71d816a3986e78c89fdaeebeef1cccf6",
+  "hashes": {
+    "lander-circuit-1": "5eb78c3e40b7b7945c348e5537dd04929a1c792dbd8f7100862009a017f2f43f",
+    "lander-circuit-2": "29aeceab70b6ecfd86e2b43cafaf88a0492ab2508874d5a6d271cb2296b4cbb0",
+    "lander-circuit-3": "4f23845205fc7010ed5ea16b4669c68bc00ef89edb5243632fcff131f1225d15",
+    "lander-circuit-4": "cc1c6c91d86725cd78a97d9c346b69626d82de7eee2e4bdcd2058ac9443462c6",
+    "lander-circuit-5": "6e72b887c26c02b48e516d8a7a92a95000e7371b7a11c9fc1d9dc0289d18570d",
+    "lander-circuit-6": "06b5a7f8b7ac678a71c05b8e51a65e1c34209aa9ff7d52e37a9804461a055965",
+    "lander-circuit-7": "d2c408d755e9355ae6f2e48a4b85d6e5bcc650d447d66599cfabda2e0ff663d9",
+    "lander-hop-1": "5eb78c3e40b7b7945c348e5537dd04929a1c792dbd8f7100862009a017f2f43f",
+    "lander-hop-2": "577b746ddfc7152e7766ff4bd428b0b3ea780650149f172a6a8ccd88e2ede2f0",
+    "lander-hop-3": "66e8dd5197e56f8a18eab372742752e69a10cadbdbb637bd7e1f6b9adea862dc",
+    "lander-short-brake-1": "f8324faa858d28add099cc9903131cb7f18c990add847a6956f6f600c150fd17",
+    "lander-late-1": "0ebf8c8ffaf39895d6c3bd9e1629abcd4ea56fbd610369c6b930f6580747269a",
+    "lander-feather-1": "7f588c39af85af229ae98b7ed11659b09e235a4ba2dd155d62e31eef75e03919"
+  }
+}

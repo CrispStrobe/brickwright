@@ -30,8 +30,18 @@ export async function discoverEmCorpus(target) {
         } catch (error) {
             if (!(error instanceof CompileError) || expected.has(id)) throw error;
             const diagnostic = error.diagnostics[0];
-            assert.ok(['target-profile', 'target-precision', 'unsupported-graphics-target'].includes(diagnostic.code),
-                `${id}: unexpected refusal ${diagnostic.code}`);
+            // INTRO deliberately hands off to the native SDL renderer via CHAIN.
+            // Keep this refusal exact: do not admit arbitrary unsupported CHAINs
+            // into either compact EM census or relax the generic refusal list.
+            if (id === 'file:examples/electron-starter/intro.bas') {
+                assert.equal(diagnostic.code, 'unsupported-chain', id);
+                assert.equal(diagnostic.line, 334, id);
+                assert.equal(diagnostic.column, 1, id);
+                assert.ok(diagnostic.message.includes('native SDL renderer'), id);
+            } else {
+                assert.ok(['target-profile', 'target-precision', 'unsupported-graphics-target'].includes(diagnostic.code),
+                    `${id}: unexpected refusal ${diagnostic.code}`);
+            }
             assert.equal(diagnostic.filename, filename, id);
             assert.ok(Object.hasOwn(sourceMap, diagnostic.basicLine), id);
             assert.equal(sourceMap[diagnostic.basicLine], diagnostic.line, id);

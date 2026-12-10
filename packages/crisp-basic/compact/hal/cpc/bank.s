@@ -7,17 +7,19 @@
 ;;                then the lower ROM is switched off, so it runs from RAM.
 ;;   &8000-&BCFF  data, program arena, stack (&BD00 down)
 ;;   &C000-&FFFF  upper ROM, selected by OUT (&DFxx),slot:
-;;                slot 0 = ROM 1, the hot core; slot 1 = ROM 2, the cold code.
+;;                slot 0 = ROM 1, the hot core; slot 1 = ROM 2, the cold code;
+;;                in the firmware-hosted build (cpc-fw) also slot 2 = ROM 3,
+;;                the machine keywords and the common code's stored copy.
 ;;
-;; A call from one bank into the other goes to a generated stub
+;; A call from one bank into another goes to a generated stub
 ;;      _b1_name:: ld bc,#_name / jp far1      (bank_stubs.s, tools/bank.mjs)
 ;; Everything that switches ROMs runs here, in RAM, never in the ROM that is
-;; being switched out. far0/far1 keep the arguments in A, HL, DE (and on the
+;; being switched out. far0/far1/far2 keep the arguments in A, HL, DE (and on the
 ;; stack) and the results in A/HL/DE/flags intact (SDCC __sdcccall(1)): the
 ;; caller's return address and bank go on a small bank stack in RAM, so the
 ;; callee sees its stack arguments exactly where it expects them.
         .module bank
-        .globl  _bank_cur, far0, far1, _bank_longjmp, bank_init, _longjmp
+        .globl  _bank_cur, far0, far1, far2, _bank_longjmp, bank_init, _longjmp
 
 BANK_REPL = 1                   ; the bank of basic_main() (repl.c)
 BSTACK_DEPTH = 32               ; nested cross-bank calls
@@ -43,6 +45,9 @@ bank_init:
 
 far0:   ld      (ftarget), bc
         ld      c, #0
+        jr      far
+far2:   ld      (ftarget), bc           ; ROM 3: cpc-fw only
+        ld      c, #2
         jr      far
 far1:   ld      (ftarget), bc
         ld      c, #1

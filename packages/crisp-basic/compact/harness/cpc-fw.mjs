@@ -1,7 +1,8 @@
 // cpc-fw.mjs -- run the firmware-hosted CrispBASIC Compact build (build.sh
 // cpc-fw) on the floooh/chips CPC 6128 core (bw-chips Wasm) with a CPC
 // firmware in the lower ROM: Open CPC firmware (CrispStrobe/open-cpc-firmware,
-// BSD-3), never an Amstrad ROM. ROM 1 goes in upper slot 0, ROM 2 in slot 1.
+// BSD-3), never an Amstrad ROM. ROM 1 goes in upper slot 0, ROM 2 in slot 1,
+// ROM 3 in slot 2.
 //
 // Input is typed on the emulated keyboard, so it goes through the firmware's
 // keyboard scan and KM WAIT CHAR like a user's. Output is collected exactly
@@ -38,7 +39,8 @@ export function loadFwImage(dir) {
   const map = fs.readFileSync(path.join(dir, 'cbasic.map'), 'utf8');
   const sym = (n) => { const m = map.match(new RegExp('([0-9A-F]{8})\\s+' + n + '\\s')); if (!m) throw new Error(`${n} not in map`); return parseInt(m[1], 16); };
   const rom = (n) => new Uint8Array(fs.readFileSync(path.join(dir, n)));
-  return { slot0: rom('slot0.rom'), slot1: rom('slot1.rom'), putc: sym('_hal_putc'), waiting: sym('_hal_waiting') };
+  return { slot0: rom('slot0.rom'), slot1: rom('slot1.rom'), slot2: rom('slot2.rom'),
+    putc: sym('_hal_putc'), waiting: sym('_hal_waiting'), mark: sym('_hal_mark') };
 }
 
 function toHeap(b) { const p = M._malloc(b.length || 1); M.HEAPU8.set(b, p); return p; }
@@ -49,9 +51,9 @@ export function boot(img) {
   const h = M._bw_create(1, pf, FIRMWARE.length, pz, 16384, 0, 0, 44100);
   M._free(pf); M._free(pz);
   if (!h) throw new Error('bw_create failed: ' + M.UTF8ToString(M._bw_last_error()));
-  const p0 = toHeap(img.slot0), p1 = toHeap(img.slot1);
-  const ok = M._bw_cpc_set_upper_rom(h, 0, p0, 16384) && M._bw_cpc_set_upper_rom(h, 1, p1, 16384);
-  M._free(p0); M._free(p1);
+  const roms = [img.slot0, img.slot1, img.slot2].map(toHeap);
+  const ok = roms.every((p, slot) => M._bw_cpc_set_upper_rom(h, slot, p, 16384));
+  roms.forEach(p => M._free(p));
   if (!ok) throw new Error('bw_cpc_set_upper_rom failed');
   M._bw_set_breakpoint(h, img.putc);
   const out = [];

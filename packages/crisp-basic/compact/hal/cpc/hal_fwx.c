@@ -2,7 +2,7 @@
    of the firmware-hosted CPC build, on the documented firmware jumpblock
    entries (SOFT 968 interface: addresses and register conventions only).
    Each hook loads a register block and calls the entry through fw_call
-   (fwx.s). Cold code (ROM 2). A firmware that lacks an entry returns at
+   (fwx.s). ROM 3 (upper slot 2). A firmware that lacks an entry returns at
    once from it, and the hook then does nothing. */
 #include "cbasic.h"
 

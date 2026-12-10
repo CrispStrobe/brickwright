@@ -123,15 +123,13 @@ test('unsupported host event traps fail explicitly without changing computed ON 
     assert.equal(result.text, 'sub\r\ndispatch\r\n');
 });
 
-test('unsupported screen, audio and wall-clock queries are explicit BASIC errors', async t => {
+test('unsupported screen, input-device and wall-clock queries are explicit BASIC errors', async t => {
     const cases = [
         ['TIME$', 'PRINT TIME$', /TIME\$/],
-        ['SOUND', 'SOUND 1,-15,100,10', /SOUND/],
-        ['SOUND OFF', 'SOUND OFF', /SOUND/],
-        ['ENVELOPE', 'ENVELOPE 1,1,0,0,0,0,0,0,0,0,0,0,0,0', /ENVELOPE/],
         ['MOUSE', 'MOUSE x%,y%,buttons%', /MOUSE/],
         ['MOUSE ON', 'MOUSE ON', /MOUSE/],
         ['ADVAL', 'PRINT ADVAL(1)', /ADVAL/],
+        ['ADVAL keyboard buffer', 'PRINT ADVAL(-1)', /ADVAL/],
         ['POINT', 'PRINT POINT(0,0)', /Graphics queries/],
         ['TINT', 'PRINT TINT(0,0)', /Graphics queries/],
         ['WIDTH of string', 'PRINT WIDTH("hello")', /Graphics queries/],

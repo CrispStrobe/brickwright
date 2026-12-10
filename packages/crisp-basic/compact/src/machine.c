@@ -3,7 +3,7 @@
    TIME and INKEY$. Thin wrappers over the optional HAL hooks (hal.h); the
    argument order and ranges follow the documented Locomotive BASIC forms.
    Without a hook a statement still checks its arguments and does nothing.
-   Cold code (ROM 2 when banked). */
+   Cold code (ROM 2 when banked; ROM 3 in the firmware-hosted cpc-fw build). */
 #include "cbasic.h"
 
 #ifndef HAL_HAS_GRAPHICS

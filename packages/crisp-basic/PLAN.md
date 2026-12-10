@@ -32,6 +32,19 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 
 ## Consumer adoption and later backends
 
+### Electron-inspired starter collection
+
+All 19 names have independent implementations. See [observed workflows](examples/electron-starter/WORKFLOWS.md),
+[replay and screenshots](validation/electron-starter-workflows-20261210/README.md)
+and [completed work](HISTORY.md).
+
+- [ ] **Extend the historical trials.** The [controlled comparisons](examples/electron-starter/WORKFLOWS.md#controlled-comparisons) cover two lane-change speeds, both opening choices, three impacts, four timed BUGZAP scores and two complete animated displays. Next record a successful historical landing and takeoff, distinguish per-hit awards from final totals, and test a tactical position with two simultaneous threats.
+- [ ] **Extend the book and keyboard observations.** Add a representative typed sequence for each remaining keyboard stage and probe more book commands beyond the [verified subset](examples/electron-starter/BOOK-REPLAY.md). Record inputs, visible results and reproducible frame hashes.
+- [ ] **Qualify browser execution and Brickwright adoption.** Coordinate with [browser sound #152](https://github.com/CrispStrobe/crispbasic/pull/152) and the existing consumer-adoption work. Pin the qualified supplier; run/edit/stop/restart keyboard, piano and games in the Code tab; check project save/reopen and audio cancellation. Eighteen standalone sources already emit for the WASM application target; qualify actual compiled execution separately.
+- [ ] **Qualify an original-Electron edition.** Establish BBC BASIC II compatibility, memory budgets and responsive gameplay for every program, then generate and test a new cassette image. Record hardware/emulator and ROM provenance; modern SDL checks do not qualify original hardware.
+
+### Other consumer and backend work
+
 - [ ] **Refresh the external corpus pin.** In [the BBC BASIC corpus](https://github.com/CrispStrobe/bbcbasic), pin a qualified supplier commit. Run [the external audit](scripts/audit-external-corpus.mjs) and compare accepted path/profile sets, fixed outputs, target builds and MCU cold boots against the previous lock.
 - [ ] **Advance the Brickwright pin.** Run `npm run package:crispbasic:check` in Brickwright and build the production editor. Edit and run BASIC in the Code tab, save the project and reopen it in fresh storage. Record both repositories’ SHAs. [Consumer procedure](BRICKWRIGHT.md)
 - [ ] **Publish comparable target results (SC01–SC08).** Join the target catalog to qualification receipts. For each profile show emission, linking, actual execution, release availability and consumer pin. Retain independent output anchors, resource budgets and tool identities. [Shared tasks](docs/ack-em-roadmap.md#sc01)

@@ -7,13 +7,13 @@ import {VduDecoder} from 'bw-board/vdu-decoder.js';
  * The BBC's graphics are a BYTE PROTOCOL: MOVE/DRAW/PLOT/COLOUR are
  * VDU control sequences on the same stream as printed text. This
  * component feeds the raw serial output through VduDecoder and renders:
- * - opaque text cells on a fixed 40-column by 16-row preview grid
- * - relative/absolute lines, points, filled triangles and rectangles
+ * - opaque text cells on 40 columns with 32 rows in MODE 1 and 9
+ * - lines, points, triangles, rectangles, circles, ellipses and fills
  *
  * BBC BASIC screen coordinates: origin at bottom-left, Y increases
  * upward, 1280×1024 logical units in MODE 0-6.
- * This preview does not resize its text grid for MODE or emulate scrolling;
- * text outside the fixed grid is reported instead of painted off-canvas.
+ * Other modes retain the compact 16-row preview without scrolling;
+ * text outside the active grid is reported instead of painted off-canvas.
  */
 
 // BBC BASIC 8-colour palette (physical colours 0-7)
@@ -38,6 +38,7 @@ class VduTerminal extends React.Component {
 
     _resetState () {
         this._decoder = new VduDecoder();
+        this._setMode(0);
         this._gx = 0; // graphics cursor x (logical 0-1279)
         this._gy = 0; // graphics cursor y (logical 0-1023)
         this._previousPoint = [0, 0];
@@ -54,6 +55,17 @@ class VduTerminal extends React.Component {
         this._processed = 0; // bytes already processed from props.output
         this._lastOutput = '';
         this._unsupported = new Set();
+    }
+
+    _setMode (mode) {
+        this._full = mode === 1 || mode === 9;
+        this._palette = PALETTE.concat(PALETTE);
+        this._graphicsText = false;
+        const canvas = this._canvasRef.current;
+        if (canvas) {
+            canvas.width = this._full ? 640 : 320;
+            canvas.height = this._full ? 512 : 256;
+        }
     }
 
     componentDidMount () {
@@ -106,23 +118,61 @@ class VduTerminal extends React.Component {
     }
 
     _paintTextCell (ctx, char = null) {
-        if (this._cx < 0 || this._cx >= 40 || this._cy < 0 || this._cy >= 16) {
-            this._cannotRender('text outside 40x16 preview (scrolling unavailable)');
+        if (this._cx < 0 || this._cx >= 40 || this._cy < 0 || this._cy >= (this._full ? 32 : 16)) {
+            this._cannotRender(`text outside 40x${this._full ? 32 : 16} preview (scrolling unavailable)`);
             return;
         }
-        const x = this._cx * 8, y = this._cy * 16;
+        const w = this._full ? 16 : 8;
+        const x = this._cx * w, y = this._cy * 16;
         // VDU 4 text is opaque, including spaces used to erase old text.
         // Keep graphics background colour independent of these text cells.
-        ctx.fillStyle = PALETTE[this._bgCol & 7];
-        ctx.fillRect(x, y, 8, 16);
+        ctx.fillStyle = this._palette[this._bgCol & 15];
+        ctx.fillRect(x, y, w, 16);
         if (char === null) return;
         // A glyph must not spill into its neighbour and survive a later erase.
         ctx.save();
-        ctx.beginPath(); ctx.rect(x, y, 8, 16); ctx.clip();
-        ctx.fillStyle = PALETTE[this._textCol & 7];
-        ctx.font = '12px monospace';
+        ctx.beginPath(); ctx.rect(x, y, w, 16); ctx.clip();
+        ctx.fillStyle = this._palette[this._textCol & 15];
+        ctx.font = this._full ? 'bold 16px monospace' : '12px monospace';
         ctx.fillText(char, x + 2, y + 13);
         ctx.restore();
+    }
+
+    // Fill one span (PLOT 77) or its four-connected region (133). Read
+    // pixels once. A visited mask bounds the stack even for paper-on-paper.
+    _fillPaper (ctx, x, y, region) {
+        const {width, height} = this._canvasRef.current;
+        if (x < 0 || y < 0 || x >= width || y >= height) return;
+        const rows = region ? height : 1;
+        const offset = region ? 0 : y;
+        const pixels = ctx.getImageData(0, offset, width, rows).data;
+        const paper = parseInt(this._palette[this._gBgCol].slice(1), 16);
+        const seen = new Uint8Array(width * rows);
+        const blank = i => !seen[i] && pixels[4 * i] === (paper >> 16) &&
+            pixels[(4 * i) + 1] === ((paper >> 8) & 255) && pixels[(4 * i) + 2] === (paper & 255);
+        const todo = [x + ((y - offset) * width)];
+        while (todo.length) {
+            const seed = todo.pop();
+            if (!blank(seed)) continue;
+            const row = Math.floor(seed / width);
+            const start = row * width;
+            let lo = seed;
+            let hi = seed;
+            while (lo > start && blank(lo - 1)) lo--;
+            while (hi < start + width - 1 && blank(hi + 1)) hi++;
+            seen.fill(1, lo, hi + 1);
+            ctx.fillRect(lo - start, offset + row, hi - lo + 1, 1);
+            for (const next of [row - 1, row + 1]) {
+                if (next < 0 || next >= rows) continue;
+                const step = (next - row) * width;
+                let inside = false;
+                for (let i = lo; i <= hi; i++) {
+                    const open = blank(i + step);
+                    if (open && !inside) todo.push(i + step);
+                    inside = open;
+                }
+            }
+        }
     }
 
     _handleEvent (ev) {
@@ -137,6 +187,13 @@ class VduTerminal extends React.Component {
 
         switch (ev.type) {
         case 'char':
+            if (this._graphicsText) {
+                ctx.fillStyle = this._palette[this._gcol];
+                ctx.font = this._full ? 'bold 16px monospace' : '12px monospace';
+                ctx.fillText(ev.char, mapX(this._gx) + 2, mapY(this._gy) + 13);
+                this._gx += 32;
+                break;
+            }
             this._paintTextCell(ctx, ev.char);
             this._moveTextCursor(1);
             break;
@@ -152,13 +209,13 @@ class VduTerminal extends React.Component {
             this._cx = 0;
             break;
         case 'cls':
-            ctx.fillStyle = PALETTE[this._bgCol & 7];
+            ctx.fillStyle = this._palette[this._bgCol & 15];
             ctx.fillRect(0, 0, W, H);
             this._cx = 0; this._cy = 0;
             break;
         case 'clg':
             if (this._gBgMode !== 0) { this._cannotRender(`GCOL ${this._gBgMode}`); break; }
-            ctx.fillStyle = PALETTE[this._gBgCol & 7];
+            ctx.fillStyle = this._palette[this._gBgCol & 15];
             ctx.fillRect(0, 0, W, H);
             break;
         case 'move':
@@ -177,13 +234,14 @@ class VduTerminal extends React.Component {
             this._previousPoint = [fromX, fromY];
             this._gx = x; this._gy = y;
             if (!action) break;
-            if (![0, 64, 80, 96].includes(family) || action === 2) {
+            const geometry = [0, 8, 64, 72, 80, 96, 128, 144, 152, 192, 200];
+            if (!geometry.includes(family) || action === 2) {
                 this._cannotRender(`PLOT ${mode}`); break;
             }
             const gmode = action === 3 ? this._gBgMode : this._gmode;
             if (gmode !== 0) { this._cannotRender(`GCOL ${gmode}`); break; }
-            ctx.fillStyle = ctx.strokeStyle = PALETTE[(action === 3 ? this._gBgCol : this._gcol) & 7];
-            if (family === 0) {
+            ctx.fillStyle = ctx.strokeStyle = this._palette[(action === 3 ? this._gBgCol : this._gcol) & 15];
+            if (family === 0 || family === 8) {
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(mapX(fromX), mapY(fromY));
@@ -191,6 +249,19 @@ class VduTerminal extends React.Component {
                 ctx.stroke();
             } else if (family === 64) {
                 ctx.fillRect(Math.floor(mapX(x)), H - 1 - Math.floor((y / 1024) * H), 1, 1);
+            } else if (family === 72 || family === 128) {
+                this._fillPaper(ctx, Math.floor(mapX(x)), H - 1 - Math.floor(y * H / 1024), family === 128);
+            } else if (family >= 144) {
+                ctx.beginPath();
+                if (family < 192) {
+                    ctx.arc(mapX(fromX), mapY(fromY),
+                        Math.hypot(mapX(x - fromX), (y - fromY) * H / 1024), 0, 2 * Math.PI);
+                } else {
+                    ctx.ellipse(mapX(previousX), mapY(previousY), Math.abs(mapX(fromX - previousX)),
+                        Math.abs(y - fromY) * H / 1024, 0, 0, 2 * Math.PI);
+                }
+                if (family & 8) ctx.fill();
+                else ctx.stroke();
             } else if (family === 80) {
                 ctx.beginPath();
                 ctx.moveTo(mapX(previousX), mapY(previousY));
@@ -207,22 +278,24 @@ class VduTerminal extends React.Component {
             break;
         }
         case 'colour':
-            if (ev.n >= 128) this._bgCol = ev.n & 7;
-            else this._textCol = ev.n & 7;
+            if (ev.n >= 128) this._bgCol = ev.n & 15;
+            else this._textCol = ev.n & 15;
             break;
         case 'gcol':
-            if (ev.colour >= 128) { this._gBgCol = ev.colour & 7; this._gBgMode = ev.mode; }
-            else { this._gcol = ev.colour & 7; this._gmode = ev.mode; }
+            if (ev.colour >= 128) { this._gBgCol = ev.colour & 15; this._gBgMode = ev.mode; }
+            else { this._gcol = ev.colour & 15; this._gmode = ev.mode; }
             break;
         case 'mode':
+            this._setMode(ev.n);
             ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, W, H);
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             this._cx = 0; this._cy = 0;
             this._gx = 0; this._gy = 0;
             this._previousPoint = [0, 0];
             this._originX = 0; this._originY = 0;
             this._gcol = 7; this._gBgCol = 0; this._gmode = 0; this._gBgMode = 0;
-            this._textCol = 7; this._bgCol = 0;
+            this._textCol = this._gcol = ev.n === 1 ? 3 : 7;
+            this._bgCol = 0;
             break;
         case 'home':
             this._cx = 0; this._cy = 0;
@@ -236,11 +309,20 @@ class VduTerminal extends React.Component {
         case 'cursor':
             this._moveTextCursor(ev.dx, ev.dy);
             break;
-        case 'vdu':
-            // NUL and text-output enable do not paint anything. Other VDUs
-            // must be visible as unsupported instead of silently misdrawing.
-            if (![0, 4, 6].includes(ev.code)) this._cannotRender(`VDU ${ev.code}`);
+        case 'vdu': {
+            const [index, selector, r, g, b] = ev.params;
+            if (ev.code === 19 && index < 16 && selector <= 16) {
+                this._palette[index] = selector === 16 ?
+                    `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}` : PALETTE[selector & 7];
+            } else if (ev.code === 4 || ev.code === 5) {
+                this._graphicsText = ev.code === 5;
+            } else if (ev.code === 20) {
+                this._palette = PALETTE.concat(PALETTE);
+            } else if (![0, 1, 6].includes(ev.code) && !(ev.code === 23 && index === 1)) {
+                this._cannotRender(`VDU ${ev.code}`);
+            }
             break;
+        }
         }
     }
 
@@ -256,7 +338,7 @@ class VduTerminal extends React.Component {
         const t = L10N[pickLocale()];
         return (
             <div style={{background: '#000', borderRadius: 4, overflow: 'hidden',
-                border: '1px solid #333', display: 'inline-block', marginTop: 8}}
+                border: '1px solid #333', display: 'inline-block', maxWidth: '100%', marginTop: 8}}
                 data-testid="bw-vdu-terminal">
                 <canvas
                     ref={this._canvasRef}
@@ -264,7 +346,7 @@ class VduTerminal extends React.Component {
                     height={256}
                     title={t.vduTitle}
                     style={{
-                        width: 320, height: 256,
+                        width: 'auto', maxWidth: '100%', height: 'auto',
                         imageRendering: 'pixelated',
                         display: 'block'
                     }}

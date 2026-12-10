@@ -86,8 +86,8 @@ after(async () => {
     }
 });
 
-async function pageFor(t) {
-    const page = await browser.newPage();
+async function pageFor(t, options = {}) {
+    const page = await browser.newPage(options);
     const errors = [];
     const activeWorkers = new Set();
     page.on('pageerror', error => errors.push(error.message));
@@ -625,4 +625,233 @@ test('browser simulation diagnostics retain the authored EVAL location across de
     assert.equal(actual.text, '');
     assert.equal(actual.calls, 2);
     assert.equal(actual.state, 'disposed');
+});
+
+test('browser SOUND and ENVELOPE render real Web Audio through the session player', {timeout: 30000}, async t => {
+    const page = await pageFor(t);
+    const actual = await page.evaluate(async () => {
+        // An offline context renders deterministically without a speaker.
+        const context = new OfflineAudioContext(1, 48000 * 2, 48000);
+        const player = crispbasic.createWebAudioSoundPlayer({audioContext: context, latencyMs: 0});
+        const records = [];
+        const session = crispbasic.createWasmSession({sound: player,
+            onEvent(event) { if (event.type === 'sound') records.push(event.sound.action); }});
+        try {
+            const result = await session.run('ENVELOPE 1,1,0,0,0,0,0,0,126,0,0,-126,126,126\n' +
+                'SOUND 1,1,89,4\nSOUND 2,-15,101,4\nSOUND 0,-10,6,4\nEND\n');
+            const buffer = await context.startRendering();
+            const samples = buffer.getChannelData(0);
+            const energy = window => {
+                let sum = 0;
+                for (let index = window[0]; index < window[1]; index++) sum += samples[index] ** 2;
+                return Math.sqrt(sum / (window[1] - window[0]));
+            };
+            // Notes last 4/20 s; the last envelope release ends shortly after.
+            return {status: result.status, error: result.error, records, playing: energy([2400, 9600]),
+                silent: energy([24000, 96000]), defaultsToWebAudio: typeof AudioContext === 'function'};
+        } finally { await session.dispose(); }
+    });
+    assert.equal(actual.status, 'completed', JSON.stringify(actual.error));
+    assert.deepEqual(actual.records, ['note', 'note', 'note']);
+    assert.ok(actual.playing > 0.01, `rendered RMS ${actual.playing}`);
+    assert.equal(actual.silent, 0);
+    assert.equal(actual.defaultsToWebAudio, true);
+});
+
+test('Electron Starter plays in both languages with real canvas, input and Web Audio', {timeout: 120000}, async t => {
+    const {playStarter} = await import('../tests/helpers/electron-starter-browser.mjs');
+    await playStarter(await pageFor(t), origin + '/examples/electron-starter/web/index.html');
+});
+
+test('each tone channel separately reaches Web Audio at concert A, then falls silent', async t => {
+    const page = await pageFor(t);
+    const readings = await page.evaluate(async () => {
+        const results = [];
+        for (const channel of [1, 2, 3]) {
+            const context = new OfflineAudioContext(1, 24000, 48000);
+            const player = crispbasic.createWebAudioSoundPlayer({audioContext: context, latencyMs: 0});
+            const session = crispbasic.createWasmSession({sound: player});
+            try {
+                const run = await session.run('SOUND ' + channel + ',-15,89,4\nEND\n');
+                const data = (await context.startRendering()).getChannelData(0);
+                // 100 ms in the middle of the 200 ms tone should contain 44 periods.
+                let rises = 0;
+                for (let i = 2400; i < 7200; i++) if (data[i] < 0 && data[i+1] >= 0) rises++;
+                results.push({channel, status: run.status, rises, silent: !data.slice(14400).some(Boolean)});
+            } finally { await session.dispose(); }
+        }
+        return results;
+    });
+    for (const result of readings) {
+        assert.equal(result.status, 'completed');
+        assert.ok(Math.abs(result.rises - 44) <= 1, JSON.stringify(result));
+        assert.ok(result.silent, JSON.stringify(result));
+    }
+});
+
+if (process.env.CRISP_BASIC_BRICKWRIGHT) {
+    test('Brickwright runner and VduTerminal consume 18 activities in English and German', {timeout: 60000}, async t => {
+        const {checkConsumer} = await import('../validation/electron-starter-depth-20261210/brickwright.mjs');
+        await checkConsumer(await pageFor(t), origin);
+    });
+}
+
+test('the standalone Electron Starter file plays without a server or network', {timeout: 120000}, async t => {
+    const {playStarter} = await import('../tests/helpers/electron-starter-browser.mjs');
+    const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
+    const page = await pageFor(t);
+    const requests = [];
+    page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+    await page.context().setOffline(true);
+    await playStarter(page, pathToFileURL(await packageStarterWeb()).href);
+    assert.deepEqual(requests, []);
+    assert.match(await page.textContent('#credits pre'), /Richard T. Russell/);
+});
+
+test('Electron Starter tours preserve projects across languages offline', {timeout:60000}, async t => {
+    const {workshops} = await import('../tests/helpers/electron-starter-browser.mjs');
+    const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
+    const page = await pageFor(t);
+    await page.context().setOffline(true);
+    await workshops(page, pathToFileURL(await packageStarterWeb()).href);
+});
+
+test('offline SKETCH accepts palette taps, a drag and a bucket on a narrow touch display', {timeout:30000}, async t => {
+    const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
+    const page = await pageFor(t, {hasTouch:true, isMobile:true, viewport:{width:390,height:844}});
+    await page.context().setOffline(true);
+    await page.goto(pathToFileURL(await packageStarterWeb()).href + '?activity=sketch&lang=de');
+    await page.locator('#play').tap();
+    const canvas = page.locator('canvas.drawing');
+    await canvas.waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    const point = async (x,y) => {
+        const box = await canvas.boundingBox();
+        return [box.x + box.width*x/1280, box.y + box.height*(1-y/1024)];
+    };
+    const tap = async (x,y) => page.touchscreen.tap(...await point(x,y));
+    await tap(650,112);
+    await page.locator('#pad button').filter({hasText:'Rechteck'}).tap();
+    const touch = await page.context().newCDPSession(page);
+    for (const [type,x,y] of [['touchStart',300,600],['touchMove',500,520],['touchMove',850,350],['touchEnd',850,350]]) {
+        const [left,top] = await point(x,y);
+        await touch.send('Input.dispatchTouchEvent', {type, touchPoints:type==='touchEnd'?[]:[{x:left,y:top,id:7}]});
+    }
+    await touch.detach();
+    await tap(390,112);
+    await page.locator('#pad button').filter({hasText:'Eimer'}).tap();
+    await tap(550,430);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#saveWork').tap()]);
+    const data = JSON.parse(await readFile(await file.path(),'utf8'));
+    assert.deepEqual(data.items.map(row => row.slice(4,6)), [[4,2],[2,7]]);
+    await page.locator('#stop').tap();
+    await page.waitForSelector('#start:enabled');
+});
+
+test('offline lessons resume after reload, keep learners apart and discard personal text', {timeout:45000}, async t => {
+    const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
+    const page = await pageFor(t);
+    await page.context().setOffline(true);
+    page.setDefaultTimeout(5000);
+    await page.goto(pathToFileURL(await packageStarterWeb()).href + '?activity=keyboard');
+    const key = async (...names) => { for (const name of names) await page.keyboard.press(name); };
+    const begin = async id => {
+        await page.selectOption('#activity',id);
+        await page.click('#start');
+        assert.equal(await page.isDisabled('#slot'),true);
+    };
+    const finish = async () => {
+        await page.waitForFunction(() => !document.querySelector('#start').disabled);
+        assert.match(await page.textContent('#status'), /^(Finished|Fertig)$/);
+        assert.equal(await page.textContent('#warning'), '');
+    };
+    const saved = id => page.evaluate(name => JSON.parse(localStorage.getItem('crisp-starter-v1-1-' + name)), id);
+    await begin('keyboard');
+    const tap = k => page.locator('#keyboardPad').getByText(k,{exact:true}).click();
+    for (const k of ['1','x','a','Tab','2','a','Shift','A','Tab','q']) await tap(k);
+    await finish();
+    assert.deepEqual((await saved('keyboard')).slice(1,3),[3,1]);
+    await page.reload();
+    await page.click('#language');
+    await page.waitForFunction(() => document.querySelector('#numbers').textContent.includes('Treffer 3'));
+    await page.selectOption('#slot','2');
+    assert.match(await page.textContent('#numbers'),/ersten Versuch/);
+    await page.selectOption('#slot','1');
+    await begin('keyboard');
+    await key('1','a','Tab','q');
+    await finish();
+    assert.deepEqual((await saved('keyboard')).slice(1,3),[4,1]);
+    await begin('keyboard');
+    await key('l','l','q');
+    await finish();
+    const beforeEdit = await saved('keyboard');
+    assert.equal(beforeEdit[7],2);
+    await page.locator('#editor summary').click();
+    await page.fill('#listing', (await page.inputValue('#listing')) + '\nREM edited\n');
+    await page.click('#test');
+    const topRow = page.locator('#keyboardPad div').nth(1);
+    assert.equal(await topRow.textContent(), 'qwertyuiop');
+    await tap('Tasten · UK');
+    await tap('Tasten · US');
+    assert.equal(await topRow.textContent(), 'qwertzuiop');
+    await key('q');
+    await finish();
+    assert.deepEqual(await saved('keyboard'),beforeEdit);
+    await page.locator('#editor summary').click();
+    await begin('greeter');
+    await key(...'Ada','Enter','l','2','t',...'Welcome','Enter','g','p','t','Space','q');
+    await finish();
+    const first = await saved('greeter');
+    assert.equal(first[3],1);
+    assert.equal(first[5],1);
+    await begin('greeter');
+    await key(...'Ada','Enter','q');
+    await finish();
+    assert.deepEqual((await saved('greeter')).slice(0,2),[2,0], 'the name was not remembered across runs');
+    await begin('rivergame');
+    await key(...'l5c0fcg0clq');
+    await finish();
+    const river = await saved('rivergame');
+    assert.deepEqual(river.slice(0,3),[1,1,7]);
+    assert.equal(river[7],16);
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /Ada|Welcome/);
+    await page.locator('#editor summary').click();
+    await page.fill('#listing','VDU 1,211,1,76\nEND\n');
+    await page.click('#test');
+    await finish();
+    assert.deepEqual(await saved('rivergame'),river);
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('#erase');
+    assert.equal(await saved('rivergame'),null);
+    assert.equal((await saved('greeter'))[0],2);
+});
+
+test('GOMOKU taps select, E previews and Space commits the winning gap', {timeout:30000}, async t => {
+    const page = await pageFor(t);
+    page.setDefaultTimeout(5000);
+    await page.goto(origin + '/examples/electron-starter/web/index.html?activity=gomoku');
+    await page.click('#start');
+    const board = page.locator('canvas.board');
+    const box = await board.boundingBox();
+    const tap = (col,row) => page.mouse.click(box.x + box.width * (316 + col*36)/1280,
+        box.y + box.height * (194 + row*36)/1024);
+    await tap(1,1); // If the packet leaks into the menu, this starts a normal match.
+    await page.keyboard.press('t');
+    await tap(10,9);
+    await page.keyboard.press('e');
+    const won = () => {
+        const ctx = document.querySelector('canvas').getContext('2d');
+        const rgb = (x,y) => ctx.getImageData(x,y,1,1).data.slice(0,3).join(',');
+        return rgb(338,258) === rgb(320,258) && rgb(338,258) !== rgb(0,0);
+    };
+    await page.waitForFunction(() => {
+        const ctx = document.querySelector('canvas').getContext('2d');
+        return ctx.getImageData(320,258,1,1).data[0] > 150;
+    });
+    assert.equal(await page.evaluate(won),false);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(won);
+    await page.keyboard.press('q');
+    await page.waitForFunction(() => !document.querySelector('#start').disabled);
+    assert.equal(await page.textContent('#status'),'Finished');
 });

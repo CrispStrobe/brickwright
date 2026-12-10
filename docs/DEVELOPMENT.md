@@ -58,6 +58,27 @@ edit its owned source under `overlay/` and repeat the integration or overlay
 step that installs it. Use [the CLI guide](CLI.md) for terminal workflows and
 `npm link` if you want to invoke `brickwright` from outside the checkout.
 
+### Play an Electron Starter listing in Code
+
+Choose **BASIC → CrispBASIC (in app) → Electron examples…**. Choose a
+listing under **English** or **Deutsch**. Save any edits before accepting
+the replacement prompt. The editable program opens with its controls in
+the status line. Choose **Run**. In PIANO focus **Direct keys**, then press
+A, S and D.
+Escape returns keyboard control to the page. The regular input form also
+accepts a single character or a line. In the standalone browser profile
+a run can last ten minutes or emit 8 MiB of output. Circuit and Controller
+sessions retain their 60-second limit. The file-based INTRO tour requires
+the supplier’s launcher.
+
+`npm run integrate` stages the [offline interpreter](../services/crispbasic-browser/README.md)
+when there is no local WASM build. To exercise the Code controls with the
+packaged worker, run `node scripts/verify-crispbasic-browser.mjs` with the
+CrispBASIC browser test dependencies installed. The checks use a small
+React shell with the production controls. They include a Web Audio meter,
+a timed INKEY to INPUT transition and all 18 standalone activities in both
+languages.
+
 ## Build or run the native app
 
 Stage and verify the in-app CrispBASIC interpreter before packaging a local

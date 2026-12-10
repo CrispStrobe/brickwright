@@ -7,11 +7,23 @@
 ;
 ; cc65 fastcall: the last argument arrives in A/X, the first is on the C stack
 ; (popped with popax); s8 results are returned in A with X sign-extended.
+; The llvm-mos build (hal/c64/build.sh llvm-mos) translates this file with
+; tools/ca65-gnu.mjs; the parts that depend on the calling convention are
+; under .ifdef LLVM_MOS.
 ; Scratch lives in the program's own zero page (segment ZEROPAGE); see
 ; hal/c64/c64.cfg for the zero-page budget on the C64.
 
+.ifdef LLVM_MOS
+; llvm-mos: pointer arguments arrive in the zero-page registers __rc2/__rc3
+; (a) and __rc4/__rc5 (b), both free to clobber; an s8 result is in A.
+ptr1 = __rc2
+ptr2 = __rc4
+        .zeropage __rc2, __rc4
+        .import _error
+.else
         .importzp ptr1, ptr2
         .import popax, _error
+.endif
         .export _f_add, _f_sub, _f_mul, _f_div, _f_cmp, _f_copy
 
 E_DIV0     = 3
@@ -33,11 +45,13 @@ tb:     .res 5          ; negated copy of b for f_sub
 
 ; ---------------------------------------------------------------- f_copy(d, s)
 _f_copy:
+.ifndef LLVM_MOS
         sta ptr2
         stx ptr2+1
         jsr popax
         sta ptr1
         stx ptr1+1
+.endif
         ldy #4
 @c:     lda (ptr2),y
         sta (ptr1),y
@@ -47,8 +61,10 @@ _f_copy:
 
 ; ---------------------------------------------------------------- f_sub(a, b)
 _f_sub:
+.ifndef LLVM_MOS
         sta ptr2
         stx ptr2+1
+.endif
         ldy #4
 @cp:    lda (ptr2),y
         sta tb,y
@@ -59,17 +75,26 @@ _f_sub:
         lda tb+3
         eor #$80
         sta tb+3
+.ifdef LLVM_MOS
+@z:     lda #<tb
+        sta mos8(__rc4)
+        lda #>tb
+        sta mos8(__rc5)
+.else
 @z:     lda #<tb
         ldx #>tb
+.endif
         ; fall through into f_add(a, tb)
 
 ; ---------------------------------------------------------------- f_add(a, b)
 _f_add:
+.ifndef LLVM_MOS
         sta ptr2
         stx ptr2+1
         jsr popax
         sta ptr1
         stx ptr1+1
+.endif
         ldy #4
         lda (ptr2),y
         bne @bnz
@@ -353,11 +378,13 @@ mexp:   lda eh
 
 ; ---------------------------------------------------------------- f_mul(a, b)
 _f_mul:
+.ifndef LLVM_MOS
         sta ptr2
         stx ptr2+1
         jsr popax
         sta ptr1
         stx ptr1+1
+.endif
         ldy #4
         lda (ptr1),y
         bne @anz
@@ -446,11 +473,13 @@ _f_mul:
 
 ; ---------------------------------------------------------------- f_div(a, b)
 _f_div:
+.ifndef LLVM_MOS
         sta ptr2
         stx ptr2+1
         jsr popax
         sta ptr1
         stx ptr1+1
+.endif
         ldy #4
         lda (ptr2),y
         bne @bnz
@@ -573,11 +602,13 @@ trial:  sec
 ; ---------------------------------------------------------------- f_cmp(a, b)
 ; returns -1, 0, 1 in A (X = sign extension)
 _f_cmp:
+.ifndef LLVM_MOS
         sta ptr2
         stx ptr2+1
         jsr popax
         sta ptr1
         stx ptr1+1
+.endif
         ldy #3
         lda (ptr1),y
         and #$80

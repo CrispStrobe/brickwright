@@ -1,0 +1,97 @@
+{
+  "intro": {
+    "summary": "Die Sammlung kennenlernen",
+    "controls": "G Tour. Leer Auswahl. L EN/DE. Q Ende.",
+    "try": "Drücke G und H für den Einstieg."
+  },
+  "keyboard": {
+    "summary": "Schwierige Tasten gezielt üben",
+    "controls": "7 Coach. 8 Kurs. 9 Bilanz. 0 Text.",
+    "try": "Wähle 1, tippe xa, dann Tab und 9."
+  },
+  "sketch": {
+    "summary": "In Farbe zeichnen und korrigieren",
+    "controls": "1-7 Farbe. 8 bewegen. R Achse. G füllt",
+    "try": "Zeichne ein Haus. Teste U und Y."
+  },
+  "piano": {
+    "summary": "Eine Melodie spielen und aufnehmen",
+    "controls": "Tab Layout. 1 ändern. 3 Hörtest. ?",
+    "try": "Spiele A S D F G. Mit Enter abspielen."
+  },
+  "dodgems": {
+    "summary": "Zwei Kurse und ein cleverer Gegner",
+    "controls": "P Pause. J Kreuzung. U zurück. H Hilfe",
+    "try": "Teste T, 4, I, J. Dann Tempo 5."
+  },
+  "biorhythms": {
+    "summary": "Daten und Sinuskurven erkunden",
+    "controls": "Enter Demo. Pfeile Datum. 1-3 Kurve.",
+    "try": "Teste 28/02/2000 und 01/03/2000."
+  },
+  "clock": {
+    "summary": "Eine Uhr mit Zeigern und Ziffern",
+    "controls": "1 Zeiger. 2 Ziffern. 3 beide. L Übung.",
+    "try": "Starte um 23:59:55 und warte ab."
+  },
+  "gomoku": {
+    "summary": "Züge prüfen und fünf bilden",
+    "controls": "L Stufe. E Test. Leer setzt. V Siege.",
+    "try": "Dreimal T, dann H und E drücken."
+  },
+  "message": {
+    "summary": "Den Kassettenrekorder bedienen",
+    "controls": "Leer wenden. L üben. Q Ende.",
+    "try": "Im Labor vor dem Wenden anhalten."
+  },
+  "patterns": {
+    "summary": "Ein eigenes Kaleidoskop gestalten",
+    "controls": "F Form. G Linien. S merken. B Tausch.",
+    "try": "34, zweimal F, D. Zähle die Blätter."
+  },
+  "marslander": {
+    "summary": "Instrumente lesen und sicher landen",
+    "controls": "Z/X drehen. Leer kurz. B Schub. L Log.",
+    "try": "T fliegt vor. L zeigt die Landungen."
+  },
+  "bugzap": {
+    "summary": "Zielen und Treffer in Serie landen",
+    "controls": "Z/X zielen. Leer feuern. C Test. L Log",
+    "try": "B für Sturm. L vergleicht Versuche."
+  },
+  "island": {
+    "summary": "Wellen erkunden und segeln",
+    "controls": "W Wellen. S segeln. T Wind. H Hilfe.",
+    "try": "Pausiere und ändere die Wellen."
+  },
+  "planets": {
+    "summary": "Umlaufbahnen und Tiefe erkunden",
+    "controls": "J Kontakt. V Bahn. E Ellipse. H Hilfe",
+    "try": "V, 4, fünfmal E. Vergleiche A und F."
+  },
+  "bye": {
+    "summary": "Den Abschied selbst programmieren",
+    "controls": "L Labor. N Ideen. Leer Abschied.",
+    "try": "Im Labor ändern, testen und starten."
+  },
+  "greeter": {
+    "summary": "Begrüßungen erfinden und testen",
+    "controls": "T lehren. L Regeln. P raten. N neu.",
+    "try": "Gib einen Namen ein, dann L und 2."
+  },
+  "rivergame": {
+    "summary": "Fünf Wege über den Fluss",
+    "controls": "L Labor. B Hilfe. H Tipp. U zurück.",
+    "try": "Mit L und C eine Fahrt vorhersagen."
+  },
+  "turtle": {
+    "summary": "Mit Befehlen und Schleifen zeichnen",
+    "controls": "F/B Schritte. GRID/FREE. LIST Figuren.",
+    "try": "Quadrat mit REPEAT 4 [F 140; L 90]"
+  },
+  "solver": {
+    "summary": "Ein Labyrinth bauen und lösen",
+    "controls": "T gehen. G frei. Enter Befehle. P Weg.",
+    "try": "Enter, dann MAZE 7, dann LAB."
+  }
+}

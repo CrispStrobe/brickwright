@@ -38,6 +38,19 @@ const graphicsFiles = new Map([
     ['escape-inkey', 2], ['escape-disabled', 1], ['system-flags', 2], ['function-key', 1], ['escape-trapped', 2],
     ['event-time', 2], ['event-mouse', 4], ['event-close', 2], ['event-move', 2], ['event-sys', 1]
 ].map(([name, line]) => [`examples/compiler/interactive-${name}.bas`, line]));
+// Original starter activities are deliberately full SDL applications. These
+// are the individually reviewed first diagnostics in every census profile;
+// the census does not opt native C99 into the graphics pipe. Keep every file
+// explicit so additions, removals and changed source boundaries require review.
+const starterGraphicsFiles = new Map([
+    ['biorhythms', 35, 12], ['bugzap', 19, 8], ['bye', 20, 8], ['clock', 40, 20],
+    ['dodgems', 20, 8], ['gomoku', 17, 8], ['greeter', 318, 24],
+    ['island', 14, 23], ['keyboard', 21, 12], ['marslander', 19, 8],
+    ['message', 18, 40], ['patterns', 18, 24], ['piano', 20, 8],
+    ['planets', 28, 24], ['rivergame', 15, 10], ['sketch', 23, 23],
+    ['solver', 16, 12], ['turtle', 602, 8]
+].map(([name, line, column]) => [`examples/electron-starter/${name}.bas`, {line, column}]));
+const starterSDLFiles = new Set([...starterGraphicsFiles.keys(), 'examples/electron-starter/intro.bas']);
 // These source fixtures exercise an explicitly linked SDK. Without the
 // provider, the compiler and both reference interpreters stop at the first call.
 const sortProviderFixtures = new Set([
@@ -49,6 +62,10 @@ const compilerRefusals = new Map([
     ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
     ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', line, token: 'graphics host'}]),
+    ...[...starterGraphicsFiles].map(([filename, location]) => [`file:${filename}`,
+        {code: 'unsupported-graphics-target', ...location, token: 'graphics host'}]),
+    ['file:examples/electron-starter/intro.bas',
+        {code: 'unsupported-chain', line: 334, column: 1, token: 'native SDL renderer'}],
     // Revision-5 OS commands: native programs read host values locally, so
     // the first native refusal is the filesystem command without file I/O;
     // board targets stop at the first host value, which needs the graphics host.
@@ -110,6 +127,7 @@ export function compileFixture(fixture, profile) {
         if (!(error instanceof CompileError) || !expected) throw error;
         assert.equal(error.code, expected.code, `${fixture.id}: changed refusal code`);
         assert.equal(error.line, expected.line, `${fixture.id}: changed refusal line`);
+        if (expected.column !== undefined) assert.equal(error.column, expected.column, `${fixture.id}: changed refusal column`);
         assert.ok(error.message.includes(expected.token), `${fixture.id}: changed refused construct`);
         const prepared = prepareSource(fixture.source, {filename: fixture.filename});
         assert.equal(prepared.sourceMap[error.basicLine], error.line, `${fixture.id}: unmapped diagnostic`);
@@ -137,7 +155,10 @@ function expectedOutcome(fixture, backend) {
     return {status: 'completed', exitCode: fixture.exitCode ?? 0};
 }
 
-async function referenceRun(fixture, backend, options) {
+export async function referenceRun(fixture, backend, options) {
+    if (starterSDLFiles.has(fixture.sourcePath)) return {status: 'unavailable-host-feature',
+        reason: 'Requires the full SDL host; tests/electron-starter-sdl.test.mjs owns activity input, rendering and audio, ' +
+            'and tests/electron-starter-launch.test.mjs owns packaged INTRO CHAIN. Compiler acceptance alone is not full runtime qualification.'};
     if (graphicsFiles.has(fixture.sourcePath)) return {status: 'unavailable-host-feature',
         reason: 'Requires the full SDL host; actual compiled and source execution belongs to test-sdl-interaction-browser.mjs.'};
     if (backend === 'native' && fixture.logicalPins) return {status: 'unavailable-host-feature',
@@ -243,6 +264,7 @@ export async function auditCorpus(options = {}) {
             'Pico and Uno C generation is not a firmware build or MCU execution.',
             'Portable pin comparisons use matching static logical hosts; they do not simulate electrical circuits, CAD physics or scheduled external inputs.',
             'The CAD robot requires external encoder input; its floating-input failure is recorded, not a completed robot simulation.',
+            'Electron starter activities remain in the census with reviewed SDL boundaries; their dedicated SDL tests own runtime qualification.',
             'No physical hardware or full SDL graphics/audio host is executed by this audit.'
         ], fixtures: [], failures: []};
     await mkdir(options.workDir, {recursive: true});
@@ -265,7 +287,8 @@ export async function auditCorpus(options = {}) {
     for (const [index, fixture] of fixtures.entries()) {
         const entry = {id: fixture.id, sourcePath: fixture.sourcePath, filename: fixture.filename,
             sourceSha256: digest(fixture.source), ...(fixture.fileSha256 ? {fileSha256: fixture.fileSha256} : {}),
-            ...(fixture.logicalPins ? {host: 'static-logical-pins'} : {}), preparation: {}, references: {}, compiler: {}};
+            ...(fixture.logicalPins ? {host: 'static-logical-pins'} : {}),
+            ...(starterSDLFiles.has(fixture.sourcePath) ? {host: 'full-sdl'} : {}), preparation: {}, references: {}, compiler: {}};
         report.fixtures.push(entry);
         try {
             const prepared = prepareSource(fixture.source, {filename: fixture.filename});

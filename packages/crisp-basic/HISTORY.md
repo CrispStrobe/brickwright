@@ -1,6 +1,121 @@
 # CrispBASIC development history
 
-This history covers the compiler, runtime and delivery work recorded through 5 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+This history covers the compiler, runtime and delivery work recorded through 10 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+
+## Electron-inspired starter collection
+
+### 10 December 2026 — bilingual launcher and controlled trials
+
+PR #156 added English and German editions of all 19 activities and both
+tours. Selection, visits, clock and tour progress survive a language change.
+The launcher supports `--lang de`, including direct launches, help and cards.
+The catalogue feeds both the German CLI and INTRO. The package contains
+74 inspectable source/token pairs.
+
+The [expanded replay](validation/electron-starter-workflows-20261210/README.md)
+now checks 123 frames across 33 runs, including motion in ISLAND and PLANETS.
+New play options include a three-ring course, double-threat detection,
+explained moves, sustained thrust, impact reports, an aim guide and drop
+bonuses. The book programs support diagonal movement, paint and chained
+commands. SOLVER keeps scored walks separate from free exploration in seven
+mazes.
+
+### 10 December 2026 — cassette and book tours
+
+The third pass on PR #156 used actual [cassette workflows](examples/electron-starter/WORKFLOWS.md)
+observed in Electron emulation. Repeated the 19 starting positions and checked
+57 frame hashes. The package now has 19 independently written programs,
+including BYE, plus 18 generated return companions. In a running session INTRO
+remembers visits and time. The main tour leads through the side change to
+a closing recap. The book tour teaches a greeting, previews crossings, draws
+on a grid and compares a manual maze walk with the shortest path.
+
+The six keyboard lessons include timed search and layout-specific practice.
+SKETCH gained seven inks and shape previews, PIANO two layouts and mixed
+durations, and PATTERNS two-digit designs. The date and clock activities now
+have staged entry and interactive displays. PLANETS demonstrates occlusion,
+ISLAND changes light and weather, and all four games gained controls or
+challenges. [Validation](validation/electron-starter-workflows-20261210/README.md)
+includes the optional emulator protocol, new screenshots and both packaged
+journeys. Hardware, physical release identification and browser execution
+remain separate questions.
+
+### 10 December: discovery, composing and guided experimentation
+
+PR #156 gained a second substantial pass across eight activities. INTRO now
+supports arrows, complete names, remembered selection, activity cards and a
+first-tour guide; the package launcher provides help, listing and activity
+information without starting a runtime. TURTLE adds readable commands,
+sequences, bounded repeats, coloured recipes and whole-command undo. Its real
+input control scrolls long commands and refuses overflow before execution.
+SKETCH adds redo while preserving each stroke's original ink.
+
+PIANO adds eighth-note rests, score deletion, adjustable tempo and playback
+highlighting with fractional timing. RIVERGAME gains original character art,
+crossing undo and optional next-move hints from its actual state graph. SOLVER
+adds three teaching layouts and responsive run/pause/step/stop controls, with
+separate frontier, explored and path displays. MARSLANDER gains flight
+instruments, specific crash feedback and help; BUGZAP gains speed options,
+bounded streak bonuses, hit effects and help. Help restores the prior pause
+state in both games.
+
+The new behavior is independently authored. Historical observations, original
+hardware compatibility, compiled execution and consumer adoption remain
+separate. Native state regressions, actual SDL input/render/audio checks and
+relocated package journeys are recorded in the
+[second qualification](validation/electron-starter-polish-20261210/README.md),
+along with source/runtime hashes and reproducible screenshots. The earlier
+qualification below remains an identifiable record of its own source revision.
+
+### 10 December: activity and collection improvements
+
+Eleven activities gained substantial improvements: three keyboard lessons with
+a drawn guide; piano octave selection, accurate pitches, retained score and
+playback; sketch undo and step control; a 19-by-19 Gomoku board and starter
+selection; speed/pause controls and documented dot scoring in Dodgems;
+continuous lander flights and fuel rewards; a swept-collision Bugzap beam;
+palm-island animation and rotating wire spheres; and a returning launcher with
+shared elapsed clock time.
+
+Generated `menu/` companions return to the original menu page while canonical
+standalone source/token pairs stay unchanged by packaging. A real relocated
+launch test exposed that BBCSDL retains the initial `@dir$` across CHAIN; the
+adapter now uses that root directly. Tests cover multiple activities in one
+session, missing files, cancelled time entry and clock fractions. All seventeen
+standalone activity sources still emit for `wasm32-brickwright`; actual compiled
+browser execution is not claimed. Source/SDL captures, bounded state tests and
+the updated corpus boundaries are recorded in the
+[10 December qualification](validation/electron-starter-20261210/README.md).
+Historical gaps and BYE remain in [PLAN.md](PLAN.md).
+
+### 9 December: initial collection and original-screen review
+
+On 9 December the collection added new BSD-3-Clause implementations of all
+eighteen activities identified in descriptive sources for the Electron
+Introductory Cassette. The implementation contributors received behavioural
+briefs, and wrote new source, instructions, geometry and sound choices. The
+[provenance record](examples/electron-starter/PROVENANCE.md) identifies the
+materials consulted and the limits of the process.
+
+Linux x64 qualification exercises the actual BASIC procedures, all eighteen
+interactive entry points in full SDL, graphics readback, piano audio samples,
+and the generated launcher package. The package builder uses the native
+tokenizer and requires exact decoded-source equality; repeated builds preserve
+source bytes, hashes, modes and timestamps. Source, logic and SDL tests are
+wired into the existing CI routes. [Run and validation commands](examples/electron-starter/README.md)
+· [Qualification record](validation/electron-starter-20261209/README.md)
+· [Implementation PR](https://github.com/CrispStrobe/crispbasic/pull/142)
+
+The first implementation left the advertised nineteen-program count unresolved.
+A subsequent [review of original screenshots and video stills](examples/electron-starter/VISUAL-REVIEW.md)
+identified BYE in the fifteen-entry English INTRO index. Together with the four
+book activities, this reconciles nineteen names; eighteen prototypes are
+implemented. The review recorded substantial presentation and behaviour gaps,
+corrected the inventory and separated modern execution tests from historical
+fidelity. No BASIC implementation changed in that review. Original Electron
+execution, cassette-image generation, browser qualification and Brickwright
+adoption remain separate tasks; this modern SDL implementation does not
+establish those claims. [Coverage manifest](examples/electron-starter/manifest.json)
 
 ## Compiler semantics and corpus
 

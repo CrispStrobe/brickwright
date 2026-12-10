@@ -60,6 +60,34 @@ test('Escape stops a running program', async () => {
     assert.match(m.text(), /^>$/m, m.text());
 });
 
+// Brickwright's CPC face taps ESC: one key down/up held for about two
+// frames. The interpreter looks at ESC only every 20th TRAP, so a tap
+// between two looks must still be seen (Open CPC firmware: KM TEST KEY
+// reports a tap made since the last test), and the ESC the firmware also
+// queued as a character must not print a second Escape at the prompt.
+const tapEscape = m => { m.M._bw_key_down(m.h, 3); m.run(2); m.M._bw_key_up(m.h, 3); m.run(15); };
+for (const [name, program, line] of [
+    ['10 GOTO 10', ['10 GOTO 10'], '10'],
+    ['a printing loop', ['10 MODE 1', '20 PRINT "HELLO FROM THE CPC ";', '30 GOTO 20'], '(20|30)']]) {
+    test(`two short ESC taps during ${name}: Escape, then Escape at the prompt`, async () => {
+        for (let phase = 0; phase < 4; phase++) {
+            const m = await bootCrispBasic();
+            m.run(50);
+            for (const text of program) await m.type(text);
+            await m.type('RUN');
+            m.run(20 + phase);
+            for (let i = 0; i < phase * 23; i++) m.M._bw_exec(m.h, 250);
+            tapEscape(m);
+            tapEscape(m);
+            m.run(20);
+            const screen = m.text();
+            assert.match(screen, new RegExp(`^Escape at line ${line}$`, 'm'), `phase ${phase}: ${screen}`);
+            const after = screen.slice(screen.search(/^Escape at line/m));
+            assert.deepEqual(after.split('\n'), [after.split('\n')[0], '>', 'Escape', '>'], `phase ${phase}: ${screen}`);
+        }
+    });
+}
+
 test('SAVE, LOAD and *CAT go through the host; without one: No filing system', async () => {
     const files = new Map();
     const m = await bootCrispBasic({files});

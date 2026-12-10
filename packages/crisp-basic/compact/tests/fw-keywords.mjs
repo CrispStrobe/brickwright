@@ -204,6 +204,34 @@ function machine() {
   m.destroy();
 }
 
+{ // Brickwright's CPC face taps ESC: one key down/up held about two frames,
+  // here at several timings, during a bare loop and a printing loop. The
+  // first tap pauses, the second breaks; the interpreter then waits at its
+  // prompt and answers the next command with Ready.
+  const tap = (m) => { m.M._bw_key_down(m.h, 3); m.run(2); m.M._bw_key_up(m.h, 3); m.run(15); };
+  for (const [name, lines] of [['10 GOTO 10', ['10 GOTO 10']],
+    ['a printing loop', ['10 MODE 1', '20 PRINT "HELLO FROM THE CPC ";', '30 GOTO 20']]]) {
+    let good = 0;
+    for (let phase = 0; phase < 4; phase++) {
+      const m = machine();
+      for (const l of lines) m.cmd(l);
+      const s = m.out.length;
+      m.type('RUN\n');
+      m.run(20 + phase);
+      for (let i = 0; i < phase * 23; i++) m.M._bw_exec(m.h, 250);
+      tap(m);
+      const paused = !m.waiting();
+      tap(m);
+      m.untilWaiting(200);
+      const out = Buffer.from(m.out.slice(s)).toString('latin1').replace(/\r/g, '');
+      // Compact prints no Ready after an error: the prompt is the input wait
+      if (paused && m.waiting() && /\nBreak in (10|20|30)\n$/.test(out) && m.cmd('PRINT 6*7') === ' 42 \nReady\n') good++;
+      m.destroy();
+    }
+    ok(good === 4, `two short ESC taps during ${name}: "Break in", then the Ready prompt (${good}/4 timings)`);
+  }
+}
+
 { // MODE 0 and MODE 2 with LOCATE, PLOT and DRAW
   const m = machine();
   m.cmd('MODE 0:LOCATE 3,2:PRINT "A";:PLOT 0,0,15:DRAW 639,0,9');
