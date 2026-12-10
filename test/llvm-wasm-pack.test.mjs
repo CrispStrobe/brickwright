@@ -64,11 +64,13 @@ const installed = (extra = {}) => installation({'manifest.json': manifestBytes, 
 test('the inventory validator accepts a manifest-pinned record and rejects incomplete pins', () => {
     const inventory = pkg => ({schema: 1, scope: 'selected-runtime-packages', packages: [pkg]});
     assert.doesNotThrow(() => validateRuntimePackageInventory(inventory(record())));
+    assert.doesNotThrow(() => validateRuntimePackageInventory(inventory(record({storage: 'indexeddb'}))));
     for (const [label, broken] of [
         ['no manifest digest', record({integrity: {...record().integrity, manifest: {bytes: 1}}})],
         ['unversioned origin', record({origin: 'https://crispstrobe.github.io/CrispLLVM/packs/latest/'})],
         ['manifest not declared', record({files: ['crispllvm-adapter.js']})],
-        ['mutable revision', record({integrity: {...record().integrity, sourceRevision: 'main'}})]
+        ['mutable revision', record({integrity: {...record().integrity, sourceRevision: 'main'}})],
+        ['unknown storage', record({storage: 'opfs'})]
     ]) assert.throws(() => validateRuntimePackageInventory(inventory(broken)), /Runtime package inventory/, label);
 });
 
