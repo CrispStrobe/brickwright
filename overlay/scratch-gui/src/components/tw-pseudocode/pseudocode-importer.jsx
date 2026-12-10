@@ -6376,7 +6376,7 @@ ${pseudo}`;
             chips: out.chips, codeRoute: this._codeRunRoute};
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
         const status = this.L.run8086Built(out.bytes.length, blocks) + warn;
-        this.setState(st => this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm));
+        this.setState(st => ({...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm)}));
         // "booting…" until the debugger starts the machine, then "running".
         this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
@@ -6665,7 +6665,7 @@ ${pseudo}`;
             ...(out.variant && {dosVariant: out.variant})};
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
         const status = this.L.runC8086Built(out.bytes.length, routeName) + warn;
-        this.setState(st => this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm));
+        this.setState(st => ({...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm)}));
         // "booting…" until the debugger starts the machine, then "running".
         this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
