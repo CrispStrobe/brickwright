@@ -585,6 +585,49 @@ const debugPanelState = page => page.evaluate(() => {
     return 'no debug panel';
 }).catch(error => `error ${error.message.slice(0, 80)}`);
 
+// Register-only programs (labs whose result is "in R7:R6", "at 0x20000080"):
+// the mounted debug panel's runner.inspect(), as plain numbers.
+const debugRegisters = page => page.evaluate(() => {
+    for (const node of document.querySelectorAll('div')) {
+        const fiberKey = Object.keys(node).find(key => key.startsWith('__reactFiber') || key.startsWith('__reactInternalInstance'));
+        for (let fiber = fiberKey && node[fiberKey]; fiber; fiber = fiber.return) {
+            const panel = fiber.stateNode;
+            if (!panel || typeof panel._runSketch !== 'function') continue;
+            const runner = panel.state.runner;
+            let phase = null, inspected = null;
+            try { phase = runner?.state?.()?.phase || null; } catch { /* stale runner */ }
+            try { inspected = runner?.inspect?.() || null; } catch { inspected = null; }
+            if (!inspected) return phase ? {phase, regs: null} : null;
+            const plain = value => Array.isArray(value) || ArrayBuffer.isView(value) ? Array.from(value).slice(0, 32) :
+                typeof value === 'number' || typeof value === 'boolean' ? value : undefined;
+            const regs = {};
+            for (const [key, value] of Object.entries(inspected.regs || {})) {
+                const next = plain(value);
+                if (next !== undefined) regs[key] = next;
+            }
+            return {phase, regs, sfr: inspected.sfr || null, flavor: inspected.flavor || null};
+        }
+    }
+    return null;
+}).catch(() => null);
+
+// "Observe: R7:R6 = D213 hex" / "Observe: A and P2 = 22 hex" → [{names, value}].
+function observedRegisters (source) {
+    const out = [];
+    for (const match of String(source || '').matchAll(/Observe:\s*((?:R[0-7]|A|B|P[0-3])(?:\s*(?::|and)\s*(?:R[0-7]|A|B|P[0-3]))*)\s*=\s*([0-9A-Fa-f]+)\s*hex/g)) {
+        const joined = /:/.test(match[1]);
+        out.push({names: match[1].split(/\s*(?::|and)\s*/), value: parseInt(match[2], 16), joined});
+    }
+    return out;
+}
+
+function registerValue (snapshot, name) {
+    const {regs = {}, sfr = {}} = snapshot || {};
+    if (/^R[0-7]$/.test(name)) return Array.isArray(regs.r) ? regs.r[Number(name[1])] : undefined;
+    const key = name.toLowerCase();
+    return regs[key] ?? sfr?.[name] ?? sfr?.[key];
+}
+
 // The micro:bit / Calliope simulator is a same-origin iframe whose 5x5
 // display is `#LEDsOn > *`; its lit pattern is a direct output signal.
 async function simulatorLeds (page) {
@@ -713,7 +756,7 @@ async function runCase (page, row, example, previousText) {
     let shotTaken = !shotAt;
     const frameFirst = {};
     let frameChanged = null, lastFrameSample = 0;
-    let sdlStarted = false, sdlBlank = null, lastPanelSample = 0;
+    let sdlStarted = false, sdlBlank = null, lastPanelSample = 0, lastRegisterSample = 0, firstRegisters = null;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
@@ -748,6 +791,32 @@ async function runCase (page, row, example, previousText) {
                     }
                 } else if (shot && sdlBlank && shot !== sdlBlank) frameChanged = 'sdl';
                 if (flag('trace')) (result.sdlSamples ||= []).push(`${sdl}:${shot}`);
+            }
+        }
+        if (!frameChanged && Date.now() - clickedAt > 3000 && Date.now() - lastRegisterSample > 1500) {
+            lastRegisterSample = Date.now();
+            const snapshot = await debugRegisters(page);
+            if (snapshot?.regs) {
+                // The program counter and cycle counters move in any idle loop.
+                const {pc: _pc, cycles: _cycles, tNs: _tNs, ...rest} = snapshot.regs;
+                const key = JSON.stringify(rest);
+                firstRegisters ??= key;
+                result.registers = snapshot;
+                const expected = observedRegisters(source);
+                if (expected.length) {
+                    const checks = expected.map(({names, value, joined}) => {
+                        const values = names.map(name => registerValue(snapshot, name));
+                        if (values.some(v => typeof v !== 'number')) return null;
+                        return joined ? values.reduce((acc, v) => acc * 256 + v, 0) === value : values.every(v => v === value);
+                    });
+                    if (checks.every(Boolean)) {
+                        frameChanged = 'registers';
+                        result.notes.push(`registers match "Observe" (${expected.map(e => `${e.names.join(':')}=${e.value.toString(16)}`).join(', ')})`);
+                    }
+                } else if (key !== firstRegisters && ['running', 'exited', 'paused'].includes(snapshot.phase)) {
+                    frameChanged = 'registers';
+                    result.notes.push('registers changed in the debugger (no visible output)');
+                }
             }
         }
         if (flag('trace') && Date.now() - lastPanelSample > 2000) {
