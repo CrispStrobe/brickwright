@@ -62,10 +62,13 @@ namespace when the application uses them. Both application targets use fixed
 16 MiB linear memory and a 64 KiB stack by default. Existing native/firmware
 build receipts and their separate build-only classification are unchanged.
 
-Both targets support the opt-in [NMOS 6502 profile](examples/assembler/README.md).
-Compile with `--assembler nmos6502` and pass `assembler: 'nmos6502'` when
-running the module. Guest applications use the `crispbasic_6502` import
-namespace and private 64 KiB RAM. Keep the modules in `src/assembler/` and
+Both targets support the opt-in [6502 guests](examples/assembler/README.md).
+Compile with `--assembler nmos6502` or `--assembler w65c02`. Pass the same
+name in the host's `assembler` option. The import module selects ABI 1
+(`crispbasic_6502`) or ABI 2 (`crispbasic_w65c02_v2`). The host checks the
+CPU before execution, including for programs that write machine code with
+BASIC memory operators alone. Each run has private 64 KiB guest RAM.
+Keep the modules in `src/assembler/` and
 their [MIT notice](src/assembler/bw-board/LICENSE) with the host.
 
 Both targets may additionally import `crispbasic_graphics.request` when using

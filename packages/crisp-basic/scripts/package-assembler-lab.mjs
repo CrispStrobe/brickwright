@@ -15,13 +15,14 @@ async function bundle(file, define = {}) {
     });
     return outputFiles[0].text;
 }
-const [worker, html, css, multiply, parameters, copyright, supplier] = await Promise.all([
+const [worker, html, css, multiply, parameters, flag, copyright, supplier] = await Promise.all([
     bundle('src/assembler/debug-worker.mjs'), read(lab + 'index.html'), read(lab + 'style.css'),
     read('examples/assembler/nmos6502/multiply.bas'), read('examples/assembler/nmos6502/parameters.bas'),
-    read('LICENSE'), read('src/assembler/bw-board/LICENSE')
+    read('examples/assembler/w65c02/flag.bas'), read('LICENSE'), read('src/assembler/bw-board/LICENSE')
 ]);
 const script = await bundle(lab + 'main.mjs', {
     LAB_WORKER: JSON.stringify(worker), MULTIPLY: JSON.stringify(multiply), PARAMETERS: JSON.stringify(parameters),
+    FLAG: JSON.stringify(flag),
     NOTICES: JSON.stringify('CrispBASIC\n\n' + copyright + '\n\nbw-board\n\n' + supplier)
 });
 const output = join(root, '.build/CrispBASIC-6502-Lab.html');

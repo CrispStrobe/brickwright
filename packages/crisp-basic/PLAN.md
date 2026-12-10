@@ -7,7 +7,11 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 
 - [x] **Qualify the [compiled 6502 guest](examples/assembler/README.md).** A WASI SDK build passed all 253 input pairs. Compare each return against the [source interpreter](examples/assembler/INTERPRETER.md), including memory and CPU traces, with `npm run test:assembler:wasm`.
 - [x] **Debug editable source offline.** Rebuild and exercise the [single-file lab](examples/assembler/README.md#offline-6502-lab) with `npm run test:assembler:browser`. Test [structured CALL](examples/assembler/CALL.md) and existing [machine listings](examples/assembler/EXISTING.md) on their own routes.
-- [ ] **Adopt the worker in Brickwright's Code tab.** Pin a qualified supplier, select the profile explicitly and verify the edited project after an offline save and reopen. See [ASM-06](docs/assembler-roadmap.md) for the editor and debugger acceptance tests.
+- [x] **Exercise the NMOS profile in Brickwright's Code tab.** [PR #2651](https://github.com/CrispStrobe/brickwright/pull/2651) at the earlier supplier revision `bbf3ca0f` passed the debugger and offline project checks. Hosted integration and deployment are separate.
+- [x] **Run W65C02 source offline.** Select the processor in the lab, trace [Bit flag](examples/assembler/w65c02/flag.bas) and change the taken branch. The [assembler roadmap](docs/assembler-roadmap.md) records the 212-form check and guest limits.
+- [x] **Compile W65C02 for both WASM targets.** The [versioned guest imports](examples/assembler/README.md#compiled-guest-abi) preserve the NMOS ABI. Run `npm run test:assembler:wasm` and the browser suite with a WASI or Emscripten compiler.
+- [ ] **Land both Code profiles with Brickwright.** Track [PR #2651](https://github.com/CrispStrobe/brickwright/pull/2651) for the edited bit test, offline project restoration and the coordinated supplier pin.
+- [ ] **Start the portable Z80 encoder.** Follow ASM-08a with independent vectors for prefixed and indexed operands before adopting a new runtime.
 
 ## Compact EM and compiler compatibility
 

@@ -12,7 +12,9 @@ header {min-height:66px}
 .brand span {color:var(--mint);font-weight:500}
 .brand svg {width:32px;color:var(--mint)}
 #profile,#stats,#location,#cost,#count,#write {font:12px var(--mono);color:var(--low)}
-#profile {margin-right:10px}
+#profile {display:flex;gap:10px;align-items:center;margin-right:10px}
+#assembler {font-size:14px;color:var(--mint);border-color:#3a6f71;background:#102e31}
+#assembler:hover {border-color:var(--mint)}
 .spacer {flex:1}
 button,select,input,textarea {font:inherit;color:inherit}
 button,select,input {border:1px solid var(--edge);background:var(--shade);border-radius:6px;padding:6px 11px}
@@ -126,8 +128,10 @@ dialog pre {white-space:pre-wrap;font:13px/1.6 var(--mono)}
     main,#right {display:flex;flex-direction:column}
     #right {height:700px}
     #source {height:660px}
-    #profile,nav .spacer,#stats {display:none}
-    .brand {font-size:17px}
+    header {flex-wrap:wrap;gap:6px;padding:10px 0}
+    header .spacer,nav .spacer,#stats {display:none}
+    #profile {margin-right:auto}
+    .brand {font-size:17px;flex-basis:100%}
     nav {gap:5px}
     button {font-size:13px;padding-inline:8px}
     footer {padding:10px 0}

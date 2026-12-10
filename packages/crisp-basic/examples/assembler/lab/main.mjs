@@ -2,7 +2,10 @@
 import {createAssemblySession} from '../../../src/assembler/session.mjs';
 import {assemblyContext, scanAssembly, instructionHelp} from '../../../src/assembler/editor.mjs';
 import {disasm6502} from '../../../src/assembler/bw-board/w65c02-disasm.js';
-import {NMOS6502_OPCODES} from '../../../src/assembler/bw-board/nmos6502.js';
+import {NMOS6502_FORMS, W65C02_FORMS} from '../../../src/assembler/bw-board/m6502-asm.js';
+
+const opcodes = forms => new Set(Object.values(forms).flatMap(row => Object.values(row)));
+const documented = {nmos6502: opcodes(NMOS6502_FORMS), w65c02: opcodes(W65C02_FORMS)};
 
 const workerURL = URL.createObjectURL(new Blob([LAB_WORKER], {type: 'text/javascript'}));
 const lessons = [
@@ -22,7 +25,13 @@ const lessons = [
         'ADC #1','RTS',']','PRINT USR(code%) AND 255','END'
     ].join('\n'), 'Try 255 in the Input field. Watch the carry flag when the result wraps.']
 ];
+const flagLesson = lessons.length;
+lessons.push(['Bit flag · W65C02', FLAG,
+    'Watch &0070. STZ clears the byte, SMB3 sets bit 3 and BBS3 branches. Replace SMB3 with RMB3 to take the other path.']);
 const el = id => document.getElementById(id);
+const cpuMenu = el('assembler');
+const recent = {nmos6502: 0, w65c02: flagLesson};
+let assembler = cpuMenu.value;
 const editor = el('editor'), paint = el('paint'), numbers = el('numbers'), watch = el('watch');
 const lesson = el('lesson'), input = el('input'), suggestions = el('suggestions');
 const hex = (n, width = 2) => (n >>> 0).toString(16).toUpperCase().padStart(width, '0');
@@ -86,7 +95,7 @@ function navigate(line, select = false) {
     cursor();
 }
 function renderEditor() {
-    scan = scanAssembly(editor.value);
+    scan = scanAssembly(editor.value, {assembler});
     const code = document.createDocumentFragment(), gutter = document.createDocumentFragment();
     for (const [index, row] of scan.rows.entries()) {
         const line = index + 1;
@@ -119,9 +128,11 @@ function cursor() {
     const line = editor.value.slice(0, start).split('\n').length;
     text('location', line + ' / ' + scan.rows.length);
     const opcode = assemblyContext(scan, end)?.opcode;
-    const forms = instructionHelp(opcode);
+    const forms = instructionHelp(opcode, {assembler});
     const help = forms.map(f => f.syntax + ' ' + f.cycles).join(' · ');
-    text('context', forms.length ? opcode + ' cycles  ' + help : 'Ctrl + Space in [ ]');
+    const restricted = opcode === 'BRK' || forms.some(form => form.guest === false) ?
+        ' · Cannot run in this guest' : '';
+    text('context', forms.length ? opcode + ' cycles  ' + help + restricted : 'Ctrl + Space in [ ]');
 }
 function complete() {
     editor.focus();
@@ -229,7 +240,7 @@ function listing() {
         const bytes = state.memory.slice(dest, dest + row.bytes.length);
         const inst = disasm6502(a => bytes[a - pc] ?? 0, pc);
         const name = row.id < 0 ? 'Data' : bytes[0] === 0 && bytes.length === 1 ? 'BRK' :
-            NMOS6502_OPCODES.includes(bytes[0]) && inst.length === bytes.length ? inst.text.replaceAll('$','&') : 'Data';
+            documented[assembler].has(bytes[0]) && inst.length === bytes.length ? inst.text.replaceAll('$','&') : 'Data';
         link.append(node('span', [...bytes].map(b => hex(b)).join(' ')), node('span', (changed ? '* ' : '') + name), node('span', line));
         div.append(link);
         if (changed) div.classList.add('changed');
@@ -301,7 +312,7 @@ async function resume(command) {
     status('Running', 'Esc stops execution.');
     try {
         if (!run) {
-            const session = await createAssemblySession(editor.value, {workerURL, input: input.value});
+            const session = await createAssemblySession(editor.value, {workerURL, input: input.value, assembler});
             if (generation !== request) { session.stop(); return; }
             run = session;
         }
@@ -321,7 +332,7 @@ async function resume(command) {
             if (reason === 'write') go(a & 0xffe0);
             const place = line ? ' · line ' + line : ' · no matching source';
             status('Paused', (reason === 'write' ? 'Write at ' + address(a) + ' · ' : '') +
-                '6502 ' + address(event.step.before.pc) + place, 'paused');
+                cpuMenu.selectedOptions[0].text + ' ' + address(event.step.before.pc) + place, 'paused');
         }
     } catch (err) {
         if (generation !== request) return;
@@ -360,6 +371,7 @@ el('inputButton').onclick = () => {
     if (!input.hidden) input.focus();
 };
 editor.oninput = () => {
+    suggestions.hidden = true;
     clearRun();
     renderEditor();
     for (const n of lines) if (n > scan.rows.length) lines.delete(n);
@@ -372,31 +384,41 @@ document.addEventListener('keydown', e => {
     if (id) { e.preventDefault(); el(id).click(); }
 });
 function load(index) {
+    suggestions.hidden = true;
     if (scan) drafts.set(selected, {source: editor.value, saved, input: input.value, filename});
     selected = index;
     const [title, source, tip] = lessons[index];
     const draft = drafts.get(index);
-    filename = draft?.filename ?? (index === 1 ? 'parameters.bas' : title.toLowerCase().replaceAll(' ','-') + '.bas');
+    filename = draft?.filename ?? (index === flagLesson ? 'flag.bas' :
+        index === 1 ? 'parameters.bas' : title.toLowerCase().replaceAll(' ','-') + '.bas');
     saved = draft?.saved ?? source;
     editor.value = draft?.source ?? source;
     editor.setSelectionRange(0, 0);
     editor.scrollTop = editor.scrollLeft = 0;
     input.value = draft?.input ?? (index === 4 ? '41' : '');
     input.hidden = !input.value;
-    text('tip', tip);
+    text('tip', index === flagLesson && assembler === 'nmos6502' ?
+        'Bit flag uses W65C02 instructions. Run to find the first unsupported instruction or choose W65C02 above.' : tip);
     lesson.selectedIndex = index;
+    recent[assembler] = index;
     clearRun(true);
 }
 lessons.forEach(([name]) => lesson.add(new Option(name)));
 lesson.onchange = () => load(lesson.selectedIndex);
+cpuMenu.onchange = () => {
+    assembler = cpuMenu.value;
+    load(recent[assembler]);
+};
 el('open').onclick = () => el('file').click();
 el('file').onchange = async () => {
+    const request = generation;
     const file = el('file').files[0];
     el('file').value = '';
     if (!file) return;
     if (file.size > 131072) return status('Error', 'Source exceeds 64 KiB.', 'error');
     try {
         const bytes = new Uint8Array(await file.arrayBuffer());
+        if (request !== generation) return;
         let source;
         try { source = new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
         catch { source = [...bytes].map(b => String.fromCharCode(b)).join(''); }
@@ -406,7 +428,7 @@ el('file').onchange = async () => {
         load(lessons.length - 1);
         filename = file.name;
         saved = editor.value;
-    } catch (error) { status('Error', error.message, 'error'); }
+    } catch (error) { if (request === generation) status('Error', error.message, 'error'); }
 };
 el('save').onclick = () => {
     const a = node('a');
@@ -423,5 +445,5 @@ window.onbeforeunload = e => {
         e.returnValue = '';
     }
 };
-load(0);
+load(recent[assembler]);
 resume('continue');

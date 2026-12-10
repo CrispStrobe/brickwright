@@ -383,3 +383,19 @@ test('worker debugger reports callback rejection, aborts a timed-out stop and ac
     }});
     assert.equal(result.exitCode, 0);
 });
+
+test('each 6502 module has an exact emit signature and a command may use only one CPU', async () => {
+    const emit = (module, count) => ({module, name: 'emit', signature: [Array(count).fill(I32), [I32]]});
+    const nmos = emit('crispbasic_6502', 9), cmos = emit('crispbasic_w65c02_v2', 10);
+    for (const [item, assembler, wrong] of [[nmos, 'nmos6502', 10], [cmos, 'w65c02', 9]]) {
+        const valid = probe({imports: [item]});
+        assert.equal((await runCompiledWasm(valid, {assembler})).exitCode, 0);
+        await assert.rejects(runCompiledWasm(probe({imports: [emit(item.module, wrong)]}), {assembler}),
+            {code: 'invalid-abi'});
+        await assert.rejects(runCompiledWasm(probe({imports: [{...item, name: 'beginCall'}]}), {assembler}),
+            {code: 'invalid-import'});
+    }
+    const both = probe({imports: [nmos, cmos]});
+    for (const input of [both, await WebAssembly.compile(both)])
+        await assert.rejects(runCompiledWasm(input, {assembler: 'w65c02'}), {code: 'invalid-abi'});
+});

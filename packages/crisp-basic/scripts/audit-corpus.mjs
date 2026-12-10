@@ -68,7 +68,8 @@ const assemblyFiles = new Map([
     ['z80/table', 6, 12, 2, 6],
     ['pico/thumb', 6, 11, 2, 5],
     ['nmos6502/multiply', 6, 11, 1, 5],
-    ['nmos6502/parameters', 8, 7, 1, 5]
+    ['nmos6502/parameters', 8, 7, 1, 5],
+    ['w65c02/flag', 4, 11, 1, 5]
 ].map(([name, line, column, dimLine, dimColumn]) => [`examples/assembler/${name}.bas`, {
     hosted: {code: 'unsupported-assembler', line, column, token: 'assembler operands'},
     other: {code: 'unsupported-memory-profile', line: dimLine, column: dimColumn, token: 'DIM of a memory block'}

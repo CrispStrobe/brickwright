@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "bbf3ca0ff1e741997073c8c682fb3b0d64dd7c68",
+  "commit": "bf2dee66fbbc93b4cf8fcec997d2911cd858bd1b",
   "files": {
     "LICENSE": {
       "bytes": 1520,
@@ -12,16 +12,16 @@
       "sha256": "e53c4e17a0971ca6cac5010a19876b77a896e3ce172b1f61d934dfd14c595d6d"
     },
     "src/assembler/bw-board/m6502-asm.js": {
-      "bytes": 8482,
-      "sha256": "ba3f6264a7352f8581478f444ed72307180f3127e85b4eb50d729a805125a3bf"
+      "bytes": 11661,
+      "sha256": "4397b8957141270b922dd897d4afb0a7275e88f316ac48d3566e7ae2bbc7e916"
     },
     "src/assembler/format.mjs": {
-      "bytes": 910,
-      "sha256": "a1e400a40762f76df20cdc1816e4d02533180966212b0540a4f154f00af5335e"
+      "bytes": 1686,
+      "sha256": "6936967cb0cb05259f5a4104ffb9009504055bb05bb62e546279cb6f466c7788"
     },
     "src/compiler/assembly.mjs": {
-      "bytes": 11891,
-      "sha256": "c9ac19705500e6460ea36d01f7939bc56df67d4eaf3a964770213e189e1d3e85"
+      "bytes": 13401,
+      "sha256": "b1e4dc02f4c50b5ec268b2686b00c3eab24740d376e63f7367342cfe673a5771"
     },
     "src/compiler/compact-platforms.mjs": {
       "bytes": 22876,
@@ -44,16 +44,16 @@
       "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
     },
     "src/compiler/guest-runtime.mjs": {
-      "bytes": 10627,
-      "sha256": "4f9fb7caea24a13ed1e8dc9029ca1022e654ed6562b04c661f5e435e55cf0694"
+      "bytes": 10844,
+      "sha256": "f7e8656125f502b5137f5a44176b6c1de11b1d3e588d0b80d97230135501d483"
     },
     "src/compiler/host-routines.mjs": {
       "bytes": 8909,
       "sha256": "431c519e4f4091f0b322ee7a660a362a9c4664374dab6eb7eadd5660aed47562"
     },
     "src/compiler/index.mjs": {
-      "bytes": 389922,
-      "sha256": "1f57ed7bdaf0fa416b42ad8b665b6907a99abd987817bb9158202e96b17d1d42"
+      "bytes": 390028,
+      "sha256": "ff72ef4c8b381b91a690bf6d1bc29a1901ae9ae7b15b7e5d113f0874dd5534d1"
     },
     "src/compiler/linkage.mjs": {
       "bytes": 9429,

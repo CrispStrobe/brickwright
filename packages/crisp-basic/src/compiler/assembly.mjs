@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {parse6502Instruction} from '../assembler/bw-board/m6502-asm.js';
+import {parse6502Instruction, parseW65C02Instruction} from '../assembler/bw-board/m6502-asm.js';
 import {instructionId, data} from '../assembler/format.mjs';
 
 // Preserve the compiler's own tokenization of BASIC expressions. Each
 // assembler statement is a distinct, executable source position, even
 // when several statements share the same numbered BASIC record.
-export function prepareAssembly(prepared, tokenize, CompileError) {
+export function prepareAssembly(prepared, tokenize, CompileError, assembler) {
+    const cmos = assembler === 'w65c02';
+    const parse = cmos ? parseW65C02Instruction : parse6502Instruction;
     let open = null;
     const labels = new Set();
     for (const record of prepared.lines) {
@@ -46,25 +48,33 @@ export function prepareAssembly(prepared, tokenize, CompileError) {
                 start = text.indexOf(fragment, start + label.length + 1);
             }
             const directive = /^(OPT|EQUB|EQUW|EQUD|EQUS)\b/i.exec(fragment)?.[1].toUpperCase();
-            let expression, id;
+            let expression, id, targetExpression, prefix;
             if (directive) {
                 expression = fragment.slice(directive.length).trim();
                 if (!expression) fail('Missing ' + directive + ' expression', start, 'asm-operand');
                 id = data[directive];
             } else {
                 let form;
-                try { form = parse6502Instruction(fragment, at(start)); }
+                try { form = parse(fragment, at(start)); }
                 catch (error) { fail(error.message, start, error.code); }
                 expression = form.expression;
-                id = instructionId(form);
+                prefix = form.mnemonic.length;
+                id = instructionId(form, cmos);
+                targetExpression = form.targetExpression;
             }
-            item(directive === 'OPT' ? 'opt' : 'emit', start, {id, operand: !!expression});
+            item(directive === 'OPT' ? 'opt' : 'emit', start, {id, operand: !!expression,
+                ...(cmos && {cmos, bitBranch: !!targetExpression})});
             if (expression) {
-                const column = start + fragment.indexOf(expression, directive?.length ?? 3);
+                const column = start + fragment.indexOf(expression, directive?.length ?? prefix);
                 const operand = lex(expression, column);
                 if (!operand.length || operand.some(t => t.kind === 'operator' && t.value === ':'))
                     fail('Expected a BASIC expression', column, 'asm-operand');
                 tokens.push(...operand);
+                if (targetExpression) {
+                    const targetStart = start + fragment.lastIndexOf(targetExpression);
+                    const comma = text.lastIndexOf(',', targetStart - 1);
+                    tokens.push({...at(comma), kind: 'operator', value: ','}, ...lex(targetExpression, targetStart));
+                }
             }
         };
         let start = 0, quoted = false, mixed = !!open;
@@ -105,8 +115,13 @@ export function prepareAssembly(prepared, tokenize, CompileError) {
 export function parseAssemblyItem(parser) {
     const t = parser.tokens[parser.i++];
     const value = t.operand ? parser.expression() : null;
+    let branchTarget;
+    if (t.bitBranch) {
+        if (!parser.take(',')) parser.error('Expected bit branch destination', parser.token, 'asm-operand');
+        branchTarget = parser.expression();
+    }
     if (!parser.endStatement()) parser.error('Unexpected assembler operand', parser.token, 'asm-operand');
-    return {kind: 'guest-asm', value, t};
+    return {kind: 'guest-asm', value, t, ...(t.bitBranch && {branchTarget})};
 }
 
 // Only guest forms enter these helpers. Raw host memory stays on the
@@ -212,7 +227,7 @@ export function guestStore(gen, s) {
         gen.emit('cb_guest_store(' + address + ', ' + s.target.type + ', cb_guest_int(' + gen.expression(s.value) + '));');
     }
 }
-export function guestStatement(gen, {t, value}) {
+export function guestStatement(gen, {t, value, branchTarget}) {
     const pc = '&' + gen.name({name: 'P%', indices: null});
     switch (t.action) {
         case 'open': break;
@@ -231,8 +246,18 @@ export function guestStatement(gen, {t, value}) {
             gen.emit('cb_guest_deferred = 0;');
             gen.assemblyOperand = true;
             const operand = value ? gen.expression(value) : 'cb_integer_value(0)';
+            const args = [pc, offset, t.id, operand, t.line, t.basicLine, t.column];
+            if (branchTarget) {
+                // A forward destination must not suppress range checking on
+                // the zero-page byte. Only the first expression can defer it.
+                const saved = gen.fresh('deferred');
+                gen.emit('int32_t ' + saved + ' = cb_guest_deferred;');
+                const target = gen.expression(branchTarget);
+                gen.emit('cb_guest_deferred = ' + saved + ';');
+                args.push('cb_guest_int(' + target + ')');
+            } else if (t.cmos) args.push('0');
             gen.assemblyOperand = false;
-            gen.emit('cb_guest_bytecode(' + [pc, offset, t.id, operand, t.line, t.basicLine, t.column].join(', ') + ');');
+            gen.emit('cb_guest_bytecode(' + args.join(', ') + ');');
             break;
         }
     }

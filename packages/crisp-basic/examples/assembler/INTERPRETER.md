@@ -1,9 +1,10 @@
 # Run mixed source without a C toolchain
 
-The NMOS 6502 source interpreter accepts editable BASIC text. It uses the
+The source interpreter accepts editable BASIC with NMOS 6502 or W65C02 assembly. It uses the
 independent compiler's parser, then executes the resulting statements directly.
-Assembly passes run each time execution reaches a block. The encoder, private
-64 KiB RAM and CPU are shared with the [compiled profile](README.md). Existing
+Assembly passes run each time execution reaches a block. Each run has private 64 KiB RAM.
+Each CPU shares its encoder and execution engine with the corresponding
+[compiled profile](README.md). Existing
 BBCSDL and SDL web profiles retain their own restrictions.
 
 For an editable program, use the worker session. In Node 22 or newer, run
@@ -34,6 +35,26 @@ retired instruction addresses (`addresses`) and CPU write addresses
 `basic` for the next BASIC operation, and `continue` to run until a stop or
 completion. Stops preserve the suspended expression and CPU. Restart with
 a fresh session after editing.
+
+## Select the W65C02
+
+Use `createAssemblySession(source, {assembler: 'w65c02'})` or pass the
+same option to `createAssemblyInterpreter`. The default is `nmos6502`.
+Select the same processor for `scanAssembly` and `instructionHelp` so that
+the editor and the worker agree. The processor stays fixed for a session.
+
+[Bit flag](w65c02/flag.bas) uses two passes to resolve a forward `BBS3`.
+The first expression denotes a zero-page address, the second an absolute
+destination. The branch displacement is relative to the address following
+the three-byte instruction. Both operands can refer to BASIC variables.
+Source and compiled listings give each CMOS instruction its resolved opcode as
+`id`. Data directives keep their negative IDs. Compiled NMOS instruction
+IDs and WASM imports are unchanged.
+
+The W65C02 assembler encodes 212 documented forms. The flat guest can
+execute 209. It raises `BRK`, `WAI` or `STP` before retiring an instruction
+that needs an interrupt handler, wakeup or reset. Undefined encodings
+raise `OPCODE`. See [the supplier call contract](https://github.com/CrispStrobe/bw-board/blob/9a473f8ab64284a941e4e66bb673e198d47fdf6e/docs/NMOS6502-GUEST.md#w65c02-calls).
 
 ## Inspect a CALL parameter block
 
@@ -123,7 +144,7 @@ copies scalar `variables`, `arrays` with inclusive `bounds` and flat
 responsible for scheduling and cancellation.
 
 ```sh
-node --test tests/assembler-interpreter.test.mjs tests/assembler-session.test.mjs tests/assembler-arguments.test.mjs
+node --test tests/assembler-w65c02.test.mjs tests/assembler-interpreter.test.mjs tests/assembler-session.test.mjs tests/assembler-arguments.test.mjs
 npm run test:assembler:wasm
 ```
 

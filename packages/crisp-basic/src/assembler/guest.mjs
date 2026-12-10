@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {encode6502, resolve6502Mode} from './bw-board/m6502-asm.js';
-import {createNMOS6502Call} from './bw-board/nmos6502-guest.js';
-import {instructionFromId, data} from './format.mjs';
+import {encode6502, resolve6502Mode, encodeW65C02, resolveW65C02Mode} from './bw-board/m6502-asm.js';
+import {createNMOS6502Call, createW65C02Call} from './bw-board/nmos6502-guest.js';
+import {instructionFromId, data, guestModules} from './format.mjs';
 
 // All arguments and results are WASM i32. No pointer in this ABI denotes
 // WASM linear memory. RAM and the source map belong to one BASIC run.
 export const guestArity = Object.freeze({alloc: 1, load: 3, store: 4, emit: 9, call: 6});
+const cmosArity = Object.freeze({...guestArity, emit: 10});
+export function guestImportArity({module, name}) {
+    const table = module === guestModules.nmos6502 ? guestArity : module === guestModules.w65c02 ? cmosArity : null;
+    return table && Object.hasOwn(table, name) ? table[name] : undefined;
+}
 const start = 0x2000, end = 0x8000;
 function address(n, size) {
     if (!Number.isInteger(n) || n < 0 || n + size > 65536)
@@ -23,7 +28,12 @@ function directive(id, n) {
     throw new RangeError('Data directive or operand out of range');
 }
 
-export function createGuest6502({onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false} = {}) {
+export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false} = {}) {
+    if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
+    const cmos = assembler === 'w65c02';
+    const startCPU = cmos ? createW65C02Call : createNMOS6502Call;
+    const encode = cmos ? encodeW65C02 : encode6502;
+    const resolve = cmos ? resolveW65C02Mode : resolve6502Mode;
     for (const fn of [onAssembly, onGuestStep, onGuestCall])
         if (fn !== undefined && typeof fn !== 'function') throw new TypeError('Expected a guest callback');
     const memory = new Uint8Array(65536);
@@ -61,23 +71,26 @@ export function createGuest6502({onAssembly, onGuestStep, onGuestCall, maxInstru
         else view.setInt32(p, value, true);
         return 0;
     }
-    function emit(id, pc, dest, opt, value, deferred, line, basicLine, column) {
+    function emit(id, pc, dest, opt, value, deferred, line, basicLine, column, target) {
         try {
             if (opt < 0 || opt > 7) throw new RangeError('Expected OPT 0 to 7');
             let bytes;
             if (id < 0) bytes = directive(id, value);
             else {
-                const form = {...instructionFromId(id), line, column, pc};
+                const form = {...instructionFromId(id, cmos), line, column, pc};
+                if (form.mode === 'zpr') form.target = opt & 2 ? target : (pc + 3) & 65535;
                 if (form.mode !== 'imp' && form.mode !== 'acc') {
                     // A forward target can be unresolved on OPT 0/1. Retain
                     // the full width for direct addresses until pass two.
                     if (deferred && !(opt & 2)) {
-                        form.mode = resolve6502Mode(form);
+                        form.mode = resolve(form);
                         value = 0;
                     }
                     form.value = form.mode === 'rel' && !(opt & 2) ? (pc + 2) & 65535 : value;
                 }
-                bytes = encode6502(form);
+                bytes = encode(form);
+                // The CMOS listing identifies the resolved opcode.
+                if (cmos) id = bytes[0];
             }
             address(pc, bytes.length);
             address(dest, bytes.length);
@@ -97,7 +110,7 @@ export function createGuest6502({onAssembly, onGuestStep, onGuestCall, maxInstru
     }
     function startCall(pc, a, x, y, c, line) {
         if (pc < start || pc >= top) throw new RangeError('Guest entry outside DIM arena at line ' + line);
-        return createNMOS6502Call({memory, pc, a, x, y, c, maxInstructions, executable: allocations});
+        return startCPU({memory, pc, a, x, y, c, maxInstructions, executable: allocations});
     }
     function mapped(step, line) {
         const row = source.get(step.before.pc);

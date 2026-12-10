@@ -8,7 +8,8 @@ import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, gra
 import {copyWorkspace, workspaceTransport} from './compiled-wasm-workspace.mjs';
 import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from './debug-protocol.mjs';
 
-import {createGuest6502, guestArity} from './assembler/guest.mjs';
+import {guestModules} from './assembler/format.mjs';
+import {createGuest6502, guestImportArity} from './assembler/guest.mjs';
 
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
@@ -123,9 +124,21 @@ function argumentBytes(args, env) {
     return {args: argumentRecords, env: environment};
 }
 
+const guestProfiles = Object.freeze(Object.fromEntries(Object.entries(guestModules).map(([cpu, module]) => [module, cpu])));
+function requiredAssembler(imports) {
+    let required;
+    for (const item of imports) {
+        if (!Object.hasOwn(guestProfiles, item.module)) continue;
+        const cpu = guestProfiles[item.module];
+        if (required && cpu !== required) fail('invalid-abi', 'Cannot mix 6502 guest import modules');
+        required = cpu;
+    }
+    return required;
+}
+
 function allowedImport(item) {
     return item.kind === 'function' &&
-        ((item.module === 'crispbasic_6502' && Object.hasOwn(guestArity, item.name)) ||
+        (guestImportArity(item) !== undefined ||
          (item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
          (item.module === 'crispbasic' && Object.hasOwn(simulationImports, item.name)) ||
          (item.module === 'crispbasic_graphics' && item.name === 'request') ||
@@ -337,14 +350,16 @@ export function inspectCompiledWasmDeclarations(bytes, maxMemoryBytes) {
     for (const item of imports) {
         if (!allowedImport({...item, kind: 'function'}))
             fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
+        const arity = guestImportArity(item);
         const expected = item.module === 'wasi_snapshot_preview1' ? signatures[item.name] :
-            item.module === 'crispbasic_6502' ? [Array(guestArity[item.name]).fill(I32), [I32]] :
+            arity !== undefined ? [Array(arity).fill(I32), [I32]] :
             item.module === 'crispbasic_graphics' ? graphicsSignature :
             item.module === 'crispbasic_file' ? fileSignature :
             item.module === 'crispbasic_debug' ? debugSignatures[item.name] : simulationImports[item.name]?.signature;
         if (!expected || !same(types[item.type], expected))
             fail('invalid-abi', `Invalid signature for ${item.module}.${item.name}`);
     }
+    requiredAssembler(imports);
     hasDebugTransport(imports);
 }
 
@@ -376,12 +391,13 @@ export async function runCompiledWasm(wasm, options = {}) {
             'assembler', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
         const {assembler, onAssembly, onGuestStep, onGuestCall, maxGuestInstructions} = options;
-        if (assembler !== undefined && assembler !== 'nmos6502') fail('invalid-options', 'Unknown assembler profile');
+        if (assembler !== undefined && (typeof assembler !== 'string' || !Object.hasOwn(guestModules, assembler)))
+            fail('invalid-options', 'Unknown assembler profile');
         if ([onAssembly, onGuestStep, onGuestCall].some(fn => fn !== undefined && typeof fn !== 'function'))
             fail('invalid-options', 'Expected a guest callback');
         if (maxGuestInstructions !== undefined) integer(maxGuestInstructions, 1, 1000000, 'maxGuestInstructions');
-        const guest = assembler === 'nmos6502'
-            ? createGuest6502({onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
+        const guest = assembler !== undefined
+            ? createGuest6502({assembler, onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         let workspace;
@@ -445,8 +461,9 @@ export async function runCompiledWasm(wasm, options = {}) {
         const imports = WebAssembly.Module.imports(module);
         for (const item of imports)
             if (!allowedImport(item)) fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
-        if (!guest && imports.some(item => item.module === 'crispbasic_6502'))
-            fail('missing-assembler', 'Guest assembly requires assembler: nmos6502');
+        const required = requiredAssembler(imports);
+        if (required && assembler !== required)
+            fail(guest ? 'assembler-mismatch' : 'missing-assembler', 'Guest assembly requires assembler: ' + required);
         const usesDebug = hasDebugTransport(imports);
         const exports = WebAssembly.Module.exports(module);
         if (!exports.some(item => item.name === '_start' && item.kind === 'function') ||
@@ -683,7 +700,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         }};
         let instance;
         try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi,
-            crispbasic: callbacks, crispbasic_6502: guest, crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
+            crispbasic: callbacks, ...(guest && {[guestModules[assembler]]: guest}), crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
         catch (error) {
             if (error instanceof CompiledWasmError) throw error;
             fail(error instanceof WebAssembly.RuntimeError ? 'wasm-trap' : 'invalid-abi', errorText(error));

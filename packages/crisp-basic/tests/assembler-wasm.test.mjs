@@ -14,12 +14,14 @@ import {runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
 
 const assembler = 'nmos6502';
+const cmos = {assembler: 'w65c02'};
+const targets = ['wasm32-wasi', 'wasm32-brickwright'];
 const demo = await readFile(new URL('../examples/assembler/nmos6502/multiply.bas', import.meta.url), 'utf8');
-async function build(t, source, target = 'wasm32-wasi', debug = false) {
+async function build(t, source, target = 'wasm32-wasi', options = {}) {
     const directory = await mkdtemp(join(tmpdir(), 'crispbasic-6502-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const output = join(directory, 'guest.wasm'), sourcePath = join(directory, 'guest.c');
-    const {c} = compileSource(source, {target, assembler, debug});
+    const {c} = compileSource(source, {target, assembler, ...options});
     await writeFile(sourcePath, c);
     await buildCompiledC({sourcePath, output, target});
     return readFile(output);
@@ -41,7 +43,7 @@ async function runBoth(source, bytes, hooks = {}) {
         onGuestCall(call) { compiled.push(call.memory); hooks.onGuestCall?.(call); }
     });
     const machine = createAssemblyInterpreter(source, {
-        input: hooks.input, onAssembly: row => interpreted.push(row)
+        assembler: hooks.assembler, input: hooks.input, onAssembly: row => interpreted.push(row)
     });
     for (const {step} of machine.events) {
         if (!step) continue;
@@ -142,22 +144,190 @@ ENDPROC`;
     assert.equal(trace[2].source, null);
 });
 
-test('compiled Brickwright profile emits the 151 documented forms in order', async t => {
+function opcodeListing(cmos) {
     let pc = 0x2000;
     const expected = [], instructions = [];
-    for (const op of NMOS6502_OPCODES) {
+    for (let op = 0; op <= 255; op++) {
+        if (!cmos && !NMOS6502_OPCODES.includes(op)) continue;
         const row = disasm6502(a => [op, 0xd4, 0x83][a - pc], pc);
+        // WDC reserved encodings decode as NOP. BRK displays its padding byte.
+        if (cmos && op !== 0xea && row.text.startsWith('NOP')) continue;
         const bytes = op === 0 ? [0] : row.bytes;
         instructions.push(op === 0 ? 'BRK' : row.text.replaceAll('$', '&'));
         expected.push(...bytes);
         pc += bytes.length;
     }
+    assert.equal(instructions.length, cmos ? 212 : 151);
     const source = ['DIM c% 511', 'P%=c%', '[OPT 2', ...instructions, ']', 'PRINT P%-c%', 'END'].join('\n');
+    return {source, expected};
+}
+
+test('compiled Brickwright profile emits the 151 documented NMOS forms in order', async t => {
+    const {source, expected} = opcodeListing(false);
     const bytes = await build(t, source, 'wasm32-brickwright');
     const emitted = [];
     const result = await runBoth(source, bytes, {onAssembly: r => emitted.push(...r.bytes)});
     assert.deepEqual(output(result), [expected.length]);
     assert.deepEqual(emitted, expected);
+});
+
+test('both compiled targets emit the 212 documented W65C02 forms in order', async t => {
+    const {source, expected} = opcodeListing(true);
+    for (const target of targets) {
+        const bytes = await build(t, source, target, cmos);
+        const emitted = [];
+        const result = await runBoth(source, bytes, {...cmos, onAssembly: r => emitted.push(...r.bytes)});
+        assert.deepEqual(output(result), [expected.length]);
+        assert.deepEqual(emitted, expected);
+    }
+});
+
+test('W65C02 bit branches reassemble both expressions and use logical PCs on both passes', async t => {
+    // The second run skips RMB7, so BBR7 falls through. Nested commas belong
+    // to the array expressions. The first pass must keep the known zp byte
+    // even if the forward branch destination is not yet defined.
+    const source = `DIM c% 63
+DIM zp%(0,1),delta%(0,1)
+zp%()=&70,&71
+delta%()=0,2
+FOR i%=0 TO 1
+FOR pass%=0 TO 2 STEP 2
+P%=&4000:O%=c%
+[OPT pass%+4
+STZ zp%(0,i%):SMB7 zp%(0,i%)
+BBS7 zp%(0,i%),thenpart+delta%(0,i%)
+LDA #1:RTS
+.thenpart RMB7 zp%(0,i%)
+BBR7 zp%(0,i%),taken
+LDA #0:RTS
+.taken LDA #41:INC A:RTS
+]
+NEXT
+CALL c%
+PRINT USR(c%) AND 255
+NEXT
+END`;
+    for (const target of targets) {
+        const bytes = await build(t, source, target, cmos);
+        const branches = [], returns = [];
+        const result = await runBoth(source, bytes, {...cmos,
+            onAssembly: row => {
+                if (row.pc === 0x4004) {
+                    assert.equal(row.dest, 0x2004);
+                    branches.push([...row.bytes]);
+                }
+            },
+            onGuestCall: ({a, memory}) => returns.push([a, memory[0x70], memory[0x71]])
+        });
+        assert.deepEqual(branches, [[255, 112, 0], [255, 112, 3], [255, 113, 0], [255, 113, 5]]);
+        assert.deepEqual(returns, [[42, 0, 0], [42, 0, 0], [0, 0, 128], [0, 0, 128]]);
+        assert.deepEqual(output(result), [42, 0]);
+        assert.deepEqual(output(await runCompiledWasmInWorker(bytes, cmos)), [42, 0]);
+    }
+});
+
+test('W65C02 evaluates both operands once in source order and defers a forward first operand', async t => {
+    const source = `DIM c% 63
+P%=c%
+[OPT 2
+.bump INC &70:LDA &70:RTS
+]
+FOR pass%=0 TO 2 STEP 2
+P%=c%+16
+[OPT pass%
+BBR0 USR(bump) AND 255,skip+(USR(bump) AND 255)
+.skip RTS
+BBR1 table AND 255,skip
+.table EQUS "abc"
+]
+NEXT
+PRINT ?&70
+END`;
+    const bytes = await build(t, source, 'wasm32-wasi', cmos);
+    const branches = [];
+    const result = await runBoth(source, bytes, {...cmos, onAssembly: row => {
+        if (row.bytes.length === 3) branches.push([...row.bytes]);
+    }});
+    assert.deepEqual(output(result), [4]);
+    assert.deepEqual(branches, [[0x0f, 1, 0], [0x1f, 0, 0], [0x0f, 3, 4], [0x1f, 0x17, 0xfc]]);
+});
+
+test('W65C02 branches check the zero-page byte and signed offset separately from PC+3', async t => {
+    const source = `10 DIM c% 15
+20 INPUT ""zp%:INPUT ""n%
+30 P%=c%
+40 [OPT 2
+50 BBR0 zp%,P%+3+127+n%
+60 BBS7 &00,P%+3-128+n%
+70 ]
+80 PRINT P%-c%
+90 END`;
+    const bytes = await build(t, source, 'wasm32-wasi', cmos);
+    const emitted = [];
+    const result = await runBoth(source, bytes, {...cmos, input: '255\n0\n', onAssembly: row => emitted.push(...row.bytes)});
+    assert.deepEqual(output(result), [6]);
+    assert.deepEqual(emitted, [0x0f, 0xff, 0x7f, 0xff, 0x00, 0x80]);
+    for (const [input, message] of [
+        ['256\n0\n', /line 5:2 .*BASIC 50.*0\.\.255/],
+        ['255\n1\n', /line 5:2 .*BASIC 50.*offset 128/],
+        ['255\n-1\n', /line 6:2 .*BASIC 60.*offset -129/]
+    ]) await assert.rejects(runCompiledWasm(bytes, {...cmos, input}), {code: 'host-error', message});
+});
+
+test('identical code requires the selected ABI and uses the matching decimal flags and cycles', async t => {
+    const source = `DIM c% 31
+P%=c%
+[OPT 2:INC &70:SED:CLC:LDA #&50:ADC #&50:RTS]
+PRINT ?&70
+CALL c%
+PRINT ?&70
+END`;
+    for (const [options, namespace, flags, cycles] of [
+        [{assembler}, 'crispbasic_6502', 0xe9, 19],
+        [cmos, 'crispbasic_w65c02_v2', 0x6b, 20]
+    ]) {
+        const bytes = await build(t, source, 'wasm32-wasi', options);
+        const module = await WebAssembly.compile(bytes);
+        const imports = WebAssembly.Module.imports(module).filter(item => item.module === namespace);
+        assert.deepEqual(imports.map(item => item.name).sort(), ['alloc', 'call', 'emit', 'load', 'store']);
+        const wrong = options.assembler === assembler ? cmos : {assembler};
+        await assert.rejects(runCompiledWasm(bytes), {code: 'missing-assembler'});
+        await assert.rejects(runCompiledWasm(module, wrong), {code: 'assembler-mismatch'});
+        await assert.rejects(runCompiledWasmInWorker(bytes, wrong), {code: 'assembler-mismatch'});
+        for (const input of [bytes, module]) {
+            const calls = [];
+            const result = await runBoth(source, input, {...options, onGuestCall: call => calls.push(call)});
+            assert.deepEqual(output(result), [0, 1]);
+            assert.equal(calls.length, 1);
+            assert.equal(calls[0].p, flags);
+            assert.equal(calls[0].cycles, cycles);
+        }
+    }
+});
+
+test('DIM and raw writes retain the CPU profile even when no emit import survives', async t => {
+    // STZ &70 / RTS as little-endian guest bytes. No assembly block.
+    const source = 'DIM c% 3\n?&70=42\n!c%=&607064\nCALL c%\nPRINT ?&70\nEND';
+    for (const [options, wrong] of [[cmos, {assembler}], [{assembler}, cmos]]) {
+        const bytes = await build(t, source, 'wasm32-brickwright', options);
+        const module = await WebAssembly.compile(bytes);
+        assert.ok(!WebAssembly.Module.imports(module).some(item => item.name === 'emit'));
+        await assert.rejects(runCompiledWasm(bytes, wrong), {code: 'assembler-mismatch'});
+        if (options === cmos) assert.deepEqual(output(await runBoth(source, bytes, options)), [0]);
+        else await assert.rejects(runCompiledWasm(module, options), /Unsupported NMOS 6502 opcode \$64/);
+    }
+});
+
+test('compiled W65C02 refuses interrupt, reset and undefined instructions and bounds a BRA loop', async t => {
+    const source = 'DIM c% 7\nINPUT ""op%\nP%=c%\n[OPT 2:EQUB op%:EQUB &FE:RTS]\nCALL c%\nEND';
+    const bytes = await build(t, source, 'wasm32-brickwright', cmos);
+    for (const [opcode, message] of [
+        [0, /BRK requires/], [0xcb, /WAI requires/], [0xdb, /STP requires/],
+        [3, /Unsupported W65C02 opcode/], [0x80, /limit reached .*after 4 instructions/]
+    ]) {
+        const opts = {...cmos, input: opcode + '\n', maxGuestInstructions: 4};
+        await assert.rejects(runCompiledWasm(bytes, opts), {code: 'host-error', message});
+    }
 });
 
 test('offset assembly uses logical branch addresses and reports unstable passes', async t => {
@@ -187,7 +357,7 @@ END`;
 });
 
 test('one debug instance stops in BASIC, enters USR, watches a store and returns', async t => {
-    const bytes = await build(t, demo, 'wasm32-wasi', true);
+    const bytes = await build(t, demo, 'wasm32-wasi', {debug: true});
     const commands = ['b 22', 'w 201f', 'c', 's', 'c', 'o', 'v', 'b 22', 'w 201f', 'c'];
     const transcript = [];
     const hooks = mixedDebugger({read: () => commands.shift(), write: line => transcript.push(line)});
@@ -198,6 +368,20 @@ test('one debug instance stops in BASIC, enters USR, watches a store and returns
     assert.match(log, /BASIC 22 [^\n]*\n6502 &2000 LDA .*line 8/);
     assert.match(log, /6502 &200C STA .*line 17.*&201F=2A\nBASIC 23 /);
     assert.match(log, /X%/);
+});
+
+test('W65C02 debugger steps through a bit branch, watches its result and returns to BASIC', async t => {
+    const flag = await readFile(new URL('../examples/assembler/w65c02/flag.bas', import.meta.url), 'utf8');
+    const bytes = await build(t, flag, 'wasm32-wasi', {...cmos, debug: true});
+    const commands = ['b 17', 'w 203f', 'c', 's', 's', 's', 'c', 'o', 'c'];
+    const transcript = [];
+    const hooks = mixedDebugger({...cmos, read: () => commands.shift(), write: line => transcript.push(line)});
+    assert.deepEqual(output(await runBoth(flag, bytes, hooks)), [42, 42]);
+    assert.equal(commands.length, 0);
+    const log = transcript.join('\n');
+    assert.match(log, /BASIC 17 [^\n]*\nW65C02 &2000 STZ .*line 6/);
+    assert.match(log, /W65C02 &2004 BBS3 \$70,\$200B .*line 8.*cycles=14/);
+    assert.match(log, /W65C02 &200E STA .*line 13.*cycles=22 &203F=2A\nBASIC 18 /);
 });
 
 test('all eight OPT modes agree on listings, zero page, absolute width and offset destinations', async t => {

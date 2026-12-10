@@ -15,7 +15,7 @@ By default write program.c and build a native executable with GCC.
   --list-targets      List compiler targets, toolchains and numeric profiles
   -o, --output PATH    Executable/firmware path; with --emit-c, the C file path
   --emit-c            Write target C without invoking a toolchain
-  --assembler NAME    Select nmos6502 for a compiled WASM application
+  --assembler NAME    Select nmos6502 or w65c02 for a compiled WASM application
   --debug             Include source debugger hooks for native POSIX or wasm32-wasi
   --emit-project      Export an Arduino SDK project ZIP without building firmware
   --allow-crisplib-crc8  Enable a CRC-8/SMBUS byte update with --emit-c and CrispLib
@@ -156,10 +156,10 @@ export async function runCompileCli(
             typeof targetRecord === 'string'
                 ? targetRecord
                 : targetRecord.id || targetRecord.name || targetRecord.target;
-        if (values.assembler !== undefined && (values.assembler !== 'nmos6502' ||
+        if (values.assembler !== undefined && (!['nmos6502', 'w65c02'].includes(values.assembler) ||
             !['wasm32-wasi', 'wasm32-brickwright'].includes(target) ||
             (values['numeric-profile'] !== undefined && values['numeric-profile'] !== 'binary64')))
-            throw new Error('--assembler nmos6502 requires wasm32-wasi or wasm32-brickwright with binary64');
+            throw new Error('--assembler nmos6502 or w65c02 requires wasm32-wasi or wasm32-brickwright with binary64');
         if (values['ack-em-package'] !== undefined) {
             if (!values['ack-em-package'] || !['em44', 'em22'].includes(target))
                 throw new Error('--ack-em-package requires a matching EM44 or EM22 package directory and --target em44 or em22');

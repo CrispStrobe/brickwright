@@ -5,15 +5,22 @@
  * register transfer and per-call execution limit. See docs/NMOS6502-GUEST.md.
  */
 import {NMOS6502, NMOS6502_OPCODES} from './nmos6502.js';
+import {W65C02} from './w65c02.js';
+import {W65C02_FORMS} from './m6502-asm.js';
 import {disasm6502} from './w65c02-disasm.js';
 
 const RETURN_PC = 0x0300;
 const hex = (n, width = 4) => '$' + n.toString(16).toUpperCase().padStart(width, '0');
 
-// Decode only the documented NMOS set. Fast runs only need the width to
-// check the entire instruction before any of its effects take place.
-const widths = new Uint8Array(256);
-for (const op of NMOS6502_OPCODES) widths[op] = disasm6502(i => i ? 0 : op, 0).length;
+// Only documented instructions have a width. The full WDC machine also
+// executes undefined encodings as NOPs. The bounded guest rejects them.
+function instructionWidths(opcodes) {
+  const widths = new Uint8Array(256);
+  for (const op of opcodes) widths[op] = disasm6502(i => i ? 0 : op, 0).length;
+  return widths;
+}
+const nmosWidths = instructionWidths(NMOS6502_OPCODES);
+const cmosWidths = instructionWidths(Object.values(W65C02_FORMS).flatMap(row => Object.values(row)));
 
 export class NMOS6502CallError extends Error {
   constructor(code, message, pc = null, steps = 0) {
@@ -25,10 +32,17 @@ export class NMOS6502CallError extends Error {
   }
 }
 
+export class W65C02CallError extends NMOS6502CallError {
+  constructor(...args) {
+    super(...args);
+    this.name = 'W65C02CallError';
+  }
+}
+
 // Snapshot the list of executable allocations independently of the live RAM.
 // A fetch must fit in a single [start,end) range, including all operand bytes.
-function codeBounds(executable) {
-  const invalid = () => new NMOS6502CallError('RANGES', 'Expected disjoint executable [start,end) address ranges');
+function codeBounds(executable, CallError) {
+  const invalid = () => new CallError('RANGES', 'Expected disjoint executable [start,end) address ranges');
   if (!Array.isArray(executable) || !executable.length || executable.length > 65536) throw invalid();
   const ranges = Array.from(executable, range => {
     if (!Array.isArray(range) || range.length !== 2) throw invalid();
@@ -55,28 +69,37 @@ function codeBounds(executable) {
  *   executable?:number[][], maxInstructions?:number}} options
  * @returns A live call with step(), run([onStep]) and snapshot().
  */
-export function createNMOS6502Call({
+export function createNMOS6502Call(options = {}) {
+  return createCall(options, NMOS6502, nmosWidths, NMOS6502CallError, 'NMOS 6502');
+}
+
+/** Same CALL contract, with WDC CMOS instructions and timing. No interrupt or reset source. */
+export function createW65C02Call(options = {}) {
+  return createCall(options, W65C02, cmosWidths, W65C02CallError, 'W65C02');
+}
+
+function createCall({
   memory, pc, a = 0, x = 0, y = 0, c = 0, executable = [[0x2000, 0x8000]], maxInstructions = 100000
-} = {}) {
+}, CPU, widths, CallError, model) {
   if (!(memory instanceof Uint8Array) || memory.length !== 65536 ||
       (typeof SharedArrayBuffer !== 'undefined' && memory.buffer instanceof SharedArrayBuffer)) {
-    throw new NMOS6502CallError('MEMORY', 'Expected a private 65536-byte Uint8Array for guest RAM');
+    throw new CallError('MEMORY', 'Expected a private 65536-byte Uint8Array for guest RAM');
   }
   if (!Number.isInteger(pc) || pc < 0 || pc > 65535) {
-    throw new NMOS6502CallError('ENTRY', 'Expected a 16-bit entry address');
+    throw new CallError('ENTRY', 'Expected a 16-bit entry address');
   }
   if (![a, x, y, c].every(Number.isSafeInteger)) {
-    throw new NMOS6502CallError('REGISTER', 'Expected integer A, X, Y and carry inputs', pc);
+    throw new CallError('REGISTER', 'Expected integer A, X, Y and carry inputs', pc);
   }
   if (!Number.isInteger(maxInstructions) || maxInstructions < 1 || maxInstructions > 1000000) {
-    throw new NMOS6502CallError('BUDGET', 'Expected an instruction limit from 1 to 1000000', pc);
+    throw new CallError('BUDGET', 'Expected an instruction limit from 1 to 1000000', pc);
   }
-  const remaining = codeBounds(executable);
-  if (!remaining(pc)) throw new NMOS6502CallError('ENTRY', 'Entry outside executable guest RAM', pc);
+  const remaining = codeBounds(executable, CallError);
+  if (!remaining(pc)) throw new CallError('ENTRY', 'Entry outside executable guest RAM', pc);
 
   let steps = 0, done = false, writes = null;
   const read = address => memory[address];
-  const cpu = new NMOS6502({read, write(address, value) {
+  const cpu = new CPU({read, write(address, value) {
     if (writes) writes.push({address, previous: memory[address], value});
     memory[address] = value;
   }});
@@ -94,15 +117,17 @@ export function createNMOS6502Call({
 
   function retire(trace) {
     const {pc, s} = cpu;
-    const fault = (code, message) => new NMOS6502CallError(code, message, pc, steps);
+    const fault = (code, message) => new CallError(code, message, pc, steps);
     if (done) throw fault('RETURNED', 'Guest call already returned');
     if (steps >= maxInstructions) throw fault('LIMIT', 'Guest instruction limit reached');
     if (memory.length !== 65536) throw fault('MEMORY', 'Guest RAM changed size during the call');
     const available = remaining(pc);
     if (!available) throw fault('FETCH', 'PC outside executable guest RAM');
     const opcode = read(pc);
-    if (!widths[opcode]) throw fault('OPCODE', `Unsupported NMOS 6502 opcode ${hex(opcode, 2)}`);
+    if (!widths[opcode]) throw fault('OPCODE', `Unsupported ${model} opcode ${hex(opcode, 2)}`);
     if (opcode === 0x00) throw fault('BRK', 'Guest BRK requires an interrupt handler');
+    if (opcode === 0xcb) throw fault('WAI', 'Guest WAI requires an interrupt source');
+    if (opcode === 0xdb) throw fault('STP', 'Guest STP requires a hardware reset');
     if (widths[opcode] > available) throw fault('FETCH', 'Instruction crosses the executable range boundary');
     const returning = opcode === 0x60 && s === 0xfd;
     if (opcode === 0x60 && (s > 0xfd || (returning && (read(0x1fe) | (read(0x1ff) << 8)) !== RETURN_PC - 1))) {

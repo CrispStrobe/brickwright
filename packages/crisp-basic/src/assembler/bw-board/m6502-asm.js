@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Instruction codec for the documented NMOS 6502. A language frontend owns
+ * Instruction codecs for the documented NMOS 6502 and W65C02. A language frontend owns
  * expression evaluation, symbols and passes. The codec works with one
  * instruction at a time and has no dependency on a CPU, host or parser.
  *
@@ -46,6 +46,34 @@ const forms = {
 for (const row of Object.values(forms)) Object.freeze(row);
 export const NMOS6502_FORMS = Object.freeze(forms);
 
+// A separate table keeps CMOS modes out of the NMOS parser and its callers.
+// Only changed rows are copied. Both tables and every row are immutable.
+const cmos = {...forms};
+function extend(name, modes) {
+    cmos[name] = Object.freeze({...forms[name], ...modes});
+}
+extend('BRA', {rel: 0x80});
+extend('BIT', {imm: 0x89, zpx: 0x34, abx: 0x3c});
+extend('STZ', {zp: 0x64, zpx: 0x74, abs: 0x9c, abx: 0x9e});
+extend('TSB', {zp: 0x04, abs: 0x0c});
+extend('TRB', {zp: 0x14, abs: 0x1c});
+extend('JMP', {iax: 0x7c});
+extend('INC', {acc: 0x1a});
+extend('DEC', {acc: 0x3a});
+for (const [name, imp] of Object.entries({PHX: 0xda, PLX: 0xfa, PHY: 0x5a, PLY: 0x7a, WAI: 0xcb, STP: 0xdb})) {
+    extend(name, {imp});
+}
+for (const [i, name] of ['ORA', 'AND', 'EOR', 'ADC', 'STA', 'LDA', 'CMP', 'SBC'].entries()) {
+    extend(name, {zpi: 0x12 + i * 0x20});
+    extend('RMB' + i, {zp: 0x07 + i * 0x10});
+    extend('SMB' + i, {zp: 0x87 + i * 0x10});
+    extend('BBR' + i, {zpr: 0x0f + i * 0x10});
+    extend('BBS' + i, {zpr: 0x8f + i * 0x10});
+}
+export const W65C02_FORMS = Object.freeze(cmos);
+const nmosProfile = {name: 'NMOS 6502', forms};
+const wdcProfile = {name: 'W65C02', forms: cmos};
+
 export class Asm6502Error extends Error {
     constructor(code, message, {line = 1, column = 1} = {}) {
         super(`line ${line}, column ${column}: ${message}`);
@@ -57,30 +85,33 @@ export class Asm6502Error extends Error {
 }
 
 const direct = {mem: ['zp', 'abs'], memx: ['zpx', 'abx'], memy: ['zpy', 'aby']};
-const wide = new Set(['abs', 'abx', 'aby', 'ind']);
+const wide = new Set(['abs', 'abx', 'aby', 'ind', 'iax', 'zpr']);
 
-function rowFor(mnemonic, loc) {
-    if (!Object.hasOwn(forms, mnemonic)) {
-        throw new Asm6502Error('ASM_MNEMONIC', `unknown NMOS 6502 mnemonic "${mnemonic}"`, loc);
+function rowFor(profile, mnemonic, loc) {
+    if (!Object.hasOwn(profile.forms, mnemonic)) {
+        throw new Asm6502Error('ASM_MNEMONIC', `unknown ${profile.name} mnemonic "${mnemonic}"`, loc);
     }
-    return forms[mnemonic];
+    return profile.forms[mnemonic];
 }
 
 // A symbol whose address is unknown during layout takes its long form when
 // available. A caller can retain that exact mode on subsequent passes.
-export function resolve6502Mode({mnemonic, mode, value, ...loc}) {
-    const row = rowFor(mnemonic, loc);
+export const resolve6502Mode = instruction => resolveMode(nmosProfile, instruction);
+export const resolveW65C02Mode = instruction => resolveMode(wdcProfile, instruction);
+
+function resolveMode(profile, {mnemonic, mode, value, ...loc}) {
+    const row = rowFor(profile, mnemonic, loc);
     if (Object.hasOwn(direct, mode)) {
         const [small, large] = direct[mode];
         if (Object.hasOwn(row, small) && (value <= 255 || !Object.hasOwn(row, large))) return small;
         if (Object.hasOwn(row, large)) return large;
     } else if (Object.hasOwn(row, mode)) return mode;
-    throw new Asm6502Error('ASM_MODE', `${mnemonic} has no ${mode} addressing mode on NMOS 6502`, loc);
+    throw new Asm6502Error('ASM_MODE', `${mnemonic} has no ${mode} addressing mode on ${profile.name}`, loc);
 }
 
 // Locate an index separator without splitting a nested BASIC function or
 // array access. A pair of double quotes inside a string toggles twice.
-function splitIndex(text, loc) {
+function separator(text, loc) {
     let depth = 0, quoted = false, comma = -1, close = -1;
     for (let i = 0; i < text.length; i++) {
         const ch = text[i];
@@ -96,6 +127,11 @@ function splitIndex(text, loc) {
         }
     }
     if (quoted || depth) throw new Asm6502Error('ASM_OPERAND', 'unterminated operand', loc);
+    return {comma, close};
+}
+
+function splitIndex(text, loc) {
+    const {comma, close} = separator(text, loc);
     const body = comma < 0 ? text : text.slice(0, comma).trimEnd();
     const index = comma < 0 ? '' : text.slice(comma + 1).trim().toUpperCase();
     if (!body || (comma >= 0 && index !== 'X' && index !== 'Y')) {
@@ -109,18 +145,33 @@ function splitIndex(text, loc) {
  * frontend. The trimmed expression is opaque to the codec. Supply the
  * 1-based line and column of the start of text for source diagnostics.
  */
-export function parse6502Instruction(text, {line = 1, column = 1} = {}) {
+export const parse6502Instruction = (text, loc) => parseInstruction(nmosProfile, text, loc);
+export const parseW65C02Instruction = (text, loc) => parseInstruction(wdcProfile, text, loc);
+
+function parseInstruction(profile, text, {line = 1, column = 1} = {}) {
     const loc = {line, column: column + text.length - text.trimStart().length};
-    const match = /^([a-z]{3})(?=$|[\s#(])(.*)$/i.exec(text.trim());
-    if (!match) throw new Asm6502Error('ASM_MNEMONIC', 'expected one NMOS 6502 instruction', loc);
+    const match = /^([a-z]{3}[0-7]?)(?=$|[\s#(])(.*)$/i.exec(text.trim());
+    if (!match) throw new Asm6502Error('ASM_MNEMONIC', `expected one ${profile.name} instruction`, loc);
     const mnemonic = match[1].toUpperCase();
-    const row = rowFor(mnemonic, loc);
+    const row = rowFor(profile, mnemonic, loc);
     const arg = match[2].trim();
     const result = (mode, expression = '') => {
         const instruction = {mnemonic, mode, expression, ...loc};
-        resolve6502Mode(instruction);
+        resolveMode(profile, instruction);
         return instruction;
     };
+    if (row.zpr !== undefined) {
+        // The first expression is a zero-page address. The second is an
+        // absolute branch destination. Both may contain nested commas.
+        const {comma} = separator(arg, loc);
+        const expression = comma < 0 ? '' : arg.slice(0, comma).trim();
+        const targetExpression = arg.slice(comma + 1).trim();
+        if (!expression || !targetExpression || separator(targetExpression, loc).comma !== -1 ||
+            expression.startsWith('#') || targetExpression.startsWith('#')) {
+            throw new Asm6502Error('ASM_OPERAND', 'expected zero-page address and branch destination', loc);
+        }
+        return {...result('zpr', expression), targetExpression};
+    }
     if (row.acc !== undefined && (!arg || /^a$/i.test(arg))) return result('acc');
     if (!arg) return result('imp');
     const immediate = arg.startsWith('#');
@@ -135,6 +186,8 @@ export function parse6502Instruction(text, {line = 1, column = 1} = {}) {
         if (pointer.index === 'Y' || index === 'X' || (pointer.index && index)) {
             throw new Asm6502Error('ASM_MODE', 'expected (expr,X), (expr),Y or JMP (expr)', loc);
         }
+        if (pointer.index && row.iax !== undefined) return result('iax', pointer.body);
+        if (!pointer.index && !index && row.zpi !== undefined) return result('zpi', pointer.body);
         return result(pointer.index ? 'izx' : index ? 'izy' : 'ind', pointer.body);
     }
     return result(index ? 'mem' + index.toLowerCase() : 'mem', body);
@@ -146,10 +199,13 @@ export function parse6502Instruction(text, {line = 1, column = 1} = {}) {
  * CPU wraps the branch base at 16 bits. Images must fit in memory contiguously.
  * @returns {Uint8Array}
  */
-export function encode6502(instruction) {
+export const encode6502 = instruction => encode(nmosProfile, instruction);
+export const encodeW65C02 = instruction => encode(wdcProfile, instruction);
+
+function encode(profile, instruction) {
     const {mnemonic, value, pc = 0} = instruction;
-    const mode = resolve6502Mode(instruction);
-    const op = forms[mnemonic][mode];
+    const mode = resolveMode(profile, instruction);
+    const op = profile.forms[mnemonic][mode];
     const size = (mode === 'imp' || mode === 'acc') ? 1 : wide.has(mode) ? 3 : 2;
     if (!Number.isInteger(pc) || pc < 0 || pc + size > 0x10000) {
         throw new Asm6502Error('ASM_PC', 'instruction outside 64 KiB address space', instruction);
@@ -158,16 +214,20 @@ export function encode6502(instruction) {
         if (value !== undefined) throw new Asm6502Error('ASM_OPERAND', `${mnemonic} takes no value`, instruction);
         return Uint8Array.of(op);
     }
-    const max = size === 3 || mode === 'rel' ? 65535 : 255;
+    const max = mode === 'zpr' ? 255 : size === 3 || mode === 'rel' ? 65535 : 255;
     if (!Number.isInteger(value) || value < 0 || value > max) {
         throw new Asm6502Error('ASM_RANGE', `${mnemonic} ${mode} needs an integer in 0..${max}`, instruction);
     }
-    if (mode === 'rel') {
-        const delta = ((value - pc - 2) << 16) >> 16;
+    if (mode === 'rel' || mode === 'zpr') {
+        const target = mode === 'zpr' ? instruction.target : value;
+        if (!Number.isInteger(target) || target < 0 || target > 65535) {
+            throw new Asm6502Error('ASM_RANGE', 'branch target must be an integer in 0..65535', instruction);
+        }
+        const delta = ((target - pc - size) << 16) >> 16;
         if (delta < -128 || delta > 127) {
             throw new Asm6502Error('ASM_BRANCH', `branch offset ${delta} outside -128..127`, instruction);
         }
-        return Uint8Array.of(op, delta & 0xff);
+        return mode === 'zpr' ? Uint8Array.of(op, value, delta & 0xff) : Uint8Array.of(op, delta & 0xff);
     }
     return size === 2 ? Uint8Array.of(op, value) : Uint8Array.of(op, value & 0xff, value >>> 8);
 }

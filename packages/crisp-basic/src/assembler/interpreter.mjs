@@ -87,7 +87,7 @@ function decimal(n) {
  * The returned iterator owns all live state. Snapshots contain copies only.
  */
 export function createAssemblyInterpreter(source, {
-    input = '', onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
+    assembler = 'nmos6502', input = '', onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
     maxStatements = ASSEMBLY_LIMITS.defaultStatements
 } = {}) {
     for (const [name, n] of Object.entries({maxInstructions, maxStatements})) {
@@ -99,8 +99,9 @@ export function createAssemblyInterpreter(source, {
     if (typeof input !== 'string' || input.length > ASSEMBLY_LIMITS.input || /[^\x00-\xff]/.test(input))
         throw new RangeError('Expected Latin-1 input of at most 65536 bytes');
 
-    const {main, prepared, parser} = parseCompilerSource(source, {assembler: 'nmos6502'});
-    const guest = createGuest6502({trace: true, maxInstructions, onAssembly});
+    if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
+    const {main, prepared, parser} = parseCompilerSource(source, {assembler});
+    const guest = createGuest6502({assembler, trace: true, maxInstructions, onAssembly});
     const numbers = new Map(prepared.lines.map(row => [row.line, row.basicLine]));
     const procedures = new Map(parser.definitions.map(def => [def.name, def]));
     const variables = new Map(), phases = new Map(), arrays = new Map();
@@ -272,7 +273,7 @@ export function createAssemblyInterpreter(source, {
         }
     }
 
-    function* assemble({t, value}) {
+    function* assemble({t, value, branchTarget}) {
         if (t.action === 'open') return;
         if (t.action === 'close') { opt = 3; return; }
         if (t.action === 'opt') {
@@ -292,12 +293,15 @@ export function createAssemblyInterpreter(source, {
         }
         deferred = false;
         const v = value ? yield* expr(value, true) : 0;
+        // A forward branch does not defer an already-known zero-page operand.
+        const valueDeferred = deferred;
+        const target = branchTarget ? integer(yield* expr(branchTarget, true)) : undefined;
         const isString = t.id === data.EQUS;
         const size = isString ? string(v).length : 1;
         let dest = opt & 4 ? get('O%') : pc;
         for (let i = 0; i < size; i++) {
             const width = guest.emit(isString ? data.EQUB : t.id, pc, dest, opt,
-                isString ? v.charCodeAt(i) : integer(v), deferred, t.line, t.basicLine, t.column);
+                isString ? v.charCodeAt(i) : integer(v), valueDeferred, t.line, t.basicLine, t.column, target);
             if (opt & 1) {
                 write(hex(pc, 4));
                 for (let b = 0; b < width; b++) write(' ' + hex(guest.load(dest, b, 1), 2));

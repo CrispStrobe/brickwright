@@ -6488,9 +6488,9 @@ export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO 
     if (typeof allowCrispLibPopcount16 !== 'boolean') throw new TypeError('allowCrispLibPopcount16 must be a boolean');
     const prepared = prepareSource(source, {filename});
     if (assembler !== null) {
-        if (assembler !== 'nmos6502') throw new TypeError('Unknown assembler profile');
+        if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
         if (libraries !== null) throw new TypeError('Guest assembly does not support linked libraries');
-        prepareAssembly(prepared, tokenize, CompileError);
+        prepareAssembly(prepared, tokenize, CompileError, assembler);
     }
     const link = linkLibraries(prepared, libraries, tokenize);
     linkContext = link;
@@ -6583,8 +6583,8 @@ function compileLinkedSource(
     // The standard WASI and Brickwright hosts intentionally have no filesystem
     // ABI. Cross-target emission is not filesystem execution qualification.
     const wasmFileTarget = target === 'wasm32-wasi' || target === 'wasm32-brickwright';
-    if (assembler !== null && (assembler !== 'nmos6502' || !wasmFileTarget || numericProfile !== 'binary64'))
-        throw new TypeError('Guest assembly requires nmos6502 and a compiled WASM binary64 target');
+    if (assembler !== null && (!['nmos6502', 'w65c02'].includes(assembler) || !wasmFileTarget || numericProfile !== 'binary64'))
+        throw new TypeError('Guest assembly requires nmos6502 or w65c02 and a compiled WASM binary64 target');
     const hostedFileTarget = target === 'native' || wasmFileTarget;
     if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
     const enableFileIO = allowFileIO && hostedFileTarget && numericProfile !== 'portable-integer';
@@ -6701,7 +6701,7 @@ typedef long double cb_real;
             (parser.rawMemoryToken ? '\n' + rawMemoryRuntime.replace(/\blong double\b/g, 'cb_real') : '') +
             (parser.hasRoutines && parser.rawMemoryToken ? '\n' + routineRuntime : '') +
             (parser.hasHostRoutines ? '\n' + hostRoutineRuntime : '') +
-            (parser.guest ? '\n' + guestRuntime : '') +
+            (parser.guest ? '\n' + guestRuntime(assembler) : '') +
             (parser.hasVduVariables && parser.hasStructs ? '\n' + vduStructureRuntime : '') +
             (parser.hasOSCommands ? '\n' + osRuntime : '') +
             (parser.hasHostValues ? '\n' + hostValueRuntime + (parser.readsUserDirectory ? hostStartupRuntime : '') : '') +
@@ -6721,7 +6721,7 @@ typedef long double cb_real;
             numericProfile,
             ...(parser.graphicsToken ? {graphicsHostABI: 1, ...(enableNativeGraphics ? {graphicsTransport: 'native-pipe'} : {})} : {}),
             ...(debug ? {debugProtocol: 1} : {}),
-            ...(parser.guest ? {assembler, assemblerABI: 1} : {}),
+            ...(parser.guest ? {assembler, assemblerABI: assembler === 'w65c02' ? 2 : 1} : {}),
             ...(parser.memoryToken ? {memoryProfile: 1} : {}),
             ...(parser.hasSys ? {sysProvider: 'native-sdl', graphicsRevision: 5} : {}),
             ...(parser.rawMemoryToken ? {rawMemory: true} : {}),

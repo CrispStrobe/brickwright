@@ -10,7 +10,14 @@
 <body>
 <header>
     <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>6502 Lab</span></div>
-    <div class="spacer"></div><span id="profile">NMOS 6502 &nbsp; / &nbsp; 64 KiB</span>
+    <div class="spacer"></div>
+    <label id="profile">CPU
+        <select id="assembler" aria-label="Processor" title="Switch processor and return to its most recent program">
+            <option value="nmos6502">NMOS 6502</option>
+            <option value="w65c02">W65C02</option>
+        </select>
+        <span>64 KiB</span>
+    </label>
     <button id="help">Quick guide</button>
 </header>
 <nav aria-label="Debug controls">
@@ -82,6 +89,14 @@
         <li>Choose <strong>Continue</strong> to watch STA write &amp;2A (42) at &amp;201F. <strong>Next BASIC</strong> finishes the call and pauses on line 23.</li>
         <li>Choose <strong>Reset</strong>, change <code>base%=7</code> to <code>base%=30</code> and run. The low byte of 300 is 44. Find the new operand after the second assembly pass.</li>
     </ol>
+    <h2>Try the W65C02</h2>
+    <p>Choose <strong>W65C02</strong> in the CPU menu to open <strong>Bit flag</strong>.
+    Set a write watch at <code>&amp;0070</code> and run. STZ clears the byte. Continue once to see SMB3 set bit 3.
+    Step into BBS3 to see the branch skip straight to <code>.ok</code>. Continue to print 42 twice.
+    Replace SMB3 with RMB3 and run again. The other path prints zero twice.</p>
+    <p>Changing CPU ends the run and clears all stops. Each CPU remembers its last program.
+    Edits to a program are shared between CPUs until you close this page. NMOS 6502 rejects CMOS instructions.
+    BRK, WAI and STP cannot run in this guest.</p>
     <h2>Controls</h2>
     <p>Line numbers pause before BASIC statements. Addresses in the listing pause after that instruction. A watch pauses after a CPU write. Clear its field to remove it. Click the right side of a listing row to go to its source. An asterisk means the bytes have changed.</p>
     <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends the current run.</p>

@@ -4,7 +4,7 @@
 // instruction just retired and the state before the next instruction.
 const hex = (v, n = 2) => v.toString(16).toUpperCase().padStart(n, '0');
 
-export function mixedDebugger({read, write}) {
+export function mixedDebugger({read, write, assembler = 'nmos6502'}) {
     const basic = new Set(), code = new Set(), watches = new Set();
     let mode = 'step';
 
@@ -29,7 +29,7 @@ export function mixedDebugger({read, write}) {
         }
     }
     return {
-        assembler: 'nmos6502',
+        assembler,
         onDebug(event) {
             if (event.event === 'variables') write(JSON.stringify(event.variables));
             else {
@@ -45,7 +45,7 @@ export function mixedDebugger({read, write}) {
             if (mode !== 'step' && !hit && !code.has(before.pc)) return;
             const where = source ? 'line ' + source.line : 'no matching source';
             const bytes = writes.map(w => ' &' + hex(w.address, 4) + '=' + hex(w.value)).join('');
-            write('6502 &' + hex(before.pc, 4) + ' ' + text + ' (' + where + ')' +
+            write((assembler === 'w65c02' ? 'W65C02 &' : '6502 &') + hex(before.pc, 4) + ' ' + text + ' (' + where + ')' +
                 '  A=' + hex(after.a) + ' X=' + hex(after.x) + ' Y=' + hex(after.y) +
                 ' P=' + hex(after.p) + ' S=' + hex(after.s) + ' cycles=' + after.cycles + bytes);
             if (after.done) write('Returned ' + after.result);

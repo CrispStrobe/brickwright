@@ -1,6 +1,21 @@
 # CrispBASIC development history
 
-This history covers the compiler, runtime and delivery work recorded through 9 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+This history covers the compiler, runtime and delivery work recorded through 10 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+
+## Inline assembly on 10 December 2026
+
+The [offline 6502 lab](examples/assembler/README.md#offline-6502-lab)
+runs editable NMOS 6502 and W65C02 programs. The CMOS bit-branch example
+writes 42 to `&203F` after 22 cycles. Clearing the bit changes both output
+lines to zero. The [qualification record](docs/assembler-roadmap.md#execution-results-10-december-2026)
+covers both processors in compiled WASM, the editable source profiles and the
+[Brickwright Code integration](https://github.com/CrispStrobe/brickwright/pull/2651).
+
+Both WASM targets now compile four-character bit instructions and both
+operands of BBR and BBS. ABI 2 uses a distinct W65C02 import module so
+an existing NMOS application keeps its original ABI. The terminal debugger
+selects the processor from the compiled imports. The corpus audit now
+checks the exact refusal of the W65C02 lesson on ordinary compiler targets.
 
 ## Electron-inspired starter collection
 

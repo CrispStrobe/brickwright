@@ -19,7 +19,8 @@ Open `.build/CrispBASIC-6502-Lab.html` directly in a browser. The file
 contains its own worker, CPU, parser, examples and license notices. It runs
 the [integer and string subset](INTERPRETER.md) without a compiler or
 network connection. The lab is a standalone client of the worker API.
-Brickwright's Code tab has a separate integration milestone.
+[Brickwright's Code tab](https://github.com/CrispStrobe/brickwright/pull/2651)
+uses the same worker API. See its [walkthrough](https://github.com/CrispStrobe/brickwright/blob/feat/code-basic-6502/docs/BBC-BASIC-6502.md) for the profiles available in that build.
 
 1. Select **Trace multiply**. BASIC pauses on physical line 22 after
    assembling the routine. The operand byte at `&2008` is `07`.
@@ -45,7 +46,26 @@ The other lessons cover changed instructions, nested subroutines and
 numeric input. Switching lessons keeps edits in this window. Download
 a copy to keep an edit after closing the page.
 
+## Try the W65C02
+
+Choose **W65C02** in the CPU menu. The first selection opens
+[Bit flag](w65c02/flag.bas). Enter `203F` in **Watch write** and run.
+Line 13 stores `2A` after 22 cycles. Continue and compare the two printed
+values. The first comes from the accumulator via `USR`, the second from
+the final byte of the allocated block. Both are 42.
+
+Clear the watch. Replace `SMB3 &70` with `RMB3 &70` and run again. Both
+values are zero because `BBS3` now takes the fall-through path. For a
+closer look, watch `0070` and step from the second write into the bit
+branch. Choose NMOS 6502 and run that same lesson to see the diagnostic
+on `STZ`. Switching CPUs stops the old worker and returns to the last
+lesson for that CPU. Each lesson keeps one draft in the open window.
+
 ## Compile the program to WASM
+
+Select `nmos6502` or `w65c02` explicitly at compile time and again when
+running a module. Both `wasm32-wasi` and `wasm32-brickwright` support these
+processors with the binary64 numeric profile.
 
 Use Node 22 or later from the repository root. To build the application, put
 Emscripten's `emcc` on PATH or set `WASI_CC` to a WASI SDK clang. The emitted
@@ -75,6 +95,19 @@ Expect 42, 70, 0, 54, 90 and 0 on stdout. The two operand observations on
 stderr should be 7 and 9. Try changing `base%=7` to `base%=30`. The first
 CALL then writes 44 since the CPU keeps the low byte of 300. To inspect
 generated C without a toolchain, use `--emit-c -o multiply.c`.
+
+For the bit example, compile with the W65C02 profile and the WASI debug hooks.
+
+```sh
+node bin/crispbasic.mjs compile examples/assembler/w65c02/flag.bas \
+    --target wasm32-wasi --assembler w65c02 --debug -o flag.wasm
+node examples/assembler/debug.mjs flag.wasm
+```
+
+The terminal debugger reads the CPU from the imports. Enter `w 203f` then
+`c`. The store at `&200E` writes `&2A` on line 13 after 22 cycles. Enter
+`o` to return to BASIC line 18 and `c` to finish. For a regular build
+omit `--debug` and pass `{assembler: 'w65c02'}` to `runCompiledWasm`.
 
 ## Step from BASIC into the loop
 
@@ -139,11 +172,11 @@ retain their own behavior. See the [native, Z80 and Pico lessons](EXISTING.md).
   to least significant byte as a signed 32-bit integer. Mask with
   `AND 255` to read A. CALL discards that integer. Neither call overwrites
   BASIC's input register variables.
-- The guest CPU supports execution of documented NMOS instructions except
-  BRK, which needs an interrupt provider. The assembler emits a single
-  byte for BRK. The [CALL table](CALL.md) starts at `&0600`. Reserve
+- Both CPUs refuse execution of BRK, which needs an interrupt provider.
+  W65C02 adds 61 forms, including WAI and STP. Those two require wakeup
+  or reset services. The assembler can emit all three instructions. The [CALL table](CALL.md) starts at `&0600`. Reserve
   `&0600` through `&1FFF` for calls. The profile has no MOS, ROM, I/O
-  device, interrupt service, linked library, DIM LOCAL, CMOS extension
+  device, interrupt service, linked library, DIM LOCAL
   or native code execution. A guest fault stops the host invocation.
 
 ## Tracing and limits
@@ -159,10 +192,29 @@ copy per call. Direct execution is synchronous. For cancellable BASIC use
 be cloned into worker options. The per-call default is 100,000 instructions.
 `maxGuestInstructions` accepts 1 through 1,000,000.
 
-The five typed imports under `crispbasic_6502` use only i32 arguments and
-one i32 result. Guest addresses are independent of the application's WASM
-linear memory. [The host](../../src/assembler/guest.mjs) and
-[compiler runtime](../../src/compiler/guest-runtime.mjs) define ABI 1.
+### Compiled guest ABI
+
+| CPU | Import module | Version | Arguments to `emit` |
+| --- | --- | --- | --- |
+| NMOS 6502 | `crispbasic_6502` | 1 | id, pc, dest, opt, value, deferred, line, basicLine, column |
+| W65C02 | `crispbasic_w65c02_v2` | 2 | The same nine arguments followed by the absolute bit-branch destination, zero for other instructions |
+
+All five imports take i32 arguments and return one i32. Both versions have
+`alloc(1)`, `load(3)`, `store(4)` and `call(6)`, where the number gives the
+argument count. Guest addresses refer to the CPU's private RAM. The host
+rejects mixed namespaces, an absent profile and a different CPU selection.
+
+[The ID format](../../src/assembler/format.mjs) retains the three ASCII
+mnemonic bytes. In ABI 2 the low byte's upper nibble stores the bit number
+plus one, or zero for ordinary mnemonics. The lower nibble holds the mode.
+BASIC evaluates the zero-page address and destination in order, once per
+pass. A forward destination leaves the first operand's range check intact.
+The encoder computes the signed offset from the logical PC plus three,
+including when O% points to a different physical address. The W65C02 trace
+reports the resolved opcode in `id`. Directives keep their negative IDs.
+
+See [the host](../../src/assembler/guest.mjs) and
+[compiler runtime](../../src/compiler/guest-runtime.mjs).
 The [supplier lock](../../src/assembler/bw-board.lock.json) records the
 exact CPU, disassembler, encoder and license blobs. To update it, take
 the listed JS files from the same bw-board commit's src directory and
@@ -175,11 +227,11 @@ npm run test:assembler:browser
 ```
 
 The second command builds real WASM and tests 253 input pairs, two memory
-blocks, self-modification, procedure emission, all 151 opcode forms and
+blocks, self-modification, procedure emission, all 151 NMOS and 212 W65C02 forms and
 offset assembly. It also checks structured argument writeback and every
 OPT value. The last command needs Playwright Chromium. Set
 `CRISP_BASIC_CHROMIUM` to an installed executable if necessary. With
 `WASI_CC`, `WASI_SDK_PATH` or `EMCC` set, the browser test also executes both
-compiled lessons on both WASM targets, directly and in workers.
+NMOS lessons and both variants of Bit flag on both targets, directly and in workers.
 See [the roadmap](../../docs/assembler-roadmap.md) for
 qualification status and the remaining debugger and machine milestones.

@@ -25,6 +25,8 @@ test('single file lab runs and debugs edited programs without a network', {timeo
     }
     await page.goto(new URL('../.build/CrispBASIC-6502-Lab.html', import.meta.url).href);
     await wait('Finished');
+    const processor = page.getByRole('combobox', {name: 'Processor'});
+    assert.equal(await processor.inputValue(), 'nmos6502');
     assert.equal(await page.locator('#listing .listingRow').count(), 9);
     assert.match(await page.innerText('#listing'), /69 09/);
     await click('tour');
@@ -57,7 +59,7 @@ test('single file lab runs and debugs edited programs without a network', {timeo
     assert.equal(downloaded.suggestedFilename(), 'multiply.bas');
     assert.equal(await readFile(await downloaded.path(), 'utf8'), edited);
     await page.setInputFiles('#file', await downloaded.path());
-    await page.waitForFunction(() => document.querySelector('#lesson').selectedIndex === 5);
+    await page.waitForFunction(() => document.querySelector('#lesson').selectedIndex === 6);
     await run('180 44 0 192 64 0');
 
     const select = index => page.selectOption('#lesson', {index});
@@ -89,6 +91,68 @@ test('single file lab runs and debugs edited programs without a network', {timeo
 
     await select(0);
     assert.equal(await page.inputValue('#editor'), edited);
+    // Changing CPU closes the old worker and its stops, while keeping edits.
+    const [oldWorker] = await Promise.all([page.waitForEvent('worker'), click('tour')]);
+    await wait('Paused');
+    await Promise.all([oldWorker.waitForEvent('close'), processor.selectOption('w65c02')]);
+    await wait('Ready');
+    assert.equal(await page.inputValue('#watch'), '');
+    assert.equal(await page.locator('#numbers .break').count(), 0);
+    assert.equal(await page.locator('#tour').isVisible(), false);
+    const flag = (await readFile(new URL('../examples/assembler/w65c02/flag.bas', import.meta.url), 'utf8'))
+        .replaceAll('\r\n', '\n');
+    assert.equal(await page.inputValue('#editor'), flag);
+    assert.equal(await page.locator('#paint .opcode').filter({hasText: 'SMB3'}).count(), 1);
+    await run('42 42');
+    assert.match(await page.innerText('#listing'), /64 70\s*STZ &70/);
+    assert.match(await page.innerText('#listing'), /BF 70 04\s*BBS3 &70,&200B/);
+    await page.locator('#listing .goto').filter({hasText: 'BBS3'}).click();
+    assert.match(await page.innerText('#context'), /BBS3.*5–7/);
+    await page.fill('#watch', '&0070');
+    await click('run');
+    await wait('Paused');
+    assert.match(await page.innerText('#current'), /STZ &70/);
+    await click('run');
+    await page.waitForFunction(() => document.querySelector('#current').textContent.includes('SMB3'));
+    assert.match(await page.innerText('#write'), /0070.*08/);
+    await click('step');
+    await page.waitForFunction(() => document.querySelector('#current').textContent.includes('BBS3'));
+    assert.match(await page.innerText('#registers'), /200B/);
+    await page.fill('#watch', '&203F');
+    await click('run');
+    await page.waitForFunction(() => document.querySelector('#write').textContent.includes('203F'));
+    assert.match(await page.innerText('#write'), /203F.*2A/);
+    assert.match(await page.innerText('#stats'), /22 cycles/);
+    await run('42 42');
+    await click('reset');
+    const changed = flag.replace('SMB3', 'RMB3');
+    await page.fill('#editor', changed);
+    await run('0 0');
+    const [cmosWorker] = await Promise.all([page.waitForEvent('worker'), click('step')]);
+    await wait('Paused');
+    await Promise.all([cmosWorker.waitForEvent('close'), processor.selectOption('nmos6502')]);
+    assert.equal(await page.inputValue('#editor'), edited);
+    await run('180 44 0 192 64 0');
+
+    // The same listing cannot silently opt into WDC instructions.
+    await select(5);
+    assert.equal(await processor.inputValue(), 'nmos6502');
+    assert.equal(await page.inputValue('#editor'), changed);
+    await click('run');
+    await wait('Error');
+    assert.match(await page.innerText('#status'), /Line 6.*STZ/i);
+    await select(0);
+    await processor.selectOption('w65c02');
+    assert.equal(await page.inputValue('#editor'), changed);
+    await run('0 0');
+    await page.fill('#editor', '[OPT 2:STZ');
+    await page.press('#editor', 'Control+Space');
+    await page.locator('#suggestions button').filter({hasText: /^STZ$/}).waitFor();
+    await page.fill('#editor', '[OPT 2:WAI');
+    assert.match(await page.innerText('#context'), /WAI.*Cannot run/);
+    await page.fill('#editor', changed);
+    await processor.selectOption('nmos6502');
+    assert.equal(await page.inputValue('#editor'), edited);
     await page.fill('#editor', 'DIM c% 7\nP%=c%\n[OPT 2:STZ &20]');
     await click('run');
     await wait('Error');
@@ -106,6 +170,7 @@ test('single file lab runs and debugs edited programs without a network', {timeo
     assert.match(await page.inputValue('#editor'), /BNE around$/);
     for (const width of [1440, 1110, 900, 390]) {
         await page.setViewportSize({width, height: 820});
+        assert.equal(await processor.isVisible(), true);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     }
     assert.deepEqual(errors, []);
@@ -115,7 +180,7 @@ test('single file lab runs and debugs edited programs without a network', {timeo
 // A lab build needs only esbuild. With a C toolchain explicitly selected,
 // also run the compiled lessons against the regular browser host and worker.
 if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
-    test('compiled 6502 lessons run in a browser and module workers on both targets', {timeout: 90000}, async t => {
+    test('compiled NMOS and W65C02 lessons run in a browser and module workers on both targets', {timeout: 90000}, async t => {
         const {compileSource} = await import('../src/compiler/index.mjs');
         const {buildCompiledC} = await import('../src/compiler-targets.mjs');
         const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
@@ -137,26 +202,37 @@ if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
             await route.fulfill({contentType: url.pathname.endsWith('.json') ? 'application/json' : 'text/javascript', body});
         });
         await page.goto(origin);
+        const lesson = name => readFile(new URL('../examples/assembler/' + name + '.bas', import.meta.url), 'utf8');
+        const [multiply, parameters, flag] = await Promise.all([
+            lesson('nmos6502/multiply'), lesson('nmos6502/parameters'), lesson('w65c02/flag')
+        ]);
         for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
-            for (const lesson of ['multiply', 'parameters']) {
-                const source = await readFile(new URL('../examples/assembler/nmos6502/' + lesson + '.bas', import.meta.url), 'utf8');
+            for (const [assembler, source, expected, watched] of [
+                ['nmos6502', multiply, '42 70 0 54 90 0', 0x201f],
+                ['nmos6502', parameters, 'Sum: 42 42', 0x700],
+                ['w65c02', flag, '42 42', 0x203f],
+                ['w65c02', flag.replace('SMB3', 'RMB3'), '0 0', 0x203f]
+            ]) {
                 const sourcePath = join(dir, 'program.c'), output = join(dir, 'program.wasm');
-                await writeFile(sourcePath, compileSource(source, {target, assembler: 'nmos6502'}).c);
+                await writeFile(sourcePath, compileSource(source, {target, assembler}).c);
                 await buildCompiledC({sourcePath, target, output});
-                const result = await page.evaluate(async encoded => {
+                const result = await page.evaluate(async ({encoded, assembler, watched}) => {
                     const {runCompiledWasm, runCompiledWasmInWorker} = await import('/browser.mjs');
                     const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-                    const assembler = 'nmos6502', writes = [];
-                    const direct = await runCompiledWasm(bytes, {assembler,
-                        onGuestStep: step => { for (const write of step.writes) writes.push(write.address); }});
+                    const writes = [];
+                    const direct = await runCompiledWasm(bytes, {assembler, onGuestStep(step) {
+                        for (const {address, value} of step.writes) {
+                            if (address === watched) writes.push([value, step.after.cycles, step.source?.line]);
+                        }
+                    }});
                     const worker = await runCompiledWasmInWorker(bytes, {assembler});
                     return {direct: direct.text, worker: worker.text, writes, codes: [direct.exitCode, worker.exitCode]};
-                }, (await readFile(output)).toString('base64'));
+                }, {encoded: (await readFile(output)).toString('base64'), assembler, watched});
                 assert.deepEqual(result.codes, [0, 0]);
                 assert.equal(result.direct, result.worker);
-                assert.deepEqual(result.direct.trim().split(/\s+/), lesson === 'multiply' ?
-                    ['42', '70', '0', '54', '90', '0'] : ['Sum:', '42', '42']);
-                assert.ok(result.writes.includes(lesson === 'multiply' ? 0x201f : 0x700));
+                assert.deepEqual(result.direct.trim().split(/\s+/), expected.split(' '));
+                assert.ok(result.writes.length > 0);
+                if (assembler === 'w65c02') assert.deepEqual(result.writes, [[parseInt(expected, 10), 22, 13]]);
             }
         }
     });

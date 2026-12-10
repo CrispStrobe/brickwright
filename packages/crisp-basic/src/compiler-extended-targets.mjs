@@ -7,7 +7,7 @@ import path from 'node:path';
 import {isEmscriptenCommand, resolveNativeTool, resolveToolCommand} from './toolchain-command.mjs';
 
 import {listExtendedCompilerTargets, resolveExtendedCompilerTarget} from './compiler-target-catalog.mjs';
-import {guestArity} from './assembler/guest.mjs';
+import {guestImportArity} from './assembler/guest.mjs';
 import {inspectCompiledWasmDeclarations} from './compiled-wasm.mjs';
 export {listExtendedCompilerTargets, resolveExtendedCompilerTarget};
 
@@ -103,7 +103,7 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
     const imports = WebAssembly.Module.imports(module);
     for (const item of imports) {
         const allowed = item.kind === 'function' &&
-            ((item.module === 'crispbasic_6502' && Object.hasOwn(guestArity, item.name)) ||
+            (guestImportArity(item) !== undefined ||
              (item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
              (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)) ||
              (target === 'wasm32-wasi' && item.module === 'crispbasic_debug' && ['write', 'read_command'].includes(item.name)) ||
