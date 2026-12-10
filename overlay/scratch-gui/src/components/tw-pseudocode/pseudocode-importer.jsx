@@ -606,6 +606,7 @@ const L10N = {
         runC8086Title: 'Compile this C with SmallerC in this browser, assemble it here too, and run it on the DOS bench — no network, no toolchain.',
         runC8086Building: 'Compiling C for the 8086 in this browser…',
         runC8086Built: (n, r) => `Built ${n} bytes ${r} — booting the 8086 DOS bench…`,
+        run8086Running: n => `Built ${n} bytes — running on the 8086 DOS bench. Its output is in the DOS console.`,
         runC8086Refused: (r, m) => `The C compiler ${r} refused this program: ${m}`,
         runC8086Failed: (r, m) => `The 8086 C route (${r}) could not run: ${m}`,
         runC8086Empty: 'Write some C first.',
@@ -1025,6 +1026,7 @@ const L10N = {
         runC8086Title: 'Dieses C mit SmallerC in diesem Browser übersetzen, hier auch assemblieren und auf der DOS-Werkbank ausführen — ohne Netz, ohne Toolchain.',
         runC8086Building: 'Übersetze C für den 8086 in diesem Browser…',
         runC8086Built: (n, r) => `${n} Bytes ${r} erzeugt — starte die 8086-DOS-Werkbank…`,
+        run8086Running: n => `${n} Bytes erzeugt — läuft auf der 8086-DOS-Werkbank. Die Ausgabe steht in der DOS-Konsole.`,
         runC8086Refused: (r, m) => `Der C-Compiler ${r} hat dieses Programm abgelehnt: ${m}`,
         runC8086Failed: (r, m) => `Die 8086-C-Route (${r}) lief nicht: ${m}`,
         runC8086Empty: 'Schreibe zuerst C.',
@@ -6269,8 +6271,8 @@ ${pseudo}`;
         // it, as a compiled sketch does, or the image waits in __bwPendingMedia
         // with "booting the AVR8js bench…" on screen. An STC lab's result is
         // in its registers, which only the debugger shows.
-        if ((detail.format === 'avr-sketch' || (detail.format === 'firmware' && stcRunFor(detail.target))) &&
-            !detail.keepCircuitView) {
+        if ((detail.format === 'avr-sketch' || (detail.format === 'firmware' && stcRunFor(detail.target)) ||
+            detail.target === 'i8086') && !detail.keepCircuitView) {
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         }
@@ -6372,18 +6374,11 @@ ${pseudo}`;
         const detail = {rom: out.bytes, listing: null, target: out.target,
             slotId: out.slotId, profile: out.profile, format: out.format,
             chips: out.chips, codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-right-pane-hidden', value: '0'}
-        }));
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
-        this.setState(st => ({
-            busy: false,
-            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
-            status: this.L.run8086Built(out.bytes.length, blocks) + warn
-        }));
+        const status = this.L.run8086Built(out.bytes.length, blocks) + warn;
+        this.setState(st => this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm));
+        // "booting…" until the debugger starts the machine, then "running".
+        this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
 
     /**
@@ -6668,18 +6663,11 @@ ${pseudo}`;
             slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
             // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
             ...(out.variant && {dosVariant: out.variant})};
-        // The image runs in the debugger, which mounts lazily: open it, or the
-        // first run in a page waits in __bwPendingMedia at "booting the bench".
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
-        this.setState(st => ({
-            busy: false,
-            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
-            status: this.L.runC8086Built(out.bytes.length, routeName) + warn
-        }));
+        const status = this.L.runC8086Built(out.bytes.length, routeName) + warn;
+        this.setState(st => this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm));
+        // "booting…" until the debugger starts the machine, then "running".
+        this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
 
     // Both RISC-V C compilers produce the same loadable image as ASM.
@@ -7038,18 +7026,12 @@ ${pseudo}`;
             slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
             // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
             ...(out.variant && {dosVariant: out.variant})};
-        // The image runs in the debugger, which mounts lazily: open it, or the
-        // first run in a page waits in __bwPendingMedia at "booting the bench".
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
-        this.setState(st => ({
-            busy: false, running: false,
-            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
-            status: this.L.runC8086Built(out.bytes.length, this.L.runC8086Route) + warn
-        }));
+        const status = this.L.runC8086Built(out.bytes.length, this.L.runC8086Route) + warn;
+        this.setState(st => ({running: false,
+            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm)}));
+        // "booting…" until the debugger starts the machine, then "running".
+        this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
 
     /**

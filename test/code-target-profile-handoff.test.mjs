@@ -139,7 +139,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         runCZ80Building: 'Building Z80', runCZ80Built: bytes => `Built ${bytes}`,
         runCZ80Refused: String, runCZ80Unavailable: String, runSketchBuilding: 'Building sketch',
         runSketchBuiltArduboy: () => 'Running Arduboy', runSketchRefused: String, runSketchUnavailable: String,
-        runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', runC8086Refused: String, runC8086Failed: String,
+        runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', run8086Running: () => 'Running 8086', runC8086Refused: String, runC8086Failed: String,
         asmAssembling: () => 'Assembling', asmBuiltBench: () => 'Built assembly', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
         basic8086Building: 'Building 8086 BASIC', basicRealDosBuilding: 'Building DOS BASIC', basicUbasicRunning: 'Running uBASIC',
         basic8086Refused: String, basic8086Failed: String, basicUbasicFailed: String,

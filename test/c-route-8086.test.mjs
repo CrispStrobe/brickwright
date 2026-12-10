@@ -243,8 +243,15 @@ test('the image reaches the bench by the SAME event a hand-written program does'
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /slotId: out\.slotId, profile: out\.profile/,
         'the C route drops the slot/profile, so the runner cannot tell a .COM from a ROM');
-    assert.match(body, /new CustomEvent\('bw-asm-rom-ready'/,
+    // It is handed to the delivery hand-written assembly uses, which opens
+    // the debugger, stashes the image for a panel not mounted yet, and says
+    // "running" once the machine starts.
+    assert.match(body, /this\.deliverAssembly\(detail, null, status, this\.L\.run8086Running\(/,
         'a second delivery path would be a second thing to keep working');
-    assert.match(body, /__bwPendingMedia/,
+    const deliver = src.slice(src.indexOf('    deliverAssembly (detail, blink, status, runningStatus = null) {'));
+    const deliverBody = deliver.slice(0, deliver.indexOf('\n    /**'));
+    assert.match(deliverBody, /new CustomEvent\('bw-asm-rom-ready'/);
+    assert.match(deliverBody, /__bwPendingMedia/,
         'the panel may not be mounted yet; the pending-media stash is how the ASM ▶ handles that');
+    assert.match(deliverBody, /detail\.target === 'i8086'/, 'an 8086 image opens the debugger that runs it');
 });
