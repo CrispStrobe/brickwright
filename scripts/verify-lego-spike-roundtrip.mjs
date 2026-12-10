@@ -19,7 +19,7 @@
  *     first mission's reference solution passes the same way.
  * All three are SPIKE, so they share this gate and its one CI shard.
  */
-import {openSpikeArena} from './lib-code-actions.mjs';
+import {openSpikeArena, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
@@ -92,7 +92,10 @@ async function spike3Python () {
         const runLine = spike3Program.split('\n').find(line => line.includes('motor.run('));
         await pane.waitForFunction(line => (document.querySelector('.cm-content')?.textContent || '')
             .includes(line.trim()), runLine, {timeout: 30000});
-        await pane.getByRole('button', {name: '▶ Run on SPIKE 3 (Python)'}).click();
+        // SPIKE 3 is one of the split Run button's choices (Skulpt in app is
+        // the default); choose it, then press Run, which takes its test id.
+        await pane.getByTestId('bw-code-primary-run-options').selectOption('bw-spike3-run');
+        await pane.getByTestId('bw-spike3-run').click();
         try {
             await pane.waitForFunction(() => window.__brickwrightVirtualSpike.snapshot().motors[0].speed === 50,
                 null, {timeout: 45000});
@@ -449,8 +452,8 @@ try {
     // The old VM still contains every expected opcode while compilation is
     // starting, so an opcode-only wait can resolve before replacement begins.
     // The importer publishes this message only after vm.loadProject resolves.
-    await page.getByText('Blocks loaded.',
-        {exact: true}).waitFor({timeout: 30000});
+    // It lives in the Code help popover and the editor's operation status.
+    await waitForBlocksLoaded(page, {timeout: 30000});
     await page.waitForFunction(required => {
         const vm = window.__brickwrightStore?.getState?.()?.scratchGui?.vm;
         const found = new Set((vm?.runtime?.targets || []).flatMap(target =>

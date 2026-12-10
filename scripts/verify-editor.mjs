@@ -16,6 +16,7 @@
  *   PROOF_URL=http://localhost:8601 node scripts/verify-editor.mjs
  */
 import { chromium } from 'playwright';
+import { closeCodeActions, openCodeActions, selectCodeLanguage } from './lib-code-actions.mjs';
 
 const URL = process.env.PROOF_URL || 'https://crispstrobe.github.io/brickwright-lite/';
 
@@ -210,11 +211,13 @@ async function verify () {
         }
 
         // ── ASM tab tests ────────────────────────────────────────
-        // Click the ASM tab
-        const asmTab = page.locator('button:has-text("ASM")').first();
-        if (await asmTab.count() > 0) {
-            await asmTab.click();
-            await page.waitForTimeout(1000);
+        // ASM lives behind the language row's "+" unless it is one of the
+        // three inline tabs; select it the way a user reaches it.
+        const asmSelected = await selectCodeLanguage(page, '🔩 ASM', {timeout: 15000})
+            .then(() => true, () => false);
+        if (asmSelected) {
+            await page.getByTestId('bw-lang-row').getByRole('button', {name: '🔩 ASM', exact: true})
+                .and(page.locator('[aria-pressed="true"]')).waitFor({timeout: 15000});
 
             // Check editor is present and editable (source mode default)
             const cmContent3 = page.locator('.cm-content').first();
@@ -236,8 +239,16 @@ async function verify () {
             }
 
             // Check Assemble & Run button is present
-            const asmRunBtn = page.locator('[data-testid="bw-asm-assemble"]').first();
-            if (await asmRunBtn.count() > 0) {
+            // Without a device, assembling has no simulator to run on, so the
+            // action is an overflow item in the Code actions menu, not the
+            // toolbar's run button. Either place is where the user finds it.
+            let asmRunFound = await page.getByTestId('bw-asm-assemble').count() > 0;
+            if (!asmRunFound && await openCodeActions(page, {timeout: 15000})) {
+                asmRunFound = await page.getByTestId('bw-code-actions-menu')
+                    .getByTestId('bw-asm-assemble-menu').count() > 0;
+                await closeCodeActions(page, {timeout: 15000});
+            }
+            if (asmRunFound) {
                 pass('ASM tab: Assemble & Run button present');
             } else {
                 fail('ASM tab: Assemble & Run button not found');
@@ -298,17 +309,13 @@ async function verify () {
             ['🟨 JS', 'javascript'],
             ['🔧 C', 'cpp']
         ]) {
-            const tab = page.locator('button', {hasText: label}).first();
-            if (await tab.count() !== 1) {
+            // Inline or behind "+": the row shows the active language and two others.
+            if (!await selectCodeLanguage(page, label, {timeout: 15000}).then(() => true, () => false)) {
                 fail(`language tab ${label} not found`);
                 continue;
             }
-            await tab.click();
-            await page.waitForFunction(text => {
-                const button = [...document.querySelectorAll('button')]
-                    .find(candidate => candidate.textContent.includes(text));
-                return button && button.getAttribute('aria-pressed') === 'true';
-            }, label, {timeout: 15000});
+            await page.getByTestId('bw-lang-row').getByRole('button', {name: label, exact: true})
+                .and(page.locator('[aria-pressed="true"]')).waitFor({timeout: 15000});
             if (chunk) {
                 await page.waitForFunction(name => performance.getEntriesByType('resource')
                     .some(entry => entry.name.includes(`bw-codemirror-lang-${name}`)), chunk, {timeout: 15000});

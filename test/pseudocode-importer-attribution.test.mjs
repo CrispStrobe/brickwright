@@ -149,7 +149,8 @@ for (const inline of [true, false]) {
             waitFor: async () => calls.push('row ready'),
             getByRole: (role, options) => {
                 roleMatches(role, options, 'button');
-                return {isVisible: async () => inline, click: async () => calls.push('tab')};
+                return {isVisible: async () => inline, click: async () => calls.push('tab'),
+                    or: other => ({first: () => ({waitFor: async () => calls.push('either visible')}), other})};
             },
             getByTestId: id => {
                 assert.equal(id, 'bw-lang-more');
@@ -160,7 +161,7 @@ for (const inline of [true, false]) {
             isVisible: async () => false,
             getByRole: (role, options) => {
                 roleMatches(role, options, 'menuitem');
-                return {click: async () => calls.push('menu item')};
+                return {isVisible: async () => true, click: async () => calls.push('menu item')};
             }
         };
         await selectCodeLanguage({getByTestId: id => {
@@ -168,7 +169,7 @@ for (const inline of [true, false]) {
             assert.equal(id, 'bw-lang-more-menu');
             return menu;
         }}, '🔩 ASM');
-        assert.deepEqual(calls, inline ? ['row ready', 'tab'] : ['row ready', 'open languages', 'menu item']);
+        assert.deepEqual(calls, inline ? ['row ready', 'tab'] : ['row ready', 'open languages', 'either visible', 'menu item']);
     });
 }
 

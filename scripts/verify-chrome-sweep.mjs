@@ -3,9 +3,12 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 
 const URL = process.env.PROOF_URL || 'https://crispstrobe.github.io/brickwright-lite/';
-const INFO_TOKEN = process.env.CHROME_INFO_TOKEN || 'zlib';
+// The BASIC note names the interpreter it runs (BBCSDL); its licence moved to
+// the licences page when the note was rewritten for CrispBASIC.
+const INFO_TOKEN = process.env.CHROME_INFO_TOKEN || 'BBCSDL';
 const ARTIFACTS = path.resolve('artifacts/chrome-sweep');
 const browser = await chromium.launch({headless: true});
 const page = await browser.newPage({viewport: {width: 1440, height: 960}});
@@ -104,27 +107,51 @@ try {
     check(await more.count() === 1, 'the language row has a "+" control');
     await more.click();
     const menu = page.getByTestId('bw-lang-more-menu');
-    check(await menu.getByRole('menuitem').count() === 5, '"+" offers fe, Tcl, Forth, CP1 and CARDIAC',
-        (await menu.innerText().catch(() => '')).replace(/\s+/g, ' '));
+    // The row shows the active language and two others; "+" also lists the
+    // built-in languages that do not fit, so check membership, not a count.
+    const offered = await menu.getByRole('menuitem').allInnerTexts();
+    check(['λ fe', '○ Tcl', '🔺 Forth', 'CP1', 'CARDIAC'].every(name => offered.some(text => text.trim() === name)),
+        '"+" offers fe, Tcl, Forth, CP1 and CARDIAC', offered.join(' ').replace(/\s+/g, ' '));
     await menu.getByRole('menuitem', {name: /Tcl/}).click();
     check(await tabNamed('○ Tcl').getAttribute('aria-pressed') === 'true', 'choosing Tcl opens its tab');
     check(await tabNamed('λ fe').count() === 0, 'fe stays hidden after choosing Tcl');
-    await langRow.getByRole('button', {name: /Pseudo/}).click();
-    check(await tabNamed('○ Tcl').count() === 1, 'an added language stays in the row after leaving it');
+    await selectCodeLanguage(page, '🧩 Pseudo');
+    // Leaving it, the added language may not fit the three-tab row; it stays
+    // offered first among the overflow languages behind "+".
+    let tclOffered = await tabNamed('○ Tcl').count() === 1;
+    if (!tclOffered) {
+        await more.click();
+        const overflow = await menu.getByRole('menuitem').allInnerTexts();
+        tclOffered = overflow.map(text => text.trim()).indexOf('○ Tcl') === overflow.findIndex(text => /Tcl|fe|Forth|Cowgol/.test(text));
+        await more.click();
+    }
+    check(tclOffered, 'an added language stays offered after leaving it');
     check(await page.evaluate(() => localStorage.getItem('bw-code-extra-languages')) === '["tcl"]',
         'the added language is remembered per browser');
 
-    await langRow.getByRole('button', {name: /BAS/}).click();
+    await selectCodeLanguage(page, '📺 BAS');
     const profile = page.getByRole('combobox', {name: /Profile/i});
     await profile.waitFor({timeout: 10000});
-    // A profile change deliberately clears the BASIC buffer. This makes the
-    // absence of a run control attributable, not dependent on project state.
-    await profile.selectOption((await profile.inputValue()) === 'ms' ? 'bbc' : 'ms');
+    // A profile change deliberately clears the BASIC buffer, so the Run
+    // checks below are about an empty buffer, not dependent on project state.
+    const nextProfile = (await profile.inputValue()) === 'ms' ? 'bbc' : 'ms';
+    // Machine-bound profiles are disabled until "Allow other machines".
+    // Playwright's isDisabled() does not report a disabled <option>; read the property.
+    if (await profile.locator(`option[value="${nextProfile}"]`).evaluate(option => option.disabled)) {
+        await profile.selectOption('__all_profiles__');
+        await page.waitForFunction(id => document.querySelector(
+            `[data-testid="bw-basic-profile"] option[value="${id}"]`)?.disabled === false, nextProfile, {timeout: 10000});
+    }
+    await profile.selectOption(nextProfile);
+    await page.waitForFunction(id => document.querySelector('[data-testid="bw-basic-profile"]')?.value === id,
+        nextProfile, {timeout: 10000});
     await page.waitForFunction(() =>
         (document.querySelector('.cm-content')?.textContent || '').trim() === '',
     null, {timeout: 10000});
-    check(await page.getByTestId('bw-basic-run').count() === 0,
-        'empty BASIC buffer has no Run control');
+    // Ruling 2026-12-08: the Code bar always offers its run route, also for
+    // an empty buffer, so the BASIC Run is present and is the only Run.
+    check(await page.getByTestId('bw-basic-run').count() === 1,
+        'empty BASIC buffer keeps its BASIC Run control offered');
     check(await page.getByRole('button', {name: /Run (Python|JavaScript)/i}).count() === 0,
         'BASIC tab never exposes a wrong-language Run control');
 
@@ -139,7 +166,7 @@ try {
     await infoPanel.waitFor({state: 'detached', timeout: 10000});
     check(await infoPanel.count() === 0, 'BASIC info hides on its second click');
 
-    await langRow.getByRole('button', {name: /Pseudo/}).click();
+    await selectCodeLanguage(page, '🧩 Pseudo');
     const editor = page.locator('.cm-content:visible');
     await editor.click();
     await page.keyboard.press('Control+a');
