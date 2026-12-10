@@ -16,7 +16,7 @@ import {LLVM_ROUTE_ID, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmP
     llvmBuildSummary, runLlvmExport} from '../../lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
-import {selectLlvmBuild} from '../../lib/code-source-document.js';
+import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -6686,6 +6686,13 @@ ${pseudo}`;
         }));
     }
 
+    adoptCurrentLlvmPack () {
+        const identity = llvmPackIdentity(llvmPackRecord());
+        if (!identity || this._unmounted) return;
+        this.setState(state => state.codeDocument?.llvm ? {llvmPackMismatch: null, status: '',
+            codeDocument: selectLlvmBuild(state.codeDocument, identity, state.codeDocument.llvm.profile)} : {llvmPackMismatch: null});
+    }
+
     async llvmCompiler () {
         if (!this._llvmCompiler) this._llvmCompiler = await createLlvmCompiler();
         return this._llvmCompiler;
@@ -6716,6 +6723,14 @@ ${pseudo}`;
         if (!record || !source.trim()) return;
         const profile = llvmProfile(this.state.codeDocument?.llvm?.profile) || llvmProfile(DEFAULT_LLVM_PROFILE);
         const identity = llvmPackIdentity(record);
+        // A project saved with another pack: show that, and switch only when asked.
+        const saved = this.state.codeDocument?.llvm;
+        if (saved && saved.manifestSha256 !== identity.manifestSha256) {
+            this.setState({llvmPackMismatch: saved, status: de ?
+                `Dieses Projekt wurde mit CrispLLVM ${saved.version} (${saved.manifestSha256.slice(0, 12)}) übersetzt; diese App enthält ${identity.version}.` :
+                `This project was built with CrispLLVM ${saved.version} (${saved.manifestSha256.slice(0, 12)}); this app provides ${identity.version}.`});
+            return;
+        }
         const compileState = {...this.state};
         const codeRoute = this._codeRunRoute;
         const vm = this.props.vm;
@@ -13305,6 +13320,8 @@ ${document.code}` : document.code;
             const profile = pascalRunProfile(this.state.codeDocument, key.slice('run:pascal:'.length));
             if (profile) return profile;
         }
+        // A C project saved with a CrispLLVM build reopens on that route.
+        if (key === 'run:c:' && this.state.codeDocument?.llvm && llvmPackRecord()) return LLVM_ROUTE_ID;
         if (this.state[key]) return this.state[key];
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
     }
@@ -13314,6 +13331,9 @@ ${document.code}` : document.code;
             const target = key.slice('run:pascal:'.length);
             this.setState(state => ({[key]: selected,
                 codeDocument: selectPascalRunProfile(this.codeDocumentSnapshot(state), target, selected)}));
+        } else if (key === 'run:c:' && selected !== LLVM_ROUTE_ID && this.state.codeDocument?.llvm) {
+            this.setState(state => ({[key]: selected, llvmPackMismatch: null,
+                codeDocument: clearLlvmBuild(state.codeDocument)}));
         } else this.setState({[key]: selected});
         try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
     }
@@ -15046,6 +15066,12 @@ ${document.code}` : document.code;
                                         style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
                                         ▶ {german ? 'Clang · WebAssembly' : 'Clang · WebAssembly'}
                                     </button>
+                                    {this.state.llvmPackMismatch ? (
+                                        <button type="button" data-testid={menu ? 'bw-llvm-adopt-pack-menu' : 'bw-llvm-adopt-pack'}
+                                            onClick={() => this.adoptCurrentLlvmPack()} style={actionBtn}>
+                                            {german ? `CrispLLVM ${llvmPackRecord()?.version} verwenden` : `Use CrispLLVM ${llvmPackRecord()?.version}`}
+                                        </button>
+                                    ) : null}
                                     {this.state.llvmPackState && !this.state.llvmPackState.complete ? (
                                         <button data-code-action="download" type="button" onClick={() => this.installLlvmPackNow()}
                                             disabled={Boolean(this.state.llvmInstalling)}

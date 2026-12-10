@@ -86,6 +86,13 @@ export const pascalRouteRefusal = (document, target, platform, c89Available = fa
 export const selectLlvmBuild = (document, identity, profile) => validateCodeDocumentShape({...document,
     llvm: {packageId: identity.packageId, version: identity.version, manifestSha256: identity.manifestSha256, profile}});
 
+/** Choosing another C route drops the pack selection; the source is untouched. */
+export const clearLlvmBuild = document => {
+    if (!document || !own(document, 'llvm')) return document;
+    const {llvm: _dropped, ...rest} = document;
+    return validateCodeDocumentShape(rest);
+};
+
 export const selectPascalRunProfile = (document, target, profile) => {
     const pascal = document.pascal || defaultPascal();
     return validateCodeDocumentShape({...document, pascal: {...pascal,

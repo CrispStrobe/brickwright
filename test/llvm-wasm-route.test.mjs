@@ -4,7 +4,7 @@ import {LLVM_FILENAME, LLVM_PRODUCER, llvmBuildRequest, llvmProblemValue, llvmPr
     from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
 import {normalizeCodeProblems} from '../overlay/scratch-gui/src/lib/code-problems.js';
 import {requireLlvm, validateCodeDocumentShape} from '../overlay/scratch-gui/src/lib/code-source-document-record.js';
-import {selectLlvmBuild} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {selectLlvmBuild, clearLlvmBuild} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 test('the freestanding profile declares one explicit export and no implicit run', () => {
     const request = llvmBuildRequest('int main(void){return 42;}', {documentId: 'doc-1', revision: 3,
@@ -71,6 +71,11 @@ test('a saved C document keeps the exact pack identity and profile', () => {
     const reopened = JSON.parse(JSON.stringify(saved));
     assert.deepEqual(validateCodeDocumentShape(reopened).llvm, {...identity, profile: 'wasm32-freestanding'});
     assert.equal(reopened.code, base.code);
+    // Choosing another C route drops only the pack selection.
+    const cleared = clearLlvmBuild(reopened);
+    assert.equal(Object.hasOwn(cleared, 'llvm'), false);
+    assert.deepEqual({...cleared}, {...base});
+    assert.equal(clearLlvmBuild(base), base);
     for (const bad of [{...identity, profile: 'x', extra: 1}, {...identity, manifestSha256: 'D'.repeat(64), profile: 'p'},
         {...identity, packageId: 'sdcc-wasm', profile: 'p'}]) {
         assert.throws(() => requireLlvm(bad), /invalid LLVM pack selection/);
