@@ -6178,10 +6178,10 @@ ${pseudo}`;
             const detail = {format: 'firmware', kind: run.kind, target: out.target,
                 firmware: {name: 'program.hex', bytes: image, text: null, fCpu: null},
                 rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-            try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {
-                detail: {key: 'bw-right-pane-hidden', value: '0'}
-            }));
+            // The image runs in the debugger, where its registers and SRAM are
+            // the output; open it as the compiled-C route does.
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             window.__bwPendingMedia = {type: 'asm', detail};
             window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
             this.setState({busy: false,
