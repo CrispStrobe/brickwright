@@ -74,6 +74,11 @@ export function validateRuntimePackageInventory (inventory) {
                 fail(label + '.origin must be a base URL ending in / without query or fragment');
             }
             text(pkg.cacheName, label + '.cacheName');
+            // Where the installation lives: a Cache Storage cache (retained by
+            // sw.js) or an IndexedDB database (outside the worker's purge).
+            if (pkg.storage !== undefined && !['cache-storage', 'indexeddb'].includes(pkg.storage)) {
+                fail(label + '.storage must be cache-storage or indexeddb');
+            }
             object(pkg.integrity, label + '.integrity');
             // Pinned digests describe the accepted bytes; the runtime still has
             // to verify each installation. Neither status is license clearance.
