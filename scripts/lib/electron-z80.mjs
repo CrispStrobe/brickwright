@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Build editable listings for BBCBASIC.COM in the Code tab. This handles
 // the constructs used by the selected programs, not arbitrary BBC BASIC.
+import {packSolver} from '../../packages/crisp-basic/scripts/electron-starter-solver.mjs';
 import {slimStarterSource} from '../../packages/crisp-basic/scripts/electron-starter-slim.mjs';
 
 import {liveActivities} from '../../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
@@ -198,7 +199,11 @@ function unwindLoops(lines) {
 export function liveListing(source, id, language, {records = true} = {}) {
     if (!liveActivities.includes(id)) throw new Error('No live Z80 edition of ' + id);
     const prepared = prepare(source.replaceAll('\r\n', '\n'), id);
-    const slim = slimStarterSource(records ? prepareRecords(prepared, id) : prepared, id, language);
+    // Bind checkpoints to the actual packed wall, paint and history arrays.
+    // Pass an explicit edition name so the slim generator packs SOLVER only once.
+    const packed = records && id === 'solver';
+    const listing = packed ? packSolver(prepared) : prepared;
+    const slim = slimStarterSource(records ? prepareRecords(listing, id) : listing, packed ? 'packed-solver' : id, language);
     const guards = [...slim.matchAll(/^PRIVATE ([a-z]+%)$/gm)].map(match => match[1]);
     if (!slim.startsWith('REM SPDX-') || /\blive(Exit|Value)%/.test(slim)) throw new Error('Review Z80 entry point');
     const lines = slim.trimEnd().split('\n').filter(line => !/^PRIVATE [a-z]+%$/.test(line))

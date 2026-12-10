@@ -414,10 +414,12 @@ const L10N = {
         basicClearWork: 'Clear saved work',
         basicVisitors: 'Remember GREETER names and replies in this browser',
         basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
-            `Clear all seven activities for learner ${slot}, including shared in-app progress and saved visitors?` :
+            `Clear all saved activities for learner ${slot}, including shared in-app progress and saved visitors?` :
             `Clear ${name} work and results for learner ${slot}, including any shared progress or visitors?`,
         basicWorkCount: (id, n) => ({intro: `${n} activities saved`, piano: `${n}/96 notes`, sketch: `${n}/512 marks`,
-            turtle: `${n} strokes`, gomoku: `${n}/6 solved`, greeter: `${n}/8 visitors`})[id],
+            turtle: `${n} strokes`, gomoku: `${n}/6 solved`, greeter: `${n}/8 visitors`,
+            marslander: `${n} flights`, bugzap: `${n} attempts`, dodgems: `Best ${n}`, patterns: `${n}/160 groups`,
+            solver: `${n} steps`})[id],
         basicConfirmClear: (name, slot) => `Clear ${name} results for learner ${slot}?`,
         basicProgress: (id, v) => !v ? 'New' : id === 'keyboard' ? `Hits ${v[1]} · Misses ${v[2]}` :
             id === 'rivergame' ? `Solved ${v[0]} · Hints ${v[6]}` : `Visits ${v[0]} · ${v[4]}/${v[5]} correct`,
@@ -868,10 +870,12 @@ const L10N = {
         basicClearWork: 'Gespeichertes löschen',
         basicVisitors: 'GREETER-Namen und Antworten in diesem Browser speichern',
         basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
-            `Alle sieben Aktivitäten für Person ${slot} einschließlich geteilter Lernstände und Gäste löschen?` :
+            `Alle gespeicherten Aktivitäten für Person ${slot} einschließlich geteilter Lernstände und Gäste löschen?` :
             `${name} für Person ${slot} einschließlich gespeicherter Arbeit, geteilter Lernstände und Gäste löschen?`,
         basicWorkCount: (id, n) => ({intro: `${n} Aktivitäten gespeichert`, piano: `${n}/96 Töne`, sketch: `${n}/512 Züge`,
-            turtle: `${n} Striche`, gomoku: `${n}/6 gelöst`, greeter: `${n}/8 Gäste`})[id],
+            turtle: `${n} Striche`, gomoku: `${n}/6 gelöst`, greeter: `${n}/8 Gäste`,
+            marslander: `${n} Flüge`, bugzap: `${n} Versuche`, dodgems: `Rekord ${n}`, patterns: `${n}/160 Gruppen`,
+            solver: `${n} Schritte`})[id],
         basicConfirmClear: (name, slot) => `Ergebnisse für ${name} von Person ${slot} löschen?`,
         basicProgress: (id, v) => !v ? 'Neu' : id === 'keyboard' ? `${v[1]} Treffer · ${v[2]} Fehler` :
             id === 'rivergame' ? `Gelöst ${v[0]} · Tipps ${v[6]}` : `Besuche ${v[0]} · ${v[4]}/${v[5]} richtig`,
@@ -11095,7 +11099,6 @@ ${document.code}` : document.code;
     }
 
     runCrispBasicSdl (code) {
-        this.disposeCodeRun();
         try {
             if (this.compiledElectronActive()) {
                 const {application, filename} = this._starterWasm;
@@ -11103,6 +11106,7 @@ ${document.code}` : document.code;
                     name: filename.replace(/\.bas$/, '.wasm'), mode: 'graphics', source: code, starter: true
                 });
             }
+            this.disposeCodeRun();
             if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');

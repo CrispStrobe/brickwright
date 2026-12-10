@@ -10,7 +10,36 @@ function page (stem) {
         'From%(511)', 'To%(511)', 'History(31,3)'].map(name => stem + name);
 }
 
+function design (stem) {
+    return ['Family%', 'Turn%', 'Ripple%', 'Palette%', 'Mirror%', 'Groups%', 'Phase', 'Outer'].map(name => stem + name);
+}
+
 const layouts = {
+    dodgems: [['rings%', 'best%', 'otherBest%', 'speed%']],
+    marslander: [
+        ['historyCount%', 'historyRun%', 'best%', 'flightRun%(11)', 'flightSite%(11)', 'flightCourse%(11)',
+            'flightStatus%(11)', 'flightPractice%(11)'],
+        ['flightDown(11)', 'flightDrift(11)', 'flightTilt(11)', 'flightFuel(11)', 'flightGain(11)',
+            'flightRange(11)', 'flightMin(11)'],
+        ['flightGross%(11)', 'flightAward%(11)', 'flightTotal%(11)', 'flightReason%(11)']
+    ],
+    bugzap: [
+        ['historyCount%', 'historyRun%', 'best%', 'record%(3)', 'recordHits%(3)', 'stormBest%(3)',
+            'relayBest%', 'relayGuide%(6)'],
+        ['tryRun%(23)', 'tryMode%(23)', 'tryLevel%(23)', 'tryNumber%(23)', 'tryRound%(23)'],
+        ['tryResult%(23)', 'tryDrop%(23)', 'tryRunBonus%(23)', 'tryDodge%(23)', 'tryTotal%(23)']
+    ],
+    patterns: [
+        [...design('pattern'), 'livePair%', 'patternSaved%'],
+        [...design('saved'), 'liveBookmark%']
+    ],
+    solver: [
+        ['mazeWide%', 'mazePreset%', 'mazeStartX%', 'mazeStartY%', 'mazeEndX%', 'mazeEndY%',
+            'mazeCursorX%', 'mazeCursorY%', 'maze%(31)', 'walkReady%', 'mazeWalking%', 'walkPrompt%', 'robotRule$'],
+        ['walkX%', 'walkY%', 'walkHeading%', 'walkFree%', 'walkPen%', 'walkMark%', 'walkSteps%', 'walkBest%',
+            'walkTop%', 'walkCount%', 'walkHistory%(511)'],
+        ['memory%(31,21)', 'walkPaint%(31,21)']
+    ],
     sketch: [['sketchCount%', 'sketchStored%', 'sketchCleared%', 'sketchX%', 'sketchY%', 'sketchPen%',
         'sketchColour%', 'sketchMirror%', 'sketchBrush%', 'sketchStep%', 'sketchLines%(511,7)']],
     piano: [['pianoTotal%', 'pianoTempo%', 'pianoWide%', 'pianoOctave%', 'pianoLength%', 'pianoScore%(95)']],

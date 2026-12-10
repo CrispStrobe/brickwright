@@ -4,7 +4,76 @@ All 18 standalone activities ran in English and German as compiled programs
 on three routes. The compiled native INTRO also opened its menu and quit in
 both languages. The two WebAssembly targets reject INTRO at `CHAIN`.
 
-## What actually ran
+## Play a compiled edition in Brickwright
+
+1. Choose **Code → BAS → Stage → CrispBASIC · SDL (Controller)**.
+2. In **Electron examples…** scroll to **Wasm · English** or **Wasm · Deutsch**.
+   Select **PIANO · Wasm**. Check that **Offline Wasm** appears beside the picker.
+3. Click **Run Wasm**, then **Start** in Controller Widgets. Play A and S.
+   Press 3, then A and S for a phrase exercise. Q exits. **Stop** also works
+   while the program is waiting for a key.
+4. Edit the BASIC listing. The indicator changes to **Edited · SDL interpreter**
+   and Run uses the source in the editor. Undoing the edit restores the
+   compiled route if the listing still matches the selected edition.
+
+The regular groups keep the longer bilingual sources. The Wasm groups load
+the matching single-language, compact BASIC listing and its application.
+They require a secure, cross-origin isolated host with WebGL, WebAssembly,
+shared memory and gzip decompression. On a non-isolated host use a regular
+example for VDU preview. No compilation service or circuit is required for
+the packaged modules. All assets must be installed or served locally for
+disconnected use. A previously visited web page may lack uncached editions.
+
+The [loader](../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js)
+verifies the source, compressed file and decompressed module against an
+[embedded catalogue](../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json).
+A failed check leaves the existing editor buffer intact. The selection is
+local to the current editor session. Saving a listing saves its BASIC text.
+An imported program cannot use a filename or REM marker to select a binary.
+All compiled activities start fresh. The Z80 learner slots and the INTRO
+tour are separate features.
+
+The [isolated SDL viewer](../overlay/scratch-gui/static/crispbasic-sdl/compiled-viewer.mjs)
+runs the compiled worker with ordered VDU delivery and synchronous graphics
+requests. The pinned SDL renderer supplies key reads, waits and audio.
+Start enables browser audio and focuses the display. The Controller keeps
+the last frame at normal exit. The packaged lessons have a 10-minute run
+limit and a 16 MiB output cap. User-imported binaries retain their 30-second
+and 1 MiB limits.
+
+### Build and qualification
+
+The original compiler probe below passes a single newline to the fixed WASI
+input buffer of CLOCK and BIORHYTHMS. For real play the [source adapter](../scripts/lib/electron-wasm-source.mjs)
+uses a small BASIC line editor with GET, Return, Backspace and a 20-character
+limit. This permits custom times, dates and retries. The other 32 executables
+are unchanged. Together the 36 interactive modules occupy 10,852,426 bytes
+or 3,913,891 bytes compressed, plus the editable listings and catalogue.
+Only the selected pair is fetched.
+
+```sh
+# Use the checked-in assets. No C compiler is needed.
+node scripts/package-electron-wasm.mjs --check
+node --test test/crispbasic-electron*.test.mjs
+npm run test:electron-controller
+# After a full GUI build, use the production Code tab.
+node scripts/verify-electron-wasm.mjs --built
+
+# With Emscripten 3.1.64 on PATH or EMCC set to its executable.
+node scripts/package-electron-wasm.mjs --check --rebuild
+# Regenerate after an intentional source or compiler update.
+node scripts/package-electron-wasm.mjs
+```
+
+The worker journeys check activity-specific answers, localized output and
+requested pitches. The [Chromium probe](../scripts/verify-electron-wasm.mjs)
+uses actual keyboard events, checks for painted pixels, watches the compiled
+worker's display bytes, and samples PIANO's Web Audio output. Its built mode
+selects German PIANO in the Code tab and tests Stop and editing on CLOCK.
+The [32 KiB study](ELECTRON-MEMORY.md) measures what the Electron ROM
+can store independently of the Wasm results.
+
+## Original compiler survey
 
 The probe uses the [single-language generator](../packages/crisp-basic/scripts/electron-starter-slim.mjs)
 on the [original activity sources](../packages/crisp-basic/examples/electron-starter/).
@@ -84,11 +153,8 @@ node scripts/probe-electron-compilers.mjs --run wasm32-brickwright --activity pi
 
 ## What still needs a host
 
-- **Compiled WASM** needs the [graphics request interface](../packages/crisp-basic/docs/compiled-graphics-abi.md).
-  The probe uses CrispBASIC's Node worker and the SDL renderer. Brickwright's
-  [generic Controller worker](../overlay/scratch-gui/static/crispbasic-sdl/wasi-display-worker.mjs)
-  currently supplies output callbacks only. Interactive deployment there needs
-  a keyboard and graphics provider. A plain WASI console is insufficient.
+- **Non-isolated hosts** still lack the [graphics request interface](../packages/crisp-basic/docs/compiled-graphics-abi.md)
+  required for interactive play. The generic WASI console only handles output.
 - **INTRO** on native uses Space to browse and Q then Return to exit. On this
   route, CHAIN would transfer control to the renderer's interpreter. Running
   a tour across independently compiled activities would require the host

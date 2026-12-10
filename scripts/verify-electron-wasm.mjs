@@ -63,6 +63,8 @@ async function play(browser, entry, {input, anchor}, stop = false) {
     page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(monitorAudio);
     await page.addInitScript(observe);
+    const runLabel = () => page.getByTestId('bw-basic-run').evaluate(button =>
+        button.getAttribute('aria-label') || button.textContent);
     const status = () => page.evaluate(() => window.lastStatus ||
         document.querySelector('[data-testid="bw-code-editor"]')?.getAttribute('data-code-operation-status'));
     let frame;
@@ -77,7 +79,7 @@ async function play(browser, entry, {input, anchor}, stop = false) {
             assert.equal(await picker.locator('option[value^="wasm-"]:enabled').count(), 36);
             await picker.selectOption('wasm-' + entry.language + '-' + entry.id);
             await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
-            assert.match(await page.getByTestId('bw-basic-run').innerText(), /Run Wasm/);
+            assert.match(await runLabel(), /Run Wasm/);
             await page.getByTestId('bw-basic-run').click();
         } else {
             await page.evaluate(async edition => {
@@ -122,7 +124,7 @@ async function play(browser, entry, {input, anchor}, stop = false) {
                 await page.keyboard.press('Home');
                 await page.keyboard.type('REM ');
                 await page.getByTestId('bw-electron-execution').filter({hasText: 'Edited'}).waitFor();
-                assert.doesNotMatch(await page.getByTestId('bw-basic-run').innerText(), /Run Wasm/);
+                assert.doesNotMatch(await runLabel(), /Run Wasm/);
             }
         } else {
             if (entry.id === 'piano') await frame.evaluate(() => {

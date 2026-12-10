@@ -6,6 +6,7 @@ import {VduDecoder} from 'bw-board/vdu-decoder.js';
 import {progressBook} from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {LiveBbcZ80Runner} from '../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js';
 import {z80Book} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
+import {trimProject} from '../overlay/scratch-gui/src/lib/bw-basic/z80-projects.js';
 import {checkpoint} from '../overlay/scratch-gui/src/lib/bw-basic/z80-checkpoint.js';
 import {prepareRecords} from '../scripts/lib/electron-z80-records.mjs';
 import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
@@ -22,10 +23,17 @@ function fixture() {
     function start(id, {language = 'en', slot = '1', book = reload(), ...options} = {}) {
         const name = 'electron-z80/' + (language === 'de' ? 'de-' : '') + id + '.bas';
         const learner = {book, id, slot, today: new Date(2026, 11, 10), ...options};
-        const runner = new LiveBbcZ80Runner({com, now: () => 1000}).start(files.get(name).toString(), {learner});
-        return (keys = '') => {
+        let clock = 1000;
+        const runner = new LiveBbcZ80Runner({com, now: () => clock}).start(files.get(name).toString(), {learner});
+        return (keys = '', ticks = 0) => {
             for (const key of keys) assert.ok(runner.feedKey(key.charCodeAt(0)));
-            const result = runner.runToCompletion();
+            // Each physics update accepts at most 200 ms of elapsed time.
+            let result = runner.runToCompletion();
+            for (let i = 0; i < ticks; i++) {
+                assert.ok(result.waiting);
+                clock += 200;
+                result = runner.runToCompletion();
+            }
             const events = new VduDecoder().pushAll(Buffer.from(result.output, 'latin1'));
             const text = events.slice(events.findLastIndex(e => e.type === 'cls') + 1)
                 .filter(e => e.type === 'char').map(e => e.char).join('');
@@ -149,4 +157,107 @@ test('bad records, unavailable storage, abandoned runs and malformed CALLs canno
     assert.throws(() => service(4, memory, 0), /field type/);
     assert.deepEqual(book.results('piano', '1'), {count: 1});
     assert.throws(() => prepareRecords('PROCmain\nEND', 'keyboard'), /checkpoint/);
+});
+
+test('MARSLANDER restores localized flight reasons and appends a landing without awarding practice points', () => {
+    const {start, reload, data} = fixture();
+    const first = start('marslander');
+    first('B');
+    first('', 14);
+    assert.match(first('L'), /Flight boundary crossed/);
+    const next = start('marslander', {language: 'de'});
+    assert.match(next('L'), /1\/1.*Fluggebiet verlassen/);
+    next('LT');
+    next('', 46);
+    assert.match(next('L'), /2\/2.*Übung.*Geliefert.*71\.4 \+ 28\.6.*Punkte \+3192/);
+    assert.match(next('\x88'), /1\/2.*Fluggebiet verlassen/);
+    const flight = reload().read('marslander', '1');
+    assert.equal(flight['best%'], 0);
+    assert.deepEqual(flight['flightPractice%'], [0, -1]);
+    assert.doesNotMatch(JSON.stringify([...data.values()]), /Flight boundary|Fluggebiet/);
+    flight.flightFuel[0] = 101;
+    assert.throws(() => reload().write('marslander', '1', flight), /Invalid Electron/);
+});
+
+test('BUGZAP saves the scored attempt after the award and logs interrupted play once', () => {
+    const {start, reload} = fixture();
+    const first = start('bugzap');
+    first();
+    first('', 16);
+    first(' ');
+    first('', 6);
+    const next = start('bugzap', {language: 'de'});
+    assert.match(next(), /REKORD 25/);
+    assert.match(next('L'), /1\/1.*Punkte danach 25/);
+    next('L RT');
+    const log = reload().read('bugzap', '1');
+    assert.deepEqual(log['tryResult%'], [1, 2]);
+    assert.deepEqual(log['tryTotal%'], [25, 0]);
+    assert.deepEqual(log['tryRun%'], [1, 2]);
+    log['tryMode%'].pop();
+    assert.throws(() => reload().write('bugzap', '1', log), /Invalid Electron/);
+});
+
+test('DODGEMS resumes the selected course and speed with separate street and ring records', () => {
+    const {start, reload} = fixture();
+    start('dodgems')('JTN9');
+    const next = start('dodgems', {language: 'de'});
+    assert.match(next(), /PUNKTE 0 +REKORD 1.*TEMPO 9.*RING/);
+    assert.match(next('T'), /PUNKTE 0 +REKORD 6/);
+    assert.deepEqual(reload().results('dodgems', '1'), {count: 6});
+    assert.equal(reload().results('dodgems', '2'), null);
+    const invalid = reload().read('dodgems', '1');
+    invalid['speed%'] = 0;
+    assert.throws(() => reload().write('dodgems', '1', invalid), /Invalid Electron/);
+});
+
+test('PATTERNS waits for S and restores both construction steps, including the digit pair 00', () => {
+    const {start, reload} = fixture();
+    const first = start('patterns');
+    first('00');
+    assert.equal(reload().results('patterns', '1'), null);
+    first('S12  ');
+    const saved = reload().read('patterns', '1');
+    const next = start('patterns', {language: 'de'});
+    assert.match(next(), /Fächer 12.*Pause +6\/160/);
+    assert.match(next('B'), /Fächer 00.*Pause +4\/160/);
+    const swapped = reload().read('patterns', '1');
+    assert.equal(saved.patternPhase, swapped.savedPhase);
+    assert.equal(saved.savedPhase, swapped.patternPhase);
+    swapped['livePair%'] = 101;
+    assert.throws(() => reload().write('patterns', '1', swapped), /Invalid Electron/);
+});
+
+test('SOLVER restores edited walls, stamps, robot rule and undo without command text or search state', () => {
+    const {start, reload, data} = fixture();
+    start('solver')('2DW \rPAINT X;R 90;F 2\rRULE RFLB\r');
+    const next = start('solver', {language: 'de'});
+    assert.match(next(), /X 3 +Y 1.*Schritte 2.*Stift unten \[X\].*RULE RFLB/);
+    assert.match(next('Z\r'), /X 2 +Y 1.*Schritte 1.*Letzte Aktion/);
+    const saved = reload().read('solver', '1');
+    assert.equal(saved['maze%'][2], 1029);
+    assert.ok(saved['memory%'].every(n => n % 8192 === 0));
+    assert.equal(saved['memory%'][23], 89 * 8192);
+    assert.doesNotMatch(JSON.stringify([...data.values()]), /PAINT|RULE |R 90|F 2/);
+    for (const change of [{'robotRule$': 'FFFF'}, {'walkX%': 0}, {'walkHistory%': [0, 0, 0]},
+        {'maze%': [0, ...saved['maze%'].slice(1)]}, {'walkPrevious$': 'private text'}]) {
+        assert.throws(() => reload().write('solver', '1', {...saved, ...change}), /Invalid Electron/);
+    }
+    reload().clear('intro', '1');
+    assert.equal(reload().results('intro', '1'), null);
+});
+
+test('SOLVER drops discarded actions and keeps chronological order across a wrapped 512-entry ring', () => {
+    const record = {
+        'mazeWide%': 0, 'maze%': Array(32).fill(4194303),
+        'walkReady%': -1, 'memory%': Array(704).fill(8195), 'walkPaint%': Array(704).fill(1),
+        'walkCount%': 4, 'walkTop%': 2, 'walkHistory%': Array.from({length: 512}, (_, i) => i)
+    };
+    trimProject('solver', record);
+    assert.deepEqual(record['walkHistory%'], [510, 511, 0, 1]);
+    assert.equal(record['walkTop%'], 4);
+    assert.equal(record['memory%'][23], 8192);
+    assert.equal(record['memory%'][703], 0);
+    assert.equal(record['walkPaint%'][703], 0);
+    assert.deepEqual(record['maze%'], Array(17).fill(2047));
 });

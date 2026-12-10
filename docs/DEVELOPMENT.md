@@ -77,6 +77,7 @@ Stage. The same 18 bilingual activities are available in the picker. On
 a cross-origin isolated host, press **Start** in the Controller to enable
 SDL input and audio. Other hosts use the VDU preview. Learner slots are
 available in the in-app interpreter and on the Z80 bench. SDL starts fresh.
+For precompiled Controller editions see [the compiler guide](ELECTRON-COMPILERS.md).
 
 See the [machine and firmware checks](ELECTRON-PROFILES.md) for measured
 compatibility and PicoBB export, the [compiler report](ELECTRON-COMPILERS.md)
@@ -160,6 +161,11 @@ slot and press Return for playback. A different learner gets a separate score.
 | KEYBOARD | The 582 counters and settings, including key and finger statistics, review dates, daily goal and practice plan. Practice history uses local calendar days. Typed exercises stay out of storage. |
 | RIVERGAME | Results, hints, crossings and solved puzzles. A new visit starts a fresh crossing. |
 | GREETER | Teaching counters. **Remember GREETER names and replies in this browser** also enables the eight visitor pages, visits, voices, greetings and custom rules. |
+| MARSLANDER | Best score and the last 12 flight log entries, including contact readings, fuel, rewards and practice flags. Press **L**. Crash explanations follow the current language. |
+| BUGZAP | Last 24 attempts with bonuses, speed and results, plus the endless, ten-try, storm and relay records and the best relay’s timing marks. Press **L**. |
+| DODGEMS | Separate street and ring records, selected board and driving speed. A new game starts paused. Press **T** to switch boards. |
+| PATTERNS | Press **S** to save the first comparison. The bookmark and current drawing then both persist, including completed digit pairs, palette, geometry and construction step. Both reopen paused. Press **B** to swap them. |
+| SOLVER | Edited walls, endpoints, cursor, walk mode, position, pen, stamps, step count, last 512 undo actions and selected robot rule. Command text, running searches and robot execution stay in one visit. |
 | GOMOKU | Win, draw and loss totals, and which of the six tactics were solved. The board starts fresh. |
 | PIANO | Up to 96 notes and rests, tempo, layout, octave and note length. Playback starts on request. |
 | SKETCH | Up to 512 marks with undo, redo and clear recovery, cursor, step, pen, colour, width and mirror. |
@@ -168,12 +174,19 @@ slot and press Return for playback. A different learner gets a separate score.
 KEYBOARD, GREETER and RIVERGAME share their numeric progress with the
 in-app slots. The other records are Z80-specific. Use **Clear saved work**
 from one listing to reset that activity. The same button in INTRO clears
-all seven for this learner, including shared counters. Both ask first.
+all twelve for this learner, including shared counters. Both ask first.
 The visitor option starts unchecked whenever you select an example or
 change learners. Leave it off to work without opening or updating a saved
 visitor book. To remove one saved page, enable it before Run, select the
 visitor, then press **F** and **Y**. Unchecking alone leaves existing
 pages in storage.
+
+To try SOLVER, choose **2** for a blank board, then press **D**, **W**
+and **Space** to add a wall. Press **Return**, type `PAINT X;R 90;F 2`
+and press **Return** again. Stop and reopen the other language in the same
+slot. The turtle faces east at (3, 1) with two steps and an X stamp.
+Type `Z` and press **Return** to move back one step. A new search starts
+from the saved board. A robot needs a fresh **STEP** or **GO**.
 
 The [record adapter](../overlay/scratch-gui/src/lib/bw-basic/z80-checkpoint.js)
 uses private BDOS service 245. The generator binds the reviewed array

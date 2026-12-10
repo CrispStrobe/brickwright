@@ -51,6 +51,10 @@ export function z80Book (open, progress) {
         if (id === 'greeter' && data) return {scores, visitors: data['greeterCount%']};
         if (scores) return {scores};
         if (!data) return null;
+        if (id === 'marslander' || id === 'bugzap') return {count: data['historyCount%']};
+        if (id === 'dodgems') return {count: data['best%']};
+        if (id === 'patterns') return {count: data['patternGroups%']};
+        if (id === 'solver') return {count: data['walkSteps%']};
         if (id === 'gomoku') return {count: data['completed%']};
         if (id === 'turtle') return {count: data['turtleLines%'] + data['otherLines%']};
         return {count: data[id === 'sketch' ? 'sketchCount%' : 'pianoTotal%']};

@@ -4,7 +4,7 @@ For the full collection with INTRO, choose **BAS → Z80 bench → BBC BASIC
 (Z80)**. For the 18 self-contained activities with readable, bilingual source,
 choose **CrispBASIC (in app)** or **CrispBASIC · SDL (Controller)** on the
 Stage. The Controller needs cross-origin isolation and a WebGL-capable
-browser. Click **Start** in its display.
+browser. Click **Start** in its display. For a compiled, single-language listing, choose one of the **Wasm** groups in that same picker. See the [Controller guide](ELECTRON-COMPILERS.md#play-a-compiled-edition-in-brickwright).
 
 ## What ran
 
@@ -20,6 +20,8 @@ applications separately.
 | Stage · `crispbasic` | Readable bilingual | 36 standalone Code journeys | The picker omits disk-based INTRO. |
 | Z80 bench · `bbc` | Adapted and numbered | 38 Code journeys including INTRO | Uses the CP/M adapter for sound, state and handoff. |
 | Stage · `crispbasic-sdl` | Readable bilingual | 36 standalone actions and two INTRO menu checks in Chromium | INTRO was supplied directly to the viewer. Its companion files are absent. |
+| Stage · `crispbasic-sdl` · Wasm | Single-language with interactive line prompts | 36 standalone compiled modules | Requires isolation. Edits run in the interpreter. |
+| [Acorn Electron · BASIC II](ELECTRON-MEMORY.md) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. No unchanged starts. | MODE and syntax changes needed. KEYBOARD and SOLVER also exceed available RAM. |
 | Pico · `pico-bbcbasic` and `pico-crispbasic` | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | Console firmware. Graphics and sound remain unavailable. |
 | CPC · `crispbasic-cpc` | Numbered single-language | All 38 fail on the shipped ROM. The separate translated experiment below gets farther. | BBC graphics commands need a different CPC ROM or a dedicated adapter. |
 | Stage · `cpcbasic` | Numbered single-language | The actual Locomotive BASIC worker rejects all 38 at `2 PROCmain`. | A shorter listing still needs a dialect port. |
