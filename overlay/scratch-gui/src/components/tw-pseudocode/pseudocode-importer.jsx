@@ -13326,8 +13326,11 @@ ${document.code}` : document.code;
             const profile = pascalRunProfile(this.state.codeDocument, key.slice('run:pascal:'.length));
             if (profile) return profile;
         }
-        // A C project saved with a CrispLLVM build reopens on that route.
-        if (key === 'run:c:' && this.state.codeDocument?.llvm && llvmPackRecord()) return LLVM_ROUTE_ID;
+        // A C project saved with a CrispLLVM build reopens on that route (choices are
+        // keyed by the Run button's test id, not the matrix route id).
+        if (key === 'run:c:' && this.state.codeDocument?.llvm && llvmPackRecord()) {
+            return (llvmProfile(this.state.codeDocument.llvm.profile) || llvmProfile(DEFAULT_LLVM_PROFILE)).action;
+        }
         if (this.state[key]) return this.state[key];
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
     }
@@ -13337,7 +13340,8 @@ ${document.code}` : document.code;
             const target = key.slice('run:pascal:'.length);
             this.setState(state => ({[key]: selected,
                 codeDocument: selectPascalRunProfile(this.codeDocumentSnapshot(state), target, selected)}));
-        } else if (key === 'run:c:' && this.state.codeDocument?.llvm && selected !== LLVM_ROUTE_ID) {
+        } else if (key === 'run:c:' && this.state.codeDocument?.llvm &&
+            selected !== (llvmProfile(this.state.codeDocument.llvm.profile) || llvmProfile(DEFAULT_LLVM_PROFILE)).action) {
             this.setState(state => ({[key]: selected, llvmPackMismatch: null,
                 codeDocument: clearLlvmBuild(state.codeDocument)}));
         } else this.setState({[key]: selected});

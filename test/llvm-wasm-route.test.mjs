@@ -81,3 +81,20 @@ test('a saved C document keeps the exact pack identity and profile', () => {
         assert.throws(() => requireLlvm(bad), /invalid LLVM pack selection/);
     }
 });
+
+test('every LLVM profile names the Run button the Code toolbar keys its choice by', async () => {
+    const {readFileSync} = await import('node:fs');
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const {LLVM_PROFILES} = await import('../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js');
+    for (const profile of Object.values(LLVM_PROFILES)) {
+        assert.match(profile.action, /^bw-run-c-llvm/);
+        assert.ok(importer.includes(`data-testid={menu ? '${profile.action}-menu' : '${profile.action}'}`),
+            `${profile.id}: no Run button with test id ${profile.action}`);
+    }
+    // A saved document reopens on that button: the preference is the action, never the matrix route id.
+    const preference = importer.slice(importer.indexOf('    codeActionPreference (key) {'),
+        importer.indexOf('    setCodeActionPreference (key, selected) {'));
+    assert.match(preference, /llvmProfile\(this\.state\.codeDocument\.llvm\.profile\)[^\n]*\.action/);
+    assert.doesNotMatch(preference, /return LLVM_ROUTE_ID/);
+});
