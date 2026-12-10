@@ -169,7 +169,7 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
                 circuitSignal = signal;
                 return pause.promise;
             },
-            window: {}
+            window: {dispatchEvent () {}}
         });
         const editor = new Editor();
         const applied = [], titles = [];
