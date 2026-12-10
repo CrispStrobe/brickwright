@@ -18,6 +18,11 @@
   the RV32 console (device riscv32) compiling with the pack's `riscv32-console`
   profile and booting through the existing RV32 image path (`bw-asm-rom-ready`),
   on branch `feat/llvm-05-rv32-route` stacked on the LLVM-04 branch.
+- Extended 2026-12-10 to the Brickwright half of LLVM-07: a `llvm-avr` C row on
+  ATmega328P boards (Uno, Nano, bare 328P) delivering the pack's Intel HEX through
+  the existing sketch hand-off (`runSketchOnAvr('llvm')`), on branch
+  `feat/llvm-07-avr-route` stacked on the LLVM-05 branch. (This extension was
+  recorded after that branch's first commit; no other lane touches these paths.)
 - Excludes: the Problems model and panel, language services, the language matrix
   UI, SDCC and every other compiler route, CrispLLVM itself, project tabs (IDE-07).
 - Coordination: any change needed inside `code-problems.js` or the IDE session
