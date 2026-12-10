@@ -38,7 +38,8 @@ export function createCrispBasicEditorHarness(sourceText) {
     // The shell edits the same authored Code document as the full component.
     // Keep these adapters out of extractCrispBasicEditorMethods: its Node caller
     // already receives them from the shared codeDocumentEditorClass fixture.
-    const methods = extractCrispBasicEditorMethods(sourceText) +
+    const methods = extractCrispBasicEditorMethods(sourceText)
+        .replace("'../../lib/bw-basic/live-bbc-z80.js'", "'/test-gui/lib/bw-basic/live-bbc-z80.js'") +
         extract(sourceText, '    codeRuntimeFor (lang, target) {', '    authoredCodeState (') +
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
         extract(sourceText, '    cancelLibraryBuild () {', '    finishLibraryBuild (') +
@@ -71,6 +72,7 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {liveActivities} from '/test-gui/lib/bw-basic/live-electron-activities.js';
+import {z80Book, recordsActivity} from '/test-gui/lib/bw-basic/z80-work.js';
 import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';

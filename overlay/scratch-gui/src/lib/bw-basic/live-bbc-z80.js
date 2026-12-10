@@ -2,6 +2,8 @@
 import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
 
 import {integerArgs} from './z80-call.js';
+import {checkpoint} from './z80-checkpoint.js';
+import {RECORD_SERVICE} from './z80-records.js';
 import {enterActivity, menuService, nextActivity} from './live-electron-activities.js';
 import {serviceSound, SOUND_SERVICE, withSound, z80Sound} from './z80-sound.js';
 
@@ -30,6 +32,7 @@ export class LiveBbcZ80Runner extends BbcZ80Runner {
     start (program, options = {}) {
         if (this._started) throw new Error('Use a fresh Z80 session for each program');
         this._started = true;
+        if (options.learner) this._record = checkpoint(options.learner);
         const intro = /^\d+ REM BW-INTRO (en|de)\r?$/m.exec(program);
         if (options.activity) {
             this.activity = options.activity;
@@ -74,6 +77,10 @@ export class LiveBbcZ80Runner extends BbcZ80Runner {
 
     _bdos () {
         const {cpu, mem} = this;
+        if (cpu.c === RECORD_SERVICE && this._runMark > 0 && this._record) {
+            this._record(cpu.a, mem, cpu.ix);
+            return super._bdos();
+        }
         if (cpu.c === menuService && this.activity && this._runMark > 0) {
             this.next = nextActivity(this.activity, integerArgs(mem, cpu.ix));
             this.next.epoch = this._epoch;

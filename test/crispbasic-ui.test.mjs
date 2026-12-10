@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
+import {z80Book, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
+import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
@@ -44,7 +46,7 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {liveActivities, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {liveActivities, z80Book, recordsActivity, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -330,7 +332,7 @@ test('Electron selection uses the running profile and never overwrites a retarge
     const hints = {'keyboard-de.bas': '9 Statistik', 'solver-en.bas': 'P run'};
     let delayed = false, body = source, confirm = true;
     const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, document: {baseURI: 'https://example.invalid/ide/'},
+        liveActivities, z80Book, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
         window: {confirm: () => confirm},
         fetch: async url => {
             requests.push(url.pathname);
@@ -340,6 +342,7 @@ test('Electron selection uses the running profile and never overwrites a retarge
     });
     const {editor} = fixture();
     Object.setPrototypeOf(editor, Picker.prototype);
+    editor.loadElectronLearning = async () => learning;
     Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
     assert.equal(editor.electronStarterIds().length, 18);
     Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
@@ -356,8 +359,11 @@ test('Electron selection uses the running profile and never overwrites a retarge
     assert.equal(editor.state.codeDocument.target, 'z80');
     assert.equal(editor.state.codeDocument.generationOptions.basicProfile, 'bbc');
     assert.equal(editor.selectedBasicProfile().id, 'bbc');
-    assert.equal(editor._starterLesson, null);
-    assert.equal(editor._starterBook, undefined);
+    assert.ok(editor.electronLessonActive());
+    assert.equal(editor._starterLesson.z80, true);
+    assert.equal(editor._z80Book.persistent, false);
+    editor.selectElectronLearner('3');
+    assert.equal(editor.state.basicLearner, '3');
     for (const invalid of ['<!doctype html>', '10 PRINT 42', '2 REM BW-LIVE\n1 END']) {
         body = invalid;
         await editor.loadElectronStarter('en-solver');
@@ -385,6 +391,35 @@ test('Electron selection uses the running profile and never overwrites a retarge
     assert.equal(editor.activeCode(), '10 PRINT 123');
     editor.academyOwnsDocument = () => true;
     assert.deepEqual(editor.electronStarterIds(), []);
+});
+
+test('SDL Controller picker opens both readable editions without inheriting an in-app learner slot', async () => {
+    const source = 'REM SPDX-License-Identifier: BSD-3-Clause\nlang%=1\nPROCmain\nEND\n';
+    const requests = [];
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, z80Book, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
+        window: {confirm: () => true},
+        fetch: async url => {
+            requests.push(url.pathname);
+            return {ok: true, json: async () => ({'keyboard-de.bas': '9 Statistik', 'keyboard-en.bas': '9 Progress'}),
+                text: async () => url.pathname.includes('-en.') ? source.replace('lang%=1', 'lang%=0') : source};
+        }
+    });
+    const {editor} = fixture();
+    Object.setPrototypeOf(editor, Picker.prototype);
+    Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
+    Object.assign(editor.state, {basicProfile: 'crispbasic-sdl', basicEngine: 'crispbasic-sdl'});
+    assert.equal(editor.selectedBasicProfile()?.id, 'crispbasic-sdl');
+    assert.equal(editor.electronStarterIds().length, 18);
+    assert.ok(!editor.electronStarterIds().includes('intro'));
+    for (const lang of ['en', 'de']) {
+        await editor.loadElectronStarter(lang + '-keyboard');
+        assert.equal(requests.at(-2), '/ide/static/crispbasic/electron/keyboard-' + lang + '.bas');
+        assert.equal(editor.state.basicFilename, 'keyboard-' + lang + '.bas');
+        assert.equal(editor.selectedBasicProfile()?.id, 'crispbasic-sdl');
+        assert.equal(editor.activeCode(), lang === 'de' ? source : source.replace('lang%=1', 'lang%=0'));
+        assert.equal(editor._starterLesson, null);
+    }
 });
 
 test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {

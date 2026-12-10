@@ -8,6 +8,8 @@ import {prepareIntro} from './electron-z80-intro.mjs';
 import {prepareTurtle} from './electron-z80-turtle.mjs';
 import {prepareMusic} from './electron-z80-music.mjs';
 import {prepareMotion} from './electron-z80-motion.mjs';
+import {prepareRender} from './electron-z80-render.mjs';
+import {prepareRecords} from './electron-z80-records.mjs';
 export {liveActivities};
 
 function replaceOnce(source, original, replacement) {
@@ -69,6 +71,7 @@ function prepare(source, id) {
         source = replaceOnce(source, '        IF NOT FNdateGuide THEN ON:ENDPROC', 'IF NOT FNdateGuide THEN quit%=TRUE:EXIT REPEAT');
         source = replaceOnce(source, 'MID$(text$,i%,1))=0 THEN =FALSE', 'MID$(text$,i%,1))=0 THEN =0');
     }
+    if (id === 'island' || id === 'planets') source = prepareRender(source, id);
     if (id === 'island') source = islandCases(source);
     if (id === 'sketch') {
         // This VDU is write-only. Its flood routine checks the seed pixel.
@@ -192,9 +195,10 @@ function unwindLoops(lines) {
     return result;
 }
 
-export function liveListing(source, id, language) {
+export function liveListing(source, id, language, {records = true} = {}) {
     if (!liveActivities.includes(id)) throw new Error('No live Z80 edition of ' + id);
-    const slim = slimStarterSource(prepare(source.replaceAll('\r\n', '\n'), id), id, language);
+    const prepared = prepare(source.replaceAll('\r\n', '\n'), id);
+    const slim = slimStarterSource(records ? prepareRecords(prepared, id) : prepared, id, language);
     const guards = [...slim.matchAll(/^PRIVATE ([a-z]+%)$/gm)].map(match => match[1]);
     if (!slim.startsWith('REM SPDX-') || /\blive(Exit|Value)%/.test(slim)) throw new Error('Review Z80 entry point');
     const lines = slim.trimEnd().split('\n').filter(line => !/^PRIVATE [a-z]+%$/.test(line))

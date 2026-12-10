@@ -45,6 +45,10 @@ before(async () => {
         await readFile(resolve(toolbar, 'sim-lab-toolbar.jsx'), 'utf8'),
         {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     dynamic.set('/test/toolbar/sim-lab-popup-trigger.js', await readFile(resolve(toolbar, 'sim-lab-popup-trigger.js')));
+    dynamic.set('/workbench/static/roms/bbcbasic.com', await readFile(resolve(gui, '../static/roms/bbcbasic.com')));
+    for (const name of ['bbc-sound.mjs', 'web-audio-sound.mjs']) {
+        dynamic.set('/packages/crisp-basic/src/' + name, await readFile(resolve(CRISPBASIC_DESTINATION, 'src', name)));
+    }
     dynamic.set('/adapter.js', "export {createCrispBasicRunner} from '/test-gui/lib/crispbasic-runner.js';");
     // The full webpack build substitutes this endpoint. Keep the fixture local
     // and apply the same compile-time substitution before serving the route.
@@ -709,6 +713,105 @@ test('learner records survive reload, switch languages and stay out of drafts an
         await page.getByTestId('bw-basic-run').click();
         await page.waitForFunction(() => !crispBasicEditor.state.running);
         assert.deepEqual(await record('greeter'), saved);
+    });
+
+
+test('Z80 INTRO and standalone lessons share a slot across reload, language and interpreter changes',
+    {timeout: 90000}, async t => {
+        const {page} = await pageFor(t);
+        page.on('dialog', dialog => dialog.accept());
+        const picker = page.getByTestId('bw-crispbasic-electron');
+        const slot = page.getByTestId('bw-electron-learner');
+        const summary = page.getByTestId('bw-electron-results');
+        const editor = page.getByTestId('bw-crispbasic-source');
+        const visitors = page.getByTestId('bw-electron-visitors');
+        const run = page.getByTestId('bw-basic-run');
+        const keys = page.getByTestId('bw-crispbasic-direct-keys');
+        const type = async (...names) => {
+            for (const key of names) await page.keyboard.press(key);
+        };
+        const z80 = async () => {
+            await picker.waitFor();
+            await page.evaluate(() => crispBasicEditor.setState({libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'}));
+            await picker.locator('option[value="en-intro"]').waitFor({state: 'attached'});
+        };
+        const choose = async (value, filename) => {
+            await picker.selectOption(value);
+            await page.waitForFunction(name => crispBasicEditor.state.basicFilename === name, filename);
+            await slot.selectOption('2');
+        };
+        const ready = async part => {
+            await page.waitForFunction(text => !crispBasicEditor.state.running ||
+                crispBasicEditor.state.basicRawOutput.includes(text), part, {timeout: 15000});
+            const state = await page.evaluate(() => crispBasicEditor.state);
+            assert.ok(state.running, state.output || state.status);
+        };
+        const done = () => page.waitForFunction(() => !crispBasicEditor.state.running);
+        await z80();
+        await choose('en-intro', 'intro.bas');
+        const listing = await editor.inputValue();
+        await run.click();
+        await keys.click();
+        assert.ok(await slot.isDisabled());
+        await ready('WELCOME TO');
+        await type('Space', '5', 'Enter');
+        await ready('Tab back to menu');
+        await type('1', 'x', 'a', 'Tab', 'q');
+        await ready('CHOOSE AN ACTIVITY');
+        await type('3', 'Enter');
+        await ready('P I A N O');
+        await type('a', 's', 'd', 'q');
+        await ready('CHOOSE AN ACTIVITY');
+        await type('l', 'Enter');
+        await ready('PROGRAMM WÄHLEN');
+        await type('3', 'Enter');
+        await ready('3/96');
+        await type('q');
+        await ready('PROGRAMM WÄHLEN');
+        await type('q', 'Enter');
+        await done();
+        assert.equal(await editor.inputValue(), listing);
+        assert.match(await summary.textContent(), /2 activities saved/);
+        await page.reload();
+        await choose('de-keyboard', 'keyboard-de.bas');
+        assert.match(await summary.textContent(), /Hits 1 · Misses 1/);
+        await z80();
+        await choose('de-piano', 'de-piano.bas');
+        assert.match(await summary.textContent(), /3\/96/);
+        await slot.selectOption('1');
+        assert.equal(await summary.textContent(), 'New');
+        await slot.selectOption('2');
+        await page.getByTestId('bw-electron-clear').click();
+        assert.equal(await summary.textContent(), 'New');
+        await choose('en-greeter', 'greeter.bas');
+        assert.equal(await visitors.isChecked(), false);
+        await visitors.check();
+        await run.click();
+        await keys.click();
+        await type('A', 'd', 'a', 'Enter', 't', 'H', 'i', 'Enter', 'q');
+        await done();
+        assert.match(await summary.textContent(), /1\/8 visitors/);
+        assert.ok(!(await editor.inputValue()).includes('Ada'));
+        await page.reload();
+        await z80();
+        await choose('de-greeter', 'de-greeter.bas');
+        assert.equal(await visitors.isChecked(), false);
+        await visitors.check();
+        await run.click();
+        await keys.click();
+        await ready('Ada');
+        await type('A', 'd', 'a', 'Enter');
+        await ready('Besuch 2');
+        await type('q');
+        await done();
+        await editor.fill('1 REM BW-LIVE\n2 END\n');
+        await page.getByTestId('bw-electron-paused').waitFor();
+        assert.equal(await slot.count(), 0);
+        await choose('de-intro', 'de-intro.bas');
+        await page.getByTestId('bw-electron-clear').click();
+        assert.equal(await summary.textContent(), 'New');
+        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k =>
+            k.includes('-v1-2-'))), []);
     });
 
 test('denied storage marks temporary results and retains them between lessons', {timeout: 20000}, async t => {

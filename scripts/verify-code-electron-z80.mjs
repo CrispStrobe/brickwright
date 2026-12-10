@@ -252,11 +252,17 @@ async function check(id, lang) {
 try {
     const failures = [];
     for (const id of liveActivities) {
-        const results = await Promise.allSettled(['en', 'de'].map(lang => check(id, lang)));
-        for (const r of results) if (r.status === 'rejected') {
-            console.error(r.reason.message);
-            failures.push(r.reason);
-        }
+        const run = async lang => {
+            try { await check(id, lang); }
+            catch (error) {
+                console.error(lang, id, error.message);
+                failures.push(error);
+            }
+        };
+        if (process.env.BW_ELECTRON_SERIAL === '1') {
+            await run('en');
+            await run('de');
+        } else await Promise.all(['en', 'de'].map(run));
     }
     if (failures.length) throw new AggregateError(failures, 'Failed interactive Z80 journeys');
 } finally {

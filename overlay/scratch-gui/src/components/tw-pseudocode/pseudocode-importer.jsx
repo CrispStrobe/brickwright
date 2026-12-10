@@ -78,6 +78,7 @@ import {
     summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
 import {liveActivities} from '../../lib/bw-basic/live-electron-activities.js';
+import {z80Book, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
@@ -407,6 +408,13 @@ const L10N = {
         basicProgressHere: 'Scores and settings stay in this browser.',
         basicProgressTemporary: 'Storage unavailable. Temporary progress only.',
         basicClearScores: 'Clear results',
+        basicClearWork: 'Clear saved work',
+        basicVisitors: 'Remember GREETER names and replies in this browser',
+        basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
+            `Clear all seven activities for learner ${slot}, including shared in-app progress and saved visitors?` :
+            `Clear ${name} work and results for learner ${slot}, including any shared progress or visitors?`,
+        basicWorkCount: (id, n) => ({intro: `${n} activities saved`, piano: `${n}/96 notes`, sketch: `${n}/512 marks`,
+            turtle: `${n} strokes`, gomoku: `${n}/6 solved`, greeter: `${n}/8 visitors`})[id],
         basicConfirmClear: (name, slot) => `Clear ${name} results for learner ${slot}?`,
         basicProgress: (id, v) => !v ? 'New' : id === 'keyboard' ? `Hits ${v[1]} · Misses ${v[2]}` :
             id === 'rivergame' ? `Solved ${v[0]} · Hints ${v[6]}` : `Visits ${v[0]} · ${v[4]}/${v[5]} correct`,
@@ -853,6 +861,13 @@ const L10N = {
         basicProgressHere: 'Ergebnisse und Einstellungen bleiben in diesem Browser.',
         basicProgressTemporary: 'Speichern gesperrt. Ergebnisse nur vorübergehend verfügbar.',
         basicClearScores: 'Ergebnisse löschen',
+        basicClearWork: 'Gespeichertes löschen',
+        basicVisitors: 'GREETER-Namen und Antworten in diesem Browser speichern',
+        basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
+            `Alle sieben Aktivitäten für Person ${slot} einschließlich geteilter Lernstände und Gäste löschen?` :
+            `${name} für Person ${slot} einschließlich gespeicherter Arbeit, geteilter Lernstände und Gäste löschen?`,
+        basicWorkCount: (id, n) => ({intro: `${n} Aktivitäten gespeichert`, piano: `${n}/96 Töne`, sketch: `${n}/512 Züge`,
+            turtle: `${n} Striche`, gomoku: `${n}/6 gelöst`, greeter: `${n}/8 Gäste`})[id],
         basicConfirmClear: (name, slot) => `Ergebnisse für ${name} von Person ${slot} löschen?`,
         basicProgress: (id, v) => !v ? 'Neu' : id === 'keyboard' ? `${v[1]} Treffer · ${v[2]} Fehler` :
             id === 'rivergame' ? `Gelöst ${v[0]} · Tipps ${v[6]}` : `Besuche ${v[0]} · ${v[4]}/${v[5]} richtig`,
@@ -11174,21 +11189,38 @@ ${document.code}` : document.code;
 
     electronLessonActive () {
         const lesson = this._starterLesson;
-        return Boolean(lesson && this.state.basicFilename === lesson.filename &&
-            this.state.lang === 'basic' && !this.state.basicConnectCircuit && !this.codeDevice() &&
-            !this.academyOwnsDocument() && this.selectedBasicProfile()?.id === 'crispbasic' &&
-            this.activeCode() === lesson.source);
+        if (!lesson || this.state.basicFilename !== lesson.filename || this.state.lang !== 'basic' ||
+            this.state.basicConnectCircuit || this.academyOwnsDocument() || this.activeCode() !== lesson.source) return false;
+        const profile = this.selectedBasicProfile()?.id;
+        return lesson.z80 ? profile === 'bbc' && this.codeDevice() === 'z80' :
+            profile === 'crispbasic' && !this.codeDevice();
+    }
+
+    electronResults (slot) {
+        const {id, z80} = this._starterLesson;
+        return z80 ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot);
+    }
+
+    electronProgress () {
+        const {id, z80} = this._starterLesson;
+        const data = this.state.basicResults;
+        if (!z80 || !data) return this.L.basicProgress(id, data);
+        if (data.count !== undefined) return this.L.basicWorkCount(id, data.count);
+        const label = this.L.basicProgress(id, data.scores);
+        return data.visitors === undefined ? label : label + ' · ' + this.L.basicWorkCount(id, data.visitors);
     }
 
     selectElectronLearner (slot, clear = false) {
         if (!/^[123]$/.test(slot) || this.state.running || this.state.busy ||
             this.state.basicResetting || !this.electronLessonActive()) return;
-        const {id} = this._starterLesson;
+        const {id, z80} = this._starterLesson;
         if (clear) {
-            if (!window.confirm(this.L.basicConfirmClear(id.toUpperCase(), slot))) return;
-            this._starterBook.write(id, slot, null);
+            const prompt = z80 ? this.L.basicClearWorkPrompt : this.L.basicConfirmClear;
+            if (!window.confirm(prompt(id.toUpperCase(), slot))) return;
+            if (z80) this._z80Book.clear(id, slot);
+            else this._starterBook.write(id, slot, null);
         }
-        this.setState({basicLearner: slot, basicResults: this._starterBook.read(id, slot)});
+        this.setState({basicLearner: slot, basicRememberVisitors: false, basicResults: this.electronResults(slot)});
     }
 
     electronStarterIds () {
@@ -11196,10 +11228,14 @@ ${document.code}` : document.code;
         const profile = this.selectedBasicProfile();
         if (!profile || profile === this.state.libraryProgram?.basicProfile) return [];
         if (profile.id === 'bbc' && this.codeDevice() === 'z80') return liveActivities;
-        if (profile.id !== 'crispbasic' || this.codeDevice()) return [];
+        if (!['crispbasic', 'crispbasic-sdl'].includes(profile.id) || this.codeDevice()) return [];
         return ['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock',
             'gomoku', 'message', 'patterns', 'marslander', 'bugzap', 'island',
             'planets', 'bye', 'greeter', 'rivergame', 'turtle', 'solver'];
+    }
+
+    loadElectronLearning (url) {
+        return import(/* webpackIgnore: true */ url);
     }
 
     async loadElectronStarter (value) {
@@ -11226,8 +11262,8 @@ ${document.code}` : document.code;
             const [listing, help, api] = await Promise.all([
                 fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
                 fetch(new URL('controls.json', folder)),
-                !z80 && ['keyboard', 'greeter', 'rivergame'].includes(id) ?
-                    import(/* webpackIgnore: true */ learningURL) : null
+                (z80 ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
+                    this.loadElectronLearning(learningURL) : null
             ]);
             if (!listing.ok || !help.ok) throw new Error('Missing Electron listing');
             const [source, hints] = await Promise.all([listing.text(), help.json()]);
@@ -11239,7 +11275,8 @@ ${document.code}` : document.code;
             if (!available()) return;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
             if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
-            this._starterLesson = api?.teaches(id) ? {id, filename, source, api} : null;
+            if (api && z80 && !this._z80Book) this._z80Book = z80Book(() => window.localStorage, this._starterBook);
+            this._starterLesson = api ? {id, filename, source, api, z80} : null;
             const slot = this.state.basicLearner || '1';
             if (z80) {
                 // A device selected via the library can still have a targetless
@@ -11253,7 +11290,8 @@ ${document.code}` : document.code;
                     basicWarnings: [], basicGenerationFailed: false});
             } else this.setActiveCode(source);
             this.setState({basicFilename: filename, basicDiagnostic: null, status: controls,
-                basicLearner: slot, basicResults: this._starterLesson ? this._starterBook.read(id, slot) : null,
+                basicLearner: slot, basicRememberVisitors: false,
+                basicResults: this._starterLesson ? this.electronResults(slot) : null,
                 basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
         } catch (error) {
             if (available()) this.setState({status: this.L.basicStarterError});
@@ -12012,8 +12050,21 @@ ${document.code}` : document.code;
             if (!res.ok) throw new Error(`Failed to load ${filename}`);
             const bytes = new Uint8Array(await res.arrayBuffer());
             if (!ownsRun()) return;
-            const startZ80 = (source, activity) => new Runner({com: bytes, audio: true}).start(source,
-                {maxSteps: 200_000_000, activity, epoch: activity?.epoch});
+            // A marker in a pasted or edited program never grants access to a
+            // learner slot. Only the picker and its fixed INTRO catalogue do.
+            const lesson = this._starterLesson;
+            const slot = this.state.basicLearner || '1';
+            const current = () => ownsRun() && this._starterLesson === lesson && matchesSource() &&
+                this.state.basicLearner === slot && this.electronLessonActive();
+            const remember = Boolean(this.state.basicRememberVisitors);
+            const startZ80 = (source, activity) => {
+                const id = activity?.id || lesson?.id;
+                const learner = lesson?.z80 && current() && recordsActivity(id) && id !== 'intro' ?
+                    {book: this._z80Book, slot, id, current, remember,
+                        changed: () => this.setState({basicResults: this.electronResults(slot)})} : null;
+                return new Runner({com: bytes, audio: true}).start(source,
+                    {maxSteps: 200_000_000, activity, epoch: activity?.epoch, learner});
+            };
             let runner = isBbc ? startZ80(runSource) :
                 new Runner({rom: bytes}).start(code, {maxMs: 30000, inputs: []});
             if (isBbc) {
@@ -14308,8 +14359,8 @@ ${document.code}` : document.code;
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'
         ) : basicProfile?.id === 'bbc' ? local(
-            'Run starts BBC BASIC on the Z80. Click Direct keys for INPUT and GET. The Electron examples use VDU graphics and a live clock. Their scores last for one run.',
-            'Ausführen startet BBC BASIC auf dem Z80. Klicke für INPUT und GET auf „Direkte Tasten“. Die Electron-Beispiele nutzen VDU-Grafik und eine laufende Uhr. Ergebnisse gelten für einen Programmlauf.'
+            'Run starts BBC BASIC on the Z80. Click Direct keys for INPUT and GET. The Electron examples use VDU graphics and a live clock. Choose a learner before Run to continue saved activities.',
+            'Ausführen startet BBC BASIC auf dem Z80. Klicke für INPUT und GET auf „Direkte Tasten“. Die Electron-Beispiele nutzen VDU-Grafik und eine laufende Uhr. Wähle vor dem Start eine Person, um Gespeichertes fortzusetzen.'
         ) : standalone?.id === 'cpcbasic' ? local(
             'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
             'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
@@ -16174,9 +16225,8 @@ ${document.code}` : document.code;
                                     <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
                             </optgroup>)}
                     </select>}
-                {this.usesCrispBasicInterpreter(basicProfile) && <>
-                    {basicProfile?.id === 'crispbasic' && !this.codeDevice() && !this.academyOwnsDocument() &&
-                        this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
+                {starterIds.length > 0 && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
+                        basicProfile?.id === (this._starterLesson.z80 ? 'bbc' : 'crispbasic') &&
                         (this.electronLessonActive() ? <>
                             <select data-testid="bw-electron-learner" aria-label={this.L.basicLearner}
                                 value={this.state.basicLearner} title={this.L.basicProgressHere}
@@ -16185,15 +16235,25 @@ ${document.code}` : document.code;
                                 {[1, 2, 3].map(n => <option key={n} value={n}>{this.L.basicLearner} {n}</option>)}
                             </select>
                             <span data-testid="bw-electron-results" title={this.L.basicProgressHere}>
-                                {this.L.basicProgress(this._starterLesson.id, this.state.basicResults)}
-                                {!this._starterBook.persistent && ' · ' + this.L.basicProgressTemporary}
+                                {this.electronProgress()}
+                                {!(this._starterLesson.z80 ? this._z80Book : this._starterBook).persistent &&
+                                    ' · ' + this.L.basicProgressTemporary}
                             </span>
+                            {this._starterLesson.z80 && ['intro', 'greeter'].includes(this._starterLesson.id) &&
+                                <label data-basic-toggle title={this.L.basicVisitors}>
+                                    <input type="checkbox" data-testid="bw-electron-visitors"
+                                        checked={Boolean(this.state.basicRememberVisitors)}
+                                        disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                        onChange={e => this.setState({basicRememberVisitors: e.target.checked})} />
+                                    <span data-basic-option-label>{this.L.basicVisitors}</span>
+                                </label>}
                             {this.state.basicResults && <button type="button" data-testid="bw-electron-clear"
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting}
                                 onClick={() => this.selectElectronLearner(this.state.basicLearner, true)}>
-                                {this.L.basicClearScores}
+                                {this._starterLesson.z80 ? this.L.basicClearWork : this.L.basicClearScores}
                             </button>}
                         </> : <span data-testid="bw-electron-paused">{this.L.basicProgressPaused}</span>)}
+                {this.usesCrispBasicInterpreter(basicProfile) && <>
                     <label data-basic-toggle title={this.L.basicConnectCircuit}>
                         <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(basicProfile?.circuitHost || this.state.basicConnectCircuit)}
                             disabled={basicProfile?.circuitHost || this.state.running || this.state.basicResetting}

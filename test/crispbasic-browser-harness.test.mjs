@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import * as activitiesApi from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
+import * as workApi from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -116,6 +117,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/bw-basic/live-electron-activities.js', activitiesApi],
+        ['/test-gui/lib/bw-basic/z80-work.js', workApi],
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-problems.js', problemsApi],
