@@ -160,7 +160,7 @@
         "package:crispbasic:compiler:check": "node scripts/package-crispbasic-compiler.mjs --check",
         "package:crisplogo:compiler": "node scripts/package-crisplogo-compiler.mjs",
         "package:crisplogo:compiler:check": "node scripts/package-crisplogo-compiler.mjs --check",
-        "test:crispbasic-integration": "node --test test/crispbasic-*.test.mjs test/crispbasic-integration/*.test.mjs",
+        "test:crispbasic-integration": "node --test test/crispbasic-*.test.mjs test/crispbasic-integration/*.test.mjs test/live-bbc-z80.test.mjs test/electron-z80*.test.mjs",
         "package:crisplib-circuit:check": "node scripts/package-crisplib-circuit.mjs --check",
         "test:crisplib-circuit": "node --test scripts/verify-crisplib-circuit.mjs",
         "package:crispbasic:check": "node scripts/package-crispbasic.mjs --check",

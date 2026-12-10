@@ -4,6 +4,10 @@
 import {slimStarterSource} from '../../packages/crisp-basic/scripts/electron-starter-slim.mjs';
 
 import {liveActivities} from '../../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
+import {prepareIntro} from './electron-z80-intro.mjs';
+import {prepareTurtle} from './electron-z80-turtle.mjs';
+import {prepareMusic} from './electron-z80-music.mjs';
+import {prepareMotion} from './electron-z80-motion.mjs';
 export {liveActivities};
 
 function replaceOnce(source, original, replacement) {
@@ -43,6 +47,10 @@ function islandCases(source) {
 // Keep changes to control flow in terms of the source names. The minifier
 // is free to choose different aliases when the lesson changes.
 function prepare(source, id) {
+    if (id === 'intro') return prepareIntro(source);
+    if (id === 'turtle') return prepareTurtle(source);
+    if (['piano', 'bye', 'gomoku'].includes(id)) return prepareMusic(source, id);
+    if (['marslander', 'dodgems', 'bugzap'].includes(id)) return prepareMotion(source, id);
     if (id === 'clock') {
         // Make both early FN returns visible to the loop unwinder.
         source = replaceOnce(source, 'IF FNclockUpper$(value$)="Q" =-1', 'IF FNclockUpper$(value$)="Q" THEN =-1');
@@ -135,8 +143,8 @@ function lower(code) {
         .replace(/(PRINT |;)TAB\(((?:[^()]|\([^()]*\))+)\);/g, (_, prefix, args) =>
             (prefix === ';' ? ';:' : '') + 'VDU 31,' + args + ':PRINT ');
     // INPUT LINE before a quoted prompt is native to the interpreter.
-    const check = result.replace(/\bINPUT LINE $/, '');
-    if (/\b(?:TAB|MODE|PRIVATE|OFF|ON|MOVE|DRAW|LINE|PLOT|COLOUR|CIRCLE|RECTANGLE|SOUND|INPUT|WAIT)\b/.test(check)) {
+    const check = result.replace(/\bSOUND OFF\b/g, '').replace(/\bINPUT LINE $/, '');
+    if (/\b(?:TAB|MODE|PRIVATE|OFF|ON|MOVE|DRAW|LINE|PLOT|COLOUR|CIRCLE|RECTANGLE|INPUT|WAIT)\b/.test(check)) {
         throw new Error('Review unsupported BBC Z80 statement in ' + result);
     }
     return result;
@@ -192,9 +200,10 @@ export function liveListing(source, id, language) {
     const lines = slim.trimEnd().split('\n').filter(line => !/^PRIVATE [a-z]+%$/.test(line))
         .map(line => line.startsWith('REM ') ? line :
             line.split(/("(?:[^"]|"")*")/g).map((part, i) => i % 2 ? part : lower(part)).join(''));
-    // Single-shot RUN, no CHAIN. A fresh global allocation guard per program
+    // Each activity gets a new interpreter. A fresh allocation guard per program
     // has the same lifetime as the corresponding private flag.
     lines.splice(1, 0, 'REM BW-LIVE', ...guards.map(flag => flag + '=FALSE'));
+    if (id === 'intro') lines.splice(2, 0, 'REM BW-INTRO ' + language);
     return unwindLoops(lines).map((line, index) => {
         const record = (index + 1) + ' ' + line;
         if (record.length > 238 || /[^\x20-\x7e\xa0-\xff]/.test(record)) {

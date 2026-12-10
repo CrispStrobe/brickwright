@@ -24,6 +24,26 @@ async function check(id, lang) {
     // runner directly or substitute a test listing, clock or input source.
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
+        // Observe real square-wave oscillators in the running Web Audio
+        // context. Never replace the audio graph or supply synthetic notes.
+        window.tones = [];
+        const oscillator = AudioContext.prototype.createOscillator;
+        AudioContext.prototype.createOscillator = function (...args) {
+            const source = oscillator.apply(this, args);
+            const start = source.start;
+            const notes = [];
+            const set = source.frequency.setValueAtTime;
+            source.frequency.setValueAtTime = function (hz, ...rest) {
+                notes.push(hz);
+                return set.call(this, hz, ...rest);
+            };
+            source.start = function (...times) {
+                const result = start.apply(this, times);
+                if (this.type === 'square' && this.context.state === 'running') window.tones.push(...notes);
+                return result;
+            };
+            return source;
+        };
         const proto = CanvasRenderingContext2D.prototype;
         const draw = proto.fillText;
         window.terminal = '';
@@ -36,6 +56,8 @@ async function check(id, lang) {
     const keys = test('crispbasic-direct-keys');
     const canvas = test('vdu-terminal').locator('canvas');
     const see = (en, german = en) => page.waitForFunction(part => window.terminal.includes(part), de ? german : en);
+    const hear = pitch => page.waitForFunction(hz => window.tones.some(note => Math.abs(note - hz) < 0.01),
+        261.6255653005986 * 2 ** ((pitch - 53) / 48));
     const type = async (...names) => {
         await page.evaluate(() => { window.terminal = ''; });
         for (const name of names) await page.keyboard.press(name);
@@ -58,7 +80,25 @@ async function check(id, lang) {
         await test('basic-run').click();
         await canvas.waitFor();
         await keys.click();
-        if (id === 'keyboard') {
+        if (id === 'intro') {
+            await see('WELCOME TO ELECTRON STARTER', 'WILLKOMMEN BEI ELECTRON STARTER');
+            await hear(53);
+            await type('Space');
+            await see('CHOOSE AN ACTIVITY', 'PROGRAMM WÄHLEN');
+            await type('3', 'Enter');
+            await see('P I A N O');
+            await type('a');
+            await see('Note C4   Pitch 53', 'Ton C4   Tonhöhe 53');
+            await type('q');
+            await see('PIANOSide Avisited', 'PIANOSeite Abesucht');
+            await type('l', 'Enter');
+            await see('PIANOSeite Abesucht', 'PIANOSide Avisited');
+            await type('1', '9', 'Enter');
+            await see('Programme besucht   1 / 17', 'Activities visited   1 / 17');
+            await type('q');
+            await see('PROGRAMM WÄHLEN', 'CHOOSE AN ACTIVITY');
+            assert.ok(await page.locator('.cm-content').filter({hasText: 'REM BW-INTRO ' + lang}).count());
+        } else if (id === 'keyboard') {
             await see('Tab back to menu', 'Tab zum Menü');
             await type('1', 'x', 'a');
             await see('Accuracy 50%', 'Treffer 50%');
@@ -125,10 +165,64 @@ async function check(id, lang) {
             await see('RIVERGAME');
             await type(...'c0fcg0c');
             await see('SAFE ACROSS! A shortest solution.', 'GESCHAFFT! Das war der kürzeste Weg.');
+        } else if (id === 'piano') {
+            await see('P I A N O');
+            await type('a');
+            await see('Note C4   Pitch 53', 'Ton C4   Tonhöhe 53');
+            await hear(53);
+            await type('s', '3', 'a', 's');
+            await see('Phrase complete!', 'Geschafft!');
+        } else if (id === 'bye') {
+            await see('END OF THE TAPE', 'BANDENDE');
+            await type('l', 's');
+            await see('I% = 1 / 3');
+            await type('r');
+            await see('Loop complete.', 'Schleife beendet.');
+            await hear(81);
+        } else if (id === 'gomoku') {
+            await see('WHO GOES FIRST?', 'WER FÄNGT AN?');
+            await type('t', 'd', 'w', 'e');
+            await see('That move wins now.', 'Dieser Zug gewinnt sofort.');
+            await type('Space');
+            await see('You win!', 'Du gewinnst!');
+            await hear(140);
+        } else if (id === 'dodgems') {
+            await see('CIRCUIT COURIER', 'KURIER AUF TOUR');
+            await type('j', 'w', 'j');
+            await see('SCORE 10', 'PUNKTE 10');
+            await type('u');
+            await see('SCORE 6  BEST 10', 'PUNKTE 6  REKORD 10');
+            await type('p');
+            await hear(140);
+        } else if (id === 'bugzap') {
+            await see('BUGZAP');
+            await type('t', '3');
+            await see('Hit +170 in 360 ms', 'Treffer +170 in 360 ms');
+            await type('Space', 'j', 'j');
+            await see('Base 125   Drop +45', 'Basis 125   Fall +45');
+            await hear(176);
+        } else if (id === 'marslander') {
+            await see('MARSLANDER');
+            await type('m', 'x', 'x', 'x');
+            await see('Crash!', 'Absturz!');
+            await type('m', 'r', 'b');
+            await see('Flight boundary crossed.', 'Fluggebiet verlassen.');
+            await hear(28);
+            await type('l');
+            await see('MARS / FLIGHT LOG', 'MARS / FLUGBUCH');
+        } else if (id === 'turtle') {
+            await see('TURTLE');
+            await type(...'square', 'Enter');
+            await see('Lines 4/512', 'Striche 4/512');
+            await type(...'grid', 'Enter');
+            await see('TURTLE    GRID');
+            await type('f', 'Space', '3', ';', 'r', 'Space', '9', '0', ';', 'f', 'Space', '5', 'Enter');
+            await see('On target!', 'Im Ziel!');
+            await see('At (6,4) East', 'Bei (6,4) Ost');
         } else throw new Error('Add a browser journey for ' + id);
         assert.deepEqual(await canvas.evaluate(el => [el.width, el.height]), [640, 512]);
         assert.equal(await test('vdu-unsupported').count(), 0);
-        await type('q');
+        await type(...(['turtle', 'intro'].includes(id) ? ['q', 'Enter'] : ['q']));
         await test('basic-run').and(page.locator(':enabled')).waitFor();
         assert.equal(await keys.count(), 0);
         assert.doesNotMatch(await page.evaluate(() => window.terminal), / at line \d+/);
@@ -136,10 +230,11 @@ async function check(id, lang) {
         console.log('PASS', lang, id, 'in Code');
     } catch (error) {
         const text = await page.evaluate(() => window.terminal.slice(-500));
+        const tones = await page.evaluate(() => window.tones.slice(-12));
         const warnings = await test('vdu-unsupported').allTextContents();
         const device = await test('device-select').inputValue({timeout: 1000}).catch(() => null);
         const profile = await test('basic-profile').inputValue({timeout: 1000}).catch(() => null);
-        throw new Error(JSON.stringify({lang, id, device, profile, errors, text, warnings, message: error.message}), {cause: error});
+        throw new Error(JSON.stringify({lang, id, device, profile, errors, text, warnings, tones, message: error.message}), {cause: error});
     } finally {
         await page.close();
     }

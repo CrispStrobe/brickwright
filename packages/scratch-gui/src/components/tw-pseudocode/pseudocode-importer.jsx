@@ -8731,6 +8731,8 @@ ${pseudo}`;
         this._codeSession = null;
         this._retroBasicRun = null;
         retro?.controller?.abort();
+        this._z80Sound?.stop();
+        this._z80Sound = null;
         if (retro?.frame != null) cancelAnimationFrame(retro.frame);
         display?.close();
         if (session) session.dispose();
@@ -11983,11 +11985,15 @@ ${document.code}` : document.code;
         const controller = new AbortController();
         const {signal} = controller;
         const matchesSource = () => this.activeCode() === code;
+        this._z80Sound?.stop();
+        this._z80Sound = null;
         const request = this._retroBasicRun = {controller, matchesSource, frame: null};
         const ownsRun = () => !this._unmounted && this._retroBasicRun === request;
         const fail = error => {
             if (!ownsRun()) return;
             this._retroBasicRun = null;
+            this._z80Sound?.stop();
+            this._z80Sound = null;
             this.setState({output: `Error: ${error.message}`, running: false, status: '',
                 basicDirectKeys: false, basicInputError: '', basicRawOutput: ''});
         };
@@ -12006,12 +12012,19 @@ ${document.code}` : document.code;
             if (!res.ok) throw new Error(`Failed to load ${filename}`);
             const bytes = new Uint8Array(await res.arrayBuffer());
             if (!ownsRun()) return;
-            const runner = isBbc ? new Runner({com: bytes}).start(runSource, {maxSteps: 200_000_000}) :
+            const startZ80 = (source, activity) => new Runner({com: bytes, audio: true}).start(source,
+                {maxSteps: 200_000_000, activity, epoch: activity?.epoch});
+            let runner = isBbc ? startZ80(runSource) :
                 new Runner({rom: bytes}).start(code, {maxMs: 30000, inputs: []});
-            if (isBbc) request.z80 = runner;
+            if (isBbc) {
+                request.z80 = runner;
+                this._z80Sound = runner.sound;
+            }
             this.setState({status: '', basicIsBbc: isBbc});
             const pumpSlice = isBbc ? 500_000 : 50;
-            const tick = () => {
+            const collection = isBbc && runner.activity ? new Map([[runner.activity.language + '-intro', runSource]]) : null;
+            let transfers = 0;
+            const tick = async () => {
                 request.frame = null;
                 if (!ownsRun()) return;
                 try {
@@ -12019,11 +12032,40 @@ ${document.code}` : document.code;
                     // The CP/M loader echoes the entire listing. Only feed the
                     // program's byte stream to the VDU, including partial commands.
                     const basicRawOutput = isBbc ? result.output : '';
+                    if (collection && result.done && result.reason === 'ok' && runner.next) {
+                        // Only packaged menu choices can yield a filename. Keep the
+                        // editor's INTRO buffer and Direct keys focus across programs.
+                        if (++transfers > 4) throw new Error('Too many automatic program changes');
+                        const next = runner.next;
+                        const key = next.language + '-' + next.id;
+                        if (!collection.has(key)) {
+                            const response = await fetch('static/crispbasic/electron-z80/' + next.filename, {signal});
+                            if (!response.ok) throw new Error('Failed to load ' + next.filename);
+                            collection.set(key, await response.text());
+                        }
+                        if (!ownsRun()) return;
+                        runner = request.z80 = startZ80(collection.get(key), next);
+                        this._z80Sound = runner.sound;
+                        this.setState(s => ({basicOutputRunId: s.basicOutputRunId + 1, basicRawOutput: '',
+                            output: '…', basicInputError: '', status: next.filename}));
+                        if (ownsRun()) request.frame = requestAnimationFrame(tick);
+                        return;
+                    }
                     if (!result.done) {
+                        if (result.waiting) transfers = 0;
+                        if (collection && result.phase !== 'running' && this.state.basicDirectKeys) {
+                            request.frame = requestAnimationFrame(tick);
+                            return;
+                        }
                         const basicDirectKeys = isBbc && result.phase === 'running';
                         const output = result.output || '…';
                         // Timed waits still need a pump, but no repeated React paints.
-                        if (this.state.output !== output || this.state.basicDirectKeys !== basicDirectKeys) {
+                        // Avoid showing only the clear-screen or the top of a
+                        // long redraw. Still paint progress during long searches.
+                        if ((!result.live || result.waiting || !request.lastPaint ||
+                            performance.now() - request.lastPaint >= 300) &&
+                            (this.state.output !== output || this.state.basicDirectKeys !== basicDirectKeys)) {
+                            request.lastPaint = performance.now();
                             this.setState({output, basicRawOutput, basicDirectKeys});
                         }
                         if (ownsRun()) request.frame = requestAnimationFrame(tick);

@@ -36,7 +36,6 @@ async function fixture(t) {
     sources.add(starter + '/web/learning.mjs');
     sources.add(starter + '/de/activities.json');
     for (const {id} of programs) {
-        if (id === 'intro') continue;
         sources.add(starter + '/' + id + '.bas');
     }
     for (const source of sources) {
@@ -254,7 +253,7 @@ test('clean web builds include the pinned interpreter, its audio modules and mat
     assert.deepEqual(files.get('electron/learning.mjs'),
         await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/web/learning.mjs')));
     assert.ok(!listings.some(path => path.includes('/intro-')));
-    assert.deepEqual(Object.keys(help).sort(), listings.map(path => basename(path)).sort());
+    assert.deepEqual(Object.keys(help).sort(), [...listings.map(path => basename(path)), 'intro-en.bas', 'intro-de.bas'].sort());
     const piano = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8');
     for (const language of ['en', 'de']) {
         const source = files.get('electron/piano-' + language + '.bas').toString('utf8');

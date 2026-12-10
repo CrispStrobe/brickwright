@@ -96,21 +96,20 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
     // Plain, editable BASIC files include their own translations. The only
     // metadata the picker reads separately is its IDE status-line help.
-    // INTRO chains programs through the external launcher and is excluded.
+    // Only the Z80 edition has its own in-editor INTRO handoff.
     const starter = join(packageRoot, 'examples/electron-starter');
     await copy('web/learning.mjs', 'electron/learning.mjs', starter);
     const {programs} = json(await required(starter, 'manifest.json'));
     const de = json(await required(starter, 'de/activities.json'));
     const help = {};
     for (const {id, controls} of programs) {
-        if (id === 'intro') continue;
         if (!/^[a-z]+$/.test(id)) throw new Error('Invalid Electron activity name');
         const source = (await required(starter, id + '.bas')).toString('utf8');
         for (const language of ['en', 'de']) {
             const filename = id + '-' + language + '.bas';
             help[filename] = language === 'en' ? controls : de[id]?.controls;
             if (!help[filename]) throw new Error('Missing controls for ' + filename);
-            files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
+            if (id !== 'intro') files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
             if (liveActivities.includes(id)) {
                 const listing = (language === 'de' ? 'de-' : '') + id + '.bas';
                 files.set('electron-z80/' + listing, Buffer.from(liveListing(source, id, language)));

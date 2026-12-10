@@ -134,3 +134,87 @@ test('scripted INPUT works and the original batch runner keeps its dry-input res
     const batch = new BbcZ80Runner({com}).start(program);
     assert.equal(batch.runToCompletion().reason, 'input-exhausted');
 });
+
+function music (source, audio = false) {
+    const events = [];
+    let now = 0;
+    const runner = new LiveBbcZ80Runner({com, audio, now: () => now, onSound: e => events.push(e)}).start(source);
+    return {runner, events, at: time => {
+        now = time;
+        return runner.runToCompletion(7000);
+    }};
+}
+
+test('SOUND runs BASIC expressions, preserves C% and never consumes VDU bytes or quoted examples', () => {
+    const {at, events} = music([
+        '10 C%=927:PRINT "SOUND 1,-9,90,4:PROCbwnote":REM SOUND OFF',
+        '20 DATA X:SOUND 1,-7,54,1',
+        '30 READ A$,B$,C$,D$:PRINT A$;B$;C$;D$',
+        '40 v%=7:IF v% THEN SOUND &11,-v%,VAL("53")+4,2ELSE SOUND OFF',
+        '50 SOUND2,-4,53,1:PRINT C%',
+        '60 VDU 23,255,254,0,17,-12,53,4,0,0'
+    ].join('\r\n'));
+    const result = at(0);
+    assert.equal(result.reason, 'ok');
+    assert.equal(result.output, 'SOUND 1,-9,90,4:PROCbwnote\r\nX:SOUND 1-7541\r\n       927\r\n\x17ÿþ\x00\x11ô5\x04\x00\x00');
+    assert.deepEqual(events.map(e => [e.action, e.channel, e.amplitude, e.pitch, e.duration]),
+        [['note', 1, -7, 57, 2], ['note', 2, -4, 53, 1]]);
+});
+
+test('a fifth SOUND waits for a slot and resumes without consuming a key', () => {
+    const {runner, events, at} = music('10 FOR I%=1 TO 5:SOUND 1,-7,52+I%,3:NEXT:PRINT TIME:PRINT GET');
+    assert.ok(at(0).waiting);
+    assert.deepEqual(events.map(e => e.at), [0, 150, 300, 450]);
+    assert.ok(runner.feedKey(65));
+    assert.ok(at(149).waiting);
+    assert.equal(events.length, 4);
+    assert.ok(at(150).waiting); // The scheduler processes ticks strictly in the past.
+    const result = at(151);
+    assert.equal(result.reason, 'ok');
+    assert.deepEqual(result.output.trim().split(/\s+/), ['15', '65']);
+    assert.deepEqual(events.map(e => e.pitch), [53, 54, 55, 56, 57]);
+    assert.equal(events[4].at, 600);
+});
+
+test('ENVELOPE, channel sync, flush and SOUND OFF pass through the actual interpreter', () => {
+    const {events, at} = music([
+        '10 ENVELOPE 1,1,2,-3,4,5,6,7,8,-9,0,-11,12,13',
+        '20 SOUND &101,1,53,4:SOUND &102,-5,69,6',
+        '30 SOUND 17,-9,81,2:SOUND OFF'
+    ].join('\n'));
+    assert.equal(at(0).output, '');
+    assert.deepEqual(events.map(e => e.action), ['note', 'note', 'flush', 'note', 'off']);
+    assert.deepEqual(events[0].envelope, [1, 2, -3, 4, 5, 6, 7, 8, -9, 0, -11, 12, 13]);
+    assert.equal(events[0].at, events[1].at);
+    assert.equal(events[2].channel, 1);
+    assert.equal(events[3].pitch, 81);
+});
+
+test('SOUND rejects helper collisions and oversized run copies and keeps errors on the authored line', () => {
+    assert.throws(() => music('10 SOUND 1,-9,53,2\n20 DEF PROCbwnote:ENDPROC'), /Reserve space/);
+    assert.throws(() => music('65535 SOUND OFF'), /Reserve space/);
+    assert.throws(() => music('10 SOUND 1,-9,53,2:' + ' '.repeat(230) + 'END'), /too long at 10/);
+    assert.match(music('70 SOUND 1,-7,9/0,3').at(0).output, /at line 70/);
+});
+
+test('Stop and SOUND OFF cancel unplayed Web Audio notes even after END', t => {
+    const timers = new Map();
+    let id = 0;
+    t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+        timers.set(++id, {fn, ms});
+        return id;
+    });
+    t.mock.method(globalThis, 'clearTimeout', timer => timers.delete(timer));
+    for (const action of ['off', 'stop', 'end']) {
+        const {runner, at} = music('10 SOUND 1,-7,53,2:SOUND 1,-7,69,2' + (action === 'off' ? ':SOUND OFF' : ''), true);
+        assert.equal(at(0).reason, 'ok');
+        assert.deepEqual([...timers.values()].map(t => t.ms), action === 'off' ? [] : [100]);
+        if (action === 'stop') runner.sound.stop();
+        if (action === 'end') {
+            const [{fn}] = timers.values();
+            timers.clear();
+            fn();
+        }
+        assert.equal(timers.size, 0);
+    }
+});

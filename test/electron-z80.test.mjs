@@ -23,7 +23,7 @@ test('only the qualified Z80 activities have editable English and German listing
             assert.ok(line.startsWith((i + 1) + ' ') && line.length <= 238, line);
         }
     }
-    assert.throws(() => liveListing('MODE 1', 'intro', 'en'), /No live/);
+    assert.throws(() => liveListing('MODE 1', 'missing', 'en'), /No live/);
     assert.throws(() => liveListing('MODE 1', 'solver', 'de'), /Review/);
 });
 

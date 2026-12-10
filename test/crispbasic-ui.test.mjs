@@ -344,7 +344,7 @@ test('Electron selection uses the running profile and never overwrites a retarge
     assert.equal(editor.electronStarterIds().length, 18);
     Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
     assert.deepEqual(editor.electronStarterIds(), liveActivities);
-    await editor.loadElectronStarter('en-intro');
+    await editor.loadElectronStarter('en-missing');
     assert.deepEqual(requests, []);
     await editor.loadElectronStarter('de-keyboard');
     assert.deepEqual(requests, ['/ide/static/crispbasic/electron-z80/de-keyboard.bas',
