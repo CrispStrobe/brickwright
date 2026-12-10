@@ -13,6 +13,8 @@ export const LLVM_PROFILES = Object.freeze({
         id: 'wasm32-freestanding',
         route: 'llvm-wasm',
         kind: 'export',
+        // The Code toolbar keys run choices by the Run button's test id.
+        action: 'bw-run-c-llvm',
         target: 'wasm32-unknown-unknown',
         label: 'Clang · WebAssembly (freestanding)',
         entry: 'main',
@@ -26,6 +28,7 @@ export const LLVM_PROFILES = Object.freeze({
         id: 'wasm32-wasi-console',
         route: 'llvm-wasi',
         kind: 'wasi',
+        action: 'bw-run-c-llvm-wasi',
         target: 'wasm32-wasi-console',
         label: 'Clang · C console (WASI, printf)',
         entry: null,
