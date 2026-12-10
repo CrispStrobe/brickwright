@@ -11234,12 +11234,15 @@ ${document.code}` : document.code;
      * The profile a device's BASIC state names. CrispBASIC on a board that is
      * connected to its Circuit, or uses the portable pin library, is the
      * board's circuit-host profile, not the device default; Run, generation
-     * options and the saved document must all agree on that.
+     * options and the saved document must all agree on that. A portable
+     * project on a board without a circuit host keeps the in-app host
+     * interpreter its source asks for (it has no native equivalent).
      */
     basicProfileForState (device, state = this.state) {
         if (device && state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) {
             const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
             if (circuitProfile) return circuitProfile;
+            if (state.basicPortableLibrary) return basicProfileFor(null, 'crispbasic');
         }
         return basicProfileFor(device, state.basicProfile);
     }
@@ -11248,8 +11251,8 @@ ${document.code}` : document.code;
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
         if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
-            const circuitProfile = this.basicProfileForState(device);
-            if (circuitProfile?.circuitHost) return circuitProfile;
+            const hostProfile = this.basicProfileForState(device);
+            if (hostProfile?.circuitHost || hostProfile?.browser) return hostProfile;
         }
         const program = this.state.libraryProgram;
         const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
