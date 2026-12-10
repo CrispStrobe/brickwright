@@ -5,16 +5,48 @@
 // CrispLLVM release manifest; the manifest pins every member, including the
 // single-file adapter crispllvm-adapter.js. This module checks that chain and
 // imports the adapter from a Blob URL of the verified bytes, preferring the
-// installed copy in Cache Storage so a reload works offline. Installation,
-// inspection and removal are delegated to the adapter, under the inventory's
-// cache name (retained by sw.js).
+// installed copy so a reload works offline. Installation, inspection and removal
+// are delegated to the adapter, under the inventory's installation name, in
+// IndexedDB (CrispLLVM's default backend; sw.js purges only Cache Storage).
 import inventory from '../runtime-package-inventory.mjs';
 
 export const LLVM_PACKAGE_ID = 'crispllvm-wasm';
 const ADAPTER = 'crispllvm-adapter.js';
-const KEY_ORIGIN = 'https://crispllvm.pack/';
-const INSTALL_RECORD = '.crispllvm-installed.json';
-const keyFor = path => new URL(path, KEY_ORIGIN).href;
+export const LLVM_STORAGE = 'indexeddb';
+
+/**
+ * Read-only view of an installation in CrispLLVM's IndexedDB layout: database
+ * <name>, store 'entries', 'active' -> {generation, record}, '<generation>:<path>'
+ * -> bytes. Resolves null when nothing is installed. Never creates a database.
+ */
+export async function openInstallation (name, idb = globalThis.indexedDB) {
+    if (!idb) return null;
+    if (typeof idb.databases === 'function' && !(await idb.databases()).some(db => db.name === name)) return null;
+    const db = await new Promise((resolve, reject) => {
+        const request = idb.open(name);
+        request.onupgradeneeded = () => request.transaction.abort(); // absent: do not create it
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => (request.error?.name === 'AbortError' ? resolve(null) : reject(request.error));
+    });
+    if (!db) return null;
+    db.onversionchange = () => db.close();
+    const get = key => new Promise((resolve, reject) => {
+        if (!db.objectStoreNames.contains('entries')) { resolve(undefined); return; }
+        const request = db.transaction('entries').objectStore('entries').get(key);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+    const active = await get('active');
+    if (!active) { db.close(); return null; }
+    return {
+        record: active.record,
+        read: async path => {
+            const value = await get(`${active.generation}:${path}`);
+            return value ? new Uint8Array(value) : null;
+        },
+        close: () => db.close()
+    };
+}
 
 export class LlvmPackError extends Error {
     constructor (code, message, file = null) {
@@ -58,16 +90,16 @@ const defaultImport = url => import(/* webpackIgnore: true */ url);
  * reopened offline); `from: 'network'` reads the pinned origin (installation).
  * The default tries the installation first.
  */
-export async function loadLlvmAdapter ({record = llvmPackRecord(), from = 'auto', cacheStorage = globalThis.caches,
+export async function loadLlvmAdapter ({record = llvmPackRecord(), from = 'auto', openStore = openInstallation,
     fetchImpl = globalThis.fetch, importModule = defaultImport} = {}) {
     if (!record) throw new LlvmPackError('unavailable', 'This build has no CrispLLVM pack.');
     const pin = record.integrity.manifest;
     const readers = [];
+    let installation = null;
     if (from !== 'network') {
         readers.push(['cache', async path => {
-            if (!cacheStorage || !(await cacheStorage.has(record.cacheName))) return null;
-            const response = await (await cacheStorage.open(record.cacheName)).match(keyFor(path));
-            return response ? new Uint8Array(await response.arrayBuffer()) : null;
+            installation ||= (await openStore(record.cacheName)) || {read: async () => null, close () {}};
+            return installation.read(path);
         }]);
     }
     if (from !== 'cache') {
@@ -78,46 +110,50 @@ export async function loadLlvmAdapter ({record = llvmPackRecord(), from = 'auto'
         }]);
     }
     let lastError = null;
-    for (const [source, read] of readers) {
-        try {
-            const manifestBytes = await read('manifest.json');
-            if (!manifestBytes) { lastError = new LlvmPackError('not-installed', 'The CrispLLVM pack is not installed.'); continue; }
-            await verify(manifestBytes, pin, 'manifest.json');
-            const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
-            const entry = manifest.files?.find(file => file.path === ADAPTER);
-            if (!entry) throw new LlvmPackError('integrity', `manifest lists no ${ADAPTER}`, ADAPTER);
-            const adapterBytes = await read(ADAPTER);
-            if (!adapterBytes) throw new LlvmPackError('integrity', `${ADAPTER} is missing`, ADAPTER);
-            await verify(adapterBytes, entry, ADAPTER);
-            const url = URL.createObjectURL(new Blob([adapterBytes], {type: 'text/javascript'}));
-            let adapter;
-            try { adapter = await importModule(url); } finally { URL.revokeObjectURL(url); }
-            if (typeof adapter?.createCompiler !== 'function') {
-                throw new LlvmPackError('integrity', `${ADAPTER} has no createCompiler`, ADAPTER);
+    try {
+        for (const [source, read] of readers) {
+            try {
+                const manifestBytes = await read('manifest.json');
+                if (!manifestBytes) { lastError = new LlvmPackError('not-installed', 'The CrispLLVM pack is not installed.'); continue; }
+                await verify(manifestBytes, pin, 'manifest.json');
+                const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
+                const entry = manifest.files?.find(file => file.path === ADAPTER);
+                if (!entry) throw new LlvmPackError('integrity', `manifest lists no ${ADAPTER}`, ADAPTER);
+                const adapterBytes = await read(ADAPTER);
+                if (!adapterBytes) throw new LlvmPackError('integrity', `${ADAPTER} is missing`, ADAPTER);
+                await verify(adapterBytes, entry, ADAPTER);
+                const url = URL.createObjectURL(new Blob([adapterBytes], {type: 'text/javascript'}));
+                let adapter;
+                try { adapter = await importModule(url); } finally { URL.revokeObjectURL(url); }
+                if (typeof adapter?.createCompiler !== 'function') {
+                    throw new LlvmPackError('integrity', `${ADAPTER} has no createCompiler`, ADAPTER);
+                }
+                return {adapter, source, manifest};
+            } catch (error) {
+                lastError = error;
+                if (source === 'cache' && error?.code === 'integrity') continue; // a damaged install; try the network
+                if (source !== 'cache') throw error;
             }
-            return {adapter, source, manifest};
-        } catch (error) {
-            lastError = error;
-            if (source === 'cache' && error?.code === 'integrity') continue; // a damaged install; try the network
-            if (source !== 'cache') throw error;
         }
+    } finally {
+        installation?.close(); // the adapter's Worker opens its own connection
     }
     throw lastError;
 }
 
 /** Offline installation state for the Toolchains dialog and route availability. */
-export async function inspectLlvmPack ({record = llvmPackRecord(), cacheStorage = globalThis.caches, ...options} = {}) {
+export async function inspectLlvmPack ({record = llvmPackRecord(), openStore = openInstallation, ...options} = {}) {
     if (!record) return {available: false, installed: false, complete: false};
-    if (!cacheStorage || !(await cacheStorage.has(record.cacheName))) return {available: true, installed: false, complete: false};
-    const recordResponse = await (await cacheStorage.open(record.cacheName)).match(keyFor(INSTALL_RECORD));
-    if (!recordResponse) return {available: true, installed: false, complete: false};
-    const installed = await recordResponse.json();
+    const installation = await openStore(record.cacheName);
+    if (!installation) return {available: true, installed: false, complete: false};
+    const installed = installation.record;
+    installation.close();
     if (installed.manifestSha256 !== record.integrity.manifest.sha256) {
         return {available: true, installed: true, complete: false, stale: true, record: installed};
     }
     try {
-        const {adapter} = await loadLlvmAdapter({record, from: 'cache', cacheStorage, ...options});
-        return {available: true, ...(await adapter.inspectPackage(record.cacheName))};
+        const {adapter} = await loadLlvmAdapter({record, from: 'cache', openStore, ...options});
+        return {available: true, ...(await adapter.inspectPackage(record.cacheName, {storage: LLVM_STORAGE}))};
     } catch (error) {
         return {available: true, installed: true, complete: false, error: error.message};
     }
@@ -126,19 +162,20 @@ export async function inspectLlvmPack ({record = llvmPackRecord(), cacheStorage 
 export async function installLlvmPack ({record = llvmPackRecord(), onProgress, ...options} = {}) {
     const {adapter} = await loadLlvmAdapter({record, from: 'network', ...options});
     return adapter.installPackage(record.origin, {cacheName: record.cacheName,
-        manifestSha256: record.integrity.manifest.sha256, onProgress});
+        manifestSha256: record.integrity.manifest.sha256, storage: LLVM_STORAGE, onProgress});
 }
 
-export async function removeLlvmPack ({record = llvmPackRecord(), cacheStorage = globalThis.caches} = {}) {
-    if (!record || !cacheStorage) return false;
-    await cacheStorage.delete(`${record.cacheName}.staging`);
-    return cacheStorage.delete(record.cacheName);
+/** Removal needs the adapter (it owns the layout); offline it comes from the installation. */
+export async function removeLlvmPack ({record = llvmPackRecord(), ...options} = {}) {
+    if (!record) return false;
+    const {adapter} = await loadLlvmAdapter({record, ...options});
+    return adapter.removePackage(record.cacheName, {storage: LLVM_STORAGE});
 }
 
 /** A compiler over the INSTALLED pack only; compiling never downloads. */
 export async function createLlvmCompiler ({record = llvmPackRecord(), limits, ...options} = {}) {
     const {adapter} = await loadLlvmAdapter({record, from: 'cache', ...options});
-    const compiler = adapter.createCompiler({cacheName: record.cacheName,
+    const compiler = adapter.createCompiler({cacheName: record.cacheName, storage: LLVM_STORAGE,
         manifestSha256: record.integrity.manifest.sha256}, limits ? {limits} : {});
     return {adapter, compiler};
 }

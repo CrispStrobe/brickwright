@@ -2,13 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {resolveObjectURL} from 'node:buffer';
-import {LLVM_PACKAGE_ID, LlvmPackError, llvmPackRecord, llvmPackIdentity, loadLlvmAdapter, inspectLlvmPack,
+import {LLVM_PACKAGE_ID, LlvmPackError, llvmPackRecord, openInstallation, llvmPackIdentity, loadLlvmAdapter, inspectLlvmPack,
     installLlvmPack, removeLlvmPack, createLlvmCompiler} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
 import {validateRuntimePackageInventory} from '../scripts/lib/runtime-package-inventory.mjs';
 
 const enc = new TextEncoder();
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const KEY = path => new URL(path, 'https://crispllvm.pack/').href;
 
 // A pack whose adapter is a tiny module recording how it was used.
 const adapterSource = `
@@ -17,6 +16,7 @@ export const calls = [];
 export function createCompiler (source, options) { calls.push(['createCompiler', source, options]); return {source}; }
 export async function inspectPackage (cacheName) { calls.push(['inspect', cacheName]); return {installed: true, complete: true}; }
 export async function installPackage (url, options) { calls.push(['install', url, options]); return {cacheName: options.cacheName}; }
+export async function removePackage (name, options) { calls.push(['remove', name, options]); return true; }
 `;
 const adapterBytes = enc.encode(adapterSource);
 const manifestBytes = enc.encode(JSON.stringify({schema: 'crispllvm-package/1', name: 'crispllvm-wasm-minimal', version: '0.1.0',
@@ -43,22 +43,23 @@ const network = (files, log = []) => async url => {
     const path = url.slice(origin.length);
     return files[path] ? new Response(files[path]) : new Response('missing', {status: 404});
 };
-const cacheStorage = (stores = {}) => ({
-    stores,
-    has: async name => Object.hasOwn(stores, name),
-    open: async name => {
-        stores[name] ||= new Map();
-        return {match: async key => (stores[name].has(key) ? new Response(stores[name].get(key)) : undefined)};
-    },
-    delete: async name => { const had = Object.hasOwn(stores, name); delete stores[name]; return had; }
-});
+// openStore fakes: an installation is {record, read(path), close()} or null.
+const noInstallation = async () => null;
+const installation = (files, record = {manifestSha256: sha(manifestBytes)}) => {
+    const opened = [];
+    const openStore = async name => {
+        if (name !== 'bw-llvm-wasm-v1') return null;
+        const handle = {record, read: async path => files[path] || null, closed: false, close () { this.closed = true; }};
+        opened.push(handle);
+        return handle;
+    };
+    openStore.opened = opened;
+    return openStore;
+};
 // Node cannot import blob: URLs; read the verified Blob and import it as data:.
 const importModule = async url => import('data:text/javascript;base64,' +
     Buffer.from(await resolveObjectURL(url).arrayBuffer()).toString('base64'));
-const installed = (extra = {}) => cacheStorage({'bw-llvm-wasm-v1': new Map([
-    [KEY('manifest.json'), manifestBytes], [KEY('crispllvm-adapter.js'), adapterBytes],
-    [KEY('.crispllvm-installed.json'), enc.encode(JSON.stringify({manifestSha256: sha(manifestBytes)}))],
-    ...Object.entries(extra)])});
+const installed = (extra = {}) => installation({'manifest.json': manifestBytes, 'crispllvm-adapter.js': adapterBytes, ...extra});
 
 test('the inventory validator accepts a manifest-pinned record and rejects incomplete pins', () => {
     const inventory = pkg => ({schema: 1, scope: 'selected-runtime-packages', packages: [pkg]});
@@ -99,25 +100,26 @@ test('the adapter is imported only after the pin chain verifies', async () => {
 test('cache-only loading never touches the network; a damaged install falls back only when allowed', async () => {
     const log = [];
     const fetchImpl = network({'manifest.json': manifestBytes, 'crispllvm-adapter.js': adapterBytes}, log);
-    const fromCache = await loadLlvmAdapter({record: record(), from: 'cache', cacheStorage: installed(), fetchImpl, importModule});
+    const store = installed();
+    const fromCache = await loadLlvmAdapter({record: record(), from: 'cache', openStore: store, fetchImpl, importModule});
     assert.equal(fromCache.source, 'cache');
-    await assert.rejects(loadLlvmAdapter({record: record(), from: 'cache', cacheStorage: cacheStorage(), fetchImpl, importModule}),
+    assert.ok(store.opened.every(handle => handle.closed), 'the bootstrap closes its connection');
+    await assert.rejects(loadLlvmAdapter({record: record(), from: 'cache', openStore: noInstallation, fetchImpl, importModule}),
         e => e.code === 'not-installed');
-    const damaged = installed({[KEY('crispllvm-adapter.js')]: enc.encode('export const x = 1;')});
-    await assert.rejects(loadLlvmAdapter({record: record(), from: 'cache', cacheStorage: damaged, fetchImpl, importModule}),
+    const damaged = installed({'crispllvm-adapter.js': enc.encode('export const x = 1;')});
+    await assert.rejects(loadLlvmAdapter({record: record(), from: 'cache', openStore: damaged, fetchImpl, importModule}),
         e => e.code === 'integrity');
     assert.deepEqual(log, []);
-    const repaired = await loadLlvmAdapter({record: record(), cacheStorage: damaged, fetchImpl, importModule});
+    const repaired = await loadLlvmAdapter({record: record(), openStore: damaged, fetchImpl, importModule});
     assert.equal(repaired.source, 'network');
 });
 
 test('inspect reports not installed, stale and complete installations', async () => {
     assert.deepEqual(await inspectLlvmPack({record: null}), {available: false, installed: false, complete: false});
-    assert.equal((await inspectLlvmPack({record: record(), cacheStorage: cacheStorage()})).installed, false);
-    const stale = cacheStorage({'bw-llvm-wasm-v1': new Map([[KEY('.crispllvm-installed.json'),
-        enc.encode(JSON.stringify({manifestSha256: 'b'.repeat(64)}))]])});
-    assert.equal((await inspectLlvmPack({record: record(), cacheStorage: stale})).stale, true);
-    const state = await inspectLlvmPack({record: record(), cacheStorage: installed(), importModule});
+    assert.equal((await inspectLlvmPack({record: record(), openStore: noInstallation})).installed, false);
+    const stale = installation({}, {manifestSha256: 'b'.repeat(64)});
+    assert.equal((await inspectLlvmPack({record: record(), openStore: stale})).stale, true);
+    const state = await inspectLlvmPack({record: record(), openStore: installed(), importModule});
     assert.equal(state.complete, true);
 });
 
@@ -126,13 +128,55 @@ test('install pins cache name and manifest; compilers come from the installation
     const result = await installLlvmPack({record: record(), fetchImpl: network(files), importModule});
     assert.equal(result.cacheName, 'bw-llvm-wasm-v1');
     const log = [];
-    const {adapter, compiler} = await createLlvmCompiler({record: record(), cacheStorage: installed(), importModule,
+    const {adapter, compiler} = await createLlvmCompiler({record: record(), openStore: installed(), importModule,
         fetchImpl: network(files, log)});
-    assert.deepEqual(compiler.source, {cacheName: 'bw-llvm-wasm-v1', manifestSha256: sha(manifestBytes)});
+    assert.deepEqual(compiler.source, {cacheName: 'bw-llvm-wasm-v1', storage: 'indexeddb', manifestSha256: sha(manifestBytes)});
     assert.deepEqual(log, []);
     assert.ok(adapter.calls.some(([name]) => name === 'createCompiler'));
-    const storage = installed({});
-    storage.stores['bw-llvm-wasm-v1.staging'] = new Map();
-    assert.equal(await removeLlvmPack({record: record(), cacheStorage: storage}), true);
-    assert.deepEqual(Object.keys(storage.stores), []);
+    const install = adapter.calls.find(([name]) => name === 'install');
+    assert.deepEqual(install[2], {cacheName: 'bw-llvm-wasm-v1', manifestSha256: sha(manifestBytes), storage: 'indexeddb', onProgress: undefined});
+    assert.equal(await removeLlvmPack({record: record(), openStore: installed(), importModule, fetchImpl: network(files, log)}), true);
+    assert.deepEqual(adapter.calls.at(-1), ['remove', 'bw-llvm-wasm-v1', {storage: 'indexeddb'}]);
+    assert.deepEqual(log, [], 'removal works offline from the installation');
+});
+
+// Just enough IndexedDB for openInstallation(): databases(), open() and get().
+const fakeIndexedDb = databases => {
+    const later = fn => setTimeout(fn, 0);
+    const request = produce => {
+        const req = {};
+        later(() => { try { req.result = produce(); req.onsuccess?.(); } catch (error) { req.error = error; req.onerror?.(); } });
+        return req;
+    };
+    const created = [];
+    return {
+        created,
+        databases: async () => Object.keys(databases).map(name => ({name})),
+        open: name => {
+            if (!databases[name]) created.push(name);
+            const entries = databases[name] || new Map();
+            return request(() => ({
+                objectStoreNames: {contains: store => store === 'entries' && Boolean(databases[name])},
+                transaction: () => ({objectStore: () => ({get: key => request(() => entries.get(key))})}),
+                close () { this.closed = true; }
+            }));
+        }
+    };
+};
+
+test('openInstallation reads the CrispLLVM IndexedDB layout and never creates a database', async () => {
+    const idb = fakeIndexedDb({
+        'bw-llvm-wasm-v1': new Map([['active', {generation: 'g1', record: {manifestSha256: 'x'}}],
+            ['g1:manifest.json', manifestBytes], ['g0:manifest.json', enc.encode('stale generation')]]),
+        'half-installed': new Map([['g2:manifest.json', manifestBytes]])
+    });
+    assert.equal(await openInstallation('absent', idb), null);
+    assert.equal(await openInstallation('half-installed', idb), null, 'no active generation is no installation');
+    const opened = await openInstallation('bw-llvm-wasm-v1', idb);
+    assert.deepEqual(opened.record, {manifestSha256: 'x'});
+    assert.deepEqual(await opened.read('manifest.json'), manifestBytes);
+    assert.equal(await opened.read('crispllvm-adapter.js'), null);
+    opened.close();
+    assert.deepEqual(idb.created, []);
+    assert.equal(await openInstallation('bw-llvm-wasm-v1', undefined), null);
 });
