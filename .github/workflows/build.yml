@@ -3769,7 +3769,7 @@ jobs:
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-machine-widgets.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         id: bw_browser_audit_0155
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
         with:
           name: i8086-production-browser-proof
           path: artifacts/i8086-browser/*
