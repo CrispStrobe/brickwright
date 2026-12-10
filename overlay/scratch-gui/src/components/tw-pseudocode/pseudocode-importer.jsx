@@ -17,6 +17,7 @@ import {LLVM_ROUTE_ID, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmP
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
 import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
+import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -6845,8 +6846,10 @@ ${pseudo}`;
         if (!build) return;
         // `forceRoute` (from the "try the server" hint) overrides the picker.
         const route = typeof forceRoute === 'string' ? forceRoute : this.state.riscvCRoute;
+        // Clang (CrispLLVM) reports located diagnostics: give them a Problems ticket.
+        const llvmProblems = route === 'llvm' && !readBlocks ? this.beginCodeProblems() : null;
         this.setState({busy: true, status: this.L.runCRiscvBuilding, output: null,
-            riscvCanRetryServer: false});
+            riscvCanRetryServer: false, ...(llvmProblems ? {codeProblems: null} : {})});
         let out;
         try {
             const source = typeof sourceOverride === 'function' ? await sourceOverride(editorSource) : sourceOverride ?? editorSource;
@@ -6866,8 +6869,10 @@ ${pseudo}`;
                     ? this.L.runCRiscvRefused(e.message)
                     : this.L.runCRiscvUnavailable(e.message);
             if (readBlocks) this.publishBlocksRunError(status);
-            this.setState({busy: false, riscvCanRetryServer: canRetryServer,
-                status});
+            this.setState(state => ({busy: false, riscvCanRetryServer: canRetryServer, status,
+                ...(llvmProblems && e.llvmResult ? {output: e.llvmResult.log || null,
+                    ...this.codeProblemPatch(llvmProblems, llvmProblemValue(e.llvmResult),
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : {})}));
             return;
         }
         if (!build.current()) { build.finish(); return; }
@@ -6897,8 +6902,9 @@ ${pseudo}`;
         // Report WHAT was produced and by WHICH compiler: bytes, segment count,
         // entry, and whether it came from the browser (shecc) or the server (gcc).
         const bytes = out.image.segments.reduce((n, s) => n + s.bytes.length, 0);
-        const compiler = out.route === 'local-wasm' ? 'shecc' : 'gcc';
+        const compiler = out.route === 'local-wasm' ? 'shecc' : out.route === 'local-llvm' ? 'clang (CrispLLVM)' : 'gcc';
         this.setState({busy: false, riscvCanRetryServer: false,
+            ...(llvmProblems ? this.codeProblemPatch(llvmProblems, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}) : {}),
             status: this.L.runCRiscvBuilt(bytes, out.image.segments.length,
                 out.image.entry >>> 0, compiler)});
     }
@@ -16284,6 +16290,9 @@ ${document.code}` : document.code;
                         <option value="server" disabled={!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed()}>
                             {this.L.runCRiscvRouteServer}
                         </option>
+                        {llvmRv32Available() ? <option value="llvm">
+                            {german ? 'Clang (CrispLLVM-Paket, im Browser)' : 'Clang (CrispLLVM pack, in the browser)'}
+                        </option> : null}
                     </select>
                 </label>}
             </>;
