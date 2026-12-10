@@ -46,10 +46,10 @@ const read = p => readFileSync(p.startsWith('bw-circuit-ui/') ? packageSourceFil
 
 test('the Code picker offers the Spectrum assembly lessons on both Spectrum models', () => {
     const body = scopeAfter(read('components/tw-pseudocode/pseudocode-importer.jsx'), '_asmExamples (device = this.codeDevice())');
-    const select = new Function('isSpectrumDevice', 'asmExamplesFor', 'asmTargetForDevice', 'blinkMachines',
+    const select = new Function('isSpectrumDevice', 'asmExamplesModule', 'asmTargetForDevice', 'blinkMachines',
         'const device = this.codeDevice();\n' + body);
     for (const device of ['zx48', 'zx128']) {
-        const examples = select.call({codeDevice: () => device}, isSpectrumDevice, asmExamplesFor,
+        const examples = select.call({codeDevice: () => device}, isSpectrumDevice, {asmExamplesFor},
             () => 'z80', [{device: 'z80', family: 'z80'}]);
         assert.deepEqual(examples.map(example => example.id), asmExamplesFor(device).map(example => example.id), device);
         assert.match(examples.find(example => example.id === 'spectrum-border').source, /out \(0xfe\), a/i);
@@ -60,7 +60,7 @@ test('a Spectrum assembly starter replaces the confirmed draft for either model'
     const source = read('components/tw-pseudocode/pseudocode-importer.jsx');
     const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
     const load = new AsyncFunction('id', 'blinkFamily', 'blinkChoices', 'blinkSource', 'confirmAsync',
-        scopeAfter(source, 'async loadAsmExample (id)'));
+        'const loadAsmExamples = async () => ({}), asmExamplesModule = {};\n' + scopeAfter(source, 'async loadAsmExample (id)'));
     for (const device of ['zx48', 'zx128']) {
         const applied = [];
         const context = {

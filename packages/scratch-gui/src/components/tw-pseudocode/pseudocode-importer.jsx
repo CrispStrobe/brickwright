@@ -36,10 +36,6 @@ import {DEVICE_CHIP_LABELS} from '../../lib/device-labels.js';
 import {fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import brickRobot from './brick-robot.svg';
 import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.js';
-// Static, not lazy: `_asmExamples()` is read during render, so it has to be
-// synchronous — and the module is a few KB of strings, not a chunk worth
-// splitting.
-import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
 import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
 import {buildKim1BasicHex, createKim1BasicTerminal, kim1BasicRunAvailable,
@@ -1552,6 +1548,21 @@ const SUPPORTED = {
 const CMEditor = React.lazy(() =>
     import(/* webpackChunkName: "bw-codemirror" */ '../../lib/codemirror-editor.jsx')
 );
+
+// The assembly starters are ~110 KB of example tables (the 8086 corpus, AVR,
+// STC 8051, Spectrum), parsed on every Code-tab activation while only ASM and
+// the Examples menu read them. They load when one of those first asks;
+// `_asmExamples()` answers [] until then and the importer re-renders.
+let asmExamplesModule = null;
+let asmExamplesRequest = null;
+const loadAsmExamples = () => asmExamplesRequest || (asmExamplesRequest =
+    import(/* webpackChunkName: "bw-asm-examples" */ '../../lib/bw-asm/examples.js').then(module => {
+        asmExamplesModule = module;
+        return module;
+    }, error => {
+        asmExamplesRequest = null;
+        throw error;
+    }));
 
 const MicrotronicSurface = React.lazy(() => import(/* webpackChunkName: "bw-microtronic-surface" */ './microtronic-surface.jsx'));
 const Kim1Surface = React.lazy(() => import(/* webpackChunkName: "bw-kim1-surface" */ './kim1-surface.jsx'));
@@ -3735,7 +3746,11 @@ class PseudocodeImporter extends React.Component {
 
     /** Starter programs for the selected device, or none. */
     _asmExamples (device = this.codeDevice()) {
-        const examples = asmExamplesFor(device);
+        if (!asmExamplesModule) {
+            this.requestAsmExamples();
+            return [];
+        }
+        const examples = asmExamplesModule.asmExamplesFor(device);
         if (isSpectrumDevice(device)) return examples;
         const target = device && asmTargetForDevice(device);
         const machine = blinkMachines.find(item => item.device === device || item.device === target);
@@ -3743,6 +3758,18 @@ class PseudocodeImporter extends React.Component {
         const source = machine ? blinkSource(machine.family) : blink?.source;
         const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
         return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
+    }
+
+    /** Fetch the starter tables once; re-render whoever asked when they arrive. */
+    requestAsmExamples () {
+        if (this._asmExamplesRequested) return;
+        this._asmExamplesRequested = true;
+        loadAsmExamples().then(() => {
+            if (!this._unmounted) this.setState(state => ({asmExamplesReady: (state.asmExamplesReady || 0) + 1}));
+        }, error => {
+            this._asmExamplesRequested = false;
+            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+        });
     }
 
     /**
@@ -3835,6 +3862,16 @@ class PseudocodeImporter extends React.Component {
      */
     async loadAsmExample (id) {
         if (!id) return;
+        // Normally loaded already: the Examples menu waits for these tables.
+        if (!asmExamplesModule) {
+            try {
+                await loadAsmExamples();
+            } catch (error) {
+                if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+                return;
+            }
+            if (this._unmounted) return;
+        }
         const example = this._asmExamples().find(e => e.id === id);
         if (!example) return;
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
@@ -13079,7 +13116,8 @@ ${document.code}` : document.code;
                 if (!this._unmounted) this.setState({codeExampleLibrary: {...library, existing: []}});
                 return library;
             });
-        this._exampleLibraryLoading = Promise.all([core, this._loadBundledExamples()]).then(([library, bundled]) => {
+        // The ASM starters are listed beside the library, so it is ready only with them.
+        this._exampleLibraryLoading = Promise.all([core, this._loadBundledExamples(), loadAsmExamples()]).then(([library, bundled]) => {
             if (this._unmounted || !bundled) return;
             const existing = GROUPS.flatMap(group => group.items).filter(([id]) => bundled[id]).map(([id, title]) => {
                 const machine = codeTargetFromSource('pseudocode', bundled[id]);
