@@ -860,6 +860,9 @@ class DebugPanel extends React.Component {
             // the image because they are a property of the PROGRAM, not of
             // the board the user happened to draw.
             chips: chips || null,
+            // The CPU the compiler targeted: SmallerC emits 80186 code
+            // (opcode FE forms, PUSH imm), which the default 8086 core refuses.
+            ...(e.detail?.dosVariant ? {dosVariant: e.detail.dosVariant} : {}),
             // A native ROM may require a fixed RAM/ROM/peripheral map. Carry
             // it through the ASM event so an older extracted circuit cannot
             // move the image or its console to different addresses.

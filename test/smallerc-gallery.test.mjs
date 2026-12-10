@@ -78,4 +78,11 @@ test('the Code tab hands the compiled program\'s CPU to the DOS bench', () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
     const run = source.slice(source.indexOf('out = await requestCBuild({source, device});'));
     assert.match(run.slice(0, 1500), /\.\.\.\(out\.variant && \{dosVariant: out\.variant\}\)/);
+    // The image travels as bw-asm-rom-ready, whose handler rebuilds the media
+    // detail field by field: the variant must survive that copy (it did not,
+    // and every SmallerC lesson booted an 8086 that refused opcode FE).
+    const panel = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
+    const handoff = panel.slice(panel.indexOf('return this._onMediaLoad({asmDetail: e.detail, detail: {'));
+    assert.match(handoff.slice(0, 2500), /dosVariant: e\.detail\.dosVariant/);
+    assert.match(panel, /const \{dosArgs, dosFiles, dosVariant,/);
 });
