@@ -12,6 +12,7 @@ profile switches.
 | C or another supported ACK frontend | ACK with an EM22, EM24, or EM44 profile supported for the language | **Print 42 in EM44** in C |
 | `.cow` or `.cowgol` | **Cowgol · EM22 (Controller)** or the corresponding EM44 profile | **Say hello** |
 | Portable-integer BBC BASIC | **CrispBASIC · EM22 (Controller)** or the corresponding EM44 profile | **Add two values from a static array** |
+| Freestanding C, compiled in your browser | **Clang · WebAssembly** (optional Clang pack) | A `main()` that returns 42 |
 
 BASIC has separate ACK BASIC and CrispBASIC routes. In Code, confirm the
 compiler in the profile. On the command line, use `ack build` for ACK BASIC
@@ -122,6 +123,28 @@ refused by `logoc` with the source line. CrispLogo's
 [compact C89 guide](https://github.com/CrispStrobe/CrispLogo/blob/main/docs/COMPACT-C89.md)
 lists the supported words, the CP/M stack option and its own qualification
 on Linux/i386 and real ACK SDKs.
+
+## Compile C in the browser with Clang
+
+The **Clang · WebAssembly** profile compiles C with Clang and LLD running in
+your browser, from the optional CrispLLVM pack. Choosing the profile downloads
+nothing. The first **Run** offers **Install Clang pack** under the ↓ download
+button. The pack is checked against the version this app pins, stored in the
+browser and then works offline. **Settings → Toolchains → C compilers** shows
+and removes it.
+
+```c
+#include <stdint.h>
+
+static int32_t scale(int32_t x) { return x * 7; }
+
+int main(void) { return scale(6); }
+```
+
+**Run** prints `main() returned 42`. The profile is freestanding C: no
+standard library and no `printf`. Clang's errors appear in **Problems** on
+their line. **Stop** ends a `main()` that does not return. A saved project
+reopens on this profile and records the pack version it was built with.
 
 ## Open the right output in Brickwright
 
