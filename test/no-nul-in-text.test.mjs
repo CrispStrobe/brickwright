@@ -66,7 +66,10 @@ export const BINARY_BY_ROLE = {
     // Virtual NXT's program VM loads, as for .rcx. `.rbf` joined 2026-10-20 with
     // test/fixtures/ev3-rbf/: a LEGO EV3 byte-code image, lmsasm's output paired with
     // the .lms it came from — what the Virtual EV3's program VM loads.
-    firmware: ['bin', 'rom', 'com', 'exe', 'uf2', 'elf', 'rcx', 'rxe', 'rbf'],
+    // `.prg` joined 2026-12-10 with static/c64-open/compact-c64.prg: a Commodore
+    // program file (2-byte load address, then the 6502 image), CrispBASIC Compact
+    // as the C64 loads it. Its NULs are machine code and data, as in a .com.
+    firmware: ['bin', 'rom', 'com', 'exe', 'uf2', 'elf', 'rcx', 'rxe', 'rbf', 'prg'],
     wasm: ['wasm'],
     // AutoCAD DWG is a binary drawing format. The canonical inch-plate browser
     // fixture is AC1032 binary output of the pinned CAD codec, not text with an

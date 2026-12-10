@@ -6,33 +6,36 @@
     "commit": "7ef8776f637a6424ac615da64de6b968b06de791",
     "license": "Zlib"
   },
-  "build_date": "2026-12-09T10:16:36+00:00",
+  "build_date": "2026-12-10T13:32:41+00:00",
   "emcc_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "files": {
     "bw-chips.mjs": {
-      "sha256": "2e5a5125eba00cb3499cc6d071e2c08bd4e4a57e062a84027e2719663a8d6fdb",
-      "size": 12953
+      "sha256": "bdb352994ae76e95f90249db88ee111c0939e6361985e82b1e5541088a5883b3",
+      "size": 13121
     },
     "bw-chips.wasm": {
-      "sha256": "52536594bfbb97344eb28fb1cc60a93477fd2eacc23054f23e396d52ca9ccbe7",
-      "size": 170806
+      "sha256": "ef48f0e02a4796efbc77297fe7775ea0629f2df59812dcd784df5e9b28f11872",
+      "size": 172257
     },
     "LICENSE": {
       "sha256": "0c692ece632a8ec6d2a566c9234fdabda655644e6abc70027da9ff7c35e48634",
       "size": 893
     },
     "NOTICE": {
-      "sha256": "212cc37bfa47be7872b10071f0e2c361ef728f81f65ba0c0d803ba930cba32e4",
-      "size": 3219
+      "sha256": "8e1943a34fbdcdfd276321dab286b791179a0ad2e03081e7475d94549a232051",
+      "size": 3700
     }
   },
   "local_patches": [
-    "systems/cpc.h: upper ROM slots 0..15 (cpc_set_upper_rom)"
+    "systems/cpc.h: upper ROM slots 0..15 (cpc_set_upper_rom)",
+    "systems/cpc.h: PPI port A reads &FF when the PSG bus is inactive",
+    "chips/z80.h: Q latch for SCF/CCF X/Y, repeating block-instruction flags (SingleStepTests z80 v1 1604/1604)",
+    "chips/m6502.h: SHA/SHX/SHY/TAS base-address high byte and page-cross address corruption (SingleStepTests 6502 v1)"
   ],
   "source": {
     "repo": "https://github.com/CrispStrobe/chips",
     "branch": "bw-web",
-    "commit": "9001c41c2eee1e7e17bab56758469568b40b2790",
+    "commit": "839d70137a9c36728c41099e26378eedaa5bc8e4",
     "build": "web/build.sh"
   }
 }

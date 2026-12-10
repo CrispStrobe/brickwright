@@ -1,0 +1,46 @@
+Pascual's BASIC / KERNAL for the C64 -- Brickwright fork
+=========================================================
+
+This is a modified copy of Pascual's BASIC
+(https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC), forked at
+upstream commit 84f96d0563d636bc8b4917653d4b6a0eae67864e. It is maintained
+for Brickwright, which ships the built ROMs (bin/basic_c64.bin,
+bin/kernal_c64.bin).
+
+The upstream licences are unchanged and still apply: LICENSE (MIT, upstream
+copyright), upstream/LICENSE-microsoft (MIT, Microsoft's 6502 BASIC source)
+and licenses/chargen/ (character ROM). The modifications below are released
+under the same MIT licence.
+
+All changes were made clean-room, with documented C64 behaviour as the
+reference and Microsoft's MIT 6502 BASIC source as the only code read. No
+Commodore ROM code or disassembly was used.
+
+Changes in this fork
+--------------------
+
+2026-12-09
+  * READ finds a DATA statement that follows a colon and a space
+    ("10 READ A$: DATA X" gave ?OUT OF DATA). The DATA search compared the
+    byte right after ":" with the DATA token; it now skips spaces first.
+    (src/translate.py, delta on NOWLIN)
+  * PTRGET's "called from the expression evaluator?" test compared only the
+    low byte of the return address, so another caller whose return address
+    shares that low byte (READ's INLOOP, after the change above moved code)
+    got a pointer to a constant zero instead of a new variable. It now
+    compares the high byte too; FINPTR's branch became a JEQ for range.
+    (src/translate.py, deltas on NOTFNS and LOPFN)
+  * RND(0) seeds from the CIA1 timer A ($DC04/$DC05), the CIA1 time-of-day
+    tenths ($DC08) and the jiffy clock ($A2), so successive RND(0) calls
+    differ, as documented for the C64. The source read the PET's VIA timers
+    at $E844, which is KERNAL ROM on the C64, so RND(0) was a constant.
+    (src/translate.py, delta on RND)
+  * The KERNAL leaves CIA1 port A ($DC00) at $7F (keyboard row 7 selected)
+    after the keyboard scan, after the raw RUN/STOP test and from IOINIT on,
+    as the documented C64 KERNAL does. It was left at $00, so PEEK(56320)
+    (joystick port 2) read every direction and fire as pressed. The tail of
+    IOINIT moved to the free space before $FD99 to make room.
+    (src/kernal.s: KSCNKEY, KSTOPRAW, KIOINIT/KIOEND)
+  * tests/test_bw_fixes.mjs + tests/chips_c64.mjs: tests for the above and a
+    small BASIC regression set, run on the floooh/chips C64 core (see the
+    header of test_bw_fixes.mjs for the environment it needs).

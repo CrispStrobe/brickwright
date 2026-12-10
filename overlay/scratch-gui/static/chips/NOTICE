@@ -5,8 +5,9 @@ This WebAssembly module is built from floooh/chips
 (https://github.com/floooh/chips, commit recorded in manifest.json),
 Copyright (c) 2018-2019 Andre Weissflog, zlib/libpng licence (see LICENSE),
 plus the glue file web/bw-chips.c (same zlib licence). Altered source
-versions must be plainly marked: bw-chips.c is new; upstream chips headers
-are compiled unmodified.
+versions must be plainly marked: bw-chips.c is new; the upstream files listed
+under "Local changes to upstream files" below are altered, all others are
+compiled unmodified.
 
 NO ROM IMAGES are contained in this module. Amstrad and Commodore system ROMs
 are proprietary and must be supplied by the user at runtime.
@@ -59,3 +60,9 @@ Local changes to upstream files
 systems/cpc.h: upper ROM slots 0..15 (rom_upper, rom_upper_mask,
 cpc_set_upper_rom). An installed slot maps its own ROM; other slots keep the
 upstream selection. Same zlib licence.
+chips/z80.h (+ codegen/z80_desc.yml): the Q latch (SCF/CCF undocumented X/Y
+flags) and the flags of repeating block instructions (LDIR..OTDR), matching
+the SingleStepTests z80 v1 suite. Same zlib licence.
+chips/m6502.h (+ codegen/m6502_gen.py): SHA/SHX/SHY/TAS store REG & (base
+high byte + 1) and corrupt the address high byte on a page cross, matching
+the SingleStepTests 6502 v1 suite. Same zlib licence.
