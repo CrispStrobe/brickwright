@@ -14,7 +14,20 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 const [url, shots, bugzapPath] = process.argv.slice(2);
 assert.ok(url && shots, 'Pass the build URL and a screenshot directory');
 
-const measure = page => page.evaluate(() => new Promise(resolve => {
+// Main-thread time per second (CDP TaskDuration) plus rAF frame intervals,
+// under 4x CPU throttling so a slower laptop's headroom shows.
+let cdp = null;
+const metric = async name => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === name).value;
+const measure = async page => {
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
+    const [task0, script0, layout0] = [await metric('TaskDuration'), await metric('ScriptDuration'), await metric('LayoutDuration')];
+    const frames = await measureFrames(page);
+    const [task1, script1, layout1] = [await metric('TaskDuration'), await metric('ScriptDuration'), await metric('LayoutDuration')];
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    return {...frames, mainThreadBusyPct: Math.round((task1 - task0) / 4 * 100),
+        scriptMsPerSec: Math.round((script1 - script0) / 4 * 1000), layoutMsPerSec: Math.round((layout1 - layout0) / 4 * 1000)};
+};
+const measureFrames = page => page.evaluate(() => new Promise(resolve => {
     const deltas = [];
     let long = 0;
     let longMs = 0;
@@ -44,6 +57,8 @@ const report = {};
 try {
     const page = await browser.newPage({viewport: {width: 1600, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(60000);
+    cdp = await page.context().newCDPSession(page);
+    await cdp.send('Performance.enable');
     await page.route('**/*', route =>
         new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
@@ -63,7 +78,7 @@ try {
     const stop = page.getByTestId('bw-code-stop');
     const dock = page.locator('[data-bw-stage-dock=controller]');
 
-    const machine = async (id, face, program, typed, expectText) => {
+    const machine = async (id, face, program, typed, expectText, breakKeys) => {
         await profile.selectOption(id);
         await typeIntoEditor(page, program);
         await run.click();
@@ -78,7 +93,13 @@ try {
         await page.waitForTimeout(1500);
         report[`${face} with face`] = await measure(page);
         await screen.click();
-        await page.keyboard.type(typed, {delay: 60});
+        // Break the endless loop with the face's machine key, then type at READY.
+        for (const label of breakKeys) {
+            await widget.getByRole('button', {name: label, exact: true}).click();
+            await page.waitForTimeout(300);
+        }
+        await page.waitForTimeout(800);
+        await page.keyboard.type(typed, {delay: 80});
         await page.keyboard.press('Enter');
         await page.waitForTimeout(1500);
         await widget.screenshot({path: `${shots}/${face}-face.png`});
@@ -102,13 +123,19 @@ try {
         await page.evaluate(() => { window.bwMountScreenSession = window.__bwMount; });
     };
 
-    await machine('c64-basic', 'c64', '10 PRINT "HELLO FROM THE C64 ";\n20 GOTO 10', 'PRINT 6*7', '42');
-    await machine('crispbasic-cpc', 'cpc', '10 MODE 1\n20 PRINT "HELLO FROM THE CPC ";\n30 GOTO 20', 'PRINT 6*7', '42');
+    await machine('c64-basic', 'c64', '10 PRINT "HELLO FROM THE C64 ";\n20 GOTO 10', 'print 6*7', '42', ['RUN/STOP']);
+    await machine('crispbasic-cpc', 'cpc', '10 MODE 1\n20 PRINT "HELLO FROM THE CPC ";\n30 GOTO 20', 'print 6*7', '42', ['ESC', 'ESC']);
 
     // In-app CrispBASIC: the owner's interactive bugzap.bas into the program screen.
     if (bugzapPath) {
         await profile.selectOption('crispbasic');
-        await typeIntoEditor(page, await readFile(bugzapPath, 'utf8'));
+        await typeIntoEditor(page, '10 REM');
+        const listing = await readFile(bugzapPath, 'utf8');
+        // 167 lines are too slow to type; insert them through CodeMirror.
+        await page.locator('.cm-content').first().click();
+        await page.keyboard.press('ControlOrMeta+A');
+        await page.keyboard.insertText(listing);
+        await page.waitForTimeout(1000);
         await run.click();
         const widget = dock.getByTestId('bw-screen-face-code-screen');
         await widget.waitFor();
