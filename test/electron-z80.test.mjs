@@ -132,8 +132,12 @@ for (const german of [false, true]) {
         keys('3W');
         check('Night', 'Nacht');
         check('Amplitude 48');
+        keys('\x8a\x8a\r');
+        check('Amplitude 24');
+        check('Keep length 480', 'Länge 480 halten');
         keys('S');
         check('Course 1/3', 'Kurs 1/3');
+        keys('W');
         finish();
     });
     test(lang + ' PLANETS shows a fully occluded far pass', () => {

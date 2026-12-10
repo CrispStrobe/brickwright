@@ -11,6 +11,35 @@ function replaceOnce(source, original, replacement) {
     return source.replace(original, () => replacement);
 }
 
+// The CP/M CASE scanner can lose the end of a block while skipping
+// palette data or a key handler with no matching key. ISLAND has flat,
+// disjoint cases with literal labels and a stable selector in each block.
+function islandCases(source) {
+    let blocks = 0;
+    const result = source.replace(/^CASE (islandLight%|islandView%|waveTask%|sailHint%|key\$) OF\n([\s\S]*?)^ENDCASE$/gm,
+        (_, selector, body) => {
+            blocks++;
+            const tests = [];
+            const branches = body.trimEnd().split(/(?=^  (?:WHEN |OTHERWISE))/m);
+            return branches.map(branch => {
+                const match = /^  (?:WHEN ([^:\n]+)|OTHERWISE)(?::|\n)([\s\S]+)$/.exec(branch);
+                if (!match) throw new Error('Review ISLAND branch for ' + selector);
+                const [, labels, commands] = match;
+                let condition;
+                if (labels) {
+                    condition = labels.split(',').map(value => {
+                        if (!/^(?:\d+|CHR\$\(\d+\)|"[^"]")$/.test(value)) throw new Error('Review key ' + value);
+                        return selector + '=' + value;
+                    }).join(' OR ');
+                    tests.push(condition);
+                } else condition = 'NOT (' + tests.join(' OR ') + ')';
+                return 'IF ' + condition + ' THEN\n' + commands.trim() + '\nENDIF';
+            }).join('\n');
+        });
+    if (blocks !== 7 || /^CASE /m.test(result)) throw new Error('Review ISLAND cases');
+    return result;
+}
+
 // Keep changes to control flow in terms of the source names. The minifier
 // is free to choose different aliases when the lesson changes.
 function prepare(source, id) {
@@ -32,19 +61,7 @@ function prepare(source, id) {
         source = replaceOnce(source, '        IF NOT FNdateGuide THEN ON:ENDPROC', 'IF NOT FNdateGuide THEN quit%=TRUE:EXIT REPEAT');
         source = replaceOnce(source, 'MID$(text$,i%,1))=0 THEN =FALSE', 'MID$(text$,i%,1))=0 THEN =0');
     }
-    if (id === 'island') {
-        // Skipping the long first palette branch can cause Missing ENDCASE
-        // in BBCBASIC.COM. These three disjoint tests only read the mode.
-        const begin = source.indexOf('CASE islandLight% OF');
-        const end = source.indexOf('ENDCASE', begin);
-        if (begin < 0 || end < begin) throw new Error('Review ISLAND palette switch');
-        let palette = source.slice(begin, end);
-        palette = replaceOnce(palette, 'CASE islandLight% OF\n  WHEN 1\n', 'IF islandLight%=1 THEN\n');
-        for (const n of [2, 3]) {
-            palette = replaceOnce(palette, '  WHEN ' + n + '\n', 'ENDIF\nIF islandLight%=' + n + ' THEN\n');
-        }
-        source = source.slice(0, begin) + palette + 'ENDIF' + source.slice(end + 'ENDCASE'.length);
-    }
+    if (id === 'island') source = islandCases(source);
     if (id === 'sketch') {
         // This VDU is write-only. Its flood routine checks the seed pixel.
         source = replaceOnce(source, 'COLOUR 0,0\n', 'COLOUR 0,0,0,0\n');

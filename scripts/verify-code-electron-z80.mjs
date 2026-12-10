@@ -42,6 +42,8 @@ async function check(id, lang) {
     };
     try {
         await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+        // The initial project can restore its target while the GUI is starting.
+        await page.waitForLoadState('networkidle');
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await test('device-select').selectOption('z80');
         await selectCodeLanguage(page, '📺 BAS');

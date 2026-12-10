@@ -44,6 +44,8 @@ try {
         });
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
+            // Let the initial project finish opening before selecting a machine.
+            await page.waitForLoadState('networkidle');
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
             const machine = page.getByTestId('bw-device-select');
             await machine.selectOption(device);
