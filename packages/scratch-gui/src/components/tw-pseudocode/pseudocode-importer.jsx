@@ -4897,7 +4897,7 @@ class PseudocodeImporter extends React.Component {
         this._unmounted = true;
         this._codeProblems?.invalidate();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
-        this.cancelLlvmBuild();
+        if (this._llvmRequest) this.cancelLlvmBuild();
         this._llvmCompiler?.compiler.dispose();
         this._llvmCompiler = null;
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
@@ -13337,7 +13337,7 @@ ${document.code}` : document.code;
             const target = key.slice('run:pascal:'.length);
             this.setState(state => ({[key]: selected,
                 codeDocument: selectPascalRunProfile(this.codeDocumentSnapshot(state), target, selected)}));
-        } else if (key === 'run:c:' && selected !== LLVM_ROUTE_ID && this.state.codeDocument?.llvm) {
+        } else if (key === 'run:c:' && this.state.codeDocument?.llvm && selected !== LLVM_ROUTE_ID) {
             this.setState(state => ({[key]: selected, llvmPackMismatch: null,
                 codeDocument: clearLlvmBuild(state.codeDocument)}));
         } else this.setState({[key]: selected});
