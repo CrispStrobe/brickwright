@@ -18,6 +18,17 @@ Compact CPC release build takes several minutes on a loaded machine) and the ret
 
 Sources taken here: see the three `manifest.json` files.
 
+The 6128 memory map (open-cpc-firmware #6/#7, crispbasic #157; open when this was vendored) moves
+CrispBASIC CPC's file doorbell from &B790 to &AE90 (HIMEM &AB7F). The script reads `host_blk` from
+`rom/cpc/src/layout.inc` into `cpc-open/manifest.json` (`crispbasic-cpc.rom.host_block`) and
+`loadOpenCpcRoms` hands it to the session (default &AE90), so re-vendoring after those merges is the
+whole switch-over. Re-run `test/retro-chips.test.mjs` afterwards.
+
+Browser (production build, shared Chromium): C64 joystick on port 2 changes the border painted from
+PEEK(56320) (pad and arrow keys), port 1 leaves it alone; RUN/STOP+RESTORE stops the program, but
+Pascual's KERNAL answers it like RUN/STOP ("BREAK IN 10"), without the CBM warm start (VIC reset).
+CPC: ESC now breaks a running loop on the new firmware, and `PRINT 6*7` answers 42.
+
 - bw-chips: CrispStrobe/chips bw-web `dist/web` as committed (Z80 Q latch and block-repeat flags, 6502
   SHA/SHX/SHY/TAS, `bw_dev_state`, `bw_c64_restore`).
 - cpc-open: Open CPC firmware main; CrispBASIC CPC ROM 0 and ROM 1 (BBC MOS layer, now required in
