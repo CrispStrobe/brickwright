@@ -176,7 +176,7 @@ function initialRenderBindings (editor, source = generated) {
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
     return new Function('retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', source.slice(body, end) +
-        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu};')
+        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame, inlineCpu};')
         .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile);
 }
 
@@ -207,6 +207,27 @@ test('unmount aborts both source-owned library operations in the generated BASIC
         if (window === undefined) delete globalThis.window;
         else globalThis.window = window;
     }
+});
+
+test('the browser render derives CPC output and inline CPU from the current standalone BASIC profile', () => {
+    const editor = shell();
+    const frame = {};
+    Object.assign(editor.state, {basicProfile: 'cpcbasic', cpcFrame: frame});
+    assert.equal(initialRenderBindings(editor).cpcFrame, frame);
+    assert.equal(initialRenderBindings(editor).inlineCpu, undefined);
+    const profiles = profileApi.basicProfilesFor(null).filter(profile => profile.inlineCpu);
+    assert.ok(profiles.length >= 2, 'switch between at least two inline CPU profiles');
+    for (const profile of profiles) {
+        editor.state.basicProfile = profile.id;
+        const {cpcFrame, inlineCpu} = initialRenderBindings(editor);
+        assert.equal(cpcFrame, false);
+        assert.equal(inlineCpu, profile.inlineCpu);
+    }
+    editor.state.libraryProgram = {};
+    assert.equal(initialRenderBindings(editor).inlineCpu, false);
+    const binding = '        const standaloneProfile = this.standaloneBasicProfile();';
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
+        /CrispBASIC editor harness boundary changed: const standaloneProfile =/);
 });
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
