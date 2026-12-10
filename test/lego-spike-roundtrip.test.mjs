@@ -406,9 +406,11 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 1b9e02e6 (2026-12-10): ESP8266 joins the retarget devices (#301, on the
     // sibling bump #302, which also re-stamps EXPECTED provenance); src/ changes
     // only the ESP8266 C back end (shift_out, retarget pool). SPIKE unchanged.
+    // -> 5f8c08d9 (2026-12-10): #301 stores no seat the designer cannot honour
+    // on its ESP8266 benches (examples and the bench generator only). SPIKE unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '1b9e02e6cfa5263218868dea0c14f33fc6e1880d');
+        '5f8c08d9895318219d61839d8da8599e6da55352');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

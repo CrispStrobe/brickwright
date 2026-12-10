@@ -36,15 +36,15 @@ import {DEVICE_CHIP_LABELS} from '../../lib/device-labels.js';
 import {fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import brickRobot from './brick-robot.svg';
 import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.js';
-// Static, not lazy: `_asmExamples()` is read during render, so it has to be
-// synchronous — and the module is a few KB of strings, not a chunk worth
-// splitting.
-import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
 import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
 import {buildKim1BasicHex, createKim1BasicTerminal, kim1BasicRunAvailable,
     KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION} from '../../lib/bw-machines/kim1-basic.js';
-import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
+// Static, not lazy: `_asmExamples()` is read during render, so it has to be
+// synchronous — and the examples are a few KB of strings, not a chunk worth
+// splitting.
+import {asmPickerExamples, blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource}
+    from '../../lib/bw-asm/blink-machines.js';
 import {hasArduinoEntryPoint, isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
@@ -525,6 +525,7 @@ const L10N = {
         asmDialectUsed: d => ` — ${d.toUpperCase()} syntax`,
         asmAssembling: r => `Assembling ${r}…`,
         asmBuiltBench: (n, r, m) => `Assembled ${n} bytes ${r} — booting the ${m} bench…`,
+        asmBenchRunning: (n, r, m) => `Assembled ${n} bytes ${r} — running on the ${m} bench. Registers and memory are in the debugger.`,
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
         arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
@@ -605,6 +606,7 @@ const L10N = {
         runC8086Title: 'Compile this C with SmallerC in this browser, assemble it here too, and run it on the DOS bench — no network, no toolchain.',
         runC8086Building: 'Compiling C for the 8086 in this browser…',
         runC8086Built: (n, r) => `Built ${n} bytes ${r} — booting the 8086 DOS bench…`,
+        run8086Running: n => `Built ${n} bytes — running on the 8086 DOS bench. Its output is in the DOS console.`,
         runC8086Refused: (r, m) => `The C compiler ${r} refused this program: ${m}`,
         runC8086Failed: (r, m) => `The 8086 C route (${r}) could not run: ${m}`,
         runC8086Empty: 'Write some C first.',
@@ -949,6 +951,7 @@ const L10N = {
         asmDialectUsed: d => ` — ${d.toUpperCase()}-Syntax`,
         asmAssembling: r => `Assembliere ${r}…`,
         asmBuiltBench: (n, r, m) => `${n} Bytes assembliert ${r} — starte die ${m}-Werkbank…`,
+        asmBenchRunning: (n, r, m) => `${n} Bytes assembliert ${r} — läuft auf der ${m}-Werkbank. Register und Speicher zeigt der Debugger.`,
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
         arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
@@ -1023,6 +1026,7 @@ const L10N = {
         runC8086Title: 'Dieses C mit SmallerC in diesem Browser übersetzen, hier auch assemblieren und auf der DOS-Werkbank ausführen — ohne Netz, ohne Toolchain.',
         runC8086Building: 'Übersetze C für den 8086 in diesem Browser…',
         runC8086Built: (n, r) => `${n} Bytes ${r} erzeugt — starte die 8086-DOS-Werkbank…`,
+        run8086Running: n => `${n} Bytes erzeugt — läuft auf der 8086-DOS-Werkbank. Die Ausgabe steht in der DOS-Konsole.`,
         runC8086Refused: (r, m) => `Der C-Compiler ${r} hat dieses Programm abgelehnt: ${m}`,
         runC8086Failed: (r, m) => `Die 8086-C-Route (${r}) lief nicht: ${m}`,
         runC8086Empty: 'Schreibe zuerst C.',
@@ -1856,7 +1860,9 @@ class PseudocodeImporter extends React.Component {
         if (!this.canRunSqlWorksheet()) return;
         const source = this.activeCode();
         const vm = this.props.vm;
-        const live = vm?.runtime?.bwSqliteSession;
+        const session = vm?.runtime?.bwSqliteSession;
+        const live = session && (typeof session.alive !== 'function' || session.alive()) ? session : null;
+        if (session && !live) vm.runtime.bwSqliteSession = null;
         if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
@@ -3737,14 +3743,7 @@ class PseudocodeImporter extends React.Component {
 
     /** Starter programs for the selected device, or none. */
     _asmExamples (device = this.codeDevice()) {
-        const examples = asmExamplesFor(device);
-        if (isSpectrumDevice(device)) return examples;
-        const target = device && asmTargetForDevice(device);
-        const machine = blinkMachines.find(item => item.device === device || item.device === target);
-        const blink = examples.find(item => item.id === 'blink');
-        const source = machine ? blinkSource(machine.family) : blink?.source;
-        const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
-        return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
+        return asmPickerExamples(device, asmTargetForDevice, isSpectrumDevice);
     }
 
     /**
@@ -5025,7 +5024,7 @@ class PseudocodeImporter extends React.Component {
     codeGenerationOptions (state = this.state) {
         const basicTarget = state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
             codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
-        const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
+        const basicProfile = this.basicProfileForState(basicTarget, state);
         // An absent profile must not invoke the default lookup. That lookup
         // reads the current device through the snapshot being constructed.
         // A Spectrum has no host BASIC: its BASIC is the compiled ROM route.
@@ -6151,7 +6150,8 @@ ${pseudo}`;
             const builtLen = out.bytes ? out.bytes.length
                 : (out.image ? out.image.segments.reduce((n, s) => n + s.bytes.length, 0) : 0);
             this.deliverAssembly(detail, asmBlink, machine ? this.L.asmBlinkRunning(blinkMachineLabel(machine, this.props.locale), routeName) + warn :
-                this.L.asmBuiltBench(builtLen, routeName, bench) + warn);
+                this.L.asmBuiltBench(builtLen, routeName, bench) + warn,
+            machine ? null : this.L.asmBenchRunning(builtLen, routeName, bench) + warn);
         } else if (stcRunFor(out.target)) {
             let detail;
             try {
@@ -6164,7 +6164,8 @@ ${pseudo}`;
         } else if (out.target === 'atmega328p') {
             try {
                 this.deliverAssembly(asmAvrFirmware(out), null,
-                    this.L.asmBuiltBench(out.bytes.length, routeName, 'AVR8js') + warn);
+                    this.L.asmBuiltBench(out.bytes.length, routeName, 'AVR8js') + warn,
+                    this.L.asmBenchRunning(out.bytes.length, routeName, 'AVR8js') + warn);
             } catch (error) {
                 this.setState({busy: false, status: this.L.asmTransportError(routeName, error.message)});
             }
@@ -6183,10 +6184,10 @@ ${pseudo}`;
             const detail = {format: 'firmware', kind: run.kind, target: out.target,
                 firmware: {name: 'program.hex', bytes: image, text: null, fCpu: null},
                 rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-            try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {
-                detail: {key: 'bw-right-pane-hidden', value: '0'}
-            }));
+            // The image runs in the debugger, where its registers and SRAM are
+            // the output; open it as the compiled-C route does.
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             window.__bwPendingMedia = {type: 'asm', detail};
             window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
             this.setState({busy: false,
@@ -6252,7 +6253,7 @@ ${pseudo}`;
         });
     }
 
-    deliverAssembly (detail, blink, status) {
+    deliverAssembly (detail, blink, status, runningStatus = null) {
         if (this.state.activeStcFirmware) this.setState({activeStcFirmware: null});
         detail.codeRoute = this._codeRunRoute;
         try {
@@ -6266,8 +6267,19 @@ ${pseudo}`;
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
         }));
-        if (blink) {
-            detail.asmBlink = blink;
+        // AVR and STC assembly run in the debugger, which mounts lazily: open
+        // it, as a compiled sketch does, or the image waits in __bwPendingMedia
+        // with "booting the AVR8js bench…" on screen. An STC lab's result is
+        // in its registers, which only the debugger shows.
+        if ((detail.format === 'avr-sketch' || (detail.format === 'firmware' && stcRunFor(detail.target)) ||
+            detail.target === 'i8086') && !detail.keepCircuitView) {
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        }
+        // A bench run says "booting…" until the debugger reports the start;
+        // runningStatus then replaces it, as Blink's status does.
+        if (blink || runningStatus) {
+            if (blink) detail.asmBlink = blink;
             let cancelled = false;
             const timeout = setTimeout(() => detail.bootCompletion.reject(new Error('The machine did not start')), 30000);
             const finish = patch => {
@@ -6284,7 +6296,7 @@ ${pseudo}`;
             };
             detail.bootCompletion = {
                 isCurrent: () => !cancelled,
-                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
+                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status: runningStatus || status} : {}),
                 reject: error => cancel({status: this.L.stError(error.message)}),
                 // A cancelled boot must not leave "Assembling…" on screen.
                 cancel: () => cancel({status: ''})
@@ -6362,18 +6374,11 @@ ${pseudo}`;
         const detail = {rom: out.bytes, listing: null, target: out.target,
             slotId: out.slotId, profile: out.profile, format: out.format,
             chips: out.chips, codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-right-pane-hidden', value: '0'}
-        }));
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
-        this.setState(st => ({
-            busy: false,
-            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
-            status: this.L.run8086Built(out.bytes.length, blocks) + warn
-        }));
+        const status = this.L.run8086Built(out.bytes.length, blocks) + warn;
+        this.setState(st => this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm));
+        // "booting…" until the debugger starts the machine, then "running".
+        this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
 
     /**
@@ -6655,19 +6660,14 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-right-pane-hidden', value: '0'}
-        }));
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
+            // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
+            ...(out.variant && {dosVariant: out.variant})};
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
-        this.setState(st => ({
-            busy: false,
-            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
-            status: this.L.runC8086Built(out.bytes.length, routeName) + warn
-        }));
+        const status = this.L.runC8086Built(out.bytes.length, routeName) + warn;
+        this.setState(st => this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm));
+        // "booting…" until the debugger starts the machine, then "running".
+        this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
 
     // Both RISC-V C compilers produce the same loadable image as ASM.
@@ -7023,19 +7023,15 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-right-pane-hidden', value: '0'}
-        }));
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
+            // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
+            ...(out.variant && {dosVariant: out.variant})};
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
-        this.setState(st => ({
-            busy: false, running: false,
-            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
-            status: this.L.runC8086Built(out.bytes.length, this.L.runC8086Route) + warn
-        }));
+        const status = this.L.runC8086Built(out.bytes.length, this.L.runC8086Route) + warn;
+        this.setState(st => ({running: false,
+            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm)}));
+        // "booting…" until the debugger starts the machine, then "running".
+        this.deliverAssembly(detail, null, status, this.L.run8086Running(out.bytes.length) + warn);
     }
 
     /**
@@ -11155,7 +11151,7 @@ ${document.code}` : document.code;
     }
 
     basicGenerationOptions (state = this.state) {
-        const profile = basicProfileFor(this.codeDevice(), state.basicProfile);
+        const profile = this.basicProfileForState(this.codeDevice(), state);
         return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers || Boolean(this.selectedPicoBasicMachine()),
             ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
@@ -11216,12 +11212,29 @@ ${document.code}` : document.code;
         return this.state.libraryTarget === 'pico' ? this.state.picoBasicMachine : null;
     }
 
+    /**
+     * The profile a device's BASIC state names. CrispBASIC on a board that is
+     * connected to its Circuit, or uses the portable pin library, is the
+     * board's circuit-host profile, not the device default; Run, generation
+     * options and the saved document must all agree on that. A portable
+     * project on a board without a circuit host keeps the in-app host
+     * interpreter its source asks for (it has no native equivalent).
+     */
+    basicProfileForState (device, state = this.state) {
+        if (device && state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) {
+            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
+            if (circuitProfile) return circuitProfile;
+            if (state.basicPortableLibrary) return basicProfileFor(null, 'crispbasic');
+        }
+        return basicProfileFor(device, state.basicProfile);
+    }
+
     selectedBasicProfile () {
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
         if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
-            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
-            if (circuitProfile) return circuitProfile;
+            const hostProfile = this.basicProfileForState(device);
+            if (hostProfile?.circuitHost || hostProfile?.browser) return hostProfile;
         }
         const program = this.state.libraryProgram;
         const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
@@ -11907,6 +11920,13 @@ ${document.code}` : document.code;
         if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
             request.isGalleryCurrent?.() === false) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
+        // A trainer bench this selection is loading replaces the project and
+        // moves the route: from the pick's starting machine to the trainer, and
+        // briefly away again while the new board attaches (its first
+        // board-ready has no trainer part yet). Those changes are the
+        // selection's own; once the bench is in, an edit still disowns it.
+        if (request.trainerBench === 'loading' ||
+            (request.trainerBench === 'loaded' && state.buffers === request.buffers)) return true;
         if (request.trainerMachine && state.buffers === request.buffers) {
             const route = this._codeRunRoute;
             const previous = request.route;
@@ -13158,7 +13178,7 @@ ${document.code}` : document.code;
         return this._exampleLibraryLoading;
     }
 
-    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {
+    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, onBench}) {
         const trainer = example.language;
         let ownsDraft = () => true;
         let storage;
@@ -13171,10 +13191,16 @@ ${document.code}` : document.code;
             if (!ownsDraft || !isCurrent() || !ownsDraft()) return;
         }
         const loadBench = async id => {
-            const result = await requestExampleHandoff(window, 'bw-start-journey', {
-                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
-                isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1'
-            });
+            // The bench is a project load this selection started: it replaces
+            // the buffers and the route, which must not disown the selection.
+            onBench?.('loading');
+            let result;
+            try {
+                result = await requestExampleHandoff(window, 'bw-start-journey', {
+                    id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
+                    isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1'
+                });
+            } finally { onBench?.(result?.ok ? 'loaded' : null); }
             if (result.error) throw new Error(result.error);
             return result.ok;
         };
@@ -13395,7 +13421,17 @@ ${document.code}` : document.code;
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
                 const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
                 if (trainerMachine !== this.activeTrainer()) request.trainerMachine = trainerMachine;
-                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest}) || !isCurrent()) return;
+                const onBench = phase => {
+                    if (this._codeExampleSelection !== request) return;
+                    request.trainerBench = phase;
+                    if (phase === 'loaded') request.buffers = this.state.buffers;
+                };
+                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest, onBench}) ||
+                    !isCurrent()) {
+                    recordDiagnostic('examples', 'trainer example not loaded', {example: example.id,
+                        machine: trainerMachine, route: this._codeRunRoute?.machine, current: isCurrent()});
+                    return;
+                }
                 this.setState({codeExampleTitle: title});
                 this.props.dispatch(setProjectTitle(title));
                 return true;
@@ -13678,6 +13714,7 @@ ${document.code}` : document.code;
         }
         const asmKey = (example, target) => JSON.stringify([target, example.source?.trim(), title(example)]);
         const localAsmKeys = new Set(asmStarters.map(example => asmKey(example, example.machine)));
+        const asmStarterMachines = new Set(asmStarters.map(example => example.machine));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -13698,8 +13735,12 @@ ${document.code}` : document.code;
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
-            if (example.language === 'asm' && !example.asmStarter && targets.length === 1 &&
-                localAsmKeys.has(asmKey(example, targets[0]))) return false;
+            // A library copy of a starter is hidden when every listed machine
+            // it names already offers that starter (the STC labs span a family;
+            // the quick picker lists only the active machine).
+            const listed = targets.filter(target => asmStarterMachines.has(target));
+            if (example.language === 'asm' && !example.asmStarter && listed.length &&
+                listed.every(target => localAsmKeys.has(asmKey(example, target)))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (!query || library.matchesCodeExampleSearch(query, [

@@ -136,36 +136,60 @@ to twelve on each of the 51 rows with any failure. Of 1,064 distinct cases,
 570 passed (58 only on a changed screen canvas), 386 failed and 108 were
 unavailable. 218 rows passed completely.
 
-Product failures to fix:
+Product failures (fixed on `integrate/dec9-wiring-gate`, browser-verified unless noted):
 
-- [ ] Cowgol, every route: the offline asset fails SHA-256 verification
-  (`cowfe-16bit.mjs`, `em22/cowfe-em22.mjs`, `em44/cowfe-em44.mjs`); 106 of 108 cases.
-- [ ] AVR assembly on Uno, Nano and ATmega328P stops after "Assembled N bytes …
-  booting the AVR8js bench" and no bench appears (23 cases).
-- [ ] Z80 Spectrum assembly stops after "booting the Z80 bench" (10 cases).
-- [ ] i8086 SmallerC: five cases stop at "booting the 8086 DOS bench"; reverse-array
-  and factorial raise `8086: opcode fe not implemented`.
-- [ ] i80386 SQLite on FreeDOS: only the first run in a page works; later runs
-  report "The SQLite machine is no longer running" (11 cases).
-- [ ] micro:bit and Calliope (Micro)Python: the REPL banner appears but
-  `display.scroll` output does not (5–11 of 12 per row; some need input, check by hand).
-- [ ] ATtiny88 Arduino sketches load but stay "not running" (11 of 12).
-- [ ] Check by hand: CrispBASIC SDL waits at "Press Start in Controller Widgets";
-  STM32F030 C `c-direct-stm32-pa5` and `starter-serial-echo` show nothing.
+- [x] Cowgol: the SHA-256 failures came from a preview built with stale assets, not
+  the pinned files. `scripts/verify-cowgol-wasm-build.mjs` now guards the pinned bytes in CI.
+- [x] AVR assembly (Uno, Nano, ATmega328P): the debugger never mounted, so the image
+  waited in `__bwPendingMedia`; Assemble & Run now opens it. The status then stayed on
+  "booting the AVR8js bench" while the program ran; it now changes to "running on the
+  … bench" once the debugger starts the machine.
+- [x] ARM (Pico, STM32F030) and STC assembly: same missing debugger open. STC labs were
+  also listed twice per chip (library copy plus starter); the picker now hides a copy on
+  every listed machine that offers the starter.
+- [x] Z80 Spectrum assembly: the Spectrum lessons were also offered on the bare Z80
+  bench, where they cannot run; they are now Spectrum-only.
+- [x] i8086 SmallerC: SmallerC emits 80186 code. The build now names the variant, and
+  the debugger's assembly hand-off forwards it to the DOS bench (it was dropped there,
+  hence `opcode fe not implemented` and the boot hangs). The 8086 blocks, C and BASIC
+  routes now share the assembly delivery: the debugger opens, and the status says
+  "running on the 8086 DOS bench" instead of "booting…" after the program has run
+  (13 of 13 pass).
+- [x] i80386 SQLite: a stale session from an earlier run was reused; it is now
+  checked for liveness and replaced (12 of 12 pass).
+- [x] micro:bit / Calliope: a harness gap. A still image (`Image.HEART`) never changed
+  between pixel samples; the harness now reads the simulator's LED matrix (58 of 58 pass).
+  The P0 lesson could never light its LED (this simulator cannot drive `read_digital`);
+  it now uses touch, and the Sensors strip offers P0–P2.
+- [x] ATtiny88: consecutive sketches run in one page; not reproducible after the
+  debugger fixes.
+- [x] CrispBASIC SDL: the program waits for the display's own Start; the harness presses
+  it (passes).
+- [x] KIM-1 trainer: an example picked from another machine loaded the trainer bench,
+  and the bench's first board-ready (no KIM-1 part yet) deselected the trainer for a
+  moment; that route change cancelled the selection, so the bench's Wired I/O program
+  stayed. The selection now owns route changes while its bench loads (12 of 12 pass).
+- [x] STM32F030 C: `c-direct-stm32-pa5` passes; `serial-echo` passes (serial stimulus).
 
-Inventory and harness gaps:
+Inventory and harness:
 
-- [ ] `stage:pascal:pascal-p5` lists the ACK Pascal examples, which that route cannot run.
-- [ ] The audit lists both `asmExamplesFor()` starters and their `asm-*` library
-  copies; the picker shows one of each pair (19 cases).
-- [ ] Pico MicroPython rows duplicate the Pico Python rows; there is no MicroPython tab.
-- [ ] rcx, spike and w65c02 rows have no Code machine entry; `stc89c52rc:basic:bbc-c89`
-  offers Download only.
-- [ ] The audit omits KIM-1 BASIC (it passes when added) and the KIM-1 trainer
-  shows its program outside the Code editor.
-- [ ] 96 register-only 8051, Pico and STM32F030 lab programs need a register or
-  memory assertion; 66 input-driven cases need a stimulus; 22 click timeouts
-  need a rerun with the visible-only filter.
+- [x] `stage:pascal:pascal-p5` has its own 12 P5 lessons; ACK-only examples are excluded.
+- [x] The audit mirrors the picker's starter/library dedupe, gated routes are listed as
+  unavailable, MicroPython rows identical to Python rows are dropped, KIM-1 BASIC is mapped.
+- [x] Register-only labs: the harness reads `runner.inspect()` and checks an 8051 lab's
+  `Observe: R7:R6 = D213 hex`; other assembly counts non-zero or changed registers.
+- [x] Input-driven cases: A/B/P0 on the micro:bit simulator, a serial line to UART
+  programs; programs that need a learner-wired button report `needs-input`.
+- [x] Transient hosted-toolchain network failures are retried once.
+- [x] Mega CrispBASIC Circuit (28 of 30 pass) once the engine is packaged. Local
+  preview builds lack `static/crispbasic/` unless `npm run build:crispbasic` (or
+  `package:crispbasic` from a built `.build/wasm`) runs first; CI packages it. The two
+  remaining cases (`ssd1306-stop` with no fresh output, `servo-stop` hitting the hosted
+  simulation request limit) are open.
+- [x] Pico assembly (12 of 12) and AVR assembly (12 of 14; the two wired-button
+  lessons report `needs-input`) on the final build.
+- [x] `--init-script FILE` lets one case run with page instrumentation (the KIM-1 cause
+  was found that way); console text is judged line by line.
 
 Unavailable without owner media or hardware: PDP-11 V7 (48), G-Pascal (12),
 CPC 6128 BASIC (12), pico-usb (4).
