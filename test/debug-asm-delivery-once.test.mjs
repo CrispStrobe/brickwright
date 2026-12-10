@@ -218,7 +218,8 @@ for (const [label, image] of [
         f.debuggerPanel._lastAsmDetail = null;
         f.deliver(detail);
         assert.equal(f.deliveries.length, 2);
-        assert.equal(f.deliveries[0].startPaused, undefined);
+        // The RISC-V route spells "not paused" as false; every reader tests truthiness.
+        assert.ok(!f.deliveries[0].startPaused, 'the first delivery starts running');
         assert.equal(f.deliveries[1].startPaused, true);
         assert.equal(f.deliveries[1].bootCompletion, undefined);
     });
