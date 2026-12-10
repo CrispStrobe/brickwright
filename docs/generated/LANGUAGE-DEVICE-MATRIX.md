@@ -28,6 +28,7 @@ question from whether the row agrees with the code.
 
 | Language / compiler | Machine | Execution or output | Requirement |
 | --- | --- | --- | --- |
+| Clang (CrispLLVM) | None / In-app | Freestanding C to WebAssembly; runs the declared main() export in a browser worker | Optional CrispLLVM pack download (Clang/LLD WebAssembly, pinned release manifest) |
 | Pascal-P5 1.4 | None / In-app | Edited Pascal source to P-code and Controller output | Packaged P5 compiler, P-machine and ACK EM44 Wasm host |
 | Pascual → C | None / In-app | Edited Pascal source to a desktop C project ZIP (make CC=clang, ./app) | Packaged offline Pascual translator (Wasm worker, pinned by pascual-translator.lock.json) |
 | Cowgol | Scratch stage | Checked Blocks subset | Built in |
