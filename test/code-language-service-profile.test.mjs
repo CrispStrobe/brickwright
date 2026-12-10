@@ -81,3 +81,31 @@ test('VM and buffer replacement invalidate locations even when document bytes ar
         assert.equal(session.isCurrent(reply), false);
     }
 });
+
+test('the importer exposes 6502 editing only for its explicit in-app BBC BASIC route', async () => {
+    const source = '[.entry LDA #42:RTS]\nCALL entry';
+    const editor = fixture({lang: 'basic', basicProfile: 'bbc6502', buffers: {bbc6502: source},
+        codeDocument: {lang: 'basic'}});
+    const context = () => ({...contextFor(editor), source});
+    const session = new CodeLanguageServiceSession();
+    const initial = context();
+    assert.equal(initial.runtime, 'bbc6502');
+    assert.equal(initial.profile, 'bbc6502');
+    session.update(initial);
+    const reply = await session.request('definition', {position: source.length});
+    assert.equal(source.slice(reply.value.from, reply.value.to), '.entry');
+    editor.device = 'kim1';
+    assert.deepEqual(codeLanguageCapabilities(context()), []);
+    editor.device = null;
+    editor.state.libraryProgram = {interpreter: 'bbc'};
+    assert.deepEqual(codeLanguageCapabilities(context()), []);
+    editor.state.libraryProgram = null;
+    for (const profile of ['bbc', 'crispbasic', 'ms', 'crispbasic-sdl', 'c64-basic']) {
+        editor.state.basicProfile = profile;
+        const target = context();
+        assert.notEqual(target.sourceIdentity, initial.sourceIdentity);
+        assert.deepEqual(codeLanguageCapabilities(target), []);
+        session.update(target);
+        assert.equal(session.isCurrent(reply), false);
+    }
+});

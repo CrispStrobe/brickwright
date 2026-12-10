@@ -132,3 +132,27 @@ test('deferred language modes still load their real grammars without replacing t
         assertToken(state, keyword, 'keyword');
     }
 });
+
+test('mixed BASIC colouring follows bracket state across comments, strings and incremental edits', async () => {
+    assert.equal(immediateCodeMirrorLanguage('bbc6502'), undefined);
+    const grammar = await loadDeferredCodeMirrorLanguage('bbc6502');
+    const source = '10 REM [LDX]\n20 PRINT "[ ]"\n30 [OPT 2\n\n40 .entry LDA #42 ; ]\n50 EQUS "]":RTS\n60 ]:CALL entry';
+    let state = EditorState.create({doc: source, extensions: [grammar]});
+    assertToken(state, 'LDX', 'comment');
+    assertToken(state, '"[ ]"', 'string');
+    assertToken(state, 'PRINT', 'keyword');
+    assertToken(state, 'OPT', 'keyword');
+    assertToken(state, '.entry', 'labelName');
+    assertToken(state, 'LDA', 'keyword');
+    assertToken(state, '42', 'number');
+    assertToken(state, '; ]', 'comment');
+    assertToken(state, '"]"', 'string');
+    assertToken(state, 'RTS', 'keyword');
+    assertToken(state, 'CALL', 'keyword');
+    const bracket = source.indexOf('[OPT');
+    state = state.update({changes: {from: bracket, to: bracket + 1}}).state;
+    assertToken(state, 'LDA', 'variableName');
+    state = state.update({changes: {from: bracket, insert: '['}}).state;
+    assertToken(state, 'LDA', 'keyword');
+    assertToken(stateFor(source, 'basic'), 'LDA', 'variableName');
+});

@@ -52,9 +52,9 @@ function inEditor (assertions, initialProps = {}) {
             const request = await import(pathToFileURL(${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib/latest-language-request.js'))}));
             const languageModules = new Map();
             const loadLanguageModule = name => {
-                if (languageModules.has(name)) return languageModules.get(name);
-                const filename = require('node:path').resolve(
-                    ${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib'))}, name);
+                const path = require('node:path');
+                const filename = path.resolve(${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib'))}, name);
+                if (languageModules.has(filename)) return languageModules.get(filename);
                 const code = gui('@babel/core').transformSync(readFileSync(filename, 'utf8'), {
                     filename, babelrc: false, configFile: false,
                     plugins: [gui.resolve('@babel/plugin-transform-dynamic-import'),
@@ -62,9 +62,10 @@ function inEditor (assertions, initialProps = {}) {
                 }).code;
                 const module = {exports: {}};
                 new Function('require', 'module', 'exports', code)(
-                    dependency => dependency.startsWith('./') ? loadLanguageModule(dependency) : gui(dependency),
+                    dependency => dependency.startsWith('.') ?
+                        loadLanguageModule(path.resolve(path.dirname(filename), dependency)) : gui(dependency),
                     module, module.exports);
-                languageModules.set(name, module.exports);
+                languageModules.set(filename, module.exports);
                 return module.exports;
             };
             const languages = loadLanguageModule('./codemirror-languages.js');
@@ -651,4 +652,47 @@ test('automatic completion survives controlled parent revisions and Enter uses t
         assert.equal(changes.at(-1), 'console.log');
         assert.deepEqual(editorErrors, [], 'controlled callbacks cannot cause reentrant editor exceptions');
     `, {...javascriptServiceProps, value: 'console.l'});
+});
+
+test('same-language profile switches install and remove the mixed 6502 grammar and provider together', () => {
+    inEditor(`
+        const {CompletionContext} = gui('@codemirror/autocomplete');
+        const {language} = gui('@codemirror/language');
+        const {undo, undoDepth} = gui('@codemirror/commands');
+        const view = instance._view, service = instance._editorServices;
+        const grammar = () => view.state.facet(language)?.name;
+        const ordinary = grammar();
+        const context = {language: 'basic', runtime: 'bbc6502', profile: 'bbc6502'};
+        const cursor = props.value.indexOf('LD') + 2;
+        view.dispatch({selection: {anchor: cursor}});
+        assert.equal(instance.runCommand('complete'), false);
+        update({languageServiceContext: context});
+        await until(() => grammar() === 'bbc6502');
+        const completion = () => service.completeSource(new CompletionContext(view.state, cursor, true, view));
+        const result = await completion();
+        assert.ok(result);
+        const option = result.options.find(row => row.label === 'LDA');
+        option.apply(view, option, result.from, result.to);
+        assert.equal(view.state.doc.toString(), props.value.replace('LD', 'LDA'));
+        assert.equal(undoDepth(view.state), 1);
+        undo(view);
+        assert.equal(view.state.doc.toString(), props.value);
+        view.dispatch({selection: {anchor: props.value.length}});
+        assert.equal(await service.requestAtCursor('definition'), true);
+        const selection = view.state.selection.main;
+        assert.equal(view.state.sliceDoc(selection.from, selection.to), '.entry');
+        view.dispatch({selection: {anchor: cursor}});
+        const pending = await completion();
+        update({languageServiceContext: {...context, profile: 'basic'}});
+        assert.equal(grammar(), ordinary);
+        assert.equal(instance.runCommand('complete'), false);
+        pending.options[0].apply(view, pending.options[0], pending.from, pending.to);
+        assert.equal(view.state.doc.toString(), props.value);
+        assert.equal(view.state.selection.main.head, cursor);
+        assert.equal(undoDepth(view.state), 0);
+        update({languageServiceContext: context});
+        update({languageServiceContext: null});
+        await settle();
+        assert.equal(grammar(), ordinary, 'a late 6502 import cannot take over a different BASIC profile');
+    `, {value: '[.entry LD #42:RTS]\nCALL entry', lang: 'basic', highlightedLine: null});
 });

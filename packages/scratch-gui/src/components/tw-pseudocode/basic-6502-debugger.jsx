@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import React from 'react';
+import PropTypes from 'prop-types';
+
+const LABELS = {
+    en: {
+        panel: 'NMOS 6502 debugger', run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
+        stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'One decimal integer per line before Run',
+        addressHint: 'Hex addresses separated by spaces or commas, e.g. &2000 &201F',
+        badAddress: 'Use up to 1024 addresses with 1–4 hex digits each.',
+        ready: 'Ready', running: 'Running', breakpoint: 'BASIC breakpoint', cpu: '6502 step',
+        address: 'Instruction stop', write: 'Write', end: 'Finished', line: 'Line', unmapped: 'No matching source',
+        cycles: 'cycles', instructions: 'instructions', inspect: 'Inspect', listing: 'Listing', variables: 'Variables',
+        stack: 'Stack', code: 'Code', start: 'RAM start', changed: 'Changed since assembly', originally: 'Assembled',
+        toggle: 'Toggle stop after', truncated: 'Listing limited to 2048 rows', empty: 'No values yet',
+        previous: 'Previous', next: 'Next', stored: 'Stored at', last: 'Last instruction',
+        flags: 'NV–BDIZC · Negative, overflow, unused, break, decimal, interrupt disable, zero, carry'
+    },
+    de: {
+        panel: 'NMOS-6502-Debugger', run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
+        stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eine ganze Dezimalzahl pro Zeile eingeben',
+        addressHint: 'Hex-Adressen mit Leerzeichen oder Komma trennen, z. B. &2000 &201F',
+        badAddress: 'Bis zu 1024 Adressen mit je 1–4 Hex-Ziffern eingeben.',
+        ready: 'Bereit', running: 'Läuft', breakpoint: 'BASIC-Haltepunkt', cpu: '6502-Schritt',
+        address: 'Befehl ausgeführt', write: 'Schreibzugriff', end: 'Fertig', line: 'Zeile', unmapped: 'Kein passender Quelltext',
+        cycles: 'Takte', instructions: 'Befehle', inspect: 'Anzeigen', listing: 'Listing', variables: 'Variablen',
+        stack: 'Stapel', code: 'Code', start: 'RAM-Start', changed: 'Seit dem Assemblieren geändert', originally: 'Erzeugt',
+        toggle: 'Haltepunkt umschalten nach', truncated: 'Listing auf 2048 Zeilen begrenzt', empty: 'Noch keine Werte',
+        previous: 'Zurück', next: 'Weiter', stored: 'Gespeichert bei', last: 'Letzter Befehl',
+        flags: 'NV–BDIZC · Negativ, Überlauf, ungenutzt, Break, Dezimalmodus, Interrupts gesperrt, Null, Übertrag'
+    }
+};
+
+const STYLE = `
+    .bw-6502 {min-width:0; flex:none; overflow:auto; max-height:min(35vh,270px); margin-top:4px;
+        border:1px solid rgba(127,140,141,.45); border-radius:6px; color:inherit; font-size:12px; line-height:1.4}
+    .bw-6502 .row {display:flex; gap:4px 6px; flex-wrap:wrap; align-items:center}
+    .bw-6502 .bar {padding:4px 6px; background:rgba(127,140,141,.08)}
+    .bw-6502 .status {padding:3px 6px; border-top:1px solid rgba(127,140,141,.25); overflow-wrap:anywhere}
+    .bw-6502 .status button {margin-left:auto}
+    .bw-6502 input, .bw-6502 textarea, .bw-6502 button {box-sizing:border-box; border:1px solid rgba(127,140,141,.55);
+        border-radius:4px; color:inherit; background:transparent; padding:3px 6px; min-height:25px; font:inherit}
+    .bw-6502 button {cursor:pointer}
+    .bw-6502 button:disabled {opacity:.52; cursor:default}
+    .bw-6502 button:enabled:hover, .bw-6502 .active {background:rgba(76,151,255,.17)}
+    .bw-6502 button[aria-pressed=true] {box-shadow:inset 0 -3px #e87925}
+    .bw-6502 button.run:enabled {background:#087567; border-color:#087567; color:white}
+    .bw-6502 :focus-visible {outline:2px solid #4c97ff; outline-offset:-2px}
+    .bw-6502 code, .bw-6502 input, .bw-6502 textarea {font:12px/1.5 ui-monospace,monospace}
+    .bw-6502 input {width:9ch; padding:2px 4px}
+    .bw-6502 textarea {width:100%; resize:vertical; display:block}
+    .bw-6502 [aria-invalid=true] {border-color:#dc2626}
+    .bw-6502 [role=alert] {border-left:3px solid #dc2626; padding-left:6px}
+    .bw-6502 .panes {display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+    .bw-6502 .pane {border-top:1px solid rgba(127,140,141,.25); min-width:0; padding:4px 6px}
+    .bw-6502 .scroll {max-height:112px; overflow:auto; overflow-wrap:anywhere}
+    .bw-6502 .entry {display:flex; align-items:center; gap:4px}
+    .bw-6502 .entry button {padding:1px 4px; min-height:22px}
+    .bw-6502 .entry .bytes {flex:1; display:flex; justify-content:space-between; gap:4px; border-color:transparent}
+    .bw-6502 .changed, .bw-6502 .written {background:rgba(245,158,11,.28)}
+    .bw-6502 .ram {display:grid; grid-template-columns:5ch repeat(8,2.6ch); text-align:center; width:max-content}
+    .bw-6502 .watched {box-shadow:inset 0 -2px #e87925}
+`;
+
+const hex = (n, width = 2) => n.toString(16).toUpperCase().padStart(width, '0');
+const address = n => `&${hex(n, 4)}`;
+const bytes = data => Array.from(data, n => hex(n)).join(' ');
+const parseAddress = value => /^&?[0-9a-f]{1,4}$/i.test(value) ? parseInt(value.replace('&', ''), 16) : null;
+const parseList = value => {
+    if (!value.trim()) return [];
+    const numbers = value.trim().split(/\s*,\s*|\s+/).map(parseAddress);
+    return numbers.length > 1024 || numbers.includes(null) ? null : [...new Set(numbers)];
+};
+
+const Ram = ({snapshot, watches, t}) => {
+    const [start, setStart] = React.useState('&2000');
+    const writes = snapshot.lastStep?.writes || [];
+    React.useEffect(() => {
+        if (snapshot.reason === 'write') {
+            const hit = writes.find(w => watches?.includes(w.address));
+            if (hit) setStart(address(hit.address & 0xffe0));
+        }
+    }, [snapshot]);
+    const base = parseAddress(start);
+    return <div className="pane" data-testid="bw-6502-ram">
+        <div className="row">
+            <label>RAM <input aria-label={t.start} value={start} aria-invalid={base === null}
+                onChange={e => setStart(e.target.value)} /></label>
+            <button type="button" onClick={() => setStart('&01E0')}>{t.stack}</button>
+            <button type="button" onClick={() => setStart('&2000')}>{t.code}</button>
+        </div>
+        {base === null ? <div role="alert">{t.start} · &0000 – &FFFF</div> :
+            <div className="scroll">
+                {Array.from({length: 4}, (_, i) => {
+                    const row = (base + i * 8) & 0xffff;
+                    return <code key={row} className="ram"><strong>{hex(row, 4)}</strong>
+                        {Array.from({length: 8}, (unused, j) => {
+                            const a = (row + j) & 0xffff;
+                            const marked = watches?.includes(a) ? 'watched' : '';
+                            return <span key={a} title={`${address(a)} = ${snapshot.memory[a]}`}
+                                className={writes.some(w => w.address === a) ? `${marked} written` : marked}>
+                                {hex(snapshot.memory[a])}
+                            </span>;
+                        })}
+                    </code>;
+                })}
+            </div>}
+    </div>;
+};
+
+// Keep the live bytes separate from the original source link. A patch can
+// invalidate a CPU source mapping even when the original listing still exists.
+const Listing = ({snapshot, addresses, toggle, onLine, t}) => {
+    const rows = snapshot.listing;
+    const pc = snapshot.lastStep?.before.pc;
+    const size = 64;
+    const [page, setPage] = React.useState(0);
+    const active = React.useRef(null);
+    const offset = Math.min(page, Math.max(0, Math.floor((rows.length - 1) / size))) * size;
+    React.useEffect(() => {
+        const index = rows.findIndex(row => row.dest === pc);
+        if (index >= 0) setPage(Math.floor(index / size));
+    }, [snapshot]);
+    React.useEffect(() => {
+        const el = active.current;
+        if (!el) return;
+        const container = el.parentNode;
+        container.scrollTop += el.getBoundingClientRect().top - container.getBoundingClientRect().top -
+            (container.clientHeight - el.clientHeight) / 2;
+    }, [snapshot, offset]);
+    return <div className="pane" data-testid="bw-6502-listing">
+        <div className="row">
+            <strong>{t.listing} · {rows.length}</strong>
+            {offset > 0 && <button type="button" onClick={() => setPage(offset / size - 1)}>{t.previous}</button>}
+            {offset + size < rows.length && <button type="button" onClick={() => setPage(offset / size + 1)}>{t.next}</button>}
+            {snapshot.truncated && <span>{t.truncated}</span>}
+        </div>
+        {!rows.length && t.empty}
+        <div className="scroll">
+            {rows.slice(offset, offset + size).map(row => {
+                const live = bytes(snapshot.memory.subarray(row.dest, row.dest + row.bytes.length));
+                const source = `${t.line} ${row.line} · P% ${address(row.pc)} · OPT ${row.opt}`;
+                return <div key={row.dest} ref={pc === row.dest ? active : null}
+                    className={`entry${pc === row.dest ? ' active' : ''}${row.changed ? ' changed' : ''}`}>
+                    <button type="button" title={`${t.toggle} ${address(row.dest)}`}
+                        aria-pressed={Boolean(addresses?.includes(row.dest))}
+                        disabled={!addresses || (addresses.length >= 1024 && !addresses.includes(row.dest))}
+                        onClick={() => toggle(row.dest)}><code>{address(row.dest)}</code></button>
+                    <button type="button" className="bytes" onClick={() => onLine(row.line)}
+                        title={`${source} · ${t.stored} ${address(row.dest)} · ${t.originally} ${bytes(row.bytes)}`}>
+                        <code>{row.changed && '* '}{live}</code><span>{t.line} {row.line}</span>
+                    </button>
+                </div>;
+            })}
+        </div>
+        {rows.some(row => row.changed) && <small>* {t.changed}</small>}
+    </div>;
+};
+
+const Variables = ({snapshot, t}) => {
+    const variables = Object.entries(snapshot.variables);
+    const arrays = Object.entries(snapshot.arrays);
+    return <div className="pane" data-testid="bw-6502-variables">
+        <strong>{t.variables}</strong>
+        <div className="scroll">
+            {!variables.length && !arrays.length && t.empty}
+            {variables.map(([name, value]) => <div key={name}>
+                <code>{name} = {JSON.stringify(value)}</code>
+            </div>)}
+            {arrays.map(([name, array]) => <div key={`${name}()`}>
+                <code>{name}({array.bounds.join(', ')}) = {JSON.stringify(array.values)}</code>
+            </div>)}
+        </div>
+    </div>;
+};
+
+const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
+    {snapshot, busy, locale, onResume, onStop, onLine}, ref
+) {
+    const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
+    const [pcText, setPC] = React.useState('');
+    const [watchText, setWatch] = React.useState('');
+    const [input, setInput] = React.useState('');
+    const [showInput, setShowInput] = React.useState(false);
+    const [inspect, setInspect] = React.useState(true);
+    const addresses = parseList(pcText);
+    const watches = parseList(watchText);
+    const paused = snapshot && snapshot.reason !== 'end';
+    const last = snapshot?.lastStep;
+    const cpu = last?.after;
+    const event = snapshot?.event;
+    const line = event?.kind === 'basic' ? event.line : event?.step?.source?.line;
+    const reason = busy ? 'running' : snapshot?.reason || 'ready';
+    const resume = command => {
+        if (!busy && addresses && watches) return onResume(command, {addresses, watches, input});
+    };
+    React.useImperativeHandle(ref, () => ({resume}));
+    const toggle = dest => setPC((addresses.includes(dest) ? addresses.filter(a => a !== dest) :
+        [...addresses, dest]).map(address).join(' '));
+    const command = (id, name, key) => <button type="button" data-testid={`bw-6502-${id}`}
+        className={id === 'continue' ? 'run' : ''} disabled={busy || !addresses || !watches}
+        title={`${name} (${key})`} onClick={() => resume(id)}>{name}</button>;
+    return <section className="bw-6502" data-testid="bw-6502-debugger" aria-label={t.panel}>
+        <style>{STYLE}</style>
+        <div className="row bar">
+            <strong>6502</strong>
+            {command('continue', paused ? t.resume : t.run, 'F5')}
+            {command('step', t.step, 'F11')}
+            {command('basic', t.basic, 'F10')}
+            <button type="button" data-testid="bw-6502-stop" disabled={!busy && !paused}
+                title={`${t.stop} (Shift+F5)`} onClick={onStop}>{t.stop}</button>
+            <label title={t.addressHint}>{t.addresses} <input data-testid="bw-6502-addresses" value={pcText}
+                aria-invalid={!addresses} disabled={busy} onChange={e => setPC(e.target.value)} placeholder="&2000" /></label>
+            <label title={t.addressHint}>{t.watches} <input data-testid="bw-6502-watches" value={watchText}
+                aria-invalid={!watches} disabled={busy} onChange={e => setWatch(e.target.value)} placeholder="&201F" /></label>
+            <button type="button" data-testid="bw-6502-toggle-input" aria-expanded={showInput}
+                onClick={() => setShowInput(!showInput)}>{t.input}</button>
+            {showInput && <textarea data-testid="bw-6502-input" aria-label={t.inputHint}
+                placeholder={t.inputHint} rows={2} maxLength={65536} disabled={Boolean(busy || paused)}
+                value={input} onChange={e => setInput(e.target.value)} />}
+            {(!addresses || !watches) && <div role="alert">{t.badAddress} {t.addressHint}</div>}
+        </div>
+        {snapshot && <div className="row status">
+            <span role="status" data-testid="bw-6502-status" data-reason={reason} data-line={line}>
+                <strong>{reason === 'basic' ? 'BASIC' : t[reason]}</strong>
+                {line ? ` · ${t.line} ${line}` : event?.kind === 'cpu' && ` · ${t.unmapped}`}
+                {reason === 'write' && last.writes.map(w => ` · ${address(w.address)} ← ${hex(w.value)}`)}
+                {` · ${snapshot.instructions} ${t.instructions} · ${snapshot.cycles} ${t.cycles}`}
+            </span>
+            <button type="button" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>
+                {inspect ? '▾ ' : '▸ '}{t.inspect}
+            </button>
+        </div>}
+        {snapshot && inspect && <>
+            {cpu && <div className="row status" data-testid="bw-6502-registers">
+                <code title={t.last}>{address(last.before.pc)} {last.text.replace(/\$/g, '&')} (+{cpu.cycles - last.before.cycles})</code>
+                {['pc', 'a', 'x', 'y', 'p', 's'].map(name => <code key={name}>
+                    {name.toUpperCase()} <strong>{hex(cpu[name], name === 'pc' ? 4 : 2)}</strong>
+                </code>)}
+                <code title={t.flags}>{Array.from('NV–BDIZC', (flag, i) =>
+                    i !== 2 && (cpu.p & (128 >> i)) ? flag : '·').join('')}</code>
+            </div>}
+            <div className="panes">
+                <Listing snapshot={snapshot} addresses={addresses} toggle={toggle} onLine={onLine} t={t} />
+                <Ram snapshot={snapshot} watches={watches} t={t} />
+                <Variables snapshot={snapshot} t={t} />
+            </div>
+        </>}
+    </section>;
+});
+
+Basic6502Debugger.propTypes = {
+    snapshot: PropTypes.object,
+    busy: PropTypes.bool.isRequired,
+    locale: PropTypes.string,
+    onResume: PropTypes.func.isRequired,
+    onStop: PropTypes.func.isRequired,
+    onLine: PropTypes.func.isRequired
+};
+
+export default Basic6502Debugger;

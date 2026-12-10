@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
+
+const gui = createRequire(process.env.BW_INTEGRATED_ROOT ?
+    pathToFileURL(resolve(process.env.BW_INTEGRATED_ROOT, 'package.json')) :
+    new URL('../packages/scratch-gui/package.json', import.meta.url));
+const React = gui('react'), {create, act} = gui('react-test-renderer');
+const code = gui('@babel/core').transformSync(readFileSync(new URL(
+    '../overlay/scratch-gui/src/components/tw-pseudocode/basic-6502-debugger.jsx', import.meta.url), 'utf8'), {
+    filename: 'basic-6502-debugger.jsx', babelrc: false, configFile: false,
+    presets: [gui.resolve('@babel/preset-react')],
+    plugins: [gui.resolve('@babel/plugin-transform-modules-commonjs')]
+}).code;
+const module = {exports: {}};
+new Function('require', 'module', 'exports', code)(gui, module, module.exports);
+const Panel = module.exports.default;
+const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
+
+function mount (t) {
+    const requests = [], lines = [], ref = React.createRef();
+    let view;
+    const props = {ref, snapshot: null, busy: false, locale: 'en',
+        onResume: (...args) => requests.push(args), onLine: line => lines.push(line), onStop: () => requests.push('stop')};
+    const update = patch => act(() => {
+        const element = React.createElement(Panel, Object.assign(props, patch));
+        if (view) view.update(element);
+        else view = create(element);
+    });
+    update({});
+    t.after(() => { act(() => view.unmount()); });
+    const find = id => view.root.findByProps({'data-testid': 'bw-6502-' + id});
+    const change = (id, value) => act(() => { find(id).props.onChange({target: {value}}); });
+    const click = id => act(() => { find(id).props.onClick(); });
+    return {requests, lines, ref, update, find, change, click};
+}
+
+test('6502 keyboard commands and buttons share validated stop lists, input and busy guards', t => {
+    const {requests, ref, update, find, change, click} = mount(t);
+    click('toggle-input');
+    change('input', '42\n-7');
+    change('watches', '&0000, ffff &0700');
+    for (const invalid of ['&', '10000', '-1', '5000,', 'X', '0 '.repeat(1025)]) {
+        change('addresses', invalid);
+        assert.equal(find('addresses').props['aria-invalid'], true);
+        assert.equal(find('continue').props.disabled, true);
+        ref.current.resume('continue');
+    }
+    change('addresses', '2000 &2007, 2000');
+    change('watches', '00ZZ');
+    assert.equal(find('basic').props.disabled, true);
+    ref.current.resume('basic');
+    change('watches', '&0000, ffff &0700');
+    update({busy: true});
+    assert.equal(find('step').props.disabled, true);
+    assert.equal(find('stop').props.disabled, false);
+    ref.current.resume('step');
+    assert.deepEqual(requests, []);
+    click('stop');
+    update({busy: false});
+    click('step');
+    ref.current.resume('continue');
+    const options = {addresses: [0x2000, 0x2007], watches: [0, 0xffff, 0x0700], input: '42\n-7'};
+    assert.deepEqual(requests, ['stop', ['step', options], ['continue', options]]);
+});
+
+test('6502 CALL pause exposes live guest RAM, source links and the BASIC values before and after copy-back', async t => {
+    const basic = readFileSync(new URL('../packages/crisp-basic/examples/assembler/nmos6502/parameters.bas',
+        import.meta.url), 'utf8');
+    const worker = await createAssemblySession(basic);
+    t.after(() => worker.stop());
+    const {requests, lines, find, change, click, update} = mount(t);
+    change('watches', '0700');
+    click('continue');
+    const snapshot = await worker.resume(...requests[0]);
+    update({snapshot, locale: 'de-DE'});
+    assert.match(text(find('status')), /Schreibzugriff.*&0700 ← 2A/);
+    assert.equal(find('status').props['data-line'], snapshot.lastStep.source.line);
+    assert.match(text(find('registers')), /A 2A/);
+    assert.equal(find('ram').findByType('input').props.value, '&0700');
+    assert.equal(text(find('ram').findByProps({title: '&0700 = 42'})), '2A');
+    assert.match(text(find('variables')), /total% = 0/);
+    const [stop, source] = find('listing').findAllByType('button');
+    act(() => { stop.props.onClick(); source.props.onClick(); });
+    assert.equal(find('addresses').props.value, '&2000');
+    assert.deepEqual(lines, [10]);
+    click('basic');
+    update({snapshot: await worker.resume(...requests[1])});
+    assert.match(text(find('variables')), /total% = 42.*scores%\(2\) = \[18,24,42\]/);
+    assert.equal(text(find('ram').findByProps({title: '&0700 = 0'})), '00');
+    click('continue');
+    update({snapshot: await worker.resume(...requests[2])});
+    assert.equal(find('stop').props.disabled, true);
+    assert.equal(text(find('continue')), 'Start');
+});
+
+test('6502 changed code shows live bytes and no current source link for the modified instruction', async t => {
+    const worker = await createAssemblySession('DIM c% 8\nP%=c%\n[OPT 2:LDA #1:RTS]\nc%?1=42\nPRINT USR(c%) AND 255');
+    t.after(() => worker.stop());
+    const {find, update} = mount(t);
+    update({snapshot: await worker.resume('continue', {addresses: [0x2000]})});
+    assert.equal(find('status').props['data-line'], undefined);
+    assert.match(text(find('status')), /No matching source/);
+    assert.match(text(find('listing')), /\* A9 2A.*Changed since assembly/);
+    assert.match(find('listing').findAllByType('button')[1].props.title, /Assembled A9 01/);
+});

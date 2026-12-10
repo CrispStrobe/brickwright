@@ -1557,6 +1557,9 @@ const MicrotronicSurface = React.lazy(() => import(/* webpackChunkName: "bw-micr
 const Kim1Surface = React.lazy(() => import(/* webpackChunkName: "bw-kim1-surface" */ './kim1-surface.jsx'));
 
 // ── VDU terminal for BBC BASIC graphics (lazy-loaded) ──────────────
+const Basic6502Debugger = React.lazy(() =>
+    import(/* webpackChunkName: "bw-basic-6502-debugger" */ './basic-6502-debugger.jsx')
+);
 const VduTerminal = React.lazy(() =>
     import(/* webpackChunkName: "bw-vdu-terminal" */ './vdu-terminal.jsx')
 );
@@ -2581,6 +2584,13 @@ class PseudocodeImporter extends React.Component {
             this._lastBasicEditor = this.state.lang;
         }
         this.syncCodeRunRoute();
+        // Even an identical replacement project must retire the old worker.
+        if ((this._assemblyRun || this.state.assemblySnapshot) &&
+            (this.props.isVisible === false || prevProps.vm !== this.props.vm ||
+                prevState.lang !== this.state.lang || prevState.basicProfile !== this.state.basicProfile ||
+                prevState.buffers !== this.state.buffers || prevState.codeDocument !== this.state.codeDocument)) {
+            this.stopBasic6502();
+        }
         // Route selection can change after render. Retire that old batch in
         // the next commit; publication and clicks also check current ownership.
         if (this.state.codeProblems && !this._codeProblems?.isCurrent(this.state.codeProblems, this.codeProblemContext())) {
@@ -2674,7 +2684,8 @@ class PseudocodeImporter extends React.Component {
             sql: state.buffers.sql ?? '', logo: state.buffers.logo ?? '', ...standaloneBasicDrafts(state.buffers),
             ...Object.fromEntries(Object.keys(ACK_SOURCE_LANGUAGES).map(id => [id, state.buffers[id]]))};
         const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) =>
-            key !== own && value && !next.codeDocument?.projections[key]?.options?.inAppDraft));
+            key !== own && (value || (key === 'bbc6502' && value === '')) &&
+            !next.codeDocument?.projections[key]?.options?.inAppDraft));
         return {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
     }
@@ -2690,6 +2701,12 @@ class PseudocodeImporter extends React.Component {
 
     restoreCodeBuffer (state, saved) {
         const profile = saved.lang === 'basic' && basicProfileChoices(null).find(item => item.id === saved.profile && item.standalone);
+        // In-app worksheets have no device or remote media. Restore their
+        // private buffer even in an offline distribution.
+        if (profile?.inApp && !profile.device) {
+            return {basicProfile: profile.id, libraryTarget: null, libraryProgram: null,
+                buffers: {...state.buffers, [profile.id]: saved.code}};
+        }
         if (profile && remoteMachineImagesAllowed()) {
             return {basicProfile: profile.id, libraryTarget: null, buffers: {...state.buffers,
                 [profile.id]: saved.code, pseudocode: `DEVICE ${profile.device.toUpperCase()}\n` +
@@ -8450,7 +8467,7 @@ ${pseudo}`;
             const src = document.code;
             const standalone = this.standaloneBasicProfile(lang);
             if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim() ||
-                standalone?.guestLibrary || standalone?.id === 'cpcbasic' || isRetroProfile(standalone?.id)) {
+                standalone?.guestLibrary || standalone?.id === 'bbc6502' || standalone?.id === 'cpcbasic' || isRetroProfile(standalone?.id)) {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
@@ -8607,6 +8624,7 @@ ${pseudo}`;
     };
 
     stopCodeRun () {
+        if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
         this._kim1BasicTerminal?.();
@@ -8642,6 +8660,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
         this._kim1BasicTerminal?.();
@@ -11141,7 +11160,10 @@ ${document.code}` : document.code;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
         this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, picoBasicMachine: null,
             basicProfile: profile.id, basicEngine: profile.id === 'bbc' ? 'z80' : 'crispbasic',
-            ...((profile.circuitHost || profile.sourceTarget === 'cpm8080') && {libraryProgram: null}),
+            ...(profile.starter && this.state.buffers[profile.id] == null &&
+                {buffers: {...this.state.buffers, [profile.id]: profile.starter}}),
+            ...((profile.circuitHost || profile.sourceTarget === 'cpm8080' || profile.id === 'bbc6502') &&
+                {libraryProgram: null}),
             basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false, cpcFrame: null});
         // Let React commit the generator options before taking the history snapshot.
         return new Promise(resolve => this.setState({basicProfileOverride: false}, resolve));
@@ -11639,6 +11661,79 @@ ${document.code}` : document.code;
         }
     }
 
+    commandBasic6502 (command) {
+        // The toolbar, keyboard and panel share one set of validated stop addresses.
+        if (this._assemblyPanel) return this._assemblyPanel.resume(command);
+        return this.resumeBasic6502(command);
+    }
+
+    stopBasic6502 () {
+        const run = this._assemblyRun;
+        this._assemblyRun = null;
+        run?.session?.stop();
+        if (!this._unmounted) this.setState(() => this._assemblyRun ? null : {
+            assemblySnapshot: null, ideHighlightedLine: null, ideHighlightIdentity: null,
+            ...(run && {running: false, codeSessionRunning: false, codeRunLabel: '', status: ''}),
+            output: null
+        });
+    }
+
+    async resumeBasic6502 (command, {addresses = [], watches = [], input = ''} = {}) {
+        if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
+            this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram ||
+            this.selectedBasicProfile()?.id !== 'bbc6502' || this.codeDevice()) return;
+        const source = this.activeCode();
+        if (!source.trim()) return this.setState({status: this.L.basicEmpty});
+        let run = this._assemblyRun;
+        if (run?.pending) return;
+        if (!run) {
+            this.disposeCodeRun();
+            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems()};
+            this._assemblyRun = run;
+            recordDiagnostic('code', 'BASIC execution resolved', {profile: 'bbc6502',
+                machine: 'scratch-stage', execution: 'worker'});
+        }
+        // Recheck both the request and source revision after every async boundary,
+        // including a late module load and React's deferred state publication.
+        const current = () => !this._unmounted && this._assemblyRun === run &&
+            this.props.isVisible !== false && this.ideEditorIdentity() === run.identity;
+        run.pending = true;
+        this.setState({running: true, codeSessionRunning: true, codeRunLabel: 'NMOS 6502',
+            status: '', basicIsBbc: false, basicRawOutput: '', basicDiagnostic: null, codeProblems: null,
+            ...(!run.session && {assemblySnapshot: null, output: null})});
+        try {
+            if (!run.session) {
+                const url = new URL('static/crispbasic/src/assembler/session.mjs', document.baseURI);
+                const {createAssemblySession} = await import(/* webpackIgnore: true */ url.href);
+                if (!current()) return;
+                const session = await createAssemblySession(source, {input});
+                if (!current()) return session.stop();
+                run.session = session;
+            }
+            const stop = await run.session.resume(command, {lines: this.state.assemblyBreakpoints || [], addresses, watches});
+            if (!current()) return;
+            const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
+            this.setState(() => current() ? {
+                running: false, codeSessionRunning: false, codeRunLabel: '',
+                assemblySnapshot: stop, output: stop.text || null,
+                ideHighlightedLine: line || null, ideHighlightIdentity: run.identity
+            } : null, () => {
+                run.pending = false;
+                if (current() && stop.reason === 'end') this._assemblyRun = null;
+            });
+        } catch (error) {
+            if (!current()) return;
+            run.session?.stop();
+            this.setState(state => current() ? {
+                running: false, codeSessionRunning: false, codeRunLabel: '', assemblySnapshot: null,
+                ideHighlightedLine: null, ideHighlightIdentity: null,
+                ...this.codeProblemPatch(run.ticket, error, {producer: 'crispbasic-compiler', sourceKind: 'authored'}, state)
+            } : null, () => {
+                if (this._assemblyRun === run) this._assemblyRun = null;
+            });
+        }
+    }
+
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.sourceTarget === 'cpm8080') {
@@ -11684,6 +11779,7 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (profile === 'bbc6502') return this.commandBasic6502('continue');
         if (isRetroProfile(profile)) return this.runRetroMachine(profile, code);
         if (profile === 'cpcbasic') {
             this.disposeCodeRun();
@@ -12682,6 +12778,10 @@ ${document.code}` : document.code;
         const language = this.state.lang;
         const device = this.codeDevice();
         const savedRuntime = this.state.codeDocument?.runtime;
+        if (language === 'basic' && !device && !this.state.libraryProgram && this.state.basicProfile === 'bbc6502') {
+            return {language, profile: 'bbc6502', runtime: 'bbc6502',
+                environment: JSON.stringify([device, this.state.driverMode, savedRuntime])};
+        }
         // The first service is qualified for the in-app JavaScript console.
         // Board generation, simulator prompt replay and guest interpreters
         // have different APIs, even though their editor language is identical.
@@ -12762,7 +12862,7 @@ ${document.code}` : document.code;
     }
 
     codeIdeHostCanStop () {
-        return Boolean(this.state.crispBasicActive || this._codeSession || this._retroBasicRun ||
+        return Boolean(this._assemblyRun || this.state.crispBasicActive || this._codeSession || this._retroBasicRun ||
             this._picoSimRequest || this._picoSimStop);
     }
 
@@ -12823,6 +12923,14 @@ ${document.code}` : document.code;
     onCodeIdeKeyDown = event => {
         if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
             this.props.isVisible === false || !event.target.closest?.('.cm-editor,textarea')) return;
+        if (this.state.lang === 'basic' && this.state.basicProfile === 'bbc6502' && !this.codeDevice() &&
+            !this.state.libraryProgram && ['F5', 'F10', 'F11'].includes(event.key)) {
+            if (event.shiftKey && event.key !== 'F5') return;
+            event.preventDefault();
+            if (event.shiftKey) this.stopBasic6502();
+            else this.commandBasic6502(({F5: 'continue', F10: 'basic', F11: 'step'})[event.key]);
+            return;
+        }
         const snapshot = this._ideSession?.read();
         const connected = this.codeIdeConnected(snapshot);
         const commands = connected ? snapshot.commands : [];
@@ -13988,6 +14096,9 @@ ${document.code}` : document.code;
         ) : standalone?.ackTarget ? local(
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
+        ) : standalone?.id === 'bbc6502' ? local(
+            'Integer BASIC with inline 6502 code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.',
+            'Ganzzahl-BASIC mit 6502-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.'
         ) : standalone?.id === 'crispbasic-sdl' ? local(
             'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
             'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
@@ -14707,7 +14818,8 @@ ${document.code}` : document.code;
         const openSeBasic = basicRunProfile?.openSe;
         const openSeBasicReady = openSeBasic && remoteMachineImagesAllowed() && remoteToolchainsAllowed();
         const basicRunDisabled = (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
-            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(
+                basicRunProfile?.id === 'bbc6502' ? this.activeCode() : this.state.buffers.basic);
         const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
@@ -16420,7 +16532,10 @@ ${document.code}` : document.code;
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
-                            {...(this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
+                            {...(cpcFrameProfile === 'bbc6502' && !this.state.libraryProgram ? {
+                                breakpoints: this.state.assemblyBreakpoints || [],
+                                onBreakpointsChange: assemblyBreakpoints => this.setState({assemblyBreakpoints})
+                            } : this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
                                 breakpoints: this.state.ideBreakpoints,
                                 breakpointBindings: this.codeIdeSourceMatches() ? this.state.ideSnapshot.breakpoints : undefined,
                                 onBreakpointsChange: this.onCodeIdeBreakpoints
@@ -16436,6 +16551,15 @@ ${document.code}` : document.code;
                     />
                 )}
 
+                {cpcFrameProfile === 'bbc6502' && !this.state.libraryProgram &&
+                    <React.Suspense fallback={null}>
+                        <Basic6502Debugger ref={panel => { this._assemblyPanel = panel; }}
+                            locale={this.props.locale} busy={Boolean(this.state.running || this.state.busy)}
+                            snapshot={this.state.assemblySnapshot || null}
+                            onLine={line => this.setHighlightedLine(line)}
+                            onResume={(command, options) => this.resumeBasic6502(command, options)}
+                            onStop={() => this.stopBasic6502()} />
+                    </React.Suspense>}
                 <CodeIdeProblems problems={codeProblems} locale={this.props.locale}
                     batchId={this.state.codeProblems?.ticket.generation} onSelect={this.revealCodeProblem} />
 

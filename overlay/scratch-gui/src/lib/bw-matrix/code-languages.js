@@ -63,6 +63,36 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
+    {id: 'bbc6502', dialect: 'bbc', standalone: true, inApp: true, starter: `DIM code% 31
+base%=7
+FOR n%=base% TO base%+2 STEP 2
+FOR pass%=0 TO 2 STEP 2
+P%=code%
+[OPT pass%
+.entry
+LDA #0
+CPX #0
+BEQ done
+.again
+CLC
+ADC #n%
+DEX
+BNE again
+.done
+STA code%+31
+RTS
+]
+NEXT
+X%=6
+PRINT USR(entry) AND 255
+X%=10
+CALL entry
+PRINT code%?31
+X%=0
+PRINT USR(entry) AND 255
+NEXT
+END
+`},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
@@ -183,6 +213,7 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 const basicLabels = {
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
+    bbc6502: 'BBC BASIC + NMOS 6502',
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',

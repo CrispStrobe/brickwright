@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {basicProfileFor} from './bw-matrix/code-languages.js';
+
+const lesson = (id, en, de, hint, tipp, source) =>
+    ({id, title: {en, de}, description: {en: hint, de: tipp}, source: source.trimEnd()});
+
+// A two-pass block also works for forward references to data and subroutines.
+const routine = (body, caller, setup = '') => `DIM code% 63
+${setup}FOR pass%=0 TO 2 STEP 2
+P%=code%
+[OPT pass%
+${body}
+]
+NEXT
+${caller}
+END`;
+const result = 'PRINT USR(code%) AND 255';
+
+export default [
+    lesson('multiply', 'Multiply with USR and CALL', 'Multiplizieren mit USR und CALL',
+        'Set a breakpoint on line 22. Watch &201F, then change base% from 7 to 30.',
+        'Setze einen Haltepunkt in Zeile 22. Beobachte &201F und ändere base% von 7 auf 30.',
+        basicProfileFor(null, 'bbc6502').starter),
+    lesson('parameters', 'CALL with three references', 'CALL mit drei Referenzen',
+        'Watch &0700. Compare total%, scores% and label$ before and after RTS.',
+        'Beobachte &0700. Vergleiche total%, scores% und label$ vor und nach RTS.',
+        `DIM code% 127
+DIM scores%(2)
+scores%(0)=18
+scores%(1)=24
+total%=0
+label$="Sum?"
+P%=code%
+[OPT 2
+; Read three little-endian addresses from the CALL table.
+LDA &601:STA &70
+LDA &602:STA &71
+LDA &604:STA &72
+LDA &605:STA &73
+LDA &607:STA &74
+LDA &608:STA &75
+; Add the low bytes of two scores. Keep the sum in the third slot and total%.
+
+LDY #0
+LDA (&72),Y
+LDY #4
+CLC
+ADC (&72),Y
+LDY #8
+STA (&72),Y
+LDY #0
+STA (&70),Y
+; Follow the string descriptor to change the last character to a colon.
+
+LDA (&74),Y:STA &76
+INY
+LDA (&74),Y:STA &77
+LDY #3
+LDA #58
+STA (&76),Y
+RTS
+]
+CALL code%,total%,scores%(),label$
+PRINT label$
+PRINT total%
+PRINT scores%(2)
+END`),
+    lesson('patch', 'Change an instruction', 'Einen Befehl ändern',
+        'Break twice at &2000. Inspect the operand that BASIC replaces.',
+        'Halte zweimal bei &2000 an. Prüfe den Operanden, den BASIC ersetzt.',
+        routine('LDA #7\nRTS', `${result}\ncode%?1=42\n${result}`)),
+    lesson('stack', 'Nested subroutines', 'Verschachtelte Unterprogramme',
+        'Step through JSR. Inspect the return addresses on the stack.',
+        'Gehe die JSR-Befehle einzeln durch. Prüfe die Rücksprungadressen auf dem Stack.',
+        routine(`JSR double
+JSR double
+RTS
+.double ASL A
+RTS`, `A%=12\n${result}`)),
+    lesson('carry', 'Add across a byte boundary', 'Über die Bytegrenze addieren',
+        'Watch &203F. The high byte receives the carry from 250 + 50.',
+        'Beobachte &203F. Das obere Byte erhält den Übertrag von 250 + 50.',
+        routine(`LDA #250
+CLC
+ADC #50
+STA code%+62
+LDA #0
+ADC #0
+STA code%+63
+RTS`, 'CALL code%\nPRINT code%?62+256*code%?63')),
+    lesson('lookup', 'Look up a square', 'Eine Quadratzahl nachschlagen',
+        'Change X% from 0 to 5 and watch indexed addressing select a byte.',
+        'Variiere X% von 0 bis 5. Beobachte, wie der Index ein Byte auswählt.',
+        routine(`LDA squares,X
+RTS
+.squares EQUB 0:EQUB 1:EQUB 4:EQUB 9:EQUB 16:EQUB 25`, `FOR X%=0 TO 5\n${result}\nNEXT`)),
+    lesson('reverse', 'Reverse four letters', 'Vier Buchstaben umkehren',
+        'Follow X and Y in opposite directions. A carriage return ends the string.',
+        'Verfolge X und Y in entgegengesetzter Richtung. Ein Wagenrücklauf beendet die Zeichenkette.',
+        routine(`LDX #3
+LDY #0
+.loop LDA word,X
+STA code%+48,Y
+INY
+DEX
+BPL loop
+LDA #13
+STA code%+48,Y
+RTS
+.word EQUS "POOL"`, 'CALL code%\nPRINT $(code%+48)')),
+    lesson('bits', 'Count the set bits', 'Gesetzte Bits zählen',
+        'LSR moves a bit into carry. Try A%=255 and A%=0.',
+        'LSR schiebt ein Bit ins Übertragsflag. Probiere A%=255 und A%=0.',
+        routine(`LDX #8
+LDY #0
+.loop LSR A
+BCC skip
+INY
+.skip DEX
+BNE loop
+TYA
+RTS`, `A%=&B6\n${result}`)),
+    lesson('registers', 'Unpack three registers', 'Drei Register auslesen',
+        'Extract A, X and Y from the packed USR result with shifts and masks.',
+        'Lies A, X und Y aus dem USR-Ergebnis mit Verschiebungen und Bitmasken.',
+        routine('LDA #12\nLDX #34\nLDY #56\nRTS',
+            'v%=USR(code%)\nPRINT v% AND 255\nPRINT (v% >> 8) AND 255\nPRINT (v% >> 16) AND 255')),
+    lesson('maximum', 'Find the largest byte', 'Das größte Byte finden',
+        'Step over CMP and BCS. Which comparisons update A?',
+        'Beobachte CMP und BCS. Welche Vergleiche verändern A?',
+        routine(`LDA #0
+LDX #4
+.loop CMP numbers,X
+BCS keep
+LDA numbers,X
+.keep DEX
+BPL loop
+RTS
+.numbers EQUB 8:EQUB 127:EQUB 3:EQUB 195:EQUB 9`, result)),
+    lesson('pointer', 'Sum bytes through a pointer', 'Bytes über einen Zeiger summieren',
+        'Inspect the pointer at &70 and the table at &2030. Increase one table entry.',
+        'Prüfe den Zeiger bei &70 und die Tabelle bei &2030. Erhöhe einen Tabellenwert.',
+        routine(`LDY #3
+LDA #0
+.loop CLC
+ADC (&70),Y
+DEY
+BPL loop
+RTS`, `!&70=code%+48\n! (code%+48)=&0D0C0B06\n${result}`)),
+    lesson('sequence', 'Build a Fibonacci table', 'Eine Fibonacci-Tabelle erzeugen',
+        'Watch the final write to &2039. Increase the count and look for byte overflow.',
+        'Beobachte den letzten Schreibzugriff auf &2039. Erhöhe die Anzahl und achte auf einen Byteüberlauf.',
+        routine(`LDA #0
+STA code%+48
+LDA #1
+STA code%+49
+LDX #2
+.loop CLC
+ADC code%+46,X
+STA code%+48,X
+INX
+CPX #10
+BNE loop
+RTS`, 'CALL code%\nFOR i%=48 TO 57\nPRINT code%?i%\nNEXT'))
+];
