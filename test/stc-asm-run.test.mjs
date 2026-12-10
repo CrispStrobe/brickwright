@@ -5,6 +5,7 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {blinkFamily, blinkProgramSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {isSpectrumAssemblyTarget} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
+import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
 import {stcRunFor, stcAssemblyFirmware, validate8051Hex, stcFirmwareConfig}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 
@@ -56,14 +57,14 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
         'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'remoteToolchainsAllowed', 'window', 'localStorage', 'CustomEvent',
         // c24b3b482: assembleAndRun first asks whether the device is a Spectrum (a separate machine route);
         // the real predicate answers no for the STC part, so the STC delivery below is what runs.
-        'isSpectrumAssemblyTarget',
+        'isSpectrumAssemblyTarget', 'showDebuggerOnStage',
         `return class {${methods}};`)(
         async request => {
             requests.push(request);
             return {target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []};
         },
         d => d, () => 'hosted', () => null, stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource, () => true,
-        window, localStorage, CustomEvent, isSpectrumAssemblyTarget);
+        window, localStorage, CustomEvent, isSpectrumAssemblyTarget, showDebuggerOnStage);
     Object.setPrototypeOf(component, Compiler.prototype);
     await component.assembleAndRun();
     // The request carries the build's cancellation signal (one owned build per editor).
@@ -79,6 +80,9 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
     assert.equal(delivery.detail.firmware.text, hex);
     assert.equal(window.__bwPendingMedia.detail, delivery.detail, 'a cold debugger replays the same image');
     assert.ok(events.some(event => event.type === 'bw-settings-change' && event.detail.key === 'bw-right-pane-hidden'));
+    // The lab's result is in registers: the debugger itself is shown on the stage.
+    assert.ok(events.some(event => event.type === 'bw-settings-change' && event.detail.key === 'bw-debug-dock'),
+        'the debugger is opened, not only the right pane');
 });
 
 test('the debugger consumes firmware identity and oscillator before selecting the native part', () => {

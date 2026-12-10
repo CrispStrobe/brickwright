@@ -6261,10 +6261,12 @@ ${pseudo}`;
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
         }));
-        // AVR assembly runs in the debugger, which mounts lazily: open it, as
-        // a compiled sketch does, or the image waits in __bwPendingMedia with
-        // "booting the AVR8js bench…" on screen.
-        if (detail.format === 'avr-sketch' && !detail.keepCircuitView) {
+        // AVR and STC assembly run in the debugger, which mounts lazily: open
+        // it, as a compiled sketch does, or the image waits in __bwPendingMedia
+        // with "booting the AVR8js bench…" on screen. An STC lab's result is
+        // in its registers, which only the debugger shows.
+        if ((detail.format === 'avr-sketch' || (detail.format === 'firmware' && stcRunFor(detail.target))) &&
+            !detail.keepCircuitView) {
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         }
@@ -13684,6 +13686,7 @@ ${document.code}` : document.code;
         }
         const asmKey = (example, target) => JSON.stringify([target, example.source?.trim(), title(example)]);
         const localAsmKeys = new Set(asmStarters.map(example => asmKey(example, example.machine)));
+        const asmStarterMachines = new Set(asmStarters.map(example => example.machine));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -13704,8 +13707,12 @@ ${document.code}` : document.code;
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
-            if (example.language === 'asm' && !example.asmStarter && targets.length === 1 &&
-                localAsmKeys.has(asmKey(example, targets[0]))) return false;
+            // A library copy of a starter is hidden when every listed machine
+            // it names already offers that starter (the STC labs span a family;
+            // the quick picker lists only the active machine).
+            const listed = targets.filter(target => asmStarterMachines.has(target));
+            if (example.language === 'asm' && !example.asmStarter && listed.length &&
+                listed.every(target => localAsmKeys.has(asmKey(example, target)))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (!query || library.matchesCodeExampleSearch(query, [
