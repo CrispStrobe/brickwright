@@ -35,7 +35,8 @@ const methods = [
     'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
     'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
-    'setCodeActionPreference (key, selected) {'
+    'setCodeActionPreference (key, selected) {',
+    'cancelCatalogPick () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n');
 
 function deferred () {
@@ -902,4 +903,38 @@ test('a now-unsupported explicit machine choice preserves the draft instead of s
         files: {program: 'led.bw'}}, 'attiny85'), false);
     assert.equal(editor.state.buffers, before);
     assert.match(editor.state.status, /unavailable for the selected machine/);
+});
+
+test('closing the examples picker cancels a pick only before its source is applied', async () => {
+    const {editor} = fixture();
+    const early = editor.beginCodeExampleSelection();
+    Object.assign(early, {fromPicker: true, busy: true});
+    editor._catalogPicking = true;
+    editor.setState({busy: true});
+    editor.cancelCatalogPick();
+    assert.equal(editor._codeExampleSelection, null, 'a close before the source lands cancels the pick');
+    assert.equal(early.controller.signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+
+    const request = editor.beginCodeExampleSelection();
+    request.fromPicker = true;
+    assert.equal(await editor.applyCodeExamplePatch(request,
+        editor.authoredCodeState('pseudocode', 'STAGE:\n  WHEN flag clicked:\n    say "new"')), true);
+    assert.equal(request.sourceApplied, true);
+    request.busy = true;
+    editor.setState({busy: true});
+    // An outside click such as the green flag closes the picker mid-compile.
+    editor.cancelCatalogPick();
+    assert.equal(editor._codeExampleSelection, request, 'the applied example keeps loading');
+    assert.equal(request.controller.signal.aborted, false);
+    assert.equal(editor.state.busy, true);
+
+    // The green flag pressed meanwhile is queued and runs the new program once loaded.
+    const runs = [];
+    editor.runActiveCode = event => runs.push(event.type);
+    request.runAfterLoad = true;
+    request.applied = {isCurrent: () => true};
+    editor.finishCodeExampleSelection(request);
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(runs, ['bw-run-active-code']);
 });

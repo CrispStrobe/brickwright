@@ -11886,6 +11886,9 @@ ${document.code}` : document.code;
             if (accepted) {
                 request.buffers = this.state.buffers;
                 request.route = this._codeRunRoute;
+                // The example's source is in the editor. From here the pick is
+                // the user's program: closing the picker no longer cancels it.
+                request.sourceApplied = true;
             }
             resolve(accepted);
         }));
@@ -13447,8 +13450,13 @@ ${document.code}` : document.code;
         }
     }
 
+    // Closing the picker (Escape, its toggle, an outside click such as the green
+    // flag) cancels a pick only before the example's source reaches the editor.
+    // Afterwards the load and its compile continue with busy set, so a green
+    // flag pressed meanwhile queues runAfterLoad and runs the new program.
     cancelCatalogPick () {
-        if (this._codeExampleSelection?.fromPicker && this._catalogPicking) this.cancelCodeExampleSelection();
+        const request = this._codeExampleSelection;
+        if (request?.fromPicker && this._catalogPicking && !request.sourceApplied) this.cancelCodeExampleSelection();
         if (this._catalogPicking) this._asmStarterRequest = null;
     }
 
