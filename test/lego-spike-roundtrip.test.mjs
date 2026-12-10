@@ -403,9 +403,12 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // jumpers (#299); src/ changes only utils/picoRepl.js (#297). SPIKE unchanged.
     // -> 85364145 (2026-12-09): benches regain their declared header terminals and six
     // flat twins are regenerated (#300); src/ is unchanged.
+    // -> 66923461 (2026-12-10): ESP8266 joins the retarget devices (#301, on the
+    // sibling bump #302); src/ changes only the ESP8266 C back end (shift_out,
+    // retarget pool). The SPIKE emitter is unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '85364145d05cda894eb9dc0d17c193aca20ed62b');
+        '6692346189e9ae727e77ed7c5e423a7372c3e6db');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
