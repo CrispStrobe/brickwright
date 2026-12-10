@@ -33,20 +33,30 @@ test('every declared Circuit gallery source and advertised bench resolves to a r
     assert.ok(checked > 100);
 });
 
-test('ESP8266 shift-register example uses real GPIOs and powers the register at 3.3 volts', () => {
-    const example = catalog.find(entry => entry.id === '08-led-chaser-595-esp8266');
-    assert.deepEqual(codeExampleMachines(example), ['esp8266']);
-    const source = read(example.files.program);
-    const creator = new SB3Creator();
-    const [part] = creator.parse(source).stc.parts;
-    const circuit = JSON.parse(read(example.files.circuit));
+test('ESP8266 shift-register example uses real GPIOs and the 3.3 volt bench', () => {
+    const example = catalog.find(entry => entry.id === '08-led-chaser-595');
+    const target = 'esp8266';
+    assert.ok(codeExampleMachines(example).includes(target));
+    const bench = resolveExampleBench(example, target, example.authored);
+    assert.equal(bench.retargeted, true);
+    assert.equal(bench.path, '08-led-chaser-595/circuit.esp8266.json');
+    const result = SB3Creator.retargetPseudocode(read(example.files.program), target);
+    assert.equal(result.ok, true);
+    const [part] = new SB3Creator().parse(result.pseudocode).stc.parts;
+    assert.equal(part.type, '74hc595');
+    const circuit = JSON.parse(read(bench.path));
     assert.equal(circuit.vcc, 3.3);
-    const wires = circuit.wires.filter(wire => wire.from === 'esp1' && wire.to === 'sr1');
+    const register = circuit.parts.find(item => item.id === 'SR_leds');
+    assert.equal(register.kind, 'shift_register');
+    const wires = circuit.wires.filter(wire => wire.from === 'MCU' && wire.to === register.id);
     const pins = Object.fromEntries(wires.map(wire => [wire.toTerminal, wire.fromTerminal.toUpperCase()]));
-    assert.equal(pins.ser, part.data.where);
-    assert.equal(pins.srclk, part.clock.where);
-    assert.equal(pins.rclk, part.latch.where);
-    assert.ok(circuit.wires.some(wire => wire.to === 'sr1' && wire.toTerminal === 'vcc' && wire.from === 'vcc1'));
+    assert.deepEqual(pins, {data: 'GP5', clock: 'GP4', latch: 'GP14'});
+    for (const key of Object.keys(pins)) assert.equal(pins[key], part[key].where);
+    // The shared bench supplies the breadboard rail. The register model
+    // uses circuit.vcc and exposes output enable instead of a VCC pin.
+    assert.ok(circuit.wires.some(wire => wire.from === 'VCC' && wire.fromTerminal === 'vcc' &&
+        wire.to.board === register.seat.boardId && wire.to.hole.includes('+')));
+    assert.ok(circuit.wires.some(wire => wire.to === register.id && wire.toTerminal === 'oe' && wire.from === 'GND'));
     assert.equal(circuit.parts.filter(item => item.kind === 'led' && item.seat).length, 8);
 });
 
