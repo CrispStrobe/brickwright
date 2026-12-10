@@ -675,7 +675,7 @@ async function runCase (page, row, example, previousText) {
     const lines = probeLines(source);
     // Programs that wait for a button, a key or serial input show nothing without
     // a stimulus. The verdict is unchanged; the flag lets the report separate them.
-    if (/digitalRead|FNdigitalRead|Serial\.read|Serial\.available|\bINKEY|\bGET\b|\bINPUT\b|input\(|readline|getchar|scanf|button|when key|key pressed|ask .* and wait|\bKEY\b|joystick|analogRead/i
+    if (/digitalRead|FNdigitalRead|Serial\.read|Serial\.available|\bINKEY|\bGET\b|\bINPUT\b|input\(|readline|getchar|scanf|button|when key|key pressed|ask .* and wait|\bKEY\b|joystick|analogRead|pin P\d+ digital|read_digital|is_touched|is_pressed|was_pressed/i
         .test(source || '')) result.needsInput = true;
     const loaded = await loadExample(page, row, example);
     if (!loaded) return {...result, reason: 'not-offered', detail: 'no picker or library entry has this id for the route'};
@@ -743,6 +743,7 @@ async function runCase (page, row, example, previousText) {
     const baseline = await page.evaluate(() => window.__bwMatrix.start());
     const glBefore = await glShots(page);
     const ledsBefore = await simulatorLeds(page);
+    let hasSimulatorFrame = Object.keys(ledsBefore).length > 0;
     const diagBefore = await lastDiagnosticId(page);
     const clickedAt = Date.now();
     await runButton.click();
@@ -757,6 +758,7 @@ async function runCase (page, row, example, previousText) {
     const frameFirst = {};
     let frameChanged = null, lastFrameSample = 0;
     let sdlStarted = false, sdlBlank = null, lastPanelSample = 0, lastRegisterSample = 0, firstRegisters = null;
+    let stimulated = false;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
@@ -819,6 +821,23 @@ async function runCase (page, row, example, previousText) {
                 }
             }
         }
+        // Input-driven programs on the micro:bit / Calliope simulator: press
+        // A with P0 touched, then B, as a learner would (the simulator takes
+        // set_value only from its parent window).
+        if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000) {
+            const sims = page.locator('iframe[src*="microbit-sim"]');
+            if (await sims.count()) {
+                stimulated = true;
+                const post = (id, value) => sims.evaluateAll((frames, message) => {
+                    for (const frame of frames) frame.contentWindow?.postMessage({kind: 'set_value', ...message}, '*');
+                }, {id, value}).catch(() => {});
+                await post('pin0', 1);
+                await post('buttonA', 1); await sleep(700); await post('buttonA', 0);
+                await sleep(300);
+                await post('buttonB', 1); await sleep(700); await post('buttonB', 0);
+                result.notes.push('stimulus: touched P0, pressed A then B on the simulator');
+            }
+        }
         if (flag('trace') && Date.now() - lastPanelSample > 2000) {
             lastPanelSample = Date.now();
             (result.panelSamples ||= []).push(`${Math.round((Date.now() - clickedAt) / 1000)}s ${await debugPanelState(page)}`);
@@ -830,7 +849,9 @@ async function runCase (page, row, example, previousText) {
         // waiting, and count any change from its first sampled pixels.
         if (!frameChanged && Date.now() - lastFrameSample > 1200) {
             lastFrameSample = Date.now();
-            const shots = await glShots(page, {framesOnly: true});
+            // The micro:bit simulator repaints as it boots; its display is read
+            // directly below, so its pixels are not evidence.
+            const shots = hasSimulatorFrame ? {} : await glShots(page, {framesOnly: true});
             if (flag('trace')) (result.frameSamples ||= []).push(shots);
             for (const [key, hash] of Object.entries(shots)) {
                 if (!(key in frameFirst)) frameFirst[key] = glBefore[key] || hash;
@@ -838,7 +859,9 @@ async function runCase (page, row, example, previousText) {
             }
             // A lit display that differs from before Run (or a fresh simulator
             // that lights anything) is the program's output.
-            for (const [key, lit] of Object.entries(await simulatorLeds(page))) {
+            const ledsNow = await simulatorLeds(page);
+            if (Object.keys(ledsNow).length) hasSimulatorFrame = true;
+            for (const [key, lit] of Object.entries(ledsNow)) {
                 if (lit.includes('1') && lit !== ledsBefore[key]) { frameChanged = key; result.leds = lit; }
             }
         }
@@ -862,6 +885,7 @@ async function runCase (page, row, example, previousText) {
     const glChanged = [...Object.keys(glAfter).filter(key => (stageRoute || key.startsWith('frame')) &&
         glBefore[key] && glBefore[key] !== glAfter[key]),
     ...frameKeys.filter(key => glLater[key] && glLater[key] !== glAfter[key])];
+    if (hasSimulatorFrame) for (let i = glChanged.length - 1; i >= 0; i--) if (glChanged[i].startsWith('frame')) glChanged.splice(i, 1);
     if (frameChanged && !glChanged.includes(frameChanged)) glChanged.push(frameChanged);
     await page.evaluate(() => window.__bwMatrix.stop()).catch(() => {});
     const entries = (await diagnostics(page)).filter(entry => entry.id > diagBefore);
@@ -887,7 +911,8 @@ async function runCase (page, row, example, previousText) {
     if (diagErrors.length) result.diagnosticLog = diagErrors.slice(0, 4);
     if (flag('trace')) {
         result.trace = {console: page.__console.slice(consoleBefore).slice(-40),
-            diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40)};
+            diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40),
+            frames: page.frames().map(frame => frame.url().slice(0, 120)).filter(url => url && url !== 'about:blank')};
     }
     const hasOutput = result.signals.fresh.length || result.signals.leds || result.signals.vm || result.signals.board ||
         result.signals.canvases.length;
