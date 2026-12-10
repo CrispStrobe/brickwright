@@ -675,7 +675,7 @@ async function runCase (page, row, example, previousText) {
     const lines = probeLines(source);
     // Programs that wait for a button, a key or serial input show nothing without
     // a stimulus. The verdict is unchanged; the flag lets the report separate them.
-    if (/digitalRead|FNdigitalRead|Serial\.read|Serial\.available|\bINKEY|\bGET\b|\bINPUT\b|input\(|readline|getchar|scanf|button|when key|key pressed|ask .* and wait|\bKEY\b|joystick|analogRead|pin P\d+ digital|read_digital|is_touched|is_pressed|was_pressed/i
+    if (/digitalRead|FNdigitalRead|Serial\.read|Serial\.available|\bINKEY|\bGET\b|\bINPUT\b|input\(|readline|getchar|scanf|button|when key|key pressed|ask .* and wait|\bKEY\b|joystick|analogRead|pin P\d+ digital|read_digital|is_touched|is_pressed|was_pressed|USART\d*_RDR|\bUDR0\b|\bSBUF\b/i
         .test(source || '')) result.needsInput = true;
     const loaded = await loadExample(page, row, example);
     if (!loaded) return {...result, reason: 'not-offered', detail: 'no picker or library entry has this id for the route'};
@@ -758,7 +758,7 @@ async function runCase (page, row, example, previousText) {
     const frameFirst = {};
     let frameChanged = null, lastFrameSample = 0;
     let sdlStarted = false, sdlBlank = null, lastPanelSample = 0, lastRegisterSample = 0, firstRegisters = null;
-    let stimulated = false;
+    let stimulated = false, serialSent = false;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
@@ -836,6 +836,17 @@ async function runCase (page, row, example, previousText) {
                 await sleep(300);
                 await post('buttonB', 1); await sleep(700); await post('buttonB', 0);
                 result.notes.push('stimulus: touched P0, pressed A then B on the simulator');
+            }
+        }
+        // Serial-driven programs (echo, read a line): type into the machine
+        // terminal's Send box once it is there.
+        if (result.needsInput && !serialSent && !frameChanged && Date.now() - clickedAt > 4000) {
+            const input = page.getByTestId('bw-serial-input').filter({visible: true});
+            if (await input.count()) {
+                serialSent = stimulated = true;
+                await input.first().fill('abc 12').catch(() => {});
+                await input.first().press('Enter').catch(() => {});
+                result.notes.push('stimulus: sent "abc 12" on the serial terminal');
             }
         }
         if (flag('trace') && Date.now() - lastPanelSample > 2000) {
