@@ -62,9 +62,11 @@
             <div class="foot"><label>Watch write &nbsp;&amp;<input id="watch" maxlength="5" placeholder="201F" aria-label="Write watchpoint in hex"></label><span class="spacer"></span><span id="write"></span></div>
         </section>
         <section id="io">
-            <div class="heading"><h2>Console</h2><span class="spacer"></span><button id="inputButton">Input</button></div>
-            <textarea id="input" placeholder="One number per line" aria-label="BASIC input" rows="3" maxlength="65536" hidden></textarea>
+            <div class="heading"><h2 id="outputTitle">Console</h2><span class="spacer"></span>
+                <button id="stream" hidden>VDU bytes</button><button id="inputButton">Input</button></div>
+            <textarea id="input" placeholder="BASIC lines or MOS keystrokes" aria-label="BASIC input" rows="3" maxlength="65536" hidden></textarea>
             <pre id="output"></pre>
+            <div id="mosInfo" class="foot" hidden></div>
         </section>
     </div>
     <div id="right">
@@ -109,11 +111,22 @@
     <p>Changing CPU ends the run and clears all stops. Each CPU remembers its last program.
     Edits to a program are shared between CPUs until you close this page. NMOS 6502 rejects CMOS instructions.
     BRK, WAI and STP cannot run in this guest.</p>
+    <h2>BBC MOS and the text screen</h2>
+    <p>On either 6502, open <strong>MOS · Cursor</strong> and watch <code>&amp;0070</code>.
+    The routine writes five letters at column 5, row 2. OSBYTE 135 reads the character under the cursor.
+    Replace <code>Hello</code> with <code>World</code> to see 87 in place of 72. Use <strong>VDU bytes</strong> to inspect
+    the full output in hex. The screen displays text cells and the current cursor, without graphics or teletext effects.</p>
+    <p>Open <strong>MOS · Read a line</strong>, replace the sample input and press Return at the end.
+    Watch <code>&amp;0710</code> and run to pause after OSWORD. Step once to store the length from Y.
+    A service takes one debugger step, charged as six return cycles. Input is read from the Input field at the start of a run.</p>
+    <h2>Real numbers in memory</h2>
+    <p>Choose <strong>Five-byte real</strong> and start with 10.5. The 6502 increments the first byte of the value twice.
+    The Z80 increments the last byte once. Try 5.25. BBCZ80 stores exact integers differently, so use a fraction for this exercise.</p>
     <h2>Controls</h2>
     <p>Line numbers pause before BASIC statements. Addresses in the listing pause after that instruction. A watch pauses after a CPU write. Clear its field to remove it. Click the right side of a listing row to go to its source. An asterisk means the bytes have changed.</p>
     <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends the current run.</p>
     <h2>Offline source profile</h2>
-    <p>A private worker interprets the supported BASIC subset with a 64 KiB guest. Use integer expressions, loops, DIM, PRINT, numeric INPUT and the included lessons. Full compiled WASM supports more BASIC features. No MOS, device I/O, file commands or native code. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
+    <p>A private worker interprets the supported BASIC subset with a 64 KiB guest. Use arithmetic, loops, arrays, DEF FN, procedures and the included lessons. The portable BBC MOS subset runs on both 6502 profiles. Physical devices, file commands and native code are unavailable. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
 </dialog>
 <dialog id="reference" aria-labelledby="referenceTitle">
     <form method="dialog"><button>Close</button></form>

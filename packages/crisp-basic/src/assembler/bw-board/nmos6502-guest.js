@@ -41,9 +41,9 @@ export class W65C02CallError extends NMOS6502CallError {
 
 // Snapshot the list of executable allocations independently of the live RAM.
 // A fetch must fit in a single [start,end) range, including all operand bytes.
-function codeBounds(executable, CallError) {
+function codeBounds(executable, CallError, allowEmpty) {
   const invalid = () => new CallError('RANGES', 'Expected disjoint executable [start,end) address ranges');
-  if (!Array.isArray(executable) || !executable.length || executable.length > 65536) throw invalid();
+  if (!Array.isArray(executable) || (!allowEmpty && !executable.length) || executable.length > 65536) throw invalid();
   const ranges = Array.from(executable, range => {
     if (!Array.isArray(range) || range.length !== 2) throw invalid();
     const [start, end] = range;
@@ -66,7 +66,7 @@ function codeBounds(executable, CallError) {
 
 /**
  * @param {{memory:Uint8Array, pc:number, a?:number, x?:number, y?:number, c?:number,
- *   executable?:number[][], maxInstructions?:number}} options
+ *   executable?:number[][], maxInstructions?:number, services?:Map<number,{name:string,invoke:Function}>}} options
  * @returns A live call with step(), run([onStep]) and snapshot().
  */
 export function createNMOS6502Call(options = {}) {
@@ -79,7 +79,8 @@ export function createW65C02Call(options = {}) {
 }
 
 function createCall({
-  memory, pc, a = 0, x = 0, y = 0, c = 0, executable = [[0x2000, 0x8000]], maxInstructions = 100000
+  memory, pc, a = 0, x = 0, y = 0, c = 0, executable = [[0x2000, 0x8000]], maxInstructions = 100000,
+  services
 }, CPU, widths, CallError, model) {
   if (!(memory instanceof Uint8Array) || memory.length !== 65536 ||
       (typeof SharedArrayBuffer !== 'undefined' && memory.buffer instanceof SharedArrayBuffer)) {
@@ -94,15 +95,27 @@ function createCall({
   if (!Number.isInteger(maxInstructions) || maxInstructions < 1 || maxInstructions > 1000000) {
     throw new CallError('BUDGET', 'Expected an instruction limit from 1 to 1000000', pc);
   }
-  const remaining = codeBounds(executable, CallError);
-  if (!remaining(pc)) throw new CallError('ENTRY', 'Entry outside executable guest RAM', pc);
+  // A service replaces exactly one externally owned entry point. No byte in
+  // that page becomes executable and no firmware is copied into guest RAM.
+  if (services !== undefined && !(services instanceof Map))
+    throw new CallError('SERVICES', 'Expected a map of service entries');
+  const entries = new Map();
+  const availableAt = codeBounds(executable, CallError, services?.size > 0);
+  for (const [address, service] of services ?? []) {
+    if (!Number.isInteger(address) || address < 0 || address > 65535 || availableAt(address) ||
+        typeof service?.name !== 'string' || !service.name || typeof service.invoke !== 'function')
+      throw new CallError('SERVICES', 'Invalid service entry or overlap with executable RAM');
+    entries.set(address, {name: service.name, invoke: service.invoke});
+  }
+  if (!availableAt(pc) && !entries.has(pc)) throw new CallError('ENTRY', 'Entry outside executable guest RAM', pc);
 
   let steps = 0, done = false, writes = null;
   const read = address => memory[address];
-  const cpu = new CPU({read, write(address, value) {
+  function write(address, value) {
     if (writes) writes.push({address, previous: memory[address], value});
     memory[address] = value;
-  }});
+  }
+  const cpu = new CPU({read, write});
   // Model a JSR ending at $02FF. Its stack frame and all guest writes remain
   // in RAM, even on faults. Neither its cycles nor a hardware reset are counted.
   memory[0x1ff] = (RETURN_PC - 1) >>> 8;
@@ -121,9 +134,10 @@ function createCall({
     if (done) throw fault('RETURNED', 'Guest call already returned');
     if (steps >= maxInstructions) throw fault('LIMIT', 'Guest instruction limit reached');
     if (memory.length !== 65536) throw fault('MEMORY', 'Guest RAM changed size during the call');
-    const available = remaining(pc);
+    const service = entries.get(pc);
+    const available = service ? 1 : availableAt(pc);
     if (!available) throw fault('FETCH', 'PC outside executable guest RAM');
-    const opcode = read(pc);
+    const opcode = service ? 0x60 : read(pc);
     if (!widths[opcode]) throw fault('OPCODE', `Unsupported ${model} opcode ${hex(opcode, 2)}`);
     if (opcode === 0x00) throw fault('BRK', 'Guest BRK requires an interrupt handler');
     if (opcode === 0xcb) throw fault('WAI', 'Guest WAI requires an interrupt source');
@@ -135,9 +149,28 @@ function createCall({
     }
 
     const before = trace && snapshot();
-    const decoded = trace && disasm6502(read, pc);
+    const decoded = trace && (service ?
+      {text: service.name, service: service.name, bytes: [], length: 0} : disasm6502(read, pc));
     writes = trace ? [] : null;
-    cpu.step();
+    if (service) {
+      // A service retires as one synthetic RTS. Validate its entire reply
+      // before installing writes. Only the CPU owns the stack and PC.
+      const reply = service.invoke(snapshot(), read);
+      const byte = n => Number.isInteger(n) && n >= 0 && n <= 255;
+      if (!reply || typeof reply !== 'object' || typeof reply.then === 'function' ||
+          Object.keys(reply).some(k => !['a', 'x', 'y', 'p', 'writes'].includes(k)))
+        throw fault('SERVICE', 'Expected a synchronous service reply');
+      const {a = cpu.a, x = cpu.x, y = cpu.y, p = cpu.p, writes: changes = []} = reply;
+      if (![a, x, y, p].every(byte) || !Array.isArray(changes) || changes.length > 65536 ||
+          !Array.from(changes).every(w => Number.isInteger(w?.address) && w.address >= 0 &&
+            w.address < 65536 && w.address !== 0x101 + s && w.address !== 0x102 + s && byte(w.value)))
+        throw fault('SERVICE', 'Invalid register or memory write in service reply');
+      for (const change of changes) write(change.address, change.value);
+      Object.assign(cpu, {a, x, y, p});
+      cpu.pc = ((read(0x101 + s) | (read(0x102 + s) << 8)) + 1) & 0xffff;
+      cpu.s += 2;
+      cpu.cycles += 6;
+    } else cpu.step();
     steps++;
     done = returning && cpu.pc === RETURN_PC && cpu.s === 0xff;
     if (trace) return {...decoded, before, after: snapshot(), writes};

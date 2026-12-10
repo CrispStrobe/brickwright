@@ -9,7 +9,7 @@ const bytes = readFileSync(process.argv[2]);
 const imports = WebAssembly.Module.imports(new WebAssembly.Module(bytes));
 const assembler = Object.keys(guestModules).find(cpu => imports.some(item => item.module === guestModules[cpu]));
 if (!assembler || !imports.some(item => item.module === 'crispbasic_debug'))
-    throw new Error('Compile with --target wasm32-wasi --assembler nmos6502 (or w65c02) --debug');
+    throw new Error('Compile with --target wasm32-wasi --assembler nmos6502 (or w65c02 or z80) --debug');
 
 function read() {
     writeSync(2, '> ');

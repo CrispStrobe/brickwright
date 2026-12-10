@@ -37,3 +37,27 @@ between the previous CPU state and the new register panel. The editor now
 checks the revision before passing a snapshot. The browser regression
 exercises both directions after a finished run, in addition to cancelling
 a paused worker on a profile change.
+
+## MOS and real arguments on feat/code-bbc-mos
+
+The follow-up stacks on [#2652](https://github.com/CrispStrobe/brickwright/pull/2652)
+at `c5f3430c`. Keep the #2609 integration hold and coordinate the supplier
+pin with the Electron work. The two parent branches now both pass the 29
+local harness checks after restoring the standalone profile lookup.
+
+[CrispBASIC #166](https://github.com/CrispStrobe/crispbasic/pull/166) at
+`d092cbae4c4bb7f06da6e011301e858a352c46f8` supplies 2,239 tracked files.
+It incorporates the CPU service entries from
+[bw-board #865](https://github.com/CrispStrobe/bw-board/pull/865).
+The local checks cover 73 runtime assets, 26 compiler assets and the Circuit
+manifest. The Code debugger still uses the source worker. The separate
+compiler supports Z80 on the two portable WebAssembly targets.
+
+A Chromium 141 component run exercised the React debugger and real worker
+for 15 NMOS, 19 W65C02 and 5 Z80 examples. Seven edited runs with German
+controls checked the character W, the name Grace with its trailing CR
+and the exponent change from 3.625 to 7.25. Both 6502 examples continued
+to 14.5. The [full browser script](../scripts/verify-code-basic-6502.mjs)
+now expects all 39 combinations. Repeat the assembled offline editor
+and three project imports on this revision before release. The earlier
+32-example result above belongs to the previous revision.

@@ -3,7 +3,7 @@
 The source interpreter accepts editable BASIC with NMOS 6502, W65C02 or [Z80](Z80.md) assembly. It uses the
 independent compiler's parser, then executes the resulting statements directly.
 Assembly passes run each time execution reaches a block. Each run has private 64 KiB RAM.
-Each 6502 CPU shares its encoder and execution engine with the corresponding
+Each CPU shares its encoder and execution engine with the corresponding
 [compiled profile](README.md). Existing
 BBCSDL and SDL web profiles retain their own restrictions.
 
@@ -40,8 +40,8 @@ a fresh session after editing.
 
 Pass `{assembler: 'z80'}` to either API. The [Z80 guide](Z80.md) shows
 how to follow EXX, inspect the two register banks and pass references via
-IX. The compiled profiles and the 6502 CALL examples below use a different
-calling convention.
+IX. Source and compiled Z80 programs use the same calling convention.
+The 6502 CALL examples below use a different table layout.
 
 ## Select the W65C02
 
@@ -97,41 +97,81 @@ clears the occupied workspace. Direct guest-memory arguments always
 refer to live RAM. Direct arguments must stay outside the processor
 stack and argument workspace.
 
+## Pass a real number by reference
+
+Try [Double a real on the 6502](nmos6502/real.bas) or
+[Double a real on the Z80](z80/real.bas) to see which byte holds the
+exponent. Both begin with 10.5. The portable Z80 uses an integer
+representation for the result 21 on the next call, so this example only
+increments the exponent once. The 6502 example doubles again to 42.
+
+With either 6502 profile, paste this into the editor. Set a write
+watch on `0701`. The subroutine follows the first argument's address
+and flips the sign bit in byte 1 of the five-byte cell.
+
+```basic
+DIM code% 31
+P%=code%
+[OPT 2
+LDA &601:STA &70:LDA &602:STA &71
+LDY #1:LDA (&70),Y:EOR #&80:STA (&70),Y:RTS
+]
+x=FNscale(7.25)
+CALL code%,x
+PRINT x
+END
+DEF FNscale(v)=v/2
+```
+
+The watch shows `82 E8 00 00 00` while the BASIC variable still holds
+3.625. Step back to BASIC to see −3.625 and the cleared workspace.
+The [Z80 layout](Z80.md#calling-convention) uses a different exponent
+and byte order. Its whole-array descriptor includes the dimensions.
+
 ## BASIC subset
 
-- Numeric scalars, including unsuffixed names, use checked signed 32-bit
-  integers. Uppercase `A%` through `Z%` default to zero. Byte variables
-  ending in `&` retain the low eight bits. String scalars hold up to
-  255 Latin-1 bytes.
-- Declare integer, byte or string arrays with `DIM a%(1,2),b&(3),s$(1)`.
+- Unsuffixed variables and arithmetic use finite binary64 numbers. A
+  `%` variable truncates toward zero and checks the signed 32-bit range.
+  Uppercase `A%` through `Z%` default to zero. A byte variable ending in
+  `&` keeps the low eight bits of the checked integer. String scalars hold
+  up to 255 Latin-1 bytes.
+- Declare real, integer, byte or string arrays with `DIM r(3),a%(1,2),b&(3),s$(1)`.
   Bounds start at zero and include the upper index. The last subscript
   changes fastest. Use `a%()=7` to fill the array, or `a%()=2,3,5` to
   initialize its first three cells. `DIM(a%())` returns the rank and
   `DIM(a%(),2)` the second upper bound. The interpreter limits all arrays
   together to 8,192 cells per run.
-- Expressions include hexadecimal literals, comparisons, integer addition,
-  subtraction, multiplication, `DIV`, `MOD`, `AND`, `OR`, `EOR`, `NOT`, shifts
-  by 0 through 31, string concatenation, `TRUE`, `FALSE`, `ABS`, `SGN`, `LEN`,
-  `ASC` and `CHR$`.
-- Use `FOR` with optional `STEP`, `REPEAT`, `WHILE`, ordinary inline and block
-  `IF`, and `END`. A multiline `DEF PROC` after `END` can take scalar value
-  parameters and emit code. Calls restore those bindings on return. Procedure
-  depth is limited to 32.
+- Expressions include decimal and hexadecimal literals, comparisons,
+  `+`, `-`, `*`, `/`, `^`, `TRUE`, `FALSE`, `PI`, `ABS`, `SGN`, `INT`, `SQR`,
+  `EXP`, `LN`, `LOG`, `SIN`, `COS`, `TAN`, `ASN`, `ACS`, `ATN`, `RAD` and `DEG`.
+  Integer contexts such as instruction operands, `DIV`, `MOD`, `AND`, `OR`,
+  `EOR`, `NOT` and shifts truncate toward zero. Shift counts range from
+  0 through 31. Decimal output defaults to nine significant figures.
+- Strings support concatenation, `LEN`, `ASC`, `CHR$`, `STR$`, `STR$~`,
+  decimal `VAL`, `LEFT$`, `RIGHT$`, `MID$`, `INSTR` and `STRING$`.
+- Use `FOR` with optional fractional `STEP`, `REPEAT`, `WHILE`, ordinary
+  inline and block `IF`, and `END`. Define `DEF PROC` and `DEF FN` after
+  `END`. They accept scalar values and matching array references. A
+  routine can declare scalar `LOCAL` variables. Parameters and locals
+  restore the previous bindings on return. Recursive calls share a
+  nesting limit of 32. A function returns with `=expression`.
 - `PRINT` supports strings, decimal and hexadecimal numbers, separators, `SPC`
   and one-argument `TAB`. Default numeric width is ten. Console lines end in
-  CRLF. For `INPUT`, supply one signed decimal integer per statement through
-  the session's `input` option, for example `{input: '7\n'}`.
+  CRLF. For `INPUT`, supply one line per statement through the session's
+  `input` option, for example `{input: '7\n'}`. The single scalar target
+  accepts a signed decimal integer, a real number or a string according
+  to its type. `INPUT LINE` preserves spaces and commas in a string.
 - Use guest `DIM`, byte `?`, signed little-endian word `!` and CR-terminated
   string `$`, the assembler directives, register `CALL` and packed `USR`
   described in the [programming model](README.md#programming-model).
-- `CALL` accepts up to 85 arguments. Pass a scalar, array element or whole
-  array with suffix `%`, `&` or `$`, or use a direct `?`, `!` or `$` reference.
-  Z80 accepts array cells only for array arguments.
+- `CALL` accepts up to 85 arguments. Pass any supported scalar, array
+  element or whole array, or use a direct `?`, `!` or `$` reference.
   Repeated arguments share storage. Even one element reserves its full
-  array in the 6,400-byte workspace. Use a compiled profile for five-byte
-  real parameters, including unsuffixed names.
-- Other constructs, including floating point, functions defined in BASIC,
-  file and device access, are outside this profile. The parser reports syntax
+  array in the 6,400-byte workspace. A real cell uses five bytes. Untouched
+  cells retain their original BASIC precision. Invalid descriptors stop
+  writeback for the whole call.
+- Features outside this subset include `RETURN` parameters, local arrays,
+  file access and general device emulation. The parser reports syntax
   errors up front. An unsupported statement or expression stops the interpreter
   when reached.
 

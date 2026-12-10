@@ -134,7 +134,8 @@ async function gallery (page) {
     const expected = {
         multiply: originalResult, parameters: ['Sum:', 42, 42], patch: [7, 42], stack: [48],
         carry: [300], lookup: [0, 1, 4, 9, 16, 25], reverse: ['LOOP'], bits: [5],
-        registers: [12, 34, 56], maximum: [195], pointer: [42], sequence: [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+        registers: [12, 34, 56], maximum: [195], pointer: [42], sequence: [0, 1, 1, 2, 3, 5, 8, 13, 21, 34],
+        real: [10.5, 21, 42], mos: ['Hello', 'First', 'byte', 72, 'Mode', 7], line: ['Name?', 'Ada', 'Hello,', 'Ada', 'Length', 3]
     };
     assert.deepEqual(lessons.map(row => row.id).sort(), Object.keys(expected).sort());
     const picker = page.getByTestId('bw-code-examples-picker');
@@ -156,7 +157,7 @@ async function gallery (page) {
     await page.getByRole('region', {name: 'Z80 debugger', exact: true}).waitFor();
     await button(page, 'registers').waitFor({state: 'detached'});
     await runGallery(page, 'bbcz80asm', z80Lessons, {
-        multiply: [42], table: z80TableResult, indexed: [34], stack: [52, 18]
+        multiply: [42], table: z80TableResult, indexed: [34], stack: [52, 18], real: [10.5, 21]
     });
     await select(page, 'bbc6502');
     await button(page, 'step').waitFor();
@@ -173,9 +174,14 @@ async function runGallery (page, cpu, rows, expected) {
         await picker.waitFor({state: 'hidden'});
         assert.equal(await profile(page).inputValue(), cpu);
         assert.equal(await source(page), lesson.source + '\n');
+        if (lesson.id === 'line') assert.equal(await button(page, 'input').inputValue(), 'Ada\n');
         await Promise.all([execution(page), run(page)]);
         await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
         assert.deepEqual((await output(page).textContent()).trim().split(/\s+/), expected[lesson.id].map(String), lesson.id);
+        if (lesson.id === 'mos') {
+            assert.match(await button(page, 'screen').textContent(), /MODE 7.*40×25.*MOS calls 13/);
+            assert.match(await output(page).textContent(), /^\n\n     Hello/);
+        }
         console.log('PASS offline ' + cpu + ' · ' + lesson.title.en);
     }
 }

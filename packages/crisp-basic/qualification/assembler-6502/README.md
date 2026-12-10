@@ -1,11 +1,12 @@
-# Check 6502 CALL on a BBC Micro and compiled WASI
+# Check 6502 CALL on a BBC Micro, the source interpreter and compiled WASI
 
-Run the same five original BASIC listings in two separate processes. The
+Run the same five original BASIC listings on independent execution paths. The
 reference process uses a fresh jsbeeb BBC Model B with 32 KiB, DFS 1.2
 and the package's BASIC.ROM per listing. MachineSession.loadBasic uses
 a Master tokenizer to prepare the source. Assembly, BASIC execution and
-the subroutines run on the B-DFS1.2 machine. The other process compiles
-the identical text with the nmos6502 profile for wasm32-wasi.
+the subroutines run on the B-DFS1.2 machine. The source process evaluates
+the identical text with the portable nmos6502 interpreter. The WASI process
+compiles it for wasm32-wasi.
 
 ## Reproduce
 
@@ -24,14 +25,17 @@ export WASI_CC=/absolute/path/to/wasi-sdk/bin/clang
 npm init -y
 npm install --ignore-scripts --no-audit --no-fund --save-exact jsbeeb@2.31.0
 node qualify.mjs rom
+node qualify.mjs source
+node qualify.mjs compare-source
 node qualify.mjs wasm
 node qualify.mjs
 ```
 
-The first two commands using Node each write a JSON trace in the current
-directory. The last compares the traces and writes [summary.json](summary.json) with source
-digests, results and a sample of each program's argument data. The WASI
-step also produces temporary C and WASM outputs in the current directory.
+Each backend writes a separate JSON trace. `compare-source` compares
+`source.json` against `rom.json` and writes `summary-source.json`. These
+three runs need no C compiler. The final two commands build temporary
+C and WASM files and produce [summary.json](summary.json) with source
+digests, results and a sample of each program's argument data.
 
 The reference BASIC.ROM SHA-256 was
 `45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079`.
@@ -51,7 +55,7 @@ The b/DFS-1.2.rom SHA-256 was
 | power.bas | 510 | 4,590 | The power operator produced 252 different input cells. The sign change worked correctly for all 510 on each implementation. |
 
 For these straight-line routines the emulator watch captures entry and
-the instruction before return at the RTS address. The WASI host supplies
+the instruction before return at the RTS address. Both portable paths supply
 the return snapshot and the recorded old bytes of CPU writes reconstruct
 the entry data. The check compares assembled routine bytes, instruction
 counts and trimmed output lines. Across the first four programs the
@@ -69,7 +73,7 @@ follow the two-byte data pointer in each movable string descriptor.
 
 The fifth program isolates a difference before machine code starts.
 For the first negative input with exponent −128, the ROM passed
-`01 D0 00 00 29` and the WASI application passed `01 D0 00 00 00`.
+`01 D0 00 00 29` and both portable paths passed `01 D0 00 00 00`.
 Repeated halving and doubling in reals.bas avoids that difference.
 The experiment does not establish identical floating-point arithmetic,
 allocation behavior, whole-array syntax or malformed descriptor handling.

@@ -70,6 +70,24 @@ test('the relocated runtime includes a working mixed BASIC and 6502 worker with 
     assert.equal((await session.resume('basic')).event.line, 23);
 });
 
+test('relocated guest workers expose MOS text readback and the packaged compiler emits the Z80 ABI', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    assert.ok(manifest.files['src/assembler/mos.mjs']);
+    const {createAssemblySession} = await import(pathToFileURL(join(options.destination, 'src/assembler/session.mjs')).href);
+    const source = await readFile(join(root, 'packages/crisp-basic/examples/assembler/nmos6502/mos.bas'), 'utf8');
+    const session = await createAssemblySession(source);
+    t.after(() => session.stop());
+    const stop = await session.resume('continue', {addresses: [0xfff4]});
+    assert.equal(stop.screen.cells[2 * stop.screen.width + 5], 72);
+    assert.equal(stop.lastStep.service, 'OSBYTE');
+    const {compileSource} = await import(pathToFileURL(join(options.destination, 'browser.mjs')).href);
+    const basic = await readFile(join(root, 'packages/crisp-basic/examples/assembler/z80/real.bas'), 'utf8');
+    const built = compileSource(basic, {target: 'wasm32-brickwright', assembler: 'z80'});
+    assert.equal(built.metadata.assemblerABI, 3);
+    assert.match(built.c, /crispbasic_z80_v3/);
+});
+
 test('packaging produces a complete relocatable payload and a deterministic byte manifest', async t => {
     const options = await fixture(t);
     const manifest = await packageCrispBasic(options);

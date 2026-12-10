@@ -112,6 +112,12 @@ completion and an instruction listing. **F9** selects physical BASIC lines,
 **F11** can enter `USR` or `CALL`, and **F10** advances to the next BASIC
 operation. **F5** runs or continues and **Shift+F5** stops the worker.
 
+Both 6502 profiles share keyboard input and a text screen with BASIC.
+In [Read a name with OSWORD](BBC-BASIC-6502.md#read-a-name-with-osword),
+watch `&0710` to see the input bytes appear in RAM before BASIC prints
+the greeting. Each CPU also has a five-byte real lesson. Compare the
+exponent at `&0700` on the 6502 with `&0704` on the Z80.
+
 ## Shared architecture
 
 | Responsibility | Owner and contract |

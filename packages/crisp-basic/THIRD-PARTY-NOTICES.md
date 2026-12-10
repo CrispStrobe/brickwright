@@ -164,7 +164,7 @@ SOFTWARE.
 ## NMOS 6502, W65C02 and Z80 guest CPUs, disassemblers and encoders
 
 The [guest modules](src/assembler/bw-board) are unmodified files from
-[bw-board at 2ff37c4a](https://github.com/CrispStrobe/bw-board/tree/2ff37c4ac7a9508f246495e0463dca659d1b7ff3/src).
+[bw-board at 6efa01c0](https://github.com/CrispStrobe/bw-board/tree/6efa01c096bb026a52efb4e0ffc1ccc8b66e5c51/src).
 See the accompanying [MIT license](src/assembler/bw-board/LICENSE).
 This snapshot is independent of the portable GPIO catalog pin. It contains
 no machine ROM or reference software. Redistribute the MIT notice when

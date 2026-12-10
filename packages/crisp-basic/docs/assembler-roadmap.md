@@ -122,8 +122,7 @@ has separate rules. Neither baseline constitutes portable assembler support.
   were tested only on the portable profile.
 - **ASM-05b** has a separate opt-in [source interpreter](../examples/assembler/INTERPRETER.md).
   `npm test` exercises worker cancellation, budgets, isolation, debugging
-  and restart. This subset supports integers, bytes, strings and arrays.
-  Use compiled WASM for reals. The original restricted interpreter and SDL
+  and restart. The [updated subset](../examples/assembler/INTERPRETER.md) includes five-byte CALL reals and user functions. The original restricted interpreter and SDL
   web policies are unchanged. At `bbf3ca0f`, Emscripten 3.1.64 produced
   the restricted build for 248 WASM tests, including 86 policy cases,
   and 19 browser worker checks. On Linux, Chromium 141 passed 15 offline
@@ -184,13 +183,37 @@ has separate rules. Neither baseline constitutes portable assembler support.
   The 28 comparison tests include returning through both HL pairs,
   a forward JR, relocated tables and a CALL updating an aliased integer,
   a string, a byte and an array cell on each runner. The downloadable lab
-  runs without external machine images. The Z80 profile is source-only.
+  runs without external machine images.
+
+- **ASM-08b in Brickwright.** [PR #2652](https://github.com/CrispStrobe/brickwright/pull/2652)
+  at `cfcbc41e` ran the earlier set of 32 lesson combinations offline.
+  All three edited projects reopened. The Z80 multiply example returned
+  63. The existing machine profile remains separate.
+- **ASM-09a for Z80.** [ABI 3](../examples/assembler/Z80.md#compile-and-debug-the-same-listing)
+  covers the 696 encodings on both compiled targets. Checks compare
+  source and compiled traces and memory, the two HL banks, all 256 signed
+  displacements, forward jumps, error paths, structured arguments and
+  the EXX stop. Run `npm run test:assembler:wasm` with WASI SDK 25.
+- **ASM-04c and 05b follow-up.** The [source interpreter](../examples/assembler/INTERPRETER.md)
+  now handles fractional arithmetic, string operations, user-defined
+  functions and array parameters. The [6502 comparison](../qualification/assembler-6502/README.md)
+  matched 515 normalized calls and reproduced the known rounding difference
+  in the power experiment. [Z80 tests](../examples/assembler/EXISTING.md)
+  check the five-byte layout and whole-array headers on the portable CPU,
+  BBCZ80 runner, CP/M and CPC with rebuilt ROMs.
+- **ASM-11a.** [bw-board #865](https://github.com/CrispStrobe/bw-board/pull/865)
+  supplies bounded service entry points. The [MOS table](../examples/assembler/MOS.md)
+  covers seven entry points, eight OSBYTE functions and OSWORD 0–6.
+  Nine [Model B recordings](../qualification/assembler-mos/README.md)
+  matched both source profiles and both compiled targets per CPU. Each
+  configuration checked 152 service returns, 1,663 instruction bytes,
+  42 VDU bytes and 24 result bytes. The test models the calling contract
+  and text cells. No firmware timing or graphics claim is implied.
 
 ### Next integration
 
-Exercise the portable Z80 as a separate Brickwright Code profile and
-reopen an edited project offline. Keep the existing BBCZ80 machine route.
-The compiled target name describes a WASM host ABI. The Code profiles
-execute editable source in a worker.
-
-ASM-09b, 10, 11 and 12 have separate acceptance criteria.
+Start ASM-11b with a separately selected Electron memory map. Demonstrate
+a direct RAM write, a changed pixel and cursor readback in one stopped
+program. Then verify keyboard state, sound, timers and interrupt return.
+Preserve the portable profiles and their DIM ranges. ASM-09b, 10 and 12
+retain the independent acceptance criteria above.

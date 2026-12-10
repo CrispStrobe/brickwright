@@ -5,7 +5,8 @@ import PropTypes from 'prop-types';
 const LABELS = {
     en: {
         panel: cpu => `${cpu} debugger`, run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
-        stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'One decimal integer per line before Run',
+        stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'Enter input before Run. End each OSWORD line with Enter.',
+        cursor: 'Cursor', calls: 'MOS calls',
         addressHint: 'Hex addresses separated by spaces or commas, e.g. &2000 &201F',
         badAddress: 'Use up to 1024 addresses with 1–4 hex digits each.',
         ready: 'Ready', running: 'Running', breakpoint: 'BASIC breakpoint', cpu: 'CPU step',
@@ -19,7 +20,8 @@ const LABELS = {
     },
     de: {
         panel: cpu => `${cpu.replace(' ', '-')}-Debugger`, run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
-        stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eine ganze Dezimalzahl pro Zeile eingeben',
+        stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eingeben. Jede OSWORD-Zeile mit der Eingabetaste abschließen.',
+        cursor: 'Cursor', calls: 'MOS-Aufrufe',
         addressHint: 'Hex-Adressen mit Leerzeichen oder Komma trennen, z. B. &2000 &201F',
         badAddress: 'Bis zu 1024 Adressen mit je 1–4 Hex-Ziffern eingeben.',
         ready: 'Bereit', running: 'Läuft', breakpoint: 'BASIC-Haltepunkt', cpu: 'CPU-Schritt',
@@ -217,7 +219,7 @@ const Z80Registers = ({cpu, t}) => <>
 </>;
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', onResume, onStop, onLine}, ref
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', exampleInput, onResume, onStop, onLine}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const [pcText, setPC] = React.useState('');
@@ -225,6 +227,15 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const [input, setInput] = React.useState('');
     const [showInput, setShowInput] = React.useState(false);
     const [inspect, setInspect] = React.useState(true);
+    // A new gallery selection seeds this panel once. Editing and resuming
+    // the current program must leave the learner's keyboard buffer intact.
+    React.useEffect(() => {
+        if (exampleInput) {
+            setInput(exampleInput.value);
+            setShowInput(Boolean(exampleInput.value));
+        }
+    }, [exampleInput]);
+    const screen = !busy && cpuLabel !== 'Z80' && snapshot?.screen;
     const addresses = parseList(pcText);
     const watches = parseList(watchText);
     const paused = snapshot && snapshot.reason !== 'end';
@@ -266,7 +277,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
         {snapshot && <div className="row status">
             <span role="status" data-testid="bw-6502-status" data-reason={reason} data-line={line}>
                 <strong>{reason === 'basic' ? 'BASIC' : t[reason]}</strong>
-                {line ? ` · ${t.line} ${line}` : event?.kind === 'cpu' && ` · ${t.unmapped}`}
+                {line ? ` · ${t.line} ${line}` : event?.kind === 'cpu' && ` · ${last.service || t.unmapped}`}
                 {reason === 'write' && last.writes.map(w => ` · ${address(w.address)} ← ${hex(w.value)}`)}
                 {` · ${snapshot.instructions} ${t.instructions} · ${snapshot.cycles} ${z80 ? 'T' : t.cycles}`}
             </span>
@@ -285,6 +296,10 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                         i !== 2 && (cpu.p & (128 >> i)) ? flag : '·').join('')}</code>
                 </>}
             </div>}
+            {screen && <div className="row status" data-testid="bw-6502-screen">
+                <strong>MODE {screen.mode}</strong>
+                <code>{screen.width}×{screen.height} · {t.cursor} ({screen.x}, {screen.y}) · {t.calls} {screen.calls}</code>
+            </div>}
             <div className="panes">
                 <Listing snapshot={snapshot} addresses={addresses} toggle={toggle} onLine={onLine} t={t} />
                 <Ram snapshot={snapshot} watches={watches} t={t} z80={z80} />
@@ -299,6 +314,7 @@ Basic6502Debugger.propTypes = {
     busy: PropTypes.bool.isRequired,
     locale: PropTypes.string,
     cpuLabel: PropTypes.string,
+    exampleInput: PropTypes.shape({value: PropTypes.string.isRequired}),
     onResume: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,
     onLine: PropTypes.func.isRequired

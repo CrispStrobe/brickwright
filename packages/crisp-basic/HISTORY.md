@@ -24,6 +24,18 @@ numbered lessons, a forward branch, both HL pairs and a CALL with aliased
 arguments. The offline browser trace stops at EXX after 170 T-states
 and returns 42 to BASIC after 190.
 
+The [BBC MOS profile](examples/assembler/MOS.md) connects both portable
+6502 CPUs to the console, text screen, keyboard and deterministic clocks.
+Nine Model B programs matched on each CPU in the source interpreter and
+on both WASM targets. The [reference record](qualification/assembler-mos/README.md)
+lists checked registers and byte counts. The comparison distinguished a
+software-inserted character 27 from the Escape condition.
+
+The compiler now emits Z80 ABI 3. The source interpreter supports five-byte
+reals, user functions and array parameters. The [BBCZ80 comparisons](examples/assembler/EXISTING.md)
+include whole arrays and the [Model B comparison](qualification/assembler-6502/README.md)
+retains the known low-bit differences for the power expression.
+
 ## Electron-inspired starter collection
 
 On 9 December the collection added new BSD-3-Clause implementations of all

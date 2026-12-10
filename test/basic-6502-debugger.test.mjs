@@ -213,3 +213,28 @@ END`;
     update({snapshot: await session.resume('step')});
     assert.equal(page(), '&3000');
 });
+
+test('a gallery input stays editable until Run and the MOS read shows a service stop and cursor', async t => {
+    const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/nmos6502/line.bas',
+        import.meta.url), 'utf8');
+    const {requests, find, update, change, click} = mount(t);
+    update({exampleInput: {value: 'Ada\n'}});
+    assert.equal(find('input').props.value, 'Ada\n');
+    change('input', 'Grace\n');
+    change('watches', '0710');
+    click('continue');
+    assert.equal(requests[0][1].input, 'Grace\n');
+    const session = await createAssemblySession(source, {input: requests[0][1].input});
+    t.after(() => session.stop());
+    const snapshot = await session.resume(...requests[0]);
+    update({snapshot, locale: 'de'});
+    assert.equal(find('input').props.disabled, true);
+    assert.equal(find('input').props.value, 'Grace\n');
+    assert.match(text(find('status')), /Schreibzugriff.*OSWORD.*&0710 ← 47/);
+    assert.match(text(find('screen')), /MODE 7.*40×25.*Cursor \(0, 1\).*MOS-Aufrufe 1/);
+    update({snapshot: await session.resume(), locale: 'en'});
+    assert.equal(find('input').props.disabled, false);
+    assert.match(text(find('screen')), /Cursor \(0, 3\).*MOS calls 1/);
+    update({exampleInput: {value: ''}, snapshot: null});
+    assert.equal(find('toggle-input').props['aria-expanded'], false);
+});

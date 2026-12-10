@@ -116,11 +116,17 @@ node --test tests/assembler-existing-pico.test.mjs
 
 ## Execution evidence, 10 December 2026
 
-The extended Z80 comparison passed 28 tests across the console runner,
+The extended Z80 comparison passed 32 tests across the console runner,
 CP/M, CPC and portable source. Each assembled the same 696 instructions
 into 1,416 bytes in eleven batches. Each also executed both edits of both
-lessons and the separate USR and CALL checks. See [the Z80 guide](Z80.md)
-for the calling convention. The BBCZ80 and portable encoding checks need
+lessons and the separate USR and CALL checks. The new [whole-array
+fixture](../../tests/support/z80-oracle.mjs) reads both dimensions and
+the five-byte image of 3.625 through an array descriptor. All four
+paths then print −3.625, 1.25 and −12 after changes through the array,
+an aliased cell and a signed integer stored in a type 5 scalar.
+The CPC run used both upper ROMs rebuilt from this checkout with SDCC 4.5.0.
+See [the Z80 guide](Z80.md) for the calling convention.
+The BBCZ80 and portable encoding checks need
 only BW_BOARD and BBCZ80_COM and can run in the first test file alone.
 
 ### Original machine baseline

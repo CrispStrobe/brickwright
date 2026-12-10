@@ -11721,9 +11721,19 @@ ${document.code}` : document.code;
             const stop = await run.session.resume(command, {lines: this.state.assemblyBreakpoints || [], addresses, watches});
             if (!current()) return;
             const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
+            // Keep raw bytes in the snapshot. When the cursor moves via VDU,
+            // show text cells instead of embedding command bytes in the output.
+            const {text, screen} = stop;
+            let output = text;
+            if (screen && /[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
+                const {cells, width, height} = screen;
+                output = Array.from({length: height}, (_, row) =>
+                    String.fromCharCode(...cells.subarray(row * width, (row + 1) * width)).trimEnd()
+                ).join('\n').trimEnd();
+            } else if (screen) output = text.replace(/\r\n|\n\r/g, '\n');
             this.setState(() => current() ? {
                 running: false, codeSessionRunning: false, codeRunLabel: '',
-                assemblySnapshot: stop, output: stop.text || null,
+                assemblySnapshot: stop, output: output || null,
                 ideHighlightedLine: line || null, ideHighlightIdentity: run.identity
             } : null, () => {
                 run.pending = false;
@@ -13526,6 +13536,8 @@ ${document.code}` : document.code;
             const editor = this.withRetainedDrafts(this.codeDocumentState(retained), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
                 ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
+                assemblyExampleInput: chosenBasicProfile?.inlineCpu ?
+                    {profile: profileId, value: example.assemblyInput || ''} : null,
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
                 ...(nextRunProfile && {[runKey]: nextRunProfile}),
                 ...(example.riscvCompiler && {riscvCRoute: example.riscvCompiler, riscvCanRetryServer: false}),
@@ -16566,6 +16578,8 @@ ${document.code}` : document.code;
                 {inlineCpu &&
                     <React.Suspense fallback={null}>
                         <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label}
+                            exampleInput={this.state.assemblyExampleInput?.profile === standaloneProfile.id ?
+                                this.state.assemblyExampleInput : null}
                             ref={panel => { this._assemblyPanel = panel; }}
                             locale={this.props.locale} busy={Boolean(this.state.running || this.state.busy)}
                             // A profile switch renders the new register panel before

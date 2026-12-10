@@ -12,9 +12,11 @@ import {compileSource} from '../src/compiler/index.mjs';
 import {buildCompiledC} from '../src/compiler-targets.mjs';
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
+import {z80OpcodeRows, z80ArrayCall, z80ArrayOutput} from './support/z80-oracle.mjs';
 
 const assembler = 'nmos6502';
 const cmos = {assembler: 'w65c02'};
+const z80 = {assembler: 'z80'};
 const targets = ['wasm32-wasi', 'wasm32-brickwright'];
 const demo = await readFile(new URL('../examples/assembler/nmos6502/multiply.bas', import.meta.url), 'utf8');
 async function build(t, source, target = 'wasm32-wasi', options = {}) {
@@ -416,4 +418,244 @@ test('a forward direct reference that shrinks between passes must report label d
     assert.deepEqual(emitted, [[0xad, 0, 0], [0x60], [0xa5, 0x43]]);
     const machine = createAssemblyInterpreter(source);
     assert.throws(() => [...machine.events], /label moved between passes/);
+});
+
+test('compiled Z80 emits all 696 oracle encodings on both targets, including DD CB and FD CB', async t => {
+    const rows = z80OpcodeRows();
+    const source = ['DIM c% 2047', 'P%=c%', '[OPT 2', ...rows.map(row => row.source),
+        ']', 'PRINT P%-c%', 'END'].join('\n');
+    for (const target of targets) {
+        const bytes = await build(t, source, target, z80);
+        const emitted = [];
+        const result = await runBoth(source, bytes, {...z80, onAssembly: r => emitted.push([...r.bytes])});
+        assert.deepEqual(output(result), [1416]);
+        assert.deepEqual(emitted, rows.map(row => [...row.bytes]));
+    }
+});
+
+test('Z80 uses its own ABI and loads eight registers before each CALL and USR', async t => {
+    const source = `DIM code% 15
+A%=&12A:F%=-1:B%=17:C%=34:D%=51:E%=68:H%=85:L%=102
+P%=code%
+[OPT 2:EX AF,AF':EXX:LD HL,&8000:RET]
+CALL code%
+PRINT ~USR(code%)
+PRINT A%
+END`;
+    for (const target of targets) {
+        const bytes = await build(t, source, target, z80), module = await WebAssembly.compile(bytes);
+        const imports = WebAssembly.Module.imports(module).filter(r => r.module === 'crispbasic_z80_v3');
+        assert.deepEqual(imports.map(r => r.name).sort(), ['alloc', 'call', 'emit', 'load', 'store']);
+        await assert.rejects(runCompiledWasm(bytes), {code: 'missing-assembler'});
+        await assert.rejects(runCompiledWasm(module, {assembler}), {code: 'assembler-mismatch'});
+        await assert.rejects(runCompiledWasmInWorker(bytes, cmos), {code: 'assembler-mismatch'});
+        const entries = [], returns = [];
+        const result = await runBoth(source, module, {...z80, onGuestCall: r => returns.push(r.result), onGuestStep: ({before: r}) => {
+            if (!r.steps) entries.push([r.af, r.bc, r.de, r.hl, r.ix, r.iy]);
+        }});
+        assert.deepEqual(entries, Array(2).fill([0x2aff, 0x1122, 0x3344, 0x5566, 0x600, 0x2000]));
+        assert.deepEqual(returns, [0x80005566 | 0, 0x80005566 | 0]);
+        assert.deepEqual(result.text.trim().split(/\s+/), ['80005566', '298']);
+        assert.equal((await runCompiledWasmInWorker(bytes, z80)).text, result.text);
+    }
+});
+
+test('compiled Z80 reassembles runtime indexed operands, offsets, bit numbers, forward JR and nested CALL', async t => {
+    const source = `DIM code% 63
+DIM delta%(0,1)
+delta%()=2,3
+FOR i%=0 TO 1
+FOR pass%=0 TO 2 STEP 2
+P%=&4000:O%=code%
+[OPT pass%+4
+LD IX,&1234:LD IY,&1230
+LD (IX - delta%(0,0)),delta%(0,1)+i%
+SET 4+i%,(IY+delta%(0,0))
+BIT 4+i%,(IX-2)
+JR Z,skip
+CALL code%+(loadbyte-&4000)
+.skip EXX:LD HL,0:RET
+.loadbyte LD L,(IY+2):LD H,0:RET
+]
+NEXT
+PRINT USR(code%)
+NEXT
+END`;
+    for (const target of targets) {
+        const bytes = await build(t, source, target, z80);
+        const branches = [], fields = [], stores = [];
+        const result = await runBoth(source, bytes, {...z80, onAssembly: row => {
+            if (row.pc === 0x4014) branches.push([row.dest, ...row.bytes]);
+            if (row.pc === 0x4008 && row.opt === 6) fields.push([...row.bytes]);
+        }, onGuestCall: ({memory}) => stores.push(memory[0x1232])});
+        assert.deepEqual(output(result), [19, 36]);
+        assert.deepEqual(stores, [19, 36]);
+        assert.deepEqual(fields, [[0xdd, 0x36, 0xfe, 3], [0xdd, 0x36, 0xfe, 4]]);
+        assert.deepEqual(branches, [[0x2014, 0x28, 0], [0x2014, 0x28, 3], [0x2014, 0x28, 0], [0x2014, 0x28, 3]]);
+    }
+});
+
+test('compiled Z80 evaluates both fields once, left to right, with independent forward references', async t => {
+    const source = `DIM code% 63
+P%=code%
+[OPT 2
+.bump LD HL,&70:INC (HL):LD L,(HL):LD H,0:EXX:RET
+]
+FOR pass%=0 TO 2 STEP 2
+P%=code%+16
+[OPT pass%
+LD (IX+USR(bump)),USR(bump)
+LD (IY+later-code%),9
+BIT 2,(IX+later-code%)
+SET later AND 7,(IY-1)
+.later EQUS "abc":EQUB 1:EQUW 2:EQUD 3
+]
+NEXT
+PRINT ?&70
+END`;
+    const bytes = await build(t, source, 'wasm32-wasi', z80);
+    const rows = [];
+    const result = await runBoth(source, bytes, {...z80, onAssembly: r => {
+        if (r.pc >= 0x2010 && r.pc < 0x2020) rows.push([...r.bytes]);
+    }});
+    assert.deepEqual(output(result), [4]);
+    assert.deepEqual(rows, [
+        [0xdd, 0x36, 1, 2], [0xfd, 0x36, 0, 9], [0xdd, 0xcb, 0, 0x56], [0xfd, 0xcb, 255, 0xc6],
+        [0xdd, 0x36, 3, 4], [0xfd, 0x36, 32, 9], [0xdd, 0xcb, 32, 0x56], [0xfd, 0xcb, 255, 0xc6]
+    ]);
+});
+
+test('Z80 IX parameter table preserves integer aliases, string, byte and direct address types', async t => {
+    const source = `DIM c% 63,buf% 15
+n%=40:octet&=255:s$="abc"
+$buf%="test"
+P%=c%
+[OPT 2
+LD L,(IX+2):LD H,(IX+3):INC (HL)
+LD L,(IX+5):LD H,(IX+6):INC (HL)
+LD L,(IX+8):LD H,(IX+9):LD (HL),1
+LD L,(IX+11):LD H,(IX+12):INC (HL)
+RET
+]
+CALL c%,n%,n%,s$,octet&,?buf%,!buf%,$buf%
+PRINT n%
+PRINT s$
+PRINT octet&
+PRINT ?&600
+PRINT ?&701
+END`;
+    const bytes = await build(t, source, 'wasm32-wasi', z80);
+    const result = await runBoth(source, bytes, {...z80, onGuestCall: ({memory}) => {
+        assert.deepEqual([...memory.slice(0x600, 0x616)], [
+            7, 4, 0, 7, 4, 0, 7, 129, 4, 7, 1, 7, 8, 0, 64, 32, 4, 64, 32, 128, 64, 32
+        ]);
+        assert.deepEqual([...memory.slice(0x704, 0x70b)], [1, 255, 8, 7, 97, 98, 99]);
+    }});
+    assert.deepEqual(result.text.trim().split(/\s+/), ['42', 'a', '0', '0', '0']);
+});
+
+test('compiled Z80 five-byte reals and aliased multidimensional arrays match BBCZ80', async t => {
+    for (const target of targets) {
+        const bytes = await build(t, z80ArrayCall, target, z80);
+        assert.deepEqual(output(await runBoth(z80ArrayCall, bytes, z80)), z80ArrayOutput);
+        assert.deepEqual(output(await runCompiledWasmInWorker(bytes, z80)), z80ArrayOutput);
+    }
+});
+
+test('compiled Z80 refuses damaged headers, displaced pointers and direct access to its return frame', async t => {
+    const source = `DIM c% 15
+DIM a%(1)
+s$="text"
+INPUT ""p%:q%=&70
+IF p%=&FFFC THEN q%=p%
+P%=c%
+[OPT 2:LD HL,p%:INC (HL):RET]
+CALL c%,a%(),s$,?q%
+END`;
+    const bytes = await build(t, source, 'wasm32-brickwright', z80);
+    for (const [p, message] of [
+        [0x700, /array descriptor/], [0x702, /array descriptor/], [0x703, /array descriptor/],
+        [0x70e, /string descriptor/], [0xfffc, /workspace boundary/]
+    ]) {
+        // Use a non-overlapping direct parameter except when checking the return frame.
+        const result = await runCompiledWasm(bytes, {...z80, input: p + '\n'});
+        assert.notEqual(result.exitCode, 0);
+        assert.match(Buffer.from(result.stderr).toString(), message);
+    }
+});
+
+test('compiled Z80 diagnoses bad fields and branch boundaries at the original source lines', async t => {
+    const source = `10 DIM c% 31
+20 INPUT ""d%:INPUT ""n%:INPUT ""bit%:INPUT ""delta%
+30 P%=c%
+40 [OPT 2
+50 LD (IX+d%),n%
+60 BIT bit%,(IY+d%)
+70 JR P%+2+127+delta%
+80 DJNZ P%+2-128+delta%
+90 ]
+100 PRINT P%-c%
+110 END`;
+    const bytes = await build(t, source, 'wasm32-wasi', z80);
+    for (const d of [-128, 127]) {
+        const result = await runBoth(source, bytes, {...z80, input: [d, 255, 7, 0, ''].join('\n')});
+        assert.deepEqual(output(result), [12]);
+    }
+    for (const [fields, message] of [
+        [[128, 1, 0, 0], /line 5:2 .*BASIC 50.*-128\.\.127/],
+        [[-129, 1, 0, 0], /line 5:2 .*BASIC 50.*-128\.\.127/],
+        [[0, 256, 0, 0], /line 5:2 .*BASIC 50.*0\.\.255/],
+        [[0, 1, 8, 0], /line 6:2 .*BASIC 60.*0\.\.7/],
+        [[0, 1, 0, 1], /line 7:2 .*BASIC 70.*offset 128/],
+        [[0, 1, 0, -1], /line 8:2 .*BASIC 80.*offset -129/]
+    ]) await assert.rejects(runCompiledWasm(bytes, {...z80, input: fields.join('\n') + '\n'}), {code: 'host-error', message});
+});
+
+test('compiled Z80 raw bytes retain the selected profile and refuse machine services or runaway calls', async t => {
+    const source = 'DIM c% 7\nINPUT ""op%\n!c%=op%\nCALL c%\nEND';
+    const bytes = await build(t, source, 'wasm32-brickwright', z80);
+    assert.ok(!WebAssembly.Module.imports(await WebAssembly.compile(bytes)).some(r => r.name === 'emit'));
+    await assert.rejects(runCompiledWasm(bytes, cmos), {code: 'assembler-mismatch'});
+    for (const [op, message] of [
+        [0x76, /HALT requires/], [0xc7, /restart vector/], [0xdb, /port bus/], [0x4ded, /interrupt frame/],
+        [0xed, /Unsupported Z80 opcode/], [0xfe18, /limit reached .*after 4 instructions/]
+    ]) await assert.rejects(runCompiledWasm(bytes, {...z80, input: op + '\n', maxGuestInstructions: 4}),
+        {code: 'host-error', message});
+});
+
+test('live compiled Z80 debugger enters USR, stops at EXX and returns to line 130', async t => {
+    const source = await readFile(new URL('../examples/assembler/z80/multiply.bas', import.meta.url), 'utf8');
+    const bytes = await build(t, source, 'wasm32-wasi', {...z80, debug: true});
+    const commands = ['b 12', 'a 200b', 'c', 's', 'c', 'o', 'c'];
+    const transcript = [];
+    const hooks = mixedDebugger({...z80, read: () => commands.shift(), write: line => transcript.push(line)});
+    assert.deepEqual(output(await runBoth(source, bytes, hooks)), [42]);
+    assert.equal(commands.length, 0);
+    const log = transcript.join('\n');
+    assert.match(log, /BASIC 12 .*number 120.*\nZ80 &2000 LD .*line 7.*BC=0600.*SP=FFFC/);
+    assert.match(log, /Z80 &200B EXX .*HL=0000.*HL′=002A.*cycles=170\nBASIC 13 .*number 130/);
+});
+
+test('all 256 signed index displacements and byte immediates execute in a single compiled Z80 run', async t => {
+    const source = `DIM code% 31,buf% 255
+FOR n%=0 TO 255
+P%=code%
+[OPT 2
+LD IX,buf%+128
+LD (IX+n%-128),n%
+SET n% AND 7,(IX+n%-128)
+LD L,(IX+n%-128)
+LD H,0:EXX:RET
+]
+PRINT ;USR(code%)
+NEXT
+END`;
+    const expected = Array.from({length: 256}, (_, n) => n | (1 << (n & 7)));
+    for (const target of targets) {
+        const bytes = await build(t, source, target, z80);
+        let last;
+        const result = await runBoth(source, bytes, {...z80, onGuestCall: ({memory}) => { last = memory; }});
+        assert.deepEqual(output(result), expected);
+        assert.deepEqual([...last.slice(0x2020, 0x2120)], expected);
+    }
 });

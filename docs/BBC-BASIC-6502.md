@@ -52,7 +52,7 @@ CPU ends the current worker and clears the old breakpoints and watchpoints.
 4. For a closer look, set a watch on `&0070`. Stop on STZ, continue to the
    bit operation and step into BBS3. Compare the next PC for the two versions.
 
-The W65C02 picker also includes all twelve shared examples. Three other
+The W65C02 picker also includes all fifteen shared examples. Three other
 W65C02 lessons use features that are unavailable on NMOS 6502.
 
 | Lesson | Instructions to inspect | Printed values |
@@ -60,6 +60,46 @@ W65C02 lessons use features that are unavailable on NMOS 6502.
 | Select a subroutine by index | `JMP (targets,X)` and a word table | 10, 20, 30 |
 | Set and clear a bit mask | `STA (&70)`, `TSB`, `TRB` | 63, 48 |
 | Swap X and Y on the stack | `PHX`, `PHY`, `PLX`, `PLY` | 34, 12 |
+
+## Double a five-byte real
+
+Both 6502 profiles offer **Double a five-byte real**. Set **On write** to
+`&0700` and run. The first argument points here via the two bytes at
+`&0601`. The store increments the exponent, leaving `85 28 00 00 00`
+in the temporary cell. **Variables** still shows 10.5 for `value`.
+
+Choose **Next BASIC**. The return has updated `value` to 21 and cleared
+the cell. Continue once for the second write, then again for 42.
+Change the initial value to 3.625 and predict both results before running.
+
+## Read a character from the screen
+
+1. In either 6502 profile, open **Read back a screen character**. Clear any
+   write watches, set **After PC** to `&FFF4` and run. Each `JSR &FFEE`
+   sends one byte to OSWRCH. The sequence 31, 5, 2 moves the cursor to
+   column 5, row 2, counting from zero. The program writes Hello there,
+   then moves back to its first letter.
+2. At the OSBYTE stop, read X and Y. X holds `48` in hex, the code for H.
+   Y holds `07`, the text mode. Continue to see these as 72 and 7 in
+   BASIC output. The debugger also shows the cursor and counts 13 MOS calls.
+3. Replace Hello with World. Keep the string five characters long so the
+   loop still sends the right number of bytes. X should now hold `57`
+   in hex and BASIC should print 87.
+
+## Read a name with OSWORD
+
+Choose **Read a name with OSWORD**. **Input** opens with Ada and a line
+break. Replace the contents with Grace and press Enter. Clear **After PC**,
+watch `&0710` and run. OSWORD stores the first byte `47` (G) there, followed
+by `72 61 63 65 0D`. Y is 5 because the length excludes the final carriage
+return. Continue to see the greeting and length. If you reopen a saved
+project, supply the name and line break again before running.
+
+The [MOS service guide](../packages/crisp-basic/examples/assembler/MOS.md)
+lists the seven entry points, the supported OSBYTE and OSWORD functions,
+the virtual clocks and the text display commands. A service counts as a
+single instruction taking six cycles. This models the return to the caller
+and excludes ROM execution time.
 
 ## Explore the other examples
 
@@ -76,8 +116,8 @@ W65C02 lessons use features that are unavailable on NMOS 6502.
 In an assembler block, press **Ctrl+Space** to complete an instruction or label.
 Hover over a mnemonic for its encodings and cycle counts. **F12** jumps from a
 reference to a unique local label definition. Use the outline to find a label.
-Enter decimal integers, one per line, in **Input** before running a program that
-reads input. Look in **Problems** for a rejected instruction such as `STZ`.
+Enter one line per BASIC `INPUT` statement in **Input** before running.
+Look in **Problems** for a rejected NMOS instruction such as `STZ`.
 
 ## Stops and lifetime
 
@@ -121,6 +161,13 @@ separate **BBC BASIC (Z80)** machine profile for machine services.
 | Indexed bits | &203F | SET 5 changes &02 to &22. Replace SET with RES and inspect Z after BIT. |
 | Stack and pairs | &FFFA | PUSH writes &34 and &12 in increasing address order. POP reads the pair into DE. |
 
+Choose **Find the Z80 exponent** and watch `&0704`. The five bytes become
+`00 00 00 28 84` after `INC (HL)`. Compare this with the 6502 lesson.
+The Z80 stores its exponent last and uses a different bias. **Next BASIC**
+returns 21 after six instructions and 80 T-states. Try 3.625 for 7.25.
+The portable Z80 stores signed 32-bit whole values with a zero exponent
+when passing them to a routine, so this exercise starts with a fraction.
+
 The [portable Z80 guide](../packages/crisp-basic/examples/assembler/Z80.md)
 describes the IX argument table and the signed result in HL and HL′. The
 assembler accepts 696 canonical forms. The guest can run 661 of these by
@@ -143,14 +190,17 @@ browser needs the editor and modules cached separately.
 
 All three profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
 with a separate [6502 CALL convention](../packages/crisp-basic/examples/assembler/CALL.md).
-Numeric BASIC values are integers. The worker allows 100,000 BASIC statements
+Unsuffixed numbers use double precision. A `%` variable holds a signed
+32-bit integer and an `&` variable holds a byte. A real `CALL` argument
+uses five bytes in the selected processor's format.
+The worker allows 100,000 BASIC statements
 per run, 100,000 instructions per guest call and one million instructions across
 the session. Source, input and output each have a 64 KiB limit. A browser can
 run edited code without a compiler service. The normal CrispBASIC, BBCSDL,
 SDL web, Eater and Z80 routes retain their separate capabilities. The two 6502 CPUs encode
 151 and 212 documented forms respectively. BRK, WAI and STP need machine
-services outside the guest. Five-byte floating-point arguments, BBC MOS,
-peripherals and firmware export are outside these Code profiles.
+services outside the guest. Full BBC machine emulation, physical peripherals
+and firmware export are outside these Code profiles.
 
 From an integrated checkout with GUI dependencies, run the focused tests.
 The last command expects a built GUI with the staged CrispBASIC assets.
@@ -163,7 +213,7 @@ node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 
 The browser check closes the HTTP server as well as putting Chromium offline.
 It checks the register and RAM values, cancellation and recovery, downloads an
-edited project for each CPU, runs all 32 profile and lesson combinations and
+edited project for each CPU, runs all 39 profile and lesson combinations and
 reloads the app in an independently warmed browser context before importing
 all three saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep the screenshots and edited projects.

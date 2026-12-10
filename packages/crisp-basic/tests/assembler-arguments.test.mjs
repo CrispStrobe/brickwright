@@ -131,7 +131,8 @@ test('invalid arguments fail before starting a CPU, with bounded array allocatio
         ['CALL c%,missing%', /undefined .*parameter/i], ['CALL c%,unallocated%()', /not dimensioned/],
         ['CALL c%,big%()', /workspace exhausted/], ['CALL c%,big%(1601)', /subscript/],
         ['CALL c%,big%(0,0)', /subscripts/], ['CALL c%,big%(-1)', /subscript/],
-        ['CALL c%,real', /outside .*subset/], ['CALL c%,?(-1)', /outside memory/],
+        ['CALL c%,real', /undefined .*parameter/i], ['CALL c%,?(-1)', /outside memory/],
+        ['x=1E50:CALL c%,x', /real out of range/], ['x=1E-50:CALL c%,x', /real out of range/],
         ['CALL c%,!&FFFE', /boundary/], ['CALL c%,?&1FE', /boundary/],
         ['CALL c%,!&FE', /boundary/], ['CALL c%,?&600', /boundary/],
         ['CALL c%,!&5FF', /boundary/], ['CALL c%,?&1FFF', /boundary/],
@@ -170,4 +171,52 @@ CALL table,s$`);
     assert.equal(variables['s$'], 'Z'.repeat(255));
     assert.equal(memory.slice(0x600, 0x2000).some(Boolean), false);
     assert.equal(memory[0x2000], 0x60);
+});
+
+test('both 6502 profiles expose five-byte real vectors and preserve untouched high precision', async t => {
+    const source = `DIM code% 31
+DIM r(5)
+r()=0,1,-0.5,3.625,1/3,1+2^-32
+P%=code%
+[OPT 2:LDA &710:EOR #&80:STA &710:RTS]
+CALL code%,r(3),r(),r(3)
+PRINT r(3)
+PRINT r(4)=1/3`;
+    for (const assembler of ['nmos6502', 'w65c02']) {
+        const session = await createAssemblySession(source, {assembler});
+        t.after(() => session.stop());
+        const hit = await session.resume('continue', {watches: [0x710]});
+        assert.equal(hit.reason, 'write');
+        assert.deepEqual([...hit.memory.slice(0x600, 0x60a)], [3, 15, 7, 5, 0, 7, 5, 15, 7, 5]);
+        assert.deepEqual([...hit.memory.slice(0x700, 0x71e)], [
+            0, 0, 0, 0, 0, 0x81, 0, 0, 0, 0, 0x80, 0x80, 0, 0, 0,
+            0x82, 0xe8, 0, 0, 0, 0x7f, 0x2a, 0xaa, 0xaa, 0xab, 0x81, 0, 0, 0, 1
+        ]);
+        assert.equal(hit.arrays.r.values[3], 3.625);
+        const end = await session.resume();
+        assert.deepEqual(end.arrays.r.values, [0, 1, -0.5, -3.625, 1 / 3, 1 + 2 ** -32]);
+        assert.deepEqual(end.text.trim().split(/\s+/), ['-3.625', '-1']);
+        assert.equal(end.memory.slice(0x600, 0x2000).some(Boolean), false);
+    }
+});
+
+test('the Model B CALL programs run unedited across both signs and all 255 real exponents', async () => {
+    for (const [name, count, output] of [
+        ['probe', 1, ['42', '42', 'sum:', '-3.625', '90', 'aZc']],
+        ['alias', 1, ['15', '14', 'OX']], ['lifetime', 3, ['ab', '0', '77', '77']],
+        ['reals', 510, ['1']], ['power', 510, ['1']]
+    ]) {
+        const source = await readFile(new URL('../qualification/assembler-6502/' + name + '.bas', import.meta.url), 'utf8');
+        const machine = createAssemblyInterpreter(source);
+        let calls = 0;
+        for (const {step} of machine.events) if (step?.after.done) {
+            if (count === 510) {
+                const {memory} = machine.snapshot();
+                assert.deepEqual([...memory.slice(0x700, 0x705)], [1 + (calls >> 1), calls % 2 ? 0xd0 : 0x50, 0, 0, 0]);
+            }
+            calls++;
+        }
+        assert.equal(calls, count);
+        assert.deepEqual(machine.snapshot().text.trim().split(/\s+/), output);
+    }
 });

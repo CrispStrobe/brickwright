@@ -51,13 +51,18 @@ function checkImage(output, read, batch, host) {
     assert.equal(pc, end, host + ' final P%');
 }
 
-export async function checkZ80Assembly(run) {
+export function z80OpcodeRows() {
     const groups = pages();
     assert.deepEqual(groups.map(group => group.length), [252, 248, 56, 39, 31, 39, 31]);
     const rows = groups.flat().map(instruction);
     assert.equal(new Set(rows.map(row => row.bytes.join(','))).size, 696);
     assert.equal(rows.reduce((n, row) => n + row.bytes.length, 0), 1416);
 
+    return rows;
+}
+
+export async function checkZ80Assembly(run) {
+    const rows = z80OpcodeRows();
     // Assemble only. The guest cannot execute HALT or service I/O. Batches
     // bound the resident interpreter's line storage and per-run step budget.
     for (let index = 0; index < rows.length; index += 64) {
@@ -69,3 +74,33 @@ export async function checkZ80Assembly(run) {
         checkImage(output, read, batch, run.name);
     }
 }
+
+// All four environments can run this same numbered source. The first
+// argument aliases the last cell of the second and fourth arguments.
+// Use the array descriptor to reach the rank, both sizes and first cell.
+export const z80ArrayCall = `10 DIM code% 127,buf% 15
+20 DIM grid(1,2)
+30 grid(0,0)=3.625:grid(1,2)=-1.25:n=-13
+40 P%=code%
+50 [OPT 2
+60 LD A,(IX+1):LD (buf%),A
+70 LD A,(IX+4):LD (buf%+1),A
+80 LD L,(IX+5):LD H,(IX+6):LD E,(HL):INC HL:LD D,(HL)
+90 EX DE,HL:LD DE,buf%+2:LD BC,10:LDIR
+100 LD L,(IX+2):LD H,(IX+3):LD DE,3:ADD HL,DE
+110 LD A,(HL):XOR &80:LD (HL),A
+120 LD L,(IX+8):LD H,(IX+9):INC (HL)
+130 LD L,(IX+11):LD H,(IX+12):LD E,(HL):INC HL:LD D,(HL)
+140 EX DE,HL:LD DE,8:ADD HL,DE:LD A,(HL):XOR &80:LD (HL),A
+150 RET
+160 ]
+170 CALL code%,grid(1,2),grid(),n,grid()
+180 FOR i%=0 TO 11
+190 PRINT ;buf%?i%
+200 NEXT
+210 PRINT ;grid(0,0)
+220 PRINT ;grid(1,2)
+230 PRINT ;n
+240 END`;
+
+export const z80ArrayOutput = [5, 69, 2, 2, 0, 3, 0, 0, 0, 0, 104, 129, -3.625, 1.25, -12];

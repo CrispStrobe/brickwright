@@ -16,7 +16,8 @@ const examples = examplesForCode.filter(item => item.profile === profile.id);
 const fixtures = {
     multiply: '42 70 0 54 90 0', parameters: 'Sum: 42 42', patch: '7 42', stack: '48', carry: '300',
     lookup: '0 1 4 9 16 25', reverse: 'LOOP', bits: '5', registers: '12 34 56', maximum: '195',
-    pointer: '42', sequence: '0 1 1 2 3 5 8 13 21 34'
+    pointer: '42', sequence: '0 1 1 2 3 5 8 13 21 34',
+    real: '10.5 21 42', mos: 'Hello First byte 72 Mode 7', line: 'Name? Ada Hello, Ada Length 3'
 };
 const normalized = text => text.trim().replace(/\s+/g, ' ');
 const supplier = id => readFileSync(new URL(`../packages/crisp-basic/examples/assembler/nmos6502/${id}.bas`,
@@ -38,7 +39,7 @@ test('BBC BASIC + NMOS 6502 is an explicit, offline in-app choice only', () => {
     }
 });
 
-test('the twelve bilingual gallery entries stay with the mixed source profile', () => {
+test('the fifteen bilingual gallery entries stay with the mixed source profile', () => {
     assert.deepEqual(examples.map(item => item.id), Object.keys(fixtures).map(id => 'basic-bbc6502-' + id));
     for (const item of examples) {
         assert.equal(matchesCodeExampleScope(item, scope), true, item.id);
@@ -50,14 +51,18 @@ test('the twelve bilingual gallery entries stay with the mixed source profile', 
 
 for (const [id, output] of Object.entries(fixtures)) {
     test(`real BASIC and 6502 worker executes ${id}`, async t => {
-        const {source} = examples.find(item => item.id === 'basic-bbc6502-' + id);
-        if (['multiply', 'parameters'].includes(id)) assert.equal(source, supplier(id));
-        const session = await createAssemblySession(source);
+        const {source, assemblyInput} = examples.find(item => item.id === 'basic-bbc6502-' + id);
+        if (['multiply', 'parameters', 'mos', 'line', 'real'].includes(id)) assert.equal(source, supplier(id));
+        const session = await createAssemblySession(source, {input: assemblyInput || ''});
         t.after(() => session.stop());
         const end = await session.resume();
         assert.equal(end.reason, 'end');
         assert.ok(end.instructions && end.listing.length);
-        assert.equal(normalized(end.text), output);
+        if (id === 'mos') {
+            assert.equal(end.screen.calls, 13);
+            assert.equal(end.screen.cells[2 * 40 + 5], 72);
+            assert.equal(normalized(end.text.replaceAll('\x1f\x05\x02', '')), output);
+        } else assert.equal(normalized(end.text), output);
         if (id === 'patch') assert.ok(end.listing.some(row => row.changed && row.dest === 0x2000));
     });
 }
@@ -226,8 +231,10 @@ for (const [id, expected] of Object.entries(wdcResults)) {
         const editor = fixture();
         t.after(() => editor.stopBasic6502());
         await editor.applyBasicProfile(wdc);
-        editor.setActiveCode(wdcExamples.find(item => item.id === 'basic-bbcw65c02-' + id).source);
-        await editor.runBasic();
+        const example = wdcExamples.find(item => item.id === 'basic-bbcw65c02-' + id);
+        editor.setActiveCode(example.source);
+        if (example.assemblyInput) await editor.resumeBasic6502('continue', {input: example.assemblyInput});
+        else await editor.runBasic();
         assert.equal(editor.state.assemblySnapshot?.reason, 'end');
         assert.ok(editor.state.assemblySnapshot.instructions);
         assert.equal(normalized(editor.state.output), expected);
@@ -284,7 +291,7 @@ const z80 = basicProfileFor(null, 'bbcz80asm');
 const z80Examples = examplesForCode.filter(item => item.profile === z80.id);
 const z80Results = {
     multiply: ['42', 18, 190], table: ['6 12 18 24 30 36 42 48', 36, 290],
-    indexed: ['34', 5, 86], stack: ['52 18', 5, 61]
+    indexed: ['34', 5, 86], stack: ['52 18', 5, 61], real: ['10.5 21', 6, 80]
 };
 
 test('portable Z80 is independent of the Z80 machine and its CP/M routes', () => {
@@ -312,7 +319,7 @@ test('portable Z80 is independent of the Z80 machine and its CP/M routes', () =>
 for (const [id, [output, instructions, cycles]] of Object.entries(z80Results)) {
     test('a real Z80 worker runs the gallery lesson ' + id, async t => {
         const {source} = z80Examples.find(item => item.id === 'basic-bbcz80asm-' + id);
-        if (id === 'multiply' || id === 'table') {
+        if (['multiply', 'table', 'real'].includes(id)) {
             assert.equal(source, readFileSync(new URL('../packages/crisp-basic/examples/assembler/z80/' + id + '.bas',
                 import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
         }
@@ -402,4 +409,29 @@ test('Z80 indexed lesson reports the bit range, watches the same byte twice and 
         await editor.commandBasic6502('continue');
         assert.equal(normalized(editor.state.output), String(value));
     }
+});
+
+test('the importer displays MOS cells without VDU command bytes and keeps the raw snapshot', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(profile);
+    editor.setActiveCode(supplier('mos').replace('Hello', 'World'));
+    await editor.resumeBasic6502('continue', {addresses: [0xfff4]});
+    const snapshot = editor.state.assemblySnapshot;
+    assert.equal(snapshot.lastStep.service, 'OSBYTE');
+    assert.equal(snapshot.lastStep.after.x, 87);
+    assert.equal(snapshot.lastStep.after.y, 7);
+    assert.equal(editor.state.output, '\n\n     World');
+    assert.equal(snapshot.text, '\x1f\x05\x02World\x1f\x05\x02');
+    await editor.commandBasic6502('continue');
+    assert.equal(normalized(editor.state.output), 'World First byte 87 Mode 7');
+    editor.setActiveCode(supplier('line'));
+    await editor.resumeBasic6502('continue', {watches: [0x710], input: 'Grace\n'});
+    const line = editor.state.assemblySnapshot;
+    assert.equal(line.reason, 'write');
+    assert.equal(line.lastStep.service, 'OSWORD');
+    assert.equal(line.lastStep.after.y, 5);
+    assert.deepEqual([...line.memory.slice(0x710, 0x716)], [71, 114, 97, 99, 101, 13]);
+    await editor.commandBasic6502('continue');
+    assert.equal(normalized(editor.state.output), 'Name? Grace Hello, Grace Length 5');
 });

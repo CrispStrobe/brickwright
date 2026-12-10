@@ -59,7 +59,7 @@ test('single file lab runs and debugs edited programs without a network', {timeo
     assert.equal(downloaded.suggestedFilename(), 'multiply.bas');
     assert.equal(await readFile(await downloaded.path(), 'utf8'), edited);
     await page.setInputFiles('#file', await downloaded.path());
-    await page.waitForFunction(() => document.querySelector('#lesson').selectedIndex === 6);
+    await page.waitForFunction(() => document.querySelector('#lesson').selectedIndex === 9);
     await run('180 44 0 192 64 0');
 
     const select = index => page.selectOption('#lesson', {index});
@@ -88,6 +88,32 @@ test('single file lab runs and debugs edited programs without a network', {timeo
     await select(4);
     await page.fill('#input', '255');
     await run('Value 0');
+    const program = page.locator('#lesson');
+    await program.selectOption({label: 'MOS · Cursor'});
+    await page.fill('#watch', '0070');
+    await click('run');
+    await wait('Paused');
+    assert.match(await page.innerText('#write'), /0070.*48/);
+    assert.equal(await page.innerText('#output .caret'), 'H');
+    await run('Hello First byte 72 Mode 7');
+    assert.match(await page.innerText('#mosInfo'), /40×25.*13 MOS/);
+    await click('stream');
+    assert.match(await page.innerText('#output'), /^1F 05 02 48 65 6C 6C 6F 1F 05 02 0A 0D/);
+    await click('stream');
+    await page.fill('#watch', '');
+    await page.fill('#editor', (await page.inputValue('#editor')).replace('Hello', 'World'));
+    await run('World First byte 87 Mode 7');
+    await program.selectOption({label: 'MOS · Read a line'});
+    await page.fill('#input', 'Clara\n');
+    await page.fill('#watch', '0710');
+    await click('run');
+    await wait('Paused');
+    assert.match(await page.innerText('#current'), /FFF1.*OSWORD/);
+    assert.match(await page.innerText('#write'), /0710.*43.*6 writes/);
+    await run('Name? Clara Hello, Clara Length 5');
+    await program.selectOption({label: 'Five-byte real'});
+    await run('10.5 21 42');
+    assert.equal(await page.isVisible('#stream'), false);
 
     await select(0);
     assert.equal(await page.inputValue('#editor'), edited);
@@ -278,6 +304,8 @@ test('offline Z80 lab follows both banks, the stack, indexed bits, CALL and an e
     assert.equal(await register('de'), '1234');
     assert.match(await page.locator('#memory .pointer').getAttribute('title'), /FFFC/);
     await finish('52 18');
+    await program.selectOption({label: 'Five-byte real'});
+    await finish('10.5 21');
     await page.fill('#editor', '[OPT 2:HALT');
     assert.match(await page.innerText('#context'), /HALT.*Cannot run/);
     await page.fill('#editor', '[OPT 2:DJN');
@@ -309,7 +337,7 @@ test('offline Z80 lab follows both banks, the stack, indexed bits, CALL and an e
 // A lab build needs only esbuild. With a C toolchain explicitly selected,
 // also run the compiled lessons against the regular browser host and worker.
 if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
-    test('compiled NMOS and W65C02 lessons run in a browser and module workers on both targets', {timeout: 90000}, async t => {
+    test('compiled MOS, 6502 and Z80 lessons run in a browser and module workers on both targets', {timeout: 90000}, async t => {
         const {compileSource} = await import('../src/compiler/index.mjs');
         const {buildCompiledC} = await import('../src/compiler-targets.mjs');
         const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
@@ -332,36 +360,46 @@ if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
         });
         await page.goto(origin);
         const lesson = name => readFile(new URL('../examples/assembler/' + name + '.bas', import.meta.url), 'utf8');
-        const [multiply, parameters, flag] = await Promise.all([
-            lesson('nmos6502/multiply'), lesson('nmos6502/parameters'), lesson('w65c02/flag')
+        const [multiply, parameters, flag, z80, table, line, real, z80Real] = await Promise.all([
+            lesson('nmos6502/multiply'), lesson('nmos6502/parameters'), lesson('w65c02/flag'),
+            lesson('z80/multiply'), lesson('z80/table'), lesson('nmos6502/line'), lesson('nmos6502/real'), lesson('z80/real')
         ]);
         for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
-            for (const [assembler, source, expected, watched] of [
+            for (const [assembler, source, expected, watched, input = ''] of [
                 ['nmos6502', multiply, '42 70 0 54 90 0', 0x201f],
                 ['nmos6502', parameters, 'Sum: 42 42', 0x700],
                 ['w65c02', flag, '42 42', 0x203f],
-                ['w65c02', flag.replace('SMB3', 'RMB3'), '0 0', 0x203f]
+                ['w65c02', flag.replace('SMB3', 'RMB3'), '0 0', 0x203f],
+                ['nmos6502', line, 'Name? Ada Hello, Ada Length 3', 0x710, 'Ada\n'],
+                ['w65c02', line, 'Name? Lina Hello, Lina Length 4', 0x710, 'Lina\n'],
+                ['nmos6502', real, '10.5 21 42', 0x700],
+                ['z80', z80, '42', null],
+                ['z80', z80.replace('n%=6', 'n%=9'), '63', null],
+                ['z80', table, '6 12 18 24 30 36 42 48', 0x2023],
+                ['z80', z80Real, '10.5 21', 0x704]
             ]) {
                 const sourcePath = join(dir, 'program.c'), output = join(dir, 'program.wasm');
                 await writeFile(sourcePath, compileSource(source, {target, assembler}).c);
                 await buildCompiledC({sourcePath, target, output});
-                const result = await page.evaluate(async ({encoded, assembler, watched}) => {
+                const result = await page.evaluate(async ({encoded, assembler, watched, input}) => {
                     const {runCompiledWasm, runCompiledWasmInWorker} = await import('/browser.mjs');
                     const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
                     const writes = [];
-                    const direct = await runCompiledWasm(bytes, {assembler, onGuestStep(step) {
+                    const direct = await runCompiledWasm(bytes, {assembler, input, onGuestStep(step) {
+                        if (watched === null && step.text === 'EXX') writes.push([step.after.hl_, step.after.cycles]);
                         for (const {address, value} of step.writes) {
                             if (address === watched) writes.push([value, step.after.cycles, step.source?.line]);
                         }
                     }});
-                    const worker = await runCompiledWasmInWorker(bytes, {assembler});
+                    const worker = await runCompiledWasmInWorker(bytes, {assembler, input});
                     return {direct: direct.text, worker: worker.text, writes, codes: [direct.exitCode, worker.exitCode]};
-                }, {encoded: (await readFile(output)).toString('base64'), assembler, watched});
+                }, {encoded: (await readFile(output)).toString('base64'), assembler, watched, input});
                 assert.deepEqual(result.codes, [0, 0]);
                 assert.equal(result.direct, result.worker);
                 assert.deepEqual(result.direct.trim().split(/\s+/), expected.split(' '));
                 assert.ok(result.writes.length > 0);
-                if (assembler === 'w65c02') assert.deepEqual(result.writes, [[parseInt(expected, 10), 22, 13]]);
+                if (watched === null) assert.equal(result.writes[0][0], Number(expected));
+                if (assembler === 'w65c02' && watched === 0x203f) assert.deepEqual(result.writes, [[parseInt(expected, 10), 22, 13]]);
             }
         }
     });

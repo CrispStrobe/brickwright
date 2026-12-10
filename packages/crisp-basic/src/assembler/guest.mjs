@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {encode6502, resolve6502Mode, encodeW65C02, resolveW65C02Mode} from './bw-board/m6502-asm.js';
 import {createNMOS6502Call, createW65C02Call} from './bw-board/nmos6502-guest.js';
-import {instructionFromId, data, guestModules} from './format.mjs';
+import {createZ80Call} from './bw-board/z80-guest.js';
+import {encodeZ80} from './bw-board/z80-asm.js';
+import {CALL_TABLE} from './arguments.mjs';
+import {instructionFromId, z80InstructionFromId, data, guestModules} from './format.mjs';
 
 // All arguments and results are WASM i32. No pointer in this ABI denotes
 // WASM linear memory. RAM and the source map belong to one BASIC run.
 export const guestArity = Object.freeze({alloc: 1, load: 3, store: 4, emit: 9, call: 6});
 const cmosArity = Object.freeze({...guestArity, emit: 10});
 export function guestImportArity({module, name}) {
-    const table = module === guestModules.nmos6502 ? guestArity : module === guestModules.w65c02 ? cmosArity : null;
+    const table = module === guestModules.nmos6502 || module === guestModules.z80 ? guestArity :
+        module === guestModules.w65c02 ? cmosArity : null;
     return table && Object.hasOwn(table, name) ? table[name] : undefined;
 }
 const start = 0x2000, end = 0x8000;
@@ -28,7 +32,7 @@ function directive(id, n) {
     throw new RangeError('Data directive or operand out of range');
 }
 
-export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false} = {}) {
+export function createGuest6502({assembler = 'nmos6502', mos, onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false} = {}) {
     if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
     const cmos = assembler === 'w65c02';
     const startCPU = cmos ? createW65C02Call : createNMOS6502Call;
@@ -48,7 +52,7 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
         }
         return encode(form);
     }
-    const guest = createGuestRuntime({startCPU, instruction, retainId: !cmos,
+    const guest = createGuestRuntime({startCPU, instruction, mos, retainId: !cmos,
         onAssembly, onGuestStep, onGuestCall, maxInstructions, trace});
     const {beginCall, call, ...memory} = guest;
     // Preserve the fixed register order on the 6502 API and both WASM ABIs.
@@ -57,9 +61,26 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
         beginCall: (pc, a, x, y, c, line) => beginCall(pc, {a, x, y, c}, line)};
 }
 
+// Z80 ABI 3 uses the fifth and sixth emit arguments for the two
+// independently resolved operands. Relative jumps always use logical P%.
+export function createCompiledGuest(options) {
+    if (options.assembler !== 'z80') return createGuest6502(options);
+    function instruction(id, pc, opt, first, second, line, column) {
+        const form = z80InstructionFromId(id);
+        const values = [first, second].slice(0, form.fields.length);
+        if (!(opt & 2) && form.fields[0] === 'e') values[0] = (pc + form.size) & 65535;
+        return encodeZ80({...form, pc, line, column, values});
+    }
+    const {call, alloc, load, store, emit} = createGuestRuntime({
+        ...options, startCPU: createZ80Call, instruction, retainId: false
+    });
+    return {alloc, load, store, emit,
+        call: (pc, af, bc, de, hl, line) => call(pc, {af, bc, de, hl, ix: CALL_TABLE, iy: pc}, line)};
+}
+
 // The CPU owns instruction encoding and execution. Every profile gets the
 // same DIM, guest memory, source map and suspend/resume semantics.
-export function createGuestRuntime({startCPU, instruction, retainId = false,
+export function createGuestRuntime({startCPU, instruction, mos, retainId = false,
     onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false}) {
     for (const fn of [onAssembly, onGuestStep, onGuestCall])
         if (fn !== undefined && typeof fn !== 'function') throw new TypeError('Expected a guest callback');
@@ -124,8 +145,8 @@ export function createGuestRuntime({startCPU, instruction, retainId = false,
         }
     }
     function startCall(pc, registers, line) {
-        if (pc < start || pc >= top) throw new RangeError('Guest entry outside DIM arena at line ' + line);
-        return startCPU({...registers, memory, pc, maxInstructions, executable: allocations});
+        if ((pc < start || pc >= top) && !mos?.services.has(pc)) throw new RangeError('Guest entry outside DIM arena at line ' + line);
+        return startCPU({...registers, memory, pc, maxInstructions, executable: allocations, services: mos?.services});
     }
     function mapped(step, line) {
         const row = source.get(step.before.pc);
@@ -134,6 +155,7 @@ export function createGuestRuntime({startCPU, instruction, retainId = false,
         return {...step, line, source: current ? {...row, bytes: row.bytes.slice()} : null};
     }
     function finish(result, pc, line) {
+        mos?.advance(result.cycles);
         onGuestCall?.({...result, entry: pc, line, memory: memory.slice()});
         return result.result;
     }

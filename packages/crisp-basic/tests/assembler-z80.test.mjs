@@ -6,6 +6,7 @@ import {Z80_FORMS} from '../src/assembler/bw-board/z80-asm.js';
 import {disasmZ80} from '../src/assembler/bw-board/z80-disasm.js';
 import {createAssemblyInterpreter} from '../src/assembler/interpreter.mjs';
 import {createAssemblySession} from '../src/assembler/session.mjs';
+import {z80ArrayCall, z80ArrayOutput} from './support/z80-oracle.mjs';
 import {compileSource, parseCompilerSource} from '../src/compiler/index.mjs';
 
 const profile = {assembler: 'z80'};
@@ -204,11 +205,30 @@ END`;
     assert.equal(end.memory.slice(0x600, 0x2000).some(Boolean), false);
 });
 
+test('Z80 whole-array and cell aliases share a header and six packed real cells', async t => {
+    const session = await open(t, z80ArrayCall);
+    const hit = await session.resume('continue', {watches: [0x2000 + 128]});
+    assert.equal(hit.reason, 'write');
+    assert.deepEqual([...hit.memory.slice(0x600, 0x60d)], [4, 5, 32, 7, 69, 0, 7, 5, 37, 7, 69, 0, 7]);
+    assert.deepEqual([...hit.memory.slice(0x700, 0x70c)], [2, 7, 2, 2, 0, 3, 0, 0, 0, 0, 0x68, 0x81]);
+    assert.deepEqual([...hit.memory.slice(0x720, 0x72a)], [0, 0, 0, 0xa0, 0x80, 243, 255, 255, 255, 0]);
+    const end = await session.resume();
+    assert.deepEqual(end.text.trim().split(/\s+/).map(Number), z80ArrayOutput);
+    assert.deepEqual(end.arrays.grid.values, [-3.625, 0, 0, 0, 0, 1.25]);
+    assert.equal(end.variables.n, -12);
+    assert.equal(end.memory.slice(0x600, 0x2000).some(Boolean), false);
+});
+
 test('Z80 rejects mismatched profiles, bad fields, missing symbols and unsafe CALL descriptors', () => {
     for (const assembler of ['nmos6502', 'w65c02'])
         assert.throws(() => createAssemblyInterpreter(multiply, {assembler}), {code: 'ASM_MNEMONIC'});
-    for (const target of ['wasm32-wasi', 'wasm32-brickwright', 'native'])
-        assert.throws(() => compileSource(multiply, {target, ...profile}), /nmos6502 or w65c02/);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const {c, metadata} = compileSource(multiply, {target, ...profile});
+        assert.equal(metadata.assemblerABI, 3);
+        assert.match(c, /crispbasic_z80_v3/);
+        assert.throws(() => compileSource(multiply, {target, ...profile, numericProfile: 'portable-integer'}), /binary64/);
+    }
+    assert.throws(() => compileSource(multiply, {target: 'native', ...profile}), /compiled WASM/);
     const asm = op => run('10 DIM c% 15\n20 P%=c%\n30 [OPT 2:' + op + ']\n40 END');
     for (const [op, code] of [
         ['LD (IX+128),9', 'ASM_RANGE'], ['BIT 8,(IY-1)', 'ASM_RANGE'], ['LD (IY-129),0', 'ASM_RANGE'],
@@ -219,7 +239,8 @@ test('Z80 rejects mismatched profiles, bad fields, missing symbols and unsafe CA
     const call = (op, args) => run('DIM c% 15\nDIM a%(2)\nn%=1:s$="a"\nP%=c%\n[OPT 2:' + op + ':RET]\nCALL c%,' + args);
     assert.throws(() => call('INC (IX+1)', 'n%'), /Damaged CALL descriptor/);
     assert.throws(() => call('LD HL,&701:INC (HL)', 's$'), /Damaged CALL string descriptor/);
-    assert.throws(() => call('NOP', 'a%()'), /Whole-array/);
+    for (const address of ['&700', '&702', '&703', '&704'])
+        assert.throws(() => call('LD HL,' + address + ':INC (HL)', 'a%()'), /Damaged CALL array descriptor/);
     assert.throws(() => call('NOP', '?&FFFC'), /boundary/);
 });
 

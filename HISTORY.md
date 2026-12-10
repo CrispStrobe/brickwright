@@ -6,6 +6,12 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-12-10
 
+- **[BBC MOS and five-byte reals](docs/BBC-BASIC-6502.md#double-a-five-byte-real)**
+  adds four lessons across the three inline assembler profiles. Watch a
+  line of text arrive in RAM, read back a character at the cursor or
+  change a real by editing its exponent. The debugger shows the MOS
+  entry, text cursor and mode on the two 6502 profiles.
+
 - **[BBC BASIC + Z80 (portable)](docs/BBC-BASIC-6502.md#trace-a-z80-register-exchange)**
   adds four editable exercises to Code. The debugger shows main and
   alternate registers, T-states, indexed instructions and the stack at SP.

@@ -69,6 +69,10 @@ const assemblyFiles = new Map([
     ['pico/thumb', 6, 11, 2, 5],
     ['nmos6502/multiply', 6, 11, 1, 5],
     ['nmos6502/parameters', 8, 7, 1, 5],
+    ['nmos6502/mos', 5, 12, 2, 6],
+    ['nmos6502/line', 6, 8, 2, 6],
+    ['nmos6502/real', 5, 8, 2, 6],
+    ['z80/real', 5, 8, 2, 6],
     ['w65c02/flag', 4, 11, 1, 5]
 ].map(([name, line, column, dimLine, dimColumn]) => [`examples/assembler/${name}.bas`, {
     hosted: {code: 'unsupported-assembler', line, column, token: 'assembler operands'},
@@ -77,6 +81,12 @@ const assemblyFiles = new Map([
 for (const [name, line] of [['probe', 11], ['alias', 7], ['lifetime', 4], ['reals', 3], ['power', 3]]) {
     assemblyFiles.set('qualification/assembler-6502/' + name + '.bas', {
         hosted: {code: 'unsupported-assembler', line, column: 7, token: 'assembler operands'},
+        other: {code: 'unsupported-memory-profile', line: 1, column: 5, token: 'DIM of a memory block'}
+    });
+}
+for (const name of ['buffer', 'clocks', 'display', 'escape', 'keyboard', 'limits', 'line', 'memory', 'mode']) {
+    assemblyFiles.set('qualification/assembler-mos/' + name + '.bas', {
+        hosted: {code: 'unsupported-assembler', line: name === 'buffer' ? 4 : 3, column: 7, token: 'assembler operands'},
         other: {code: 'unsupported-memory-profile', line: 1, column: 5, token: 'DIM of a memory block'}
     });
 }

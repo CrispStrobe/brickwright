@@ -45,9 +45,14 @@ export function mixedDebugger({read, write, assembler = 'nmos6502'}) {
             if (mode !== 'step' && !hit && !code.has(before.pc)) return;
             const where = source ? 'line ' + source.line : 'no matching source';
             const bytes = writes.map(w => ' &' + hex(w.address, 4) + '=' + hex(w.value)).join('');
-            write((assembler === 'w65c02' ? 'W65C02 &' : '6502 &') + hex(before.pc, 4) + ' ' + text + ' (' + where + ')' +
-                '  A=' + hex(after.a) + ' X=' + hex(after.x) + ' Y=' + hex(after.y) +
-                ' P=' + hex(after.p) + ' S=' + hex(after.s) + ' cycles=' + after.cycles + bytes);
+            const cpu = {nmos6502: '6502', w65c02: 'W65C02', z80: 'Z80'}[assembler];
+            const registers = assembler === 'z80'
+                ? ['af', 'bc', 'de', 'hl', 'af_', 'bc_', 'de_', 'hl_', 'ix', 'iy', 'sp', 'i', 'r']
+                    .map(name => name.toUpperCase().replace('_', '′') + '=' + hex(after[name], name.length === 1 ? 2 : 4)).join(' ')
+                : 'A=' + hex(after.a) + ' X=' + hex(after.x) + ' Y=' + hex(after.y) +
+                  ' P=' + hex(after.p) + ' S=' + hex(after.s);
+            write(cpu + ' &' + hex(before.pc, 4) + ' ' + text + ' (' + where + ')' +
+                '  ' + registers + ' cycles=' + after.cycles + bytes);
             if (after.done) write('Returned ' + after.result);
             prompt(true);
         }

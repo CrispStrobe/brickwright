@@ -12,7 +12,11 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 - [x] **Compile W65C02 for both WASM targets.** The [versioned guest imports](examples/assembler/README.md#compiled-guest-abi) preserve the NMOS ABI. Run `npm run test:assembler:wasm` and the browser suite with a WASI or Emscripten compiler.
 - [x] **Verify both 6502 Code profiles in Brickwright.** [PR #2651](https://github.com/CrispStrobe/brickwright/pull/2651) at `4485277e` passed all 28 offline lesson runs and restored both edited projects. The integration hold still applies.
 - [x] **Assemble and debug [portable Z80 source](examples/assembler/Z80.md).** Compare all 696 encodings on the console runner, CP/M, CPC and portable guest. Verify both HL banks and structured CALL.
-- [ ] **Adopt portable Z80 in Brickwright.** Keep the machine profile available. Verify the new profile, stepping and offline project round trip before integration.
+- [x] **Adopt portable Z80 in Brickwright.** [PR #2652](https://github.com/CrispStrobe/brickwright/pull/2652) ran the edited project offline and retained the machine route.
+- [x] **Compile portable Z80.** Exercise [ABI 3](examples/assembler/Z80.md#compile-and-debug-the-same-listing), including all seven opcode pages and a debugger stop at EXX.
+- [x] **Pass reals and arrays by reference.** Check both five-byte layouts, BBCZ80 whole arrays and aliased elements. See [CALL](examples/assembler/CALL.md).
+- [x] **Provide portable BBC MOS services.** Replay [nine Model B programs](qualification/assembler-mos/README.md) on each 6502 CPU in source and compiled WASM.
+- [ ] **Connect an Electron machine display.** For ASM-11b, test direct screen RAM writes and pixel readback, physical key state, sound, timers and interrupt handling separately from portable MOS calls.
 
 ## Compact EM and compiler compatibility
 

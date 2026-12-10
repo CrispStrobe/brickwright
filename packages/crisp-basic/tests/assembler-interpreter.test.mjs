@@ -144,7 +144,7 @@ test('integer control flow, line mapping and print formatting', () => {
 });
 
 test('unsupported constructs, bounds and runtime failures retain source locations', () => {
-    for (const statement of ['PRINT @%', 'PRINT TIME', 'PRINT 1/2', 'PRINT RND(1)']) {
+    for (const statement of ['PRINT @%', 'PRINT TIME', 'PRINT RND(1)']) {
         assert.throws(() => run('10 REM example\n\n30 ' + statement),
             {line: 3, basicLine: 30, code: 'asm-unsupported'});
     }
@@ -154,7 +154,7 @@ test('unsupported constructs, bounds and runtime failures retain source location
     assert.throws(() => run('$65535="a"'), /exceeds memory/);
     assert.throws(() => run('PRINT $0'), /Unterminated/);
     assert.throws(() => run('INPUT x%'), /End of input/);
-    assert.throws(() => run('PRINT 2147483647+1'), /32-bit/);
+    assert.throws(() => run('x%=2147483647+1'), /32-bit/);
     assert.throws(() => run('PRINT 7 MOD 0'), /Division by zero/);
 });
 
@@ -168,4 +168,87 @@ test('empty loops, guest calls, buffers and options are independently bounded', 
     assert.throws(() => run(' '.repeat(ASSEMBLY_LIMITS.source + 1)), RangeError);
     for (const options of [{input: 'a'.repeat(65537)}, {input: '€'}, {maxStatements: 0}, {maxInstructions: 1000001}])
         assert.throws(() => run('END', options), RangeError);
+});
+
+test('real expressions, typed conversions, fractional steps and nine significant digits', () => {
+    const {text} = run(`total=0
+FOR x=0.25 TO 1 STEP 0.25
+total+=x
+NEXT
+n%=-total:b&=total+256
+PRINT total
+PRINT n%
+PRINT b&
+PRINT INT(-total)
+PRINT SQR(2^4)
+PRINT SIN(RAD(90))
+PRINT 1/3
+PRINT 1.25E-6
+PRINT 2147483647+1
+PRINT 2147483645`);
+    assert.deepEqual(text.trim().split(/\s+/), ['2.5', '-2', '2', '-3', '4', '1', '0.333333333',
+        '1.25E-6', '2.14748365E9', '2.14748364E9']);
+    assert.throws(() => run('PRINT 1/0'), /Division by zero/);
+    assert.throws(() => run('PRINT SQR(-1)'), /finite number/);
+    assert.throws(() => run('PRINT 1E300*1E300'), /finite number/);
+});
+
+test('recursive FN, local bindings and array parameters work inside an assembly expression', () => {
+    const {variables, arrays, text, memory} = run(`DIM code% 31
+DIM a(1)
+a()=1.25,3.5
+x=83:t=99
+PROCscale(a(),2)
+P%=code%
+[OPT 2:LDA #FNproduct(a(),3):RTS]
+PRINT USR(code%) AND 255
+PRINT t
+PRINT x
+END
+DEF PROCscale(b(),x)
+LOCAL t
+t=b(1)*x
+b(1)=t
+ENDPROC
+DEF FNproduct(b(),x)
+IF x=1 THEN =b(1)
+=x*FNproduct(b(),x-1)`);
+    assert.deepEqual(text.trim().split(/\s+/), ['42', '99', '83']);
+    assert.deepEqual(arrays.a.values, [1.25, 7]);
+    assert.equal(arrays.b, undefined);
+    assert.equal(variables.t, 99);
+    assert.equal(memory[0x2001], 42);
+    assert.throws(() => run('PRINT FNloop(1)\nEND\nDEF FNloop(n)=FNloop(n+1)'), /depth limit/);
+    assert.throws(() => run('PRINT FNbad(1)\nEND\nDEF FNbad(n)=n/0'), {line: 3});
+});
+
+test('string functions build bounded EQUS values, support translation and reject oversized repeats', () => {
+    const {text, memory} = run(`DIM c% 63
+lang%=1
+P%=c%
+[OPT 2:EQUS FNtr$("Hi",LEFT$("Hallo!",5)):EQUB 13]
+PRINT $c%
+PRINT INSTR($c%,"l",4)
+PRINT MID$($c%,2,3)+RIGHT$($c%)
+PRINT LEFT$("ab")
+PRINT STRING$(3,"ab")
+PRINT STR$~255
+PRINT VAL("-2.5E1 kg")
+END
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$`);
+    assert.deepEqual([...memory.slice(0x2000, 0x2006)], [72, 97, 108, 108, 111, 13]);
+    assert.deepEqual(text.trim().split(/\s+/), ['Hallo', '4', 'allo', 'a', 'ababab', 'FF', '-25']);
+    assert.throws(() => run('PRINT STRING$(2147483647,"a")'), /255 bytes/);
+});
+
+test('single-value INPUT shares the cursor across quoted strings, lines and reals', () => {
+    const {variables} = run('INPUT ""a$\nINPUT LINE ""b$\nINPUT ""x\nINPUT ""i%', {
+        input: '  "say ""hi"", now"\r\n  left, right\n-1.25E2\n7\n'
+    });
+    assert.deepEqual(variables, {'a$': 'say "hi", now', 'b$': '  left, right', x: -125, 'i%': 7});
+    assert.throws(() => run('INPUT x', {input: '1.2.3\n'}), /Expected real/);
+    assert.throws(() => run('INPUT x%', {input: '1.2\n'}), /decimal integer/);
+    assert.throws(() => run('INPUT LINE s$', {input: 'x'.repeat(256)}), /255 bytes/);
 });

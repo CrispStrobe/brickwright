@@ -3,6 +3,7 @@
 // Execution only touches a fresh guest, BASIC bindings and bounded text buffers.
 import {parseCompilerSource} from '../compiler/index.mjs';
 import {createGuest6502, createGuestRuntime} from './guest.mjs';
+import {createBBCMos} from './mos.mjs';
 import {createZ80Call} from './bw-board/z80-guest.js';
 import {encodeZ80, Z80_FORMS} from './bw-board/z80-asm.js';
 import {data} from './format.mjs';
@@ -20,10 +21,15 @@ function fail(message, code = 'asm-interpreter') {
 function unsupported(name) {
     fail(name + ' is outside the assembly source interpreter subset', 'asm-unsupported');
 }
-function integer(value) {
-    if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647)
-        fail('Expected a signed 32-bit integer');
+function number(value) {
+    if (!Number.isFinite(value)) fail('Expected a finite number');
     return value || 0;
+}
+function integer(value) {
+    const n = Math.trunc(number(value));
+    if (n < -2147483648 || n > 2147483647)
+        fail('Expected a signed 32-bit integer');
+    return n || 0;
 }
 function string(value) {
     if (typeof value !== 'string' || value.length > 255) fail('Expected a string of at most 255 bytes');
@@ -35,13 +41,13 @@ function scalar(v) {
     return v.name;
 }
 function cellType(v) {
-    if (v.kind !== 'variable' || !/[%$&]$/.test(v.name) || /%%$|^@/.test(v.name))
-        unsupported('Array or CALL parameter without a %, & or $ suffix');
-    return v.name.endsWith('$') ? 129 : v.name.endsWith('&') ? 0 : 4;
+    if (!['variable', 'array-ref'].includes(v.kind) || /(?:%%|#)$|^@/.test(v.name))
+        unsupported('Array or CALL parameter type');
+    return v.name.endsWith('$') ? 129 : v.name.endsWith('&') ? 0 : v.name.endsWith('%') ? 4 : 5;
 }
 function convert(name, value) {
     if (name.endsWith('$')) return string(value);
-    return name.endsWith('&') ? integer(value) & 255 : integer(value);
+    return name.endsWith('&') ? integer(value) & 255 : name.endsWith('%') ? integer(value) : number(value);
 }
 function binary(op, a, b) {
     if (typeof a !== typeof b) fail('Type mismatch');
@@ -52,14 +58,22 @@ function binary(op, a, b) {
         case '>': return a > b ? -1 : 0;
         case '<=': return a <= b ? -1 : 0;
         case '>=': return a >= b ? -1 : 0;
-        case '+': return typeof a === 'string' ? string(a + b) : integer(a + b);
+        case '+': return typeof a === 'string' ? string(a + b) : number(a + b);
     }
-    integer(a);
-    integer(b);
+    number(a);
+    number(b);
+    switch (op) {
+        case '-': return number(a - b);
+        case '*': return number(a * b);
+        case '/':
+            if (!b) fail('Division by zero');
+            return number(a / b);
+        case '^': return number(a ** b);
+    }
+    a = integer(a);
+    b = integer(b);
     if ((op === 'DIV' || op === 'MOD') && !b) fail('Division by zero');
     switch (op) {
-        case '-': return integer(a - b);
-        case '*': return integer(a * b);
         case 'DIV': return integer(Math.trunc(a / b));
         case 'MOD': return integer(a % b);
         case 'AND': return a & b;
@@ -72,16 +86,58 @@ function binary(op, a, b) {
         default: unsupported(op);
     }
 }
-const hex = (n, width = 0) => (n >>> 0).toString(16).toUpperCase().padStart(width, '0');
-// Default @% has nine significant figures. Only ten-digit integers need
-// rounding here. Round ties to even as in the compiled binary64 formatter.
+const hex = (n, width = 0) => (integer(n) >>> 0).toString(16).toUpperCase().padStart(width, '0');
+// Default @% uses nine significant figures. Match the compiled formatter's
+// exponent thresholds and round exact halfway ten-digit integers to even.
 function decimal(n) {
-    if (Math.abs(n) < 1e9) return String(n);
-    const abs = Math.abs(n), last = abs % 10;
-    let digits = Math.floor(abs / 10);
-    if (last > 5 || (last === 5 && digits % 2)) digits++;
-    const s = String(digits);
-    return (n < 0 ? '-' : '') + (s[0] + '.' + s.slice(1)).replace(/\.?0+$/, '') + 'E9';
+    if (Number.isInteger(n) && Math.abs(n) < 1e9) return String(n);
+    if (Math.abs(n) < 1e10 && Math.abs(n) % 20 === 5) n -= 5 * Math.sign(n);
+    const [digits, exponent] = n.toExponential(8).split('e');
+    const power = Number(exponent);
+    if (power < -4 || power >= 9) return digits.replace(/\.?0+$/, '') + 'E' + power;
+    return String(Number(digits + 'e' + exponent));
+}
+const maths = new Map([
+    ['ABS', Math.abs], ['SGN', Math.sign], ['INT', Math.floor], ['SQR', Math.sqrt],
+    ['SIN', Math.sin], ['COS', Math.cos], ['TAN', Math.tan], ['ASN', Math.asin],
+    ['ACS', Math.acos], ['ATN', Math.atan], ['EXP', Math.exp], ['LN', Math.log],
+    ['LOG', Math.log10], ['RAD', x => x * (Math.PI / 180)], ['DEG', x => x * (180 / Math.PI)]
+]);
+function builtin({name, hex: hexadecimal}, [a, b, c]) {
+    if (maths.has(name)) return number(maths.get(name)(number(a)));
+    switch (name) {
+        case 'LEN': return string(a).length;
+        case 'ASC': return string(a).length ? a.charCodeAt(0) : -1;
+        case 'CHR$': return String.fromCharCode(integer(a) & 255);
+        case 'STR$': return hexadecimal ? hex(a) : decimal(number(a));
+        case 'VAL': {
+            const match = /^ *[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/.exec(string(a));
+            return match ? number(Number(match[0])) : 0;
+        }
+        case 'LEFT$': case 'RIGHT$': case 'MID$': {
+            const s = string(a);
+            if (name === 'MID$') {
+                const start = Math.max(0, integer(b) - 1);
+                const count = c === undefined ? -1 : integer(c);
+                return s.slice(start, count < 0 ? undefined : start + count);
+            }
+            const count = b === undefined ? (name === 'LEFT$' ? s.length - 1 : 1) : integer(b);
+            if (count < 0 || count >= s.length) return s;
+            return name === 'LEFT$' ? s.slice(0, count) : s.slice(s.length - count);
+        }
+        case 'INSTR': {
+            const s = string(a), needle = string(b);
+            const start = c === undefined ? 0 : Math.max(0, integer(c) - 1);
+            return needle ? s.indexOf(needle, start) + 1 : 0;
+        }
+        case 'STRING$': {
+            const count = integer(a), s = string(b);
+            if (count <= 0 || !s) return '';
+            if (count * s.length > 255) fail('Expected a string of at most 255 bytes');
+            return s.repeat(count);
+        }
+        default: unsupported(name);
+    }
 }
 
 /** Suspend *before* each BASIC operation and *after* each retired instruction.
@@ -105,18 +161,21 @@ export function createAssemblyInterpreter(source, {
     const z80 = assembler === 'z80';
     const {main, prepared, parser} = parseCompilerSource(source, {assembler});
     const options = {trace: true, maxInstructions, onAssembly};
+    const keys = input.replace(/\r\n?|\n/g, '\r');
+    let cursor = 0;
+    const mos = z80 ? undefined : createBBCMos({output: write, readKey: () =>
+        cursor < keys.length ? keys.charCodeAt(cursor++) : undefined});
     const guest = z80 ? createGuestRuntime({...options, startCPU: createZ80Call,
         instruction: (form, pc, opt, values) => encodeZ80({...form, pc, values})}) :
-        createGuest6502({...options, assembler});
+        createGuest6502({...options, assembler, mos});
     const numbers = new Map(prepared.lines.map(row => [row.line, row.basicLine]));
     const procedures = new Map(parser.definitions.map(def => [def.name, def]));
     const variables = new Map(), phases = new Map(), arrays = new Map();
     let arrayCells = 0;
-    const lines = input.replace(/\r\n?/g, '\n').split('\n');
-    if (!lines.at(-1)) lines.pop();
-    let cursor = 0, text = '', column = 0, opt = 3, deferred = false, depth = 0;
+    let text = '', column = 0, opt = 3, deferred = false, depth = 0;
     let location = {line: 1, basicLine: 1, column: 1};
-    const end = Symbol('END');
+    const end = Symbol('END'), returned = Symbol('return');
+    const frames = [];
 
     function point({line, basicLine = numbers.get(line), column = 1}) {
         location = {line, basicLine, column};
@@ -126,6 +185,7 @@ export function createAssemblyInterpreter(source, {
     function write(s) {
         if (text.length + s.length > ASSEMBLY_LIMITS.output) fail('Output limit reached', 'asm-output-limit');
         text += s;
+        mos?.observe(s);
         for (const ch of s) {
             if (ch === '\r') column = 0;
             else if (ch >= ' ') column++;
@@ -171,7 +231,7 @@ export function createAssemblyInterpreter(source, {
     }
     function* element(v, whole = false) {
         const {values, bounds} = array(v);
-        if (!v.indices.length && whole) return {values, index: 0};
+        if (!v.indices.length && whole) return {values, bounds, index: 0};
         if (v.indices.length !== bounds.length) fail('Wrong number of array subscripts');
         let index = 0;
         for (let i = 0; i < bounds.length; ++i) {
@@ -187,7 +247,6 @@ export function createAssemblyInterpreter(source, {
         // inside an expression must finish before we install the CALL table.
         const args = [], scalars = new Map();
         for (const v of list) {
-            if (z80 && v.indices?.length === 0) unsupported('Whole-array Z80 CALL');
             if (v.kind === 'guest-peek') {
                 args.push({address: yield* address(v), type: v.type === 1 ? 0 : v.type});
             } else if (v.indices === null) {
@@ -198,6 +257,8 @@ export function createAssemblyInterpreter(source, {
                 args.push({type, values: scalars.get(v.name), index: 0});
             } else args.push({type: cellType(v), ...(yield* element(v, true))});
         }
+        // A later subscript may invoke a function which changes a scalar.
+        for (const [name, cell] of scalars) cell[0] = get(name);
         const finish = prepareCall(guest, args, {z80});
         return () => {
             finish();
@@ -233,10 +294,11 @@ export function createAssemblyInterpreter(source, {
     }
     function* expr(e, operand = false) {
         switch (e.kind) {
-            case 'number': return integer(Number(e.value));
+            case 'number': return number(Number(e.value));
             case 'string': return string(e.value);
             case 'constant':
                 if (e.value === 'TRUE' || e.value === 'FALSE') return e.value === 'TRUE' ? -1 : 0;
+                if (e.value === 'PI') return Math.PI;
                 unsupported(e.value);
                 break;
             case 'variable': {
@@ -252,24 +314,21 @@ export function createAssemblyInterpreter(source, {
                 return bounds[axis - 1];
             }
             case 'unary': {
-                if (e.op === '-' && e.value.kind === 'number') return integer(-Number(e.value.value));
-                const a = integer(yield* expr(e.value, operand));
-                if (e.op === 'NOT') return ~a;
+                const a = number(yield* expr(e.value, operand));
+                if (e.op === 'NOT') return ~integer(a);
                 if (e.op === '+') return a;
-                if (e.op === '-') return integer(-a);
+                if (e.op === '-') return number(-a);
                 unsupported(e.op);
                 break;
             }
             case 'binary':
                 return binary(e.op, yield* expr(e.left, operand), yield* expr(e.right, operand));
             case 'builtin': {
-                if (!['LEN', 'ASC', 'CHR$', 'ABS', 'SGN'].includes(e.name)) unsupported(e.name);
-                const a = yield* expr(e.args[0], operand);
-                if (e.name === 'LEN') return string(a).length;
-                if (e.name === 'ASC') return string(a).length ? a.charCodeAt(0) : -1;
-                if (e.name === 'CHR$') return String.fromCharCode(integer(a) & 255);
-                return e.name === 'ABS' ? integer(Math.abs(integer(a))) : Math.sign(integer(a));
+                const args = [];
+                for (const arg of e.args) args.push(yield* expr(arg, operand));
+                return builtin(e, args);
             }
+            case 'call': return yield* invoke(e, operand);
             case 'guest-call': return yield* call(e);
             case 'guest-peek': {
                 const p = yield* address(e, operand);
@@ -365,42 +424,76 @@ export function createAssemblyInterpreter(source, {
         if (items.at(-1)?.kind !== 'semicolon') write('\r\n');
     }
     function* read(s) {
-        if (s.variables.length !== 1 || s.lineMode) unsupported('Complex INPUT');
+        if (s.variables.length !== 1) unsupported('Complex INPUT');
         for (const item of s.items) {
             if (item.kind === 'prompt') write(string(yield* expr(item.value)));
             else if (item.kind === 'newline') write('\r\n');
             else {
                 const name = scalar(item.variable);
-                if (name.endsWith('$')) unsupported('String INPUT');
+                if (s.lineMode && !name.endsWith('$')) unsupported('Numeric INPUT LINE');
                 if (item.question) write('? ');
-                const line = lines[cursor++];
-                if (line === undefined) fail('End of input');
-                if (line.length > 255 || !/^\s*[+-]?\d+\s*$/.test(line)) fail('Expected decimal integer input');
+                if (cursor >= keys.length) fail('End of input');
+                const end = keys.indexOf('\r', cursor);
+                let line = keys.slice(cursor, end < 0 ? keys.length : end);
+                cursor += line.length + (end >= 0 ? 1 : 0);
+                if (line.length > 255) fail('Input line exceeds 255 bytes');
+                if (!s.lineMode) {
+                    line = line.replace(/^ +/, '');
+                    const quoted = /^"((?:[^"]|"")*)/.exec(line);
+                    line = quoted ? quoted[1].replaceAll('""', '"') : line.split(',', 1)[0];
+                }
+                if (/[%&]$/.test(name)) {
+                    if (!/^\s*[+-]?\d+\s*$/.test(line)) fail('Expected decimal integer input');
+                } else if (!name.endsWith('$') && !/^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?\s*$/.test(line))
+                    fail('Expected real input');
                 write('\r\n');
-                set(name, Number(line));
+                set(name, name.endsWith('$') ? line : Number(line));
             }
         }
     }
-    function* procedure(s) {
+    function* invoke(s, operand = false) {
         const def = procedures.get(s.name);
-        if (!def || def.params.length !== s.args.length) fail('Unknown procedure or wrong arguments: ' + s.name);
-        if (++depth > 32) fail('Procedure depth limit reached');
-        const names = def.params.map(scalar), saved = new Map(), values = [];
-        if (def.params.some(p => p.returnParameter) || new Set(names).size !== names.length)
-            unsupported('RETURN or repeated parameters');
-        for (const arg of s.args) values.push(yield* expr(arg));
-        names.forEach((name, i) => {
-            saved.set(name, variables.get(name));
-            set(name, values[i]);
+        const isFunction = s.kind === 'call';
+        if (!def || def.params.length !== s.args.length)
+            fail('Unknown ' + (isFunction ? 'function' : 'procedure') + ' or wrong arguments: ' + s.name);
+        if (++depth > 32) fail('Procedure or function depth limit reached');
+        const saved = new Map(), vectors = new Map(), values = [], caller = location;
+        const names = new Set();
+        // Bind only after every argument has been evaluated in the caller.
+        for (const [i, param] of def.params.entries()) {
+            const arg = s.args[i], key = param.name + (param.array ? '()' : '');
+            if (param.returnParameter || names.has(key)) unsupported('RETURN or repeated parameters');
+            names.add(key);
+            if (param.array) {
+                if (arg.kind !== 'array-ref' || cellType(param) !== cellType(arg)) fail('Expected matching array argument');
+                values.push(array(arg));
+            } else values.push(convert(scalar(param), yield* expr(arg, operand)));
+        }
+        def.params.forEach(({name, array}, i) => {
+            const env = array ? arrays : variables;
+            (array ? vectors : saved).set(name, env.get(name));
+            env.set(name, values[i]);
         });
-        try { yield* block(def.body); }
-        finally {
-            for (const [name, old] of saved) {
-                if (old === undefined) variables.delete(name);
-                else set(name, old);
+        frames.push(saved);
+        try {
+            yield* block(def.body);
+            if (isFunction) fail('Missing function result: ' + s.name);
+        } catch (error) {
+            if (error?.kind !== returned) throw error;
+            if (isFunction !== (error.value !== undefined)) fail('Wrong return type for ' + s.name);
+            location = caller;
+            return error.value;
+        } finally {
+            for (const [env, bindings] of [[variables, saved], [arrays, vectors]]) {
+                for (const [name, old] of bindings) {
+                    if (old === undefined) env.delete(name);
+                    else env.set(name, old);
+                }
             }
+            frames.pop();
             depth--;
         }
+        location = caller;
     }
 
     function* block(statements) {
@@ -415,6 +508,17 @@ export function createAssemblyInterpreter(source, {
             yield point(s.t);
             switch (s.kind) {
                 case 'end': throw end;
+                case 'return':
+                    if (!frames.length) unsupported('Return outside a procedure or function');
+                    throw {kind: returned, value: s.value ? yield* expr(s.value) : undefined};
+                case 'local':
+                    if (!frames.length) unsupported('LOCAL outside a procedure or function');
+                    for (const v of s.variables) {
+                        const name = scalar(v), saved = frames.at(-1);
+                        if (!saved.has(name)) saved.set(name, variables.get(name));
+                        set(name, name.endsWith('$') ? '' : 0);
+                    }
+                    break;
                 case 'dim':
                     for (const d of s.variables) {
                         if (d.kind === 'guest-dim') set(scalar(d.variable), guest.alloc(integer(yield* expr(d.size))));
@@ -434,7 +538,7 @@ export function createAssemblyInterpreter(source, {
                 case 'assign': {
                     const cell = s.variable.indices ? yield* element(s.variable) : null;
                     const name = cell ? s.variable.name : scalar(s.variable);
-                    if (!['=', '+=', '-=', '*='].includes(s.op)) unsupported(s.op);
+                    if (!['=', '+=', '-=', '*=', '/='].includes(s.op)) unsupported(s.op);
                     const current = s.op === '=' ? undefined : cell ? cell.values[cell.index] : get(name);
                     const rhs = yield* expr(s.value);
                     const value = s.op === '=' ? rhs : binary(s.op[0], current, rhs);
@@ -456,8 +560,8 @@ export function createAssemblyInterpreter(source, {
                 }
                 case 'for': {
                     const name = scalar(s.variable);
-                    set(name, integer(yield* expr(s.start)));
-                    const limit = integer(yield* expr(s.end)), step = integer(yield* expr(s.step));
+                    set(name, number(yield* expr(s.start)));
+                    const limit = number(yield* expr(s.end)), step = number(yield* expr(s.step));
                     if (!step) fail('STEP cannot be zero');
                     for (;;) {
                         yield* block(s.body);
@@ -491,7 +595,7 @@ export function createAssemblyInterpreter(source, {
                 case 'guest-call': yield* call(s); break;
                 case 'print': yield* print(s.items); break;
                 case 'input': yield* read(s); break;
-                case 'procedure': yield* procedure(s); break;
+                case 'procedure': yield* invoke(s); break;
                 default: unsupported(s.t.value || s.kind);
             }
         }
@@ -512,7 +616,7 @@ export function createAssemblyInterpreter(source, {
             variables: Object.fromEntries(variables),
             arrays: Object.fromEntries(Array.from(arrays, ([name, {bounds, values}]) =>
                 [name, {bounds: bounds.slice(), values: values.slice()}])),
-            memory: guest.copyMemory(), text
+            memory: guest.copyMemory(), text, ...(mos && {screen: mos.snapshot()})
         })
     };
 }

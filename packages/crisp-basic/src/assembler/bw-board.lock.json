@@ -1,10 +1,10 @@
 {
     "repository": "CrispStrobe/bw-board",
-    "commit": "2ff37c4ac7a9508f246495e0463dca659d1b7ff3",
+    "commit": "6efa01c096bb026a52efb4e0ffc1ccc8b66e5c51",
     "blobs": {
         "LICENSE": "64556deb596b2bf990bd248108a0dce64eeb88bd",
         "m6502-asm.js": "426cf6c4d6ca765305683db5bfb1fb8cbe903265",
-        "nmos6502-guest.js": "7c95506aa54f586aa6d3914210985ab78cd0369e",
+        "nmos6502-guest.js": "4123ebd49c8f33ff04d2abed9a9477b4de851c2d",
         "nmos6502.js": "69b7509c6a8f76d39dea2651417248db0b2444bb",
         "w65c02-disasm.js": "d69ec2c325eb8ad8ada864acbe0acc275b251f31",
         "w65c02.js": "0da494fce5ea5d8e7e4be42418e4e6e78fe0629b",

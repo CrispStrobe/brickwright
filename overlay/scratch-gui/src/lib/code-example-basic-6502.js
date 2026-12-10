@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {basicProfileFor} from './bw-matrix/code-languages.js';
 
-const lesson = (id, en, de, hint, tipp, source) =>
-    ({id, title: {en, de}, description: {en: hint, de: tipp}, source: source.trimEnd()});
+const lesson = (id, en, de, hint, tipp, source, assemblyInput) =>
+    ({id, title: {en, de}, description: {en: hint, de: tipp}, source: source.trimEnd(),
+        ...(assemblyInput && {assemblyInput})});
 
 // A two-pass block also works for forward references to data and subroutines.
 const routine = (body, caller, setup = '') => `DIM code% 63
@@ -161,7 +162,69 @@ STA code%+48,X
 INX
 CPX #10
 BNE loop
-RTS`, 'CALL code%\nFOR i%=48 TO 57\nPRINT code%?i%\nNEXT'))
+RTS`, 'CALL code%\nFOR i%=48 TO 57\nPRINT code%?i%\nNEXT')),
+    lesson('real', 'Double a five-byte real', 'Eine Fünf-Byte-Zahl verdoppeln',
+        'Watch &0700. Each CALL raises the exponent. Compare 10.5, 21 and 42, then try 3.625.',
+        'Beobachte &0700. Jeder CALL erhöht den Exponenten. Vergleiche 10,5, 21 und 42. Probiere danach 3.625.',
+        `10 REM Double a positive real by raising its exponent.
+20 DIM code% 31
+30 value=10.5
+40 P%=code%
+50 [OPT 2
+60 LDA &601:STA &70
+70 LDA &602:STA &71
+80 LDY #0
+90 LDA (&70),Y:CLC:ADC #1
+100 STA (&70),Y:RTS
+110 ]
+120 PRINT value
+130 CALL code%,value
+140 PRINT value
+150 CALL code%,value
+160 PRINT value
+170 END`),
+    lesson('mos', 'Read back a screen character', 'Ein Zeichen vom Bildschirm lesen',
+        'Stop after &FFF4. OSBYTE reads H (72) at column 5, row 2. Replace Hello with Hallo or World.',
+        'Halte nach &FFF4 an. OSBYTE liest H (72) in Spalte 5, Zeile 2. Ersetze Hello durch Hallo oder World.',
+        `10 REM Position the cursor and read the first letter back.
+20 DIM code% 95
+30 FOR pass%=0 TO 2 STEP 2
+40 P%=code%
+50 [OPT pass%
+60 LDX #0
+70 .again LDA message,X
+80 JSR &FFEE
+90 INX:CPX #11:BNE again
+100 LDA #135:JSR &FFF4
+110 STX &70:STY &71
+120 LDA #13:JMP &FFE3
+130 .message EQUB 31:EQUB 5:EQUB 2
+140 EQUS "Hello":EQUB 31:EQUB 5:EQUB 2
+150 ]
+160 NEXT
+170 CALL code%
+180 PRINT "First byte ";?&70
+190 PRINT "Mode ";?&71
+200 END`),
+    lesson('line', 'Read a name with OSWORD', 'Einen Namen mit OSWORD lesen',
+        'Replace Ada in Input, ending with Enter. Watch &0710 and check the length in Y.',
+        'Ersetze Ada unter Eingabe und drücke am Ende die Eingabetaste. Beobachte &0710 und prüfe die Länge in Y.',
+        `10 REM OSWORD 0. Read up to 15 letters and a carriage return.
+20 DIM code% 63
+30 ?&700=&10:?&701=7
+40 ?&702=15:?&703=32:?&704=126
+50 P%=code%
+60 [OPT 2
+70 LDA #0:LDX #0:LDY #7
+80 JSR &FFF1
+90 STY &70
+100 RTS
+110 ]
+120 PRINT "Name? ";
+130 CALL code%
+140 PRINT "Hello, ";$&710
+150 PRINT "Length ";?&70
+160 END`, 'Ada\n')
 ];
 
 export default basic6502Lessons;
@@ -257,5 +320,21 @@ RET
 CALL code%
 PRINT code%?60
 PRINT code%?61
-END`)
+END`),
+    lesson('real', 'Find the Z80 exponent', 'Den Z80-Exponenten finden',
+        'Watch &0704. The exponent comes last. Change 10.5 to 3.625 and predict the next value.',
+        'Beobachte &0704. Der Exponent steht am Ende. Ändere 10.5 in 3.625 und sage das Ergebnis voraus.',
+        `10 REM A non-integer BBCZ80 real has its exponent last.
+20 DIM code% 31
+30 value=10.5
+40 P%=code%
+50 [OPT 2
+60 LD L,(IX+2):LD H,(IX+3)
+70 LD DE,4:ADD HL,DE
+80 INC (HL):RET
+90 ]
+100 PRINT value
+110 CALL code%,value
+120 PRINT value
+130 END`)
 ];

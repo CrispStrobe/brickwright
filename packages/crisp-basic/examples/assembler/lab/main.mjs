@@ -29,6 +29,11 @@ const lessons = [
 const flagLesson = lessons.length;
 lessons.push(['Bit flag · W65C02', FLAG,
     'Watch &0070. STZ clears the byte, SMB3 sets bit 3 and BBS3 branches. Replace SMB3 with RMB3 to take the other path.']);
+lessons.push(
+    ['MOS · Cursor', MOS, 'Watch &0070. OSBYTE 135 reads H (72) at the cursor. Replace Hello with World to read W (87).', 'mos.bas'],
+    ['MOS · Read a line', MOS_LINE, 'Type a name in Input and end it with Return. Watch &0710 to see OSWORD write the line and its terminator.', 'line.bas', 'Ada\n'],
+    ['Five-byte real', REAL, 'Watch &0700. Each increment of the exponent doubles the value. Try 5.25.', 'real.bas']
+);
 const z80Lesson = lessons.length;
 lessons.push(
     ['Multiply · Z80', Z80_MULTIPLY, 'Choose Trace multiply. Watch EXX move the product from HL to HL′. Try n%=9.', 'multiply.bas'],
@@ -42,6 +47,8 @@ lessons.push(
         'LD (code%+60),DE','RET',']','CALL code%','PRINT code%?60','PRINT code%?61','END'
     ].join('\n'), 'Watch &FFFA and choose Stack. PUSH saves 34 then 12 in ascending address order. Step into POP to read DE.']
 );
+lessons.push(['Five-byte real', Z80_REAL,
+    'Watch &0704. The exponent is the last byte in a fractional BBCZ80 number. Try 5.25.', 'real.bas']);
 const librarySize = lessons.length;
 const el = id => document.getElementById(id);
 const cpuMenu = el('assembler');
@@ -274,7 +281,10 @@ function showMemory() {
         cells.append(row);
     }
     el('memory').replaceChildren(cells);
-    text('write', writes.length ? writes.map(w => address(w.address) + ' ← ' + hex(w.value)).join(' ') : '');
+    const watched = writes.find(w => w.address === readAddress(watch));
+    const detail = writes.map(w => address(w.address) + ' ← ' + hex(w.value));
+    el('write').title = detail.join(' ');
+    text('write', writes.length > 2 ? detail[Math.max(0, writes.indexOf(watched))] + ' · ' + writes.length + ' writes' : detail.join(' '));
 }
 function go(a, stack = false) {
     followStack = stack;
@@ -363,7 +373,7 @@ function renderState() {
         return flag;
     }));
     const variables = Object.entries(state?.variables ?? {});
-    const bindings = variables.map(([name, v]) => [name, JSON.stringify(v), typeof v === 'number' ? address(v) : '']);
+    const bindings = variables.map(([name, v]) => [name, JSON.stringify(v), Number.isInteger(v) ? address(v) : '']);
     for (const [name, array] of Object.entries(state?.arrays ?? {}))
         bindings.push([name + '()', array.values.slice(0, 8).join(', '), array.values.length > 8 ? '…' : '']);
     const vars = bindings.map(values => {
@@ -372,14 +382,49 @@ function renderState() {
         return row;
     });
     el('variables').replaceChildren(...(vars.length ? vars : [node('div','No variables yet.', 'empty')]));
-    text('output', state?.text ?? '');
-    el('output').scrollTop = el('output').scrollHeight;
+    showOutput();
     showMemory();
     listing();
     buttons();
 }
 
+let raw = false;
+function showOutput() {
+    const screen = state?.screen, out = el('output'), data = state?.text ?? '';
+    el('stream').hidden = el('mosInfo').hidden = !screen;
+    el('stream').setAttribute('aria-pressed', String(raw));
+    text('stream', raw ? 'Text screen' : 'VDU bytes');
+    text('outputTitle', screen ? raw ? 'VDU hex' : 'BBC text' : 'Console');
+    out.classList.toggle('screen', !!screen && !raw);
+    if (!screen) {
+        out.textContent = data;
+        out.scrollTop = out.scrollHeight;
+        return;
+    }
+    const {x, y, width, height, cells, mode, calls, pending} = screen;
+    text('mosInfo', 'Mode ' + mode + ' · ' + width + '×' + height + ' · (' + x + ',' + y + ') · ' +
+        calls + ' MOS' + (pending ? ' · VDU needs ' + pending : ''));
+    if (raw) {
+        out.textContent = Array.from(data, c => hex(c.charCodeAt(0))).join(' ');
+        out.scrollTop = out.scrollHeight;
+        return;
+    }
+    const rows = [];
+    for (let i = 0; i < height; i++)
+        rows.push(String.fromCharCode(...cells.subarray(i * width, (i + 1) * width)));
+    const content = rows.join('\n'), at = y * (width + 1) + x;
+    const caret = node('span', content[at], 'caret');
+    out.replaceChildren(content.slice(0, at), caret, content.slice(at + 1));
+    const top = y * parseFloat(getComputedStyle(out).lineHeight);
+    if (top < out.scrollTop || top + 30 > out.scrollTop + out.clientHeight)
+        out.scrollTop = Math.max(0, top + 36 - out.clientHeight);
+    if (caret.offsetLeft > out.offsetLeft + out.clientWidth) out.scrollLeft = caret.offsetLeft - out.offsetLeft - out.clientWidth / 2;
+    else out.scrollLeft = 0;
+}
+el('stream').onclick = () => { raw = !raw; showOutput(); };
+
 function clearRun(clearStops = false) {
+    raw = false;
     generation++;
     traceExchange = false;
     run?.stop();
@@ -436,7 +481,7 @@ async function resume(command) {
                     ' · Step into USR to follow the loop.' : ''), 'paused');
         } else {
             if (reason === 'write') go(a & 0xffe0);
-            const place = line ? ' · line ' + line : ' · no matching source';
+            const place = event.step.service ? ' · ' + event.step.service : line ? ' · line ' + line : ' · no matching source';
             status('Paused', (reason === 'write' ? 'Write at ' + address(a) + ' · ' : '') +
                 cpuMenu.selectedOptions[0].text + ' ' + address(event.step.before.pc) + place, 'paused');
         }
@@ -494,7 +539,7 @@ function load(index) {
     suggestions.hidden = true;
     if (scan) drafts.set(selected, {source: editor.value, saved, input: input.value, filename});
     selected = index;
-    const [title, source, tip, basename] = lessons[index];
+    const [title, source, tip, basename, initialInput] = lessons[index];
     const draft = drafts.get(index);
     filename = draft?.filename ?? basename ?? (index === flagLesson ? 'flag.bas' :
         index === 1 ? 'parameters.bas' : title.toLowerCase().replaceAll(' ','-') + '.bas');
@@ -502,7 +547,7 @@ function load(index) {
     editor.value = draft?.source ?? source;
     editor.setSelectionRange(0, 0);
     editor.scrollTop = editor.scrollLeft = 0;
-    input.value = draft?.input ?? (index === 4 ? '41' : '');
+    input.value = draft?.input ?? initialInput ?? (index === 4 ? '41' : '');
     input.hidden = !input.value;
     text('tip', index === flagLesson && assembler === 'nmos6502' ?
         'Bit flag uses W65C02 instructions. Run to find the first unsupported instruction or choose W65C02 above.' : tip);

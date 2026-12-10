@@ -1097,10 +1097,11 @@ The hosted compiler implements a subset of [run-time EVAL](validation/ide-eval-2
 [OS commands](validation/ide-oscmd-20261204/README.md) and [CHAIN/RUN](validation/ide-chain-20261204/README.md).
 Each linked contract identifies the required target, options and supported operations.
 The native memory profile accepts inline `OPT` and `NOP` in a single
-physical record. For multi-record NMOS 6502 assembly, select
-`--assembler nmos6502` on either compiled WASM target. The [guest
-profile](examples/assembler/README.md) connects DIM, P%, O%, CALL, USR
-and [parameter blocks](examples/assembler/CALL.md) to a private 64 KiB
+physical record. For multi-record assembly, select `--assembler nmos6502`,
+`--assembler w65c02` or `--assembler z80` on either compiled WASM target.
+The [guest profile](examples/assembler/README.md) connects DIM, P%, O%,
+CALL, USR and [6502](examples/assembler/CALL.md) or
+[Z80 argument tables](examples/assembler/Z80.md#calling-convention) to a private 64 KiB
 address space. Its [editable source interpreter](examples/assembler/INTERPRETER.md)
 uses the same parser and CPU with a smaller BASIC subset.
 The compiler also checks unreachable statements in the main program.

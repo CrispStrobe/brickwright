@@ -110,11 +110,11 @@ const piccoloBasic = source => source.replace(/"[^"]*"|[A-Z]+/g, token =>
 const numbered = source => source.split('\n').map((line, index) => `${(index + 1) * 10} ${line}`).join('\n');
 const stageScript = body => 'WHEN flag clicked:\n' + indent(body);
 const sprite = body => 'SPRITE Artist:\n' + indent(stageScript(body));
-const entry = ({id, title, description, circuitId}, language, source, machine = null, kind = 'stage', extra = {}) => ({
+const entry = ({id, title, description, circuitId, assemblyInput}, language, source, machine = null, kind = 'stage', extra = {}) => ({
     // Keep existing Circuit lesson IDs used by saved links and test fixtures.
     id: [language, machine, extra.profile === CRISPBASIC_CIRCUIT_PROFILE ? 'crispbasic' : extra.profile, id]
         .filter(Boolean).join('-'),
-    title, ...(description ? {description} : {}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
+    title, ...(description ? {description} : {}), ...(assemblyInput && {assemblyInput}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
 });
 
 const cpcBasicLessons = [

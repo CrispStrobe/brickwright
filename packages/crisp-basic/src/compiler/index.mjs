@@ -17,6 +17,7 @@ import {parseIndirectCall, parseRoutineReference, isIndirectNode, collectRoutine
 import {evalPrelude, evalRuntime, readsEvalAccumulator} from './eval.mjs';
 import {prepareAssembly, parseAssemblyItem, guestStatement, parseGuestMemory, parseGuestCall, guestInvocation, guestCall, guestRead, guestStore} from './assembly.mjs';
 import {guestRuntime} from './guest-runtime.mjs';
+import {guestVersions} from '../assembler/format.mjs';
 import {hostRoutineRuntime} from './host-routines.mjs';
 import {LIBRARY_LINE_BASE, libraryUnitOf, linkLibraries, selectSegments, LinkRetry, installKey, libraryFileName} from './linkage.mjs';
 
@@ -6444,13 +6445,17 @@ class Generator {
             }
             debugSetup += 'cb_debug_init(cb_debug_vars, cb_debug_arrays); ';
         }
+        // A MOS guest and BASIC share the same host streams. Never let libc
+        // read ahead past an INPUT or buffer PRINT behind a direct OSWRCH.
+        const ioSetup = this.parser.guest && this.prepared.assembler !== 'z80'
+            ? 'setvbuf(stdin, NULL, _IONBF, 0); setvbuf(stdout, NULL, _IONBF, 0); ' : '';
         return [
             ...declarations,
             ...prototypes,
             ...this.lines,
             this.parser.hasHostValues
-                ? `int main(int argc, char **argv) { cb_os_argc = argc; cb_os_argv = argv; cb_platform_init(); ${this.parser.readsUserDirectory ? 'cb_host_startup(); ' : ''}${debugSetup}cb_program(); return 0; }`
-                : `int main(void) { cb_platform_init(); ${debugSetup}cb_program(); return 0; }`,
+                ? `int main(int argc, char **argv) { cb_os_argc = argc; cb_os_argv = argv; ${ioSetup}cb_platform_init(); ${this.parser.readsUserDirectory ? 'cb_host_startup(); ' : ''}${debugSetup}cb_program(); return 0; }`
+                : `int main(void) { ${ioSetup}cb_platform_init(); ${debugSetup}cb_program(); return 0; }`,
             ''
         ].join('\n');
     }
@@ -6583,8 +6588,8 @@ function compileLinkedSource(
     // The standard WASI and Brickwright hosts intentionally have no filesystem
     // ABI. Cross-target emission is not filesystem execution qualification.
     const wasmFileTarget = target === 'wasm32-wasi' || target === 'wasm32-brickwright';
-    if (assembler !== null && (!['nmos6502', 'w65c02'].includes(assembler) || !wasmFileTarget || numericProfile !== 'binary64'))
-        throw new TypeError('Guest assembly requires nmos6502 or w65c02 and a compiled WASM binary64 target');
+    if (assembler !== null && (!['nmos6502', 'w65c02', 'z80'].includes(assembler) || !wasmFileTarget || numericProfile !== 'binary64'))
+        throw new TypeError('Guest assembly requires nmos6502, w65c02 or z80 and a compiled WASM binary64 target');
     const hostedFileTarget = target === 'native' || wasmFileTarget;
     if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
     const enableFileIO = allowFileIO && hostedFileTarget && numericProfile !== 'portable-integer';
@@ -6721,7 +6726,7 @@ typedef long double cb_real;
             numericProfile,
             ...(parser.graphicsToken ? {graphicsHostABI: 1, ...(enableNativeGraphics ? {graphicsTransport: 'native-pipe'} : {})} : {}),
             ...(debug ? {debugProtocol: 1} : {}),
-            ...(parser.guest ? {assembler, assemblerABI: assembler === 'w65c02' ? 2 : 1} : {}),
+            ...(parser.guest ? {assembler, assemblerABI: guestVersions[assembler]} : {}),
             ...(parser.memoryToken ? {memoryProfile: 1} : {}),
             ...(parser.hasSys ? {sysProvider: 'native-sdl', graphicsRevision: 5} : {}),
             ...(parser.rawMemoryToken ? {rawMemory: true} : {}),

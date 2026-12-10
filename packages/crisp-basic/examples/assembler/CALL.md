@@ -3,8 +3,9 @@
 For Z80 code, use the [IX argument table](Z80.md#calling-convention).
 The record order and string descriptors below apply to the 6502 family.
 
-Use the compiled `nmos6502` profile with `wasm32-wasi` or
-`wasm32-brickwright`. The [parameters lesson](nmos6502/parameters.bas)
+Use the [source interpreter](INTERPRETER.md) or a compiled `nmos6502`
+or `w65c02` program with `wasm32-wasi` or `wasm32-brickwright`.
+The [parameters lesson](nmos6502/parameters.bas)
 passes a number, an array and a string to one routine.
 
 ```basic
@@ -76,7 +77,7 @@ A type 5 cell stores the binary exponent plus 128, then a normalized
 fraction in most-significant-byte order. The fraction has an implicit high
 bit with the sign in its place. For instance 3.625 becomes `82 68 00 00 00`
 and −3.625 becomes `82 E8 00 00 00`. A zero exponent reads as zero. The
-compiler rounds the magnitude to 32 significant bits with halfway cases
+compiler and interpreter round the magnitude to 32 significant bits with halfway cases
 rounded up and rejects out-of-range nonzero exponents. If the guest leaves
 the bytes intact, BASIC retains its original higher precision value.
 
@@ -104,8 +105,8 @@ the bytes intact, BASIC retains its original higher precision value.
   independently of variable copyback. They may not overlap the processor
   stack (`&0100` through `&01FF`) or CALL workspace (`&0600` through
   `&1FFF`). Fixed strings need a terminator on entry and return.
-- See the [source interpreter guide](INTERPRETER.md) for its supported
-  subset. Use a compiled target for real numbers.
+- The [source interpreter guide](INTERPRETER.md#pass-a-real-number-by-reference)
+  shows a sign change using a five-byte cell and a write watchpoint.
 
 ## Reference and qualification
 
@@ -122,8 +123,8 @@ compiled profiles and workers, and check aliases, scope, boundary sizes and
 corrupt descriptors.
 
 The [Model B comparison](../../qualification/assembler-6502/README.md)
-runs five original programs in a separate BBC Micro emulator and the
-compiled WASI host. Four programs matched across 515 invocations after
+runs five original programs in a separate BBC Micro emulator, the source
+interpreter and the compiled WASI host. Four programs matched across 515 invocations after
 normalizing storage addresses and capacities. BASIC II used a capacity of
 four for the four-character test string. This profile reserves 255. In a
 fifth test, the BASIC expression `2^exponent%` gave different low bits

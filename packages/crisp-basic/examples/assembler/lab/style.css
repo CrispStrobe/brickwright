@@ -168,3 +168,11 @@ body.z80 #location {white-space:nowrap}
     #reference th {top:-12px}
     #reference table {font-size:11px}
 }
+
+#output.screen {white-space:pre;overflow-wrap:normal;line-height:1.25;font-size:13px;flex:1;min-height:60px}
+#output .caret {background:var(--gold);color:var(--bg)}
+#mosInfo {font:12px var(--mono);min-height:28px;overflow-wrap:anywhere}
+#write {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#stream[aria-pressed=true] {color:var(--mint);border-color:var(--mint)}
+#input {min-height:32px}
+#mosInfo[hidden] {display:none}

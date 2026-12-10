@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Portable BBC MOS entry points. The guest CPU handles the call stack and
+// records service writes. All mutable state, including keyboard and VDU,
+// belongs to a single BASIC run. No ROM, host time, files or device access.
+const modulus = 2 ** 40;
+const modes = [[80, 32], [40, 32], [20, 32], [80, 25], [40, 32], [20, 32], [40, 25], [40, 25]];
+const argumentsNeeded = [0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,5,0,0,1,9,8,5,0,0,4,4,0,2];
+const word = (lo, hi) => lo + 256 * hi;
+const range = (address, length, what) => {
+    if (address < 0 || address + length > 65536 || (address < 512 && address + length > 256))
+        throw Object.assign(new Error('OSWORD ' + what + ' crosses a stack or memory boundary'), {code: 'mos-block'});
+};
+function unsupported(name, reason) {
+    throw Object.assign(new Error('Unsupported BBC MOS ' + name + ' ' + reason), {code: 'mos-unsupported'});
+}
+
+// Interpret the text subset of the raw output stream, including ordinary
+// BASIC PRINT and partial commands split over several OSWRCH calls.
+function textScreen() {
+    let mode, width, height, cells, x, y, command, pending = 0, disabled = false;
+    const params = [];
+    function reset(n) {
+        mode = n;
+        [width, height] = modes[n];
+        cells = new Uint8Array(width * height).fill(32);
+        x = y = 0;
+    }
+    reset(7);
+    function down() {
+        if (++y < height) return;
+        y--;
+        cells.copyWithin(0, width);
+        cells.fill(32, y * width);
+    }
+    function right() {
+        if (++x === width) { x = 0; down(); }
+    }
+    function left() {
+        if (x) x--;
+        else if (y) { y--; x = width - 1; }
+    }
+    function byte(b) {
+        if (pending) {
+            params.push(b);
+            if (--pending) return;
+            if (command === 22 && params[0] < 8) reset(params[0]);
+            if (command === 31 && params[0] < width && params[1] < height) [x, y] = params;
+            return;
+        }
+        if (disabled && b !== 6) return;
+        if (b < 32 && argumentsNeeded[b]) {
+            pending = argumentsNeeded[command = b];
+            params.length = 0;
+            return;
+        }
+        switch (b) {
+            case 6: disabled = false; break;
+            case 8: left(); break;
+            case 9: right(); break;
+            case 10: down(); break;
+            case 11: if (y) y--; break;
+            case 12: reset(mode); break;
+            case 13: x = 0; break;
+            case 21: disabled = true; break;
+            case 30: x = y = 0; break;
+            case 127: left(); cells[y * width + x] = 32; break;
+            default: if (b >= 32) { cells[y * width + x] = b; right(); }
+        }
+    }
+    return {
+        observe(data) {
+            if (typeof data === 'string') {
+                for (let i = 0; i < data.length; i++) byte(data.charCodeAt(i) & 255);
+            } else for (const b of data) byte(b);
+        },
+        position: () => ({x, y}),
+        character: () => ({x: cells[y * width + x], y: mode}),
+        snapshot: () => ({mode, width, height, x, y, cells: cells.slice(), pending})
+    };
+}
+
+export function createBBCMos({readKey, output}) {
+    const screen = textScreen(), queue = [], services = new Map();
+    let escaped = false, cycles = 0, waits = 0, calls = 0;
+    const clocks = [0, 0];
+    const ticks = cpu => Math.floor((cycles + cpu.cycles) / 20000) + waits;
+    function entry(pc, name, fn) {
+        services.set(pc, {name, invoke(cpu, read) {
+            calls++;
+            try {
+                const {carry, ...result} = fn(cpu, read) ?? {};
+                // Clear decimal mode and preserve I. Leave unspecified flags
+                // alone except where an operation returns a carry status.
+                const p = cpu.p & ~8;
+                return {...result, p: carry === undefined ? p : (p & ~1) | Number(carry)};
+            } catch (error) {
+                error.pc ??= pc;
+                throw error;
+            }
+        }});
+    }
+    const emit = (...bytes) => output(String.fromCharCode(...bytes));
+    const newline = () => emit(10, 13);
+    function key() {
+        if (escaped) return 27;
+        if (queue.length) return queue.shift(); // A software-inserted ESC is literal data.
+        const k = readKey();
+        if (k === 27) escaped = true;
+        return k;
+    }
+    function requiredKey() {
+        const k = key();
+        if (k === undefined) throw Object.assign(new Error('BBC MOS needs more input'), {code: 'mos-input'});
+        return k;
+    }
+
+    entry(0xffe0, 'OSRDCH', () => ({a: requiredKey(), carry: escaped}));
+    entry(0xffe3, 'OSASCI', ({a}) => { if (a === 13) newline(); else emit(a); });
+    entry(0xffe7, 'OSNEWL', () => { newline(); return {a: 13}; });
+    entry(0xffec, 'OSWRCR', () => { emit(13); return {a: 13}; });
+    entry(0xffee, 'OSWRCH', ({a}) => { emit(a); });
+    entry(0xfff4, 'OSBYTE', ({a, x, y}) => {
+        switch (a) {
+            case 15:
+                if (x > 1) unsupported('OSBYTE 15 buffer', x);
+                queue.length = 0;
+                return;
+            case 124: escaped = false; return;
+            case 125: escaped = true; return;
+            case 126: {
+                const old = escaped;
+                escaped = false;
+                if (old) queue.length = 0;
+                return {x: old ? 255 : 0};
+            }
+            case 129: {
+                if (y & 128) unsupported('OSBYTE 129 keyboard scan', word(x, y));
+                const k = key();
+                if (k === undefined) { waits += word(x, y); return {y: 255, carry: true}; }
+                return escaped ? {y: 27, carry: true} : {x: k, y: 0, carry: false};
+            }
+            case 134: return {...screen.position(), carry: true};
+            case 135: return {...screen.character(), carry: false};
+            case 138:
+                if (x !== 0) unsupported('OSBYTE 138 buffer', x);
+                if (queue.length === 31) return {carry: true};
+                queue.push(y);
+                return {carry: false};
+            default: unsupported('OSBYTE', a);
+        }
+    });
+
+    function readLine(block, read) {
+        const dest = word(read(block), read(block + 1));
+        const max = read(block + 2), low = read(block + 3), high = read(block + 4);
+        range(dest, max + 1, 'line buffer');
+        if (low > high || (dest < block + 5 && dest + max + 1 > block))
+            throw Object.assign(new Error('Invalid OSWORD 0 bounds or overlapping buffers'), {code: 'mos-block'});
+        const line = [];
+        for (;;) {
+            const b = requiredKey();
+            if (escaped) return {carry: true, y: line.length};
+            if (b === 13) {
+                newline();
+                const writes = [...line, 13].map((value, i) => ({address: dest + i, value}));
+                return {carry: false, y: line.length, writes};
+            }
+            if (b === 127 || b === 21) {
+                const n = b === 127 ? Math.min(1, line.length) : line.length;
+                for (let i = 0; i < n; i++) { line.pop(); emit(127); }
+            } else if (line.length === max) emit(7);
+            else {
+                emit(b);
+                if (b >= low && b <= high) line.push(b);
+            }
+        }
+    }
+    entry(0xfff1, 'OSWORD', (cpu, read) => {
+        const {a, x, y} = cpu, block = word(x, y);
+        if (a > 6) unsupported('OSWORD', a);
+        range(block, 5, 'control block');
+        if (!a) return readLine(block, read);
+        if (a <= 4) {
+            const index = (a - 1) >> 1;
+            if (!(a & 1)) {
+                let n = 0;
+                for (let i = 4; i >= 0; --i) n = 256 * n + read(block + i);
+                clocks[index] = n - ticks(cpu);
+                return;
+            }
+            let n = (clocks[index] + ticks(cpu)) % modulus;
+            const writes = [];
+            for (let i = 0; i < 5; ++i) {
+                writes.push({address: block + i, value: n & 255});
+                n = Math.floor(n / 256);
+            }
+            return {writes};
+        }
+        const bank = word(read(block + 2), read(block + 3));
+        if (bank !== 0 && bank !== 65535) unsupported('OSWORD address bank', bank);
+        const pointer = word(read(block), read(block + 1));
+        range(pointer, 1, 'memory access');
+        const [address, from] = a === 5 ? [block + 4, pointer] : [pointer, block + 4];
+        return {writes: [{address, value: read(from)}]};
+    });
+    return {services, observe: screen.observe, advance(n) { cycles += n; },
+        snapshot: () => calls ? {...screen.snapshot(), calls} : undefined};
+}

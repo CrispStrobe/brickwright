@@ -313,3 +313,17 @@ test('compile --assembler is explicit and limited to the compiled WASM profiles'
     assert.notEqual(compile('--assembler', 'unknown', '--target', 'wasm32-wasi').status, 0);
     assert.notEqual(run(['--list-targets', '--assembler', 'nmos6502'], dir).status, 0);
 });
+
+test('compile --assembler z80 emits only the versioned Z80 import namespace on WASM', async t => {
+    const dir = await workspace(t, 'DIM c% 7\nP%=c%\n[OPT 2:LD HL,42:EXX:RET]\nPRINT USR(c%)\nEND\n');
+    const compile = target => run(['program.bas', '--assembler', 'z80', '--emit-c', '--json', '--target', target], dir);
+    assert.notEqual(compile('native').status, 0);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const result = compile(target);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.equal(JSON.parse(result.stdout).metadata.assemblerABI, 3);
+        const c = await readFile(join(dir, 'program.c'), 'utf8');
+        assert.match(c, /crispbasic_z80_v3/);
+        assert.doesNotMatch(c, /crispbasic_(6502|w65c02)/);
+    }
+});

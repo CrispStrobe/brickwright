@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createAssemblyInterpreter} from '../src/assembler/interpreter.mjs';
 import {bootCrispBasic} from '../rom/cpc/test/harness.mjs';
-import {checkZ80Assembly} from './support/z80-oracle.mjs';
+import {checkZ80Assembly, z80ArrayCall, z80ArrayOutput} from './support/z80-oracle.mjs';
 
 // Explicit integration suite. Missing machine or interpreter inputs fail the run.
 const board = file => pathToFileURL(resolve(process.env.BW_BOARD, file));
@@ -75,6 +75,9 @@ function onPortable(source) {
 }
 
 for (const run of [onRunner, onCpm, onCpc, onPortable]) {
+    test(run.name + ' / whole arrays share cells and expose the BBCZ80 dimensions and real bytes', async () => {
+        assert.deepEqual((await run(z80ArrayCall)).trim().split(/\s+/).map(Number), z80ArrayOutput);
+    });
     test(run.name + ' / IX descriptors alias a repeated integer and update a string, byte and array cell', async () => {
         const source = `10 DIM c% 63
 20 DIM arr%(1)

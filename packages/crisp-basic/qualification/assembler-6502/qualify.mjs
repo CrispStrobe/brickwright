@@ -5,9 +5,11 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const backend = process.argv[2];
-assert.ok([undefined, 'rom', 'wasm'].includes(backend), 'Usage: node qualify.mjs [rom|wasm]');
-if (backend === 'wasm') assert.ok(process.env.CRISPBASIC_ROOT, 'Set CRISPBASIC_ROOT to the checkout');
+const comparison = process.argv[2] === 'compare-source' ? 'source' : 'wasm';
+const backend = comparison === 'source' ? undefined : process.argv[2];
+assert.ok([undefined, 'rom', 'wasm', 'source'].includes(backend), 'Usage: node qualify.mjs [rom|wasm|source|compare-source]');
+if (backend === 'wasm' || backend === 'source')
+    assert.ok(process.env.CRISPBASIC_ROOT, 'Set CRISPBASIC_ROOT to the checkout');
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const hex = (b) => Buffer.from(b).toString('hex');
 const oracle = {
@@ -81,8 +83,34 @@ async function runRom(source) {
         m.destroy();
     }
 }
-async function runWasm(id, source) {
+async function runGuest(id, source) {
     const load = (rel) => import(pathToFileURL(resolve(process.env.CRISPBASIC_ROOT, 'src', rel)));
+    const calls = [];
+    let steps = [];
+    function onGuestCall({memory, entry}) {
+        const after = capture((p) => memory[p]);
+        // Undo the fixture's CPU writes to reconstruct its entry values.
+        for (const step of steps.toReversed())
+            for (const w of step.writes.toReversed()) memory[w.address] = w.previous;
+        const before = capture((p) => memory[p]);
+        calls.push({
+            entry,
+            before,
+            after,
+            steps: steps.length,
+            code: hex(steps.flatMap((s) => [...s.bytes]))
+        });
+        steps = [];
+    }
+    if (backend === 'source') {
+        const {createAssemblyInterpreter} = await load('assembler/interpreter.mjs');
+        const machine = createAssemblyInterpreter(source);
+        for (const {step} of machine.events) if (step) {
+            steps.push(step);
+            if (step.after.done) onGuestCall({memory: machine.snapshot().memory, entry: steps[0].before.pc});
+        }
+        return {calls, lines: machine.snapshot().text.trim().split('\n').map((s) => s.trim())};
+    }
     const [{compileSource}, {buildCompiledC}, {runCompiledWasm}] = await Promise.all([
         load('compiler/index.mjs'),
         load('compiler-targets.mjs'),
@@ -94,26 +122,10 @@ async function runWasm(id, source) {
         output = resolve(id + '.wasm');
     await writeFile(sourcePath, compileSource(source, {target, assembler}).c);
     await buildCompiledC({sourcePath, output, target});
-    const calls = [];
-    let steps = [];
     const result = await runCompiledWasm(await readFile(output), {
         assembler,
         onGuestStep: (r) => steps.push(r),
-        onGuestCall({memory, entry}) {
-            const after = capture((p) => memory[p]);
-            // Undo the fixture's CPU writes to reconstruct its entry values.
-            for (const step of steps.toReversed())
-                for (const w of step.writes.toReversed()) memory[w.address] = w.previous;
-            const before = capture((p) => memory[p]);
-            calls.push({
-                entry,
-                before,
-                after,
-                steps: steps.length,
-                code: hex(steps.flatMap((s) => [...s.bytes]))
-            });
-            steps = [];
-        }
+        onGuestCall
     });
     assert.equal(result.exitCode, 0, Buffer.from(result.stderr).toString());
     return {
@@ -150,15 +162,15 @@ function normalize(id, r, i) {
 }
 for (const [id, [expected, count]] of Object.entries(oracle)) {
     const source = (await readFile(id + '.bas', 'utf8')).replace(/\r\n/g, '\n');
-    if (backend === 'rom' || backend === 'wasm') {
-        const {lines, calls} = backend === 'rom' ? await runRom(source) : await runWasm(id, source);
+    if (backend) {
+        const {lines, calls} = backend === 'rom' ? await runRom(source) : await runGuest(id, source);
         assert.deepEqual(lines, expected);
         assert.equal(calls.length, count);
         rows[id] = {sha256: sha(source), lines, calls};
         console.log(backend, id, count, lines.join(' '));
     } else {
         const [a, b] = await Promise.all(
-            ['rom', 'wasm'].map(async (k) => JSON.parse(await readFile(k + '.json', 'utf8'))[id])
+            ['rom', comparison].map(async (k) => JSON.parse(await readFile(k + '.json', 'utf8'))[id])
         );
         assert.equal(a.sha256, sha(source));
         assert.equal(a.sha256, b.sha256);
@@ -192,9 +204,10 @@ for (const [id, [expected, count]] of Object.entries(oracle)) {
             codeBytes: a.calls[0].code.length / 2,
             distinctInputReals: differing,
             rom: a.calls[0],
-            wasm: b.calls[0]
+            [comparison]: b.calls[0]
         };
         console.log(id, count, 'calls', rows[id].steps, 'steps', differing, 'different real inputs');
     }
 }
-await writeFile((backend || 'summary') + '.json', JSON.stringify(rows, null, 2) + '\n');
+const filename = comparison === 'source' ? 'summary-source' : backend || 'summary';
+await writeFile(filename + '.json', JSON.stringify(rows, null, 2) + '\n');

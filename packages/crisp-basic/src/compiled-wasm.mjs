@@ -9,7 +9,8 @@ import {copyWorkspace, workspaceTransport} from './compiled-wasm-workspace.mjs';
 import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from './debug-protocol.mjs';
 
 import {guestModules} from './assembler/format.mjs';
-import {createGuest6502, guestImportArity} from './assembler/guest.mjs';
+import {createBBCMos} from './assembler/mos.mjs';
+import {createCompiledGuest, guestImportArity} from './assembler/guest.mjs';
 
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
@@ -130,7 +131,7 @@ function requiredAssembler(imports) {
     for (const item of imports) {
         if (!Object.hasOwn(guestProfiles, item.module)) continue;
         const cpu = guestProfiles[item.module];
-        if (required && cpu !== required) fail('invalid-abi', 'Cannot mix 6502 guest import modules');
+        if (required && cpu !== required) fail('invalid-abi', 'Cannot mix CPU guest import modules');
         required = cpu;
     }
     return required;
@@ -396,8 +397,17 @@ export async function runCompiledWasm(wasm, options = {}) {
         if ([onAssembly, onGuestStep, onGuestCall].some(fn => fn !== undefined && typeof fn !== 'function'))
             fail('invalid-options', 'Expected a guest callback');
         if (maxGuestInstructions !== undefined) integer(maxGuestInstructions, 1, 1000000, 'maxGuestInstructions');
+        const mos = assembler === 'nmos6502' || assembler === 'w65c02' ? createBBCMos({
+            readKey() {
+                if (inputOffset === input.length) return undefined;
+                const b = input[inputOffset++];
+                if (b === 13 && input[inputOffset] === 10) inputOffset++;
+                return b === 10 ? 13 : b;
+            },
+            output(s) { deliver(1, Uint8Array.from(s, c => c.charCodeAt(0))); }
+        }) : undefined;
         const guest = assembler !== undefined
-            ? createGuest6502({assembler, onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
+            ? createCompiledGuest({assembler, mos, onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         let workspace;
@@ -600,37 +610,42 @@ export async function runCompiledWasm(wasm, options = {}) {
                 if (!iovecs) return errno.FAULT;
                 let written = 0;
                 for (const {address, length} of iovecs) {
-                    const size = Math.min(length, maxOutputBytes - stdoutLength - stderrLength);
-                    // Bound callback deliveries independently of a guest's
-                    // iovec size. A worker can acknowledge each chunk before
-                    // accepting more output, without changing guest stdio.
-                    const callback = outputCallbacks[fd];
-                    for (let offset = 0; offset < size;) {
-                        const chunkSize = callback ? Math.min(size - offset, 65536) : size;
-                        const bytes = new Uint8Array(memory.buffer, address + offset, chunkSize).slice();
-                        (fd === 1 ? stdout : stderr).push(bytes);
-                        if (fd === 1) stdoutLength += chunkSize; else stderrLength += chunkSize;
-                        written += chunkSize;
-                        offset += chunkSize;
-                        if (callback) {
-                            let response;
-                            try { response = callback(bytes.slice()); }
-                            catch (error) { fail('output-callback', `${fd === 1 ? 'onStdout' : 'onStderr'}: ${errorText(error)}`); }
-                            if (response && typeof response.then === 'function') {
-                                // Reject asynchronous callbacks on a synchronous
-                                // direct WASM stack, and consume their rejection.
-                                Promise.resolve(response).catch(() => {});
-                                fail('async-output', 'Direct compiled WASM output callbacks must return synchronously; use a worker session for asynchronous consumers');
-                            }
-                        }
-                    }
-                    if (size < length) fail('output-limit', 'Compiled WASM exceeded maxOutputBytes');
+                    deliver(fd, new Uint8Array(memory.buffer, address, length));
+                    written += length;
                 }
                 view.setUint32(resultPointer, written, true);
                 return errno.SUCCESS;
             },
             proc_exit(code) { checkMemory(); exitCode = asU32(code); throw exit; }
         };
+        function deliver(fd, source) {
+            const length = source.length;
+            const size = Math.min(length, maxOutputBytes - stdoutLength - stderrLength);
+            // Bound callback deliveries independently of a guest's
+            // iovec size. A worker can acknowledge each chunk before
+            // accepting more output, without changing guest stdio.
+            const callback = outputCallbacks[fd];
+            for (let offset = 0; offset < size;) {
+                const chunkSize = callback ? Math.min(size - offset, 65536) : size;
+                const bytes = source.slice(offset, offset + chunkSize);
+                (fd === 1 ? stdout : stderr).push(bytes);
+                if (fd === 1) stdoutLength += chunkSize; else stderrLength += chunkSize;
+                if (fd === 1) mos?.observe(bytes);
+                offset += chunkSize;
+                if (callback) {
+                    let response;
+                    try { response = callback(bytes.slice()); }
+                    catch (error) { fail('output-callback', `${fd === 1 ? 'onStdout' : 'onStderr'}: ${errorText(error)}`); }
+                    if (response && typeof response.then === 'function') {
+                        // Reject asynchronous callbacks on a synchronous
+                        // direct WASM stack, and consume their rejection.
+                        Promise.resolve(response).catch(() => {});
+                        fail('async-output', 'Direct compiled WASM output callbacks must return synchronously; use a worker session for asynchronous consumers');
+                    }
+                }
+            }
+            if (size < length) fail('output-limit', 'Compiled WASM exceeded maxOutputBytes');
+        }
         const callbacks = {};
         for (const [name, {method}] of Object.entries(simulationImports)) callbacks[name] = (...args) => {
             checkMemory();
@@ -721,6 +736,10 @@ export async function runCompiledWasm(wasm, options = {}) {
         debug?.finish();
         const result = {...snapshot(), ...simulationSnapshot(), exitCode};
         if (file && exitCode === 0) result.workspace = file.snapshot();
+        if (mos) {
+            const screen = mos.snapshot();
+            if (screen) result.screen = screen;
+        }
         result.text = latin1(result.stdout);
         return result;
     } catch (error) {

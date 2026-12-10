@@ -3,13 +3,19 @@
 Choose NMOS 6502, W65C02 or [Z80](Z80.md) in the standalone lab. The
 [Z80 walkthrough](Z80.md#follow-the-product-through-exx) covers alternate
 registers, indexed instructions, a memory table and stack operations.
-The compiled examples in this guide cover the two 6502 profiles.
+The examples below use the two 6502 profiles. See the
+[Z80 compiler and debugger](Z80.md#compile-and-debug-the-same-listing)
+for the same workflow with register pairs.
 
 [Multiply](nmos6502/multiply.bas) builds the same routine twice, first with
 7 and then with 9. Look for the changing operand of ADC at &2008. With X=6,
 USR returns the product in the low byte. With X=10, CALL writes it to the
 last byte of the DIM block. The third call exercises the forward branch
 that skips the loop when X=0.
+
+The [BBC MOS guide](MOS.md) covers keyboard input, text-screen readback,
+virtual clocks and watched OSWORD writes. Try the two MOS lessons or
+the [five-byte real exercises](INTERPRETER.md#pass-a-real-number-by-reference).
 
 ## Offline 6502 Lab
 
@@ -22,7 +28,7 @@ npm run package:assembler
 
 Open `.build/CrispBASIC-6502-Lab.html` directly in a browser. The file
 contains its own worker, CPU, parser, examples and license notices. It runs
-the [integer and string subset](INTERPRETER.md) without a compiler or
+the [editable BASIC subset](INTERPRETER.md#basic-subset) without a compiler or
 network connection. The lab is a standalone client of the worker API.
 [Brickwright's Code tab](https://github.com/CrispStrobe/brickwright/pull/2651)
 uses the same worker API. See its [walkthrough](https://github.com/CrispStrobe/brickwright/blob/feat/code-basic-6502/docs/BBC-BASIC-6502.md) for the profiles available in that build.
@@ -68,7 +74,7 @@ lesson for that CPU. Each lesson keeps one draft in the open window.
 
 ## Compile the program to WASM
 
-Select `nmos6502` or `w65c02` explicitly at compile time and again when
+Select `nmos6502`, `w65c02` or `z80` explicitly at compile time and again when
 running a module. Both `wasm32-wasi` and `wasm32-brickwright` support these
 processors with the binary64 numeric profile.
 
@@ -180,9 +186,9 @@ retain their own behavior. See the [native, Z80 and Pico lessons](EXISTING.md).
 - Both CPUs refuse execution of BRK, which needs an interrupt provider.
   W65C02 adds 61 forms, including WAI and STP. Those two require wakeup
   or reset services. The assembler can emit all three instructions. The [CALL table](CALL.md) starts at `&0600`. Reserve
-  `&0600` through `&1FFF` for calls. The profile has no MOS, ROM, I/O
-  device, interrupt service, linked library, DIM LOCAL
-  or native code execution. A guest fault stops the host invocation.
+  `&0600` through `&1FFF` for calls. The [portable MOS entry points](MOS.md)
+  work without a ROM. Hardware I/O, interrupt service, linked libraries,
+  DIM LOCAL and native code execution are outside this profile. A guest fault stops the host invocation.
 
 ## Tracing and limits
 
@@ -203,13 +209,14 @@ be cloned into worker options. The per-call default is 100,000 instructions.
 | --- | --- | --- | --- |
 | NMOS 6502 | `crispbasic_6502` | 1 | id, pc, dest, opt, value, deferred, line, basicLine, column |
 | W65C02 | `crispbasic_w65c02_v2` | 2 | The same nine arguments followed by the absolute bit-branch destination, zero for other instructions |
+| Z80 | `crispbasic_z80_v3` | 3 | id, pc, dest, opt, first, second, line, basicLine, column |
 
-All five imports take i32 arguments and return one i32. Both versions have
+All five imports take i32 arguments and return one i32. All versions have
 `alloc(1)`, `load(3)`, `store(4)` and `call(6)`, where the number gives the
 argument count. Guest addresses refer to the CPU's private RAM. The host
 rejects mixed namespaces, an absent profile and a different CPU selection.
 
-[The ID format](../../src/assembler/format.mjs) retains the three ASCII
+The [6502 ID format](../../src/assembler/format.mjs) retains the three ASCII
 mnemonic bytes. In ABI 2 the low byte's upper nibble stores the bit number
 plus one, or zero for ordinary mnemonics. The lower nibble holds the mode.
 BASIC evaluates the zero-page address and destination in order, once per
@@ -217,6 +224,16 @@ pass. A forward destination leaves the first operand's range check intact.
 The encoder computes the signed offset from the logical PC plus three,
 including when O% points to a different physical address. The W65C02 trace
 reports the resolved opcode in `id`. Directives keep their negative IDs.
+
+ABI 3 packs the fixed Z80 opcode bytes into an integer in instruction
+order. It omits operand bytes and uses selector zero for IM, RST, BIT,
+SET and RES. Thus `BIT n,(IX+d)` has ID `&DDCB46` and carries `n` and `d`
+separately. BASIC resolves each operand once in source order. Unused
+fields are zero. JR and DJNZ use absolute targets relative to logical
+P% plus two. The Z80 trace reports the first emitted byte in `id`.
+The Z80 `call` arguments are entry, AF, BC, DE, HL and physical line.
+See the [calling convention](Z80.md#calling-convention) for IX, IY,
+the return value and argument descriptors.
 
 See [the host](../../src/assembler/guest.mjs) and
 [compiler runtime](../../src/compiler/guest-runtime.mjs).
@@ -232,11 +249,12 @@ npm run test:assembler:browser
 ```
 
 The second command builds real WASM and tests 253 input pairs, two memory
-blocks, self-modification, procedure emission, all 151 NMOS and 212 W65C02 forms and
-offset assembly. It also checks structured argument writeback and every
+blocks, self-modification, procedure emission, all 151 NMOS, 212 W65C02
+and 696 Z80 forms and offset assembly. It also checks structured argument writeback and every
 OPT value. The last command needs Playwright Chromium. Set
 `CRISP_BASIC_CHROMIUM` to an installed executable if necessary. With
-`WASI_CC`, `WASI_SDK_PATH` or `EMCC` set, the browser test also executes both
-NMOS lessons and both variants of Bit flag on both targets, directly and in workers.
+`WASI_CC`, `WASI_SDK_PATH` or `EMCC` set, the browser test also executes
+6502, W65C02 and Z80 lessons including edited operands, MOS line entry
+and five-byte real parameters on both targets, directly and in workers.
 See [the roadmap](../../docs/assembler-roadmap.md) for
 qualification status and the remaining debugger and machine milestones.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {parse6502Instruction, parseW65C02Instruction} from '../assembler/bw-board/m6502-asm.js';
 import {parseZ80Instruction, isZ80Reserved} from '../assembler/bw-board/z80-asm.js';
-import {instructionId, data} from '../assembler/format.mjs';
+import {instructionId, z80InstructionId, data} from '../assembler/format.mjs';
 
 // Preserve the compiler's own tokenization of BASIC expressions. Each
 // assembler statement is a distinct, executable source position, even
@@ -207,8 +207,12 @@ export function parseGuestCall(parser, t) {
 }
 
 export function guestCall(gen, node, target = gen.expression(node.target)) {
-    const registers = ['A%', 'X%', 'Y%', 'C%'].map(name =>
-        'cb_as_int32(cb_get(&' + gen.name({name, indices: null}) + '))');
+    const reg = name => 'cb_as_int32(cb_get(&' + gen.name({name, indices: null}) + '))';
+    // Shift only unsigned byte-sized values, including for negative BASIC inputs.
+    const registers = gen.prepared.assembler === 'z80' ?
+        ['AF', 'BC', 'DE', 'HL'].map(([hi, lo]) =>
+            '((' + reg(hi + '%') + ' & 255) << 8) | (' + reg(lo + '%') + ' & 255)') :
+        ['A%', 'X%', 'Y%', 'C%'].map(reg);
     return 'cb_guest_call(cb_guest_int(' + target + '), ' + registers.join(', ') + ', ' + node.t.line + ')';
 }
 
@@ -241,6 +245,7 @@ export function guestInvocation(gen, node) {
                 info.array = gen.fresh('array');
                 gen.emit(`cb_array ${info.array} = cb_array_snapshot(&${gen.name(v)});`);
                 gen.emit(`${info.array} = cb_copy_array(&${info.array});`);
+                if (gen.prepared.assembler === 'z80') gen.emit(`${slot}.whole = &${info.array};`);
                 owners.push(info.array);
             }
             gen.emit(`${slot}.items = ${info.array}.items;`);
@@ -273,7 +278,7 @@ export function guestStore(gen, s) {
         gen.emit('cb_guest_store(' + address + ', ' + s.target.type + ', cb_guest_int(' + gen.expression(s.value) + '));');
     }
 }
-export function guestStatement(gen, {t, value, branchTarget}) {
+export function guestStatement(gen, {t, value, branchTarget, operands}) {
     const pc = '&' + gen.name({name: 'P%', indices: null});
     switch (t.action) {
         case 'open': break;
@@ -289,8 +294,24 @@ export function guestStatement(gen, {t, value, branchTarget}) {
         }
         case 'emit': {
             const offset = '&' + gen.name({name: 'O%', indices: null});
-            gen.emit('cb_guest_deferred = 0;');
             gen.assemblyOperand = true;
+            if (t.z80) {
+                // Resolve both fields once in source order. A forward label
+                // in one field must never mask an invalid value in the other.
+                const fields = operands.map(expression => {
+                    gen.emit('cb_guest_deferred = 0;');
+                    const n = gen.expression(expression), field = gen.fresh('z80_field');
+                    gen.emit('int32_t ' + field + ' = cb_guest_int(' + n + ');');
+                    gen.emit('if (cb_guest_deferred) ' + field + ' = 0;');
+                    return field;
+                });
+                gen.assemblyOperand = false;
+                const args = [pc, offset, z80InstructionId(t.z80), 'cb_integer_value(' + (fields[0] ?? '0') + ')',
+                    t.line, t.basicLine, t.column, fields[1] ?? '0'];
+                gen.emit('cb_guest_bytecode(' + args.join(', ') + ');');
+                break;
+            }
+            gen.emit('cb_guest_deferred = 0;');
             const operand = value ? gen.expression(value) : 'cb_integer_value(0)';
             const args = [pc, offset, t.id, operand, t.line, t.basicLine, t.column];
             if (branchTarget) {
@@ -301,7 +322,7 @@ export function guestStatement(gen, {t, value, branchTarget}) {
                 const target = gen.expression(branchTarget);
                 gen.emit('cb_guest_deferred = ' + saved + ';');
                 args.push('cb_guest_int(' + target + ')');
-            } else if (t.cmos) args.push('0');
+            } else if (t.cmos || gen.prepared.assembler === 'z80') args.push('0');
             gen.assemblyOperand = false;
             gen.emit('cb_guest_bytecode(' + args.join(', ') + ');');
             break;
