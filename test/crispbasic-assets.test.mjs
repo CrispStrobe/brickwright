@@ -54,6 +54,22 @@ async function fixture(t) {
     return {packageRoot, destination, build, directory};
 }
 
+test('the relocated runtime includes a working mixed BASIC and 6502 worker with the CPU notice', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    assert.ok(manifest.files['src/assembler/bw-board/LICENSE']);
+    const url = pathToFileURL(join(options.destination, 'src/assembler/session.mjs'));
+    const {createAssemblySession} = await import(url.href);
+    const source = await readFile(join(root, 'packages/crisp-basic/examples/assembler/nmos6502/multiply.bas'), 'utf8');
+    const session = await createAssemblySession(source);
+    t.after(() => session.stop());
+    const stop = await session.resume('continue', {watches: [0x201f]});
+    assert.equal(stop.reason, 'write');
+    assert.equal(stop.memory[0x201f], 42);
+    assert.equal(stop.cycles, 63);
+    assert.equal((await session.resume('basic')).event.line, 23);
+});
+
 test('packaging produces a complete relocatable payload and a deterministic byte manifest', async t => {
     const options = await fixture(t);
     const manifest = await packageCrispBasic(options);

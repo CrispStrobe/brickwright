@@ -13,6 +13,10 @@ import {parse} from 'acorn';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const entrypoint = 'src/compiler/index.mjs';
 const compilerFile = /^src\/compiler\/(?:[\w-]+\/)*[\w-]+\.(?:mjs|json)$/;
+// These are the only additional inputs to the compiler's inline assembler.
+// The interpreter, guest CPU and session stay in the separate runtime payload.
+const assemblerInputs = new Set(['src/assembler/bw-board/LICENSE', 'src/assembler/bw-board/m6502-asm.js',
+    'src/assembler/format.mjs']);
 const exec = promisify(execFile);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -29,7 +33,7 @@ async function compilerLock(lockPath) {
         throw new Error('The C99 compiler lock must include the compiler entrypoint and license.');
     }
     for (const name of names) {
-        if (name !== 'LICENSE' && name !== 'src/source.mjs' && !compilerFile.test(name)) {
+        if (name !== 'LICENSE' && name !== 'src/source.mjs' && !compilerFile.test(name) && !assemblerInputs.has(name)) {
             throw new Error(`The C99 compiler lock contains an unsupported asset path: ${name}.`);
         }
         const entry = lock.files[name];
@@ -55,7 +59,7 @@ function verifySource(name, bytes, lock) {
 
 function verifyImports(sources) {
     for (const [filename, source] of sources) {
-        if (!filename.endsWith('.mjs')) continue;
+        if (!/\.m?js$/.test(filename)) continue;
         const pending = [parse(source.toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module'})];
         while (pending.length) {
             const node = pending.pop();
