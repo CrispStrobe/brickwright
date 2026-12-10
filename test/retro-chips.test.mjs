@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {basicLines, c64ListingBytes, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, storeCpcRoms,
+import {basicLines, c64ListingBytes, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
     storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
@@ -65,8 +65,14 @@ test('C64 listings: {CLR}-style placeholders and graphics keys become PETSCII', 
     const long = `10 POKE 53280,0 : POKE 53281,0 : PRINT "HELLO" : FOR I = 1 TO 10 : NEXT I : GOSUB 100 : RETURN`;
     const typed = c64TypedLine(long);
     assert.ok(typed.length <= 80 && typed.includes(0xCF) && typed.includes(0x3F), String.fromCharCode(...typed));
-    // ": DATA" is typed as ":DATA" (Pascual's BASIC's READ misses the other)
-    assert.equal(String.fromCharCode(...c64TypedLine('10 READ A: DATA 1')), '10 READ A:DATA 1');
+    // ": DATA" is typed as written (Pascual's BASIC fork reads DATA after ": " since 2026-12-09)
+    assert.equal(String.fromCharCode(...c64TypedLine('10 READ A: DATA 1')), '10 READ A: DATA 1');
+    // decimal codes, {OFF}, plural SPACES, Gazette full stops and C= spellings, petcat names
+    assert.deepEqual(c64ListingBytes('1 ? "{147}{RVS}X{OFF}{3 SPACES}{LT. RED}{CMDR A}{rvon}{rvof}{2 SHIFT-SPACES}"').slice(5, -1),
+        [147, 18, 0x58, 146, 32, 32, 32, 150, 0xB0, 18, 146, 160, 160]);
+    assert.deepEqual(c64ListingBytes('1 ? "{5}{$93}{999}"').slice(5, -1), [5, 0x93, ...'{999}'].map(c =>
+        typeof c === 'number' ? c : c.charCodeAt(0)));
+    assert.deepEqual(compactC64Bytes('1 ? "{147}{OFF}"').slice(5, -1), [147, 146]);
     assert.throws(() => basicLines(`10 PRINT "${'x'.repeat(80)}"`, 'c64'), /80 characters/);
     // CrispBASIC Compact (lower/upper case set): control codes only, letters as petsciiMixed
     assert.deepEqual(compactC64Bytes('1 ? "{CLR}{RED}aB{SHIFT-Q}"'), [0x31, 0x20, 0x3F, 0x20, 0x22, 147, 28, 0x41, 0xC2,
@@ -144,7 +150,8 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
 test('CrispBASIC CPC saves and loads programs through the session file host', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
-    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null};
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}]};
     const map = new Map();
     const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
     let ticks = null;
@@ -173,7 +180,8 @@ test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async (
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
-        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')}]};
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}]};
     let ticks = null;
     const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
         source: '10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 PLOT 0,0:DRAW 639,100',
@@ -210,3 +218,76 @@ test('CrispBASIC Compact runs a typed program on the open C64 ROMs', async () =>
     session.stop();
 });
 
+
+test('the C64 joystick reaches both CIA ports and RESTORE raises the NMI', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin')};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'c64-basic', roms, core, audio: false,
+        source: '5 POKE 828,238:POKE 829,191:POKE 830,2:POKE 831,64:POKE 703,0:POKE 792,60:POKE 793,3\n' +
+            '10 POKE 700,PEEK(56320) AND 31:POKE 701,PEEK(56321) AND 31:GOTO 10',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 30; i++) ticks();
+    assert.deepEqual(session.joystickPorts, [2, 1]);
+    assert.deepEqual([session.peek(700), session.peek(701)], [31, 31], 'no stick pressed');
+    session.joystick(2, JOYSTICK.up | JOYSTICK.fire);
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(700), 31 & ~(JOYSTICK.up | JOYSTICK.fire), 'port 2 reads at 56320');
+    assert.equal(session.peek(701), 31, 'port 1 untouched');
+    session.joystick(2, 0);
+    session.joystick(1, JOYSTICK.left);
+    for (let i = 0; i < 10; i++) ticks();
+    assert.deepEqual([session.peek(700), session.peek(701)], [31, 31 & ~JOYSTICK.left], 'port 1 reads at 56321');
+    session.joystick(1, 0);
+    // RESTORE raises the NMI: the KERNAL jumps through $0318, here to INC 703 : RTI at 828
+    assert.equal(session.peek(703), 0);
+    session.keyDown('Restore');
+    session.keyUp('Restore');
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(703), 1, 'one NMI per RESTORE press');
+    session.keyDown('PageUp');      // the browser keyboard's RESTORE
+    session.keyUp('PageUp');
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(703), 2);
+    assert.equal(chipsKeyCode('PageUp', 'c64'), 0xFF);
+    assert.equal(chipsKeyCode('PageUp', 'cpc6128'), null);
+    session.stop();
+});
+
+test('the CPC joystick reaches JOY(0) in CrispBASIC Compact', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}]};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
+        source: '10 POKE &9000,JOY(0):GOTO 10',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 40; i++) ticks();
+    assert.deepEqual(session.joystickPorts, [1]);
+    assert.equal(session.peek(0x9000), 0);
+    session.joystick(1, JOYSTICK.right | JOYSTICK.fire);
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(0x9000), JOYSTICK.right | JOYSTICK.fire);
+    session.joystick(2, JOYSTICK.up);       // the CPC has one port here: ignored
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(0x9000), JOYSTICK.right | JOYSTICK.fire);
+    session.stop();
+});
+
+test('Pascual\'s BASIC reads DATA after ": " (the typing workaround is gone)', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin')};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'c64-basic', roms, core, audio: false,
+        source: '10 READ A: DATA 42\n20 POKE 700,A',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 30; i++) ticks();
+    assert.equal(session.peek(700), 42);
+    session.stop();
+});
