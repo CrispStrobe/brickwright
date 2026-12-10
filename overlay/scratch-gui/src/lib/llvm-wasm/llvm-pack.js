@@ -159,10 +159,11 @@ export async function inspectLlvmPack ({record = llvmPackRecord(), openStore = o
     }
 }
 
-export async function installLlvmPack ({record = llvmPackRecord(), onProgress, ...options} = {}) {
+/** Download, verify and activate the pinned pack. Stopping (signal) keeps any existing installation. */
+export async function installLlvmPack ({record = llvmPackRecord(), onProgress, signal, ...options} = {}) {
     const {adapter} = await loadLlvmAdapter({record, from: 'network', ...options});
     return adapter.installPackage(record.origin, {cacheName: record.cacheName,
-        manifestSha256: record.integrity.manifest.sha256, storage: LLVM_STORAGE, onProgress});
+        manifestSha256: record.integrity.manifest.sha256, storage: LLVM_STORAGE, onProgress, signal});
 }
 
 /** Removal needs the adapter (it owns the layout); offline it comes from the installation. */
