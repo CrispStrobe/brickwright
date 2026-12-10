@@ -12,6 +12,7 @@ import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-rou
 import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
 import {LLVM_ROUTE_ID, LLVM_PROFILES, DEFAULT_LLVM_PROFILE} from '../llvm-wasm/llvm-route.js';
 import {llvmAvrAvailable} from '../llvm-wasm/llvm-avr.js';
+import {llvmBasicAvailable, BASIC_LLVM_PROFILE} from '../llvm-wasm/llvm-basic.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
@@ -67,6 +68,8 @@ const basicProfiles = [
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
+    // LLVM-08b: compiled CrispBASIC in the browser (CrispLLVM pack, WASI console).
+    ...(llvmBasicAvailable() ? [{id: BASIC_LLVM_PROFILE, dialect: 'bbc', standalone: true, inApp: true, llvm: true, afterDefault: true}] : []),
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
     {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
@@ -199,7 +202,7 @@ const basicLabels = {
         const {label, compact} = sourceTargets.get(device);
         return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
     })),
-    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)', [BASIC_LLVM_PROFILE]: 'CrispBASIC · compiled with Clang (in the browser)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     [CRISPBASIC_CPM_PROFILE]: 'CrispBASIC · CP/M (8080)',

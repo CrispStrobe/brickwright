@@ -19,6 +19,7 @@ import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, i
 import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
 import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
 import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
+import {exportBasicForWasi, basicRuntimeError, BASIC_C_FILENAME} from '../../lib/llvm-wasm/llvm-basic.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -10630,6 +10631,83 @@ ${document.code}` : document.code;
         }
     }
 
+    // LLVM-08b: BASIC -> CrispBASIC's C99 (wasm32-wasi) -> Clang (CrispLLVM pack)
+    // -> the WASI console Worker, with streamed output; Stop ends the compile or
+    // the program. Runtime errors name their BASIC line.
+    async runCrispBasicWithLlvm () {
+        const {lang, buffers, basicFilename, basicProfile} = this.state;
+        if (lang !== 'basic' || !this.selectedBasicProfile()?.llvm ||
+            this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
+            this.state.basicGenerationFailed) return;
+        const source = this.activeCode();
+        if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        const codeRoute = this._codeRunRoute;
+        const vm = this.props.vm;
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
+            state.basicProfile === basicProfile && this.props.vm === vm;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, allowLanguageSwitch: true, stopOnCodeStop: true};
+        this._libraryBuild = build;
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._libraryBuild === build && this._codeRunRoute === codeRoute && matchesSource(state);
+        const filename = basicFilename || 'editor.bas';
+        this.setState({busy: true, output: '', basicRawOutput: '', basicDiagnostic: null,
+            status: de ? 'BASIC wird mit Clang übersetzt…' : 'Compiling BASIC with Clang…'});
+        let job = null;
+        let run = null;
+        build.signal.addEventListener('abort', () => { job?.cancel(); run?.stop(); }, {once: true});
+        try {
+            const packState = await inspectLlvmPack();
+            if (!current()) return;
+            if (!packState.complete) {
+                this.setState({llvmPackState: packState, status: de ? 'Das Clang-Paket ist nicht installiert (Einstellungen → Werkzeuge).' :
+                    'The Clang pack is not installed (Settings → Toolchains).'});
+                return;
+            }
+            const exported = await exportBasicForWasi(source, {filename});
+            if (!current()) return;
+            const {compiler, adapter} = await this.llvmCompiler();
+            if (!current()) return;
+            job = compiler.submit({target: 'wasm32-wasi-console', opt: '-O2', units: [BASIC_C_FILENAME], exports: [],
+                files: {[BASIC_C_FILENAME]: exported.c}, package: {manifestSha256: llvmPackIdentity(llvmPackRecord()).manifestSha256}});
+            const result = await job.result;
+            if (!current()) return;
+            if (!result.ok) {
+                // Generated C refused: a compiler/exporter defect, not an edit the user can locate in BASIC.
+                this.setState({output: result.log, status: de ? 'Clang hat das erzeugte C abgelehnt (siehe Ausgabe).' :
+                    'Clang refused the generated C (see output).'});
+                return;
+            }
+            this.setState({running: true, status: de ? 'Programm läuft…' : 'Program running…'});
+            let text = '';
+            let flushTimer = null;
+            const flush = () => { flushTimer = null; if (current()) this.setState({output: text}); };
+            run = adapter.runWasiInWorker(result.artifact, {timeoutMs: 120000, stdoutEncoding: 'latin1',
+                onOutput: (_fd, chunk) => { text += chunk; if (!flushTimer) flushTimer = setTimeout(flush, 100); }});
+            let ended;
+            try { ended = await run.result; } finally { clearTimeout(flushTimer); }
+            if (!current()) return;
+            const failure = basicRuntimeError(ended.stderr);
+            this.setState({output: text, status: failure ? `${de ? 'Zeile' : 'Line'} ${failure.line}: ${failure.message}` :
+                (de ? `Programm beendet (Code ${ended.exitCode})` : `Program finished (code ${ended.exitCode})`),
+            ...(failure ? {basicDiagnostic: {line: failure.line, message: failure.message}} : {})});
+            if (failure) this.setHighlightedLine(failure.line);
+        } catch (error) {
+            if (!current() || error?.code === 'stopped' || error?.code === 'cancelled' || error?.name === 'AbortError') return;
+            if (error?.code === 'timeout') {
+                this.setState({status: de ? 'Nach 120 s angehalten' : 'Stopped after 120 s'});
+                return;
+            }
+            const diagnostic = this.crispBasicDiagnostic(error, filename);
+            this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
+            if (diagnostic.line && current()) this.setHighlightedLine(diagnostic.line);
+        } finally {
+            this.finishLibraryBuild(build, current);
+            if (!this._unmounted) this.setState({running: false});
+        }
+    }
+
     cancelBasicCompilation () {
         const request = this._basicCompileRequest;
         if (!request) return;
@@ -11884,6 +11962,7 @@ ${document.code}` : document.code;
         }
         if (selection.openSe) return this.runOpenSeBasic(code);
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
+        if (selection.llvm) return this.runCrispBasicWithLlvm();
         if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
         if (this.usesCrispBasicInterpreter(selection)) {
             const connectCircuit = Boolean(selection.circuitHost || this.state.basicConnectCircuit);
