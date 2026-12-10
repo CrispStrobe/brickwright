@@ -2,7 +2,7 @@
 // WASI stdin is a fixed byte snapshot. Route the four short text prompts
 // through the live SDL keyboard, including on retries and return visits.
 // Keep this adaptation in the editable listing so Run and Wasm agree.
-const lineEditor = `
+export const lineEditor = `
 DEF FNcontrollerLine$(prompt$)
 LOCAL answer$,key%
 PRINT prompt$;

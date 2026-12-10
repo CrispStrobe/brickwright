@@ -5,6 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import electronCatalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
+import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js';
+import {loadElectronWasm} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 import {z80Book, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
@@ -1089,4 +1092,52 @@ test('opening an old portable listing alone cannot grant Circuit access', async 
     assert.equal(f.runnerOptions.circuit, undefined);
     f.completion.resolve(done);
     await pending;
+});
+
+test('the Wasm picker binds verified INTRO, revokes access on edit and forgets identity on exact source import', async () => {
+    const base = new URL('../overlay/scratch-gui/', import.meta.url);
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, z80Book, recordsActivity, electronCatalogue, createElectronSession,
+        document: {baseURI: base.href}, window: {confirm: () => true},
+        loadElectronWasm: entry => loadElectronWasm(entry, {base, fetcher: async url => new Response(readFileSync(url))}),
+        fetch: async () => Response.json({'intro-en.bas': 'G tour', 'piano-de.bas': 'A spielt C'})
+    });
+    const {editor} = fixture();
+    Object.setPrototypeOf(editor, Picker.prototype);
+    Object.assign(editor.L, {basicStarterReplace: id => id, openDone: name => name});
+    Object.assign(editor.state, {basicProfile: 'crispbasic-sdl', basicEngine: 'crispbasic-sdl'});
+    editor.loadElectronLearning = async () => learning;
+    editor.compiledElectronAvailable = () => true;
+    editor.publishGameControls = () => {};
+    await editor.loadElectronStarter('wasm-en-intro');
+    assert.equal(editor.state.status, 'G tour');
+    assert.equal(editor.state.basicFilename, 'intro-en.bas');
+    assert.ok(editor.electronLessonActive());
+    assert.ok(editor.compiledElectronActive());
+    editor.state.basicRememberVisitors = true;
+    editor.selectElectronLearner('2');
+    assert.equal(editor.state.basicRememberVisitors, false);
+    assert.equal(editor.state.basicLearner, '2');
+    const source = editor.activeCode();
+    let selected;
+    editor.mountCompiledWasmApplication = (application, options) => { selected = {application, ...options}; };
+    editor.runCrispBasicSdl(source);
+    const signal = new AbortController().signal;
+    assert.deepEqual((await selected.electron.begin(selected.application, signal)).workspace, {});
+    editor.setActiveCode(source + 'REM test\n');
+    assert.equal(editor.electronLessonActive(), false);
+    assert.equal(editor.compiledElectronActive(), false);
+    await assert.rejects(selected.electron.advance({}, signal), /selection changed/);
+    editor.setActiveCode(source);
+    assert.ok(editor.electronLessonActive());
+    await editor.loadElectronStarter('wasm-de-piano');
+    assert.equal(editor.state.status, 'A spielt C');
+    assert.ok(editor.electronLessonActive());
+    assert.equal(editor.state.basicLearner, '2');
+    const imported = editor.activeCode();
+    editor.adoptSourceFile('piano-de.bas', 'basic', imported);
+    assert.equal(editor.activeCode(), imported);
+    assert.equal(editor.state.basicFilename, 'piano-de.bas');
+    assert.equal(editor.compiledElectronActive(), false);
+    assert.equal(editor.electronLessonActive(), false);
 });

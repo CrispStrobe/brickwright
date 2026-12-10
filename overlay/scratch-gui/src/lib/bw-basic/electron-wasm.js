@@ -32,10 +32,16 @@ async function readAsset (response, length, expected) {
     return verify(bytes.subarray(0, offset), length, expected);
 }
 
-export async function loadElectronWasm (entry, {base = document.baseURI, fetcher = fetch} = {}) {
+export function verifyApplication (entry, bytes) {
+    return verify(bytes, entry.bytes, entry.sha256);
+}
+
+export async function loadElectronWasm (entry, {base = document.baseURI, fetcher = fetch, signal} = {}) {
+    const timeout = AbortSignal.timeout(20000);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     const folder = new URL('static/electron-wasm/', base);
     const read = (name, length, digest) => fetcher(new URL(name, folder), {
-        redirect: 'error', signal: AbortSignal.timeout(20000)
+        redirect: 'error', signal: requestSignal
     }).then(response => readAsset(response, length, digest));
     const [listing, packed] = await Promise.all([
         read(entry.source, entry.sourceBytes, entry.sourceSha256),

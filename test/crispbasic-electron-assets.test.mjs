@@ -12,9 +12,9 @@ const folder = new URL('../overlay/scratch-gui/static/electron-wasm/', import.me
 
 test('compiled catalogue matches the pinned compiler, editable listings, generated C, gzip and WASM bytes', async () => {
     const {editions} = await packageElectronWasm({check: true});
-    assert.equal(editions.length, 36);
-    assert.equal(new Set(editions.map(e => e.sourceSha256)).size, 36);
-    assert.equal(new Set(editions.map(e => e.sha256)).size, 36);
+    assert.equal(editions.length, 38);
+    assert.equal(new Set(editions.map(e => e.sourceSha256)).size, 38);
+    assert.equal(new Set(editions.map(e => e.sha256)).size, 38);
     for (const entry of editions) {
         assert.ok(entry.gzipBytes < entry.bytes);
         assert.ok(Object.hasOwn(controllerJourneys, entry.id));
@@ -28,7 +28,7 @@ async function play({module}, keys) {
     const pitches = [];
     let index = 0;
     const result = await runCompiledWasmInWorker(bytes, {
-        timeoutMs: 15000,
+        timeoutMs: 15000, workspace: {},
         onGraphics(operation, args) {
             if (operation === op.GET || operation === op.INKEY) {
                 assert.ok(index < keys.length, 'Unexpected input request ' + module);

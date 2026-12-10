@@ -3,7 +3,7 @@ import {learns, projects, recordsActivity} from './z80-records.js';
 import {validProject} from './z80-projects.js';
 
 // Reuse the in-app learner book (including its migrations, local calendar
-// and 730-day history). The Z80-only work has separate versioned keys.
+// and 730-day history). Z80 and compiled Wasm share the same versioned project keys.
 export function z80Book (open, progress) {
     let storage;
     try { storage = open(); } catch { storage = null; }

@@ -96,7 +96,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
     // Plain, editable BASIC files include their own translations. The only
     // metadata the picker reads separately is its IDE status-line help.
-    // Only the Z80 edition has its own in-editor INTRO handoff.
+    // The Z80 INTRO ships here. The compiled INTRO has its own Wasm catalogue.
     const starter = join(packageRoot, 'examples/electron-starter');
     await copy('web/learning.mjs', 'electron/learning.mjs', starter);
     const {programs} = json(await required(starter, 'manifest.json'));

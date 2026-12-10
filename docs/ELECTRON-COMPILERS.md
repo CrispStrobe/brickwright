@@ -1,20 +1,26 @@
 # Compiling Electron Starter
 
-All 18 standalone activities ran in English and German as compiled programs
-on three routes. The compiled native INTRO also opened its menu and quit in
-both languages. The two WebAssembly targets reject INTRO at `CHAIN`.
+The Controller offers 38 offline Wasm editions. English and German each
+have INTRO and 18 standalone activities. The [original compiler survey](#original-compiler-survey)
+measures the unadapted programs separately. Their disk-based `CHAIN`
+still requires a native host.
 
 ## Play a compiled edition in Brickwright
 
 1. Choose **Code → BAS → Stage → CrispBASIC · SDL (Controller)**.
 2. In **Electron examples…** scroll to **Wasm · English** or **Wasm · Deutsch**.
-   Select **PIANO · Wasm**. Check that **Offline Wasm** appears beside the picker.
-3. Click **Run Wasm**, then **Start** in Controller Widgets. Play A and S.
-   Press 3, then A and S for a phrase exercise. Q exits. **Stop** also works
-   while the program is waiting for a key.
-4. Edit the BASIC listing. The indicator changes to **Edited · SDL interpreter**
-   and Run uses the source in the editor. Undoing the edit restores the
-   compiled route if the listing still matches the selected edition.
+   Choose **INTRO · Wasm** and a learner. Check for **Offline Wasm**.
+3. Click **Run Wasm**, then **Start** in Controller Widgets. Press **G**
+   for the cassette tour or **Space** for the menu. Type **3** and Return
+   to open PIANO. Play **A S** and quit with **Q**. At the menu type
+   **L** and Return to change languages, then **3** and Return to hear
+   the same score with Return. Use **Q** to return and **Q** followed
+   by Return to finish the menu.
+4. Select **PIANO · Wasm** directly to edit it. A change in the listing
+   switches Run to the SDL interpreter and pauses access to learner data.
+   Undoing the change restores compiled execution for the same selection.
+   An edited INTRO previews its menu and cards. To launch activities or
+   switch languages, reopen the original in the Wasm picker.
 
 The regular groups keep the longer bilingual sources. The Wasm groups load
 the matching single-language, compact BASIC listing and its application.
@@ -30,15 +36,35 @@ verifies the source, compressed file and decompressed module against an
 A failed check leaves the existing editor buffer intact. The selection is
 local to the current editor session. Saving a listing saves its BASIC text.
 An imported program cannot use a filename or REM marker to select a binary.
-All compiled activities start fresh. The Z80 learner slots and the INTRO
-tour are separate features.
+
+### Tours and saved work
+
+The [editor session](../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js)
+resolves each transition against the built-in catalogue. INTRO passes its
+selection, visited activities, tour position, screen and clock in eight
+BASIC integers. The host accounts for elapsed time between workers. It
+fetches and verifies the next edition on demand. The display, audio and
+selected learner stay in place. **Start** is needed only once per session.
+The editor keeps the original INTRO source throughout the tour.
+
+All [12 saved activities](DEVELOPMENT.md#saved-z80-work) share three
+browser-local slots with the Z80. The selected activity receives a
+private in-memory snapshot of its own data. GREETER names, greetings
+and rules require the separate visitor checkbox. **Clear saved work**
+on INTRO clears all 12 for that learner after confirmation.
+
+**Exit an activity normally to save.** Use **Q**, followed by Return at
+a text prompt. A successful exit validates the activity's records before
+loading the next program. **Stop**, a failed worker or an edit discards
+changes from the current visit. Earlier completed visits remain saved.
+Tour position, clock and visit flags end with that INTRO run.
 
 The [isolated SDL viewer](../overlay/scratch-gui/static/crispbasic-sdl/compiled-viewer.mjs)
 runs the compiled worker with ordered VDU delivery and synchronous graphics
 requests. The pinned SDL renderer supplies key reads, waits and audio.
 Start enables browser audio and focuses the display. The Controller keeps
 the last frame at normal exit. The packaged lessons have a 10-minute run
-limit and a 16 MiB output cap. User-imported binaries retain their 30-second
+limit and a 16 MiB output cap per module. User-imported binaries retain their 30-second
 and 1 MiB limits.
 
 ### Build and qualification
@@ -46,15 +72,17 @@ and 1 MiB limits.
 The original compiler probe below passes a single newline to the fixed WASI
 input buffer of CLOCK and BIORHYTHMS. For real play the [source adapter](../scripts/lib/electron-wasm-source.mjs)
 uses a small BASIC line editor with GET, Return, Backspace and a 20-character
-limit. This permits custom times, dates and retries. The other 32 executables
-are unchanged. Together the 36 interactive modules occupy 10,852,426 bytes
-or 3,913,891 bytes compressed, plus the editable listings and catalogue.
-Only the selected pair is fetched.
+limit. INTRO also uses the live keyboard for time entry. The editable files
+contain no learner data or file operations. The build adds [menu transfers](../scripts/lib/electron-wasm-intro.mjs)
+and [record hooks](../scripts/lib/electron-wasm-records.mjs) before compiling.
+Only catalogue sessions get an in-memory workspace. Imported executables
+receive none. The compressed modules total 4,299,713 bytes (11,997,662
+uncompressed). Editable listings add 502,238 bytes.
 
 ```sh
 # Use the checked-in assets. No C compiler is needed.
 node scripts/package-electron-wasm.mjs --check
-node --test test/crispbasic-electron*.test.mjs
+node --test test/crispbasic-electron*.test.mjs test/electron-wasm*.test.mjs test/crispbasic-ui.test.mjs
 npm run test:electron-controller
 # After a full GUI build, use the production Code tab.
 node scripts/verify-electron-wasm.mjs --built
@@ -69,7 +97,10 @@ The worker journeys check activity-specific answers, localized output and
 requested pitches. The [Chromium probe](../scripts/verify-electron-wasm.mjs)
 uses actual keyboard events, checks for painted pixels, watches the compiled
 worker's display bytes, and samples PIANO's Web Audio output. Its built mode
-selects German PIANO in the Code tab and tests Stop and editing on CLOCK.
+checks the Code picker, edits and learner controls. Run it with `--intro`
+for the language switch, clock, two learner scores, reload and Stop during
+a key read or a pending download. Worker tests also traverse every stop in
+both languages and exchange scores and drawings with BBC BASIC (Z80).
 The [32 KiB study](ELECTRON-MEMORY.md) measures what the Electron ROM
 can store independently of the Wasm results.
 

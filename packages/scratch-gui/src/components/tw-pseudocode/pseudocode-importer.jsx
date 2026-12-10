@@ -184,6 +184,7 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
+import {createElectronSession} from '../../lib/bw-basic/electron-wasm-session.js';
 import {loadElectronWasm} from '../../lib/bw-basic/electron-wasm.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile,
@@ -416,7 +417,7 @@ const L10N = {
         basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
             `Clear all saved activities for learner ${slot}, including shared in-app progress and saved visitors?` :
             `Clear ${name} work and results for learner ${slot}, including any shared progress or visitors?`,
-        basicWorkCount: (id, n) => ({intro: `${n} activities saved`, piano: `${n}/96 notes`, sketch: `${n}/512 marks`,
+        basicWorkCount: (id, n) => ({intro: n === 1 ? '1 activity saved' : `${n} activities saved`, piano: `${n}/96 notes`, sketch: `${n}/512 marks`,
             turtle: `${n} strokes`, gomoku: `${n}/6 solved`, greeter: `${n}/8 visitors`,
             marslander: `${n} flights`, bugzap: `${n} attempts`, dodgems: `Best ${n}`, patterns: `${n}/160 groups`,
             solver: `${n} steps`})[id],
@@ -872,7 +873,7 @@ const L10N = {
         basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
             `Alle gespeicherten Aktivitäten für Person ${slot} einschließlich geteilter Lernstände und Gäste löschen?` :
             `${name} für Person ${slot} einschließlich gespeicherter Arbeit, geteilter Lernstände und Gäste löschen?`,
-        basicWorkCount: (id, n) => ({intro: `${n} Aktivitäten gespeichert`, piano: `${n}/96 Töne`, sketch: `${n}/512 Züge`,
+        basicWorkCount: (id, n) => ({intro: n === 1 ? '1 Aktivität gespeichert' : `${n} Aktivitäten gespeichert`, piano: `${n}/96 Töne`, sketch: `${n}/512 Züge`,
             turtle: `${n} Striche`, gomoku: `${n}/6 gelöst`, greeter: `${n}/8 Gäste`,
             marslander: `${n} Flüge`, bugzap: `${n} Versuche`, dodgems: `Rekord ${n}`, patterns: `${n}/160 Gruppen`,
             solver: `${n} Schritte`})[id],
@@ -3527,6 +3528,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     clearImportedCodeContext () {
+        // Even an exact copy with the same filename is a new document.
+        this._starterRequest = null;
+        this._starterWasm = null;
+        this._starterLesson = null;
         this.cancelLibraryProgramRun();
         this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
@@ -10922,7 +10927,7 @@ ${document.code}` : document.code;
         }
     }
 
-    mountCompiledWasmApplication (application, {name, mode, source, starter = false}) {
+    mountCompiledWasmApplication (application, {name, mode, source, electron}) {
         this.disposeCodeRun();
         const run = {active: true, source};
         const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
@@ -10933,7 +10938,7 @@ ${document.code}` : document.code;
         const vdu = mode === 'graphics';
         const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
         const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
-        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, starter}) :
+        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, electron}) :
             mountCompiledWasiDisplay(application, {vdu, cowgol: mode === 'console', onStatus, onFinish});
         this._crispSdlRun = run;
         this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
@@ -11101,9 +11106,20 @@ ${document.code}` : document.code;
     runCrispBasicSdl (code) {
         try {
             if (this.compiledElectronActive()) {
-                const {application, filename} = this._starterWasm;
+                const selected = this._starterWasm;
+                const {application, filename, entry} = selected;
+                const slot = this.state.basicLearner || '1';
+                const lesson = this._starterLesson;
+                const electron = createElectronSession({
+                    catalogue: electronCatalogue, entry, slot, book: this._z80Book,
+                    rememberVisitors: Boolean(this.state.basicRememberVisitors),
+                    current: () => !this._unmounted && this._starterWasm === selected &&
+                        this._starterLesson === lesson && this.state.basicLearner === slot &&
+                        this.compiledElectronActive() && (!lesson || this.electronLessonActive()),
+                    changed: () => this.setState({basicResults: this.electronResults(slot)})
+                });
                 return this.mountCompiledWasmApplication(application, {
-                    name: filename.replace(/\.bas$/, '.wasm'), mode: 'graphics', source: code, starter: true
+                    name: filename.replace(/\.bas$/, '.wasm'), mode: 'graphics', source: code, electron
                 });
             }
             this.disposeCodeRun();
@@ -11206,19 +11222,20 @@ ${document.code}` : document.code;
         if (!lesson || this.state.basicFilename !== lesson.filename || this.state.lang !== 'basic' ||
             this.state.basicConnectCircuit || this.academyOwnsDocument() || this.activeCode() !== lesson.source) return false;
         const profile = this.selectedBasicProfile()?.id;
+        if (lesson.compiled) return this.compiledElectronActive();
         return lesson.z80 ? profile === 'bbc' && this.codeDevice() === 'z80' :
             profile === 'crispbasic' && !this.codeDevice();
     }
 
     electronResults (slot) {
-        const {id, z80} = this._starterLesson;
-        return z80 ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot);
+        const {id, shared} = this._starterLesson;
+        return shared ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot);
     }
 
     electronProgress () {
-        const {id, z80} = this._starterLesson;
+        const {id, shared} = this._starterLesson;
         const data = this.state.basicResults;
-        if (!z80 || !data) return this.L.basicProgress(id, data);
+        if (!shared || !data) return this.L.basicProgress(id, data);
         if (data.count !== undefined) return this.L.basicWorkCount(id, data.count);
         const label = this.L.basicProgress(id, data.scores);
         return data.visitors === undefined ? label : label + ' · ' + this.L.basicWorkCount(id, data.visitors);
@@ -11227,11 +11244,11 @@ ${document.code}` : document.code;
     selectElectronLearner (slot, clear = false) {
         if (!/^[123]$/.test(slot) || this.state.running || this.state.busy ||
             this.state.basicResetting || !this.electronLessonActive()) return;
-        const {id, z80} = this._starterLesson;
+        const {id, shared} = this._starterLesson;
         if (clear) {
-            const prompt = z80 ? this.L.basicClearWorkPrompt : this.L.basicConfirmClear;
+            const prompt = shared ? this.L.basicClearWorkPrompt : this.L.basicConfirmClear;
             if (!window.confirm(prompt(id.toUpperCase(), slot))) return;
-            if (z80) this._z80Book.clear(id, slot);
+            if (shared) this._z80Book.clear(id, slot);
             else this._starterBook.write(id, slot, null);
         }
         this.setState({basicLearner: slot, basicRememberVisitors: false, basicResults: this.electronResults(slot)});
@@ -11259,7 +11276,8 @@ ${document.code}` : document.code;
 
     compiledElectronActive () {
         const selected = this._starterWasm;
-        return Boolean(selected && this.selectedBasicProfile()?.id === 'crispbasic-sdl' &&
+        return Boolean(selected && this.state.lang === 'basic' && !this.codeDevice() && !this.academyOwnsDocument() &&
+            !this.state.basicConnectCircuit && this.selectedBasicProfile()?.id === 'crispbasic-sdl' &&
             this.state.basicFilename === selected.filename && this.activeCode() === selected.source &&
             this.compiledElectronAvailable());
     }
@@ -11279,7 +11297,7 @@ ${document.code}` : document.code;
         const available = () => !this._unmounted && this._starterRequest === request &&
             !this.state.busy && !this.state.running && !this.state.basicResetting &&
             this._codeRunRoute === route && this.selectedBasicProfile()?.id === profile &&
-            this.electronStarterIds().includes(id) &&
+            (compiled && id === 'intro' ? this.electronStarterIds().length > 0 : this.electronStarterIds().includes(id)) &&
             this.state.codeDocument === documentAtStart && this.activeCode() === current;
         if (!available()) return;
         const activity = id + '-' + language + '.bas';
@@ -11287,11 +11305,13 @@ ${document.code}` : document.code;
         try {
             const folder = new URL('static/crispbasic/electron/', document.baseURI);
             const learningURL = new URL('learning.mjs', folder).href;
+            const entry = compiled && electronCatalogue.editions.find(item => item.source === activity);
+            const shared = z80 || Boolean(compiled);
             const [listing, help, api] = await Promise.all([
-                compiled ? loadElectronWasm(electronCatalogue.editions.find(entry => entry.source === activity)) :
+                compiled ? loadElectronWasm(entry) :
                     fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
                 fetch(new URL('controls.json', folder)),
-                (z80 ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
+                (shared ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
                     this.loadElectronLearning(learningURL) : null
             ]);
             if ((!compiled && !listing.ok) || !help.ok) throw new Error('Missing Electron listing');
@@ -11304,9 +11324,9 @@ ${document.code}` : document.code;
             if (!available()) return;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
             if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
-            if (api && z80 && !this._z80Book) this._z80Book = z80Book(() => window.localStorage, this._starterBook);
-            this._starterWasm = compiled ? listing : null;
-            this._starterLesson = api ? {id, filename, source, api, z80} : null;
+            if (api && shared && !this._z80Book) this._z80Book = z80Book(() => window.localStorage, this._starterBook);
+            this._starterWasm = compiled ? {...listing, entry} : null;
+            this._starterLesson = api ? {id, filename, source, api, z80, shared, profile, compiled: Boolean(compiled)} : null;
             const slot = this.state.basicLearner || '1';
             if (z80) {
                 // A device selected via the library can still have a targetless
@@ -16259,7 +16279,7 @@ ${document.code}` : document.code;
                         {basicProfile?.id === 'crispbasic-sdl' && (german ? ['de', 'en'] : ['en', 'de']).map(language =>
                             <optgroup key={'wasm-' + language} disabled={!this.compiledElectronAvailable()}
                                 label={'Wasm · ' + (language === 'de' ? 'Deutsch' : 'English')}>
-                                {starterIds.map(id =>
+                                {liveActivities.map(id =>
                                     <option key={id} value={'wasm-' + language + '-' + id}>{id.toUpperCase()} · Wasm</option>)}
                             </optgroup>)}
                     </select>}
@@ -16270,7 +16290,7 @@ ${document.code}` : document.code;
                             (german ? 'Bearbeitet · SDL-Interpreter' : 'Edited · SDL interpreter')}
                     </span>}
                 {starterIds.length > 0 && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
-                        basicProfile?.id === (this._starterLesson.z80 ? 'bbc' : 'crispbasic') &&
+                        basicProfile?.id === this._starterLesson.profile &&
                         (this.electronLessonActive() ? <>
                             <select data-testid="bw-electron-learner" aria-label={this.L.basicLearner}
                                 value={this.state.basicLearner} title={this.L.basicProgressHere}
@@ -16280,10 +16300,12 @@ ${document.code}` : document.code;
                             </select>
                             <span data-testid="bw-electron-results" title={this.L.basicProgressHere}>
                                 {this.electronProgress()}
-                                {!(this._starterLesson.z80 ? this._z80Book : this._starterBook).persistent &&
+                                {this._starterLesson.compiled &&
+                                    (german ? ' · Mit Q speichern' : ' · Q to save')}
+                                {!(this._starterLesson.shared ? this._z80Book : this._starterBook).persistent &&
                                     ' · ' + this.L.basicProgressTemporary}
                             </span>
-                            {this._starterLesson.z80 && ['intro', 'greeter'].includes(this._starterLesson.id) &&
+                            {this._starterLesson.shared && ['intro', 'greeter'].includes(this._starterLesson.id) &&
                                 <label data-basic-toggle title={this.L.basicVisitors}>
                                     <input type="checkbox" data-testid="bw-electron-visitors"
                                         checked={Boolean(this.state.basicRememberVisitors)}
@@ -16294,7 +16316,7 @@ ${document.code}` : document.code;
                             {this.state.basicResults && <button type="button" data-testid="bw-electron-clear"
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting}
                                 onClick={() => this.selectElectronLearner(this.state.basicLearner, true)}>
-                                {this._starterLesson.z80 ? this.L.basicClearWork : this.L.basicClearScores}
+                                {this._starterLesson.shared ? this.L.basicClearWork : this.L.basicClearScores}
                             </button>}
                         </> : <span data-testid="bw-electron-paused">{this.L.basicProgressPaused}</span>)}
                 {this.usesCrispBasicInterpreter(basicProfile) && <>

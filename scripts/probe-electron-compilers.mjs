@@ -54,7 +54,7 @@ export async function editions(activity) {
     const sources = await Promise.all(selected.map(p => read(p.file)));
     return selected.flatMap(({id}, i) => ['en', 'de'].map(language => ({
         id, language, filename: id + '-' + language + '.bas',
-        source: slimStarterSource(sources[i], id, language)
+        raw: sources[i], source: slimStarterSource(sources[i], id, language)
     })));
 }
 

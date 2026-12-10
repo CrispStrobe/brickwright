@@ -13,6 +13,7 @@ const base = 'https://brickwright.example/course/';
 const folder = new URL('../overlay/scratch-gui/static/electron-wasm/', import.meta.url);
 const read = name => readFile(new URL(name, folder));
 const piano = catalogue.editions.find(e => e.source === 'piano-de.bas');
+const island = catalogue.editions.find(e => e.source === 'island-de.bas');
 
 test('fetch only the selected editable source and verified binary relative to the app', async () => {
     const requests = [];
@@ -44,7 +45,7 @@ test('reject altered, missing and oversized assets and a stale binary digest', a
 });
 
 test('the build client accepts the graphics request ABI and refuses a renamed import', async () => {
-    const [listing, binary] = await Promise.all([read(piano.source), read(piano.module)]);
+    const [listing, binary] = await Promise.all([read(island.source), read(island.module)]);
     const bytes = gunzipSync(binary);
     const digest = data => createHash('sha256').update(data).digest('hex');
     const build = target => buildCrispBasicWasm(listing.toString(), target, {
@@ -55,7 +56,7 @@ test('the build client accepts the graphics request ABI and refuses a renamed im
         }})
     });
     for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
-        assert.equal((await build(target)).sha256, piano.sha256);
+        assert.equal((await build(target)).sha256, island.sha256);
     }
     const position = bytes.indexOf(Buffer.from('crispbasic_graphics\x07request'));
     assert.ok(position > 0);
@@ -74,7 +75,7 @@ test('CLOCK and BIORHYTHMS read editable lines through GET, including retry and 
         const input = 'x\b' + keys;
         let n = 0;
         const result = await runCompiledWasmInWorker(bytes, {
-            timeoutMs: 10000,
+            timeoutMs: 10000, workspace: {},
             onGraphics(op) {
                 if (op !== 4) return [];
                 assert.ok(n < input.length);
@@ -87,4 +88,19 @@ test('CLOCK and BIORHYTHMS read editable lines through GET, including retry and 
         assert.ok(text.includes('x\b \b'));
         assert.ok(text.includes(error));
     }
+});
+
+test('generic build and import routes do not acquire a learner workspace', async () => {
+    const [listing, binary] = await Promise.all([read(piano.source), read(piano.module)]);
+    const bytes = gunzipSync(binary);
+    const digest = data => createHash('sha256').update(data).digest('hex');
+    const target = 'wasm32-brickwright';
+    await assert.rejects(buildCrispBasicWasm(listing.toString(), target, {
+        endpointURL: 'http://127.0.0.1:18750/compile',
+        fetcher: async () => new Response(bytes, {headers: {
+            'Content-Type': 'application/wasm', 'X-Wasm-Target': target,
+            'X-Source-SHA256': digest(listing), 'X-Artifact-SHA256': digest(bytes)
+        }})
+    }), /unsupported module: crispbasic_file/);
+    await assert.rejects(runCompiledWasmInWorker(bytes, {onGraphics: () => []}), /explicit workspace/);
 });

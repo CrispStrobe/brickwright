@@ -56,6 +56,8 @@ function number (bits) {
     return (bits & 0x80000000 ? -1 : 1) * (1 + (bits & 0x7fffffff) / 0x80000000) * 2 ** (exponent - 128);
 }
 
+export {number as decodeBbcNumber};
+
 const score = n => between(n, 0, 99999999);
 const real = (low, high) => bits => number(bits) >= low && number(bits) <= high;
 

@@ -15,6 +15,12 @@ function startSession (id) {
     let active = true;
     let received = false;
     let lastStatus;
+    let step = 0;
+    let resume;
+    const advance = workspace => new Promise(resolve => {
+        resume = resolve;
+        channel.postMessage({type: 'completed', step: ++step, workspace});
+    });
     const shutdown = (type, message) => {
         const wasActive = active;
         active = false;
@@ -22,6 +28,8 @@ function startSession (id) {
         // Keep the channel open with the final frame so Code can dispose it on replacement.
         if (type !== 'finished') {
             compiled?.dispose();
+            resume?.(null);
+            resume = null;
             frame?.contentWindow?.crispbasicSDL?.stop();
             frame?.remove();
             status.hidden = false;
@@ -50,6 +58,11 @@ function startSession (id) {
         }
         if (!active) return;
         if (data?.type === 'ping') lastPing = Date.now();
+        if (data?.type === 'continue' && resume && data.step === step) {
+            resume(data.next);
+            resume = null;
+            return;
+        }
         if (data?.type !== 'start' || received || typeof data.title !== 'string' ||
             (typeof data.source !== 'string' && !(data.application instanceof Uint8Array))) return;
         received = true;
@@ -62,7 +75,8 @@ function startSession (id) {
                 const {mountCompiledSdl} = await import('./compiled-viewer.mjs');
                 if (!active) return;
                 compiled = mountCompiledSdl(data.application, {
-                    starter: data.starter === true,
+                    workspace: data.starter === true ? data.workspace : undefined,
+                    advance: data.starter === true ? advance : null,
                     onReady: () => {
                         status.hidden = true;
                         report('status', 'Press Start in Controller Widgets.');

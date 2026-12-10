@@ -9,6 +9,7 @@ import {resolve, relative, extname, isAbsolute} from 'node:path';
 import {chromium} from 'playwright';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {starterEditions} from './probe-electron-profiles.mjs';
+import {z80Book} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import catalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
 
@@ -34,13 +35,17 @@ const server = createServer(async (request, response) => {
 
 function observe() {
     localStorage.setItem('bw-starter-v1-complete', '1');
-    window.proof = {keys: 0, pitches: [], text: '', workers: 0, peak: 0};
+    window.proof = {keys: 0, pitches: [], text: '', workers: 0, active: 0, maxActive: 0, peak: 0};
     const decoder = new TextDecoder('windows-1252');
     window.Worker = class extends Worker {
         constructor(url, options) {
             super(url, options);
             if (!String(url).endsWith('/compiled-wasm-worker.mjs')) return;
+            this.tracked = true;
             proof.workers++;
+            proof.maxActive = Math.max(proof.maxActive, ++proof.active);
+            proof.keys = 0;
+            proof.text = '';
             this.addEventListener('message', ({data}) => {
                 if (data.type === 'output' && data.fd === 1) proof.text += decoder.decode(data.bytes);
                 if (data.type !== 'graphics') return;
@@ -48,12 +53,72 @@ function observe() {
                 if (data.operation === 7) proof.pitches.push(data.args[2]);
             });
         }
+        terminate() {
+            if (this.tracked) proof.active--;
+            this.tracked = false;
+            return super.terminate();
+        }
     };
 }
 
-async function play(browser, entry, {input, anchor}, stop = false) {
-    const page = await browser.newPage({serviceWorkers: 'block', viewport: {width: 1900, height: 1050}, locale: 'en-US'});
-    page.setDefaultTimeout(12000);
+const pageOptions = {serviceWorkers: 'block', viewport: {width: 1900, height: 1050}, locale: 'en-US'};
+
+const startMeter = frame => frame.evaluate(() => {
+    window.meterId = setInterval(() => { proof.peak = Math.max(proof.peak, window.peak()); }, 15);
+});
+async function hear(frame, pitch) {
+    await frame.waitForFunction(note => proof.pitches.includes(note) && proof.peak > 0.0001, pitch);
+    await frame.evaluate(() => clearInterval(window.meterId));
+}
+
+// Follow the actual keyboard prompts in a single Controller. Each transition
+// gets a fresh worker. Never satisfy a prompt with a previous screen's text.
+async function tour(frame, press, stop, expected, painted) {
+    const step = async (keys, text, next) => {
+        if (next) expected.push(next + '.wasm.bin');
+        const offset = next ? 0 : await frame.evaluate(() => proof.text.length);
+        await press(keys);
+        const target = {worker: expected.length, offset, text};
+        await frame.waitForFunction(({worker, offset, text}) =>
+            proof.workers === worker && proof.keys > 0 && proof.text.slice(offset).includes(text), target);
+    };
+    if (stop) {
+        // A new page and new Controller must restore the previous two notes.
+        await step(' ', 'PROGRAMM WÄHLEN');
+        await step('3\r', '2/96', 'piano-de');
+        await step('B', '3/96');
+        return;
+    }
+    await step('G', 'CASSETTE TOUR');
+    await step('T', 'SET THE COLLECTION CLOCK');
+    await step('17\r', 'Minutes');
+    await step('10\r', 'Seconds');
+    await step('00\r', 'Clock running.');
+    await step(' ', '1 of 14');
+    await step('N', '2 of 14');
+    await step('N', 'Play C V B N M.');
+    await step('L', 'Spiel C V B N M.', 'intro-de');
+    await step('\r', 'Electron     Tab Wechsel', 'piano-de');
+    await painted();
+    await startMeter(frame);
+    await step('C', 'Ton C4   Tonhöhe 53');
+    await step('V', '2/96');
+    await hear(frame, 61);
+    await step('Q', 'R wiederholt PIANO', 'intro-de');
+    assert.ok(await frame.evaluate(() => proof.text.includes('4 von 14')));
+    await step('Q', 'besucht');
+    await step('1\r', '17:10:', 'clock-de');
+    await step('Q', 'PROGRAMM WÄHLEN', 'intro-de');
+}
+
+async function play(browser, entry, {input, anchor}, {stop, slot = '1', context} = {}) {
+    const page = context ? await context.newPage() : await browser.newPage(pageOptions);
+    page.setDefaultTimeout(built ? 25000 : 12000);
+    const expected = [entry.module];
+    const press = async keys => {
+        for (const key of keys) await page.keyboard.press(key === '\r' ? 'Enter' :
+            key === '\b' ? 'Backspace' : key === ' ' ? 'Space' : key, {delay: 25});
+    };
     const loads = [];
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -76,19 +141,29 @@ async function play(browser, entry, {input, anchor}, stop = false) {
             await selectCodeLanguage(page, '📺 BAS');
             await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
             const picker = page.getByTestId('bw-crispbasic-electron');
-            assert.equal(await picker.locator('option[value^="wasm-"]:enabled').count(), 36);
+            assert.equal(await picker.locator('option[value^="wasm-"]:enabled').count(), 38);
             await picker.selectOption('wasm-' + entry.language + '-' + entry.id);
             await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
             assert.match(await runLabel(), /Run Wasm/);
+            if (entry.id === 'intro' || entry.id === 'piano') {
+                await page.getByTestId('bw-electron-learner').selectOption(slot);
+                if (entry.id === 'intro') assert.equal(await page.getByTestId('bw-electron-visitors').isChecked(), false);
+            }
             await page.getByTestId('bw-basic-run').click();
         } else {
-            await page.evaluate(async edition => {
+            await page.evaluate(async ({catalogue, filename, slot}) => {
                 const {loadElectronWasm} = await import('/src/lib/bw-basic/electron-wasm.js');
                 const {mountCrispBasicSdl} = await import('/src/lib/crispbasic-sdl-session.js');
+                const {createElectronSession} = await import('/src/lib/bw-basic/electron-wasm-session.js');
+                const {z80Book} = await import('/src/lib/bw-basic/z80-work.js');
+                const {progressBook} = await import('/static/crispbasic/examples/electron-starter/web/learning.mjs');
+                const book = z80Book(() => localStorage, progressBook(() => localStorage));
+                const edition = catalogue.editions.find(e => e.source === filename);
+                const electron = createElectronSession({catalogue, entry: edition, book, slot, rememberVisitors: false});
                 const {application} = await loadElectronWasm(edition);
                 const report = message => { window.lastStatus = message; };
                 window.session = mountCrispBasicSdl(application, edition.module, {
-                    starter: true, onStatus: report, onFinish: report,
+                    electron, onStatus: report, onFinish: report,
                     mount({url}) {
                         const viewer = document.createElement('iframe');
                         viewer.src = url;
@@ -98,7 +173,7 @@ async function play(browser, entry, {input, anchor}, stop = false) {
                         return {close: () => viewer.remove()};
                     }
                 });
-            }, entry);
+            }, {catalogue, filename: entry.source, slot});
         }
         const display = page.locator('iframe[src*="crispbasic-sdl/viewer.html"]');
         await display.waitFor();
@@ -116,12 +191,38 @@ async function play(browser, entry, {input, anchor}, stop = false) {
             return pixels.some(pixel => pixel !== pixels[0]);
         });
         await painted();
+        if (built && ['intro', 'piano'].includes(entry.id)) {
+            assert.equal(await page.getByTestId('bw-electron-learner').isDisabled(), true);
+        }
         const evidence = () => frame.evaluate(() => ({...window.proof, text: window.proof.text.length}));
+        let pending;
+        if (stop === 'download') {
+            // Delay the next real asset until after Stop. The previous worker
+            // must already have stopped and no replacement may ever start.
+            await press(' ');
+            await frame.waitForFunction(() => proof.text.includes('CHOOSE AN ACTIVITY'));
+            const download = Promise.withResolvers();
+            await page.route('**/piano-en.wasm.bin', download.resolve, {times: 1});
+            const requested = page.waitForRequest('**/piano-en.wasm.bin');
+            await press('3\r');
+            await requested;
+            pending = await download.promise;
+        } else if (entry.id === 'intro') {
+            await tour(frame, press, stop, expected, painted);
+            if (!stop) await painted();
+        }
         let observed;
         if (stop) {
+            const cancelled = pending &&
+                page.waitForEvent('requestfailed', request => request.url().endsWith('/piano-en.wasm.bin'));
             if (built) await page.getByTestId('bw-code-stop').click();
             else await page.evaluate(() => session.stop());
             await frame.getByText('SDL stopped.', {exact: true}).waitFor();
+            if (cancelled) {
+                await pending.continue();
+                await cancelled;
+            }
+            await frame.waitForFunction(() => proof.active === 0);
             assert.equal(await frame.locator('canvas').count(), 0);
             // Editing invalidates the stopped session and detaches the viewer.
             // Record its observations while that frame still belongs to Code.
@@ -132,31 +233,32 @@ async function play(browser, entry, {input, anchor}, stop = false) {
                 await page.keyboard.press('Home');
                 await page.keyboard.type('REM ');
                 await page.getByTestId('bw-electron-execution').filter({hasText: 'Edited'}).waitFor();
+                if (entry.id === 'intro') {
+                    await page.getByTestId('bw-electron-paused').waitFor({state: 'attached'});
+                    assert.equal(await page.getByTestId('bw-electron-learner').count(), 0);
+                }
                 assert.doesNotMatch(await runLabel(), /Run Wasm/);
                 await display.waitFor({state: 'detached'});
             }
         } else {
-            if (entry.id === 'piano') await frame.evaluate(() => {
-                window.meterId = setInterval(() => { proof.peak = Math.max(proof.peak, window.peak()); }, 15);
-            });
+            if (entry.id === 'piano') await startMeter(frame);
             // Wait for the result of the action before sending the quit key.
-            const quit = entry.id === 'turtle' ? 'Q\r' : 'Q';
-            assert.ok(input.endsWith(quit));
-            const press = async keys => {
-                for (const key of keys) await page.keyboard.press(key === '\r' ? 'Enter' :
-                    key === '\b' ? 'Backspace' : key === ' ' ? 'Space' : key, {delay: 25});
-            };
-            await press(input.slice(0, -quit.length));
-            await frame.waitForFunction(text => proof.text.includes(text), anchor);
-            if (entry.id === 'piano') {
-                await frame.waitForFunction(() => proof.pitches.includes(53) && proof.peak > 0.0001);
-                await frame.evaluate(() => clearInterval(window.meterId));
+            const quit = ['turtle', 'intro'].includes(entry.id) ? 'Q\r' : 'Q';
+            if (entry.id !== 'intro') {
+                assert.ok(input.endsWith(quit));
+                await press(input.slice(0, -quit.length));
+                await frame.waitForFunction(text => proof.text.includes(text), anchor);
             }
+            if (entry.id === 'piano') await hear(frame, 53);
             await press(quit);
             await page.waitForFunction(() => (window.lastStatus ||
                 document.querySelector('[data-testid="bw-code-editor"]')?.getAttribute('data-code-operation-status'))
                 === 'SDL finished (exit 0).');
             assert.equal(await frame.locator('canvas').count(), 1);
+            if (built && entry.id === 'intro') {
+                assert.match(await page.getByTestId('bw-electron-results').textContent(), /1 activit/);
+                assert.equal(await page.getByTestId('bw-electron-learner').inputValue(), slot);
+            }
             // PIANO exits without clearing the score. Read pixels again after
             // presentation, when a transient WebGL buffer would be empty.
             if (entry.id === 'piano') {
@@ -166,9 +268,11 @@ async function play(browser, entry, {input, anchor}, stop = false) {
             observed = await evidence();
         }
         assert.deepEqual(errors, []);
-        assert.equal(loads.length, 1);
-        assert.ok(loads[0].endsWith('/' + entry.module));
-        assert.equal(observed.workers, 1);
+        const assets = pending ? [...expected, 'piano-en.wasm.bin'] : expected;
+        assert.deepEqual(loads.map(url => new URL(url).pathname.split('/').pop()), assets);
+        assert.equal(observed.workers, expected.length);
+        assert.equal(observed.maxActive, 1);
+        assert.equal(observed.active, 0);
         console.log(entry.source, await status(), JSON.stringify(observed));
     } catch (error) {
         console.error(entry.source, await status().catch(() => ''), errors,
@@ -185,12 +289,35 @@ try {
     browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
         args: ['--enable-unsafe-swiftshader']});
     const journeys = await starterEditions();
-    const entries = catalogue.editions.filter(e => !built || (e.id === 'piano' && e.language === 'de'));
-    for (const entry of entries) {
-        const journey = journeys.find(e => e.id === entry.id && e.language === entry.language);
-        await play(browser, entry, journey);
+    const find = name => catalogue.editions.find(e => e.source === name + '.bas');
+    const journey = entry => journeys.find(e => e.id === entry.id && e.language === entry.language);
+    assert.equal(catalogue.editions.length, 38);
+    if (!process.argv.includes('--intro')) {
+        for (const entry of catalogue.editions) {
+            if (entry.id === 'intro' || (built && entry.source !== 'piano-de.bas')) continue;
+            await play(browser, entry, journey(entry));
+        }
+        await play(browser, find('clock-en'), {}, {stop: 'worker'});
     }
-    await play(browser, catalogue.editions.find(e => e.id === 'clock' && e.language === 'en'), {}, true);
+    const context = await browser.newContext(pageOptions);
+    try {
+        await play(browser, find('intro-en'), {}, {context, slot: '2'});
+        await play(browser, find('piano-en'), journey(find('piano-en')), {context, slot: '1'});
+        await play(browser, find('intro-de'), {}, {context, slot: '2', stop: 'worker'});
+        await play(browser, find('intro-en'), {}, {context, slot: '3', stop: 'download'});
+        // Read the persisted data through the Z80 project validator, outside
+        // the Controller. Stop must not commit the third, unfinished note.
+        const {origins} = await context.storageState();
+        const local = origins.find(item => item.origin === 'http://127.0.0.1:' + server.address().port).localStorage;
+        const book = z80Book(() => ({getItem: key => local.find(item => item.name === key)?.value}));
+        const scores = ['1', '2', '3'].map(slot => book.read('piano', slot)?.['pianoScore%']);
+        // Eighth notes at octave four. A on the studio keyboard is middle C,
+        // C and V on the Electron layout are middle C and D.
+        assert.deepEqual(scores, [[321], [321, 323], undefined]);
+        console.log('INTRO tour, language, clock, isolated learners, score restore and chained Stop passed.');
+    } finally {
+        await context.close();
+    }
 } finally {
     await browser?.close();
     server.close();
