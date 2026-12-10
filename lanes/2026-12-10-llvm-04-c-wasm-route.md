@@ -23,6 +23,11 @@
   the existing sketch hand-off (`runSketchOnAvr('llvm')`), on branch
   `feat/llvm-07-avr-route` stacked on the LLVM-05 branch. (This extension was
   recorded after that branch's first commit; no other lane touches these paths.)
+- Extended 2026-12-10 to the Brickwright half of LLVM-12's first slice: a
+  `llvm-wasi` C row (no device) compiling with the pack's `wasm32-wasi-console`
+  profile and running the program with the adapter's `runWasiInWorker` (streamed
+  output, Stop, time limit), on branch `feat/llvm-12-wasi-route` stacked on the
+  LLVM-07 branch.
 - Excludes: the Problems model and panel, language services, the language matrix
   UI, SDCC and every other compiler route, CrispLLVM itself, project tabs (IDE-07).
 - Coordination: any change needed inside `code-problems.js` or the IDE session
