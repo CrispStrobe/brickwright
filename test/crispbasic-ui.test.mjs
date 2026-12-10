@@ -790,8 +790,8 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
 });
 
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {
-    const t = terminal(plot(133, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
-    assert.deepEqual(t.component.state.unsupported, ['PLOT 133', 'GCOL 3']);
+    const t = terminal(plot(189, 640, 512) + vdu(18, 5, 1) + plot(5, 100, 100));
+    assert.deepEqual(t.component.state.unsupported, ['PLOT 189', 'GCOL 5']);
     assert.equal(t.operations.some(op => op[0] === 'stroke' || op[0] === 'lineTo'), false);
     assert.deepEqual([t.component._gx, t.component._gy], [100, 100], 'the final cursor still tracks the requested points');
     t.update('', 2);
@@ -819,6 +819,159 @@ test('CIRCLE and CIRCLE FILL draw around the previous point and keep the centre'
     assert.equal(t.operations.filter(op => op[0] === 'fill').length, 1);
     assert.equal(t.operations.filter(op => op[0] === 'stroke').length, 1);
     assert.deepEqual([t.component._gx, t.component._gy], [640, 512]);
+});
+
+// A canvas with real pixels for the raster paths (GCOL modes, dotted lines, fills, windows).
+function pixelTerminal(output) {
+    const width = 320, height = 256;
+    const data = new Uint8ClampedArray(width * height * 4).fill(0);
+    for (let i = 3; i < data.length; i += 4) data[i] = 255;
+    const operations = [];
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const ctx = {fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1,
+        fillRect(x, y, w, h) {
+            operations.push(['fillRect', x, y, w, h]);
+            const [r, g, b] = rgb(this.fillStyle);
+            for (let py = Math.max(0, Math.round(y)); py < Math.min(height, Math.round(y + h)); py++) {
+                for (let px = Math.max(0, Math.round(x)); px < Math.min(width, Math.round(x + w)); px++) {
+                    data.set([r, g, b, 255], ((py * width) + px) * 4);
+                }
+            }
+        },
+        getImageData(x, y, w, h) {
+            const out = new Uint8ClampedArray(w * h * 4);
+            for (let row = 0; row < h; row++) out.set(data.subarray(((y + row) * width + x) * 4, ((y + row) * width + x + w) * 4), row * w * 4);
+            return {data: out, width: w, height: h};
+        },
+        putImageData(image, x, y) {
+            operations.push(['putImageData', x, y, image.width, image.height]);
+            for (let row = 0; row < image.height; row++) {
+                data.set(image.data.subarray(row * image.width * 4, (row + 1) * image.width * 4), ((y + row) * width + x) * 4);
+            }
+        },
+        drawImage(source, sx, sy, sw, sh, dx, dy) {
+            operations.push(['drawImage', sx, sy, sw, sh, dx, dy]);
+            const copy = ctx.getImageData(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh));
+            ctx.putImageData(copy, Math.round(dx), Math.round(dy));
+            operations.pop();
+        }};
+    for (const key of ['fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill', 'save', 'rect', 'clip',
+        'restore', 'ellipse']) ctx[key] = (...args) => operations.push([key, ...args]);
+    const component = new Terminal({output, resetKey: 1});
+    component._canvasRef.current = {width, height, getContext: () => ctx};
+    component.componentDidMount();
+    const at = (x, y) => '#' + [...data.subarray(((y * width) + x) * 4, ((y * width) + x) * 4 + 3)]
+        .map(v => v.toString(16).padStart(2, '0')).join('');
+    return {component, operations, at, update(next) {
+        const previous = component.props;
+        component.props = {output: next, resetKey: 1};
+        component.componentDidUpdate(previous);
+    }};
+}
+const gcol = (mode, colour) => vdu(18, mode, colour);
+const rect = (x0, y0, x1, y1, action = 1) => plot(4, x0, y0) + plot(96 + 4 + action, x1, y1);
+const words = (...values) => vdu(...values.flatMap(v => [v & 255, (v >> 8) & 255]));
+
+test('GCOL modes 1-4 and the inverse PLOT action combine logical colours', () => {
+    // Red (1) block, then OR green (2) over its right half: yellow (3).
+    const t = pixelTerminal(gcol(0, 1) + rect(0, 0, 639, 511) + gcol(1, 2) + rect(320, 0, 959, 511));
+    assert.equal(t.at(10, 250), '#ff0000');
+    assert.equal(t.at(100, 250), '#ffff00', 'red OR green');
+    assert.equal(t.at(200, 250), '#00ff00', 'black OR green');
+    // AND with cyan (6): yellow 3 AND 6 = green 2; green AND 6 = green; red AND 6 = black.
+    t.update(t.component.props.output + gcol(2, 6) + rect(0, 0, 959, 511));
+    assert.deepEqual([t.at(10, 250), t.at(100, 250), t.at(200, 250)], ['#000000', '#00ff00', '#00ff00']);
+    // EOR twice restores; invert (GCOL 4) turns black (0) to white (7).
+    t.update(t.component.props.output + gcol(3, 5) + rect(0, 0, 1279, 1023));
+    assert.deepEqual([t.at(10, 250), t.at(100, 250), t.at(300, 10)], ['#ff00ff', '#ffffff', '#ff00ff']);
+    t.update(t.component.props.output + rect(0, 0, 1279, 1023));
+    assert.deepEqual([t.at(10, 250), t.at(100, 250), t.at(300, 10)], ['#000000', '#00ff00', '#000000']);
+    t.update(t.component.props.output + gcol(4, 0) + plot(69, 0, 0));
+    assert.equal(t.at(0, 255), '#ffffff', 'GCOL 4 inverts the logical colour');
+    // PLOT action 2 (inverse) under GCOL 0: white back to black.
+    t.update(t.component.props.output + gcol(0, 1) + plot(70, 0, 0));
+    assert.equal(t.at(0, 255), '#000000');
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
+test('EOR lines and circles toggle each pixel once; CLG follows the background GCOL mode', () => {
+    const t = pixelTerminal(gcol(3, 7) + plot(4, 0, 512) + plot(5, 1279, 512) + plot(4, 640, 512) + plot(145, 200, 0));
+    assert.equal(t.at(10, 127), '#ffffff');
+    assert.equal(t.at(209, 127), '#000000', 'the circle crosses the line and EOR clears it there');
+    t.update(t.component.props.output + gcol(3, 130) + vdu(16));
+    assert.equal(t.at(5, 5), '#00ff00', 'CLG with GCOL 3,130 EORs green over black');
+    assert.equal(t.at(10, 127), '#ff00ff', 'white EOR green is magenta');
+});
+
+test('dotted lines (PLOT 16-31) leave every other pixel unset and continue the pattern when the end is omitted', () => {
+    const t = pixelTerminal(plot(4, 0, 512) + plot(21, 400, 512));
+    const row = Array.from({length: 101}, (_, x) => t.at(x, 127) === '#ffffff' ? 1 : 0);
+    assert.deepEqual(row.slice(0, 8), [1, 0, 1, 0, 1, 0, 1, 0]);
+    assert.equal(row[100], 1, 'PLOT 21 draws both end points');
+    assert.equal(row.reduce((a, b) => a + b, 0), 51);
+    assert.equal(t.operations.some(op => op[0] === 'stroke'), false, 'not drawn as a solid canvas stroke');
+    // PLOT 29 omits the last point.
+    const omit = pixelTerminal(plot(4, 0, 0) + plot(29, 8, 0));
+    assert.deepEqual([omit.at(0, 255), omit.at(1, 255), omit.at(2, 255)], ['#ffffff', '#000000', '#000000']);
+});
+
+test('flood fills: PLOT 133 to non-background, PLOT 141 to the foreground, PLOT 77 along one row', () => {
+    // A red block in a black screen; flood the black from a corner.
+    const t = pixelTerminal(gcol(0, 1) + rect(400, 400, 799, 599) + gcol(0, 6) + plot(133, 0, 0));
+    assert.equal(t.at(0, 255), '#00ffff');
+    assert.equal(t.at(319, 0), '#00ffff');
+    assert.equal(t.at(150, 128), '#ff0000', 'the red block stops the fill');
+    assert.deepEqual([t.component._gx, t.component._gy], [0, 0]);
+    // A green wall; fill to green from the left fills black and red alike, the right stays.
+    const f = pixelTerminal(gcol(0, 1) + rect(100, 100, 300, 300) + gcol(0, 2) + rect(600, 0, 679, 1023) + plot(141, 0, 0));
+    assert.deepEqual([f.at(0, 255), f.at(50, 220), f.at(200, 10)], ['#00ff00', '#00ff00', '#000000']);
+    // PLOT 77 fills left and right to non-background on the start row only.
+    const r = pixelTerminal(gcol(0, 1) + rect(0, 0, 99, 1023) + rect(1200, 0, 1279, 1023) + gcol(0, 3) + plot(77, 640, 512));
+    assert.deepEqual([r.at(25, 127), r.at(160, 127), r.at(299, 127), r.at(300, 127), r.at(160, 126)],
+        ['#ffff00', '#ffff00', '#ffff00', '#ff0000', '#000000']);
+    assert.deepEqual([t.component.state.unsupported, f.component.state.unsupported], [[], []]);
+});
+
+test('VDU 24 graphics window clips drawing and CLG; VDU 26 restores the full screen', () => {
+    const t = pixelTerminal(origin(100, 0) + vdu(24) + words(-100, 0, 539, 511) + origin(0, 0) +
+        vdu(18, 0, 129, 16) + gcol(3, 7) + rect(0, 0, 1279, 1023));
+    assert.deepEqual(t.component._graphicsWindow, {left: 0, bottom: 0, right: 639, top: 511}, 'relative to the origin at VDU 24');
+    assert.equal(t.at(0, 255), '#00ffff', 'CLG red, then EOR white: cyan inside');
+    assert.equal(t.at(159, 128), '#00ffff');
+    assert.equal(t.at(160, 255), '#000000', 'outside the window nothing changes');
+    assert.equal(t.at(0, 127), '#000000');
+    // GCOL 0 canvas paths are clipped to the window rectangle.
+    t.update(t.component.props.output + gcol(0, 2) + plot(4, 0, 0) + plot(5, 1279, 1023));
+    assert.deepEqual(t.operations.filter(op => op[0] === 'rect').at(-1), ['rect', 0, 128, 160, 128]);
+    t.update(t.component.props.output + vdu(26) + vdu(16));
+    assert.equal(t.component._graphicsWindow, null);
+    assert.equal(t.at(300, 10), '#ff0000', 'CLG after VDU 26 clears the whole screen');
+});
+
+test('VDU 28 text window confines CLS, wrapping, TAB and scrolling; VDU 26 resets it', () => {
+    // Window columns 10-19, rows 2-5 of the 40x16 preview (8x16 cells).
+    const t = pixelTerminal(vdu(28, 10, 5, 19, 2, 17, 132, 12));
+    assert.deepEqual([t.component._cx, t.component._cy], [10, 2]);
+    assert.equal(t.at(80, 32), '#0000ff');
+    assert.equal(t.at(159, 95), '#0000ff');
+    assert.equal(t.at(79, 32), '#000000');
+    assert.equal(t.at(160, 96), '#000000');
+    t.update(t.component.props.output + 'ABCDEFGHIJK');
+    assert.deepEqual([t.component._cx, t.component._cy], [11, 3], 'wraps at the window edge');
+    t.update(t.component.props.output + vdu(31, 2, 1));
+    assert.deepEqual([t.component._cx, t.component._cy], [12, 3], 'TAB is window-relative');
+    t.update(t.component.props.output + vdu(31, 20, 0));
+    assert.deepEqual([t.component._cx, t.component._cy], [12, 3], 'TAB outside the window is ignored');
+    t.update(t.component.props.output + vdu(31, 0, 3, 10));
+    assert.deepEqual([t.component._cx, t.component._cy], [10, 5], 'LF on the last row scrolls the window');
+    assert.deepEqual(t.operations.filter(op => op[0] === 'drawImage').at(-1), ['drawImage', 80, 48, 80, 48, 80, 32]);
+    assert.deepEqual(t.component.state.unsupported, []);
+    t.update(t.component.props.output + vdu(26));
+    assert.equal(t.component._textWindow, null);
+    assert.deepEqual([t.component._cx, t.component._cy], [0, 0]);
+    // An impossible window is ignored.
+    t.update(t.component.props.output + vdu(28, 30, 2, 50, 0));
+    assert.equal(t.component._textWindow, null);
 });
 
 test('unsupported VDU reports are bounded and duplicate commands do not grow the list', () => {
