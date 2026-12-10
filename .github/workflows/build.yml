@@ -2725,11 +2725,17 @@ jobs:
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon4' }}
         run: npm run verify:sim-lab -- --part=examples --examples=resonance-lab
 
-      - name: Browser gate — Robot Lab new model deliveries
+      - name: Browser gate — Robot Lab new model deliveries, Cusp Lab and Product Plotter
         id: bw_browser_audit_0057
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon4' }}
-        run: npm run verify:sim-lab -- --part=examples --examples=cusp-lab,product-plotter,gimbal-lab,sky-courier
+        run: npm run verify:sim-lab -- --part=examples --examples=cusp-lab,product-plotter
+
+      - name: Browser gate — Robot Lab new model deliveries, Gimbal Lab and Sky Courier
+        id: bw_browser_audit_0280
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'robotaddon4' }}
+        run: npm run verify:sim-lab -- --part=examples --examples=gimbal-lab,sky-courier
 
       - name: Browser gate — Robot Lab SineShuttle and Quartermaster complete examples
         id: bw_browser_audit_0058
