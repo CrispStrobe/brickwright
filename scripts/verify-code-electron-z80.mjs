@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
-import {selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
+import {openCodeAfterProjectLoad, selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 
 const url = new URL(process.argv[2]);
@@ -80,7 +80,7 @@ async function check(browser, id, lang) {
     };
     try {
         await page.goto(url.href, {waitUntil: 'domcontentloaded'});
-        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await openCodeAfterProjectLoad(page);
         // Start on BASIC before selecting a machine to avoid racing the
         // asynchronous pseudocode project conversion during initial load.
         await selectCodeLanguage(page, '📺 BAS');

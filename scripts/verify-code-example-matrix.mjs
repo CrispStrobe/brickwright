@@ -36,6 +36,7 @@ import {cpus, loadavg} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {openCodeAfterProjectLoad} from './lib-code-actions.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GUI = join(ROOT, 'overlay/scratch-gui');
@@ -343,7 +344,7 @@ async function newPage (context) {
         dialog.type() === 'prompt' ? dialog.dismiss().catch(() => {}) : dialog.accept().catch(() => {});
     });
     await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 120000});
-    await page.getByRole('tab', {name: 'Code', exact: true}).click({timeout: 120000});
+    await openCodeAfterProjectLoad(page, {timeout: 120000});
     await page.getByTestId('bw-lang-row').waitFor({timeout: 120000});
     await page.evaluate(MONITOR);
     return page;
