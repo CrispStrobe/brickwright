@@ -78,10 +78,12 @@ const pickLocale = () => { try { return /^de/i.test(navigator.language) ? 'de' :
  * The sensors this pane offers a control for, in display order.
  *
  * DELIBERATELY a subset. The simulator's `setValue` accepts fifteen ids, but
- * `buttonA`/`buttonB`/`pinLogo`/`pin0..2` already have controls drawn inside
- * the iframe — a second, desynchronised set of them in the parent would be
- * worse than none. What is left is exactly the set with NO in-iframe control,
- * which is the set a learner could not vary at all.
+ * `buttonA`/`buttonB`/`pinLogo` already have controls drawn inside the iframe —
+ * a second, desynchronised set of them in the parent would be worse than none.
+ * What is left is exactly the set with NO in-iframe control, which is the set
+ * a learner could not vary at all. That includes `pin0..2`: this bundle builds
+ * them as `TouchPin("pin0", null, …)`, with no element, so a lesson that reads
+ * "pin P0 touched" had no way to be touched.
  *
  * The RANGES, UNITS and DEFAULTS are not listed here on purpose: they arrive
  * in the simulator's own `ready` message, where each sensor is a serialised
@@ -94,14 +96,14 @@ const pickLocale = () => { try { return /^de/i.test(navigator.language) ? 'de' :
 const SENSOR_IDS = [
     'temperature', 'lightLevel', 'soundLevel',
     'accelerometerX', 'accelerometerY', 'accelerometerZ',
-    'compassHeading', 'gesture'
+    'compassHeading', 'gesture', 'pin0', 'pin1', 'pin2'
 ];
 
 /** Short labels; the raw ids are long and the strip is narrow. */
 const SENSOR_LABELS = {
     temperature: 'temp', lightLevel: 'light', soundLevel: 'sound',
     accelerometerX: 'accel X', accelerometerY: 'accel Y', accelerometerZ: 'accel Z',
-    compassHeading: 'heading', gesture: 'gesture'
+    compassHeading: 'heading', gesture: 'gesture', pin0: 'P0 touch', pin1: 'P1 touch', pin2: 'P2 touch'
 };
 
 /**

@@ -18,7 +18,7 @@ const expectedPython = {
     temperature: [/button_a\.is_pressed\(\)/, /print\(temperature\(\), end=''/],
     tilt: [/accelerometer\.get_x\(\) > 250/, /accelerometer\.get_x\(\) < -250/],
     'pin-pulse': [/range\(.*3/, /pin0\.write_digital\(1\)/, /pin0\.write_digital\(0\)/],
-    'pin-monitor': [/pin0\.read_digital\(\)/, /display\.set_pixel\(int\(2\), int\(2\), 9\)/],
+    'pin-monitor': [/pin0\.is_touched\(\)/, /display\.set_pixel\(int\(2\), int\(2\), 9\)/],
     'serial-total': [/total = total \+ number/, /number = number \+ 1/, /print\(total, end=''/]
 };
 
