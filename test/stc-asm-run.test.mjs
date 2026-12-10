@@ -51,7 +51,7 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
     };
     const requests = [];
     const methods = ['async assembleAndRun (chosenMachine) {', 'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
-        'deliverAssembly (detail, blink, status) {']
+        'deliverAssembly (detail, blink, status, runningStatus = null) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'asmBenchLabel', 'stcRunFor',
         'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'remoteToolchainsAllowed', 'window', 'localStorage', 'CustomEvent',

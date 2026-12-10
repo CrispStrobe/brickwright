@@ -525,6 +525,7 @@ const L10N = {
         asmDialectUsed: d => ` — ${d.toUpperCase()} syntax`,
         asmAssembling: r => `Assembling ${r}…`,
         asmBuiltBench: (n, r, m) => `Assembled ${n} bytes ${r} — booting the ${m} bench…`,
+        asmBenchRunning: (n, r, m) => `Assembled ${n} bytes ${r} — running on the ${m} bench. Registers and memory are in the debugger.`,
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
         arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
@@ -949,6 +950,7 @@ const L10N = {
         asmDialectUsed: d => ` — ${d.toUpperCase()}-Syntax`,
         asmAssembling: r => `Assembliere ${r}…`,
         asmBuiltBench: (n, r, m) => `${n} Bytes assembliert ${r} — starte die ${m}-Werkbank…`,
+        asmBenchRunning: (n, r, m) => `${n} Bytes assembliert ${r} — läuft auf der ${m}-Werkbank. Register und Speicher zeigt der Debugger.`,
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
         arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
@@ -6146,7 +6148,8 @@ ${pseudo}`;
             const builtLen = out.bytes ? out.bytes.length
                 : (out.image ? out.image.segments.reduce((n, s) => n + s.bytes.length, 0) : 0);
             this.deliverAssembly(detail, asmBlink, machine ? this.L.asmBlinkRunning(blinkMachineLabel(machine, this.props.locale), routeName) + warn :
-                this.L.asmBuiltBench(builtLen, routeName, bench) + warn);
+                this.L.asmBuiltBench(builtLen, routeName, bench) + warn,
+            machine ? null : this.L.asmBenchRunning(builtLen, routeName, bench) + warn);
         } else if (stcRunFor(out.target)) {
             let detail;
             try {
@@ -6159,7 +6162,8 @@ ${pseudo}`;
         } else if (out.target === 'atmega328p') {
             try {
                 this.deliverAssembly(asmAvrFirmware(out), null,
-                    this.L.asmBuiltBench(out.bytes.length, routeName, 'AVR8js') + warn);
+                    this.L.asmBuiltBench(out.bytes.length, routeName, 'AVR8js') + warn,
+                    this.L.asmBenchRunning(out.bytes.length, routeName, 'AVR8js') + warn);
             } catch (error) {
                 this.setState({busy: false, status: this.L.asmTransportError(routeName, error.message)});
             }
@@ -6247,7 +6251,7 @@ ${pseudo}`;
         });
     }
 
-    deliverAssembly (detail, blink, status) {
+    deliverAssembly (detail, blink, status, runningStatus = null) {
         if (this.state.activeStcFirmware) this.setState({activeStcFirmware: null});
         detail.codeRoute = this._codeRunRoute;
         try {
@@ -6270,8 +6274,10 @@ ${pseudo}`;
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         }
-        if (blink) {
-            detail.asmBlink = blink;
+        // A bench run says "booting…" until the debugger reports the start;
+        // runningStatus then replaces it, as Blink's status does.
+        if (blink || runningStatus) {
+            if (blink) detail.asmBlink = blink;
             let cancelled = false;
             const timeout = setTimeout(() => detail.bootCompletion.reject(new Error('The machine did not start')), 30000);
             const finish = patch => {
@@ -6288,7 +6294,7 @@ ${pseudo}`;
             };
             detail.bootCompletion = {
                 isCurrent: () => !cancelled,
-                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
+                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status: runningStatus || status} : {}),
                 reject: error => cancel({status: this.L.stError(error.message)}),
                 // A cancelled boot must not leave "Assembling…" on screen.
                 cancel: () => cancel({status: ''})

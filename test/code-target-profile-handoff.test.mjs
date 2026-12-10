@@ -42,7 +42,7 @@ const signatures = [
     'chooseBlinkMachine (family, source, example = null) {',
     'submitBlinkMachine (request) {',
     'captureBlinkCircuitDrawing () {',
-    'deliverAssembly (detail, blink, status) {',
+    'deliverAssembly (detail, blink, status, runningStatus = null) {',
     'runLibraryProgram = async () => {',
     'async selectBasicProfile (id) {',
     'async runBasicOn8086 (code) {',
