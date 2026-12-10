@@ -158,6 +158,16 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Touch: Create and Close after a sketch drag (10 December 2026)
+
+Lite pins CrispCAD SDK `35c81d08a4b3749a952a3d50d3656551fb3c5836` (branch
+`fix/sketch-touch-click`, one commit on `1e2081c`). The sketch preview rebuilt its handles
+on every drag move and on pointerup, so a finger's touchend went to a detached handle; on
+Linux Chromium the next tap then produced no click, and Create or Close after a corner drag
+did nothing (CI: verify-cad-dxf-region-browser, verify-cad-outline-constraints-browser).
+The pressed handle now stays in the redrawn preview until its own touchend. A Create press
+ignored while a drag or solve is pending says so in Sketch status.
+
 ## Datums and tolerances by command, sheet-metal checks, repeated STEP parts (9 December 2026)
 
 Lite pins CrispCAD SDK `1e2081c09752e322287a3c7cba9f05390731fda1` (previously

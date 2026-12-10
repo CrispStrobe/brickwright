@@ -1,7 +1,7 @@
 var Rn = Object.defineProperty;
 var Cn = (e, t, n) => t in e ? Rn(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var J = (e, t, n) => Cn(e, typeof t != "symbol" ? t + "" : t, n);
-import { e as cn, C as Dn, g as zn, h as Fn, t as N, E as Ln, i as Bn, k as Un, l as Xn, n as Qe, o as ln, q as kn, r as Et, S as Hn, u as jn, v as Wn, w as Gn, x as Vn, f as xe, y as fn, z as Yn, A as Kn, B as Zn, D as Qn, F as Jn, G as qn, H as eo, I as to, J as no, K as bt, L as oo, N as un, O as ro, P as so, Q as dn, R as We, T as St, U as ao, V as io, a as co, W as Tt, X as lo } from "../geometry.worker-CUBgNAxn.js";
+import { e as cn, C as Dn, g as zn, h as Fn, t as N, E as Ln, i as Bn, k as Un, l as Xn, n as Qe, o as ln, q as kn, r as Et, S as Hn, u as jn, v as Wn, w as Gn, x as Vn, f as xe, y as fn, z as Yn, A as Kn, B as Zn, D as Qn, F as Jn, G as qn, H as eo, I as to, J as no, K as bt, L as oo, N as un, O as ro, P as so, Q as dn, R as We, T as St, U as ao, V as io, a as co, W as Tt, X as lo } from "../geometry.worker-OjKo23cg.js";
 const fo = 1, st = 1e-6, Ge = (e) => [...e.matchAll(/'((?:[^']|'')*)'/g)].map((t) => t[1].replace(/''/g, "'"));
 function uo(e) {
   const t = /HEADER\s*;([\s\S]*?)ENDSEC\s*;/i.exec(e.slice(0, 65536))?.[1] ?? "", n = (c) => new RegExp(`${c}\\s*\\(([\\s\\S]*?)\\)\\s*;`, "i").exec(t)?.[1], o = n("FILE_DESCRIPTION"), r = n("FILE_NAME"), a = n("FILE_SCHEMA"), s = r ? Ge(r) : [], i = o ? Ge(o) : [], f = (c, d) => d && d.trim() ? { [c]: d.trim().slice(0, 200) } : {}, l = r ? [...r.matchAll(/\(([^()]*)\)/g)].map((c) => c[0]) : [], u = r ? Ge(r.replace(/\([^()]*\)/g, "")) : [];
@@ -1175,9 +1175,9 @@ async function ur(e) {
   if (e.wasmBinary) return e.wasmBinary;
   const t = fr(), n = e.locateFile ? e.locateFile("smlibwasm.wasm", new URL(".", t).href) : t.href, o = !!globalThis.process?.versions?.node;
   if (n.startsWith("file:") || o && !/^[a-z]+:/i.test(n)) {
-    const { readFile: a } = await import("../geometry.worker-CUBgNAxn.js").then(function(i) {
+    const { readFile: a } = await import("../geometry.worker-OjKo23cg.js").then(function(i) {
       return i._;
-    }), { fileURLToPath: s } = await import("../geometry.worker-CUBgNAxn.js").then(function(i) {
+    }), { fileURLToPath: s } = await import("../geometry.worker-OjKo23cg.js").then(function(i) {
       return i._;
     });
     return a(n.startsWith("file:") ? s(n) : n);

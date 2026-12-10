@@ -1588,6 +1588,7 @@ const l7 = {
   "Enter dimensions or expressions such as width / 2. Define named dimensions in Parameters.": "Geben Sie Maße oder Ausdrücke wie width / 2 ein. Benannte Maße definieren Sie unter Parameter.",
   "Apply sketch changes": "Skizzenänderungen anwenden",
   "Create extrusion": "Extrusion erstellen",
+  "Wait until the current drag or solve finishes, then apply again.": "Warte, bis das Ziehen oder Lösen abgeschlossen ist, und wende dann erneut an.",
   "Code object": "Codeobjekt",
   "Select a code object": "Wählen Sie ein Codeobjekt",
   "Edit code object": "Codeobjekt bearbeiten",

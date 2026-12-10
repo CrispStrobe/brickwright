@@ -1869,6 +1869,7 @@ const m9 = {
   "Enter dimensions or expressions such as width / 2. Define named dimensions in Parameters.": "Geben Sie Maße oder Ausdrücke wie width / 2 ein. Benannte Maße definieren Sie unter Parameter.",
   "Apply sketch changes": "Skizzenänderungen anwenden",
   "Create extrusion": "Extrusion erstellen",
+  "Wait until the current drag or solve finishes, then apply again.": "Warte, bis das Ziehen oder Lösen abgeschlossen ist, und wende dann erneut an.",
   "Code object": "Codeobjekt",
   "Select a code object": "Wählen Sie ein Codeobjekt",
   "Edit code object": "Codeobjekt bearbeiten",
@@ -14141,14 +14142,14 @@ function Bl(e, n, t, i, r, l = 0.25, q = 2e6) {
   return !0;
 }
 let n0, o4;
-const m4 = () => n0 ?? (n0 = import("./jolt-physics.wasm-compat-DIr8NwTR.js").then((e) => e.default()));
+const m4 = () => n0 ?? (n0 = import("./jolt-physics.wasm-compat-BTtxK1mi.js").then((e) => e.default()));
 function K8(e) {
   if (!e)
     return m4();
   if (o4)
     return o4;
   const n = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11]);
-  return o4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-CZJdCoge.js").then((t) => t.default()).catch(m4) : m4();
+  return o4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-xzKKDBlm.js").then((t) => t.default()).catch(m4) : m4();
 }
 const N8 = /* @__PURE__ */ new WeakMap(), O8 = /* @__PURE__ */ new WeakMap();
 function Tl(e) {
@@ -15307,7 +15308,7 @@ function jl(e, n, t, i, r) {
   try {
     c = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("collision-measurement.worker-D8gcy6XX.js", import.meta.url).href,
+      "" + new URL("collision-measurement.worker-C1nqjmUe.js", import.meta.url).href,
       import.meta.url
     ), { type: "module" });
   } catch {

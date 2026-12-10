@@ -1860,6 +1860,7 @@ const G7 = {
   "Enter dimensions or expressions such as width / 2. Define named dimensions in Parameters.": "Geben Sie Maße oder Ausdrücke wie width / 2 ein. Benannte Maße definieren Sie unter Parameter.",
   "Apply sketch changes": "Skizzenänderungen anwenden",
   "Create extrusion": "Extrusion erstellen",
+  "Wait until the current drag or solve finishes, then apply again.": "Warte, bis das Ziehen oder Lösen abgeschlossen ist, und wende dann erneut an.",
   "Code object": "Codeobjekt",
   "Select a code object": "Wählen Sie ein Codeobjekt",
   "Edit code object": "Codeobjekt bearbeiten",
@@ -14163,7 +14164,7 @@ self.onmessage = async (e) => {
   try {
     if (E9(e.data.locale ?? "en"), "exact" in e.data) {
       const i = performance.now(), r = e.data.exactLimits;
-      i5 ?? (i5 = import("./exact/dist-Dn_bfoB8.js").then(async (m) => ({ module: m, backend: await m.createExactBackend(r ? m.exactKernelOptions(r) : {}) })).catch((m) => {
+      i5 ?? (i5 = import("./exact/dist-C1ClsyAv.js").then(async (m) => ({ module: m, backend: await m.createExactBackend(r ? m.exactKernelOptions(r) : {}) })).catch((m) => {
         throw i5 = null, m;
       }));
       const { module: o, backend: a } = await i5;
@@ -14191,7 +14192,7 @@ self.onmessage = async (e) => {
       return;
     }
     if ("blends" in e.data) {
-      const { inspectSurfaceBlends: i } = await import("./blends-CB2nTdrf.js"), { document: r, exact: o, bodies: a, kernel: m, marks: s } = e.data.blends;
+      const { inspectSurfaceBlends: i } = await import("./blends-DRttwBxm.js"), { document: r, exact: o, bodies: a, kernel: m, marks: s } = e.data.blends;
       self.postMessage({ request: n, result: i({ document: r, exact: o, bodies: a, ...m ? { kernel: m } : {}, marks: !!s }) });
       return;
     }
@@ -14202,17 +14203,17 @@ self.onmessage = async (e) => {
       return;
     }
     if (e.data.mechanism) {
-      const { checkMechanism: i } = await import("./mechanism-CfO2duzN.js");
+      const { checkMechanism: i } = await import("./mechanism-qhfjUzZ1.js");
       self.postMessage({ request: n, result: i((r, o) => q.interference(r, o), e.data.document, l, e.data.mechanism) });
       return;
     }
     if (e.data.manufacturing) {
-      const { checkManufacturing: i } = await import("./manufacturing-DJUyLswa.js"), { settings: r, bodies: o, exact: a, exactUnavailable: m, kernel: s } = e.data.manufacturing;
+      const { checkManufacturing: i } = await import("./manufacturing-BtuAalq6.js"), { settings: r, bodies: o, exact: a, exactUnavailable: m, kernel: s } = e.data.manufacturing;
       self.postMessage({ request: n, result: i({ meshes: l.bodies, bodies: o, ...a ? { exact: a } : {}, ...m ? { exactUnavailable: m } : {}, ...s ? { kernel: s } : {} }, r) });
       return;
     }
     if (e.data.printability) {
-      const { checkPrintability: i } = await import("./printability-CQ_T6Qhu.js").then(function(r) {
+      const { checkPrintability: i } = await import("./printability-WpDHRKWR.js").then(function(r) {
         return r.p;
       });
       self.postMessage({ request: n, result: i(l.bodies, e.data.printability) });
