@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {learningSource, progressBook, receiveProgress, validProgress} from '../examples/electron-starter/web/learning.mjs';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
+import {starterSource} from '../scripts/electron-starter-locale.mjs';
 import {suiteRoot} from './helpers/electron-starter.mjs';
 
 function fixture() {
@@ -21,9 +21,8 @@ test('lessons reject broken or nonnumeric data before generating either edition'
     const book = open();
     for (const [id, count] of [['keyboard',328],['greeter',8],['rivergame',8]]) {
         const source = await readFile(new URL(id + '.bas', suiteRoot), 'utf8');
-        const messages = JSON.parse(await readFile(new URL('de/' + id + '.json', suiteRoot)));
         const ok = Array(count).fill(1);
-        for (const listing of [source, germanStarterSource(source,id,messages)]) {
+        for (const listing of [source, starterSource(source, id, 'de')]) {
             assert.match(learningSource(listing,id,ok), /learn%\(0\)=1/);
             for (const value of [-1, '999:PRINT 1234', null, 1.5, 100000000]) {
                 const bad = [value, ...ok.slice(1)];
@@ -67,4 +66,59 @@ test('disabled or exhausted browser storage keeps the current visit usable and i
         assert.equal(book.read('greeter','1'),undefined);
         assert.equal(book.read('rivergame','2'),undefined);
     }
+});
+
+test('KEYBOARD keeps old totals and loads the local civil day independently of the tour clock', async () => {
+    const source = await readFile(new URL('keyboard.bas', suiteRoot), 'utf8');
+    const {open} = fixture();
+    const old = Array(328).fill(0);
+    old[0] = 73;
+    old[7] = 2;
+    old[36] = 135;
+    open().write('keyboard','1',old);
+    for (const [year, month, day, hour] of [[2026,2,29,0],[2026,2,29,23],[2026,2,30,0],[2028,1,29,23]]) {
+        const date = new Date(year,month,day,hour,30);
+        const listing = learningSource(source,'keyboard',open().read('keyboard','1'),date);
+        const restore = listing.split('DEF PROCwebLoad\n')[1].split('ENDPROC')[0].trim().split('\n');
+        assert.deepEqual(restore, ['practiceDay%=' + Date.UTC(year,month,day) / 86400000,
+            'learn%(0)=73','learn%(7)=2','learn%(36)=135']);
+        assert.match(listing, /FOR webIndex%=0 TO 574/);
+    }
+});
+
+test('KEYBOARD commits whole, validated history records and leaves other learners intact', () => {
+    const {open} = fixture();
+    const values = Array(575).fill(0);
+    values[335] = 200042;
+    values[408] = 2;
+    values.splice(435,10,20001,1,0,50,1,20000,1,1,73,0);
+    const invalid = (i, v) => {
+        const copy = values.slice();
+        copy[i] = v;
+        assert.equal(validProgress('keyboard',copy),false);
+    };
+    invalid(335,200040); // zero interval
+    invalid(335,200047); // unknown interval
+    invalid(435,1000000);
+    invalid(440,20001); // repeated day
+    invalid(446,1); // hits without a day
+    invalid(448,'1:PRINT 123');
+    assert.equal(validProgress('keyboard',Array(575)),false);
+    const send = row => {
+        const data = Buffer.alloc(row.length * 4);
+        row.forEach((v,i) => data.writeUInt32LE(v,4*i));
+        return [211,76,...data];
+    };
+    const book = open();
+    const feed = receiveProgress('keyboard',row => book.write('keyboard','1',row));
+    const bytes = send(values);
+    bytes.slice(0,-1).forEach(feed);
+    assert.equal(open().read('keyboard','1'),undefined);
+    feed(bytes.at(-1));
+    send(values.with(440,20001)).forEach(feed);
+    assert.deepEqual(open().read('keyboard','1'),values);
+    book.write('keyboard','2',values);
+    book.write('keyboard','1',null);
+    assert.equal(open().read('keyboard','1'),undefined);
+    assert.deepEqual(open().read('keyboard','2'),values);
 });

@@ -55,6 +55,9 @@ export async function playStarter(page, url) {
         if (de) await page.click('#language');
         for (const id of ids) {
             await choose(id);
+            const listing = await page.inputValue('#listing');
+            assert.match(listing, de ? /^lang%=1$/m : /^lang%=0$/m, id);
+            assert.match(listing, /^DEF FNtr\$\(en\$,de\$\)$/m, id);
             const press = key => page.keyboard.press(key);
             if (id === 'piano') {
                 if (de) assert.match(await page.inputValue('#listing'), /Rücktaste löscht/);
@@ -138,11 +141,15 @@ export async function playStarter(page, url) {
     // Edits are held per language, executed by the worker and reversible.
     const german = await page.inputValue('#listing');
     await page.click('#editor summary');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+    const {readFile} = await import('node:fs/promises');
+    assert.equal(download.suggestedFilename(), 'de-island.bas');
+    assert.equal(await readFile(await download.path(), 'utf8'), german);
     const program = 'MODE 1\nCOLOUR 0,12,34,56\nCLS\nPRINT "Grüße"\nEND\n';
     await page.fill('#listing', program);
     await page.click('#language');
     await page.waitForFunction(() => document.querySelector('#start').disabled === false);
-    assert.notEqual(await page.inputValue('#listing'), program);
+    assert.equal(await page.inputValue('#listing'), german.replace(/^lang%=1$/m, 'lang%=0'));
     await page.click('#language');
     await page.waitForFunction(() => document.querySelector('#start').disabled === false);
     assert.equal(await page.inputValue('#listing'), program);

@@ -43,12 +43,12 @@ const graphicsFiles = new Map([
 // the census does not opt native C99 into the graphics pipe. Keep every file
 // explicit so additions, removals and changed source boundaries require review.
 const starterGraphicsFiles = new Map([
-    ['biorhythms', 35, 12], ['bugzap', 19, 8], ['bye', 20, 8], ['clock', 40, 20],
-    ['dodgems', 20, 8], ['gomoku', 17, 8], ['greeter', 318, 24],
-    ['island', 14, 23], ['keyboard', 21, 12], ['marslander', 19, 8],
-    ['message', 18, 40], ['patterns', 18, 24], ['piano', 20, 8],
-    ['planets', 28, 24], ['rivergame', 15, 10], ['sketch', 23, 23],
-    ['solver', 16, 12], ['turtle', 602, 8]
+    ['biorhythms', 36, 12], ['bugzap', 20, 8], ['bye', 21, 8], ['clock', 41, 20],
+    ['dodgems', 21, 8], ['gomoku', 18, 8], ['greeter', 320, 24],
+    ['island', 15, 23], ['keyboard', 22, 12], ['marslander', 20, 8],
+    ['message', 19, 40], ['patterns', 19, 24], ['piano', 21, 8],
+    ['planets', 29, 24], ['rivergame', 16, 10], ['sketch', 24, 23],
+    ['solver', 17, 12], ['turtle', 603, 8]
 ].map(([name, line, column]) => [`examples/electron-starter/${name}.bas`, {line, column}]));
 const starterSDLFiles = new Set([...starterGraphicsFiles.keys(), 'examples/electron-starter/intro.bas']);
 // These source fixtures exercise an explicitly linked SDK. Without the
@@ -65,7 +65,7 @@ const compilerRefusals = new Map([
     ...[...starterGraphicsFiles].map(([filename, location]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', ...location, token: 'graphics host'}]),
     ['file:examples/electron-starter/intro.bas',
-        {code: 'unsupported-chain', line: 334, column: 1, token: 'native SDL renderer'}],
+        {code: 'unsupported-chain', line: 335, column: 1, token: 'native SDL renderer'}],
     // Revision-5 OS commands: native programs read host values locally, so
     // the first native refusal is the filesystem command without file I/O;
     // board targets stop at the first host value, which needs the graphics host.

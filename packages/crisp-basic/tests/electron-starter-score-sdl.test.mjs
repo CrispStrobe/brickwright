@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
 import {runSDL} from './helpers/electron-starter-sdl.mjs';
-import {suiteRoot} from './helpers/electron-starter.mjs';
 
 test('PIANO edits a phrase, runs a selected loop and completes an ear test through the SDL entry point', async t => {
     const {text} = await runSDL(t, 'piano', '', {main: true,
@@ -15,10 +12,9 @@ test('PIANO edits a phrase, runs a selected loop and completes an ear test throu
 });
 
 test('PIANO German exercise explains hints and returns to the original recording', async t => {
-    const dictionary = JSON.parse(await readFile(new URL('de/piano.json', suiteRoot), 'utf8'));
-    const {text} = await runSDL(t, 'piano', 'PROCmain', {
-        keys: 'JA3A\bJA3Q',
-        transformDefinitions: source => germanStarterSource(source, 'piano', dictionary)
+    const {text} = await runSDL(t, 'piano', '', {
+        main: true, keys: 'JA3A\bJA3Q',
+        de: true
     });
     assert.match(text, /NACH GEHÖR[\s\S]*Versuch es höher[\s\S]*Achte auf H4/);
     assert.match(text, /Richtig 2\/2[\s\S]*Fehler 1    Tipps 1[\s\S]*Geschafft![\s\S]*2\/96/);

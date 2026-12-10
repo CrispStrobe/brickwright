@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: a small drawing language with repeat, colour and undo.
+lang%=0
 PROCmain
 END
 
@@ -62,7 +63,7 @@ PROCturtleHome
 turtleHistoryCount%=0:turtleMark%=0:turtlePen%=TRUE:turtleColour%=2
 turtleOldX=turtleX:turtleOldY=turtleY:turtleClipped%=FALSE
 turtleLines%=0:turtleFull%=FALSE:turtleQuit%=FALSE:turtleHelp%=FALSE
-turtleNotice$="Try GRID to draw in whole steps."
+turtleNotice$=FNtr$("Try GRID to draw in whole steps.","GRID zeichnet in ganzen Schritten.")
 turtleLast$="":turtleValid%=TRUE
 ENDPROC
 
@@ -85,10 +86,10 @@ IF turtleGrid%<>grid% THEN
 ENDIF
 turtleValid%=TRUE
 IF turtleGrid% THEN
-  turtleNotice$="Try ? to see a path to the marker."
-  IF turtleX=1 AND turtleY=1 AND turtleAngle=90 AND turtleTarget%=0 turtleNotice$="Try F 3; R 90; F 5 to reach (6,4)."
+  turtleNotice$=FNtr$("Try ? to see a path to the marker.","? zeigt einen Weg zur Markierung.")
+  IF turtleX=1 AND turtleY=1 AND turtleAngle=90 AND turtleTarget%=0 turtleNotice$=FNtr$("Try F 3; R 90; F 5 to reach (6,4).","Mit F 3; R 90; F 5 kommst du zu (6,4).")
 ELSE
-  turtleNotice$="Free drawing. GRID keeps both pages."
+  turtleNotice$=FNtr$("Free drawing. GRID keeps both pages.","Frei zeichnen. Dein GRID-Bild bleibt.")
 ENDIF
 ENDPROC
 
@@ -108,14 +109,14 @@ DEF FNturtleAtGoal
 
 DEF FNturtleHeading$
 CASE turtleAngle OF
-  WHEN 0:="East"
-  WHEN 45:="NE"
-  WHEN 90:="North"
+  WHEN 0:=FNtr$("East","Ost")
+  WHEN 45:=FNtr$("NE","NO")
+  WHEN 90:=FNtr$("North","Nord")
   WHEN 135:="NW"
   WHEN 180:="West"
   WHEN 225:="SW"
-  WHEN 270:="South"
-  OTHERWISE:="SE"
+  WHEN 270:=FNtr$("South","Süd")
+  OTHERWISE:=FNtr$("SE","SO")
 ENDCASE
 
 DEF FNturtleLeg$(heading%,direction%,steps%)
@@ -130,7 +131,7 @@ IF turn%>=180 leg$="R "+STR$(360-turn%)+"; "
 REM Plan a vertical leg then a horizontal one, without changing the drawing.
 DEF FNturtleRoute$
 LOCAL dx%,dy%,heading%,direction%,route$
-IF FNturtleAtGoal THEN ="On target! NEXT changes the goal."
+IF FNturtleAtGoal THEN =FNtr$("On target! NEXT changes the goal.","Im Ziel! NEXT setzt ein neues Ziel.")
 heading%=turtleAngle
 dx%=turtleGoalX%-turtleX:dy%=turtleGoalY%-turtleY
 direction%=90
@@ -147,7 +148,7 @@ LOCAL operation%,i%,stop%,beforeX,beforeY,beforeAngle,beforePen%,beforeInk%,befo
 turtleHelp%=FALSE:turtleClipped%=FALSE:turtleFull%=FALSE
 IF LEN(command$)>120 THEN
   turtleLast$=LEFT$(command$,39):turtleValid%=FALSE
-  turtleNotice$="Command too long (120 characters).":ENDPROC
+  turtleNotice$=FNtr$("Command too long (120 characters).","Befehl zu lang (max. 120 Zeichen)."):ENDPROC
 ENDIF
 command$=FNupper$(FNtrim$(command$))
 IF command$="" ENDPROC
@@ -155,7 +156,7 @@ IF command$="GRID" PROCturtlePage(TRUE):ENDPROC
 IF command$="FREE" PROCturtlePage(FALSE):ENDPROC
 IF turtleGrid% AND (command$="?" OR command$="NEXT") THEN
   IF command$="NEXT" PROCturtleTarget(turtleTarget%+1)
-  turtleValid%=TRUE:turtleNotice$="Reach the marker. ? suggests a path."
+  turtleValid%=TRUE:turtleNotice$=FNtr$("Reach the marker. ? suggests a path.","Zur Markierung! ? zeigt einen Weg.")
   IF command$="?" turtleNotice$=FNturtleRoute$
   ENDPROC
 ENDIF
@@ -170,14 +171,14 @@ ENDIF
 IF command$="Z" OR command$="UNDO" PROCturtleUndo:ENDPROC
 IF command$="C" OR command$="CLEAR" THEN
   PROCturtleFresh
-  turtleNotice$="Active page and its history cleared."
+  turtleNotice$=FNtr$("Active page and its history cleared.","Seite und Verlauf gelöscht.")
   ENDPROC
 ENDIF
 IF command$="SQUARE" THEN
   IF turtleGrid% THEN command$="REPEAT 4 [F 5; R 90]" ELSE command$="REPEAT 4 [F 140; L 90]"
 ENDIF
 IF command$="STAR" AND turtleGrid% THEN
-  turtleValid%=FALSE:turtleNotice$="Use FREE for SPIRAL and STAR.":ENDPROC
+  turtleValid%=FALSE:turtleNotice$=FNtr$("Use FREE for SPIRAL and STAR.","Wechsle für SPIRAL und STAR zu FREE."):ENDPROC
 ENDIF
 IF command$="STAR" command$="REPEAT 5 [F 220; R 144]"
 PROCturtleParse(command$)
@@ -209,10 +210,10 @@ ENDWHILE
 IF turtleX<>beforeX OR turtleY<>beforeY OR turtleAngle<>beforeAngle OR turtlePen%<>beforePen% OR turtleColour%<>beforeInk% OR turtleLines%<>beforeLines% OR turtleMark%<>beforeMark% THEN
   PROCturtleRemember(beforeX,beforeY,beforeAngle,beforePen%,beforeInk%,beforeLines%,beforeMark%)
 ENDIF
-turtleNotice$="Done. Z undoes the whole command."
-IF turtleGrid% AND FNturtleAtGoal turtleNotice$="On target! NEXT changes the goal."
-IF turtleClipped% turtleNotice$="Stopped at the edge. Z undoes it."
-IF turtleFull% turtleNotice$="512 strokes full. Z undo or C clear."
+turtleNotice$=FNtr$("Done. Z undoes the whole command.","Fertig. Z nimmt den Befehl zurück.")
+IF turtleGrid% AND FNturtleAtGoal turtleNotice$=FNtr$("On target! NEXT changes the goal.","Im Ziel! NEXT setzt ein neues Ziel.")
+IF turtleClipped% turtleNotice$=FNtr$("Stopped at the edge. Z undoes it.","Am Rand gestoppt. Z nimmt das zurück.")
+IF turtleFull% turtleNotice$=FNtr$("512 strokes full. Z undo or C clear.","512 Striche voll. Z zurück, C leeren.")
 ENDPROC
 
 REM Named recipes belong to this session, shared between the two pages.
@@ -229,27 +230,27 @@ pos%=INSTR(text$," ")
 verb$=LEFT$(text$,pos%-1):text$=FNtrim$(MID$(text$,pos%+1))
 pos%=INSTR(text$+" "," ")
 name$=LEFT$(text$,pos%-1):text$=FNtrim$(MID$(text$,pos%+1))
-turtleValid%=FALSE:turtleNotice$="Use a name with 1 to 10 letters."
+turtleValid%=FALSE:turtleNotice$=FNtr$("Use a name with 1 to 10 letters.","Namen mit 1 bis 10 Buchstaben nehmen.")
 IF LEN(name$)=0 OR LEN(name$)>10 ENDPROC
 FOR i%=1 TO LEN(name$)
   IF INSTR("ABCDEFGHIJKLMNOPQRSTUVWXYZ",MID$(name$,i%,1))=0 ENDPROC
 NEXT
 slot%=FNturtleSlot(name$)
 IF verb$<>"TO" THEN
-  IF slot%<0 OR text$<>"" turtleNotice$="Use LIST to find a name.":ENDPROC
+  IF slot%<0 OR text$<>"" turtleNotice$=FNtr$("Use LIST to find a name.","LIST zeigt alle Namen."):ENDPROC
   turtleValid%=TRUE
   IF verb$="EDIT" THEN
     turtleEdit$="TO "+name$+" "+turtleBodies$(slot%)
-    turtleNotice$="Edit with arrows. Enter OK. Down cancel"
+    turtleNotice$=FNtr$("Edit with arrows. Enter OK. Down cancel","Pfeile. Enter speichert. Ab verwirft.")
   ELSE
     turtleNames$(slot%)="":turtleBodies$(slot%)=""
-    turtleNotice$="Removed "+name$
+    turtleNotice$=FNtr$("Removed ","Entfernt ")+name$
   ENDIF
   ENDPROC
 ENDIF
-IF text$="" turtleNotice$="Try TO BOX REPEAT 4 [F N; R 90]":ENDPROC
+IF text$="" turtleNotice$=FNtr$("Try TO BOX REPEAT 4 [F N; R 90]","Teste TO BOX REPEAT 4 [F N; R 90]"):ENDPROC
 IF slot%<0 slot%=FNturtleSlot("")
-IF slot%<0 turtleNotice$="8 saved. Use DROP to free a slot.":ENDPROC
+IF slot%<0 turtleNotice$=FNtr$("8 saved. Use DROP to free a slot.","8 belegt. DROP schafft Platz."):ENDPROC
 oldName$=turtleNames$(slot%):oldBody$=turtleBodies$(slot%)
 turtleNames$(slot%)=name$:turtleBodies$(slot%)=text$
 REM Check changes with N=1. Restore the old recipe on failure.
@@ -258,7 +259,7 @@ IF NOT turtleValid% THEN
   turtleNames$(slot%)=oldName$:turtleBodies$(slot%)=oldBody$
   ENDPROC
 ENDIF
-turtleNotice$="Saved. Try DO "+name$+" 3"
+turtleNotice$=FNtr$("Saved. Try DO ","Gespeichert. Teste DO ")+name$+" 3"
 ENDPROC
 
 DEF PROCturtleParse(text$)
@@ -273,34 +274,34 @@ LOCAL guard$,then%,before%
 times%=1:loop%=FALSE
 IF turtleGrid% AND LEFT$(text$,11)="FOR I=1 TO " AND RIGHT$(text$,5)=":NEXT" THEN
   bracket%=INSTR(text$,":")
-  IF bracket%<13 OR bracket%>=LEN(text$)-5 turtleValid%=FALSE:turtleNotice$="Try FOR I=1 TO 3:F I:NEXT":ENDPROC
+  IF bracket%<13 OR bracket%>=LEN(text$)-5 turtleValid%=FALSE:turtleNotice$=FNtr$("Try FOR I=1 TO 3:F I:NEXT","Teste FOR I=1 TO 3:F I:NEXT"):ENDPROC
   text$="REPEAT "+MID$(text$,12,bracket%-12)+" ["+MID$(text$,bracket%+1,LEN(text$)-bracket%-5)+"]":loop%=TRUE
 ENDIF
 IF LEN(text$)>120 THEN
-  turtleValid%=FALSE:turtleNotice$="Command too long (120 characters).":ENDPROC
+  turtleValid%=FALSE:turtleNotice$=FNtr$("Command too long (120 characters).","Befehl zu lang (max. 120 Zeichen)."):ENDPROC
 ENDIF
 IF LEFT$(text$,7)="REPEAT " THEN
   text$=FNtrim$(MID$(text$,8)):bracket%=INSTR(text$,"[")
   IF bracket%<2 OR RIGHT$(text$,1)<>"]" THEN
-    turtleValid%=FALSE:turtleNotice$="Use REPEAT 4 [F 140; L 90]":ENDPROC
+    turtleValid%=FALSE:turtleNotice$=FNtr$("Use REPEAT 4 [F 140; L 90]","Probiere REPEAT 4 [F 140; L 90]"):ENDPROC
   ENDIF
   count$=FNtrim$(LEFT$(text$,bracket%-1))
   IF count$="N" count$=size$
   IF NOT FNisNumber(count$) THEN
-    turtleValid%=FALSE:turtleNotice$="Repeat count must be 1 to 36.":ENDPROC
+    turtleValid%=FALSE:turtleNotice$=FNtr$("Repeat count must be 1 to 36.","Wiederhole 1- bis 36-mal."):ENDPROC
   ENDIF
   value=VAL(count$)
   IF value<1 OR value>36 OR value<>INT(value) THEN
-    turtleValid%=FALSE:turtleNotice$="Repeat count must be 1 to 36.":ENDPROC
+    turtleValid%=FALSE:turtleNotice$=FNtr$("Repeat count must be 1 to 36.","Wiederhole 1- bis 36-mal."):ENDPROC
   ENDIF
   times%=value
   text$=FNtrim$(MID$(text$,bracket%+1,LEN(text$)-bracket%-1))
 ENDIF
 IF INSTR(text$,"[") OR INSTR(text$,"]") THEN
-  turtleValid%=FALSE:turtleNotice$="Use one repeat block, without nesting.":ENDPROC
+  turtleValid%=FALSE:turtleNotice$=FNtr$("Use one repeat block, without nesting.","Nur ein REPEAT, nicht verschachteln."):ENDPROC
 ENDIF
 IF LEN(text$)=0 THEN
-  turtleValid%=FALSE:turtleNotice$="Put a drawing command in the brackets.":ENDPROC
+  turtleValid%=FALSE:turtleNotice$=FNtr$("Put a drawing command in the brackets.","Schreibe einen Befehl in die Klammer."):ENDPROC
 ENDIF
 body$=text$:index%=0
 WHILE index%<times% AND turtleValid%
@@ -309,9 +310,9 @@ WHILE index%<times% AND turtleValid%
   guard$="Y":before%=turtleOpCount%
   IF LEFT$(text$,3)="IF " THEN
     then%=INSTR(text$," THEN ")
-    IF then%<7 turtleValid%=FALSE:turtleNotice$="Try IF 2+2=4 THEN F 3":ENDPROC
+    IF then%<7 turtleValid%=FALSE:turtleNotice$=FNtr$("Try IF 2+2=4 THEN F 3","Teste IF 2+2=4 THEN F 3"):ENDPROC
     guard$=FNturtleCondition$(MID$(text$,4,then%-4),size$,counter$)
-    IF guard$="" turtleValid%=FALSE:turtleNotice$="Try IF 2+2=4 THEN F 3":ENDPROC
+    IF guard$="" turtleValid%=FALSE:turtleNotice$=FNtr$("Try IF 2+2=4 THEN F 3","Teste IF 2+2=4 THEN F 3"):ENDPROC
     text$=MID$(text$,then%+6)
   ENDIF
   REPEAT
@@ -323,10 +324,10 @@ WHILE index%<times% AND turtleValid%
     part$=text$
     IF separator%>0 THEN
       part$=LEFT$(text$,separator%-1):text$=MID$(text$,separator%+1)
-      IF FNtrim$(text$)="" turtleValid%=FALSE:turtleNotice$="Add a command after the separator.":ENDPROC
+      IF FNtrim$(text$)="" turtleValid%=FALSE:turtleNotice$=FNtr$("Add a command after the separator.","Nach dem Trennzeichen fehlt ein Befehl."):ENDPROC
     ENDIF
     parts%+=1
-    IF parts%>16 turtleValid%=FALSE:turtleNotice$="Use at most 16 commands in a line.":ENDPROC
+    IF parts%>16 turtleValid%=FALSE:turtleNotice$=FNtr$("Use at most 16 commands in a line.","Maximal 16 Befehle pro Zeile."):ENDPROC
     part$=FNtrim$(part$)
     IF LEFT$(part$,3)="DO " THEN
       PROCturtleCall(FNtrim$(MID$(part$,4)),size$,counter$)
@@ -342,12 +343,12 @@ DEF PROCturtleCall(text$,size$,counter$)
 LOCAL pos%,name$,slot%,number$
 pos%=INSTR(text$+" "," "):name$=LEFT$(text$,pos%-1)
 slot%=FNturtleSlot(name$)
-IF slot%<0 turtleValid%=FALSE:turtleNotice$="Unknown recipe. Try LIST.":ENDPROC
-IF turtleActive%(slot%) turtleValid%=FALSE:turtleNotice$="A recipe cannot call itself.":ENDPROC
+IF slot%<0 turtleValid%=FALSE:turtleNotice$=FNtr$("Unknown recipe. Try LIST.","Unbekannte Figur. LIST zeigt alle."):ENDPROC
+IF turtleActive%(slot%) turtleValid%=FALSE:turtleNotice$=FNtr$("A recipe cannot call itself.","Kein Aufruf der eigenen Figur."):ENDPROC
 number$=FNtrim$(MID$(text$,pos%+1))
 IF number$="" number$="1"
 number$=FNturtleValue$(number$,size$,counter$)
-IF NOT FNisNumber(number$) turtleValid%=FALSE:turtleNotice$="Try DO BOX 3.":ENDPROC
+IF NOT FNisNumber(number$) turtleValid%=FALSE:turtleNotice$=FNtr$("Try DO BOX 3.","Teste DO BOX 3."):ENDPROC
 turtleActive%(slot%)=TRUE
 PROCturtleBlock(turtleBodies$(slot%),number$)
 turtleActive%(slot%)=FALSE
@@ -417,49 +418,49 @@ IF turtleGrid% AND verb$="PAINT" THEN
   opcode%=8
   IF LEN(argument$)=3 AND LEFT$(argument$,1)=CHR$(34) AND RIGHT$(argument$,1)=CHR$(34) argument$=MID$(argument$,2,1)
   IF LEN(argument$)<>1 OR argument$=CHR$(34) THEN
-    turtleValid%=FALSE:turtleNotice$="PAINT needs one symbol. Try PAINT X."
+    turtleValid%=FALSE:turtleNotice$=FNtr$("PAINT needs one symbol. Try PAINT X.","PAINT braucht ein Zeichen. Etwa PAINT X")
   ELSE
     value=ASC(argument$)
   ENDIF
   argument$=""
 ENDIF
 IF opcode%=0 THEN
-  turtleValid%=FALSE:turtleNotice$="Unknown command. H lists the words."
+  turtleValid%=FALSE:turtleNotice$=FNtr$("Unknown command. H lists the words.","Unbekannter Befehl. H zeigt die Liste.")
 ELSE
   IF opcode%=1 OR opcode%=2 OR opcode%=5 THEN
     argument$=FNturtleValue$(argument$,size$,counter$)
     IF NOT FNisNumber(argument$) THEN
-      turtleValid%=FALSE:turtleNotice$="A movement or ink needs a number."
+      turtleValid%=FALSE:turtleNotice$=FNtr$("A movement or ink needs a number.","Schritte, Winkel und Farbe als Zahl.")
     ELSE
       value=FNnumber(argument$)
       IF book% THEN
         value=INT(value)
-        IF value<1 turtleValid%=FALSE:turtleNotice$="Use a positive distance or angle."
+        IF value<1 turtleValid%=FALSE:turtleNotice$=FNtr$("Use a positive distance or angle.","Nimm eine positive Zahl ab 1.")
       ENDIF
-      IF ABS(value)>10000 turtleValid%=FALSE:turtleNotice$="Use a number from -10000 to 10000."
+      IF ABS(value)>10000 turtleValid%=FALSE:turtleNotice$=FNtr$("Use a number from -10000 to 10000.","Zahlen von -10000 bis 10000 erlaubt.")
       IF opcode%=5 AND (value<1 OR value>3 OR value<>INT(value)) THEN
-        turtleValid%=FALSE:turtleNotice$="INK 1 white, INK 2 teal, INK 3 amber."
+        turtleValid%=FALSE:turtleNotice$=FNtr$("INK 1 white, INK 2 teal, INK 3 amber.","INK 1 weiß, 2 türkis, 3 goldgelb.")
       ENDIF
       IF verb$="B" OR verb$="BK" OR verb$="BACK" OR verb$="R" OR verb$="RT" OR verb$="RIGHT" value=-value
     ENDIF
   ELSE
-    IF argument$<>"" turtleValid%=FALSE:turtleNotice$="That command takes no number."
+    IF argument$<>"" turtleValid%=FALSE:turtleNotice$=FNtr$("That command takes no number.","Dieser Befehl braucht keine Zahl.")
   ENDIF
 ENDIF
 IF turtleGrid% AND turtleValid% THEN
   IF opcode%=1 AND value<>INT(value) THEN
-    turtleValid%=FALSE:turtleNotice$="GRID uses whole steps. Try F 3."
+    turtleValid%=FALSE:turtleNotice$=FNtr$("GRID uses whole steps. Try F 3.","In GRID nur ganze Schritte, etwa F 3.")
   ENDIF
   IF opcode%=2 AND value/45<>INT(value/45) THEN
-    turtleValid%=FALSE:turtleNotice$="GRID turns in multiples of 45 degrees."
+    turtleValid%=FALSE:turtleNotice$=FNtr$("GRID turns in multiples of 45 degrees.","In GRID um 45, 90, 135 ... Grad drehen.")
   ENDIF
   IF opcode%=7 THEN
-    turtleValid%=FALSE:turtleNotice$="Use FREE for SPIRAL and STAR."
+    turtleValid%=FALSE:turtleNotice$=FNtr$("Use FREE for SPIRAL and STAR.","Wechsle für SPIRAL und STAR zu FREE.")
   ENDIF
 ENDIF
 IF NOT turtleValid% ENDPROC
 turtleBudget%-=1
-IF turtleBudget%<0 turtleValid%=FALSE:turtleNotice$="Too many moves. Limit 576.":ENDPROC
+IF turtleBudget%<0 turtleValid%=FALSE:turtleNotice$=FNtr$("Too many moves. Limit 576.","Zu viele Befehle. Maximal 576."):ENDPROC
 turtleOps%(turtleOpCount%)=opcode%:turtleArgs(turtleOpCount%)=value
 turtleOpCount%+=1
 ENDPROC
@@ -486,7 +487,7 @@ ENDPROC
 
 DEF PROCturtleUndo
 IF turtleHistoryCount%=0 THEN
-  turtleNotice$="Nothing to undo. Try a drawing first."
+  turtleNotice$=FNtr$("Nothing to undo. Try a drawing first.","Noch nichts zum Zurücknehmen.")
   ENDPROC
 ENDIF
 turtleHistoryCount%-=1
@@ -499,7 +500,7 @@ turtleLines%=turtleHistory(turtleHistoryCount%,5)
 turtleMark%=turtleHistory(turtleHistoryCount%,6)
 turtleOldX=turtleX:turtleOldY=turtleY
 turtleClipped%=FALSE:turtleFull%=FALSE
-turtleNotice$="Undone: picture, position and pen."
+turtleNotice$=FNtr$("Undone: picture, position and pen.","Bild, Ort und Stift wiederhergestellt.")
 ENDPROC
 
 DEF PROCturtleTravel(distance)
@@ -635,7 +636,7 @@ PRINT TAB(1+cursor%-start%,30);MID$(text$+" ",cursor%+1,1);
 COLOUR 128
 IF tooLong% THEN
   COLOUR 3
-  PRINT TAB(0,27);"120 characters max; Backspace to edit. ";
+  PRINT TAB(0,27);FNtr$("120 characters max; Backspace to edit. ","Max. 120 Zeichen. Rücktaste löscht.    ");
 ELSE
   COLOUR 2
   IF NOT turtleValid% COLOUR 3
@@ -649,9 +650,9 @@ ENDPROC
 DEF PROCturtleGuide
 LOCAL column%,row%,x%,y%,label$
 COLOUR 2
-PRINT TAB(0,0);"GRID   30 x 20     FREE switches page"
+PRINT TAB(0,0);FNtr$("GRID   30 x 20     FREE switches page","GRID   30 x 20    FREE andere Seite")
 COLOUR 1
-PRINT TAB(0,1);"F steps  L/R 45/90   ? route  NEXT goal"
+PRINT TAB(0,1);FNtr$("F steps  L/R 45/90   ? route  NEXT goal","F gehen  L/R 45/90   ? Weg  NEXT Ziel")
 GCOL 0,2
 RECTANGLE 144,272,992,672
 GCOL 0,1
@@ -714,10 +715,10 @@ IF turtleGrid% THEN
   turtleCells%()=0
 ELSE
   COLOUR 2
-  PRINT TAB(0,0);"TURTLE    GRID opens a second page"
+  PRINT TAB(0,0);FNtr$("TURTLE    GRID opens a second page","TURTLE    GRID öffnet zweite Seite")
   COLOUR 1
-  PRINT TAB(0,1);"Try REPEAT 4 [F 140; L 90]"
-  PRINT TAB(0,2);"SQUARE STAR SPIRAL   H help   Q quit"
+  PRINT TAB(0,1);FNtr$("Try REPEAT 4 [F 140; L 90]","Probiere REPEAT 4 [F 140; L 90]")
+  PRINT TAB(0,2);FNtr$("SQUARE STAR SPIRAL   H help   Q quit","SQUARE STAR SPIRAL   H Hilfe   Q Ende")
   GCOL 0,1
   RECTANGLE 32,224,1216,704
 ENDIF
@@ -742,24 +743,24 @@ PROCturtleCursor
 COLOUR 1
 IF turtleGrid% THEN
   COLOUR 3
-  PRINT TAB(0,25);"At (";turtleX;",";turtleY;") ";FNturtleHeading$;TAB(21,25);"Goal (";turtleGoalX%;",";turtleGoalY%;")"
+  PRINT TAB(0,25);FNtr$("At (","Bei (");turtleX;",";turtleY;") ";FNturtleHeading$;TAB(21,25);FNtr$("Goal (","Ziel (");turtleGoalX%;",";turtleGoalY%;")"
   COLOUR 1
 ELSE
-  PRINT TAB(0,25);"X ";INT(turtleX);"  Y ";INT(turtleY);"  Angle ";INT(turtleAngle)
+  PRINT TAB(0,25);"X ";INT(turtleX);"  Y ";INT(turtleY);FNtr$("  Angle ","  Winkel ");INT(turtleAngle)
 ENDIF
-pen$="up"
-IF turtlePen% pen$="down"
-PRINT TAB(0,26);"Pen ";pen$;"  Ink ";turtleColour%;"  Lines ";turtleLines%;"/512";
+pen$=FNtr$("up","hoch")
+IF turtlePen% pen$=FNtr$("down","ab")
+PRINT TAB(0,26);FNtr$("Pen ","Stift ");pen$;FNtr$("  Ink "," Farbe ");turtleColour%;FNtr$("  Lines "," Striche ");turtleLines%;"/512";
 IF turtleGrid% AND turtleMark%<>0 PRINT "  [";CHR$(turtleMark%);"]";
 COLOUR 2
 IF NOT turtleValid% COLOUR 3
 PRINT TAB(0,27);LEFT$(turtleNotice$,39)
 COLOUR 1
-IF turtleLast$="" THEN PRINT TAB(0,28);"LIST to design and edit your own shapes" ELSE PRINT TAB(0,28);LEFT$(turtleLast$,39)
+IF turtleLast$="" THEN PRINT TAB(0,28);FNtr$("LIST to design and edit your own shapes","LIST zum Entwerfen eigener Figuren") ELSE PRINT TAB(0,28);LEFT$(turtleLast$,39)
 IF turtleGrid% THEN
-  PRINT TAB(0,29);"PAINT X  LINE  Z undo   H help   Q quit"
+  PRINT TAB(0,29);FNtr$("PAINT X  LINE  Z undo   H help   Q quit","PAINT X  LINE  Z zurück H Hilfe Q Ende")
 ELSE
-  PRINT TAB(0,29);"Z undo  C clear  INK 1/2/3  HOME"
+  PRINT TAB(0,29);FNtr$("Z undo  C clear  INK 1/2/3  HOME","Z zurück  C leeren  INK 1/2/3  HOME")
 ENDIF
 ENDPROC
 
@@ -804,40 +805,40 @@ DEF PROCturtleHelp
 LOCAL key$
 CLS
 COLOUR 2
-PRINT "TURTLE - a small drawing language"
+PRINT FNtr$("TURTLE - a small drawing language","TURTLE - eine kleine Zeichensprache")
 COLOUR 1
 PRINT
-PRINT "F / FD / FORWARD number: go forward"
-PRINT "B / BK / BACK number: go backwards"
-PRINT "L / LEFT number: turn left"
-PRINT "R / RIGHT number: turn right"
-PRINT "U / PENUP    D / PENDOWN"
-PRINT "INK 1 white / 2 teal / 3 amber"
-PRINT "HOME: return to start without drawing"
-PRINT "Z / UNDO: undo one complete command"
-PRINT "CLEAR resets only the active page."
+PRINT FNtr$("F / FD / FORWARD number: go forward","F / FD / FORWARD Zahl vorwärts")
+PRINT FNtr$("B / BK / BACK number: go backwards","B / BK / BACK Zahl rückwärts")
+PRINT FNtr$("L / LEFT number: turn left","L / LEFT Winkel nach links")
+PRINT FNtr$("R / RIGHT number: turn right","R / RIGHT Winkel nach rechts")
+PRINT FNtr$("U / PENUP    D / PENDOWN","U / PENUP Stift hoch   D / PENDOWN ab")
+PRINT FNtr$("INK 1 white / 2 teal / 3 amber","INK 1 weiß / 2 türkis / 3 goldgelb")
+PRINT FNtr$("HOME: return to start without drawing","HOME zum Start, ohne zu zeichnen")
+PRINT FNtr$("Z / UNDO: undo one complete command","Z / UNDO nimmt einen Befehl zurück")
+PRINT FNtr$("CLEAR resets only the active page.","CLEAR löscht nur die aktuelle Seite.")
 COLOUR 2
-PRINT "GRID and FREE keep separate pictures."
+PRINT FNtr$("GRID and FREE keep separate pictures.","GRID und FREE haben eigene Bilder.")
 COLOUR 1
-PRINT "GRID starts north at (1,1). Try"
-PRINT "F 3; R 90; F 5 to arrive at (6,4)."
-PRINT "Whole steps. R 45 points diagonally."
-PRINT "? suggests a route. NEXT moves goal."
-PRINT "Try PROCRIGHT(45):PROCFORWARD(3)"
-PRINT "PAINT X stamps cells. LINE draws again."
-PRINT "Or PROCCHANGEPAINT(";CHR$(34);"X";CHR$(34);"). Up recalls."
+PRINT FNtr$("GRID starts north at (1,1). Try","GRID startet bei (1,1) nach Norden.")
+PRINT FNtr$("F 3; R 90; F 5 to arrive at (6,4).","Mit F 3; R 90; F 5 kommst du zu (6,4).")
+PRINT FNtr$("Whole steps. R 45 points diagonally.","Ganze Schritte. R 45 zeigt diagonal.")
+PRINT FNtr$("? suggests a route. NEXT moves goal.","? zeigt den Weg. NEXT ändert das Ziel.")
+PRINT FNtr$("Try PROCRIGHT(45):PROCFORWARD(3)","Teste PROCRIGHT(45):PROCFORWARD(3)")
+PRINT FNtr$("PAINT X stamps cells. LINE draws again.","PAINT X stempelt. LINE zieht Linien.")
+PRINT FNtr$("Or PROCCHANGEPAINT(","Oder PROCCHANGEPAINT(");CHR$(34);"X";CHR$(34);FNtr$("). Up recalls.","). Hoch: Zeile")
 COLOUR 2
-PRINT "FREE: centre start facing east"
+PRINT FNtr$("FREE: centre start facing east","FREE startet in der Mitte nach Osten.")
 COLOUR 1
 PRINT "  F 100; L 90; F 100"
-PRINT "Repeat a block (1 to 36 times):"
+PRINT FNtr$("Repeat a block (1 to 36 times):","Einen Block 1- bis 36-mal wiederholen")
 PRINT "  REPEAT 4 [F 140; L 90]"
 PRINT "  REPEAT 5 [F 220; R 144]"
-PRINT "Or try SQUARE, STAR or SPIRAL."
-PRINT "LIST shows how to make your own shapes."
-PRINT "Movement stops at the first edge."
-PRINT "512 strokes; the last 32 commands undo."
-PRINT "Q exits; any other key returns."
+PRINT FNtr$("Or try SQUARE, STAR or SPIRAL.","Oder probiere SQUARE, STAR, SPIRAL.")
+PRINT FNtr$("LIST shows how to make your own shapes.","LIST erklärt eigene Figuren.")
+PRINT FNtr$("Movement stops at the first edge.","Am ersten Rand hält die Figur an.")
+PRINT FNtr$("512 strokes; the last 32 commands undo.","512 Striche. Z bis zu 32 Befehle.")
+PRINT FNtr$("Q exits; any other key returns.","Q Ende. Andere Taste zum Bild.")
 key$=GET$
 turtleHelpQuit%=(key$="q" OR key$="Q")
 turtleQuit%=turtleHelpQuit%:turtleHelp%=FALSE
@@ -846,18 +847,18 @@ ENDPROC
 DEF PROCturtleLibrary
 LOCAL slot%,line%,key$
 CLS:COLOUR 2
-PRINT "TURTLE    Your shape library"
+PRINT FNtr$("TURTLE    Your shape library","TURTLE    Deine Figuren")
 COLOUR 1
 PRINT "TO BOX REPEAT 4 [F N; R 90]"
-PRINT "DO BOX 3   draws it with size N = 3."
+PRINT FNtr$("DO BOX 3   draws it with size N = 3.","DO BOX 3   zeichnet mit Größe N = 3.")
 PRINT "REPEAT 5 [DO BOX 2; F 3]"
-PRINT "A shape can call other shapes."
-PRINT "GRID accepts this counted loop"
+PRINT FNtr$("A shape can call other shapes.","Figuren können andere aufrufen.")
+PRINT FNtr$("GRID accepts this counted loop","In GRID geht auch diese Schleife")
 PRINT "FOR I=1 TO 4:PROCFORWARD(I):NEXT"
-PRINT "Try F N*2 or IF N=3 THEN F 2+3*2"
+PRINT FNtr$("Try F N*2 or IF N=3 THEN F 2+3*2","Teste F N*2 oder IF N=3 THEN F 2+3*2")
 COLOUR 3
-PRINT "EDIT BOX loads the line. DROP BOX"
-PRINT "removes it. CLEAR keeps your shapes."
+PRINT FNtr$("EDIT BOX loads the line. DROP BOX","EDIT BOX zum Bearbeiten. DROP BOX")
+PRINT FNtr$("removes it. CLEAR keeps your shapes.","zum Löschen. CLEAR behält Figuren.")
 line%=11
 FOR slot%=0 TO 7
   COLOUR 2:PRINT TAB(0,line%);STR$(slot%+1);" ";turtleNames$(slot%)
@@ -866,8 +867,13 @@ FOR slot%=0 TO 7
   line%+=2
 NEXT
 COLOUR 3
-PRINT TAB(0,28);"Saved until you quit. 8 shapes maximum."
-PRINT "Q exits; any other key returns."
+PRINT TAB(0,28);FNtr$("Saved until you quit. 8 shapes maximum.","Bis zum Ende bleiben bis zu 8 Figuren.")
+PRINT FNtr$("Q exits; any other key returns.","Q Ende. Andere Taste zum Bild.")
 key$=GET$:turtleList%=FALSE
 IF key$="q" OR key$="Q" turtleQuit%=TRUE
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

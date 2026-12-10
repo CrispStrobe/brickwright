@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: a calendar for exploring periodic motion.
+lang%=0
 PROCmain
 END
 
@@ -53,36 +54,36 @@ ENDPROC
 
 DEF FNreadDate(field%,default%,birth%,demo%)
 LOCAL date$,valid%,value%,message$,label$,parts%
-label$="1 / Start date"
-IF field%=2 label$="2 / Reference date"
-IF field%=3 label$="Jump to a date"
+label$=FNtr$("1 / Start date","1 / Startdatum")
+IF field%=2 label$=FNtr$("2 / Reference date","2 / Stichtag")
+IF field%=3 label$=FNtr$("Jump to a date","Zu einem Datum springen")
 message$=""
 REPEAT
   CLS
   COLOUR 2
-  PRINT TAB(1,1);"BIORHYTHMS    /    WAVES IN TIME"
+  PRINT TAB(1,1);FNtr$("BIORHYTHMS    /    WAVES IN TIME","BIORHYTHMS    /    WELLEN UND ZEIT")
   COLOUR 1
-  PRINT TAB(1,4);"Three sine waves start at zero."
-  PRINT TAB(1,5);"How often does each return to zero?"
-  PRINT TAB(1,7);"A maths exercise. These waves cannot"
-  PRINT TAB(1,8);"predict health or future events."
+  PRINT TAB(1,4);FNtr$("Three sine waves start at zero.","Drei Sinuskurven starten bei null.")
+  PRINT TAB(1,5);FNtr$("How often does each return to zero?","Wann treffen sie wieder auf null?")
+  PRINT TAB(1,7);FNtr$("A maths exercise. These waves cannot","Eine Matheaufgabe. Diese Kurven sagen")
+  PRINT TAB(1,8);FNtr$("predict health or future events.","weder Gesundheit noch Zukunft voraus.")
   COLOUR 2
   PRINT TAB(1,11);label$
   COLOUR 1
   IF field%>1 PRINT TAB(1,13);"Start  ";FNdateLabel$(birth%)
-  PRINT TAB(1,15);"Type DD/MM/YYYY or eight digits."
-  PRINT TAB(1,16);"Or enter day, month and year one"
-  PRINT TAB(1,17);"at a time. Use years 0001 to 9999."
+  PRINT TAB(1,15);FNtr$("Type DD/MM/YYYY or eight digits.","TT/MM/JJJJ oder acht Ziffern tippen.")
+  PRINT TAB(1,16);FNtr$("Or enter day, month and year one","Du kannst Tag, Monat und Jahr auch")
+  PRINT TAB(1,17);FNtr$("at a time. Use years 0001 to 9999.","einzeln eingeben. Jahre 0001 bis 9999.")
   IF demo% THEN
-    PRINT TAB(1,19);"Return for the leap day example"
-    PRINT TAB(1,20);"01/01/2000 to 29/02/2000"
+    PRINT TAB(1,19);FNtr$("Return for the leap day example","Enter zeigt den Schalttag im Beispiel")
+    PRINT TAB(1,20);FNtr$("01/01/2000 to 29/02/2000","01/01/2000 bis 29/02/2000")
   ELSE
-    PRINT TAB(1,19);"Return to keep ";FNdateLabel$(default%)
+    PRINT TAB(1,19);FNtr$("Return to keep ","Enter behält ");FNdateLabel$(default%)
   ENDIF
   COLOUR 3
   PRINT TAB(1,26);message$
   COLOUR 1
-  PRINT TAB(1,30);"Q + Return quits"
+  PRINT TAB(1,30);FNtr$("Q + Return quits","Q und Enter beenden")
   PRINT TAB(1,23);
   ON
   INPUT LINE "> " date$
@@ -95,10 +96,10 @@ REPEAT
     IF date$="" THEN =-1
   ENDIF
   valid%=FNentryDate(date$)
-  message$="Invalid date. Try DD/MM/YYYY."
+  message$=FNtr$("Invalid date. Try DD/MM/YYYY.","Ungültiges Datum. Nutze TT/MM/JJJJ.")
   IF valid% THEN
     value%=FNdayNumber(dateDay%,dateMonth%,dateYear%)
-    IF value%<birth% valid%=FALSE:message$="Use the start date or a later date."
+    IF value%<birth% valid%=FALSE:message$=FNtr$("Use the start date or a later date.","Wähle ein Datum ab dem Starttag.")
   ENDIF
 UNTIL valid%
 IF parts% dateFields%=TRUE
@@ -116,12 +117,12 @@ DEF FNdateParts$(day$)
 LOCAL month$,year$
 IF VAL(day$)<1 OR VAL(day$)>31 THEN ="invalid"
 PRINT TAB(1,24);
-INPUT LINE "Month 1-12   " month$
+PRINT FNtr$("Month 1-12   ","Monat 1-12   ");:INPUT LINE "" month$
 IF month$="Q" OR month$="q" THEN =""
 IF LEN(month$)>2 OR NOT FNdateDigits(month$) THEN ="invalid"
 IF VAL(month$)<1 OR VAL(month$)>12 THEN ="invalid"
 PRINT TAB(1,25);
-INPUT LINE "Year 1-9999  " year$
+PRINT FNtr$("Year 1-9999  ","Jahr 1-9999  ");:INPUT LINE "" year$
 IF year$="Q" OR year$="q" THEN =""
 IF LEN(year$)>4 OR NOT FNdateDigits(year$) THEN ="invalid"
 =RIGHT$("0"+day$,2)+"/"+RIGHT$("0"+month$,2)+"/"+RIGHT$("000"+year$,4)
@@ -239,7 +240,7 @@ IF period%<1 THEN =""
 REM Sine reaches zero after every half period. Odd periods include noon.
 halfDays%=((2*(pointer%-origin%)) DIV period%+1)*period%
 ordinal%=origin%+halfDays% DIV 2
-IF ordinal%>3652058 THEN ="Beyond 9999"
+IF ordinal%>3652058 THEN =FNtr$("Beyond 9999","Nach 9999")
 part$=" 00:00"
 IF halfDays% MOD 2 part$=" 12:00"
 =FNdateLabel$(ordinal%)+part$
@@ -248,25 +249,25 @@ DEF FNdateGuide
 LOCAL key$
 CLS
 COLOUR 2
-PRINT TAB(1,1);"HOW TO READ THE WAVES"
+PRINT TAB(1,1);FNtr$("HOW TO READ THE WAVES","SO LIEST DU DIE KURVEN")
 COLOUR 1
-PRINT TAB(1,4);"From ";FNdateLabel$(dateOrigin%);" to ";FNdateLabel$(datePointer%)
-PRINT TAB(1,5);"Elapsed days   ";datePointer%-dateOrigin%
-PRINT TAB(1,8);"A sine wave crosses zero twice in"
-PRINT TAB(1,9);"each cycle. Odd periods put some"
-PRINT TAB(1,10);"crossings halfway through a day."
-PRINT TAB(1,13);"Days   Old label    Next crossing"
-PRINT TAB(1,15);"23     Physical     ";FNnextZero$(dateOrigin%,datePointer%,23)
+PRINT TAB(1,4);FNtr$("From ","Von ");FNdateLabel$(dateOrigin%);FNtr$(" to "," bis ");FNdateLabel$(datePointer%)
+PRINT TAB(1,5);FNtr$("Elapsed days   ","Vergangene Tage   ");datePointer%-dateOrigin%
+PRINT TAB(1,8);FNtr$("A sine wave crosses zero twice in","Eine Sinuskurve geht pro Periode")
+PRINT TAB(1,9);FNtr$("each cycle. Odd periods put some","zweimal durch null. Bei ungerader")
+PRINT TAB(1,10);FNtr$("crossings halfway through a day.","Tageszahl auch genau mittags.")
+PRINT TAB(1,13);FNtr$("Days   Old label    Next crossing","Tage   Alter Name   Nächste Null")
+PRINT TAB(1,15);FNtr$("23     Physical     ","23     Körper       ");FNnextZero$(dateOrigin%,datePointer%,23)
 COLOUR 2
-PRINT TAB(1,17);"28     Emotional    ";FNnextZero$(dateOrigin%,datePointer%,28)
+PRINT TAB(1,17);FNtr$("28     Emotional    ","28     Gefühl       ");FNnextZero$(dateOrigin%,datePointer%,28)
 COLOUR 3
-PRINT TAB(1,19);"33     Intellectual ";FNnextZero$(dateOrigin%,datePointer%,33)
+PRINT TAB(1,19);FNtr$("33     Intellectual ","33     Verstand     ");FNnextZero$(dateOrigin%,datePointer%,33)
 COLOUR 1
-PRINT TAB(1,22);"These historical labels describe"
-PRINT TAB(1,23);"a belief. The curves predict nothing"
-PRINT TAB(1,24);"about your body, feelings or skills."
+PRINT TAB(1,22);FNtr$("These historical labels describe","Die alten Namen geben eine Annahme")
+PRINT TAB(1,23);FNtr$("a belief. The curves predict nothing","wieder. Die Kurven sagen nichts über")
+PRINT TAB(1,24);FNtr$("about your body, feelings or skills.","Körper, Gefühle oder Können aus.")
 COLOUR 2
-PRINT TAB(1,28);"Space plots the waves     Q quits"
+PRINT TAB(1,28);FNtr$("Space plots the waves     Q quits","Leertaste zeichnet Kurven     Q Ende")
 REPEAT
   key$=INKEY$(10)
 UNTIL key$=" " OR key$=CHR$(13) OR key$="Q" OR key$="q" OR key$="h" OR key$="H"
@@ -285,9 +286,9 @@ IF elapsed%<dateSpan% first%=-elapsed%
 IF datePointer%+dateSpan%>3652058 last%=3652058-datePointer%
 CLS
 COLOUR 2
-PRINT TAB(1,0);"BIORHYTHMS   /   ";MID$("MonTueWedThuFriSatSun",1+3*(datePointer% MOD 7),3);" ";FNdateLabel$(datePointer%)
+PRINT TAB(1,0);"BIORHYTHMS   /   ";MID$(FNtr$("MonTueWedThuFriSatSun","Mo.Di.Mi.Do.Fr.Sa.So."),1+3*(datePointer% MOD 7),3);" ";FNdateLabel$(datePointer%)
 COLOUR 1
-PRINT TAB(1,2);"Start ";FNdateLabel$(dateOrigin%);"     Day ";elapsed%
+PRINT TAB(1,2);"Start ";FNdateLabel$(dateOrigin%);FNtr$("     Day ","     Tag ");elapsed%
 PRINT TAB(0,6);"+1";TAB(1,12);"0";TAB(0,18);"-1"
 GCOL 0,1
 FOR x%=100 TO 1180 STEP 24
@@ -315,24 +316,29 @@ dateReveal%=FALSE
 COLOUR 1
 IF first%=-dateSpan% PRINT TAB(1,20);FNdateLabel$(datePointer%+first%)
 IF last%=dateSpan% PRINT TAB(29,20);FNdateLabel$(datePointer%+last%)
-PRINT TAB(15,20);"+/-";dateSpan%;" days"
+PRINT TAB(15,20);"+/-";dateSpan%;FNtr$(" days"," Tage")
 COLOUR 2
-hint$="1 2 3  Inspect one wave    0  Show all"
+hint$=FNtr$("1 2 3  Inspect one wave    0  Show all","1 2 3  Einzelne Kurve    0  Alle")
 IF dateFocus%>0 THEN
   period%=18+dateFocus%*5
-  hint$="Phase "+STR$(elapsed% MOD period%)+"/"+STR$(period%)+"   N +"+STR$(period%)+" days   0 all"
+  hint$="Phase "+STR$(elapsed% MOD period%)+"/"+STR$(period%)+"   N +"+STR$(period%)+FNtr$(" days   0 all"," Tage   0 alle")
 ENDIF
 PRINT TAB(1,22);hint$
 COLOUR 1
-PRINT TAB(1,24);"Left/Right -/+ day   Up/Down +/- week"
-PRINT TAB(1,25);"J jump   Z zoom      Return reset day"
-PRINT TAB(1,26);"R edit dates   H crossings    Q quit"
+PRINT TAB(1,24);FNtr$("Left/Right -/+ day   Up/Down +/- week","Links/rechts -/+ Tag  Auf/ab +/- Woche")
+PRINT TAB(1,25);FNtr$("J jump   Z zoom      Return reset day","J Sprung   Z Zoom   Enter Stichtag")
+PRINT TAB(1,26);FNtr$("R edit dates   H crossings    Q quit","R Daten   H Nullstellen    Q Ende")
 COLOUR 3
 IF datePointer%=3652058 THEN
-  PRINT TAB(1,28);"At last day of year 9999."
+  PRINT TAB(1,28);FNtr$("At last day of year 9999.","Letzter Tag im Jahr 9999.")
 ELSE
-  IF datePointer%=dateOrigin% PRINT TAB(1,28);"At start. Right moves forward."
+  IF datePointer%=dateOrigin% PRINT TAB(1,28);FNtr$("At start. Right moves forward.","Am Start. Nach rechts geht es weiter.")
 ENDIF
 COLOUR 1
-PRINT TAB(1,30);"Sine waves only. No health forecast."
+PRINT TAB(1,30);FNtr$("Sine waves only. No health forecast.","Keine Vorhersage zur Gesundheit.")
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

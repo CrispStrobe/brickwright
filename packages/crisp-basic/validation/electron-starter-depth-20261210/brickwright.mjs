@@ -88,10 +88,9 @@ export async function checkConsumer(page, origin) {
         const label = language + '/' + id;
         await page.evaluate(async ({id, language}) => {
             const base = '/examples/electron-starter/';
-            const {germanStarterSource} = await import('/scripts/electron-starter-locale.mjs');
-            const [source, dictionary] = await Promise.all([fetch(base + id + '.bas').then(r => r.text()),
-                fetch(base + 'de/' + id + '.json').then(r => r.json())]);
-            window.runActivity(language === 'de' ? germanStarterSource(source, id, dictionary) : source);
+            const {starterSource} = await import('/scripts/electron-starter-locale.mjs');
+            const source = await fetch(base + id + '.bas').then(r => r.text());
+            window.runActivity(starterSource(source, id, language));
         }, {id, language});
         try {
             const ready = async method => {

@@ -190,3 +190,47 @@ PRINT cases%;",";ok%
 `);
     assert.deepEqual(trace, ['324,-1']);
 });
+
+test('Traffic lab: compare rivals with the same steering, then play each forecast for real', async t => {
+    const trace = await drive(t, `
+PROCsetup
+FOR shape%=0 TO 1
+  rings%=(shape%=1):ok%=TRUE
+  FOR board%=1 TO 9
+    FOR rival%=1 TO 3
+      opponent%=1:PROCnew:level%=board%:PROCdistrict:paused%=TRUE
+      PROCcontrol("J"):PROCcontrol("L")
+      IF rings% THEN PROCcontrol("I") ELSE PROCcontrol("W")
+      shown%=rival%:PROCcompare
+      IF testing% OR NOT paused% OR tick%<>parcels% OR history%<>1 OR lost% ok%=FALSE
+      PROCcontrol("L"):opponent%=0:testing%=rival%
+      FOR stepNo%=0 TO 16
+        IF stepNo%>0 AND NOT lost% PROCcontrol("N")
+        IF px%<>trail%(stepNo%,0) OR py%<>trail%(stepNo%,1) ok%=FALSE
+        IF ex%<>trail%(stepNo%,2) OR ey%<>trail%(stepNo%,3) ok%=FALSE
+        IF lost%<>(impact%(rival%)>0 AND stepNo%>=impact%(rival%)) ok%=FALSE
+      NEXT
+    NEXT
+  NEXT
+  PRINT ok%
+NEXT
+`);
+    assert.deepEqual(trace, ['-1','-1']);
+});
+
+test('Traffic lab: cancelling a board keeps the drive, starting practice protects records', async t => {
+    const trace = await drive(t, `
+PROCsetup:PROCnew:PROCcontrol("J")
+PROCcontrol("L"):PROCcontrol("8"):PROCcontrol("L")
+PRINT level%;",";tick%;",";best%;",";history%;",";practice%
+PROCcontrol("L"):PROCcontrol("8"):PROCcontrol(CHR$(13))
+PRINT level%;",";practice%;",";best%;",";history%;",";tick%;",";compare%
+PROCcontrol("L"):PROCcompare
+FOR i%=1 TO 3:PRINT redSteps%(i%);",";closest%(i%);",";impact%(i%):NEXT
+PROCcontrol("L"):PROCcontrol("J"):PROCcontrol("J")
+PRINT score%>best% AND best%=6 AND practice% AND paused%
+PROCcontrol("R")
+PRINT level%=1 AND NOT practice% AND best%=6
+`);
+    assert.deepEqual(trace, ['1,6,6,1,0','8,-1,6,0,0,0','16,12,0','16,2,0','16,6,0','-1','-1']);
+});

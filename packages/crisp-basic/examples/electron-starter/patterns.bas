@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: a two-key kaleidoscope and a geometry studio.
+lang%=0
 PROCmain
 END
 
@@ -63,11 +64,11 @@ savedFamily%=patternFamily%:savedTurn%=patternTurn%:savedRipple%=patternRipple%
 savedPalette%=patternPalette%:savedMirror%=patternMirror%
 savedPair$=patternPair$:savedGroups%=patternGroups%
 savedPhase=patternPhase:savedOuter=patternOuter
-patternSaved%=TRUE:patternPaused%=TRUE:patternNotice$="Saved. B to compare"
+patternSaved%=TRUE:patternPaused%=TRUE:patternNotice$=FNtr$("Saved. B to compare","Gespeichert. B Tausch")
 ENDPROC
 
 DEF PROCpatternCompare
-IF NOT patternSaved% patternNotice$="Save first with S":ENDPROC
+IF NOT patternSaved% patternNotice$=FNtr$("Save first with S","Erst S zum Speichern"):ENDPROC
 SWAP savedFamily%,patternFamily%:SWAP savedTurn%,patternTurn%
 SWAP savedRipple%,patternRipple%:SWAP savedPalette%,patternPalette%
 SWAP savedMirror%,patternMirror%:SWAP savedPair$,patternPair$
@@ -186,7 +187,7 @@ ENDPROC
 DEF PROCpatternColours
 CASE patternPalette% OF
   WHEN 1
-    patternColours$="Reef"
+    patternColours$=FNtr$("Reef","Riff")
     COLOUR 1,61,123,237:COLOUR 2,26,218,223:COLOUR 3,70,231,167
     COLOUR 4,255,218,83:COLOUR 5,255,125,91:COLOUR 6,238,84,129
   WHEN 2
@@ -194,11 +195,11 @@ CASE patternPalette% OF
     COLOUR 1,81,86,211:COLOUR 2,74,135,246:COLOUR 3,90,198,251
     COLOUR 4,160,249,241:COLOUR 5,83,219,183:COLOUR 6,21,171,183
   WHEN 3
-    patternColours$="Bloom"
+    patternColours$=FNtr$("Bloom","Blüte")
     COLOUR 1,163,98,235:COLOUR 2,251,141,220:COLOUR 3,253,103,165
     COLOUR 4,255,173,119:COLOUR 5,254,229,105:COLOUR 6,146,213,136
   WHEN 4
-    patternColours$="Ember"
+    patternColours$=FNtr$("Ember","Glut")
     COLOUR 1,208,54,110:COLOUR 2,246,76,78:COLOUR 3,255,135,48
     COLOUR 4,255,187,73:COLOUR 5,253,239,131:COLOUR 6,249,156,156
 ENDCASE
@@ -206,66 +207,66 @@ ENDPROC
 
 DEF FNpatternFamily$
 CASE patternFamily% OF
-  WHEN 1:="Pinwheel"
-  WHEN 2:="Braids"
-  WHEN 3:="Petals"
-  WHEN 4:="Fans"
+  WHEN 1:=FNtr$("Pinwheel","Windrad")
+  WHEN 2:=FNtr$("Braids","Zöpfe")
+  WHEN 3:=FNtr$("Petals","Blätter")
+  WHEN 4:=FNtr$("Fans","Fächer")
   WHEN 5:="Lissajous"
-  WHEN 6:="Rose"
-  WHEN 7:="Twin wheels"
+  WHEN 6:=FNtr$("Rose","Rose")
+  WHEN 7:=FNtr$("Twin wheels","Doppelrad")
 ENDCASE
-="Chord wheel"
+=FNtr$("Chord wheel","Sehnenrad")
 
 DEF PROCpatternGuide
 CLS
 COLOUR 8
-PRINT TAB(0,0);"PATTERNS / LAB"
+PRINT TAB(0,0);FNtr$("PATTERNS / LAB","MUSTER / LABOR")
 PRINT TAB(0,2);patternFamily%;"/8 ";FNpatternFamily$
 COLOUR 7
 CASE patternFamily% OF
   WHEN 1,2,3
-    PRINT TAB(0,5);"One line turns through four corners."
-    PRINT TAB(0,7);"M adds a reflection at each turn."
-    PRINT TAB(0,9);"Try a turn of 10, then 9 degrees."
-    PRINT TAB(0,11);"How often does each angle repeat?"
+    PRINT TAB(0,5);FNtr$("One line turns through four corners.","Eine Linie dreht sich in vier Ecken.")
+    PRINT TAB(0,7);FNtr$("M adds a reflection at each turn.","M spiegelt jede dieser Linien.")
+    PRINT TAB(0,9);FNtr$("Try a turn of 10, then 9 degrees.","Versuche erst 10, dann 9 Grad.")
+    PRINT TAB(0,11);FNtr$("How often does each angle repeat?","Wie oft kommt jeder Winkel vor?")
   WHEN 4
-    PRINT TAB(0,5);"Four fans sweep across the page."
-    PRINT TAB(0,7);"Spread moves two of their origins."
-    PRINT TAB(0,9);"Look for the waves in the other ends."
-    PRINT TAB(0,11);"Type two digits for a fresh design."
+    PRINT TAB(0,5);FNtr$("Four fans sweep across the page.","Vier Fächer füllen das Blatt.")
+    PRINT TAB(0,7);FNtr$("Spread moves two of their origins.","Weite verschiebt zwei Startpunkte.")
+    PRINT TAB(0,9);FNtr$("Look for the waves in the other ends.","Wo siehst du Wellen an den Enden?")
+    PRINT TAB(0,11);FNtr$("Type two digits for a fresh design.","Zwei Ziffern für einen neuen Entwurf.")
   WHEN 5
-    PRINT TAB(0,5);"A dot swings across and up and down."
-    PRINT TAB(0,7);"Turn counts horizontal swings."
-    PRINT TAB(0,9);"Ripple counts vertical swings."
-    PRINT TAB(0,11);"Compare 3 and 2 with 6 and 4."
+    PRINT TAB(0,5);FNtr$("A dot swings across and up and down.","Ein Punkt schwingt quer und aufwärts.")
+    PRINT TAB(0,7);FNtr$("Turn counts horizontal swings.","Winkel zählt waagrechte Schwingungen.")
+    PRINT TAB(0,9);FNtr$("Ripple counts vertical swings.","Welle zählt senkrechte Schwingungen.")
+    PRINT TAB(0,11);FNtr$("Compare 3 and 2 with 6 and 4.","Vergleiche 3 und 2 mit 6 und 4.")
   WHEN 6
-    PRINT TAB(0,5);"Turn counts laps around the centre."
-    PRINT TAB(0,7);"Ripple counts the changes in radius."
-    PRINT TAB(0,9);"Set turn to 1. Try ripple 5 then 6."
-    PRINT TAB(0,11);"How many petals can you count?"
+    PRINT TAB(0,5);FNtr$("Turn counts laps around the centre.","Winkel zählt Runden um die Mitte.")
+    PRINT TAB(0,7);FNtr$("Ripple counts the changes in radius.","Welle zählt den Wechsel des Radius.")
+    PRINT TAB(0,9);FNtr$("Set turn to 1. Try ripple 5 then 6.","Winkel auf 1. Welle auf 5, dann 6.")
+    PRINT TAB(0,11);FNtr$("How many petals can you count?","Wie viele Blätter zählst du?")
   WHEN 7
-    PRINT TAB(0,5);"Two arms rotate in opposite ways."
-    PRINT TAB(0,7);"Turn drives the longer arm."
-    PRINT TAB(0,9);"Ripple drives the shorter arm."
-    PRINT TAB(0,11);"Try 2 and 7. Then 3 and 6."
+    PRINT TAB(0,5);FNtr$("Two arms rotate in opposite ways.","Zwei Arme drehen sich gegenläufig.")
+    PRINT TAB(0,7);FNtr$("Turn drives the longer arm.","Winkel bewegt den längeren Arm.")
+    PRINT TAB(0,9);FNtr$("Ripple drives the shorter arm.","Welle bewegt den kürzeren Arm.")
+    PRINT TAB(0,11);FNtr$("Try 2 and 7. Then 3 and 6.","Versuche 2 und 7. Dann 3 und 6.")
   WHEN 8
-    PRINT TAB(0,5);"Number 160 points around a circle."
-    PRINT TAB(0,7);"Join each to its number times turn,"
-    PRINT TAB(0,9);"plus ripple, wrapping around at 160."
-    PRINT TAB(0,11);"Compare turn 2, 3 and 4."
+    PRINT TAB(0,5);FNtr$("Number 160 points around a circle.","Nummeriere 160 Punkte am Kreis.")
+    PRINT TAB(0,7);FNtr$("Join each to its number times turn,","Verbinde jeden mit Nummer mal Winkel")
+    PRINT TAB(0,9);FNtr$("plus ripple, wrapping around at 160.","plus Welle. Ab 160 von vorn.")
+    PRINT TAB(0,11);FNtr$("Compare turn 2, 3 and 4.","Vergleiche Winkel 2, 3 und 4.")
 ENDCASE
 COLOUR 9
-PRINT TAB(0,14);"D preset    F next family"
-PRINT TAB(0,16);"Return redraw    U back one group"
+PRINT TAB(0,14);FNtr$("D preset    F next family","D Vorlage   F nächste Form")
+PRINT TAB(0,16);FNtr$("Return redraw    U back one group","Enter neu zeichnen    U zurück")
 COLOUR 7
-PRINT TAB(0,18);"J varies this design at random."
-PRINT TAB(0,20);"S keeps a drawing at this step."
-PRINT TAB(0,21);"Change it. B swaps the two versions."
-PRINT TAB(0,23);"S replaces your bookmark."
-PRINT TAB(0,25);"N random radial   R new random seed"
-PRINT TAB(0,27);"G shows how each step is built."
+PRINT TAB(0,18);FNtr$("J varies this design at random.","J würfelt eine neue Variante aus.")
+PRINT TAB(0,20);FNtr$("S keeps a drawing at this step.","S merkt sich den aktuellen Stand.")
+PRINT TAB(0,21);FNtr$("Change it. B swaps the two versions.","Ändere ihn. B tauscht beide Bilder.")
+PRINT TAB(0,23);FNtr$("S replaces your bookmark.","S ersetzt das gemerkte Bild.")
+PRINT TAB(0,25);FNtr$("N random radial   R new random seed","N Zufallsbild   R neuer Zufallsstart")
+PRINT TAB(0,27);FNtr$("G shows how each step is built.","G zeigt, wie jeder Schritt entsteht.")
 COLOUR 8
-PRINT TAB(0,29);"H back    F change family    Q quit"
+PRINT TAB(0,29);FNtr$("H back    F change family    Q quit","H zurück   F nächste Form   Q Ende")
 ENDPROC
 
 DEF PROCpatternScreen
@@ -279,29 +280,29 @@ ELSE
   COLOUR 8
   PRINT TAB(0,0);"PATTERNS"
   COLOUR 7
-  PRINT TAB(33,0);"Q quit"
-  parameter$="turn"
-  IF patternFamily%=4 parameter$="spread"
-  PRINT TAB(0,2);FNpatternUpper$(LEFT$(parameter$,1));MID$(parameter$,2);" ";patternTurn%;"   Ripple ";patternRipple%;
+  PRINT TAB(33,0);FNtr$("Q quit","Q Ende")
+  parameter$=FNtr$("turn","Winkel")
+  IF patternFamily%=4 parameter$=FNtr$("spread","Weite")
+  PRINT TAB(0,2);FNpatternUpper$(LEFT$(parameter$,1));MID$(parameter$,2);" ";patternTurn%;FNtr$("   Ripple ","   Welle ");patternRipple%;
   IF patternFamily%<5 THEN
-    IF patternMirror% THEN PRINT TAB(23,2);"8 lines / group" ELSE PRINT TAB(23,2);"4 lines / group"
+    IF patternMirror% THEN PRINT TAB(23,2);FNtr$("8 lines / group","8 Linien/Gruppe") ELSE PRINT TAB(23,2);FNtr$("4 lines / group","4 Linien/Gruppe")
   ELSE
-    IF patternMirror% THEN PRINT TAB(23,2);"2 lines / group" ELSE PRINT TAB(23,2);"1 line / group"
+    IF patternMirror% THEN PRINT TAB(23,2);FNtr$("2 lines / group","2 Linien/Gruppe") ELSE PRINT TAB(23,2);FNtr$("1 line / group","1 Linie/Gruppe")
   ENDIF
   PRINT TAB(0,4);patternColours$
   FOR i%=1 TO 6
     GCOL 0,i%:RECTANGLE FILL 192+(i%-1)*52,874,44,14
   NEXT
-  PRINT TAB(0,1);"F family  D preset  J vary  U back  H ?"
-  PRINT TAB(0,27);"Left/right ";parameter$;TAB(21,27);"Up/down ripple"
-  PRINT TAB(0,28);"M mirror   C colours   Return replay"
-  PRINT TAB(0,29);"P pause   Space step   V full screen"
-  PRINT TAB(0,30);"S save   B swap   N radial   X cancel"
+  PRINT TAB(0,1);FNtr$("F family  D preset  J vary  U back  H ?","F Form  D Vorlage J neu  U zurück  H ?")
+  PRINT TAB(0,27);FNtr$("Left/right ","Links/rechts ");parameter$;TAB(21,27);FNtr$("Up/down ripple","Auf/ab Welle")
+  PRINT TAB(0,28);FNtr$("M mirror   C colours   Return replay","M spiegeln  C Farben  Enter wiederholen")
+  PRINT TAB(0,29);FNtr$("P pause   Space step   V full screen","P Pause   Leer Schritt   V Vollbild")
+  PRINT TAB(0,30);FNtr$("S save   B swap   N radial   X cancel","S merken   B Tausch   N neu   X Abbruch")
   COLOUR 8
   IF patternGuide% THEN
-    PRINT TAB(0,31);"G hide guide   Space next   U back";
+    PRINT TAB(0,31);FNtr$("G hide guide   Space next   U back","G aus   Leer weiter   U zurück");
   ELSE
-    PRINT TAB(0,31);"Type two digits for fans   G guide";
+    PRINT TAB(0,31);FNtr$("Type two digits for fans   G guide","Zwei Ziffern für Fächer   G Aufbau");
   ENDIF
 ENDIF
 REM Repaint exactly the same groups after editing a paused drawing.
@@ -318,14 +319,14 @@ DEF PROCpatternStatus
 LOCAL message$,state$
 IF patternFull% ENDPROC
 message$=FNpatternFamily$+"  00-99"
-IF patternPair$<>"" message$="Fans "+patternPair$+"   Next: __"
+IF patternPair$<>"" message$=FNtr$("Fans ","Fächer ")+patternPair$+FNtr$("   Next: __","   Neu: __")
 IF patternNotice$<>"" message$=patternNotice$
-IF patternDigit$<>"" message$="Second digit: "+patternDigit$+"_"
+IF patternDigit$<>"" message$=FNtr$("Second digit: ","Zweite Ziffer: ")+patternDigit$+"_"
 COLOUR 9
 PRINT TAB(11,0);message$;SPC(21-LEN(message$))
-state$="Drawing"
-IF patternPaused% state$="Paused"
-IF patternGroups%=160 state$="Complete"
+state$=FNtr$("Drawing","Zeichne")
+IF patternPaused% state$=FNtr$("Paused","Pause")
+IF patternGroups%=160 state$=FNtr$("Complete","Fertig")
 COLOUR 8
 PRINT TAB(18,4);SPC(21)
 PRINT TAB(18,4);state$;"  ";patternGroups%;"/160"
@@ -518,3 +519,8 @@ DEF FNpatternUpper$(key$)
 IF LEN(key$)<>1 =key$
 IF ASC(key$)>=97 AND ASC(key$)<=122 =CHR$(ASC(key$)-32)
 =key$
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

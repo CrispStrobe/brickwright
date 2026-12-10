@@ -19,6 +19,18 @@ for (const [name, keys] of Object.entries(journeys)) test(`${name}: real SDL mai
     await runSDL(t, name, '', {main: true, keys});
 });
 
+test('one running BASIC listing can show the same practice record in both languages', async t => {
+    const {text} = await runSDL(t, 'keyboard', `
+MODE 1:OFF
+PROCkeyboardLesson(1,0):PROCtypeTimed("x",10):PROCtypeTimed("a",50)
+PROCrankKeys:PROCprogressPage(0)
+lang%=1:PROCprogressPage(0)
+lang%=0:PROCprogressPage(0)
+`);
+    assert.deepEqual(text.match(/Hits 1   Misses 1|Treffer 1   Fehler 1/g),
+        ['Hits 1   Misses 1', 'Treffer 1   Fehler 1', 'Hits 1   Misses 1']);
+});
+
 test('keyboard SPACE begins all lessons again after returning from the case lesson', async t => {
     const {text} = await runSDL(t, 'keyboard', '', {main: true, keys: '2\t Q'});
     const caseAt = text.indexOf('2 / CASE');

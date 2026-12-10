@@ -43,7 +43,9 @@ open a text field on a touch device. Select **Edit BASIC** below the display
 to change the whole program. Start runs your version. Try changing the first
 `pianoTempo%=150` to `pianoTempo%=90` and replaying the same tune. Use
 **Restore** to undo your changes or **Save .bas** to download the listing.
-Each language has its own drafts in memory until the page reloads.
+The download includes both languages. Change `lang%=0` to `lang%=1`
+near the top and run it to see German. The editor keeps separate drafts
+for the two starting languages until the page reloads.
 
 ### Practise with a learner profile
 
@@ -53,9 +55,17 @@ try **1**, type `xa`, then press **Tab**, **9** and **Enter**. You just made
 and corrected one mistake on A. The coach now brings A back between other
 keys. Try **8** to start the ten-stage finger course.
 
+On the progress screen, **F** ranks finger performance by the intended
+key and layout. Select a finger and press Enter to drill it. A keyboard
+cannot tell which finger you actually used. **H** charts 28 active days.
+Left and Right inspect individual days. **7** puts due keys first. Correct
+recall spaces reviews by 1, 3, 7, 14, 30 and then 60 days. Missed keys
+return the next day. Extra successful practice cannot postpone a due date.
+
 The browser keeps numbers for KEYBOARD, GREETER and RIVERGAME in local
 storage. This includes the keyboard layout, per-character results, course
-stage, completed river puzzles and prediction scores. Visitor names,
+stage, local practice dates, daily and finger totals, next review dates,
+completed river puzzles and prediction scores. Visitor names,
 phrases, the order of keystrokes and custom exercise text stay out of these
 records. Leave a typing exercise with **Tab** to record your latest attempts
 before closing the page. Select the program and learner while stopped and
@@ -205,27 +215,42 @@ standalone runtime or an original-Electron tape image.
 | Activity | What it offers | Main controls |
 | --- | --- | --- |
 | **INTRO** | Guided cassette and book tours, recorder practice and a running clock. | G opens the index. H there teaches tape controls. B at welcome opens the book. Space opens the browser. |
-| **KEYBOARD** | Timed hunts, ten stages of touch typing and coaching for individual keys. | 1–6 lessons, 7 coach, 8 finger course, 9 progress, 0 custom text. L changes layout. Tab returns to lessons. |
+| **KEYBOARD** | Timed hunts, ten stages of touch typing and coaching for individual keys. | 1–6 lessons, 7 coach, 8 finger course, 9 progress with H history or F fingers, 0 custom text. L changes layout. Tab returns to lessons. |
 | **SKETCH** | Seven inks, mirrored strokes, variable brushes and live previews. | Arrows move. 1–7 ink, 0 erase, 8 travel. L/B/O/T line, box, oval, triangle. Space fills a shape. G previews a bucket fill, R mirrors, E sets width. Enter applies, X cancels, U/Y undo/redo, H helps. |
 | **PIANO** | Compose up to 96 notes and rests, edit phrases, practise by ear. | Tab switches keyboard. Up/down octave. Left/right selects a note. R inserts. 2/4/8 sets length, Space rests, 5 undoes. 6 marks a phrase, 7 loops it, 3 tests your ear. ? shows help. |
-| **DODGEMS** | Cross three rings or navigate streets against a rival that switches to interception on board 4. | H teaches. P starts or pauses. T changes track and V changes rival while paused. Arrows steer, I/O queue a lane, 1–9 set speed. J next junction, N step, B brake, U rewind. |
+| **DODGEMS** | Cross three rings or navigate streets against a rival that switches to interception on board 4. | H teaches. P starts or pauses. T changes track and V changes rival while paused. Arrows steer, I/O queue a lane, 1–9 set speed. J next junction, N step, B brake, U rewind. L compares rivals. |
 | **BIORHYTHMS** | Date arithmetic and three sine waves. A maths exercise with no health prediction. | Return for a sample or enter two dates. Arrows browse, 1–3 isolate, 0 restores all. Z zooms, J jumps, H explains, R edits. |
 | **CLOCK** | Live analogue and digital displays plus a separate six-round practice dial. | Return at hours for noon. 1/2/3 selects a view, 4 resets. L enters a lesson or returns to the running clock. Type four digits or use arrows, then Enter. |
 | **GOMOKU** | Play on a 19 × 19 board or solve six tactics puzzles. | L sets the opponent at setup. T opens puzzles. Tap a cell or move with arrows, E tests, Space plays. H suggests, V marks wins, U undoes. |
 | **MESSAGE** | Cue five demonstrations on a practice recorder. | Space flips the tape. L opens the deck. P plays, S stops, N chooses a target, F advances, R rewinds. |
 | **PATTERNS** | Eight families, construction guides and a comparison bookmark. | Two digits for fans. F family, D preset, J variation. G guides, Space step, U back, S save, B compare. H for help, V full view. |
-| **MARSLANDER** | Fly successive deliveries. Watch the fuel warning, drift and approach speed. | T flies a practice route or hands over. S cycles surveys, V brakes drift. Z or Y tilts left, X right. Space gives a short burn. B toggles sustained thrust, 0 levels, N takes off, H explains. L reviews landings. |
-| **BUGZAP** | Choose endless play, ten tries or Storm. | B enters Storm. Dodge the spark after it locks on. C selects the challenge. Z/X moves, Space fires. Speed 1 adds a lead marker. 1–3 restarts at the chosen speed. P pauses, H helps, L reviews attempts. |
+| **MARSLANDER** | Fly successive deliveries. Watch the fuel warning, drift and approach speed. | E starts a 12-site trek. T flies a practice route or hands over. S cycles surveys, V brakes drift. Z or Y tilts left, X right. Space gives a short burn. B toggles sustained thrust, 0 levels, N takes off, H explains. L reviews landings. |
+| **BUGZAP** | Choose endless play, ten tries or Storm. | T opens the timing lab. B enters Storm. Dodge the spark after it locks on. C selects the challenge. Z/X moves, Space fires. Speed 1 adds a lead marker. 1–3 restarts at the chosen speed. P pauses, H helps, L reviews attempts. |
 | **ISLAND** | Change the weather, investigate waves or sail through three courses. | 1/2/3 sets the sky. A resumes, T adds wind, B shows a boat. W opens waves, S sailing, G suggests a route, H helps. |
 | **PLANETS** | Measure moon overlap or experiment with four elliptical orbits. | 1/2 near or far. J next contact. V switches to orbits. Select 1–4 and vary eccentricity with E. A/F nearest or farthest. Arrows step or tilt, H explains. |
 | **BYE** | Edit and perform a five-line farewell loop. | L opens the workshop. E edits, arrows change repeat count and pitch, 1–3 choose ink, S steps, R runs and U undoes. Enter performs. |
-| **GREETER** | Give eight visitors their own replies for four moods. Predict the result of a change. | Enter a name. N changes visitor, T teaches, S changes voice. L edits rules, G applies a mood, P tests a prediction. |
-| **RIVERGAME** | Solve five puzzles, explain unsafe moves and compare routes. | L opens the lab. Choose 1–5, C predicts, T replays. At the river 0 travels alone, F/C/G chooses cargo. Space confirms, H hints, U undoes. |
+| **GREETER** | Give eight visitors their own replies for four moods. Predict the result of a change. | Enter a name. D designs priority rules. N changes visitor, T teaches, S changes voice. L edits rules, G applies a mood, P tests a prediction. |
+| **RIVERGAME** | Solve five puzzles, explain unsafe moves and compare routes. | D builds a puzzle, K in the editor loads a code. L opens the lab. Choose 1–5, C predicts, T replays. At the river 0 travels alone, F/C/G chooses cargo. Space confirms, H hints, U undoes. |
 | **TURTLE** | Two independent sketchbooks with their own pen, colour and undo history. | GRID opens the numbered field, FREE the drawing canvas. ? suggests a route in GRID. NEXT changes goal. PAINT X stamps each step. TO and DO define and run shapes. LIST shows them. |
 | **SOLVER** | Walk an editable maze, compare your step count with a shortest path and watch the search. | 1–7 selects a small maze, 8/9/0 a large one. T walks. LAB compares 24 robots. G toggles free walking there. Return opens commands. Blank Return goes back. In the editor Space toggles a wall, P runs and N steps. |
 
 **Q** exits most activities. In KEYBOARD custom typing, coaching and finger drills use **Tab**, then **Q**. At a text prompt press Return as well. Names in GREETER and game records last for the current visit.
 Use the browser project buttons before leaving PIANO or SKETCH to keep your work.
+
+## Six things to try in the new workshops
+
+| Activity | Experiment |
+| --- | --- |
+| KEYBOARD | Make a mistake in **1**, correct it, then press **Tab 9 F**. Select the affected finger and press Enter. Try **9 H** after a second day. |
+| DODGEMS | Press **T J I L**. Use **V** to compare three rivals from the same position. Try **–** to cross an extra lane. **8 Enter** starts a fresh practice run at full pursuit speed. |
+| BUGZAP | Press **T 2 Z Space**. Read the prediction and press **J** four times. A bounce earns 90 points at frame 35. **T** leaves practice. |
+| MARSLANDER | Press **E**. Map the yellow sites, using **N** to advance when all four have stars. The next map keeps your fuel. Finish all 12. |
+| GREETER | Enter a name, then **D 1 4 0 0** and a reply. Add a more specific rule with **2 2 2 1**. Does it ever win? Move it up with **U 2**. |
+| RIVERGAME | Type **D K 00157** and press Enter. Both banks look safe, yet there is no route. Toggle **2**, then Enter to play the repair. |
+
+See [the two worked lessons](specs/authoring.md) for the rule vocabulary
+and puzzle codes, and [the game notes](specs/games.md) for the practice
+controls, fuel awards and a complete route through the three maps.
 
 ## Try a decision twice
 
@@ -339,23 +364,50 @@ small and large Solver layouts, change Bugzap's streak-bonus cap, or adjust the 
 practice sentences. Change one thing, run it, and compare what you expected
 with what you see. Keep a copy of the working source before experimenting.
 
-The package keeps every canonical `.bas` byte-for-byte, with a matching `.bbc`
-that decodes exactly to its prepared source. Each language has 19 main files
-and 18 generated `menu/` companions with a guarded return to its own INTRO.
-The 74 source/token pairs cover 19 activities. The `de-` prefix selects
-German. Edit the canonical English source and the corresponding dictionary
-in [de](de/activities.json) before rebuilding. German activity summaries,
-controls and challenges live in `de/activities.json`. Each other dictionary
-matches complete quoted strings in one BASIC file, including padding.
-The build rejects stale keys and unrepresentable replacement strings.
-Do not translate key codes, program names, procedure names or file paths.
-The generated `de-*.bas` files are useful for experiments but the next build
-replaces them.
+### Edit both languages in BASIC
 
-Keeping that adapter separate preserves standalone compilation for the
-Brickwright WASM application target. Generated source is visible beside its
-binary, and the package manifest hashes every shipped file. Repeated builds
-with the same inputs and tokenizer are reproducible.
+All 19 programs include the same small function. Each call keeps the two
+versions of a particular message side by side. Try this standalone program.
+
+```basic
+lang%=0
+PRINT FNtr$("Press Space.","Drücke die Leertaste.")
+lang%=1
+PRINT FNtr$("Press Space.","Drücke die Leertaste.")
+END
+
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$
+```
+
+Set the first assignment to **0** for English or **1** for German. Edit a
+pair at the point where it appears. Two identical English phrases can now
+have different German translations. Preserve intentional spaces for alignment.
+Leave key codes, filenames, commands and learner input alone. In a program
+with a date prompt, use `PRINT FNtr$(...);` before `INPUT LINE "" value$`.
+BASIC requires a literal in the prompt position.
+
+Each standalone program can run in either language from its own file.
+INTRO also needs the packaged programs for CHAIN. The launchers select
+the initial flag. No BASIC program opens a dictionary. The web selector
+and command-line help still use [manifest.json](manifest.json) and
+[de/activities.json](de/activities.json) for their short activity cards.
+If you change a card in INTRO, update the corresponding host metadata.
+Tests compare all 57 pairs.
+
+The 19 bilingual originals contain 1,813 translation calls. The longest
+tokenized source record in this build was 206 bytes out of 255. Even
+the longest listings fit the modern interpreter, so a separate numbered
+DATA table would add indirection without solving a current size limit.
+The 34,330-byte SOLVER token file alone exceeds a 32 KiB Electron's RAM.
+
+The native package keeps each canonical source byte-for-byte and includes
+a matching tokenized file. The `de-` copy changes the initial flag to 1.
+Each language has 19 main files and 18 generated `menu/` companions with
+a guarded return to its own INTRO. Keeping CHAIN in these companions
+preserves standalone compilation. The package manifest hashes all 74
+source/token pairs and their supporting files.
 
 ## Verification and remaining gaps
 
@@ -376,7 +428,12 @@ Brickwright runner and React preview also accepted all 36 journeys when
 supplied with this branch’s runtime. [Brickwright PR #2644](https://github.com/CrispStrobe/brickwright/pull/2644)
 selects a 40 × 32 canvas for MODE 1 and 9. All 36 sampled journeys drew
 below row 16 without unsupported-operation warnings on that branch.
-Earlier 40 × 16 previews still clip. The full IDE has separate runtime pins.
+Earlier 40 × 16 previews still clip. In the
+[coordinated IDE build](https://github.com/CrispStrobe/brickwright/tree/integration/electron-runtime-dec10),
+choose **Code → BASIC → CrispBASIC (in app) → Electron examples…**.
+Pick a language and program, then **Run → Direct keys**. Esc or Shift+Tab
+returns keyboard focus. Each listing stays editable. These checks use the
+integration branch, which has its own runtime pin.
 
 The [manifest](manifest.json) includes all 15 main names and the four book
 activities. Differences in timing, rules and presentation remain. See

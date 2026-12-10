@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: elapsed-time clock activity.
+lang%=0
 PROCmain
 END
 
@@ -17,18 +18,18 @@ PROCclockRestore(TIME)
 REPEAT
 IF NOT clockShared% THEN
 CLS
-PRINT "CLOCK - set a time"
-PRINT "Hours, minutes, seconds then Return."
-PRINT "Return now for 12:00:00. Q to finish."
+PRINT FNtr$("CLOCK - set a time","CLOCK - Uhr stellen")
+PRINT FNtr$("Hours, minutes, seconds then Return.","Stunde, Minute, Sekunde. Jeweils Enter.")
+PRINT FNtr$("Return now for 12:00:00. Q to finish.","Enter für 12:00:00. Q beendet.")
 PRINT
-h%=FNclockRead("Hours (0-23): ",23)
+h%=FNclockRead(FNtr$("Hours (0-23): ","Stunde (0-23): "),23)
 IF h%=-1 ON:ENDPROC
 IF h%=-2 THEN
 h%=12:m%=0:s%=0
 ELSE
-m%=FNclockRead("Minutes (0-59): ",59)
+m%=FNclockRead(FNtr$("Minutes (0-59): ","Minute (0-59): "),59)
 IF m%<0 ON:ENDPROC
-s%=FNclockRead("Seconds (0-59): ",59)
+s%=FNclockRead(FNtr$("Seconds (0-59): ","Sekunde (0-59): "),59)
 IF s%<0 ON:ENDPROC
 ENDIF
 PROCclockSet(h%,m%,s%,TIME)
@@ -89,7 +90,7 @@ INPUT LINE value$
 IF FNclockUpper$(value$)="Q" =-1
 IF value$="" AND maximum%=23 =-2
 valid%=FNclockDigits(value$,maximum%)
-IF NOT valid% PRINT "Use a whole number in the range."
+IF NOT valid% PRINT FNtr$("Use a whole number in the range.","Ganze Zahl im Bereich eingeben.")
 UNTIL valid%
 =VAL(value$)
 
@@ -120,19 +121,19 @@ DEF FNclockText$
 DEF PROCclockDraw
 CLS
 COLOUR 2
-PRINT TAB(1,0);"CLOCK - follow the hands"
+PRINT TAB(1,0);FNtr$("CLOCK - follow the hands","CLOCK - Folge den Zeigern")
 COLOUR 1
-PRINT TAB(1,2);"1 hands   2 digits   3 both   4 set"
+PRINT TAB(1,2);FNtr$("1 hands   2 digits   3 both   4 set","1 Zeiger  2 Ziffern  3 beide  4 Zeit")
 IF clockView%=2 THEN
   PROCclockDigital
 ELSE
   IF clockView%<>1 COLOUR 2:PRINT TAB(16,4);FNclockText$
   PROCclockFace(clockSeconds%,TRUE)
-  COLOUR 1:PRINT TAB(2,28);"Hour"
+  COLOUR 1:PRINT TAB(2,28);FNtr$("Hour","Stunde")
   COLOUR 2:PRINT TAB(12,28);"Minute"
-  COLOUR 3:PRINT TAB(25,28);"Second"
+  COLOUR 3:PRINT TAB(25,28);FNtr$("Second","Sekunde")
 ENDIF
-COLOUR 1:PRINT TAB(0,30);"Space cycle   L lesson   R set   Q quit"
+COLOUR 1:PRINT TAB(0,30);FNtr$("Space cycle   L lesson   R set   Q quit","Leer Ansicht  L Übung  R stellen  Q aus")
 ENDPROC
 
 DEF PROCclockFace(value%,showSecond%)
@@ -181,9 +182,9 @@ FOR i%=1 TO 8
   ENDIF
 NEXT
 COLOUR 2
-PRINT TAB(6,24);"HOURS"
-PRINT TAB(16,24);"MINUTES"
-PRINT TAB(28,24);"SECONDS"
+PRINT TAB(6,24);FNtr$("HOURS","STUNDEN")
+PRINT TAB(16,24);FNtr$("MINUTES","MINUTEN")
+PRINT TAB(28,24);FNtr$("SECONDS","SEKUNDEN")
 ENDPROC
 
 DEF PROCclockDigit(x%,digit%)
@@ -296,39 +297,44 @@ ENDPROC
 DEF PROClessonDraw
 LOCAL dial%,label$,words$
 CLS
-COLOUR 2:PRINT TAB(1,0);"CLOCK LAB    ";lessonScore%;" / 6"
+COLOUR 2:PRINT TAB(1,0);FNtr$("CLOCK LAB    ","UHRÜBUNG     ");lessonScore%;" / 6"
 IF lessonRound%=7 THEN
-  COLOUR 1:PRINT TAB(2,9);"Six rounds complete."
-  PRINT TAB(2,12);"First try";"   ";lessonScore%;" / 6"
-  COLOUR 2:PRINT TAB(2,17);"Space for six more    L live time"
+  COLOUR 1:PRINT TAB(2,9);FNtr$("Six rounds complete.","Sechs Runden geschafft.")
+  PRINT TAB(2,12);FNtr$("First try","Auf Anhieb");"   ";lessonScore%;" / 6"
+  COLOUR 2:PRINT TAB(2,17);FNtr$("Space for six more    L live time","Leer neue Runde    L zur Uhr")
   ENDPROC
 ENDIF
-COLOUR 1:PRINT TAB(26,0);"Round ";lessonRound%;"/6"
-label$="AM"
-IF lessonStart%>=720 label$="PM"
-words$="Read the dial"
-IF lessonDelta%>0 words$=STR$(lessonDelta%)+" minutes later"
-IF lessonDelta%<0 words$=STR$(-lessonDelta%)+" minutes earlier"
+COLOUR 1:PRINT TAB(26,0);FNtr$("Round ","Runde ");lessonRound%;"/6"
+label$=FNtr$("AM","vorm.")
+IF lessonStart%>=720 label$=FNtr$("PM","nachm.")
+words$=FNtr$("Read the dial","Lies die Uhr ab")
+IF lessonDelta%>0 words$=STR$(lessonDelta%)+FNtr$(" minutes later"," Minuten später")
+IF lessonDelta%<0 words$=STR$(-lessonDelta%)+FNtr$(" minutes earlier"," Minuten früher")
 IF lessonSet% THEN
-  dial%=lessonGuess%:words$="Set the hands to "+FNlessonTime$(lessonAnswer%)
+  dial%=lessonGuess%:words$=FNtr$("Set the hands to ","Stell die Zeiger auf ")+FNlessonTime$(lessonAnswer%)
 ELSE
   dial%=lessonStart%:words$=words$+"   ("+label$+")"
 ENDIF
 PRINT TAB(1,2);words$
 IF lessonHint% THEN
-  COLOUR 2:PRINT TAB(1,3);"One mark = 1 min. One number = 5 min."
+  COLOUR 2:PRINT TAB(1,3);FNtr$("One mark = 1 min. One number = 5 min.","Ein Strich = 1 Min. Eine Zahl = 5 Min.")
 ELSE
-  PRINT TAB(1,3);"Type HHMM or use arrows. Enter checks."
+  PRINT TAB(1,3);FNtr$("Type HHMM or use arrows. Enter checks.","SSMM oder Pfeile. Enter zum Prüfen.")
 ENDIF
-COLOUR 2:PRINT TAB(1,4);"Guess  ";
+COLOUR 2:PRINT TAB(1,4);FNtr$("Guess  ","Tipp   ");
 IF LEN(lessonTyped$)>0 THEN PRINT LEFT$(lessonTyped$+"____",4); ELSE PRINT FNlessonTime$(lessonGuess%);
-IF lessonInvalid% COLOUR 3:PRINT TAB(16,4);"Use 0000 to 2359"
-IF lessonChecked% AND NOT lessonRight% COLOUR 3:PRINT TAB(16,4);"Try again"
+IF lessonInvalid% COLOUR 3:PRINT TAB(16,4);FNtr$("Use 0000 to 2359","0000 bis 2359 eingeben")
+IF lessonChecked% AND NOT lessonRight% COLOUR 3:PRINT TAB(16,4);FNtr$("Try again","Versuch es erneut")
 IF lessonRight% THEN
-  IF lessonRevealed% THEN PRINT TAB(16,4);"Answer. Enter next" ELSE PRINT TAB(16,4);"Correct! Enter next"
+  IF lessonRevealed% THEN PRINT TAB(16,4);FNtr$("Answer. Enter next","Lösung. Enter weiter") ELSE PRINT TAB(16,4);FNtr$("Correct! Enter next","Richtig! Enter weiter")
 ENDIF
 PROCclockFace(dial%*60,FALSE)
-COLOUR 1:PRINT TAB(1,28);"Up/down hours   Left/right minutes"
-COLOUR 2:PRINT TAB(1,29);"H hint   A answer   N skip"
-COLOUR 1:PRINT TAB(1,30);"L live time   Q finish"
+COLOUR 1:PRINT TAB(1,28);FNtr$("Up/down hours   Left/right minutes","Auf/ab Stunden   Links/rechts Minuten")
+COLOUR 2:PRINT TAB(1,29);FNtr$("H hint   A answer   N skip","H Tipp   A Lösung   N weiter")
+COLOUR 1:PRINT TAB(1,30);FNtr$("L live time   Q finish","L zur Uhr   Q Ende")
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

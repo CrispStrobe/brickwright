@@ -117,7 +117,7 @@ the lessons and leaves the operating system's actual input layout unchanged.
 | 6 LOCK | Type a lower-case letter, switch Caps Lock on for a run of capitals, then switch it off. The guide reports the case it received. |
 | 7 COACH | Try a 16-character drill interleaving four keys. Space at the result recalculates the next drill. R repeats the same target. |
 | 8 FINGERS | Learn finger positions in ten stages from F and J through full sentences. Reach at least 95% accuracy to advance. Tab lets you leave and come back to your current stage. |
-| 9 PROGRESS | See totals and per-character results. Use P or Space to page, Up/Down to select, and Enter to practise the selected key. Press 7 for automatic coaching. X then Y clears results and keeps the layout. N cancels. |
+| 9 PROGRESS | See totals and per-character results. Use P or Space to page, Up/Down to select, and Enter to practise the selected key. H opens history, F compares fingers, and 7 starts automatic coaching. X then Y clears results and keeps the layout. N cancels. |
 | 0 COPY | Write up to 36 characters using the displayed alphabet and punctuation. Backspace corrects the prompt. Enter starts a timed copy. R repeats it and Space returns to the menu. |
 
 All typing drills except HUNT match case exactly. Each error leaves the current target in
@@ -155,8 +155,10 @@ Try 1, type `x` instead of `a`, correct it with `a`, then press Tab and 9.
 The first row should report one hit, one miss and three reviews for `a`.
 Press Enter. The coach interleaves `a` with three other characters. A fresh
 first-try hit removes one review. Correcting the original error does not.
-A miss adds three reviews up to a maximum of twelve. The higher the count,
-the sooner that character returns. The coach then prioritises characters
+A miss adds three reviews up to a maximum of twelve. The browser coach
+first chooses characters due today or overdue, oldest due date first.
+After that, a higher review count brings a character back sooner.
+The coach then prioritises characters
 that take at least 1.75 seconds, unseen characters, and finally those
 with fewer than three hits. Within each group the slower keys come first.
 
@@ -168,14 +170,47 @@ it accepts either case. In the other drills lower and upper case have their
 own records. Best clean rate uses only flawless exercises with at least
 ten characters and a positive elapsed time.
 
-The BASIC array `learn%(0..327)` holds aggregate counts, time, next course
-stage, layout and per-character numbers. The learner’s own text and the
-order of keystrokes stay out of the profile. Standalone programs keep
-progress for the current run. The browser can restore the array once at
-startup and save it on lesson completion, leaving a lesson, changing the
-layout or confirming a reset. The practice logic runs in BASIC in both
-cases. See `tests/electron-starter-keyboard.test.mjs` and
-`tests/electron-starter-keyboard-sdl.test.mjs`.
+### Across days
+
+Try the same example in the browser and return tomorrow using the same
+learner number. The menu shows how many keys are due. Press 7 for a drill
+including up to four due keys. A first attempt schedules tomorrow. A clean
+recall on or after the due day increases the interval to 3, 7, 14, 30 and
+finally 60 days. Any miss resets that key to tomorrow. An early success
+or the correction immediately following a mistake leaves the date alone.
+Select a key in 9 to see when it comes up again. The browser takes the
+local calendar date when KEYBOARD starts, independently of the tour clock.
+If the calendar moves backwards, practice accrues to the latest recorded
+day until the date catches up.
+
+**9 → H** charts the latest 28 days on which you made an attempt. Days
+without practice leave the history intact. Left and Right select a day.
+The outlined bars mark its accuracy (teal, 0–100%) and correct characters
+per minute (amber, scaled to the fastest day). The numbers at the top
+include attempts from unfinished drills. Lessons count completed drills.
+Zero elapsed time produces a dash for speed.
+
+**9 → F** opens on the finger with the lowest accuracy, breaking ties by
+slower measured speed. Amber marks accuracy below 95%. Up and Down select
+another finger. Enter starts a drill using keys for that finger on the
+current layout. The thumb drill interleaves spaces with other keys.
+Attribution follows the expected key and layout at practice time. It does
+not measure which finger actually touched a key. Tab returns to progress
+from either chart.
+
+The BASIC array retains the original `learn%(0..327)` totals, time,
+course, layout and per-character counters. Slots 328–407 store the due
+day and interval level per key. Slots 408–434 hold nine sets of hits,
+misses and response time. Slots 435–574 store up to 28 daily totals,
+newest first. Older profiles start with empty charts and schedules.
+The learner’s own text and the sequence of keystrokes stay out of the
+profile. Standalone programs show finger results and charts for the
+current run. Cross-day scheduling and history use the browser player.
+It restores the array at launch and saves on lesson completion, leaving
+a lesson, changing the layout or confirming a reset. See
+`tests/electron-starter-keyboard.test.mjs`,
+`tests/electron-starter-keyboard-sdl.test.mjs` and
+`tests/electron-starter-learning.test.mjs`.
 
 ## BIORHYTHMS
 
@@ -280,8 +315,8 @@ does not silently replace an existing visitor. Closing clears all entries.
 
 ### Try changing a rule
 
-On a visitor's card, press L. Each row pairs one mood with the response
-that the visitor will hear. Arrows preview the four rows without changing
+On a visitor's card, press L. Each row pairs one mood with a default
+response. Arrows preview the four rows without changing
 the card. Choose a row with 0–3, then choose a response with 0–3 or T to
 write one of up to 34 characters. A blank keeps the rule. Typing a single
 hyphen in the reply editor restores that mood's original response. G applies
@@ -290,8 +325,13 @@ active mood. Edits already made to the rules stay in the visitor's book.
 
 For example, enter Ada, press L, 2, T, type `Shall we build a boat?`,
 press Return and G. Visit another name, then return as ADA and choose M, 2.
-The custom reply should return. F followed by Y clears that visitor's four
+The custom reply should return. F followed by Y clears that visitor's
 rules along with their name, phrase, voice and visit count.
+
+**D** opens the [priority rule editor](authoring.md). Combine mood,
+visit number and voice to choose a reply. The first matching rule takes
+precedence over the mood table. Preview 36 cases, move rules with U
+and predict which reply wins with P.
 
 P on the card asks for a prediction about the actual visitor. Questions
 rotate between a mood rule, the next line in a three-line greeting cycle,
@@ -329,6 +369,7 @@ the latest seven crossings with directional arrows.
 | `H` | Reveal one next safe move on a shortest remaining route and its remaining crossing count. |
 | `R` | Restart the current puzzle. Clear its crossing count, history, hints and feedback. |
 | `L` | Open the River Lab. L or X returns to the boat. |
+| `D` | [Design a puzzle or enter a five-digit challenge](authoring.md). |
 | `Q` | Exit. |
 
 An unavailable passenger does not move the boat, increment the count or consume
@@ -359,7 +400,8 @@ M stands for the farmer. F, C and G are the fox, chicken and grain.
 
 Press L, C and choose one of the available passengers or 0. Predict the
 pair at risk after the crossing. 0 means safe, 1 means F+C, 2 means C+G
-and 3 means both pairs. Check the before and after arrangements, who stays
+and 3 means both pairs. Custom puzzles can add 4 for F+G. Add the
+numbers for multiple risks. Check the before and after arrangements, who stays
 behind and, for safe outcomes, how the distance to the goal changes.
 C tries another prediction. Space makes the crossing in quick play or
 starts boarding in guided play. X returns to the original boat, preserving
@@ -373,7 +415,7 @@ remaining route.
 
 The eight progress fields are completed puzzles, shortest finishes,
 crossings, unsafe crossings, correct predictions, total predictions, hints
-and a bit mask with one bit per solved puzzle. Repeating the last crossing
+and a bit mask with one bit per solved preset. Repeating the last crossing
 after undo counts as another crossing and awards no extra completion.
 
 Public logic: `PROCriverReset`, `FNriverSafe`, `FNriverWon`,

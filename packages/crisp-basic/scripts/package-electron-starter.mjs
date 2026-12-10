@@ -5,7 +5,7 @@ import {chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, utimes, wri
 import {tmpdir} from 'node:os';
 import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {germanStarterSource} from './electron-starter-locale.mjs';
+import {starterSource} from './electron-starter-locale.mjs';
 import {createNativeSession} from '../src/native-session.mjs';
 import {prepareSource, SOURCE_LIMITS} from '../src/source.mjs';
 import {detokenizeBbc, isTokenizedBbc} from '../src/detokenize.mjs';
@@ -260,10 +260,7 @@ export async function packageElectronStarter({sourceDir = starterSourceDirectory
     }
     // A custom English-only collection may omit the locale directory.
     const german = (await readdir(sourceDir)).includes('de');
-    const catalogs = german ? ['activities', ...ids].map(id => 'de/' + id + '.json') : [];
-    for (const path of catalogs) inputs.set(path, await readFile(join(sourceDir, path)));
-    const json = path => JSON.parse(inputs.get(path).toString('utf8'));
-    const activities = german && json('de/activities.json');
+    if (german) inputs.set('de/activities.json', await readFile(join(sourceDir, 'de/activities.json')));
     const files = new Map(inputs);
     files.set('LICENSE', await readFile(join(root, 'LICENSE')));
     files.set('run.mjs', Buffer.from(launcher));
@@ -275,8 +272,7 @@ export async function packageElectronStarter({sourceDir = starterSourceDirectory
             const base = prefix + program.id;
             const filename = base + '.bas';
             const original = inputs.get(program.file).toString('utf8');
-            const source = language === 'de' ? germanStarterSource(original, program.id,
-                json('de/' + program.id + '.json'), manifest.programs, activities) : original;
+            const source = prefix ? starterSource(original, program.id, language) : original;
             if (prefix) files.set(filename, Buffer.from(source));
             files.set(base + '.bbc', await tokenizeStarterSource(source, {filename, native}));
             if (program.id === 'intro') continue;

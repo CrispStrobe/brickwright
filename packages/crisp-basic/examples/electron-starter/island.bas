@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: palm island, wave experiments and sailing courses.
+lang%=0
 PROCmain
 END
 
@@ -108,19 +109,19 @@ ENDPROC
 DEF PROCislandPalette
 CASE islandLight% OF
   WHEN 1
-    islandTime$="Day"
+    islandTime$=FNtr$("Day","Tag")
     COLOUR 1,22,67,128:COLOUR 2,32,111,68:COLOUR 3,255,231,161
     COLOUR 4,72,185,223:COLOUR 5,127,212,225:COLOUR 6,166,230,231
     COLOUR 10,85,178,217:COLOUR 11,248,250,214:COLOUR 12,109,71,42
     COLOUR 13,77,174,98:COLOUR 14,235,90,53
   WHEN 2
-    islandTime$="Dusk"
+    islandTime$=FNtr$("Dusk","Abend")
     COLOUR 1,58,49,104:COLOUR 2,24,47,58:COLOUR 3,255,182,113
     COLOUR 4,119,84,161:COLOUR 5,224,110,150:COLOUR 6,255,156,112
     COLOUR 10,149,99,164:COLOUR 11,255,234,155:COLOUR 12,57,38,60
     COLOUR 13,42,78,83:COLOUR 14,235,91,96
   WHEN 3
-    islandTime$="Night"
+    islandTime$=FNtr$("Night","Nacht")
     COLOUR 1,12,31,64:COLOUR 2,7,21,43:COLOUR 3,143,176,196
     COLOUR 4,23,36,78:COLOUR 5,37,57,104:COLOUR 6,55,83,136
     COLOUR 10,47,85,137:COLOUR 11,221,249,252:COLOUR 12,8,20,43
@@ -172,13 +173,13 @@ ENDPROC
 
 DEF PROCislandStatus
 LOCAL mode$,wind$,motion$
-mode$="Cycle"
-IF islandHold%<>0 mode$="Fixed"
-motion$="Running"
-IF islandPaused% motion$="Paused"
-wind$="Calm"
-IF islandRough% wind$="Gusts"
-IF islandWind% wind$="Wind on"
+mode$=FNtr$("Cycle","Wechsel")
+IF islandHold%<>0 mode$=FNtr$("Fixed","Fest")
+motion$=FNtr$("Running","Läuft")
+IF islandPaused% motion$=FNtr$("Paused","Pause")
+wind$=FNtr$("Calm","Ruhig")
+IF islandRough% wind$=FNtr$("Gusts","Böen")
+IF islandWind% wind$=FNtr$("Wind on","Wind an")
 COLOUR 9
 PRINT TAB(10,0);SPC(29)
 PRINT TAB(10,0);islandTime$;TAB(19,0);mode$;TAB(29,0);motion$
@@ -186,15 +187,15 @@ PROCislandLine(3,"")
 IF islandView%=1 PROCwaveStatus:ENDPROC
 IF islandView%=2 PROCsailStatus:ENDPROC
 COLOUR 7
-PROCislandLine(1,"1 day   2 dusk   3 night   A cycle")
+PROCislandLine(1,FNtr$("1 day   2 dusk   3 night   A cycle","1 Tag   2 Abend   3 Nacht   A Wechsel"))
 COLOUR 8
-PROCislandLine(2,"W wave lab   S sailing   H help")
+PROCislandLine(2,FNtr$("W wave lab   S sailing   H help","W Wellenlabor   S Segeln   H Hilfe"))
 PROCislandLine(28,"")
 PROCislandLine(29,"")
-PRINT TAB(1,28);"Sea: ";wind$;TAB(17,28);"Boat: ";
-IF islandBoatVisible% THEN PRINT "on"; ELSE PRINT "off";
+PRINT TAB(1,28);FNtr$("Sea: ","Meer: ");wind$;TAB(17,28);FNtr$("Boat: ","Boot: ");
+IF islandBoatVisible% THEN PRINT FNtr$("on","an"); ELSE PRINT FNtr$("off","aus");
 COLOUR 7
-PROCislandLine(30,"P pause   T add wind   B boat   Q quit")
+PROCislandLine(30,FNtr$("P pause   T add wind   B boat   Q quit","P Pause   T Wind   B Boot   Q Ende"))
 ENDPROC
 
 DEF PROCislandLand
@@ -392,30 +393,30 @@ DEF PROCwaveStatus
 LOCAL period$,compare$,mission$
 period$=STR$(wavePeriod% DIV 100)+"."+RIGHT$("0"+STR$(wavePeriod% MOD 100),2)+"s"
 compare$=""
-IF waveCompare% compare$=" + gold"
+IF waveCompare% compare$=FNtr$(" + gold"," + Gold")
 COLOUR 7
-PROCislandLine(1,"Amplitude "+STR$(waveHeight%)+"   Period "+period$+compare$)
+PROCislandLine(1,FNtr$("Amplitude ","Amplitude ")+STR$(waveHeight%)+FNtr$("   Period ","   Periode ")+period$+compare$)
 COLOUR 8
-PROCislandLine(2,"Length "+STR$(waveLength%)+"   Speed "+STR$(INT(FNwaveSpeed+0.5))+"/s")
+PROCislandLine(2,FNtr$("Length ","Länge ")+STR$(waveLength%)+FNtr$("   Speed ","   Tempo ")+STR$(INT(FNwaveSpeed+0.5))+"/s")
 COLOUR 9
 CASE waveTask% OF
   WHEN 0
-    mission$="1 Amplitude 24. Enter checks."
-    IF waveHint% mission$="Up/Down sets amplitude. Aim for 24."
+    mission$=FNtr$("1 Amplitude 24. Enter checks.","1 Amplitude 24. Enter prüft.")
+    IF waveHint% mission$=FNtr$("Up/Down sets amplitude. Aim for 24.","Auf/Ab ändert die Amplitude. Ziel 24.")
   WHEN 1
-    mission$="2 Keep length 480. Reach speed 75."
-    IF waveHint% mission$="Try length 480 and period 6.40s."
+    mission$=FNtr$("2 Keep length 480. Reach speed 75.","2 Länge 480 halten, Tempo 75.")
+    IF waveHint% mission$=FNtr$("Try length 480 and period 6.40s.","Länge 480 und Periode 6.40s testen.")
   WHEN 2
-    mission$="3 Length >480, speed 150. Enter."
-    IF waveHint% mission$="Try 720 over 4.80s. Then Enter."
-  OTHERWISE:mission$="All 3 solved! R restarts."
+    mission$=FNtr$("3 Length >480, speed 150. Enter.","3 Länge >480, Tempo 150. Enter.")
+    IF waveHint% mission$=FNtr$("Try 720 over 4.80s. Then Enter.","Versuche 720 mit 4.80s. Dann Enter.")
+  OTHERWISE:mission$=FNtr$("All 3 solved! R restarts.","Alle 3 gelöst! R für Neustart.")
 ENDCASE
 PROCislandLine(3,mission$)
 COLOUR 8
-PROCislandLine(28,"Up/Down amplitude   Left/Right period")
+PROCislandLine(28,FNtr$("Up/Down amplitude   Left/Right period","Auf/Ab Amplitude  Links/Rechts Periode"))
 COLOUR 7
-PROCislandLine(29,"+/- length   N step   C compare")
-PROCislandLine(30,"W sea   P pause   R reset   H help")
+PROCislandLine(29,FNtr$("+/- length   N step   C compare","+/- Länge   N Schritt   C Vergleich"))
+PROCislandLine(30,FNtr$("W sea   P pause   R reset   H help","W Meer   P Pause   R Neu   H Hilfe"))
 ENDPROC
 
 DEF PROCwaveCheck
@@ -432,7 +433,7 @@ ENDPROC
 
 DEF PROCsailReset(level%)
 sailLevel%=level%:sailX%=0:sailY%=2:sailFlag%=0:sailMoves%=0
-sailNote$="Visit the gold rings in order."
+sailNote$=FNtr$("Visit the gold rings in order.","Fahre zu den goldenen Ringen.")
 ENDPROC
 
 DEF FNsailFlow(column%)
@@ -492,38 +493,38 @@ WHILE head%<tail% AND sailDist%(dest%)<0
   NEXT
 ENDWHILE
 sailDistance%=sailDist%(dest%)
-IF sailDistance%<=0 sailNote$="No path. U undo or R restart.":ENDPROC
+IF sailDistance%<=0 sailNote$=FNtr$("No path. U undo or R restart.","Kein Weg. U zurück oder R neu."):ENDPROC
 sailHint%=sailFirst%(dest%)
 CASE sailHint% OF
-  WHEN 0:word$="left"
-  WHEN 1:word$="right"
-  WHEN 2:word$="down"
-  WHEN 3:word$="up"
+  WHEN 0:word$=FNtr$("left","links")
+  WHEN 1:word$=FNtr$("right","rechts")
+  WHEN 2:word$=FNtr$("down","runter")
+  WHEN 3:word$=FNtr$("up","hoch")
 ENDCASE
-sailNote$="Try "+word$+". Moves to target "+STR$(sailDistance%)
+sailNote$=FNtr$("Try ","Versuche ")+word$+FNtr$(". Moves to target ",". Züge zum Ziel ")+STR$(sailDistance%)
 ENDPROC
 
 DEF PROCsailStep(dir%)
 LOCAL x%,y%,link%
 IF sailFlag%=4 OR sailMoves%=200 ENDPROC
 link%=FNsailNext(13*sailY%+sailX%,dir%)
-IF link%=-1 sailNote$="Edge! Change row before crossing.":ENDPROC
-IF link%=-2 sailNote$="Reef! Find a different approach.":ENDPROC
+IF link%=-1 sailNote$=FNtr$("Edge! Change row before crossing.","Rand! Wechsle zuerst die Reihe."):ENDPROC
+IF link%=-2 sailNote$=FNtr$("Reef! Find a different approach.","Riff! Wähle eine andere Route."):ENDPROC
 x%=link% MOD 13:y%=link% DIV 13
 logX%(sailMoves%)=sailX%:logY%(sailMoves%)=sailY%
 logFlag%(sailMoves%)=sailFlag%
 sailMoves%+=1:sailX%=x%:sailY%=y%
-sailNote$="Aim for the gold ring."
+sailNote$=FNtr$("Aim for the gold ring.","Steuere zum goldenen Ring.")
 IF x%=FNsailGoalX(sailFlag%) AND y%=FNsailGoalY(sailFlag%) THEN
   sailFlag%+=1
-  sailNote$="Buoy reached! Follow the next ring."
-  IF sailFlag%=3 sailNote$="One last crossing to the dock."
+  sailNote$=FNtr$("Buoy reached! Follow the next ring.","Boje erreicht! Zum nächsten Ring.")
+  IF sailFlag%=3 sailNote$=FNtr$("One last crossing to the dock.","Jetzt noch zum Steg.")
 ENDIF
-IF sailMoves%=200 sailNote$="Log full. U undo or R restart."
+IF sailMoves%=200 sailNote$=FNtr$("Log full. U undo or R restart.","Log voll. U zurück oder R Neustart.")
 IF sailFlag%=4 THEN
   IF sailBest%(sailLevel%)=0 OR sailMoves%<sailBest%(sailLevel%) sailBest%(sailLevel%)=sailMoves%
-  sailNote$="Docked! Enter for next course."
-  IF sailLevel%=3 sailNote$="All three done! Enter to restart."
+  sailNote$=FNtr$("Docked! Enter for next course.","Am Steg! Enter für den nächsten Kurs.")
+  IF sailLevel%=3 sailNote$=FNtr$("All three done! Enter to restart.","Drei Kurse geschafft! Enter für neu.")
 ENDIF
 ENDPROC
 
@@ -542,7 +543,7 @@ CASE key$ OF
       sailMoves%-=1
       sailX%=logX%(sailMoves%):sailY%=logY%(sailMoves%)
       sailFlag%=logFlag%(sailMoves%)
-      sailNote$="Rewound one move."
+      sailNote$=FNtr$("Rewound one move.","Ein Zug zurück.")
     ENDIF
 ENDCASE
 ENDPROC
@@ -597,50 +598,55 @@ ENDPROC
 
 DEF PROCsailStatus
 LOCAL drift$,best$
-drift$="straight"
-IF FNsailFlow(sailX%)>0 drift$="up one"
-IF FNsailFlow(sailX%)<0 drift$="down one"
+drift$=FNtr$("straight","gerade")
+IF FNsailFlow(sailX%)>0 drift$=FNtr$("up one","1 hoch")
+IF FNsailFlow(sailX%)<0 drift$=FNtr$("down one","1 runter")
 best$="--"
 IF sailBest%(sailLevel%)>0 best$=STR$(sailBest%(sailLevel%))
 COLOUR 7
-PROCislandLine(1,"Course "+STR$(sailLevel%)+"/3  Moves "+STR$(sailMoves%)+"  Best "+best$)
+PROCislandLine(1,FNtr$("Course ","Kurs ")+STR$(sailLevel%)+FNtr$("/3  Moves ","/3  Züge ")+STR$(sailMoves%)+FNtr$("  Best ","  Rekord ")+best$)
 COLOUR 9
 PROCislandLine(2,sailNote$)
 COLOUR 8
-PROCislandLine(28,"Left/Right drift "+drift$+"    "+STR$(sailFlag%)+"/4")
+PROCislandLine(28,FNtr$("Left/Right drift ","Links/Rechts ")+drift$+"    "+STR$(sailFlag%)+"/4")
 COLOUR 7
-PROCislandLine(29,"Arrows sail  G hint  U undo  R reset")
-PROCislandLine(30,"S sea   P pause sky   H help   Q quit")
+PROCislandLine(29,FNtr$("Arrows sail  G hint  U undo  R reset","Pfeile  G Tipp  U zurück  R neu"))
+PROCislandLine(30,FNtr$("S sea   P pause sky   H help   Q quit","S Meer   P Pause   H Hilfe   Q Ende"))
 ENDPROC
 
 DEF PROCislandGuide
 GCOL 0,0:RECTANGLE FILL 0,128,1279,766
 COLOUR 9
 PROCislandLine(0,"ISLAND")
-PROCislandLine(1,"Try a sea experiment")
+PROCislandLine(1,FNtr$("Try a sea experiment","Experimentiere auf See"))
 PROCislandLine(3,"")
 PROCislandLine(2,"")
 COLOUR 8
-PROCislandLine(5,"W   WAVE LAB")
+PROCislandLine(5,FNtr$("W   WAVE LAB","W   WELLENLABOR"))
 COLOUR 7
-PROCislandLine(7,"Watch the float. It only moves up")
-PROCislandLine(8,"and down. The wave travels right.")
-PROCislandLine(10,"Press N four times. Each step moves")
-PROCislandLine(11,"the wave by a quarter of its length.")
-PROCislandLine(13,"Speed = wavelength / period.")
-PROCislandLine(14,"C adds a gold wave with fixed values.")
-PROCislandLine(15,"Gold length 480. Period 3.20s.")
-PROCislandLine(16,"Try twice the period. Which is faster?")
+PROCislandLine(7,FNtr$("Watch the float. It only moves up","Die Boje bewegt sich auf und ab."))
+PROCislandLine(8,FNtr$("and down. The wave travels right.","Die Welle wandert nach rechts."))
+PROCislandLine(10,FNtr$("Press N four times. Each step moves","Drücke viermal N. Jeder Schritt"))
+PROCislandLine(11,FNtr$("the wave by a quarter of its length.","verschiebt sie um 1/4 Wellenlänge."))
+PROCislandLine(13,FNtr$("Speed = wavelength / period.","Tempo = Wellenlänge / Periode."))
+PROCislandLine(14,FNtr$("C adds a gold wave with fixed values.","C zeigt die goldene Vergleichswelle."))
+PROCislandLine(15,FNtr$("Gold length 480. Period 3.20s.","Gold hat Länge 480, Periode 3.20s."))
+PROCislandLine(16,FNtr$("Try twice the period. Which is faster?","Doppelte Periode. Welche ist flotter?"))
 COLOUR 8
-PROCislandLine(18,"S   SAILING SCHOOL")
+PROCislandLine(18,FNtr$("S   SAILING SCHOOL","S   SEGELSCHULE"))
 COLOUR 7
-PROCislandLine(20,"Use arrows to land the gold dot on")
-PROCislandLine(21,"three buoys, then the square dock.")
-PROCislandLine(23,"Course 2 adds a current when moving")
-PROCislandLine(24,"sideways. Check the forecast below.")
-PROCislandLine(25,"Course 3 adds reefs. Sail around them.")
-PROCislandLine(28,"P freezes the sky. You can still sail.")
+PROCislandLine(20,FNtr$("Use arrows to land the gold dot on","Lenke den Goldpunkt mit den Pfeilen"))
+PROCislandLine(21,FNtr$("three buoys, then the square dock.","zu drei Bojen, dann zum Steg (Quadrat)"))
+PROCislandLine(23,FNtr$("Course 2 adds a current when moving","Kurs 2 bringt Strömung bei seitlichen"))
+PROCislandLine(24,FNtr$("sideways. Check the forecast below.","Zügen. Schau auf die Angabe unten."))
+PROCislandLine(25,FNtr$("Course 3 adds reefs. Sail around them.","Kurs 3 bringt Riffe. Umsegle sie."))
+PROCislandLine(28,FNtr$("P freezes the sky. You can still sail.","P stoppt den Himmel, du segelst noch."))
 PROCislandLine(29,"")
 COLOUR 8
-PROCislandLine(30,"Press a key to return. Q quits.")
+PROCislandLine(30,FNtr$("Press a key to return. Q quits.","Taste für zurück. Q beendet."))
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

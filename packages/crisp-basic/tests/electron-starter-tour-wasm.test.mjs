@@ -3,21 +3,20 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {createWasmSession} from '../browser.mjs';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
+import {starterSource} from '../scripts/electron-starter-locale.mjs';
 import {openTour, prepareTour, nextStop, tourSource, clockValue} from '../examples/electron-starter/web/tour.mjs';
 
 const base = new URL('../examples/electron-starter/', import.meta.url);
 const load = name => readFile(new URL(name, base), 'utf8');
-const [{programs}, cards, intro] = await Promise.all([
-    load('manifest.json').then(JSON.parse), load('de/activities.json').then(JSON.parse), load('intro.bas')
+const [{programs}, intro] = await Promise.all([
+    load('manifest.json').then(JSON.parse), load('intro.bas')
 ]);
 const slots = prepareTour(intro, programs);
 function trip(route, german = false) {
     let state = openTour(route, new Set(), slots);
     return async (id, input, expected) => {
         assert.equal(state?.id, id);
-        const [source, messages] = await Promise.all([load(id + '.bas'), load('de/' + id + '.json')]);
-        const listing = german ? germanStarterSource(source, id, JSON.parse(messages), programs, cards) : source;
+        const listing = starterSource(await load(id + '.bas'), id, german ? 'de' : 'en');
         const session = createWasmSession({timeoutMs: 10000, sound:false});
         try {
             const result = await session.run(tourSource(listing, state), {input, filename:id + '.bas'});

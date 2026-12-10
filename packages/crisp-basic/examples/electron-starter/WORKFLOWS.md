@@ -12,7 +12,16 @@ claiming that all physical releases agree.
 
 ## Further controlled runs
 
-The 25 additional trials in `validation/electron-starter-lab-20261210`
+The most recent 54 trials in `validation/electron-starter-field-20261210`
+bring the total to 144 runs and 928 display checkpoints. Over equal
+straight stretches the DODGEMS rival went from 0.81 to 2.02 times the
+coasting player's speed across boards 1–4. The BUGZAP single-contact
+results fit `10 * (r - floor(r / 6))` at all 29 tested pre-shot rows.
+The tenth credited MARSLANDER landing reached 150 points and 257 fuel
+without an obvious change to the terrain. See that report for the
+conditions, counterexamples and checker.
+
+The earlier 25 additional trials in `validation/electron-starter-lab-20261210`
 include the transition to board 2 in DODGEMS, a sixth credited landing,
 opposite blocks against a double-ended four, four BUGZAP trigger durations
 and individual teaching dialogues. See that directory's README for timings,

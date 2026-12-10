@@ -164,7 +164,7 @@ function verifyIntelHex(bytes, BuildError) {
 export async function buildExtendedCompiledC({sourcePath, target: targetName, output, cc, buildDirectory,
     timeoutMs = 120000, signal, objcopy = process.env.AVR_OBJCOPY || 'avr-objcopy', size = process.env.AVR_SIZE || 'avr-size',
     wasiSdkPath = process.env.WASI_SDK_PATH, wasiSysroot = process.env.WASI_SYSROOT, wasmLd = process.env.WASM_LD,
-    memoryBytes = 16 * 1024 * 1024, stackBytes = 65536, debugLines = false} = {},
+    memoryBytes = 16 * 1024 * 1024, stackBytes: requestedStack, debugLines = false} = {},
     {CompilerBuildError: BuildError = ExtendedBuildError} = {}) {
     const target = resolveExtendedCompilerTarget(targetName);
     if (!target) throw new TypeError(`Unknown extended compiler target ${JSON.stringify(targetName)}`);
@@ -175,9 +175,11 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
     if (!(await stat(source)).isFile()) throw new TypeError('Generated C source must be a regular file');
     const destinations = wasm ? [destination] : [destination, companion(destination)];
     await protectSource(source, destinations);
-    if (wasm && (!Number.isSafeInteger(memoryBytes) || memoryBytes < 262144 || memoryBytes > 2147483648 || memoryBytes % 65536 ||
-        !Number.isSafeInteger(stackBytes) || stackBytes < 1024 || stackBytes % 16 || stackBytes >= memoryBytes))
-        throw new TypeError('WASM memory must be 256 KiB..2 GiB in 64 KiB pages; stack must be a smaller positive multiple of 16, at least 1024 bytes');
+    if (wasm && requestedStack !== undefined && (!Number.isSafeInteger(requestedStack) ||
+        requestedStack < 1024 || requestedStack % 16 || requestedStack >= memoryBytes))
+        throw new TypeError('WASM stack must be a positive multiple of 16, at least 1024 bytes and smaller than memory');
+    if (wasm && (!Number.isSafeInteger(memoryBytes) || memoryBytes < 262144 || memoryBytes > 2147483648 || memoryBytes % 65536))
+        throw new TypeError('WASM memory must be 256 KiB..2 GiB in 64 KiB pages');
     await mkdir(path.dirname(destination), {recursive: true});
     const stagingRoot = buildDirectory ? path.resolve(buildDirectory) : path.dirname(destination);
     await mkdir(stagingRoot, {recursive: true});
@@ -216,12 +218,17 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
         } else {
             const compiler = cc || process.env.WASI_CC || (wasiSdkPath && path.join(wasiSdkPath, 'bin', 'clang')) || process.env.EMCC || 'emcc';
             const emscripten = isEmscriptenCommand(compiler);
+            // Nested string expressions in interactive programs such as TURTLE
+            // can exhaust 64 KiB. Reserve space inside the existing memory budget.
+            const generated = await readFile(stagedSource, 'utf8');
+            const graphics = /^#define CB_GRAPHICS_HOST 1\r?$/m.test(generated);
+            const stackBytes = requestedStack ?? (graphics && memoryBytes >= 16 * 1024 * 1024 ? 1024 * 1024 : 65536);
             const flags = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections'];
             if (emscripten) {
                 flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
                     `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');
                 // Standalone Wasm commands have no JavaScript wrappers for setjmp/longjmp.
-                if (/^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(await readFile(stagedSource, 'utf8'))) {
+                if (/^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(generated)) {
                     flags.push('-fwasm-exceptions', '-sSUPPORT_LONGJMP=wasm');
                 }
             } else flags.push('--target=wasm32-wasi',

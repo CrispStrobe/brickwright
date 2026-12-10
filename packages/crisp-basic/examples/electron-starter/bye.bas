@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: a closing page, session recap and farewell.
+lang%=0
 PROCmain
 END
 
@@ -43,10 +44,10 @@ NEXT
 DEF PROCrecap(visits%,idea%)
 LOCAL i%,x%
 CLS
-COLOUR 1:PRINT TAB(2,2);"END OF THE TAPE"
-COLOUR 3:PRINT TAB(2,5);"From a key press to a line of code"
+COLOUR 1:PRINT TAB(2,2);FNtr$("END OF THE TAPE","BANDENDE")
+COLOUR 3:PRINT TAB(2,5);FNtr$("From a key press to a line of code","Vom Tastendruck zum Programm")
 IF visits%>0 THEN
-  PRINT TAB(2,8);"Activities visited   ";visits%;" / 17"
+  PRINT TAB(2,8);FNtr$("Activities visited   ","Programme besucht   ");visits%;" / 17"
   FOR i%=0 TO 16
     x%=72+i%*66
     GCOL 0,1
@@ -54,39 +55,39 @@ IF visits%>0 THEN
     IF i%<visits% RECTANGLE FILL x%,670,48,32
   NEXT
 ELSE
-  PRINT TAB(2,8);"A picture, a tune, a puzzle..."
-  PRINT TAB(2,10);"What would you change?"
+  PRINT TAB(2,8);FNtr$("A picture, a tune, a puzzle...","Ein Bild, ein Lied, ein Rätsel...")
+  PRINT TAB(2,10);FNtr$("What would you change?","Was würdest du ändern?")
 ENDIF
-COLOUR 2:PRINT TAB(2,14);"ONE EDIT TO TRY    ";idea%+1;" / 4"
+COLOUR 2:PRINT TAB(2,14);FNtr$("ONE EDIT TO TRY    ","PROBIER ES AUS    ");idea%+1;" / 4"
 COLOUR 3
 CASE idea% OF
   WHEN 0
-    PRINT TAB(2,17);"In piano.bas, set pianoTempo% to 90."
-    PRINT TAB(2,19);"How does the same melody feel?"
+    PRINT TAB(2,17);FNtr$("In piano.bas, set pianoTempo% to 90.","Setze in de-piano.bas pianoTempo%=90.")
+    PRINT TAB(2,19);FNtr$("How does the same melody feel?","Wie klingt die Melodie jetzt?")
   WHEN 1
-    PRINT TAB(2,17);"In clock.bas, shorten the red hand."
-    PRINT TAB(2,19);"Which hand now looks the longest?"
+    PRINT TAB(2,17);FNtr$("In clock.bas, shorten the red hand.","In de-clock.bas roten Zeiger kürzen.")
+    PRINT TAB(2,19);FNtr$("Which hand now looks the longest?","Welcher Zeiger ist nun am längsten?")
   WHEN 2
-    PRINT TAB(2,17);"In sketch.bas, halve sketchStep%."
-    PRINT TAB(2,19);"Can you draw a smaller staircase?"
+    PRINT TAB(2,17);FNtr$("In sketch.bas, halve sketchStep%.","Halbiere sketchStep% in de-sketch.bas")
+    PRINT TAB(2,19);FNtr$("Can you draw a smaller staircase?","Gelingt dir eine kleinere Treppe?")
   OTHERWISE
-    PRINT TAB(2,17);"In keyboard.bas, write a sentence"
-    PRINT TAB(2,19);"for someone else to practise."
+    PRINT TAB(2,17);FNtr$("In keyboard.bas, write a sentence","Schreib in de-keyboard.bas einen Satz")
+    PRINT TAB(2,19);FNtr$("for someone else to practise.","zum Üben für jemand anderen.")
 ENDCASE
-COLOUR 1:PRINT TAB(2,24);"N another idea    Space farewell"
-COLOUR 3:PRINT TAB(2,27);"Q finish"
-COLOUR 2:PRINT TAB(2,29);"L  Make your own farewell"
+COLOUR 1:PRINT TAB(2,24);FNtr$("N another idea    Space farewell","N andere Idee    Leertaste Abschied")
+COLOUR 3:PRINT TAB(2,27);FNtr$("Q finish","Q Ende")
+COLOUR 2:PRINT TAB(2,29);FNtr$("L  Make your own farewell","L  Gestalte deinen Abschied")
 ENDPROC
 
 DEF PROCfarewell
 CLS
 COLOUR 1
-PRINT TAB(9,15);"See you at the keys!"
+PRINT TAB(9,15);FNtr$("See you at the keys!","Bis zum nächsten Mal!")
 SOUND 17,-7,81,3
 SOUND 1,-7,69,3
 SOUND 1,-7,53,6
 COLOUR 3
-PRINT TAB(8,28);"Press any key to finish"
+PRINT TAB(8,28);FNtr$("Press any key to finish","Eine Taste zum Beenden")
 ENDPROC
 
 REM The listing and the loop read the same values. Typed words are data.
@@ -96,7 +97,7 @@ PROCbyeDefaults
 ENDPROC
 
 DEF PROCbyeDefaults
-byeWords$="See you at the keys!"
+byeWords$=FNtr$("See you at the keys!","Bis zum nächsten Mal!")
 byeCount%=3:byePitch%=81:byeInk%=1:byeStep%=0
 ENDPROC
 
@@ -114,7 +115,7 @@ LOCAL count%,pitch%,ink%,n%
 count%=byeCount%:pitch%=byePitch%:ink%=byeInk%
 CASE key$ OF
   WHEN "Q":byeQuit%=TRUE
-  WHEN "D":PROCbyeChange("See you at the keys!",3,81,1)
+  WHEN "D":PROCbyeChange(FNtr$("See you at the keys!","Bis zum nächsten Mal!"),3,81,1)
   WHEN "U"
     IF byeUndo% PROCbyeChange(byeOld$,byeOldCount%,byeOldPitch%,byeOldInk%)
   WHEN "R","S"
@@ -155,10 +156,10 @@ DEF PROCbyeEdit
 LOCAL key$,words$,c%
 words$=""
 REPEAT
-  COLOUR 3:PRINT TAB(1,24);"New text, 22 letters. No quotes.    "
+  COLOUR 3:PRINT TAB(1,24);FNtr$("New text, 22 letters. No quotes.    ","22 Zeichen ohne Anführungszeichen. ")
   PRINT TAB(1,25);SPC(37)
   PRINT TAB(1,25);">";words$;"_"
-  PRINT TAB(1,26);"Enter accepts. Blank keeps old text."
+  PRINT TAB(1,26);FNtr$("Enter accepts. Blank keeps old text.","Enter übernimmt. Leer behält Text.")
   key$=GET$:c%=ASC(key$)
   IF c%=8 OR c%=127 THEN
     IF LEN(words$)>0 words$=LEFT$(words$,LEN(words$)-1)
@@ -172,7 +173,7 @@ ENDPROC
 DEF PROCbyeDraw
 LOCAL i%,x%,y%
 CLS
-COLOUR 1:PRINT TAB(1,1);"BYE   /   BASIC workshop"
+COLOUR 1:PRINT TAB(1,1);FNtr$("BYE   /   BASIC workshop","BYE   /   BASIC-Werkstatt")
 COLOUR 3
 PRINT TAB(2,4);"10 COLOUR ";byeInk%
 PRINT TAB(2,5);"20 FOR I%=1 TO ";byeCount%
@@ -180,9 +181,9 @@ PRINT TAB(2,6);"30 PRINT ";CHR$(34);byeWords$;CHR$(34)
 PRINT TAB(2,7);"40 SOUND 1,-7,";byePitch%;",3"
 PRINT TAB(2,8);"50 NEXT"
 COLOUR 2
-PRINT TAB(1,11);"OUTPUT";TAB(22,11);"I% = ";byeStep%;" / ";byeCount%
+PRINT TAB(1,11);FNtr$("OUTPUT","AUSGABE");TAB(22,11);"I% = ";byeStep%;" / ";byeCount%
 IF byeStep%=0 THEN
-  COLOUR 3:PRINT TAB(2,15);"Try S once. What will R do?"
+  COLOUR 3:PRINT TAB(2,15);FNtr$("Try S once. What will R do?","Drücke S. Was wird R tun?")
 ELSE
   COLOUR byeInk%
   FOR i%=1 TO byeStep%
@@ -194,15 +195,15 @@ ELSE
 ENDIF
 COLOUR 2
 IF byeStep%=byeCount% THEN
-  PRINT TAB(1,21);"Loop complete. S starts again."
+  PRINT TAB(1,21);FNtr$("Loop complete. S starts again.","Schleife beendet. S startet neu.")
 ELSE
-  PRINT TAB(1,21);"Next pass ";byeStep%+1
+  PRINT TAB(1,21);FNtr$("Next pass ","Nächster Durchlauf ");byeStep%+1
 ENDIF
 COLOUR 3
-PRINT TAB(1,24);"E Text    1-3 Ink    D Defaults"
-PRINT TAB(1,25);"Left/Right Repeats   Up/Down Pitch"
-PRINT TAB(1,26);"S Step    R Run      U Undo/redo"
-COLOUR 1:PRINT TAB(1,29);"Enter Finale   Space Back    Q Quit"
+PRINT TAB(1,24);FNtr$("E Text    1-3 Ink    D Defaults","E Text    1-3 Farbe    D Standard")
+PRINT TAB(1,25);FNtr$("Left/Right Repeats   Up/Down Pitch","Links/Rechts Anzahl  Auf/Ab Tonhöhe")
+PRINT TAB(1,26);FNtr$("S Step    R Run      U Undo/redo","S Schritt  R Start  U Vor/Zurück")
+COLOUR 1:PRINT TAB(1,29);FNtr$("Enter Finale   Space Back    Q Quit","Enter Finale   Leer Zurück   Q Ende")
 ENDPROC
 
 
@@ -217,6 +218,11 @@ FOR i%=1 TO byeCount%
   PRINT TAB(x%,y%);byeWords$
   SOUND 1,-7,byePitch%,3
 NEXT
-COLOUR 3:PRINT TAB(8,28);"Press any key to finish"
+COLOUR 3:PRINT TAB(8,28);FNtr$("Press any key to finish","Eine Taste zum Beenden")
 key$=GET$
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

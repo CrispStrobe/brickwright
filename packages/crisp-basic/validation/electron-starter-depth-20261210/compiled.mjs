@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {compileSource, GRAPHICS_OPERATIONS as op, runCompiledWasmInWorker} from '../../browser.mjs';
 import {buildCompiledC} from '../../src/compiler-targets.mjs';
-import {germanStarterSource} from '../../scripts/electron-starter-locale.mjs';
+import {starterSource} from '../../scripts/electron-starter-locale.mjs';
 
 const target = 'wasm32-brickwright';
 const root = new URL('../../examples/electron-starter/', import.meta.url);
@@ -29,7 +29,10 @@ const trials = {
     keyboard: ['LLQ', 'L layout   DE QWERTZ', 'L Belegung  DE QWERTZ'],
     rivergame: ['CQ', 'Crossings 1', 'Fahrten 1'],
     sketch: ['WQ', 'MARKS 1/512', 'ZÜGE 1/512'],
-    turtle: ['GRID\rF 3\rQ\r', 'At (1,4) North', 'Bei (1,4) Nord'],
+    // The eight slots form a chain of nested user procedures. Exercise
+    // string evaluation and the generated stack with all eight active.
+    turtle: ['GRID\rTO A F N\rTO B DO A N\rTO C DO B N\rTO D DO C N\r' +
+        'TO E DO D N\rTO H DO E N\rTO I DO H N\rTO J DO I N\rDO J 3\rQ\r', 'At (1,4) North', 'Bei (1,4) Nord'],
     solver: ['2NQ', 'Explored 1', 'Besucht 1'],
     island: ['3BQ', 'Boat: on', 'Boot: an'],
     planets: ['PQ', 'Speed 1x   PAUSED', 'Tempo 1x   PAUSE'],
@@ -41,8 +44,7 @@ assert.deepEqual(Object.keys(trials).sort(), manifest.programs.map(p => p.id).fi
 async function check(directory, id, language) {
     const tag = language + '-' + id;
     const [keys, en, de, note] = trials[id];
-    const [source, messages] = await Promise.all([load(id + '.bas'), load('de/' + id + '.json')]);
-    const listing = language === 'de' ? germanStarterSource(source, id, JSON.parse(messages)) : source;
+    const listing = starterSource(await load(id + '.bas'), id, language);
     const sourcePath = join(directory, tag + '.c'), output = join(directory, tag + '.wasm');
     await writeFile(sourcePath, compileSource(listing, {target, filename: id + '.bas'}).c);
     await buildCompiledC({target, sourcePath, output});
@@ -52,7 +54,7 @@ async function check(directory, id, language) {
     const sounds = [];
     const result = await runCompiledWasmInWorker(bytes, {
         input: Buffer.from(id === 'clock' ? '12\n34\n56\n' : '\n'),
-        timeoutMs: 10000, maxGraphicsRequests: 100,
+        timeoutMs: 10000, maxGraphicsRequests: Math.max(100, keys.length),
         onGraphics(operation, args) {
             switch (operation) {
             case op.GET:
@@ -65,7 +67,7 @@ async function check(directory, id, language) {
             }
         }
     });
-    assert.equal(result.exitCode, 0, tag);
+    assert.equal(result.exitCode, 0, tag + ' ' + Buffer.from(result.stderr).toString('latin1'));
     assert.equal(result.stderr.length, 0, tag);
     assert.equal(index, keys.length, tag + ' skipped input');
     const text = Buffer.from(result.stdout).toString('latin1');

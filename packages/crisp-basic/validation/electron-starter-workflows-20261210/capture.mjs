@@ -12,7 +12,6 @@ import {tmpdir} from 'node:os';
 import {dirname, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {hostSDLTarget, sdlNativeTarget} from '../../scripts/sdl-native-targets.mjs';
-import {germanStarterSource} from '../../scripts/electron-starter-locale.mjs';
 import {runSDL} from '../../tests/helpers/electron-starter-sdl.mjs';
 
 const output = dirname(fileURLToPath(import.meta.url));
@@ -265,32 +264,20 @@ try {
     const receipt = JSON.parse(receiptBytes);
     const runtimeSha256 = digest(await readFile(runtime));
     const captures = [];
-    const catalogs = new Map();
-    async function catalog(path) {
-        const file = join(sourceRoot, path);
-        if (!catalogs.has(file)) catalogs.set(file, await readFile(file));
-        return JSON.parse(catalogs.get(file));
-    }
     for (const scene of scenes) {
         const program = scene.program || scene.id;
         const sourceFile = join(sourceRoot, program + '.bas');
         const sourceBytes = await readFile(sourceFile);
         const setup = mainGraphicsSetup(sourceBytes.toString('utf8'));
         const body = (scene.body === 'PROCmain' ? '' : setup) + '\n' + scene.body.trim() + '\n';
-        const options = {capture: true, keys: scene.keys || ''};
-        if (scene.id.startsWith('de-')) {
-            const dictionary = await catalog('de/' + program + '.json');
-            const {programs} = await catalog('manifest.json');
-            const cards = await catalog('de/activities.json');
-            options.transformDefinitions = source => germanStarterSource(source, program, dictionary, programs, cards);
-        }
+        const options = {capture: true, keys: scene.keys || '', de: scene.id.startsWith('de-')};
         const {frame} = await runSDL(harness, program, body, options);
         assert.equal(frame.toString('ascii', 0, 2), 'BM');
         assert.equal(frame.readUInt16LE(28), 24);
         assert.deepEqual(await readFile(sourceFile), sourceBytes,
             `${scene.id}: source changed while rendering; rerun the capture`);
         await writeFile(join(work, scene.id + '.bmp'), frame);
-        captures.push({id: scene.id, program, caption: scene.caption, keys: scene.keys || '',
+        captures.push({id: scene.id, program, language: options.de ? 'de' : 'en', caption: scene.caption, keys: scene.keys || '',
             source: relative(root, sourceFile).replaceAll('\\', '/'), sourceSha256: digest(sourceBytes),
             file: `screenshots/${scene.id}.png`, width: frame.readInt32LE(18),
             height: Math.abs(frame.readInt32LE(22)), body, bodySha256: digest(body)});
@@ -325,7 +312,6 @@ print(json.dumps({"python": platform.python_version(), "pillow": pillow_version}
     for (const capture of captures) assert.equal(digest(await readFile(join(root, capture.source))),
         capture.sourceSha256, `${capture.id}: source changed during the capture set; rerun`);
     assert.equal(digest(await readFile(runtime)), runtimeSha256, 'SDL runtime changed during capture; rerun');
-    for (const [file, bytes] of catalogs) assert.deepEqual(await readFile(file), bytes, 'Locale changed during capture');
     await mkdir(join(output, 'screenshots'), {recursive: true});
     for (const capture of captures) {
         const png = await readFile(join(work, capture.id + '.png'));
@@ -348,8 +334,8 @@ print(json.dumps({"python": platform.python_version(), "pillow": pillow_version}
             captureScriptSha256: digest(await readFile(fileURLToPath(import.meta.url))),
             sdlHelperSha256: digest(await readFile(join(root, 'tests/helpers/electron-starter-sdl.mjs'))),
             sourcePreparationSha256: digest(await readFile(join(root, 'src/source.mjs')))},
-        germanInputs: Object.fromEntries([...catalogs].map(([file, bytes]) =>
-            [relative(root, file).replaceAll('\\', '/'), digest(bytes)])),
+        germanInputs: Object.fromEntries(captures.filter(capture => capture.language === 'de')
+            .map(capture => [capture.source, capture.sourceSha256])),
         captures,
         preview: {file: 'preview.png', width: 1280, height: 2176, ids: contactIds,
             bytes: preview.length, sha256: digest(preview),

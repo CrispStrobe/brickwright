@@ -748,6 +748,35 @@ test('offline SKETCH accepts palette taps, a drag and a bucket on a narrow touch
     await page.waitForSelector('#start:enabled');
 });
 
+test('offline KEYBOARD revisits a missed key across a 23-hour day and a language change', {timeout:30000}, async t => {
+    const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
+    const page = await pageFor(t, {timezoneId:'Europe/Berlin'});
+    await page.context().setOffline(true);
+    page.setDefaultTimeout(6000);
+    // 23:30 CET on Saturday, then 23:30 CEST on Sunday. Leave worker timers running.
+    const saturday = Date.UTC(2026,2,28) / 86400000;
+    await page.clock.setFixedTime(new Date('2026-03-28T22:30:00Z'));
+    await page.goto(pathToFileURL(await packageStarterWeb()).href + '?activity=keyboard');
+    const session = async (...keys) => {
+        await page.click('#start');
+        for (const key of keys) await page.keyboard.press(key);
+        await page.waitForSelector('#start:enabled');
+        assert.match(await page.textContent('#status'), /^(Finished|Fertig)$/);
+        return page.evaluate(() => JSON.parse(localStorage.getItem('crisp-starter-v1-1-keyboard')));
+    };
+    const first = await session('1','x','a','Tab','q');
+    assert.equal(first[335], (saturday + 1) * 10 + 1, 'a is due tomorrow');
+    assert.deepEqual(first.slice(435,438), [saturday,1,1]);
+    await page.clock.setFixedTime(new Date('2026-03-29T21:30:00Z'));
+    await page.reload();
+    await page.click('#language');
+    const next = await session('7','a','Tab','9','h','ArrowLeft','ArrowRight','f','q');
+    assert.equal(next[335], (saturday + 4) * 10 + 2, 'successful recall gives a three-day interval');
+    assert.deepEqual(next.slice(435,438), [saturday+1,1,0]);
+    assert.deepEqual(next.slice(440,445), first.slice(435,440));
+    assert.deepEqual(next.slice(408,410), [2,1], 'the left little finger covers the requested a');
+});
+
 test('offline lessons resume after reload, keep learners apart and discard personal text', {timeout:45000}, async t => {
     const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
     const page = await pageFor(t);

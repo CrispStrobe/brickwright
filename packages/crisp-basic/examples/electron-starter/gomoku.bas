@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: Fivefold, a 19 by 19 cell-based Gomoku game.
+lang%=0
 PROCmain
 END
 
@@ -49,7 +50,7 @@ REPEAT
         IF accepted% THEN
           SOUND 1,-9,140,2
         ELSE
-          IF message$="" message$="That cell is occupied. Choose another."
+          IF message$="" message$=FNtr$("That cell is occupied. Choose another.","Feld belegt. Wähle ein anderes.")
           SOUND 1,-7,44,2
         ENDIF
       ENDIF
@@ -74,7 +75,7 @@ REPEAT
 UNTIL quit%
 ON
 CLS
-PRINT "Fivefold board closed."
+PRINT FNtr$("Fivefold board closed.","Spiel beendet.")
 ENDPROC
 
 DEF PROCfiveMove(key$)
@@ -96,15 +97,15 @@ CASE palette% OF
   WHEN 0
     COLOUR 0,12,16,30
     COLOUR 1,50,175,95
-    paletteName$="Classic"
+    paletteName$=FNtr$("Classic","Klassik")
   WHEN 1
     COLOUR 0,0,0,0
     COLOUR 1,143,166,192
-    paletteName$="Night"
+    paletteName$=FNtr$("Night","Nacht")
   WHEN 2
     COLOUR 0,255,251,228
     COLOUR 1,78,91,102
-    paletteName$="Paper"
+    paletteName$=FNtr$("Paper","Papier")
 ENDCASE
 PROCpieceInk(2,dot%)
 PROCpieceInk(3,ring%)
@@ -115,13 +116,13 @@ DEF PROCpieceInk(pen%,choice%)
 LOCAL ink$
 REM All three colours in a palette contrast with that board's background.
 CASE palette%*3+choice% OF
-  WHEN 0,5:COLOUR pen%,255,105,105:ink$="red"
-  WHEN 1:COLOUR pen%,240,240,225:ink$="white"
+  WHEN 0,5:COLOUR pen%,255,105,105:ink$=FNtr$("red","rot")
+  WHEN 1:COLOUR pen%,240,240,225:ink$=FNtr$("white","weiß")
   WHEN 2,4:COLOUR pen%,98,240,255:ink$="cyan"
   WHEN 3:COLOUR pen%,255,200,62:ink$="gold"
-  WHEN 6:COLOUR pen%,0,65,173:ink$="blue"
-  WHEN 7:COLOUR pen%,30,22,16:ink$="black"
-  WHEN 8:COLOUR pen%,158,0,48:ink$="red"
+  WHEN 6:COLOUR pen%,0,65,173:ink$=FNtr$("blue","blau")
+  WHEN 7:COLOUR pen%,30,22,16:ink$=FNtr$("black","schwarz")
+  WHEN 8:COLOUR pen%,158,0,48:ink$=FNtr$("red","rot")
 ENDCASE
 IF pen%=2 THEN humanInk$=ink$ ELSE cpuInk$=ink$
 ENDPROC
@@ -142,9 +143,9 @@ ENDPROC
 
 DEF PROCfiveLegend(row%)
 COLOUR 2
-PRINT TAB(3,row%);"You ";humanInk$;" dot"
+PRINT TAB(3,row%);FNtr$("You ","Du ");humanInk$;FNtr$(" dot"," Punkt")
 COLOUR 3
-PRINT TAB(21,row%);"CPU ";cpuInk$;" ring"
+PRINT TAB(21,row%);FNtr$("CPU ","CPU  ");cpuInk$;FNtr$(" ring"," Ring")
 PROCfiveCounter(56,1008-row%*32,1)
 PROCfiveCounter(632,1008-row%*32,2)
 ENDPROC
@@ -155,27 +156,27 @@ CLS
 COLOUR 1
 PRINT TAB(12,2);"F I V E F O L D"
 COLOUR 3
-PRINT TAB(2,5);"Make five in a row on a 19 x 19 grid."
-PRINT TAB(2,6);"Horizontal, vertical or diagonal."
-PRINT TAB(2,7);"Longer lines count too."
+PRINT TAB(2,5);FNtr$("Make five in a row on a 19 x 19 grid.","Fünf in einer Reihe auf 19 x 19.")
+PRINT TAB(2,6);FNtr$("Horizontal, vertical or diagonal.","Waagerecht, senkrecht oder schräg.")
+PRINT TAB(2,7);FNtr$("Longer lines count too.","Längere Reihen zählen auch.")
 PROCfiveLegend(10)
-PRINT TAB(2,12);"C colours   ";paletteName$;"   (press to cycle)"
+PRINT TAB(2,12);FNtr$("C colours   ","C Farben   ");paletteName$;FNtr$("   (press to cycle)","   (zum Wechseln)")
 COLOUR 1
-PRINT TAB(2,13);"D dot colour   O ring colour"
-PRINT TAB(2,14);"L opponent   ";FNstyle$
-PRINT TAB(2,15);"WHO GOES FIRST?"
+PRINT TAB(2,13);FNtr$("D dot colour   O ring colour","D Punktfarbe   O Ringfarbe")
+PRINT TAB(2,14);FNtr$("L opponent   ","L Gegner   ");FNstyle$
+PRINT TAB(2,15);FNtr$("WHO GOES FIRST?","WER FÄNGT AN?")
 COLOUR 3
-PRINT TAB(2,17);"Y / 1 / Space   You"
-PRINT TAB(2,18);"N / 2           Computer"
-PRINT TAB(2,19);"T tactics   6 guided positions"
-PRINT TAB(2,21);"Move with arrows or WASD."
-PRINT TAB(2,22);"Z left   X right   : up   / down"
-PRINT TAB(2,24);"Space or Return places a counter."
-PRINT TAB(2,25);"U takes back your move and the reply."
-PRINT TAB(2,26);"H suggests a move and explains it."
-PRINT TAB(2,27);"V marks winning cells for each side."
-PRINT TAB(2,29);"E tests a move without playing it."
-PRINT TAB(2,28);"R rematch   F choose first   Q quit"
+PRINT TAB(2,17);FNtr$("Y / 1 / Space   You","Y / 1 / Leer   Du")
+PRINT TAB(2,18);FNtr$("N / 2           Computer","N / 2          Computer")
+PRINT TAB(2,19);FNtr$("T tactics   6 guided positions","T Taktik   6 Aufgaben")
+PRINT TAB(2,21);FNtr$("Move with arrows or WASD.","Mit Pfeilen oder WASD bewegen.")
+PRINT TAB(2,22);FNtr$("Z left   X right   : up   / down","Z links   X rechts   : hoch   / ab")
+PRINT TAB(2,24);FNtr$("Space or Return places a counter.","Leer oder Enter setzt einen Stein.")
+PRINT TAB(2,25);FNtr$("U takes back your move and the reply.","U nimmt Zug und Antwort zurück.")
+PRINT TAB(2,26);FNtr$("H suggests a move and explains it.","H empfiehlt und erklärt einen Zug.")
+PRINT TAB(2,27);FNtr$("V marks winning cells for each side.","V zeigt Gewinnfelder beider Seiten.")
+PRINT TAB(2,29);FNtr$("E tests a move without playing it.","E prüft einen Zug vor dem Setzen.")
+PRINT TAB(2,28);FNtr$("R rematch   F choose first   Q quit","R Revanche  F Startwahl  Q Ende")
 ENDPROC
 
 DEF PROCchooseFirst
@@ -203,9 +204,9 @@ IF key$="2" OR key$="n" OR key$="N" first%=2
 ENDPROC
 
 DEF FNstyle$
-IF skill%=1 THEN ="1 Builder"
-IF skill%=2 THEN ="2 Guard"
-="3 Tactician"
+IF skill%=1 THEN =FNtr$("1 Builder","1 Aufbau")
+IF skill%=2 THEN =FNtr$("2 Guard","2 Abwehr")
+=FNtr$("3 Tactician","3 Taktik")
 
 DEF PROCsetup
 skill%=3
@@ -249,8 +250,8 @@ IF lesson%=3 OR lesson%=4 THEN
   board%(5,8)=other%:board%(7,5)=other%
   board%(6,13)=other%:board%(13,6)=other%
   moves%=12
-  goal$="Create two winning replies."
-  IF lesson%=4 goal$="Prevent a fork at the crossing."
+  goal$=FNtr$("Create two winning replies.","Erzeuge zwei Gewinnchancen.")
+  IF lesson%=4 goal$=FNtr$("Prevent a fork at the crossing.","Verhindere eine Gabel.")
   cursorx%=11:cursory%=11
   ENDPROC
 ENDIF
@@ -259,7 +260,7 @@ IF lesson%=6 THEN
     IF i%<>3 board%(i%,4-i%)=2
     IF i%<>2 board%(12+i%,16)=1
   NEXT
-  moves%=8:goal$="Which gap wins the race?"
+  moves%=8:goal$=FNtr$("Which gap wins the race?","Welche Lücke gewinnt den Wettlauf?")
   cursorx%=3:cursory%=1
   ENDPROC
 ENDIF
@@ -270,11 +271,11 @@ FOR i%=0 TO 4
 NEXT
 board%(10,6)=other%:board%(10,7)=other%:board%(10,8)=other%
 board%(13,5)=other%
-goal$="Complete the broken four."
-IF lesson%=2 goal$="Block the broken four."
+goal$=FNtr$("Complete the broken four.","Schließe die Viererlücke.")
+IF lesson%=2 goal$=FNtr$("Block the broken four.","Blockiere die Viererlücke.")
 IF lesson%=5 THEN
   board%(13,5)=0:board%(10,5)=2
-  goal$="They have two wins. Beat them."
+  goal$=FNtr$("They have two wins. Beat them.","Zwei CPU-Chancen. Sei schneller!")
 ENDIF
 moves%=8:cursorx%=9:cursory%=10
 ENDPROC
@@ -292,9 +293,9 @@ IF lesson%>0 AND recorded%=0 THEN
     WHEN 4:ok%=FNvalue(cursorx%,cursory%,2)>=1000000
   ENDCASE
   IF NOT ok% THEN
-    message$="Try again. Look for a gap."
-    IF lesson%=3 OR lesson%=4 message$="Try a cell shared by two lines."
-    IF lesson%>=5 message$="Win now instead of defending."
+    message$=FNtr$("Try again. Look for a gap.","Noch mal. Suche eine Lücke.")
+    IF lesson%=3 OR lesson%=4 message$=FNtr$("Try a cell shared by two lines.","Suche den Schnittpunkt zweier Reihen.")
+    IF lesson%>=5 message$=FNtr$("Win now instead of defending.","Gewinne sofort, ohne zu blockieren.")
     ENDPROC
   ENDIF
   IF NOT solved%(lesson%) completed%+=1
@@ -333,7 +334,7 @@ IF target%>=0 THEN
   IF board%(historyX%(target%),historyY%(target%))=2 target%-=1
 ENDIF
 IF target%<0 THEN
-  message$="No move of yours to take back."
+  message$=FNtr$("No move of yours to take back.","Du hast noch keinen Zug gemacht.")
   ENDPROC
 ENDIF
 cursorx%=historyX%(target%):cursory%=historyY%(target%)
@@ -347,7 +348,7 @@ IF recorded%>0 THEN
   lastx%=historyX%(recorded%-1):lasty%=historyY%(recorded%-1)
 ENDIF
 state%=0:winlen%=0:flash%=1:turn%=1
-message$="Move taken back. Try another cell."
+message$=FNtr$("Move taken back. Try another cell.","Zug zurück. Teste ein anderes Feld.")
 ENDPROC
 
 DEF PROCstart(who%)
@@ -412,7 +413,7 @@ IF state%<>0 OR turn%<>1 ENDPROC
 PROCchoose(1)
 IF chosenx%<0 ENDPROC
 cursorx%=chosenx%:cursory%=choseny%
-message$="Hint: "+reason$
+message$=FNtr$("Hint: ","Tipp: ")+reason$
 ENDPROC
 
 REM Probe a move without entering it in history or touching the tally.
@@ -420,9 +421,9 @@ DEF PROCinspect
 LOCAL x%,y%
 inspect%=FALSE
 IF state%<>0 OR turn%<>1 ENDPROC
-IF board%(cursorx%,cursory%)<>0 THEN message$="That cell is occupied. Choose another.":ENDPROC
+IF board%(cursorx%,cursory%)<>0 THEN message$=FNtr$("That cell is occupied. Choose another.","Feld belegt. Wähle ein anderes."):ENDPROC
 inspect%=TRUE:myCount%=0:theirCount%=0:mine$="":theirs$=""
-IF FNwouldwin(cursorx%,cursory%,1) THEN message$="That move wins now.":ENDPROC
+IF FNwouldwin(cursorx%,cursory%,1) THEN message$=FNtr$("That move wins now.","Dieser Zug gewinnt sofort."):ENDPROC
 board%(cursorx%,cursory%)=1
 FOR y%=0 TO size%-1
   FOR x%=0 TO size%-1
@@ -439,10 +440,10 @@ FOR y%=0 TO size%-1
   NEXT
 NEXT
 board%(cursorx%,cursory%)=0
-message$="Neither side can finish in one."
-IF myCount%=1 message$="One threat. Expect a block."
-IF myCount%>=2 message$="Two wins or more. One block fails."
-IF theirCount%>0 message$="Careful! The CPU can win first."
+message$=FNtr$("Neither side can finish in one.","Noch kein direkter Gewinnzug.")
+IF myCount%=1 message$=FNtr$("One threat. Expect a block.","Eine Drohung. Rechne mit Abwehr.")
+IF myCount%>=2 message$=FNtr$("Two wins or more. One block fails.","Mehrere Chancen. Ein Block scheitert.")
+IF theirCount%>0 message$=FNtr$("Careful! The CPU can win first.","Achtung! Die CPU gewinnt zuerst.")
 ENDPROC
 
 DEF PROCchoose(who%)
@@ -452,7 +453,7 @@ policy%=3
 IF who%=2 AND lesson%=0 policy%=skill%
 IF moves%=0 THEN
   chosenx%=size% DIV 2:choseny%=size% DIV 2
-  reason$="Control the centre."
+  reason$=FNtr$("Control the centre.","Mitte besetzen.")
   ENDPROC
 ENDIF
 REM A hint uses the same priorities as the opponent without placing a stone.
@@ -463,7 +464,7 @@ FOR y%=0 TO size%-1
     IF board%(x%,y%)=0 THEN
       IF FNnear(x%,y%) THEN
         IF FNwouldwin(x%,y%,who%) THEN
-          chosenx%=x%:choseny%=y%:reason$="Complete five."
+          chosenx%=x%:choseny%=y%:reason$=FNtr$("Complete five.","Die Fünf vollenden.")
           ENDPROC
         ENDIF
         IF blockx%<0 THEN
@@ -475,12 +476,12 @@ FOR y%=0 TO size%-1
             value%=attack%*6+defence%*5+50-ABS(size% DIV 2-x%)-ABS(size% DIV 2-y%)
             IF value%>best% THEN
               best%=value%:chosenx%=x%:choseny%=y%
-              reason$="Build an open line."
-              IF defence%>attack% reason$="Break up a line."
-              IF defence%>=100000 reason$="Prevent a threat."
-              IF attack%>=100000 reason$="Threaten five next turn."
-              IF defence%>=1000000 reason$="Stop a double threat."
-              IF attack%>=1000000 reason$="Make two winning threats."
+              reason$=FNtr$("Build an open line.","Offene Reihe bilden.")
+              IF defence%>attack% reason$=FNtr$("Break up a line.","Reihe unterbrechen.")
+              IF defence%>=100000 reason$=FNtr$("Prevent a threat.","Drohung verhindern.")
+              IF attack%>=100000 reason$=FNtr$("Threaten five next turn.","Mit einer Fünf drohen.")
+              IF defence%>=1000000 reason$=FNtr$("Stop a double threat.","Doppeldrohung verhindern.")
+              IF attack%>=1000000 reason$=FNtr$("Make two winning threats.","Zwei Gewinnwege schaffen.")
             ENDIF
           ENDIF
         ENDIF
@@ -489,14 +490,14 @@ FOR y%=0 TO size%-1
   NEXT
 NEXT
 IF blockx%>=0 THEN
-  chosenx%=blockx%:choseny%=blocky%:reason$="Block an immediate win."
+  chosenx%=blockx%:choseny%=blocky%:reason$=FNtr$("Block an immediate win.","Sofortigen Sieg verhindern.")
 ENDIF
 REM A finite fallback also handles externally prepared boards.
 IF chosenx%<0 THEN
   FOR y%=0 TO size%-1
     FOR x%=0 TO size%-1
       IF board%(x%,y%)=0 AND chosenx%<0 THEN
-        chosenx%=x%:choseny%=y%:reason$="Start a new line."
+        chosenx%=x%:choseny%=y%:reason$=FNtr$("Start a new line.","Neue Reihe beginnen.")
       ENDIF
     NEXT
   NEXT
@@ -638,54 +639,59 @@ NEXT
 VDU 4
 COLOUR 1
 PRINT TAB(12,0);"F I V E F O L D"
-IF lesson%=0 PRINT TAB(1,0);"CPU ";skill%
+IF lesson%=0 PRINT TAB(1,0);FNtr$("CPU ","CPU  ");skill%
 COLOUR 3
 IF lesson%=0 THEN
-  PRINT TAB(4,1);"Wins: you ";results%(1);"  CPU ";results%(2);"  Draws ";results%(3)
+  PRINT TAB(4,1);FNtr$("Wins: you ","Siege: du ");results%(1);"  CPU ";results%(2);FNtr$("  Draws ","  Remis ");results%(3)
 ELSE
-  PRINT TAB(1,1);"Tactics ";lesson%;"/6   Solved ";completed%;"/6"
-  IF recorded%>0 PRINT TAB(28,1);"Correct!"
+  PRINT TAB(1,1);FNtr$("Tactics ","Taktik ");lesson%;FNtr$("/6   Solved ","/6   Gelöst ");completed%;"/6"
+  IF recorded%>0 PRINT TAB(28,1);FNtr$("Correct!","Richtig!")
 ENDIF
 PROCfiveLegend(2)
-PRINT TAB(2,3);"Cell ";CHR$(65+cursorx%);cursory%+1;TAB(15,3);"Moves ";moves%;TAB(28,3);"Last ";last$
+PRINT TAB(2,3);FNtr$("Cell ","Feld ");CHR$(65+cursorx%);cursory%+1;TAB(15,3);FNtr$("Moves ","Züge ");moves%;TAB(28,3);FNtr$("Last ","Zuletzt ");last$
 IF inspect% THEN
   COLOUR 1:PRINT TAB(1,27);message$
   COLOUR 3
-  PRINT TAB(1,28);"Your wins ";myCount%;TAB(20,28);mine$
-  PRINT TAB(1,29);"CPU wins ";theirCount%;TAB(20,29);theirs$
-  PRINT TAB(1,30);"Move, then E again. Space places."
+  PRINT TAB(1,28);FNtr$("Your wins ","Deine Chancen ");myCount%;TAB(20,28);mine$
+  PRINT TAB(1,29);FNtr$("CPU wins ","CPU-Chancen ");theirCount%;TAB(20,29);theirs$
+  PRINT TAB(1,30);FNtr$("Move, then E again. Space places.","Bewegen, dann E. Leer setzt.")
   ENDPROC
 ENDIF
 IF state%>0 THEN
-  PRINT TAB(1,28);"U takes back the last exchange."
+  PRINT TAB(1,28);FNtr$("U takes back the last exchange.","U nimmt Zug und Antwort zurück.")
 ELSE
   IF view% THEN
-    PRINT TAB(1,28);"Winning cells: + you   X CPU   V hide"
+    PRINT TAB(1,28);FNtr$("Winning cells: + you   X CPU   V hide","Gewinnfelder: + Du  X CPU  V aus")
   ELSE
-    PRINT TAB(1,28);"Arrows move   Space places   V wins"
+    PRINT TAB(1,28);FNtr$("Arrows move   Space places   V wins","Pfeile ziehen  Leer setzen  V Gewinne")
   ENDIF
 ENDIF
-PRINT TAB(1,29);"E test  H hint  U undo  C ";paletteName$
+PRINT TAB(1,29);FNtr$("E test  H hint  U undo  C ","E Test H Tipp U zurück C ");paletteName$
 IF lesson%=0 THEN
-  PRINT TAB(1,30);"R rematch   F setup/tactics   Q quit"
+  PRINT TAB(1,30);FNtr$("R rematch   F setup/tactics   Q quit","R Revanche   F Wahl/Taktik   Q Ende")
 ELSE
-  PRINT TAB(1,30);"T next   R retry   F setup   Q quit"
+  PRINT TAB(1,30);FNtr$("T next   R retry   F setup   Q quit","T weiter   R neu   F Wahl   Q Ende")
 ENDIF
 IF lesson%>0 AND state%>0 THEN
-  IF state%=1 PRINT TAB(1,27);"You win! Space repeats the puzzle."
-  IF state%=2 PRINT TAB(1,27);"CPU wins. Space repeats the puzzle."
-  IF state%=3 PRINT TAB(1,27);"Draw. Space repeats the puzzle."
+  IF state%=1 PRINT TAB(1,27);FNtr$("You win! Space repeats the puzzle.","Du gewinnst! Leer wiederholt.")
+  IF state%=2 PRINT TAB(1,27);FNtr$("CPU wins. Space repeats the puzzle.","CPU gewinnt. Leer wiederholt.")
+  IF state%=3 PRINT TAB(1,27);FNtr$("Draw. Space repeats the puzzle.","Remis. Leer wiederholt.")
   ENDPROC
 ENDIF
 CASE state% OF
   WHEN 0:
     IF turn%=1 AND message$="" THEN
-      IF lesson%>0 AND recorded%=0 THEN PRINT TAB(2,27);goal$ ELSE PRINT TAB(3,27);"Your move. Find a line of five."
+      IF lesson%>0 AND recorded%=0 THEN PRINT TAB(2,27);goal$ ELSE PRINT TAB(3,27);FNtr$("Your move. Find a line of five.","Dein Zug. Bilde eine Fünferreihe.")
     ENDIF
-    IF turn%=2 PRINT TAB(5,27);"Computer is considering a move..."
+    IF turn%=2 PRINT TAB(5,27);FNtr$("Computer is considering a move...","Der Computer überlegt ...")
     IF message$<>"" PRINT TAB(1,27);message$
-  WHEN 1:COLOUR 2:PRINT TAB(5,27);"YOU WIN! SPACE: play again"
-  WHEN 2:PRINT TAB(5,27);"Computer wins. SPACE: rematch"
-  WHEN 3:PRINT TAB(5,27);"Full board. SPACE: rematch"
+  WHEN 1:COLOUR 2:PRINT TAB(5,27);FNtr$("YOU WIN! SPACE: play again","GEWONNEN! Leer für Revanche")
+  WHEN 2:PRINT TAB(5,27);FNtr$("Computer wins. SPACE: rematch","CPU gewinnt. Leer für Revanche")
+  WHEN 3:PRINT TAB(5,27);FNtr$("Full board. SPACE: rematch","Remis. Leer für Revanche")
 ENDCASE
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

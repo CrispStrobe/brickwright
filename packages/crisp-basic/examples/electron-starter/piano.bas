@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: a playable keyboard and a retained musical sketchbook.
+lang%=0
 PROCmain
 END
 
@@ -162,7 +163,7 @@ ENDPROC
 DEF PROCpianoLesson
 PROCpianoPlayStart
 pianoTry%=pianoFrom%:pianoMiss%=0:pianoHints%=0
-pianoReply$="Play the phrase back."
+pianoReply$=FNtr$("Play the phrase back.","Spiele die Melodie nach.")
 ENDPROC
 
 DEF FNpianoTarget
@@ -174,12 +175,12 @@ DEF PROCpianoGuess(pitch%)
 LOCAL target%
 target%=FNpianoTarget
 IF pitch%=target% THEN
-  pianoTry%+=1:pianoReply$="Right! Next sound?"
+  pianoTry%+=1:pianoReply$=FNtr$("Right! Next sound?","Richtig! Was kommt jetzt?")
 ELSE
   pianoMiss%+=1
-  IF pitch%<target% THEN pianoReply$="Try higher." ELSE pianoReply$="Try lower."
-  IF pitch%=-1 pianoReply$="Play a note."
-  IF target%=-1 pianoReply$="Rest here. Press Space."
+  IF pitch%<target% THEN pianoReply$=FNtr$("Try higher.","Versuch es höher.") ELSE pianoReply$=FNtr$("Try lower.","Versuch es tiefer.")
+  IF pitch%=-1 pianoReply$=FNtr$("Play a note.","Spiele einen Ton.")
+  IF target%=-1 pianoReply$=FNtr$("Rest here. Press Space.","Pause. Drücke die Leertaste.")
 ENDIF
 ENDPROC
 
@@ -188,8 +189,8 @@ IF pianoTry%>pianoTo% ENDPROC
 PROCpianoStop
 PROCpianoSelect(pianoTry%)
 pianoSoundPitch%=FNpianoTarget:pianoHints%+=1
-pianoReply$="Listen for "+FNpianoLabel$(pianoLast%,pianoLastOctave%)
-IF pianoLastRest% pianoReply$="Rest here. Press Space."
+pianoReply$=FNtr$("Listen for ","Achte auf ")+FNpianoLabel$(pianoLast%,pianoLastOctave%)
+IF pianoLastRest% pianoReply$=FNtr$("Rest here. Press Space.","Pause. Drücke die Leertaste.")
 ENDPROC
 
 DEF PROCpianoOctave(change%)
@@ -422,7 +423,7 @@ REM BBC SOUND pitch 53 is middle C; each semitone spans four pitch units.
 
 DEF FNpianoName$(index%)
 IF index%<0 OR index%>12 =""
-=MID$("C C#D D#E F F#G G#A A#B C ",index%*2+1,2)
+=MID$(FNtr$("C C#D D#E F F#G G#A A#B C ","C C#D D#E F F#G G#A A#H C "),index%*2+1,2)
 
 DEF FNpianoLabel$(index%,octave%)
 LOCAL name$
@@ -447,100 +448,100 @@ COLOUR 1
 IF pianoHelp% PROCpianoGuide:ENDPROC
 IF pianoBlind% PROCpianoTutor:ENDPROC
 IF pianoWide% THEN
-  PRINT TAB(0,0);"P I A N O     Electron     Tab switch"
-  PRINT TAB(0,2);"Up/Down octave  +/- tempo  P on O off"
-  PRINT TAB(0,3);"Return play/stop  Space rest  0 clear"
+  PRINT TAB(0,0);FNtr$("P I A N O     Electron     Tab switch","P I A N O     Electron     Tab Wechsel")
+  PRINT TAB(0,2);FNtr$("Up/Down octave  +/- tempo  P on O off","Auf/ab Oktave  +/- Tempo  P an O aus")
+  PRINT TAB(0,3);FNtr$("Return play/stop  Space rest  0 clear","Enter Start/Stopp  Leer Pause  0 neu")
 ELSE
-  PRINT TAB(0,0);"P I A N O     Studio       Tab switch"
-  PRINT TAB(0,2);"Up/down octave  +/- tempo  N record"
-  PRINT TAB(0,3);"P play/stop Space rest Z delete C wipe"
+  PRINT TAB(0,0);FNtr$("P I A N O     Studio       Tab switch","P I A N O     Studio       Tab Wechsel")
+  PRINT TAB(0,2);FNtr$("Up/down octave  +/- tempo  N record","Auf/ab Oktave  +/- Tempo  N Aufnahme")
+  PRINT TAB(0,3);FNtr$("P play/stop Space rest Z delete C wipe","P Start/Stopp Leer Pause Z weg C neu")
 ENDIF
-PRINT TAB(0,4);"2/4/8 length  Backspace delete  ? help"
-PRINT TAB(0,5);"1 first  9 end  Left/right edit  5 undo"
-state$="OFF"
-IF pianoPrint% state$="ON"
-PRINT TAB(0,6);"C";pianoOctave%;"  ";pianoTempo%;" BPM  Print ";state$;"  ";pianoTotal%;"/96  1/";8 DIV pianoLength%
+PRINT TAB(0,4);FNtr$("2/4/8 length  Backspace delete  ? help","2/4/8 Dauer  Rücktaste löscht  ? Hilfe")
+PRINT TAB(0,5);FNtr$("1 first  9 end  Left/right edit  5 undo","1 Start 9 Ende  Links/rechts 5 zurück")
+state$=FNtr$("OFF","AUS")
+IF pianoPrint% state$=FNtr$("ON","AN")
+PRINT TAB(0,6);"C";pianoOctave%;"  ";pianoTempo%;FNtr$(" BPM  Print "," BPM  Aufn. ");state$;"  ";pianoTotal%;"/96  1/";8 DIV pianoLength%
 PROCpianoBar
 PROCpianoStaves
 COLOUR 1
 IF pianoWide% THEN
   PROCpianoKeys("ZXCVBNM,./","S FG JKL :",note%)
-  name$="C is the root. Z and X reach below it."
+  name$=FNtr$("C is the root. Z and X reach below it.","C ist der Grundton. Z und X darunter.")
 ELSE
   PROCpianoKeys("ASDFGHJK","WE TYU  ",note%)
-  name$="A W S E D F T G Y H U J K : play notes"
+  name$=FNtr$("A W S E D F T G Y H U J K : play notes","A W S E D F T G Y H U J K zum Spielen")
 ENDIF
-IF note%>=0 name$="Note "+FNpianoLabel$(note%,pianoLastOctave%)+"   Pitch "+STR$(FNpianoPitchAt(note%,pianoLastOctave%))
-IF pianoLastRest% name$="REST   1/"+STR$(8 DIV pianoUnits%)
-IF pianoPlaying% name$="Playing "+STR$(pianoPlayIndex%)+"/"+STR$(pianoTotal%)+"  "+STR$(pianoTempo%)+" BPM  Return stops"
+IF note%>=0 name$=FNtr$("Note ","Ton ")+FNpianoLabel$(note%,pianoLastOctave%)+FNtr$("   Pitch ","   Tonhöhe ")+STR$(FNpianoPitchAt(note%,pianoLastOctave%))
+IF pianoLastRest% name$=FNtr$("REST   1/","PAUSE   1/")+STR$(8 DIV pianoUnits%)
+IF pianoPlaying% name$=FNtr$("Playing ","Spiele ")+STR$(pianoPlayIndex%)+"/"+STR$(pianoTotal%)+"  "+STR$(pianoTempo%)+FNtr$(" BPM  Return stops"," BPM  Enter stoppt")
 PRINT TAB(0,30);name$
 COLOUR 2
-PRINT TAB(0,31);"6 mark   7 loop   3 ear test   Q exit";
+PRINT TAB(0,31);FNtr$("6 mark   7 loop   3 ear test   Q exit","6 Marke  7 Schleife  3 Hörtest  Q Ende");
 ENDPROC
 
 DEF PROCpianoTutor
 COLOUR 2
-PRINT TAB(0,0);"PLAY BY EAR    3 score    Q finish"
+PRINT TAB(0,0);FNtr$("PLAY BY EAR    3 score    Q finish","NACH GEHÖR    3 Noten    Q Ende")
 COLOUR 1
 IF pianoWide% THEN
-  PRINT TAB(0,2);"Electron    Tab switch    Up/down C";pianoOctave%
+  PRINT TAB(0,2);FNtr$("Electron    Tab switch    Up/down C","Electron    Tab Wechsel    Auf/ab C");pianoOctave%
   PROCpianoKeys("ZXCVBNM,./","S FG JKL :",-1)
 ELSE
-  PRINT TAB(0,2);"Studio      Tab switch    Up/down C";pianoOctave%
+  PRINT TAB(0,2);FNtr$("Studio      Tab switch    Up/down C","Studio      Tab Wechsel    Auf/ab C");pianoOctave%
   PROCpianoKeys("ASDFGHJK","WE TYU  ",-1)
 ENDIF
 IF pianoTotal%=0 THEN
-  PRINT TAB(2,9);"Press 3 to return to the score."
-  PRINT TAB(2,11);"Record a few notes, then press 3."
+  PRINT TAB(2,9);FNtr$("Press 3 to return to the score.","Mit 3 zurück zu den Noten.")
+  PRINT TAB(2,11);FNtr$("Record a few notes, then press 3.","Nimm ein paar Töne auf, dann 3.")
   ENDPROC
 ENDIF
-PRINT TAB(0,4);"Return listen/stop    +/- ";pianoTempo%;" BPM"
-PRINT TAB(0,5);"Backspace hint    9 start again"
+PRINT TAB(0,4);FNtr$("Return listen/stop    +/- ","Enter Start/Stopp    +/- ");pianoTempo%;" BPM"
+PRINT TAB(0,5);FNtr$("Backspace hint    9 start again","Rücktaste Tipp    9 Neustart")
 COLOUR 2
-PRINT TAB(2,8);"Correct ";pianoTry%-pianoFrom%;"/";pianoTo%-pianoFrom%+1
+PRINT TAB(2,8);FNtr$("Correct ","Richtig ");pianoTry%-pianoFrom%;"/";pianoTo%-pianoFrom%+1
 GCOL 0,2
 RECTANGLE 64,696,1152,24
 IF pianoTry%>pianoFrom% RECTANGLE FILL 64,696,1152*(pianoTry%-pianoFrom%) DIV (pianoTo%-pianoFrom%+1),24
 COLOUR 1
-PRINT TAB(2,11);"Misses ";pianoMiss%;"    Hints ";pianoHints%
+PRINT TAB(2,11);FNtr$("Misses ","Fehler ");pianoMiss%;FNtr$("    Hints ","    Tipps ");pianoHints%
 COLOUR 3
 IF pianoPlaying% THEN
-  PRINT TAB(2,14);"Listen..."
+  PRINT TAB(2,14);FNtr$("Listen...","Hör zu...")
 ELSE
   IF pianoTry%>pianoTo% THEN
-    PRINT TAB(2,14);"Phrase complete! 9 to try again."
+    PRINT TAB(2,14);FNtr$("Phrase complete! 9 to try again.","Geschafft! 9 zum Wiederholen.")
   ELSE
     PRINT TAB(2,14);pianoReply$
   ENDIF
 ENDIF
 COLOUR 1
-PRINT TAB(2,17);"Match pitch and rests at any speed."
-PRINT TAB(2,18);"Your score stays as you left it."
-PRINT TAB(0,30);"Space rest    3 return to the score"
+PRINT TAB(2,17);FNtr$("Match pitch and rests at any speed.","Töne und Pausen in deinem Tempo.")
+PRINT TAB(2,18);FNtr$("Your score stays as you left it.","Deine Aufnahme bleibt erhalten.")
+PRINT TAB(0,30);FNtr$("Space rest    3 return to the score","Leer Pause    3 zurück zu den Noten")
 ENDPROC
 
 DEF PROCpianoBar
 LOCAL state$
 COLOUR 2
-state$="Add"
+state$=FNtr$("Add","Neu")
 IF pianoCursor%<pianoTotal% THEN
-  state$="Replace"
-  IF pianoInsert% state$="Insert"
+  state$=FNtr$("Replace","Ändern")
+  IF pianoInsert% state$=FNtr$("Insert","Einfügen")
   state$=state$+" "+STR$(pianoCursor%+1)
 ENDIF
-IF NOT pianoPrint% state$="Listen"
-IF pianoPrint% AND pianoTotal%=96 AND (pianoCursor%=96 OR pianoInsert%) state$="Full"
+IF NOT pianoPrint% state$=FNtr$("Listen","Üben")
+IF pianoPrint% AND pianoTotal%=96 AND (pianoCursor%=96 OR pianoInsert%) state$=FNtr$("Full","Voll")
 IF pianoPlaying% THEN
-  state$="Play"
-  IF pianoLoop% state$="Loop"
+  state$=FNtr$("Play","Abspiel")
+  IF pianoLoop% state$=FNtr$("Loop","Schleife")
 ENDIF
 PRINT TAB(0,7);state$;
 IF pianoCount%>0 PRINT "  ";pianoDropped%+1;"-";pianoDropped%+pianoCount%;
 IF pianoMark%>=0 THEN
   PROCpianoRange
-  PRINT "  * ";pianoFrom%+1;"-";pianoTo%+1;"  6 reset"
+  PRINT "  * ";pianoFrom%+1;"-";pianoTo%+1;FNtr$("  6 reset","  6 aus")
 ELSE
-  IF pianoInsert% THEN PRINT "   R replace" ELSE PRINT "   R insert"
+  IF pianoInsert% THEN PRINT FNtr$("   R replace","   R ersetzen") ELSE PRINT FNtr$("   R insert","   R einfügen")
 ENDIF
 ENDPROC
 
@@ -555,8 +556,8 @@ FOR row%=0 TO 1
 NEXT
 IF pianoCount%=0 THEN
   COLOUR 2
-  PRINT TAB(3,12);"Play notes or SPACE for a rest."
-  PRINT TAB(3,18);"Return plays. Backspace removes."
+  PRINT TAB(3,12);FNtr$("Play notes or SPACE for a rest.","Leertaste setzt eine Pause.")
+  PRINT TAB(3,18);FNtr$("Return plays. Backspace removes.","Enter spielt ab. Rücktaste löscht.")
   ENDPROC
 ENDIF
 PROCpianoRange
@@ -600,32 +601,32 @@ ENDPROC
 
 DEF PROCpianoGuide
 COLOUR 2
-PRINT TAB(1,1);"ONE TUNE, TWO KEYBOARDS"
+PRINT TAB(1,1);FNtr$("ONE TUNE, TWO KEYBOARDS","EINE MELODIE, ZWEI TASTATUREN")
 COLOUR 1
-PRINT TAB(1,4);"Tab switches layouts, keeps the score."
+PRINT TAB(1,4);FNtr$("Tab switches layouts, keeps the score.","Tab wechselt. Die Noten bleiben.")
 PRINT TAB(1,6);"Studio     A S D F G H J K"
 PRINT TAB(1,7);"Electron   C V B N M , . /"
-PRINT TAB(1,8);"Both rows play a C scale. Try them!"
-PRINT TAB(1,9);"The dark keys add sharps in between."
-PRINT TAB(1,10);"Up/down shifts the next octave."
-PRINT TAB(1,11);"O or N stops adding notes. P or N"
-PRINT TAB(1,12);"records again. 3 trains your ear."
+PRINT TAB(1,8);FNtr$("Both rows play a C scale. Try them!","Beide Reihen spielen C-Dur.")
+PRINT TAB(1,9);FNtr$("The dark keys add sharps in between.","Dunkle Tasten spielen erhöhte Töne.")
+PRINT TAB(1,10);FNtr$("Up/down shifts the next octave.","Auf/ab wechselt die Oktave.")
+PRINT TAB(1,11);FNtr$("O or N stops adding notes. P or N","O oder N beendet die Aufnahme.")
+PRINT TAB(1,12);FNtr$("records again. 3 trains your ear.","P oder N nimmt auf. 3 übt das Gehör.")
 COLOUR 2
-PRINT TAB(1,14);"EDIT A TUNE   96 slots, 24 in view"
+PRINT TAB(1,14);FNtr$("EDIT A TUNE   96 slots, 24 in view","BEARBEITEN   96 Plätze, 24 sichtbar")
 COLOUR 1
-PRINT TAB(1,16);"8 eighth   4 quarter   2 half note"
-PRINT TAB(1,17);"Space adds a rest of the same length."
-PRINT TAB(1,18);"Left/right selects. 1 first, 9 append."
-PRINT TAB(1,19);"Play to replace. R inserts instead."
-PRINT TAB(1,20);"2/4/8 retimes a selected note."
-PRINT TAB(1,21);"Backspace deletes. 5 undoes or redoes."
-PRINT TAB(1,22);"Return plays from here, 7 loops."
-PRINT TAB(1,23);"6 marks a start. Move to the end."
-PRINT TAB(1,24);"Try 1 6 Right Right 7. Return stops."
-PRINT TAB(1,25);"6 clears the mark. 9 resumes adding."
-PRINT TAB(1,26);"Above B5 read the octave digit."
+PRINT TAB(1,16);FNtr$("8 eighth   4 quarter   2 half note","8 Achtel   4 Viertel   2 Halbe")
+PRINT TAB(1,17);FNtr$("Space adds a rest of the same length.","Leer setzt eine gleich lange Pause.")
+PRINT TAB(1,18);FNtr$("Left/right selects. 1 first, 9 append.","Links/rechts wählt. 1 Anfang, 9 Ende.")
+PRINT TAB(1,19);FNtr$("Play to replace. R inserts instead.","Spiele zum Ersetzen. R fügt ein.")
+PRINT TAB(1,20);FNtr$("2/4/8 retimes a selected note.","2/4/8 ändert die Dauer der Auswahl.")
+PRINT TAB(1,21);FNtr$("Backspace deletes. 5 undoes or redoes.","Rücktaste löscht. 5 zurück/vor.")
+PRINT TAB(1,22);FNtr$("Return plays from here, 7 loops.","Enter spielt ab hier. 7 wiederholt.")
+PRINT TAB(1,23);FNtr$("6 marks a start. Move to the end.","6 markiert den Start. Wähle das Ende.")
+PRINT TAB(1,24);FNtr$("Try 1 6 Right Right 7. Return stops.","Teste 1 6 rechts rechts 7. Enter hält.")
+PRINT TAB(1,25);FNtr$("6 clears the mark. 9 resumes adding.","6 hebt die Marke auf. 9 hängt an.")
+PRINT TAB(1,26);FNtr$("Above B5 read the octave digit.","Über H5 gilt die Oktavziffer.")
 COLOUR 2
-PRINT TAB(1,28);"Any key back   Q finish"
+PRINT TAB(1,28);FNtr$("Any key back   Q finish","Jede Taste zurück    Q Ende")
 ENDPROC
 
 DEF FNpianoStaff(index%,octave%)
@@ -692,3 +693,8 @@ DEF FNpianoUpper$(key$)
 IF LEN(key$)<>1 =key$
 IF ASC(key$)>=97 AND ASC(key$)<=122 =CHR$(ASC(key$)-32)
 =key$
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

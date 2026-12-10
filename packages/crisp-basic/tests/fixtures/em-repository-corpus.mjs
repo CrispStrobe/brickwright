@@ -35,7 +35,7 @@ export async function discoverEmCorpus(target) {
             // into either compact EM census or relax the generic refusal list.
             if (id === 'file:examples/electron-starter/intro.bas') {
                 assert.equal(diagnostic.code, 'unsupported-chain', id);
-                assert.equal(diagnostic.line, 334, id);
+                assert.equal(diagnostic.line, 335, id);
                 assert.equal(diagnostic.column, 1, id);
                 assert.ok(diagnostic.message.includes('native SDL renderer'), id);
             } else {

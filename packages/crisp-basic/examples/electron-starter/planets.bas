@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: watch a moon transit and run a model orbit lab.
+lang%=0
 PROCmain
 END
 
@@ -197,12 +198,12 @@ moonPercent$=STR$(moonOverlap%)
 IF moonOverlap%=100 AND distance>148 moonPercent$=">99"
 IF moonOverlap%=0 AND distance<292 moonPercent$="<1"
 moonHidden%=(moonDepth<0 AND distance+72<=220)
-moonLabel$="Far side"
-IF moonDepth>=0 moonLabel$="Near side"
+moonLabel$=FNtr$("Far side","Hinten")
+IF moonDepth>=0 moonLabel$=FNtr$("Near side","Vorn")
 IF distance<292 THEN
-  IF moonDepth>=0 THEN moonLabel$="In front" ELSE moonLabel$="Partly hidden"
+  IF moonDepth>=0 THEN moonLabel$=FNtr$("In front","Davor") ELSE moonLabel$=FNtr$("Partly hidden","Teils verdeckt")
 ENDIF
-IF moonHidden% moonLabel$="Hidden behind"
+IF moonHidden% moonLabel$=FNtr$("Hidden behind","Ganz verdeckt")
 ENDPROC
 
 DEF PROCplanetOrder
@@ -223,59 +224,59 @@ COLOUR 1
 PRINT TAB(0,0);"PLANETS"
 COLOUR 3
 IF planetView%=0 THEN
-  PRINT TAB(10,0);"ORBIT VIEW"
-  PRINT TAB(0,2);"1-4 select   E stretch    Up/down tilt"
-  PRINT TAB(0,3);"A closest    F farthest   G time dots"
+  PRINT TAB(10,0);FNtr$("ORBIT VIEW","UMLAUFBAHNEN")
+  PRINT TAB(0,2);FNtr$("1-4 select   E stretch    Up/down tilt","1-4 Wahl   E strecken   Auf/ab neigen")
+  PRINT TAB(0,3);FNtr$("A closest    F farthest   G time dots","A nah    F fern    G Zeitmarken")
 ELSE
-  PRINT TAB(10,0);"MOON"
-  PRINT TAB(0,2);"1 near pass    2 far pass    G path"
-  PRINT TAB(0,3);"Up/down tilt    J next contact"
+  PRINT TAB(10,0);FNtr$("MOON","MOND")
+  PRINT TAB(0,2);FNtr$("1 near pass    2 far pass    G path","1 vorn vorbei  2 hinten vorbei  G Bahn")
+  PRINT TAB(0,3);FNtr$("Up/down tilt    J next contact","Auf/ab neigen   J nächster Kontakt")
 ENDIF
-PRINT TAB(0,29);"Left/right step  P pause/run  +/- speed"
-PRINT TAB(0,30);"V view   R zero time   H help   Q quit"
+PRINT TAB(0,29);FNtr$("Left/right step  P pause/run  +/- speed","Links/rechts Schritt  P Pause +/- Tempo")
+PRINT TAB(0,30);FNtr$("V view   R zero time   H help   Q quit","V Sicht   R Zeit null  H Hilfe  Q Ende")
 ENDPROC
 
 DEF PROCplanetsHelp
 CLS
 COLOUR 1
 IF planetView%=0 THEN
-  PRINT TAB(0,0);"PLANETS / ORBIT LAB"
+  PRINT TAB(0,0);FNtr$("PLANETS / ORBIT LAB","PLANETEN / BAHNLABOR")
   COLOUR 3
-  PRINT TAB(0,3);"Each dot marks an eighth of a lap."
-  PRINT TAB(0,5);"Tilt can make equal gaps look uneven."
-  PRINT TAB(0,7);"1-4 picks a planet. E stretches its"
-  PRINT TAB(0,8);"orbit from a circle to an ellipse."
-  PRINT TAB(0,10);"The star stays at one focus."
+  PRINT TAB(0,3);FNtr$("Each dot marks an eighth of a lap.","Punkte teilen die Umlaufzeit in Achtel.")
+  PRINT TAB(0,5);FNtr$("Tilt can make equal gaps look uneven.","Neigen verzerrt die Abstände.")
+  PRINT TAB(0,7);FNtr$("1-4 picks a planet. E stretches its","1-4 wählt den Planeten. E streckt die")
+  PRINT TAB(0,8);FNtr$("orbit from a circle to an ellipse.","Kreisbahn zu einer Ellipse.")
+  PRINT TAB(0,10);FNtr$("The star stays at one focus.","Der Stern bleibt im Brennpunkt.")
   COLOUR 6
-  PRINT TAB(0,13);"Try planet 4. Set e to 0.5."
-  PRINT TAB(0,15);"A jumps to its closest approach."
-  PRINT TAB(0,17);"F jumps to its most distant point."
-  PRINT TAB(0,19);"Can you find a threefold change?"
+  PRINT TAB(0,13);FNtr$("Try planet 4. Set e to 0.5.","Wähle Planet 4. Stelle e auf 0.5.")
+  PRINT TAB(0,15);FNtr$("A jumps to its closest approach.","A springt zum nächsten Punkt.")
+  PRINT TAB(0,17);FNtr$("F jumps to its most distant point.","F springt zum fernsten Punkt.")
+  PRINT TAB(0,19);FNtr$("Can you find a threefold change?","Welcher Wert verdreifacht sich?")
   COLOUR 3
-  PRINT TAB(0,22);"Tilt changes the view, not the orbit."
-  PRINT TAB(0,24);"Distances use model units. Only the"
-  PRINT TAB(0,25);"star attracts the planets in this lab."
+  PRINT TAB(0,22);FNtr$("Tilt changes the view, not the orbit.","Neigen ändert nur den Blickwinkel.")
+  PRINT TAB(0,24);FNtr$("Distances use model units. Only the","Abstände in Modellmaßen. Nur der")
+  PRINT TAB(0,25);FNtr$("star attracts the planets in this lab.","Stern zieht hier die Planeten an.")
 ELSE
-  PRINT TAB(0,0);"PLANETS / HIDE THE MOON"
+  PRINT TAB(0,0);FNtr$("PLANETS / HIDE THE MOON","PLANETEN / VERSTECK DEN MOND")
   COLOUR 3
-  PRINT TAB(0,3);"The planet has radius 220. The moon"
-  PRINT TAB(0,4);"has radius 72. Gap measures how far"
-  PRINT TAB(0,5);"apart their centres look on screen."
-  PRINT TAB(0,8);"Below 292 the two discs overlap."
-  PRINT TAB(0,10);"At 148 or less one fits in the other."
-  PRINT TAB(0,12);"Only the rear moon can disappear."
+  PRINT TAB(0,3);FNtr$("The planet has radius 220. The moon","Der Planet hat Radius 220, der Mond")
+  PRINT TAB(0,4);FNtr$("has radius 72. Gap measures how far","72. Der Abstand bezieht sich auf die")
+  PRINT TAB(0,5);FNtr$("apart their centres look on screen.","Mittelpunkte im Bild.")
+  PRINT TAB(0,8);FNtr$("Below 292 the two discs overlap.","Unter 292 überlappen sich die Kreise.")
+  PRINT TAB(0,10);FNtr$("At 148 or less one fits in the other.","Bis 148 liegt einer ganz im anderen.")
+  PRINT TAB(0,12);FNtr$("Only the rear moon can disappear.","Nur hinten kann der Mond verschwinden.")
   COLOUR 6
-  PRINT TAB(0,15);"Try 2. Tilt up until a sliver shows."
-  PRINT TAB(0,17);"What is the smallest tilt that works?"
-  PRINT TAB(0,19);"Now try 1 at the same tilt."
+  PRINT TAB(0,15);FNtr$("Try 2. Tilt up until a sliver shows.","Drücke 2. Neige bis zur ersten Sichel.")
+  PRINT TAB(0,17);FNtr$("What is the smallest tilt that works?","Welcher Winkel reicht dafür aus?")
+  PRINT TAB(0,19);FNtr$("Now try 1 at the same tilt.","Probiere nun 1 beim selben Winkel.")
   COLOUR 3
-  PRINT TAB(0,22);"J stops at the next change in overlap."
-  PRINT TAB(0,24);"Use left or right for half a second."
-  PRINT TAB(0,25);"Overlap is the share of the moon's"
-  PRINT TAB(0,26);"disc inside the larger disc, rounded."
+  PRINT TAB(0,22);FNtr$("J stops at the next change in overlap.","J hält beim nächsten Kontakt an.")
+  PRINT TAB(0,24);FNtr$("Use left or right for half a second.","Links oder rechts für 0.5 Sekunden.")
+  PRINT TAB(0,25);FNtr$("Overlap is the share of the moon's","Deckung zeigt den Anteil des Mondes")
+  PRINT TAB(0,26);FNtr$("disc inside the larger disc, rounded.","im größeren Kreis, gerundet.")
 ENDIF
 COLOUR 1
-PRINT TAB(0,29);"H resume    V other lesson    Q quit"
+PRINT TAB(0,29);FNtr$("H resume    V other lesson    Q quit","H weiter    V andere Übung    Q Ende")
 ENDPROC
 
 DEF PROCplanetStars
@@ -307,12 +308,12 @@ ENDPROC
 
 DEF PROCmoonScene
 LOCAL path$
-path$="off"
-IF planetGuide% path$="on"
+path$=FNtr$("off","aus")
+IF planetGuide% path$=FNtr$("on","an")
 COLOUR 3
 PRINT TAB(0,27);SPC(39)
-PRINT TAB(0,27);"Tilt ";planetTilt%;" deg";TAB(15,27);"Path ";path$;TAB(26,27);"Gap ";moonGap
-PRINT TAB(0,28);"Overlap ";moonPercent$;"%  "
+PRINT TAB(0,27);FNtr$("Tilt ","Winkel ");planetTilt%;FNtr$(" deg"," Grad");TAB(15,27);FNtr$("Path ","Bahn ");path$;TAB(26,27);FNtr$("Gap ","Abstand ");moonGap
+PRINT TAB(0,28);FNtr$("Overlap ","Deckung ");moonPercent$;"%  "
 GCOL 0,4
 RECTANGLE FILL 512,108,704,10
 GCOL 0,6
@@ -335,9 +336,9 @@ GCOL 0,0
 RECTANGLE FILL 0,172,1279,660
 PROCplanetStars
 COLOUR 3
-PRINT TAB(0,5);"Speed ";planetSpeedScale%;"x   ";
-IF planetPaused% THEN PRINT "PAUSED   "; ELSE PRINT "RUNNING  ";
-PRINT TAB(22,5);"Time ";planetTick%/100;" s    "
+PRINT TAB(0,5);FNtr$("Speed ","Tempo ");planetSpeedScale%;"x   ";
+IF planetPaused% THEN PRINT FNtr$("PAUSED   ","PAUSE    "); ELSE PRINT FNtr$("RUNNING  ","LÄUFT    ");
+PRINT TAB(22,5);FNtr$("Time ","Zeit ");planetTick%/100;" s    "
 IF planetView%=1 PROCmoonScene:ENDPROC
 PROCorbitPanel
 PROCorbitPaths(FALSE)
@@ -362,17 +363,17 @@ body%=planetTarget%
 COLOUR 6
 PRINT TAB(25,0);"Planet ";body%
 PRINT TAB(0,6);SPC(39)
-PRINT TAB(0,6);"e = ";planetE%(body%)/10;TAB(11,6);"Lap ";planetPeriod%(body%)/100;" s";TAB(23,6);"Tilt ";planetSlant%*10;"%"
+PRINT TAB(0,6);"e = ";planetE%(body%)/10;TAB(11,6);FNtr$("Lap ","Umlauf ");planetPeriod%(body%)/100;" s";TAB(23,6);FNtr$("Tilt ","Winkel ");planetSlant%*10;"%"
 COLOUR 3
 PRINT TAB(0,25);SPC(39)
-PRINT TAB(0,25);"Distance ";INT(planetRange(body%)+0.5);TAB(18,25);"Speed ";INT(planetVelocity(body%)+0.5);" /s"
+PRINT TAB(0,25);FNtr$("Distance ","Abstand ");INT(planetRange(body%)+0.5);TAB(18,25);FNtr$("Speed ","Tempo ");INT(planetVelocity(body%)+0.5);" /s"
 GCOL 0,4
 RECTANGLE FILL 0,244,512,8
 RECTANGLE FILL 576,244,512,8
 GCOL 0,6
 RECTANGLE FILL 0,244,INT(planetRange(body%)*512/660),8
 RECTANGLE FILL 576,244,INT(planetVelocity(body%)*512/160),8
-PRINT TAB(0,27);"Model units. Sizes vary freely."
+PRINT TAB(0,27);FNtr$("Model units. Sizes vary freely.","Modellmaße. Größen frei gewählt.")
 ENDPROC
 
 DEF PROCwirePoint(radius,latitude,longitude)
@@ -474,3 +475,8 @@ DEF FNplanetsUpper$(key$)
 IF LEN(key$)<>1 =key$
 IF ASC(key$)>=97 AND ASC(key$)<=122 =CHR$(ASC(key$)-32)
 =key$
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

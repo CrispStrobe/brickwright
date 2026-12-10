@@ -119,3 +119,73 @@ PRINT STR$(FNlearnSlot(""));",";STR$(FNlearnSlot("#"))
 `);
     assert.deepEqual(lines(result), ['73,73,73,0', '0,0']);
 });
+
+test('KEYBOARD advances only on a due recall, caps the gap and restarts after a miss', async t => {
+    const result = await runBasic(t, 'keyboard', `
+PROCkeyboardLesson(7,0)
+practiceDay%=20000:slot%=FNlearnSlot("a")
+FOR day%=1 TO 7
+  PROCtypeReset("aa"):PROCtypeTimed("a",50):PROCtypeTimed("a",100)
+  PRINT STR$(FNreviewDay(slot%)-practiceDay%);",";STR$(FNreviewsDue)
+  practiceDay%=FNreviewDay(slot%)
+NEXT
+PROCtypeReset("a"):PROCtypeTimed("b",20):PROCtypeTimed("a",80)
+PRINT STR$(FNreviewDay(slot%)-practiceDay%);",";STR$(FNreviewsDue)
+practiceDay%+=1
+PROCtypeReset("z"):PROCtypeTimed("x",10)
+PRINT STR$(FNreviewsDue);",";FNreviewLabel$(slot%)
+PROCkeyboardLesson(7,0):PRINT coachAim$;"|";LEFT$(typingTarget$,1)
+PROCtypeTimed("a",50)
+PRINT STR$(FNreviewsDue);",";FNreviewLabel$(slot%)
+`);
+    assert.deepEqual(lines(result), [
+        '1,0','3,0','7,0','14,0','30,0','60,0','60,0','1,0','1,Due now','Review a|a','0,In 3 days'
+    ]);
+});
+
+test('KEYBOARD keeps 28 active days with separate totals for partial lessons and pauses', async t => {
+    const result = await runBasic(t, 'keyboard', `
+PROCkeyboardLesson(7,0)
+PRINT STR$(FNpracticeDays)
+FOR day%=1 TO 30
+  practiceDay%=20000+day%*2
+  PROCtypeReset("dj"):PROCtypeTimed("d",50)
+  PROCtypeReset("j"):PROCtypeTimed("k",10):PROCtypeTimed("j",70)
+NEXT
+PRINT STR$(FNpracticeDays);",";STR$(learn%(435));",";STR$(learn%(440));",";STR$(learn%(570))
+PRINT STR$(learn%(436));",";STR$(learn%(437));",";STR$(learn%(438));",";STR$(learn%(439))
+PRINT STR$(FNpracticePercent(571));",";STR$(FNpracticeRate(571));",";FNdayAgo$(learn%(570))
+PRINT STR$(learn%(0));",";STR$(learn%(1));",";STR$(learn%(2))
+practiceDay%+=1:PROCtypeReset("x"):PROCtypeTimed(CHR$(9),50)
+PRINT FNdayAgo$(learn%(435))
+PROCtypeTimed("x",0)
+PRINT STR$(FNpracticeRate(436));",";STR$(FNpracticePercent(436));",";STR$(learn%(439))
+`);
+    assert.deepEqual(lines(result), [
+        '0','28,20060,20058,20006','2,1,120,1','67,100,54 days ago','30,60,30','Yesterday','-1,100,1'
+    ]);
+});
+
+test('KEYBOARD records expected fingers at practice time and drills them using the current layout', async t => {
+    const result = await runBasic(t, 'keyboard', `
+PROCkeyboardLesson(7,0)
+PROCtypeReset("y "):PROCtypeTimed("z",20):PROCtypeTimed("y",60):PROCtypeTimed(" ",100)
+PROCkeyboardLayoutChange:PROCkeyboardLayoutChange
+PROCtypeReset("y;"):PROCtypeTimed("y",50):PROCtypeTimed(";",100)
+PRINT STR$(learn%(420));",";STR$(learn%(421));",";STR$(learn%(422));",";STR$(FNweakestFinger)
+PRINT STR$(learn%(408));",";STR$(learn%(423));",";STR$(learn%(432))
+FOR digit%=0 TO 8
+  focusFinger%=digit%
+  PROCkeyboardLesson(7,0)
+  IF LEN(typingTarget$)<>16 OR focusFinger%<>-1 PRINT "BAD DRILL"
+  IF FNfingerNumber(LEFT$(typingTarget$,1))<>digit% PRINT "BAD START"
+  IF digit%<8 THEN
+    FOR k%=1 TO LEN(typingTarget$)
+      IF FNfingerNumber(MID$(typingTarget$,k%,1))<>digit% PRINT "WRONG FINGER"
+    NEXT
+  ENDIF
+NEXT
+PRINT STR$(FNfingerNumber("&"));",";STR$(FNfingerNumber(")"));",";STR$(FNfingerNumber("Z"))
+`);
+    assert.deepEqual(lines(result), ['1,1,60,4','1,1,1','4,6,4']);
+});

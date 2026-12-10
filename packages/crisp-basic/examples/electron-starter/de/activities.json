@@ -7,7 +7,7 @@
   "keyboard": {
     "summary": "Schwierige Tasten gezielt üben",
     "controls": "7 Coach. 8 Kurs. 9 Bilanz. 0 Text.",
-    "try": "Wähle 1, tippe xa, dann Tab und 9."
+    "try": "1, tippe xa, Tab, 9. Teste F und H."
   },
   "sketch": {
     "summary": "In Farbe zeichnen und korrigieren",
@@ -22,7 +22,7 @@
   "dodgems": {
     "summary": "Zwei Kurse und ein cleverer Gegner",
     "controls": "P Pause. J Kreuzung. U zurück. H Hilfe",
-    "try": "Teste T, 4, I, J. Dann Tempo 5."
+    "try": "T, J, I, L. V wechselt den Gegner."
   },
   "biorhythms": {
     "summary": "Daten und Sinuskurven erkunden",
@@ -52,12 +52,12 @@
   "marslander": {
     "summary": "Instrumente lesen und sicher landen",
     "controls": "Z/X drehen. Leer kurz. B Schub. L Log.",
-    "try": "T fliegt vor. L zeigt die Landungen."
+    "try": "T zeigt den Flug. E startet die Tour."
   },
   "bugzap": {
     "summary": "Zielen und Treffer in Serie landen",
     "controls": "Z/X zielen. Leer feuern. C Test. L Log",
-    "try": "B für Sturm. L vergleicht Versuche."
+    "try": "Teste T, 2, Z, Leer. Weiter mit J."
   },
   "island": {
     "summary": "Wellen erkunden und segeln",
@@ -76,13 +76,13 @@
   },
   "greeter": {
     "summary": "Begrüßungen erfinden und testen",
-    "controls": "T lehren. L Regeln. P raten. N neu.",
-    "try": "Gib einen Namen ein, dann L und 2."
+    "controls": "T lehren. L Laune. D Regeln. P raten.",
+    "try": "Nach dem Namen D für eigene Regeln."
   },
   "rivergame": {
-    "summary": "Fünf Wege über den Fluss",
+    "summary": "Rätsel bauen oder fünf lösen",
     "controls": "L Labor. B Hilfe. H Tipp. U zurück.",
-    "try": "Mit L und C eine Fahrt vorhersagen."
+    "try": "D zum Bauen. K für einen Code."
   },
   "turtle": {
     "summary": "Mit Befehlen und Schleifen zeichnen",

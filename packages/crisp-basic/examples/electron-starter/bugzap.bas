@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: Bugzap, a sparse beam-and-bug arcade game.
+lang%=0
 PROCmain
 END
 
@@ -17,6 +18,11 @@ PROCdraw
 last%=TIME:debt%=0:paint%=TIME
 REPEAT
   key$=INKEY$(1)
+  IF key$="t" OR key$="T" THEN
+    PROCtimingLab
+    PROCdraw
+    debt%=0:last%=TIME:paint%=last%
+  ENDIF
   IF key$="l" OR key$="L" THEN
     PROCreview
     PROCdraw
@@ -77,12 +83,12 @@ UNTIL quit%
 SOUND OFF
 ON
 CLS
-PRINT "Bugzap signed off."
+PRINT FNtr$("Bugzap signed off.","Bugzap beendet.")
 ENDPROC
 
 DEF PROCsetup
 historyCount%=0:historyRun%=0
-quit%=FALSE:best%=0
+quit%=FALSE:best%=0:practice%=FALSE
 beamlength=220
 difficulty%=2:challenge%=FALSE:storm%=FALSE
 shot%=FALSE
@@ -262,19 +268,10 @@ NEXT
 DEF FNnextAward
 =25*round%+dropBonus%+FNrunBonus(streak%)+dodgeBonus%
 
-DEF PROCphysics(dt)
-LOCAL active,oldbolt,oldbugx,oldbugy
-IF lost% OR finished% OR dt<=0 OR paused% ENDPROC
-flash-=dt
-IF flash<0 flash=0
-active=dt
-IF active>movetime active=movetime
-IF active<0 active=0
-launcher+=direction%*365*active
-IF launcher<90 launcher=90
-IF launcher>1190 launcher=1190
-movetime-=dt
-IF movetime<0 movetime=0
+REM One model for the live field, practice and forecast. The caller owns
+REM scoring, records and loss checks. Return 1 for contact, 2 for a miss.
+DEF FNflight(dt)
+LOCAL oldbolt,oldbugx,oldbugy
 oldbugx=bugx:oldbugy=bugy
 bugx+=bugdir%*bugspeed*dt
 IF bugx>1140 THEN
@@ -286,30 +283,47 @@ ENDIF
 IF shot% THEN
   oldbolt=bolty
   bolty+=620*dt
-  IF FNbeamHit(oldbugx,oldbugy,oldbolt) THEN
-    lastDrop%=dropBonus%:lastDodge%=dodgeBonus%
-    PROCtryEntry(1)
-    award%=FNnextAward:streak%+=1
-    score%+=award%:hits%+=1
-    flashx=bugx:flashy=bugy:flash=0.45
-    IF streak%>peak% peak%=streak%
-    IF storm% THEN
-      IF score%>stormBest%(difficulty%) stormBest%(difficulty%)=score%
-    ELSE
-      IF score%>best% AND NOT challenge% best%=score%
-    ENDIF
-    IF challenge% marks$+="+"
-    round%+=1
-    PROCround
+  IF FNbeamHit(oldbugx,oldbugy,oldbolt) THEN =1
+  IF bolty>935 THEN =2
+ENDIF
+=0
+
+DEF PROCphysics(dt)
+LOCAL active,flight%
+IF lost% OR finished% OR dt<=0 OR paused% ENDPROC
+flash-=dt
+IF flash<0 flash=0
+active=dt
+IF active>movetime active=movetime
+IF active<0 active=0
+launcher+=direction%*365*active
+IF launcher<90 launcher=90
+IF launcher>1190 launcher=1190
+movetime-=dt
+IF movetime<0 movetime=0
+flight%=FNflight(dt)
+IF flight%=1 THEN
+  lastDrop%=dropBonus%:lastDodge%=dodgeBonus%
+  PROCtryEntry(1)
+  award%=FNnextAward:streak%+=1
+  score%+=award%:hits%+=1
+  flashx=bugx:flashy=bugy:flash=0.45
+  IF streak%>peak% peak%=streak%
+  IF storm% THEN
+    IF score%>stormBest%(difficulty%) stormBest%(difficulty%)=score%
   ELSE
-    IF bolty>935 THEN
-      PROCtryEntry(0)
-      shot%=FALSE:streak%=0
-      IF challenge% marks$+="-"
-      IF storm% THEN
-        bugy-=68:dropBonus%+=5
-      ENDIF
-    ENDIF
+    IF score%>best% AND NOT challenge% best%=score%
+  ENDIF
+  IF challenge% marks$+="+"
+  round%+=1
+  PROCround
+ENDIF
+IF flight%=2 THEN
+  PROCtryEntry(0)
+  shot%=FALSE:streak%=0
+  IF challenge% marks$+="-"
+  IF storm% THEN
+    bugy-=68:dropBonus%+=5
   ENDIF
 ENDIF
 IF challenge% AND LEN(marks$)=10 THEN
@@ -349,7 +363,7 @@ RECTANGLE FILL launcher-3,146,6,14
 IF NOT shot% AND NOT lost% AND NOT finished% THEN
   GCOL 0,2
   LINE launcher-6,165,launcher+6,165
-  IF difficulty%=1 THEN
+  IF difficulty%=1 OR practice% THEN
     aim=FNlead
     IF aim>0 THEN
       LINE aim-15,210,aim,195
@@ -390,76 +404,77 @@ ENDIF
 GCOL 0,0
 RECTANGLE FILL 0,864,1280,160
 RECTANGLE FILL 0,0,1280,96
+IF practice% THEN PROClabPanel:ENDPROC
 COLOUR 2
-PRINT TAB(0,0);"BUGZAP  SCORE ";score%;"  ROUND ";round%;TAB(33,0);"L Log"
+PRINT TAB(0,0);FNtr$("BUGZAP  SCORE ","BUGZAP  PUNKTE ");score%;FNtr$("  ROUND ","  RUNDE ");round%;TAB(33,0);FNtr$("L Log","L Log")
 COLOUR 3
 IF challenge% THEN
-  PRINT TAB(0,1);"TEN TRIES  ";marks$;STRING$(10-LEN(marks$),".");"  BEST ";record%(difficulty%)
+  PRINT TAB(0,1);FNtr$("TEN TRIES  ","10 MAL     ");marks$;STRING$(10-LEN(marks$),".");FNtr$("  BEST ","  REKORD ");record%(difficulty%)
 ELSE
   IF storm% THEN
-    PRINT TAB(0,1);"STORM Best ";stormBest%(difficulty%);"   Dodges ";dodges%
+    PRINT TAB(0,1);FNtr$("STORM Best ","STURM Rekord ");stormBest%(difficulty%);FNtr$("   Dodges ","   Entkommen ");dodges%
   ELSE
-    PRINT TAB(0,1);"BEST ";best%;"  HIT RATE ";FNaccuracy;"%"
+    PRINT TAB(0,1);FNtr$("BEST ","REKORD ");best%;FNtr$("  HIT RATE ","  TREFFER ");FNaccuracy;"%"
   ENDIF
 ENDIF
-IF difficulty%=1 THEN mode$="TRAINER"
+IF difficulty%=1 THEN mode$=FNtr$("TRAINER","ÜBUNG")
 IF difficulty%=2 THEN mode$="NORMAL"
-IF difficulty%=3 THEN mode$="QUICK"
+IF difficulty%=3 THEN mode$=FNtr$("QUICK","SCHNELL")
 IF NOT finished% AND NOT lost% THEN
   IF storm% THEN
-    PRINT TAB(0,2);"Value ";FNnextAward;"  D+";dropBonus%;" R+";FNrunBonus(streak%);" E+";dodgeBonus%
+    PRINT TAB(0,2);FNtr$("Value ","Wert ");FNnextAward;"  D+";dropBonus%;" R+";FNrunBonus(streak%);" E+";dodgeBonus%
   ELSE
-    PRINT TAB(0,2);"Value ";FNnextAward;"   Drop +";dropBonus%;"  Run +";FNrunBonus(streak%)
+    PRINT TAB(0,2);FNtr$("Value ","Wert ");FNnextAward;FNtr$("   Drop +","   Fall +");dropBonus%;FNtr$("  Run +","  Serie +");FNrunBonus(streak%)
   ENDIF
 ENDIF
-IF shot% THEN ready$="BEAM IN FLIGHT" ELSE ready$="READY TO FIRE"
-IF finished% ready$="COMPLETE"
+IF shot% THEN ready$=FNtr$("BEAM IN FLIGHT","STRAHL AKTIV") ELSE ready$=FNtr$("READY TO FIRE","BEREIT")
+IF finished% ready$=FNtr$("COMPLETE","FERTIG")
 COLOUR 2
-PRINT TAB(0,3);mode$;"  STREAK ";streak%;"  ";ready$
+PRINT TAB(0,3);mode$;FNtr$("  STREAK ","  SERIE ");streak%;"  ";ready$
 IF NOT help% PROCfeedback
 COLOUR 3
 IF storm% THEN
-  PRINT TAB(0,29);"Z/X SPACE fire P pause H help B normal"
+  PRINT TAB(0,29);FNtr$("Z/X SPACE fire P pause H help B normal","Z/X Leer feuern P Pause H Hilfe B aus")
 ELSE
-  PRINT TAB(0,29);"Z/X SPACE fire P pause H help B storm"
+  PRINT TAB(0,29);FNtr$("Z/X SPACE fire P pause H help B storm","Z/X Leer feuern P Pause H Hilfe B Sturm")
 ENDIF
-PRINT TAB(0,30);"1/2/3 speed R retry Q quit ";
-IF challenge% THEN PRINT "C endless" ELSE PRINT "C ten tries"
+PRINT TAB(0,30);FNtr$("123 speed R new T lab Q end ","123 Tempo R neu T Labor Q Ende ");
+IF challenge% THEN PRINT FNtr$("C endless","C endlos") ELSE PRINT FNtr$("C ten tries","C 10 Mal")
 IF finished% THEN
   GCOL 0,0:RECTANGLE FILL 64,320,1152,416
   GCOL 0,2:RECTANGLE 64,320,1152,416
-  COLOUR 2:PRINT TAB(4,11);"TEN TRIES   ";mode$
-  COLOUR 3:PRINT TAB(4,13);"Hits ";hits%;"/10   Longest streak ";peak%
-  PRINT TAB(4,15);"Score ";score%;"    Best ";record%(difficulty%)
-  PRINT TAB(4,17);"Best run had ";recordHits%(difficulty%);" hits."
-  COLOUR 2:PRINT TAB(4,19);"R try again    C endless"
-  PRINT TAB(4,20);"1/2/3 new speed    Q finish"
+  COLOUR 2:PRINT TAB(4,11);FNtr$("TEN TRIES   ","10 VERSUCHE   ");mode$
+  COLOUR 3:PRINT TAB(4,13);FNtr$("Hits ","Treffer ");hits%;FNtr$("/10   Longest streak ","/10   Beste Serie ");peak%
+  PRINT TAB(4,15);FNtr$("Score ","Punkte ");score%;FNtr$("    Best ","    Rekord ");record%(difficulty%)
+  PRINT TAB(4,17);FNtr$("Best run had ","Im besten Spiel ");recordHits%(difficulty%);FNtr$(" hits."," Treffer.")
+  COLOUR 2:PRINT TAB(4,19);FNtr$("R try again    C endless","R noch mal    C endlos")
+  PRINT TAB(4,20);FNtr$("1/2/3 new speed    Q finish","1/2/3 neues Tempo   Q Ende")
 ENDIF
 IF lost% THEN
   GCOL 0,0:RECTANGLE FILL 96,256,1088,160
   COLOUR 2
   IF blocked% THEN
-    PRINT TAB(5,20);"CAUGHT BY A SPARK - R TO RETRY"
+    PRINT TAB(5,20);FNtr$("CAUGHT BY A SPARK - R TO RETRY","FUNKE TRIFFT DICH - R NEU")
   ELSE
-    PRINT TAB(5,20);"FIELD BREACHED - R TO RESTART"
+    PRINT TAB(5,20);FNtr$("FIELD BREACHED - R TO RESTART","LINIE ERREICHT - R NEUSTART")
   ENDIF
   COLOUR 3
-  PRINT TAB(5,22);hits%;" hits from ";shots%;" shots."
+  PRINT TAB(5,22);hits%;FNtr$(" hits from "," Treffer bei ");shots%;FNtr$(" shots."," Versuchen.")
 ENDIF
 IF paused% AND NOT help% THEN
   GCOL 0,0:RECTANGLE FILL 256,520,768,96
-  COLOUR 2:PRINT TAB(9,13);"PAUSED - P resumes"
+  COLOUR 2:PRINT TAB(9,13);FNtr$("PAUSED - P resumes","PAUSE - P weiter")
 ENDIF
 IF help% PROChelpDraw
 ENDPROC
 
 DEF PROCfeedback
-IF finished% THEN PRINT TAB(0,4);"+ hit   - miss":ENDPROC
+IF finished% THEN PRINT TAB(0,4);FNtr$("+ hit   - miss","+ Treffer   - vorbei"):ENDPROC
 IF flash>0 THEN
   IF storm% THEN
-    PRINT TAB(0,4);"HIT +";award%;"  D+";lastDrop%;" R+";FNstreakBonus;" E+";lastDodge%
+    PRINT TAB(0,4);FNtr$("HIT +","TREFFER +");award%;"  D+";lastDrop%;" R+";FNstreakBonus;" E+";lastDodge%
   ELSE
-    PRINT TAB(0,4);"HIT +";award%;"  Drop +";lastDrop%;"  Run +";FNstreakBonus
+    PRINT TAB(0,4);FNtr$("HIT +","TREFFER +");award%;FNtr$("  Drop +","  Fall +");lastDrop%;FNtr$("  Run +","  Serie +");FNstreakBonus
   ENDIF
   ENDPROC
 ENDIF
@@ -467,40 +482,41 @@ IF lost% ENDPROC
 IF storm% THEN
   IF stormPhase%>0 THEN
     IF ABS(launcher-lockX)<=32 THEN
-      PRINT TAB(0,4);"DODGE NOW! Move outside the marks."
+      PRINT TAB(0,4);FNtr$("DODGE NOW! Move outside the marks.","AUSWEICHEN! Raus aus der Markierung.")
     ELSE
-      PRINT TAB(0,4);"Stay clear until the spark lands."
+      PRINT TAB(0,4);FNtr$("Stay clear until the spark lands.","Warte, bis der Funke landet.")
     ENDIF
     ENDPROC
   ENDIF
-  PRINT TAB(0,4);"Lock in ";INT(delay*10+0.99)/10;" s   Miss = drop   H help"
+  PRINT TAB(0,4);FNtr$("Lock in ","Ziel in ");INT(delay*10+0.99)/10;FNtr$(" s   Miss = drop   H help"," s  Daneben = Fall  H Hilfe")
   ENDPROC
 ENDIF
-IF bugy<330 THEN PRINT TAB(0,4);"DANGER: stop the bug above the rail.":ENDPROC
-IF difficulty%=1 THEN PRINT TAB(0,4);"Line up with V. Fire at the circle." ELSE PRINT TAB(0,4);"Each drop adds 5. How long to wait?"
+IF bugy<330 THEN PRINT TAB(0,4);FNtr$("DANGER: stop the bug above the rail.","ACHTUNG! Vor der Linie treffen!"):ENDPROC
+IF difficulty%=1 THEN PRINT TAB(0,4);FNtr$("Line up with V. Fire at the circle.","Auf V zielen. Beim Kreis feuern.") ELSE PRINT TAB(0,4);FNtr$("Each drop adds 5. How long to wait?","Je Fall +5. Wie lange wartest du?")
 ENDPROC
 
 DEF PROChelpDraw
 GCOL 0,0:RECTANGLE FILL 64,264,1152,616
 GCOL 0,2:RECTANGLE 64,264,1152,616
 COLOUR 2
-PRINT TAB(4,5);"BUGZAP / RANGE GUIDE"
+PRINT TAB(4,5);FNtr$("BUGZAP / RANGE GUIDE","BUGZAP / ANLEITUNG")
 COLOUR 3
-PRINT TAB(4,7);"Z/X or arrows move the launcher."
-PRINT TAB(4,8);"SPACE fires one long beam."
-PRINT TAB(4,9);"On 1, aim for V on the rail."
-PRINT TAB(4,11);"Hit = 25 x round + bonuses"
-PRINT TAB(4,12);"D drop +5   R run +5 up to +20"
-PRINT TAB(4,13);"A miss ends your run."
+PRINT TAB(4,7);FNtr$("Z/X or arrows move the launcher.","Mit Z/X oder Pfeilen bewegen.")
+PRINT TAB(4,8);FNtr$("SPACE fires one long beam.","Leer sendet einen Lichtstrahl.")
+PRINT TAB(4,9);FNtr$("On 1, aim for V on the rail.","Bei 1 auf V an der Linie zielen.")
+PRINT TAB(4,11);FNtr$("Hit = 25 x round + bonuses","Wert = 25 x Runde plus Boni")
+PRINT TAB(4,12);FNtr$("D drop +5   R run +5 up to +20","D Fall +5   R Serie +5 bis +20")
+PRINT TAB(4,13);FNtr$("A miss ends your run.","Daneben? Die Serie endet.")
+PRINT TAB(4,14);FNtr$("T timing lab. Resets this run.","T Zeitlabor. Startet neu.")
 COLOUR 2
-PRINT TAB(4,15);"B storm / standard"
+PRINT TAB(4,15);FNtr$("B storm / standard","B Sturm / normal")
 COLOUR 3
-PRINT TAB(4,16);"Storm: dodge the spark. A miss"
-PRINT TAB(4,17);"drops the bug. E dodge +10 to +30"
-PRINT TAB(4,18);"on your next hit. It stops sparks."
-PRINT TAB(4,20);"C starts ten tries or endless."
-PRINT TAB(4,21);"1 trainer / 2 normal / 3 quick"
-PRINT TAB(4,22);"H returns. P pauses. Q quits."
+PRINT TAB(4,16);FNtr$("Storm: dodge the spark. A miss","Sturm: Weiche dem Funken aus.")
+PRINT TAB(4,17);FNtr$("drops the bug. E dodge +10 to +30","Daneben? Bug sinkt! E Ausweichen")
+PRINT TAB(4,18);FNtr$("on your next hit. It stops sparks.","+10 bis +30 beim nächsten Treffer.")
+PRINT TAB(4,20);FNtr$("C starts ten tries or endless.","C startet 10 Mal oder endlos.")
+PRINT TAB(4,21);FNtr$("1 trainer / 2 normal / 3 quick","1 Übung / 2 normal / 3 schnell")
+PRINT TAB(4,22);FNtr$("H returns. P pauses. Q quits.","H zurück. P Pause. Q Ende.")
 ENDPROC
 
 REM A modal reader suspends the simulation. Returning restores the exact
@@ -532,36 +548,36 @@ ENDPROC
 DEF PROCreviewDraw(at%)
 LOCAL k%,value%,earned%,i%,first%,mode$
 CLS
-COLOUR 2:PRINT TAB(1,1);"BUGZAP / REVIEW";TAB(24,1);at%;"/";historyCount%
+COLOUR 2:PRINT TAB(1,1);FNtr$("BUGZAP / REVIEW","BUGZAP / RÜCKBLICK");TAB(24,1);at%;"/";historyCount%
 COLOUR 3
-IF shot% AND NOT lost% PRINT TAB(1,3);"Current attempt still in flight."
+IF shot% AND NOT lost% PRINT TAB(1,3);FNtr$("Current attempt still in flight.","Aktueller Versuch läuft noch.")
 IF at%=0 THEN
-  PRINT TAB(1,9);"No attempts to review yet."
-  PRINT TAB(1,12);"Try C for ten attempts."
-  PRINT TAB(1,14);"Use L after the last one."
+  PRINT TAB(1,9);FNtr$("No attempts to review yet.","Noch keine Versuche.")
+  PRINT TAB(1,12);FNtr$("Try C for ten attempts.","C startet zehn Versuche.")
+  PRINT TAB(1,14);FNtr$("Use L after the last one.","Drücke nach dem letzten Versuch L.")
 ELSE
   k%=(at%-1) MOD 24
-  mode$="Endless"
-  IF tryMode%(k%)=1 mode$="Ten tries"
-  IF tryMode%(k%)=2 mode$="Storm"
-  PRINT TAB(1,5);"Game ";tryRun%(k%);TAB(14,5);mode$;TAB(28,5);"Speed ";tryLevel%(k%)
-  PRINT TAB(1,7);"Try ";tryNumber%(k%);TAB(14,7);"Round ";tryRound%(k%)
+  mode$=FNtr$("Endless","Endlos")
+  IF tryMode%(k%)=1 mode$=FNtr$("Ten tries","Zehn Mal")
+  IF tryMode%(k%)=2 mode$=FNtr$("Storm","Sturm")
+  PRINT TAB(1,5);FNtr$("Game ","Spiel ");tryRun%(k%);TAB(14,5);mode$;TAB(28,5);FNtr$("Speed ","Tempo ");tryLevel%(k%)
+  PRINT TAB(1,7);FNtr$("Try ","Versuch ");tryNumber%(k%);TAB(14,7);FNtr$("Round ","Runde ");tryRound%(k%)
   value%=25*tryRound%(k%)+tryDrop%(k%)+tryRunBonus%(k%)+tryDodge%(k%)
   earned%=0
   COLOUR 2
   CASE tryResult%(k%) OF
-    WHEN 1:PRINT TAB(1,9);"Hit":earned%=value%
-    WHEN 0:PRINT TAB(1,9);"Miss. Streak reset."
-    WHEN 2:PRINT TAB(1,9);"Interrupted before the result."
+    WHEN 1:PRINT TAB(1,9);FNtr$("Hit","Treffer"):earned%=value%
+    WHEN 0:PRINT TAB(1,9);FNtr$("Miss. Streak reset.","Daneben. Die Serie endet.")
+    WHEN 2:PRINT TAB(1,9);FNtr$("Interrupted before the result.","Vor dem Ergebnis abgebrochen.")
   ENDCASE
   COLOUR 3
-  PRINT TAB(1,12);"Base 25 x ";tryRound%(k%);TAB(25,12);25*tryRound%(k%)
-  PRINT TAB(1,13);"Drops";TAB(24,13);"+";tryDrop%(k%)
-  PRINT TAB(1,14);"Streak";TAB(24,14);"+";tryRunBonus%(k%)
-  PRINT TAB(1,15);"Dodges";TAB(24,15);"+";tryDodge%(k%)
-  PRINT TAB(1,17);"Value ";value%;TAB(21,17);"Earned ";earned%
-  COLOUR 2:PRINT TAB(1,19);"Score after try ";tryTotal%(k%)
-  IF tryResult%(k%)=0 AND tryMode%(k%)=2 PRINT TAB(1,21);"Storm miss adds one more drop."
+  PRINT TAB(1,12);FNtr$("Base 25 x ","Basis 25 x ");tryRound%(k%);TAB(25,12);25*tryRound%(k%)
+  PRINT TAB(1,13);FNtr$("Drops","Sinken");TAB(24,13);"+";tryDrop%(k%)
+  PRINT TAB(1,14);FNtr$("Streak","Serie");TAB(24,14);"+";tryRunBonus%(k%)
+  PRINT TAB(1,15);FNtr$("Dodges","Ausweichen");TAB(24,15);"+";tryDodge%(k%)
+  PRINT TAB(1,17);FNtr$("Value ","Wert ");value%;TAB(21,17);FNtr$("Earned ","Erzielt ");earned%
+  COLOUR 2:PRINT TAB(1,19);FNtr$("Score after try ","Punkte danach ");tryTotal%(k%)
+  IF tryResult%(k%)=0 AND tryMode%(k%)=2 PRINT TAB(1,21);FNtr$("Storm miss adds one more drop.","Im Sturm sinkt er bei Fehlschuss.")
   first%=historyCount%-23
   IF first%<1 first%=1
   FOR i%=first% TO historyCount%
@@ -569,8 +585,156 @@ ELSE
     IF i%=at% THEN COLOUR 2:PRINT TAB(2+i%-first%,23);"v"
     PRINT TAB(2+i%-first%,24);MID$("-+.",tryResult%((i%-1) MOD 24)+1,1);
   NEXT
-  COLOUR 3:PRINT TAB(1,25);"+ hit    - miss    . interrupted"
+  COLOUR 3:PRINT TAB(1,25);FNtr$("+ hit    - miss    . interrupted","+ Treffer   - daneben   . Abbruch")
 ENDIF
-COLOUR 3:PRINT TAB(1,27);"Left older   Right newer   Last 24"
-COLOUR 2:PRINT TAB(1,29);"L or Space back             Q quit"
+COLOUR 3:PRINT TAB(1,27);FNtr$("Left older   Right newer   Last 24","Links älter  Rechts neuer   Letzte 24")
+COLOUR 2:PRINT TAB(1,29);FNtr$("L or Space back             Q quit","L oder Leer zurück          Q Ende")
 ENDPROC
+
+REM A practice visit starts fresh. Only an interrupted real attempt goes
+REM in the log. The lab never calls the scoring or record paths.
+DEF PROCtimingLab
+LOCAL key$,originalSpeed%,wasStorm%,wasChallenge%,last%,now%,debt%,paint%
+originalSpeed%=difficulty%:wasStorm%=storm%:wasChallenge%=challenge%
+IF shot% AND NOT lost% PROCtryEntry(2)
+PROClabStart(1):PROCdraw
+last%=TIME:paint%=last%:debt%=0
+REPEAT
+  key$=INKEY$(1)
+  now%=TIME
+  IF labLive% debt%+=now%-last%
+  last%=now%
+  IF debt%>20 debt%=20
+  IF debt%>=2 PROClabStep(debt% DIV 2):debt%=debt% MOD 2
+  IF key$="q" OR key$="Q" quit%=TRUE
+  IF key$=" " AND NOT shot% AND labResult%=0 SOUND 1,-9,176,2
+  IF key$<>"" PROClabKey(key$)
+  IF NOT labLive% debt%=0
+  IF key$<>"" OR (labLive% AND now%-paint%>=5) OR labRefresh% THEN
+    PROCdraw
+    paint%=now%:labRefresh%=FALSE
+  ENDIF
+UNTIL quit% OR key$="t" OR key$="T"
+practice%=FALSE:storm%=wasStorm%:challenge%=wasChallenge%
+shot%=FALSE:difficulty%=originalSpeed%
+PROCnew
+ENDPROC
+
+DEF PROClabStart(scene%)
+practice%=TRUE:labLive%=FALSE:labRefresh%=FALSE
+labScene%=scene%:labFrame%=0:labResult%=0
+storm%=FALSE:challenge%=FALSE:help%=FALSE:flash=0
+finished%=FALSE:lost%=FALSE:paused%=FALSE
+streak%=0:difficulty%=2:round%=scene%*2-1
+PROCround
+boltx=0:bolty=0
+CASE scene% OF
+  WHEN 1:bugx=375:launcher=640
+  WHEN 2:bugx=1100:bugy=674:dropBonus%=10:launcher=1120
+  WHEN 3:bugx=1060:bugy=198:dropBonus%=45:launcher=1140
+ENDCASE
+ENDPROC
+
+DEF PROClabKey(key$)
+IF key$="r" OR key$="R" THEN PROClabStart(labScene%):ENDPROC
+IF key$="1" OR key$="2" OR key$="3" THEN PROClabStart(VAL(key$)):ENDPROC
+IF labResult%<>0 ENDPROC
+IF key$="p" OR key$="P" labLive%=NOT labLive%
+IF key$="n" OR key$="N" labLive%=FALSE:PROClabStep(1)
+IF key$="j" OR key$="J" labLive%=FALSE:PROClabStep(10)
+IF shot% OR labResult%<>0 ENDPROC
+IF key$="z" OR key$="Z" OR key$=CHR$(136) launcher-=20
+IF key$="x" OR key$="X" OR key$=CHR$(137) launcher+=20
+IF launcher<90 launcher=90
+IF launcher>1190 launcher=1190
+IF key$=" " THEN
+  shot%=TRUE:boltx=launcher:bolty=156
+ENDIF
+ENDPROC
+
+DEF FNlabFrame
+LOCAL outcome%
+outcome%=FNflight(0.02)
+IF outcome%<>1 AND bugy<=190 THEN =3
+=outcome%
+
+DEF PROClabStep(count%)
+WHILE count%>0 AND labResult%=0
+  labFrame%+=1:count%-=1
+  labResult%=FNlabFrame
+  IF labResult%<>0 labLive%=FALSE:labRefresh%=TRUE
+ENDWHILE
+ENDPROC
+
+REM Forecast an immediate launch, or continue the current beam. Save only
+REM the fields changed by FNflight and restore them before accepting input.
+DEF PROClabForecast
+LOCAL x,y,dir%,drop%,beam%,bx,by
+x=bugx:y=bugy:dir%=bugdir%:drop%=dropBonus%
+beam%=shot%:bx=boltx:by=bolty
+IF NOT shot% shot%=TRUE:boltx=launcher:bolty=156
+forecastSteps%=0
+REPEAT
+  forecastSteps%+=1
+  forecast%=FNlabFrame
+UNTIL forecast%<>0
+forecastX=bugx:forecastY=bugy:forecastValue%=FNnextAward
+bugx=x:bugy=y:bugdir%=dir%:dropBonus%=drop%
+shot%=beam%:boltx=bx:bolty=by
+ENDPROC
+
+DEF PROClabPanel
+LOCAL caption$,outcome%,value%,state$,cue$
+state$=FNtr$("FROZEN","PAUSE")
+IF labLive% state$=FNtr$("LIVE","LÄUFT")
+IF labResult%<>0 state$=FNtr$("RESULT","ZIEL")
+COLOUR 2
+PRINT TAB(0,0);FNtr$("TIMING LAB ","ZEITLABOR ");labScene%;"  ";state$;TAB(25,0);FNtr$("Frame ","Bild ");labFrame%
+COLOUR 3
+PRINT TAB(0,1);FNtr$("1 Timing    2 Bounce    3 Last drop","1 Warten    2 Wende    3 Letzter Fall")
+IF labResult%=0 THEN
+  PROClabForecast
+  outcome%=forecast%:value%=forecastValue%
+  caption$=FNtr$("Fire now","Jetzt")
+  IF shot% caption$=FNtr$("In flight","Im Flug")
+  GCOL 0,2
+  CIRCLE forecastX,forecastY,25
+  PRINT TAB(0,2);FNtr$("Ring marks bug at beam end or breach.","Ring zeigt Ziel am Ende der Aktion.")
+ELSE
+  outcome%=labResult%:value%=FNnextAward:caption$=FNtr$("Result","Ergebnis")
+  PRINT TAB(0,2);FNtr$("Practice only. Records unchanged.","Übung ohne Eintrag in die Rekorde.")
+ENDIF
+COLOUR 2
+CASE outcome% OF
+  WHEN 1:cue$=FNtr$("Hit +","Treffer +")+STR$(value%)
+  WHEN 2:cue$=FNtr$("Miss","Daneben")
+  WHEN 3:cue$=FNtr$("Breach","Zu tief")
+ENDCASE
+IF labResult%=0 cue$+=" in "+STR$(forecastSteps%*20)+" ms"
+PRINT TAB(0,3);caption$;"   ";cue$
+COLOUR 3
+IF labResult%<>0 THEN
+  CASE labResult% OF
+    WHEN 1:PRINT TAB(0,4);FNtr$("Base ","Basis ");round%*25;FNtr$("   Drop +","   Fall +");dropBonus%;FNtr$("   R retry","   R neu")
+    WHEN 2:PRINT TAB(0,4);FNtr$("Retry. Line up with V or wait.","Nochmal. Auf V zielen oder warten.")
+    WHEN 3:PRINT TAB(0,4);FNtr$("Too late. Try an earlier frame.","Zu spät. Versuche es früher.")
+  ENDCASE
+ELSE
+  IF shot% THEN
+    PRINT TAB(0,4);FNtr$("N single step or P to watch it fly.","N Einzelbild oder P für den Flug.")
+  ELSE
+    IF bugy<330 THEN
+      PRINT TAB(0,4);FNtr$("Last pass! Hit before the next drop.","Letzte Chance vor dem nächsten Fall!")
+    ELSE
+      PRINT TAB(0,4);FNtr$("Z/X aim for V. Space starts the beam.","Z/X zum V. Leer startet den Strahl.")
+    ENDIF
+  ENDIF
+ENDIF
+PRINT TAB(0,29);FNtr$("N step  J +10  P run/pause  R retry","N Schritt J +10 P Start/Pause R neu")
+PRINT TAB(0,30);FNtr$("Z/X aim   Space fire   T new game   Q","Z/X zielen  Leer feuern  T neu  Q Ende")
+ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

@@ -9,7 +9,7 @@ import {dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createNativeSession} from '../src/native-session.mjs';
 import {detokenizeBbc, isTokenizedBbc} from '../src/detokenize.mjs';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
+import {starterSource} from '../scripts/electron-starter-locale.mjs';
 import {prepareSource} from '../src/source.mjs';
 import {packageElectronStarter, starterMenuSource, starterSourceDirectory, tokenizeStarterSource} from '../scripts/package-electron-starter.mjs';
 import {nativeOptions} from './native-test-target.mjs';
@@ -351,14 +351,15 @@ child.once('exit', code => { process.exitCode = code ?? 1; });
     assert.match(invalid.stderr, /--native-runner-arg requires --native-runner/);
 });
 
-test('starter localisation replaces only exact complete literals and rejects unsafe or stale text', () => {
-    const source = 'REM Keep "Open"\nIF key$="O" PRINT "Open":PRINT "Open it":PRINT "Open"\n';
-    const translate = dictionary => germanStarterSource(source, 'sample', dictionary);
-    assert.equal(translate({Open: 'Auf'}),
-        'REM Keep "Open"\nIF key$="O" PRINT "Auf":PRINT "Open it":PRINT "Auf"\n');
-    assert.throws(() => translate({Closed: 'Zu'}), /unused German translations/);
-    assert.equal(translate({Open: 'ÄÖÜäöüß'}).split('ÄÖÜäöüß').length, 3);
-    for (const text of ['Auf" END', 'Auf\nEND', '', 7, 'u\u0308', '€', '\x80', 'A'.repeat(256)]) {
-        assert.throws(() => translate({Open: text}), /printable ASCII/);
+test('language selection is reversible, confined to the header and rejects ambiguous settings', () => {
+    const original = 'REM lang%=0\nlang%=0\nPROCmain\nEND\nPRINT "lang%=0"\n';
+    for (const source of [original, original.replaceAll('\n', '\r\n')]) {
+        const de = starterSource(source, 'sample', 'de');
+        assert.equal(de, source.replace(/\nlang%=0/, '\nlang%=1'));
+        assert.equal(starterSource(de, 'sample', 'en'), source);
     }
+    for (const bad of ['PROCmain\nEND', original + 'lang%=0\n', 'PROCmain\nEND\nlang%=1']) {
+        assert.throws(() => starterSource(bad, 'sample', 'de'), /language setting/);
+    }
+    assert.throws(() => starterSource(original, 'sample', 'fr'), /en or de/);
 });

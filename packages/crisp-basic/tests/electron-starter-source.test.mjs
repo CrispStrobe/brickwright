@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import test from 'node:test';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
+import {starterSource} from '../scripts/electron-starter-locale.mjs';
 import {prepareSource} from '../src/source.mjs';
 import {compileSource} from '../src/compiler/index.mjs';
 
@@ -57,16 +57,24 @@ for (const program of manifest.programs.filter(p => p.id !== 'intro')) {
     });
 }
 
-// Exercise both editions without relying on a native build or generated files.
-test('German activities keep standalone WASM emission and the same BASIC statements', async () => {
+// Both languages ship in every listing, including the editor download.
+test('BASIC owns the translations and the launcher changes only the initial flag', async () => {
     const cards = JSON.parse(await readFile(new URL('de/activities.json', root), 'utf8'));
-    const skeleton = source => source.replace(/"(?:[^"\r\n]|"")*"/g, '""');
-    for (const {id, file} of manifest.programs) {
+    const intro = await readFile(new URL('intro.bas', root), 'utf8');
+    for (const program of manifest.programs) {
+        const {id, file} = program;
         const source = await readFile(new URL(file, root), 'utf8');
-        const dictionary = JSON.parse(await readFile(new URL(`de/${id}.json`, root), 'utf8'));
-        const translated = germanStarterSource(source, id, dictionary, manifest.programs, cards);
-        assert.notEqual(translated, source, id);
-        assert.equal(skeleton(translated), skeleton(source), id);
+        assert.equal(starterSource(source, id, 'en'), source);
+        const translated = starterSource(source, id, 'de');
+        assert.match(translated, /^lang%=1$/m);
+        assert.equal(translated.replace(/^lang%=1$/m, 'lang%=0'), source);
+        assert.match(source, /^DEF FNtr\$\(en\$,de\$\)$/m);
+        assert.match(source, /FNtr\$\("[^"]+","[^"]+"\)/);
         if (id !== 'intro') compileSource(translated, {filename: 'de-' + file, target: 'wasm32-brickwright'});
+        for (const field of ['summary', 'controls', 'try']) {
+            const text = cards[id][field];
+            assert.ok(text.length <= (field === 'summary' ? 35 : 38), id + ' ' + field);
+            assert.ok(intro.includes('FNtr$("' + program[field] + '","' + text + '")'), id + ' ' + field);
+        }
     }
 });

@@ -111,6 +111,23 @@ drive the actual BASIC procedures once using J and once using individual
 steps. The runs reach board 9 with **896** points on streets and **1,120**
 on rings. These are checks of Circuit Courier's own rules.
 
+### Traffic lab
+
+Press **L** before a crash to freeze the drive. Every comparison starts
+the three rivals at the current red car's position and heading. The lab
+keeps the board's traffic cadence fixed, even in solo practice. V selects
+a trail. An outline marks the start and a square marks its endpoint.
+Try steering with **WASD** or **I/O/K** and changing speed with **+** or **-**.
+
+The table counts actual rival moves over 16 steps, stopping on a collision.
+Gap is the minimum horizontal plus vertical separation. A head-on swap
+counts as zero. Crash gives the first failing step. Each trial uses the
+game's traffic routine with the current steering held, ignoring dots and
+board changes. It restores the cars, turn, bridge lock, speed and clock.
+L leaves the game paused with your chosen steering and speed. **1–9** then
+**Enter** instead starts a fresh unranked practice board with its usual
+rival. R returns to board 1. The lab cannot add to the record.
+
 ## MARSLANDER — Mars Courier
 
 **L** opens the last twelve ground contacts, including crashes, uncredited
@@ -189,6 +206,24 @@ continuous takeoff, scoring and refuelling,
 non-scoring returns, alternate-pad progression, pause, boundary speeds, finite
 fuel, and swept terrain contacts.
 
+### A three-map trek
+
+Press **E** for a continuous survey of all twelve sites. The first approach
+is the same as the first **S** map. Each site you map for the first time
+adds 500 points and 20 fuel to the normal delivery and gentle-landing
+awards, subject to the 100-unit tank limit. White sites give no credit.
+Some legs must revisit a site to satisfy the minimum range. At four stars
+**N** starts the next approach, preserving the tank, score, total deliveries
+and running log. The first arrival on a new map has no minimum distance.
+After map 3 the last report stays available until you choose another mode.
+
+One tested route uses 14 qualifying deliveries. Fly **3 2 4 2 1**, then
+**2 4 3 1**, then **4 3 1 3 2**. The pilot test in `tests/electron-starter-lander.test.mjs`
+uses only the usual launch, tilt, drift brake and burn controls, ticking
+the simulation at 50 Hz. It finishes with 65,718 points. Consecutive
+minimum ranges of 350 and 500 can force two opposite jumps in a row.
+Plan for the return trip before committing to the first jump.
+
 ## BUGZAP — Bugzap
 
 **L** reviews the last 24 attempts. Compare base value, drop bonus, streak
@@ -247,6 +282,20 @@ function returns 100, thereafter it reports integer `100 * hits / shots`.
 Tests cover movement and speed bounds, one-shot gating, moving-target swept
 hits and misses, bounded streak bonuses, defeat, help/pause state, difficulty
 changes, shot accounting and retained best score.
+
+### Timing lab
+
+T opens three frozen situations. Press 1 for a crossing, 2 for a bounce
+and 3 for the last descent. Move with Z/X. The prediction uses the same
+swept collision calculation as a scored shot. Space commits it. Advance
+one 20 ms frame with N, ten with J, or play with P. An outcome stops the
+clock. R resets the situation. T returns to a fresh game in the previous
+mode and at the previous speed. An interrupted scored attempt belongs
+to its original run. Practice leaves the records and log untouched.
+
+Try 2, Z, Space and four presses of J. The bounce adds 15 to a base
+award of 75. In situation 3, wait 25 frames without firing to see the
+deadline. Restart and compare an immediate shot.
 
 ## GOMOKU — Fivefold
 

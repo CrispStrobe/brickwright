@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
 import {runSDL} from './helpers/electron-starter-sdl.mjs';
-import {suiteRoot} from './helpers/electron-starter.mjs';
 
 const [left, right, down, up] = [136,137,138,139].map(n => String.fromCharCode(n));
 
@@ -17,11 +14,10 @@ test('ISLAND SDL solves all three wave experiments with the real controls', asyn
 });
 
 test('ISLAND SDL German sailing help, undo, docking and current forecast respond to real arrows', async t => {
-    const dict = JSON.parse(await readFile(new URL('de/island.json', suiteRoot), 'utf8'));
     const moves = {L:left, R:right, D:down, U:up};
     const keys = 'SH G' + right + 'U' + 'RRRUURRRRDDDRRRRUURD'.replace(/[LRDU]/g, d => moves[d]) + '\r' + right + 'Q';
-    const {text} = await runSDL(t, 'island', 'PROCmain', {
-        keys, transformDefinitions: s => germanStarterSource(s,'island',dict)
+    const {text} = await runSDL(t, 'island', '', {
+        main: true, keys, de: true
     });
     assert.match(text, /SEGELSCHULE[\s\S]*Versuche rechts\. Züge zum Ziel 5[\s\S]*Ein Zug zurück/);
     assert.match(text, /Am Steg![\s\S]*Kurs 2\/3[\s\S]*Links\/Rechts 1 hoch/);

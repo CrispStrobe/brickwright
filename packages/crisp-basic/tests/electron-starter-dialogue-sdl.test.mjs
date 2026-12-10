@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {germanStarterSource} from '../scripts/electron-starter-locale.mjs';
 import {runSDL} from './helpers/electron-starter-sdl.mjs';
-import {suiteRoot} from './helpers/electron-starter.mjs';
 
-async function play(t, id, keys, german) {
-    const dictionary = JSON.parse(await readFile(new URL('de/' + id + '.json', suiteRoot), 'utf8'));
-    const transformDefinitions = source => german ? germanStarterSource(source, id, dictionary) : source;
-    return (await runSDL(t, id, 'PROCmain', {keys, transformDefinitions})).text;
+async function play(t, id, keys, de) {
+    return (await runSDL(t, id, '', {main: true, keys, de})).text;
 }
 
 for (const de of [false, true]) {

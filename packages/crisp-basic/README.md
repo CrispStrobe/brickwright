@@ -62,6 +62,12 @@ practice flight or GOMOKU tactics, B for BUGZAP Storm, and LAB at the SOLVER
 prompt. The [worked examples and replay evidence](validation/electron-starter-depth-20261210/README.md)
 include editable TURTLE procedures, 30 × 20 mazes and bilingual runtime checks.
 
+Each BASIC listing now contains both languages. Set `lang%=0` for English
+or `lang%=1` for German. Try KEYBOARD's 28-day chart with **9 H**, compare
+DODGEMS rivals with **T J I L**, or plan a 12-site MARSLANDER trek with **E**.
+The [latest replay series](validation/electron-starter-field-20261210/README.md)
+measures four boards, 29 firing heights and ten credited landings.
+
 These independently written BSD-3-Clause programs target modern BBCSDL.
 [Emulator observations](examples/electron-starter/WORKFLOWS.md) describe how
 the historical programs behaved. [Screenshots and tests](validation/electron-starter-workflows-20261210/README.md)

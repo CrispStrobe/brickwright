@@ -8,7 +8,7 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
-import {germanStarterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,21 +93,25 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     }
     for (const path of CRISPBASIC_SOURCE_FILES) await copy(path);
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
-    // The Code picker requests one pair of editable listings at a time.
+    // Plain, editable BASIC files include their own translations. The only
+    // metadata the picker reads separately is its IDE status-line help.
     // INTRO chains programs through the external launcher and is excluded.
     const starter = join(packageRoot, 'examples/electron-starter');
     const {programs} = json(await required(starter, 'manifest.json'));
     const de = json(await required(starter, 'de/activities.json'));
+    const help = {};
     for (const {id, controls} of programs) {
         if (id === 'intro') continue;
         if (!/^[a-z]+$/.test(id)) throw new Error('Invalid Electron activity name');
-        const en = (await required(starter, id + '.bas')).toString('utf8');
-        const dictionary = json(await required(starter, 'de/' + id + '.json'));
-        const translated = germanStarterSource(en, id, dictionary);
-        files.set('electron/' + id + '.json', Buffer.from(JSON.stringify({
-            en: {source: en, controls}, de: {source: translated, controls: de[id].controls}
-        })));
+        const source = (await required(starter, id + '.bas')).toString('utf8');
+        for (const language of ['en', 'de']) {
+            const filename = id + '-' + language + '.bas';
+            help[filename] = language === 'en' ? controls : de[id]?.controls;
+            if (!help[filename]) throw new Error('Missing controls for ' + filename);
+            files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
+        }
     }
+    files.set('electron/controls.json', Buffer.from(JSON.stringify(help)));
     await copy('THIRD-PARTY-NOTICES.md');
     await copy('LICENSE', 'LICENSE.txt');
     const manifest = {

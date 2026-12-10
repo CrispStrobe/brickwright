@@ -8,6 +8,7 @@ import {createCrispBasicPackage, packageCrispBasic, CRISPBASIC_SOURCE_FILES} fro
 import {verifyCrispBasicProductionAssets} from '../scripts/verify-crispbasic-production-assets.mjs';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -36,7 +37,6 @@ async function fixture(t) {
     for (const {id} of programs) {
         if (id === 'intro') continue;
         sources.add(starter + '/' + id + '.bas');
-        sources.add(starter + '/de/' + id + '.json');
     }
     for (const source of sources) {
         await write(packageRoot, source, await readFile(join(root, 'packages/crisp-basic', source)));
@@ -247,11 +247,17 @@ test('clean web builds include the pinned interpreter, its audio modules and mat
         'licenses/BBCSDL-LICENSE.txt', 'licenses/EMSCRIPTEN-LICENSE.txt']) {
         assert.ok(manifest.files[name], name);
     }
-    assert.equal([...files.keys()].filter(name => name.startsWith('electron/')).length, 18);
-    assert.equal(files.has('electron/intro.json'), false);
-    const piano = JSON.parse(files.get('electron/piano.json'));
-    assert.equal(piano.en.source, await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8'));
-    assert.match(piano.de.source, /Rücktaste löscht/);
+    const listings = [...files.keys()].filter(name => name.startsWith('electron/') && name.endsWith('.bas'));
+    const help = JSON.parse(files.get('electron/controls.json'));
+    assert.equal(listings.length, 36);
+    assert.ok(!listings.some(path => path.includes('/intro-')));
+    assert.deepEqual(Object.keys(help).sort(), listings.map(path => basename(path)).sort());
+    const piano = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8');
+    for (const language of ['en', 'de']) {
+        const source = files.get('electron/piano-' + language + '.bas').toString('utf8');
+        assert.equal(source, starterSource(piano, 'piano', language));
+        assert.match(source, /Rücktaste löscht/);
+    }
     const record = JSON.parse(files.get('wasm/build.json'));
     assert.equal(record.compilerCommand.executable, 'emcc');
     assert.equal(record.moduleSha256, manifest.files['wasm/crispbasic.mjs'].sha256);

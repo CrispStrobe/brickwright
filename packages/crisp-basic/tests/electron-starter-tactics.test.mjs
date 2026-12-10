@@ -139,3 +139,59 @@ NEXT
         'Block an immediate win.','Stop a double threat.'
     ]);
 });
+
+test('Bugzap previews match actual scoring, misses and breaches over all three practice scenes', async t => {
+    const result = await runBasic(t,'bugzap',`
+PROCsetup:PROCnew
+FOR scene%=1 TO 3
+  checks%=0:contacts%=0:misses%=0:breaches%=0
+  FOR aim%=90 TO 1190 STEP 20
+    PROClabStart(scene%):launcher=aim%
+    x=bugx:y=bugy:d%=bugdir%:bonus%=dropBonus%
+    PROClabForecast
+    IF x<>bugx OR y<>bugy OR d%<>bugdir% OR bonus%<>dropBonus% OR shot% OR labFrame%<>0 PRINT "MUTATED"
+    IF best%<>0 OR score%<>0 OR historyCount%<>0 PRINT "RECORDED"
+    at%=forecastSteps%:expected%=forecast%
+    PROClabKey(" "):PROClabStep(1)
+    head=bolty:PROClabForecast
+    IF head<>bolty OR boltx<>aim% OR NOT shot% OR forecast%<>expected% OR forecastSteps%+1<>at% PRINT "SHIFTED"
+    PROClabStep(70)
+    IF labFrame%<>at% OR labResult%<>expected% OR forecastX<>bugx OR forecastY<>bugy PRINT "MISSED"
+    IF labResult%=1 contacts%+=1
+    IF labResult%=2 misses%+=1
+    IF labResult%=3 breaches%+=1
+    REM Replay in the regular scoring loop, from the very same initial position.
+    PROClabStart(scene%):practice%=FALSE:launcher=aim%
+    PROCfire
+    tick%=0
+    REPEAT
+      PROCphysics(0.02):tick%+=1
+    UNTIL lost% OR NOT shot%
+    IF tick%<>at% OR (score%>0)<>(expected%=1) OR lost%<>(expected%=3) PRINT "DIFFERENT"
+    IF expected%=1 AND score%<>forecastValue% PRINT "VALUE"
+    checks%+=1:PROCnew:historyCount%=0:best%=0
+  NEXT
+  PRINT checks%;",";contacts%>0;",";misses%>0;",";breaches%>0
+NEXT
+`);
+    assert.deepEqual(lines(result), ['56,-1,-1,0','56,-1,-1,0','56,-1,0,-1']);
+});
+
+test('Bugzap timing exercises freeze on the result, restart cleanly and leave the log alone', async t => {
+    const result = await runBasic(t,'bugzap',`
+PROCsetup:PROCnew
+PROClabStart(1):PROClabForecast
+PRINT forecast%;",";forecastSteps%
+PROClabKey("P"):PROClabKey("n")
+PRINT labLive%;",";labFrame%
+PROClabKey("r")
+FOR i%=1 TO 6:PROClabKey("J"):NEXT
+PROClabForecast:PRINT labFrame%;",";forecast%;",";forecastValue%
+PROClabKey("2"):PROClabKey("Z"):PROClabKey(" "):PROClabStep(90)
+PROClabKey("p"):PROClabStep(10)
+PRINT labLive%;",";labFrame%;",";labResult%;",";FNnextAward
+PROClabKey("3"):PROClabStep(90)
+PRINT labFrame%;",";labResult%;",";historyCount%;",";score%;",";best%;",";shots%
+`);
+    assert.deepEqual(lines(result), ['2,63','0,1','60,1,25','0,35,1,90','25,3,0,0,0,0']);
+});

@@ -151,3 +151,85 @@ PRINT course%=1 AND visited%=0 AND score%=0 AND vx=150
     assert.deepEqual(result, ['1,1,3,1', '-1', '-1', '-1', '2,1,2,1', '-1', '-1', '-1',
         '3,1,4,1', '-1', '-1', '-1', '-1']);
 });
+
+test('Mars trek: twelve first visits, two repeat deliveries and two transfers in one run', async t => {
+    const result = await fly(t, `
+PROCnew:expedition%=TRUE:course%=1:PROCterrain
+ok%=TRUE
+FOR leg%=1 TO 14
+  READ site%
+  IF NOT FNeligible(site%) ok%=FALSE
+  REM Isolate contact and transfer. The short final approach starts with 20 fuel.
+  x=FNsite(site%):y=FNground(x)+17:vx=0:vy=-10:angle=0:fuel=20:thrusttime=0
+  PROCphysics(0.1)
+  IF status%<>1 OR deliveries%<>leg% OR historyRun%<>1 ok%=FALSE
+  IF leg%=4 OR leg%=13 THEN
+    IF fuel<>60 OR award%<>3760 ok%=FALSE
+  ELSE
+    IF fuel<>80 OR award%<>4260 ok%=FALSE
+  ENDIF
+  oldScore%=score%:oldFuel=fuel
+  PROCtakeoff
+  IF score%<>oldScore% OR fuel<>oldFuel ok%=FALSE
+  IF leg%=5 OR leg%=9 PRINT course%;",";visited%;",";mindistance;",";vx;",";status%
+NEXT
+PRINT ok%;",";course%;",";visited%;",";status%;",";score%;",";historyCount%
+PROCnew:PRINT NOT expedition% AND course%=0 AND score%=0 AND best%=58640
+DATA 1,2,4,2,3,1,3,2,4,1,2,4,2,3
+`);
+    assert.deepEqual(result, ['2,0,0,-150,0','3,0,0,170,0','-1,3,4,1,58640,14','-1']);
+});
+
+test('Mars trek: complete all twelve sites with fourteen live flights using only pilot controls', async t => {
+    const {text} = await runBasic(t, 'marslander', `
+PROCsetup:PROCnew:expedition%=TRUE:course%=1:PROCterrain
+REM Fly map entries using V and B. Then each row of five numbers gives
+REM lift ticks, signed tilt taps, burn ticks, coast ticks and final braking.
+REM Accelerate and decelerate for equal durations at opposite tilts.
+FOR leg%=1 TO 14
+  IF leg%>1 PROCtakeoff
+  IF visited%=0 THEN
+    brake%=425:IF course%=3 brake%=423
+    FOR tick%=1 TO 600
+      IF tick%=151 PROCcontrol("V")
+      IF tick%=brake% PROCcontrol("B")
+      IF tick%>brake% AND continuous% AND vy>= -5 PROCcontrol("B")
+      PROCtick
+    NEXT
+  ELSE
+    READ lift%,turn%,burn%,coast%,stop%
+    PROCcontrol("B")
+    FOR tick%=1 TO lift%:PROCtick:NEXT
+    FOR phase%=1 TO 2
+      turn$="X":IF turn%<0 turn$="Z"
+      FOR tap%=1 TO ABS(turn%):PROCcontrol(turn$):NEXT
+      FOR tick%=1 TO burn%:PROCtick:NEXT
+      PROCcontrol("0")
+      IF phase%=1 THEN
+        PROCcontrol("B")
+        FOR tick%=1 TO coast%:PROCtick:NEXT
+        PROCcontrol("B")
+        turn%=-turn%
+      ENDIF
+    NEXT
+    FOR tick%=1 TO stop%:PROCtick:NEXT
+    PROCcontrol("B")
+    FOR tick%=1 TO 100:PROCtick:NEXT
+  ENDIF
+  PRINT course%;",";landpad%;",";status%;",";visited%;",";deliveries%;",";INT(fuel*10+0.5);",";score%
+  IF status%<>1 THEN PRINT x;",";y;",";crash$:END
+NEXT
+DATA 13,-6,54,280,28, 35,4,82,520,57, 48,8,57,393,77, 17,-8,42,257,50
+DATA 70,8,53,461,92, 63,-3,51,548,86, 47,-6,66,449,64
+DATA 16,-7,48,263,36, 26,7,68,365,58, 12,-8,80,255,28, 18,-9,42,255,59
+`, {emulatedTimeoutMs:90000});
+    const rows = text.trim().split(/\r?\n/).map(s => s.split(',').map(Number));
+    assert.deepEqual(rows.map(row => row[1]), [3,2,4,2,1, 2,4,3,1, 4,3,1,3,2]);
+    rows.forEach(([map, , status, , count, tank], i) => {
+        assert.equal(map, i < 5 ? 1 : i < 9 ? 2 : 3);
+        assert.equal(status,1);
+        assert.equal(count,i + 1);
+        assert.ok(tank > 0 && tank <= 1000);
+    });
+    assert.deepEqual(rows.at(-1), [3,2,1,4,14,1000,65718]);
+});

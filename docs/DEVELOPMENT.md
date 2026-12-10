@@ -62,9 +62,10 @@ step that installs it. Use [the CLI guide](CLI.md) for terminal workflows and
 
 Choose **BASIC → CrispBASIC (in app) → Electron examples…**. Choose a
 listing under **English** or **Deutsch**. Save any edits before accepting
-the replacement prompt. The editable program opens with its controls in
-the status line. Choose **Run**. In PIANO focus **Direct keys**, then press
-A, S and D.
+the replacement prompt. The program opens with its controls in the status
+line. The editable BASIC listing contains both languages. Switch between
+English (`lang%=0`) and German (`lang%=1`) at the top, then choose **Run**.
+In PIANO focus **Direct keys**, then press A, S and D.
 Escape returns keyboard control to the page. The regular input form also
 accepts a single character or a line. In the standalone browser profile
 a run can last ten minutes or emit 8 MiB of output. Circuit and Controller

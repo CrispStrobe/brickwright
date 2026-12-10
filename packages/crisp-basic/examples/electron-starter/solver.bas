@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: edit a maze, walk it and compare routes.
+lang%=0
 PROCmain
 END
 
@@ -16,7 +17,7 @@ REPEAT
       key$=INKEY$(8)
       IF key$="Q" OR key$="q" mazeQuit%=TRUE
       IF key$<>"" THEN
-        robotRunning%=FALSE:walkNotice$="Paused. GO resumes or STEP once."
+        robotRunning%=FALSE:walkNotice$=FNtr$("Paused. GO resumes or STEP once.","Pause. GO weiter, STEP ein Schritt.")
       ELSE
         PROCrobotStep
       ENDIF
@@ -379,20 +380,20 @@ walkSteps%=0:walkCount%=0:walkTop%=0:walkReady%=TRUE:walkAction$="START"
 walkPaint%(walkX%,walkY%)=1
 PROCwalkRoute
 walkBest%=walkDistance%
-walkNotice$="Reach E. Turns cost no steps."
-IF walkBest%<0 walkNotice$="No route. T returns to the editor."
+walkNotice$=FNtr$("Reach E. Turns cost no steps.","Geh zu E. Drehungen kosten nichts.")
+IF walkBest%<0 walkNotice$=FNtr$("No route. T returns to the editor.","Kein Weg. Mit T zum Editor.")
 ENDPROC
 
 DEF FNwalkWon
 =(walkX%=mazeEndX% AND walkY%=mazeEndY%)
 
 DEF FNwalkFace$(heading%)
-IF heading%=0 THEN ="North"
-IF heading%=1 THEN ="East"
-IF heading%=2 THEN ="South"
+IF heading%=0 THEN =FNtr$("North","Nord")
+IF heading%=1 THEN =FNtr$("East","Ost")
+IF heading%=2 THEN =FNtr$("South","Süd")
 IF heading%=3 THEN ="West"
-IF heading%=4 THEN ="NE"
-IF heading%=5 THEN ="SE"
+IF heading%=4 THEN =FNtr$("NE","NO")
+IF heading%=5 THEN =FNtr$("SE","SO")
 IF heading%=6 THEN ="SW"
 ="NW"
 
@@ -424,16 +425,16 @@ ENDPROC
 
 DEF PROCwalkHint
 LOCAL action$
-IF walkFree% walkNotice$="Free walk. SAFE resets for hints.":ENDPROC
+IF walkFree% walkNotice$=FNtr$("Free walk. SAFE resets for hints.","Freies Gehen. SAFE Neustart mit Tipps."):ENDPROC
 PROCwalkRoute
-IF walkHint%<0 THEN walkNotice$="No route. T returns to the editor.":ENDPROC
+IF walkHint%<0 THEN walkNotice$=FNtr$("No route. T returns to the editor.","Kein Weg. Mit T zum Editor."):ENDPROC
 CASE (walkHint%-walkHeading%+4) MOD 4 OF
-  WHEN 0:action$="Move ahead"
-  WHEN 1:action$="Turn right, then move"
-  WHEN 2:action$="Turn around, then move"
-  WHEN 3:action$="Turn left, then move"
+  WHEN 0:action$=FNtr$("Move ahead","Geradeaus nach")
+  WHEN 1:action$=FNtr$("Turn right, then move","Rechts, dann nach")
+  WHEN 2:action$=FNtr$("Turn around, then move","Umkehren, dann nach")
+  WHEN 3:action$=FNtr$("Turn left, then move","Links, dann nach")
 ENDCASE
-walkNotice$="Hint  "+action$+" "+FNwalkFace$(walkHint%)
+walkNotice$=FNtr$("Hint  ","Tipp  ")+action$+" "+FNwalkFace$(walkHint%)
 ENDPROC
 
 DEF PROCwalkRemember
@@ -447,7 +448,7 @@ ENDPROC
 
 DEF PROCwalkUndo
 LOCAL previous%,cell%
-IF walkCount%=0 THEN walkNotice$="No earlier action to undo.":ENDPROC
+IF walkCount%=0 THEN walkNotice$=FNtr$("No earlier action to undo.","Nichts mehr zum Zurücknehmen."):ENDPROC
 walkTop%=(walkTop%+511) MOD 512:walkCount%-=1
 previous%=walkHistory%(walkTop%):cell%=previous% DIV 8
 walkPen%=walkOldPen%(walkTop%):walkMark%=walkOldMark%(walkTop%)
@@ -457,7 +458,7 @@ IF cell%<>walkY%*mazeStride%+walkX% THEN
 ENDIF
 walkX%=cell% MOD mazeStride%:walkY%=cell% DIV mazeStride%:walkHeading%=previous% MOD 8
 walkGlyph%(walkX%,walkY%)=walkOldGlyph%(walkTop%)
-walkAction$="UNDO":walkNotice$="One action undone."
+walkAction$="UNDO":walkNotice$=FNtr$("One action undone.","Letzte Aktion zurückgenommen.")
 ENDPROC
 
 DEF PROCwalkAhead
@@ -470,14 +471,14 @@ CASE walkHeading% OF
   WHEN 1,4,5:walkAheadX%+=1
   WHEN 3,6,7:walkAheadX%-=1
 ENDCASE
-walkAhead$="open"
-IF maze%(walkAheadX%,walkAheadY%) walkAhead$="wall"
-IF walkAheadX%=mazeEndX% AND walkAheadY%=mazeEndY% walkAhead$="exit"
+walkAhead$=FNtr$("open","frei")
+IF maze%(walkAheadX%,walkAheadY%) walkAhead$=FNtr$("wall","Wand")
+IF walkAheadX%=mazeEndX% AND walkAheadY%=mazeEndY% walkAhead$=FNtr$("exit","Ausgang")
 ENDPROC
 
 DEF PROCwalkMode(free%)
 IF free% THEN
-  walkFree%=TRUE:walkNotice$="Free walk. Walls can be crossed."
+  walkFree%=TRUE:walkNotice$=FNtr$("Free walk. Walls can be crossed.","Du kannst jetzt durch Wände gehen.")
 ELSE
   IF walkFree% PROCwalkReset
 ENDIF
@@ -505,7 +506,7 @@ PROCwalkRemember
 eighth%=(2*(walkHeading% MOD 4)+walkHeading% DIV 4+8+angle% DIV 45) MOD 8
 walkHeading%=eighth% DIV 2+4*(eighth% MOD 2)
 IF angle%<0 THEN walkAction$="L "+STR$(-angle%) ELSE walkAction$="R "+STR$(angle%)
-walkNotice$="Facing "+FNwalkFace$(walkHeading%)+"."
+walkNotice$=FNtr$("Facing ","Blick nach ")+FNwalkFace$(walkHeading%)+"."
 ENDPROC
 
 DEF PROCwalkStep
@@ -513,10 +514,10 @@ PROCwalkAhead
 walkBlocked%=TRUE
 IF walkFree% THEN
   IF walkAheadX%<1 OR walkAheadX%>mazeWidth% OR walkAheadY%<1 OR walkAheadY%>mazeHeight% THEN
-    walkNotice$="Edge of the map. Turn or undo.":ENDPROC
+    walkNotice$=FNtr$("Edge of the map. Turn or undo.","Kartenrand. Drehen oder zurück."):ENDPROC
   ENDIF
 ELSE
-  IF maze%(walkAheadX%,walkAheadY%) THEN walkNotice$="Wall ahead. Turn or ask for a hint.":ENDPROC
+  IF maze%(walkAheadX%,walkAheadY%) THEN walkNotice$=FNtr$("Wall ahead. Turn or ask for a hint.","Wand voraus. Drehe dich oder hol Tipps."):ENDPROC
 ENDIF
 walkBlocked%=FALSE
 PROCwalkRemember
@@ -527,12 +528,12 @@ IF walkPen% THEN
 ENDIF
 walkX%=walkAheadX%:walkY%=walkAheadY%:walkSteps%+=1
 IF walkPen% walkPaint%(walkX%,walkY%)+=1
-walkNotice$="Follow the trail from S."
-IF NOT walkPen% walkNotice$="Pen up. PD puts it down."
+walkNotice$=FNtr$("Follow the trail from S.","Folge der Spur ab S.")
+IF NOT walkPen% walkNotice$=FNtr$("Pen up. PD puts it down.","Stift oben. PD senkt ihn.")
 IF FNwalkWon THEN
-  walkNotice$="Finished! Extra steps "+STR$(walkSteps%-walkBest%)
-  IF walkSteps%=walkBest% walkNotice$="Finished! A shortest route."
-  IF walkFree% walkNotice$="Exit reached in free walk. No score."
+  walkNotice$=FNtr$("Finished! Extra steps ","Am Ziel! Zusätzliche Schritte ")+STR$(walkSteps%-walkBest%)
+  IF walkSteps%=walkBest% walkNotice$=FNtr$("Finished! A shortest route.","Am Ziel! Kürzester Weg gefunden.")
+  IF walkFree% walkNotice$=FNtr$("Exit reached in free walk. No score.","Frei gegangen. Am Ziel ohne Wertung.")
 ENDIF
 ENDPROC
 
@@ -623,15 +624,15 @@ CASE word$ OF
   WHEN "PAINT","CHANGEPAINT":op%=6
   WHEN "MAZE","GETMAZE":op%=7
 ENDCASE
-IF op%=0 walkValid%=FALSE:walkNotice$="Unknown command. Type H for help.":ENDPROC
+IF op%=0 walkValid%=FALSE:walkNotice$=FNtr$("Unknown command. Type H for help.","Unbekannter Befehl. H für Hilfe."):ENDPROC
 IF op%=6 THEN
   IF word$="CHANGEPAINT" AND LEN(arg$)<>3 arg$=""
   IF LEN(arg$)=3 AND LEFT$(arg$,1)=CHR$(34) AND RIGHT$(arg$,1)=CHR$(34) arg$=MID$(arg$,2,1)
-  IF LEN(arg$)<>1 OR arg$=CHR$(34) walkValid%=FALSE:walkNotice$="One symbol only. Try PAINT X.":ENDPROC
+  IF LEN(arg$)<>1 OR arg$=CHR$(34) walkValid%=FALSE:walkNotice$=FNtr$("One symbol only. Try PAINT X.","Nur ein Zeichen. Probiere PAINT X."):ENDPROC
   n%=ASC(arg$)
 ELSE
   IF op%=4 OR op%=5 THEN
-    IF arg$<>"" walkValid%=FALSE:walkNotice$="PU and PD take no number.":ENDPROC
+    IF arg$<>"" walkValid%=FALSE:walkNotice$=FNtr$("PU and PD take no number.","PU und PD brauchen keine Zahl."):ENDPROC
   ELSE
     REM The book form truncates a positive decimal distance to whole cells.
     IF op%=1 AND LEFT$(part$,4)="PROC" THEN
@@ -639,11 +640,11 @@ ELSE
       IF dot%>1 AND FNwalkNumber(LEFT$(arg$,dot%-1))>=0 AND FNwalkNumber(MID$(arg$,dot%+1))>=0 arg$=LEFT$(arg$,dot%-1)
     ENDIF
     n%=FNwalkValue(arg$,walkIndex%)
-    IF n%<1 walkValid%=FALSE:walkNotice$="Use a whole number. Try F 3.":ENDPROC
-    IF op%=7 AND (n%>7 OR walkSize%>0 OR walkMore%) walkValid%=FALSE:walkNotice$="Use MAZE 1 to MAZE 7 on its own.":ENDPROC
+    IF n%<1 walkValid%=FALSE:walkNotice$=FNtr$("Use a whole number. Try F 3.","Nur ganze Zahlen. Probiere F 3."):ENDPROC
+    IF op%=7 AND (n%>7 OR walkSize%>0 OR walkMore%) walkValid%=FALSE:walkNotice$=FNtr$("Use MAZE 1 to MAZE 7 on its own.","MAZE 1 bis MAZE 7 in eigener Zeile."):ENDPROC
     IF op%=2 OR op%=3 THEN
-      IF n% MOD 45<>0 OR n%>360 walkValid%=FALSE:walkNotice$="Turn by 45, 90 ... up to 360.":ENDPROC
-      IF n% MOD 90<>0 AND NOT walkFree% walkValid%=FALSE:walkNotice$="Use FREE for 45 degree turns.":ENDPROC
+      IF n% MOD 45<>0 OR n%>360 walkValid%=FALSE:walkNotice$=FNtr$("Turn by 45, 90 ... up to 360.","Um 45, 90 ... bis 360 Grad drehen."):ENDPROC
+      IF n% MOD 90<>0 AND NOT walkFree% walkValid%=FALSE:walkNotice$=FNtr$("Use FREE for 45 degree turns.","45 Grad sind in FREE erlaubt."):ENDPROC
     ENDIF
   ENDIF
 ENDIF
@@ -654,17 +655,17 @@ ENDPROC
 DEF PROCwalkCommand(text$)
 LOCAL pos%,colon%,part$,i%,n%,times%,body$,parts%
 walkValid%=TRUE
-IF LEN(text$)>120 walkValid%=FALSE:walkNotice$="Too long. Limit 120 characters.":ENDPROC
+IF LEN(text$)>120 walkValid%=FALSE:walkNotice$=FNtr$("Too long. Limit 120 characters.","Zu lang. Maximal 120 Zeichen."):ENDPROC
 text$=FNwalkTrim$(text$)
 IF LEFT$(text$,4)="BIG " THEN
   n%=FNwalkNumber(FNwalkTrim$(MID$(text$,5)))
-  IF n%<0 OR n%>3 walkValid%=FALSE:walkNotice$="Try BIG 1-3 or BIG 0 to edit.":ENDPROC
+  IF n%<0 OR n%>3 walkValid%=FALSE:walkNotice$=FNtr$("Try BIG 1-3 or BIG 0 to edit.","BIG 1-3 oder BIG 0 für leere Karte."):ENDPROC
   PROCmazeBig(n%):mazeWalking%=TRUE:PROCwalkReset
   ENDPROC
 ENDIF
 IF text$="STEP" OR text$="GO" THEN
-  IF walkFree% walkNotice$="Type SAFE before using the robot.":ENDPROC
-  IF FNwalkWon walkNotice$="Try RESET, Z or another MAZE.":ENDPROC
+  IF walkFree% walkNotice$=FNtr$("Type SAFE before using the robot.","Erst SAFE eingeben, dann starten."):ENDPROC
+  IF FNwalkWon walkNotice$=FNtr$("Try RESET, Z or another MAZE.","Probiere RESET, Z oder MAZE 1 bis 7."):ENDPROC
   robotRunning%=(text$="GO")
   PROCrobotStep
   ENDPROC
@@ -684,9 +685,9 @@ ENDIF
 walkPrevious$=text$:walkSize%=0:walkIndex%=-1:times%=1
 IF LEFT$(text$,11)="FOR I=1 TO " AND RIGHT$(text$,5)=":NEXT" THEN
   pos%=INSTR(text$,":")
-  IF pos%<13 OR pos%>=LEN(text$)-5 walkValid%=FALSE:walkNotice$="Try FOR I=1 TO 3:F I:NEXT":ENDPROC
+  IF pos%<13 OR pos%>=LEN(text$)-5 walkValid%=FALSE:walkNotice$=FNtr$("Try FOR I=1 TO 3:F I:NEXT","Teste FOR I=1 TO 3:F I:NEXT"):ENDPROC
   times%=FNwalkNumber(FNwalkTrim$(MID$(text$,12,pos%-12)))
-  IF times%<1 OR times%>36 walkValid%=FALSE:walkNotice$="Use 1 to 36 repeats.":ENDPROC
+  IF times%<1 OR times%>36 walkValid%=FALSE:walkNotice$=FNtr$("Use 1 to 36 repeats.","Wiederhole 1- bis 36-mal."):ENDPROC
   text$=MID$(text$,pos%+1,LEN(text$)-pos%-5):walkIndex%=1
 ENDIF
 body$=text$
@@ -699,7 +700,7 @@ FOR i%=1 TO times%
     part$=text$
     IF walkMore% part$=LEFT$(text$,pos%-1):text$=MID$(text$,pos%+1)
     parts%+=1
-    IF parts%>16 walkValid%=FALSE:walkNotice$="Limit 16 commands per line.":ENDPROC
+    IF parts%>16 walkValid%=FALSE:walkNotice$=FNtr$("Limit 16 commands per line.","Maximal 16 Befehle pro Zeile."):ENDPROC
     IF walkIndex%>0 walkMore%=TRUE
     PROCwalkParse(part$)
     IF NOT walkValid% ENDPROC
@@ -711,7 +712,7 @@ walkBlocked%=FALSE:i%=0
 WHILE i%<walkSize% AND NOT walkBlocked%
   n%=walkArgs%(i%)
   IF FNwalkWon AND walkOps%(i%)<>7 THEN
-    IF i%=0 walkNotice$="Try RESET, Z or another MAZE."
+    IF i%=0 walkNotice$=FNtr$("Try RESET, Z or another MAZE.","Probiere RESET, Z oder MAZE 1 bis 7.")
     ENDPROC
   ENDIF
   CASE walkOps%(i%) OF
@@ -723,10 +724,10 @@ WHILE i%<walkSize% AND NOT walkBlocked%
     WHEN 3:PROCwalkTurn(-n%)
     WHEN 4,5
       PROCwalkRemember:walkPen%=(walkOps%(i%)=5)
-      IF walkPen% THEN walkAction$="PD":walkNotice$="Pen down." ELSE walkAction$="PU":walkNotice$="Pen up."
+      IF walkPen% THEN walkAction$="PD":walkNotice$=FNtr$("Pen down.","Stift unten.") ELSE walkAction$="PU":walkNotice$=FNtr$("Pen up.","Stift oben.")
     WHEN 6
       PROCwalkRemember:walkMark%=n%
-      walkAction$="PAINT "+CHR$(n%):walkNotice$="Mark set. PD lowers the pen."
+      walkAction$="PAINT "+CHR$(n%):walkNotice$=FNtr$("Mark set. PD lowers the pen.","Zeichen gesetzt. PD senkt den Stift.")
     WHEN 7
       mazeWalking%=FALSE:PROCmazeKey(STR$(n%)):mazeWalking%=TRUE:PROCwalkReset
   ENDCASE
@@ -738,39 +739,39 @@ DEF PROCwalkHelp
 LOCAL key$
 CLS
 COLOUR 2
-PRINT "SOLVER    Type a line and press Return"
+PRINT FNtr$("SOLVER    Type a line and press Return","SOLVER    Zeile tippen, Enter drücken")
 COLOUR 3
 PRINT
-PRINT "MAZE 1-7 or PROCGETMAZE(4) loads a map."
-PRINT "BIG 1-3 large maps. BIG 0 blank 30x20."
-PRINT "R 90 turns right. L 90 turns left."
-PRINT "Join actions with : or ; like this"
+PRINT FNtr$("MAZE 1-7 or PROCGETMAZE(4) loads a map.","Karte mit MAZE 1-7 oder PROCGETMAZE(4)")
+PRINT FNtr$("BIG 1-3 large maps. BIG 0 blank 30x20.","BIG 1-3 groß, BIG 0 leer mit 30x20.")
+PRINT FNtr$("R 90 turns right. L 90 turns left.","R 90 dreht nach rechts. L 90 links.")
+PRINT FNtr$("Join actions with : or ; like this","Verbinde Befehle mit : oder ;")
 PRINT "  R 90:F 9:L 90:F 4:L 90:F 7"
 PRINT
-PRINT "? hint    Z undo step    RESET restart"
-PRINT "PU lifts the pen. PD lowers it."
-PRINT "PAINT X stamps a symbol as you move."
+PRINT FNtr$("? hint    Z undo step    RESET restart","? Tipp   Z zurück   RESET Neustart")
+PRINT FNtr$("PU lifts the pen. PD lowers it.","PU hebt den Stift. PD senkt ihn.")
+PRINT FNtr$("PAINT X stamps a symbol as you move.","Mit PAINT X stempelst du beim Gehen.")
 PRINT
 COLOUR 2
-PRINT "FREE allows walls and diagonals."
+PRINT FNtr$("FREE allows walls and diagonals.","FREE geht diagonal und durch Wände.")
 COLOUR 3
-PRINT "Type RESET, then FREE. Now try"
+PRINT FNtr$("Type RESET, then FREE. Now try","Tippe RESET, dann FREE. Probiere nun")
 PRINT "  PROCCHANGEPAINT(";CHR$(34);"X";CHR$(34);")"
 PRINT "  PROCRIGHT(45):PROCFORWARD(3)"
 PRINT "  PROCPENUP:PROCLEFT(45)"
 PRINT "  PROCPENDOWN:PROCFORWARD(1)"
-PRINT "SAFE restarts with walls and scoring."
-PRINT "Free walks leave the maze intact."
+PRINT FNtr$("SAFE restarts with walls and scoring.","SAFE startet mit Wänden und Wertung.")
+PRINT FNtr$("Free walks leave the maze intact.","Das Labyrinth bleibt dabei erhalten.")
 PRINT
-PRINT "16 actions, 120 characters per line."
-PRINT "Backspace edits. Up recalls a line."
-PRINT "Empty Return switches to key controls."
-PRINT "Try FOR I=1 TO 3:F I:NEXT"
-PRINT "LAB tests 24 rules on this maze."
-PRINT "RULE RFLB   STEP once   GO run"
-PRINT "RULE BEST uses a shortest path."
+PRINT FNtr$("16 actions, 120 characters per line.","16 Befehle, 120 Zeichen pro Zeile.")
+PRINT FNtr$("Backspace edits. Up recalls a line.","Rücktaste löscht. Hoch letzte Zeile.")
+PRINT FNtr$("Empty Return switches to key controls.","Leere Zeile und Enter zur Steuerung.")
+PRINT FNtr$("Try FOR I=1 TO 3:F I:NEXT","Teste FOR I=1 TO 3:F I:NEXT")
+PRINT FNtr$("LAB tests 24 rules on this maze.","LAB prüft hier 24 Regeln.")
+PRINT FNtr$("RULE RFLB   STEP once   GO run","RULE RFLB   STEP Schritt   GO Start")
+PRINT FNtr$("RULE BEST uses a shortest path.","RULE BEST nimmt einen kürzesten Weg.")
 COLOUR 2
-PRINT "Q quits. Any other key goes back."
+PRINT FNtr$("Q quits. Any other key goes back.","Q Ende. Andere Taste zurück.")
 key$=GET$
 IF key$="q" OR key$="Q" mazeQuit%=TRUE
 walkHelp%=FALSE
@@ -806,18 +807,18 @@ PRINT TAB(0,27);walkNotice$
 COLOUR 3
 IF walkPrompt% THEN
   IF robotRunning% THEN
-    PRINT TAB(0,28);"Robot ";robotRule$;"   ";walkAction$
-    PRINT TAB(0,29);"Q quits. Any other key pauses."
+    PRINT TAB(0,28);FNtr$("Robot ","Roboter ");robotRule$;"   ";walkAction$
+    PRINT TAB(0,29);FNtr$("Q quits. Any other key pauses.","Q Ende. Jede andere Taste pausiert.")
     ENDPROC
   ENDIF
-  PRINT TAB(0,28);"H help   Z undo   Up recall   Q quit"
-  PRINT TAB(0,29);"LAB  RULE ";robotRule$;"  STEP GO  Enter keys"
+  PRINT TAB(0,28);FNtr$("H help   Z undo   Up recall   Q quit","H Hilfe  Z zurück  Hoch holen  Q Ende")
+  PRINT TAB(0,29);"LAB  RULE ";robotRule$;FNtr$("  STEP GO  Enter keys","  STEP GO  Enter Tasten")
   ENDPROC
 ENDIF
-PRINT TAB(0,28);"H hint  U undo  R reset  Return type"
-PRINT TAB(0,29);"T edit  P search  N step  G mode Q quit"
+PRINT TAB(0,28);FNtr$("H hint  U undo  R reset  Return type","H Tipp U zurück R neu Enter Befehle")
+PRINT TAB(0,29);FNtr$("T edit  P search  N step  G mode Q quit","T Editor P Suche N Schritt G frei Q aus")
 COLOUR 1
-PRINT TAB(0,30);"Ahead ";walkAhead$;TAB(17,30);"Last action ";walkAction$
+PRINT TAB(0,30);FNtr$("Ahead ","Voraus ");walkAhead$;TAB(17,30);FNtr$("Last action ","Zuletzt ");walkAction$
 ENDPROC
 
 DEF PROCmazeDraw(cursorX%,cursorY%)
@@ -825,50 +826,50 @@ LOCAL x%,y%,screenX%,screenY%
 CLS
 IF mazeWalking% THEN
   COLOUR 2
-  PRINT TAB(0,0);"TURTLE   X ";walkX%;"  Y ";walkY%;"   Facing ";FNwalkFace$(walkHeading%)
+  PRINT TAB(0,0);"TURTLE   X ";walkX%;"  Y ";walkY%;FNtr$("   Facing ","   Blick ");FNwalkFace$(walkHeading%)
   COLOUR 3
-  PRINT TAB(0,1);"Steps ";walkSteps%;
+  PRINT TAB(0,1);FNtr$("Steps ","Schritte ");walkSteps%;
   IF walkFree% THEN
-    PRINT TAB(17,1);"FREE   walls open"
+    PRINT TAB(17,1);FNtr$("FREE   walls open","FREE   Wände offen")
   ELSE
-    PRINT TAB(17,1);"Shortest ";
-    IF walkBest%>=0 THEN PRINT STR$(walkBest%) ELSE PRINT "no route"
+    PRINT TAB(17,1);FNtr$("Shortest ","Kürzester Weg ");
+    IF walkBest%>=0 THEN PRINT STR$(walkBest%) ELSE PRINT FNtr$("no route","keiner")
   ENDIF
   IF walkPrompt% THEN
     PROCwalkAhead
-    PRINT TAB(0,2);"Ahead ";walkAhead$;"  ";
-    IF walkPen% THEN PRINT "Pen down "; ELSE PRINT "Pen up ";
+    PRINT TAB(0,2);FNtr$("Ahead ","Voraus ");walkAhead$;"  ";
+    IF walkPen% THEN PRINT FNtr$("Pen down ","Stift unten "); ELSE PRINT FNtr$("Pen up ","Stift oben ");
     IF walkMark%>0 PRINT "[";CHR$(walkMark%);"]";
-    PRINT TAB(0,3);"MAZE 1-7   BIG 0-3   FREE/SAFE   ? hint"
+    PRINT TAB(0,3);FNtr$("MAZE 1-7   BIG 0-3   FREE/SAFE   ? hint","MAZE 1-7   BIG 0-3   FREE/SAFE   ? Tipp")
   ELSE
-    PRINT TAB(0,2);"Left/Right turn   Up or Space advance"
+    PRINT TAB(0,2);FNtr$("Left/Right turn   Up or Space advance","Links/rechts drehen   Hoch/Leer gehen")
     IF walkFree% THEN
-      PRINT TAB(0,3);"G restarts with walls and scoring"
+      PRINT TAB(0,3);FNtr$("G restarts with walls and scoring","G Neustart mit Wänden und Wertung")
     ELSE
-      PRINT TAB(0,3);"WASD moves    G crosses walls freely"
+      PRINT TAB(0,3);FNtr$("WASD moves    G crosses walls freely","WASD bewegen   G durch Wände gehen")
     ENDIF
   ENDIF
 ELSE
   COLOUR 2
   IF mazeWide% THEN
-    PRINT TAB(0,0);"SOLVER  X ";cursorX%;TAB(15,0);"Y ";cursorY%;TAB(21,0);"C clear   1 small"
+    PRINT TAB(0,0);"SOLVER  X ";cursorX%;TAB(15,0);"Y ";cursorY%;TAB(21,0);FNtr$("C clear   1 small","C leeren  1 klein")
   ELSE
-    PRINT TAB(0,0);"S O L V E R      see how a search works"
+    PRINT TAB(0,0);FNtr$("S O L V E R      see how a search works","S O L V E R      So findet man den Weg")
   ENDIF
   COLOUR 3
-  IF mazePreset%=1 PRINT TAB(0,1);"1 Long corridor - follow every turn"
-  IF mazePreset%=2 PRINT TAB(0,1);"2 Open field - watch the wave spread"
-  IF mazePreset%=3 PRINT TAB(0,1);"3 Gates - compare competing routes"
-  IF mazePreset%=4 PRINT TAB(0,1);"4 Reach the exit beyond the wall"
-  IF mazePreset%=5 PRINT TAB(0,1);"5 Slalom - find each narrow gap"
-  IF mazePreset%=6 PRINT TAB(0,1);"6 Pillars - weave or go around?"
-  IF mazePreset%=7 PRINT TAB(0,1);"7 Two routes - above or below?"
-  IF mazePreset%=10 PRINT TAB(0,1);"30x20   Blank - build your own puzzle"
-  IF mazePreset%=11 PRINT TAB(0,1);"8  30x20   Weirs - find the shortcut"
-  IF mazePreset%=12 PRINT TAB(0,1);"9  30x20   Tunnels - avoid dead ends"
-  IF mazePreset%=13 PRINT TAB(0,1);"0  30x20   Courtyards - reach the core"
-  PRINT TAB(0,2);"WASD/arrows move  SPACE wall  B/E ends"
-  PRINT TAB(0,3);"P run/pause N step X stop 1-7 Big 8 9 0"
+  IF mazePreset%=1 PRINT TAB(0,1);FNtr$("1 Long corridor - follow every turn","1 Langer Gang mit vielen Kurven")
+  IF mazePreset%=2 PRINT TAB(0,1);FNtr$("2 Open field - watch the wave spread","2 Freies Feld - verfolge die Welle")
+  IF mazePreset%=3 PRINT TAB(0,1);FNtr$("3 Gates - compare competing routes","3 Tore - vergleiche die Wege")
+  IF mazePreset%=4 PRINT TAB(0,1);FNtr$("4 Reach the exit beyond the wall","4 Zum Ausgang hinter der Wand")
+  IF mazePreset%=5 PRINT TAB(0,1);FNtr$("5 Slalom - find each narrow gap","5 Slalom - finde alle Lücken")
+  IF mazePreset%=6 PRINT TAB(0,1);FNtr$("6 Pillars - weave or go around?","6 Säulen - hindurch oder außen herum?")
+  IF mazePreset%=7 PRINT TAB(0,1);FNtr$("7 Two routes - above or below?","7 Zwei Wege - oben oder unten?")
+  IF mazePreset%=10 PRINT TAB(0,1);FNtr$("30x20   Blank - build your own puzzle","30x20   Leer - bau dein Labyrinth")
+  IF mazePreset%=11 PRINT TAB(0,1);FNtr$("8  30x20   Weirs - find the shortcut","8  30x20   Wehre - finde die Abkürzung")
+  IF mazePreset%=12 PRINT TAB(0,1);FNtr$("9  30x20   Tunnels - avoid dead ends","9  30x20   Tunnel mit Sackgassen")
+  IF mazePreset%=13 PRINT TAB(0,1);FNtr$("0  30x20   Courtyards - reach the core","0  30x20   Höfe - finde die Mitte")
+  PRINT TAB(0,2);FNtr$("WASD/arrows move  SPACE wall  B/E ends","WASD/Pfeile  Leer Wand  B/E Start/Ziel")
+  PRINT TAB(0,3);FNtr$("P run/pause N step X stop 1-7 Big 8 9 0","P an/aus N Schritt X Halt 1-7 Groß 890")
 ENDIF
 FOR y%=0 TO mazeHeight%+1
   FOR x%=0 TO mazeWidth%+1
@@ -913,20 +914,20 @@ GCOL 0,2
 screenX%=mazeLeft%+cursorX%*mazeCell%:screenY%=192+cursorY%*mazeCell%
 RECTANGLE screenX%+4,screenY%+4,mazeCell%-8,mazeCell%-8
 COLOUR 3
-IF mazeSearch%=-1 PRINT TAB(0,27);"READY: P run, or N one cell at a time."
+IF mazeSearch%=-1 PRINT TAB(0,27);FNtr$("READY: P run, or N one cell at a time.","BEREIT. P starten oder N feldweise.")
 IF mazeSearch%=0 THEN
-  IF mazePaused% THEN PRINT TAB(0,27);"PAUSED: N next cell. P resumes." ELSE PRINT TAB(0,27);"SEARCHING: shortest route in layers"
+  IF mazePaused% THEN PRINT TAB(0,27);FNtr$("PAUSED: N next cell. P resumes.","PAUSE. N nächstes Feld. P weiter.") ELSE PRINT TAB(0,27);FNtr$("SEARCHING: shortest route in layers","SUCHE. Schichtweise zum Ziel.")
 ENDIF
-IF mazeSearch%=1 PRINT TAB(0,27);"FOUND: shortest route = ";mazeLength%-1;" steps."
-IF mazeSearch%=2 PRINT TAB(0,27);"NO ROUTE: edit a wall and try again."
-PRINT TAB(0,28);"Explored ";mazeVisited%;"   Frontier ";mazeTail%-mazeHead%
-COLOUR 2:PRINT TAB(0,29);". Frontier   ";
-COLOUR 1:PRINT "[] Explored   ";
-COLOUR 2:PRINT "Route"
+IF mazeSearch%=1 PRINT TAB(0,27);FNtr$("FOUND: shortest route = ","ZIEL. Kürzester Weg = ");mazeLength%-1;FNtr$(" steps."," Schritte.")
+IF mazeSearch%=2 PRINT TAB(0,27);FNtr$("NO ROUTE: edit a wall and try again.","KEIN WEG. Ändere eine Wand.")
+PRINT TAB(0,28);FNtr$("Explored ","Besucht ");mazeVisited%;FNtr$("   Frontier ","   Offen ");mazeTail%-mazeHead%
+COLOUR 2:PRINT TAB(0,29);FNtr$(". Frontier   ",". Offen   ");
+COLOUR 1:PRINT FNtr$("[] Explored   ","[] Besucht   ");
+COLOUR 2:PRINT FNtr$("Route","Weg")
 COLOUR 3:IF walkReady% THEN
-  PRINT TAB(0,30);"T resume  Return type  C clear  Q quit"
+  PRINT TAB(0,30);FNtr$("T resume  Return type  C clear  Q quit","T weiter Enter Befehle C leeren Q Ende")
 ELSE
-  PRINT TAB(0,30);"T turtle  Return type  C clear  Q quit"
+  PRINT TAB(0,30);FNtr$("T turtle  Return type  C clear  Q quit","T gehen  Enter Befehle C leeren Q Ende")
 ENDIF
 ENDPROC
 
@@ -937,7 +938,7 @@ ENDPROC
 
 DEF PROCrobotChoose(order$)
 LOCAL i%
-walkValid%=FALSE:walkNotice$="Use BEST or each of R F L B once."
+walkValid%=FALSE:walkNotice$=FNtr$("Use BEST or each of R F L B once.","Nimm BEST oder R F L B je einmal.")
 IF order$<>"BEST" THEN
   IF LEN(order$)<>4 ENDPROC
   FOR i%=1 TO 4
@@ -945,7 +946,7 @@ IF order$<>"BEST" THEN
   NEXT
 ENDIF
 PROCrobotStop
-robotRule$=order$:walkValid%=TRUE:walkNotice$="STEP once or GO until the exit."
+robotRule$=order$:walkValid%=TRUE:walkNotice$=FNtr$("STEP once or GO until the exit.","STEP einzeln oder GO bis zum Ziel.")
 ENDPROC
 
 DEF FNrobotChoice(x%,y%,heading%,order$)
@@ -969,7 +970,7 @@ LOCAL state%,next%,turn%,action$
 IF walkFree% OR FNwalkWon robotRunning%=FALSE:ENDPROC
 state%=(walkY%*mazeStride%+walkX%)*4+walkHeading%
 IF robotSeen%(state%) THEN
-  robotRunning%=FALSE:walkNotice$="Loop! RESET and try a new RULE."
+  robotRunning%=FALSE:walkNotice$=FNtr$("Loop! RESET and try a new RULE.","Schleife! RESET und neue RULE testen.")
   ENDPROC
 ENDIF
 robotSeen%(state%)=1
@@ -978,7 +979,7 @@ IF robotRule$="BEST" THEN
 ELSE
   next%=FNrobotChoice(walkX%,walkY%,walkHeading%,robotRule$)
 ENDIF
-IF next%<0 robotRunning%=FALSE:walkNotice$="No route. T returns to the editor.":ENDPROC
+IF next%<0 robotRunning%=FALSE:walkNotice$=FNtr$("No route. T returns to the editor.","Kein Weg. Mit T zum Editor."):ENDPROC
 turn%=(next%-walkHeading%+4) MOD 4
 IF turn%=3 turn%=-1
 action$=""
@@ -1037,35 +1038,40 @@ ENDPROC
 DEF PROCrobotLab
 LOCAL n%,x%,y%,key$,score%
 CLS:COLOUR 2
-PRINT "SOLVER    24 robots from S facing north"
+PRINT FNtr$("SOLVER    24 robots from S facing north","SOLVER   24 Roboter ab S nach Norden")
 COLOUR 3
-PRINT "Each checks four directions in order."
-PRINT "F forward  R right  L left  B back"
-PRINT "RFLB tries right, then forward, then"
-PRINT "left. It turns back at a dead end."
-PRINT "Numbers count moves to E. * shortest"
+PRINT FNtr$("Each checks four directions in order.","Jeder prüft vier Richtungen der Reihe")
+PRINT FNtr$("F forward  R right  L left  B back","nach. F vor R rechts L links B zurück")
+PRINT FNtr$("RFLB tries right, then forward, then","RFLB geht rechts, sonst vor, sonst")
+PRINT FNtr$("left. It turns back at a dead end.","links. In der Sackgasse kehrt er um.")
+PRINT FNtr$("Numbers count moves to E. * shortest","Schritte bis E. * kürzester Weg")
 FOR n%=0 TO 23
   x%=(n% DIV 12)*20:y%=7+n% MOD 12
   score%=robotScores%(n%)
   COLOUR 3:PRINT TAB(x%,y%);robotOrders$(n%);"  ";
   IF score%<0 THEN
     COLOUR 1
-    IF score%=-1 THEN PRINT "loop" ELSE PRINT "trapped"
+    IF score%=-1 THEN PRINT FNtr$("loop","Schleife") ELSE PRINT FNtr$("trapped","blockiert")
   ELSE
     COLOUR 2:PRINT STR$(score%);
     IF score%=walkBest% PRINT "*";
   ENDIF
 NEXT
 COLOUR 2
-PRINT TAB(0,20);"Solved ";robotSolved%;"/24   Optimal ";robotOptimal%
+PRINT TAB(0,20);FNtr$("Solved ","Am Ziel ");robotSolved%;"/24   Optimal ";robotOptimal%
 COLOUR 3
-PRINT "Predict your first move in maze 7."
-PRINT "Try RULE RFLB then STEP then GO."
-PRINT "RESET. Compare with RULE LFRB."
-PRINT "Can you make both rules loop?"
-PRINT "RULE BEST can use the entire map."
+PRINT FNtr$("Predict your first move in maze 7.","Wohin geht es in Karte 7 zuerst?")
+PRINT FNtr$("Try RULE RFLB then STEP then GO.","Teste RULE RFLB, dann STEP und GO.")
+PRINT FNtr$("RESET. Compare with RULE LFRB.","RESET. Vergleiche mit RULE LFRB.")
+PRINT FNtr$("Can you make both rules loop?","Schaffst du bei beiden eine Schleife?")
+PRINT FNtr$("RULE BEST can use the entire map.","RULE BEST kennt die ganze Karte.")
 PRINT
-PRINT "Q quits. Any other key goes back."
+PRINT FNtr$("Q quits. Any other key goes back.","Q Ende. Andere Taste zurück.")
 key$=GET$:robotLab%=FALSE
 IF key$="q" OR key$="Q" mazeQuit%=TRUE
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

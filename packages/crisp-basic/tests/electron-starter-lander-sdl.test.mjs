@@ -22,3 +22,8 @@ NEXT
 `);
     assert.match(text, /SILK[\s\S]*Delivery \+3192\. Next leg soon[\s\S]*STEADY[\s\S]*ROUGH[\s\S]*Delivery \+753\. N: take off/);
 });
+
+test('Mars trek shows the extra fuel rule, survey and restart in the real keyboard loop', async t => {
+    const {text} = await runSDL(t, 'marslander', '', {main:true,keys:'ehhsreq'});
+    assert.match(text,/TREK 1  0\/4[\s\S]*12 sites\. \+20 fuel per new site[\s\S]*SURVEY 2  0\/4[\s\S]*E: trek[\s\S]*TREK 1/);
+});

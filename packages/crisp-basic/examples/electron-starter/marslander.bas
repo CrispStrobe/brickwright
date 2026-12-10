@@ -1,5 +1,6 @@
 REM SPDX-License-Identifier: BSD-3-Clause
 REM Original new work: Mars Courier, a continuous landing and takeoff game.
+lang%=0
 PROCmain
 END
 
@@ -25,6 +26,13 @@ REPEAT
   IF key$="q" OR key$="Q" quit%=TRUE
   IF key$="r" OR key$="R" THEN
     PROCnew
+    debt%=0:last%=TIME
+    PROCdraw
+  ENDIF
+  IF key$="e" OR key$="E" THEN
+    PROCnew
+    expedition%=TRUE:course%=1
+    PROCterrain
     debt%=0:last%=TIME
     PROCdraw
   ENDIF
@@ -86,7 +94,7 @@ UNTIL quit%
 SOUND OFF
 ON
 CLS
-PRINT "Mars courier signed off."
+PRINT FNtr$("Mars courier signed off.","Marskurier beendet.")
 ENDPROC
 
 DEF PROCsetup
@@ -101,7 +109,7 @@ ENDPROC
 
 DEF PROCnew
 historyRun%+=1
-localMap%=TRUE:tutor%=FALSE:practice%=FALSE
+expedition%=FALSE:localMap%=TRUE:tutor%=FALSE:practice%=FALSE
 lessonTick%=0:restTicks%=0
 waypoints%=10:sites%=2:visited%=0:course%=0
 seen%()=0,0,0,0,0
@@ -119,6 +127,15 @@ LOCAL nextCourse%
 nextCourse%=course% MOD 3+1
 PROCnew
 course%=nextCourse%
+PROCterrain
+ENDPROC
+
+REM Expedition uses the same approach as the single-map exercises.
+REM The transfer preserves fuel, points, the log and the delivery count.
+DEF PROCterrain
+visited%=0:seen%()=0,0,0,0,0
+angle=0:thrusttime=0:driftBrake%=FALSE:continuous%=FALSE:burning%=FALSE
+status%=0:landpad%=0:award%=0:lastlandx=-10000
 REM Four sites around a closed planet. Both ends of the ridge meet.
 localMap%=FALSE:waypoints%=12:sites%=4
 tx()=0,80,225,310,390,515,610,740,860,945,1045,1195,1280
@@ -188,7 +205,13 @@ ENDPROC
 DEF PROCtakeoff
 IF paused% OR (status%<>1 AND status%<>3) ENDPROC
 REM A new flight starts on the pad, with the fuel and position just earned.
-IF fuel<=0 THEN crash$="Out of fuel. R or S restarts.":status%=2:ENDPROC
+IF fuel<=0 THEN crash$=FNtr$("Out of fuel. R or S restarts.","Tank leer. R oder S startet neu."):status%=2:ENDPROC
+IF expedition% AND visited%=4 THEN
+  IF course%=3 ENDPROC
+  course%+=1
+  PROCterrain
+  ENDPROC
+ENDIF
 IF status%=1 landing%+=1
 status%=0:angle=0:vx=0:vy=28:award%=0
 thrusttime=0.55:burning%=FALSE:continuous%=FALSE
@@ -266,6 +289,7 @@ IF localMap% THEN =delta
 
 DEF FNeligible(p%)
 IF localMap% THEN =(p%=targetpad%)
+IF visited%=0 AND expedition% THEN =TRUE
 IF deliveries%=0 THEN =TRUE
 =ABS(FNgap(FNsite(p%)-lastlandx))>=mindistance
 
@@ -349,6 +373,7 @@ IF FNeligible(pad%) THEN
     IF visited%=4 THEN visited%=0:seen%()=0,0,0,0,0
     IF NOT seen%(pad%) THEN
       seen%(pad%)=TRUE:visited%+=1:award%+=500
+      IF expedition% fuel+=20
     ENDIF
     IF vy>= -20 AND ABS(vx)<=10 AND ABS(angle)<=5 fuel+=10
     lastlandx=FNsite(pad%)
@@ -398,19 +423,19 @@ FOR i%=0 TO n%
     cx=oldx+(x-oldx)*f:cy=oldy+(y-oldy)*f
     IF (localMap% AND (cx+fx1<0 OR cx+fx2>1280)) OR cy>940 THEN
       status%=2:hit%=TRUE
-      crash$="Flight boundary crossed."
+      crash$=FNtr$("Flight boundary crossed.","Fluggebiet verlassen.")
       x=cx:y=cy
     ELSE
       IF cy+fy1<=FNground(cx+fx1) OR cy+fy2<=FNground(cx+fx2) THEN
         x=cx:y=cy
         pad1%=FNpad(cx+fx1):pad2%=FNpad(cx+fx2)
         status%=2
-        crash$="Both feet must reach one pad."
+        crash$=FNtr$("Both feet must reach one pad.","Beide Füße auf einem Platz landen.")
         IF pad1%<>0 AND pad1%=pad2% THEN
-          crash$="Reduce descent below 50."
-          IF vy>0 crash$="Touch down while descending."
-          IF ABS(vx)>22 crash$="Limit sideways speed to 22."
-          IF ABS(angle)>10 crash$="Level the hull within 10 degrees."
+          crash$=FNtr$("Reduce descent below 50.","Sinktempo unter 50 bringen.")
+          IF vy>0 crash$=FNtr$("Touch down while descending.","Im Sinkflug aufsetzen.")
+          IF ABS(vx)>22 crash$=FNtr$("Limit sideways speed to 22.","Seitliches Tempo auf 22 begrenzen.")
+          IF ABS(angle)>10 crash$=FNtr$("Level the hull within 10 degrees.","Neigung auf höchstens 10 Grad senken.")
         ENDIF
         IF pad1%<>0 AND pad1%=pad2% AND ABS(angle)<=10 AND ABS(vx)<=22 AND vy> -50 AND vy<=0 THEN
           contactX=vx:contactY=vy:contactTilt=angle
@@ -438,45 +463,45 @@ ENDPROC
 DEF PROCinstruments
 LOCAL safe$,target$,brake%,nearest%,gap
 IF status%<>0 THEN
-  PRINT TAB(0,27);"SPEED ";INT(contactSpeed*10+0.5)/10;"  DRIFT ";INT(contactX);"  DOWN ";INT(-contactY)
+  PRINT TAB(0,27);FNtr$("SPEED ","TEMPO ");INT(contactSpeed*10+0.5)/10;"  DRIFT ";INT(contactX);FNtr$("  DOWN ","  AB ");INT(-contactY)
   COLOUR 2
-  PRINT TAB(0,28);"TILT ";INT(contactTilt);"  SCORE +";award%;
+  PRINT TAB(0,28);FNtr$("TILT ","WINKEL ");INT(contactTilt);FNtr$("  SCORE +","  PUNKTE +");award%;
   IF status%<>2 THEN
     IF ABS(contactY)<=20 AND ABS(contactX)<=10 AND ABS(contactTilt)<=5 THEN
-      PRINT "  SILK"
+      PRINT FNtr$("  SILK","  SANFT")
     ELSE
-      IF contactSpeed<=35 THEN PRINT "  STEADY" ELSE PRINT "  ROUGH"
+      IF contactSpeed<=35 THEN PRINT FNtr$("  STEADY","  RUHIG") ELSE PRINT FNtr$("  ROUGH","  HART")
     ENDIF
   ENDIF
   ENDPROC
 ENDIF
-PRINT TAB(0,27);"ALT ";FNaltitude;"  DRIFT ";INT(vx);"  DOWN ";INT(-vy)
+PRINT TAB(0,27);FNtr$("ALT ","HÖHE ");FNaltitude;"  DRIFT ";INT(vx);FNtr$("  DOWN ","  AB ");INT(-vy)
 COLOUR 2
-IF FNlandingReady THEN safe$="READY" ELSE safe$="ADJUST":COLOUR 1
-PRINT TAB(0,28);"TILT ";INT(angle);"  LANDING ";safe$;
+IF FNlandingReady THEN safe$=FNtr$("READY","BEREIT") ELSE safe$=FNtr$("ADJUST","REGELN"):COLOUR 1
+PRINT TAB(0,28);FNtr$("TILT ","WINKEL ");INT(angle);FNtr$("  LANDING ","  LANDUNG ");safe$;
 COLOUR 2
 nearest%=FNnearest
 gap=FNgap(FNtargetX-x)
-IF gap<0 THEN target$=" < PAD " ELSE target$=" > PAD "
-IF FNover(nearest%) target$=" OVER PAD "
+IF gap<0 THEN target$=FNtr$(" < PAD "," < ZIEL ") ELSE target$=FNtr$(" > PAD "," > ZIEL ")
+IF FNover(nearest%) target$=FNtr$(" OVER PAD "," AM ZIEL ")
 PRINT target$;nearest%
 COLOUR 3
-IF fuel=0 THEN PRINT TAB(0,29);"NO FUEL - coast to a pad.":ENDPROC
+IF fuel=0 THEN PRINT TAB(0,29);FNtr$("NO FUEL - coast to a pad.","TANK LEER - zum Ziel gleiten."):ENDPROC
 brake%=FNbrakeHeight
-IF driftBrake% THEN PRINT TAB(0,29);"Stopping drift. V cancels.":ENDPROC
+IF driftBrake% THEN PRINT TAB(0,29);FNtr$("Stopping drift. V cancels.","Drift bremsen. V bricht ab."):ENDPROC
 IF continuous% THEN
-  COLOUR 2:PRINT TAB(0,29);"FULL BURN! B cuts thrust."
+  COLOUR 2:PRINT TAB(0,29);FNtr$("FULL BURN! B cuts thrust.","VOLLSCHUB! B zum Abschalten.")
 ELSE
   IF brake%>0 AND FNaltitude<=brake%-0.6*vy THEN
-    COLOUR 2:PRINT TAB(0,29);"BRAKE NOW! B for full thrust."
+    COLOUR 2:PRINT TAB(0,29);FNtr$("BRAKE NOW! B for full thrust.","JETZT BREMSEN! B für Vollschub.")
   ELSE
     IF fuel<20 THEN
-      PRINT TAB(0,29);"LOW FUEL - land to refuel."
+      PRINT TAB(0,29);FNtr$("LOW FUEL - land to refuel.","TANK FAST LEER - zum Tanken landen.")
     ELSE
       IF NOT localMap% AND ABS(vx)>22 THEN
-        PRINT TAB(0,29);"V brakes drift to the white arrow"
+        PRINT TAB(0,29);FNtr$("V brakes drift to the white arrow","V bremst Drift bis zum weißen Pfeil")
       ELSE
-        PRINT TAB(0,29);"Side <=22  Down <50  Tilt <=10"
+        PRINT TAB(0,29);FNtr$("Side <=22  Down <50  Tilt <=10","Drift <=22  Ab <50  Winkel <=10")
       ENDIF
     ENDIF
   ENDIF
@@ -552,9 +577,9 @@ GCOL 0,0
 RECTANGLE FILL 0,0,1280,160
 RECTANGLE FILL 0,944,1280,80
 COLOUR 2
-PRINT TAB(0,0);"MARSLANDER  SCORE ";score%;"  BEST ";best%
+PRINT TAB(0,0);FNtr$("MARSLANDER  SCORE ","MARSLANDER  PUNKTE ");score%;FNtr$("  BEST ","  REKORD ");best%
 COLOUR 3
-PRINT TAB(0,1);"DELIVERY ";deliveries%+1;"   FUEL ";INT(fuel);"%";TAB(24,1);"L Log"
+PRINT TAB(0,1);FNtr$("DELIVERY ","AUFTRAG ");deliveries%+1;FNtr$("   FUEL ","   TANK ");INT(fuel);"%";TAB(24,1);FNtr$("L Log","L Log")
 GCOL 0,3
 RECTANGLE 928,966,320,18
 GCOL 0,2
@@ -562,75 +587,85 @@ IF fuel<20 GCOL 0,1
 IF fuel>0 RECTANGLE FILL 932,970,3.12*fuel,10
 COLOUR 3
 IF NOT localMap% THEN
-  PRINT TAB(0,2);"SURVEY ";course%;"  ";visited%;"/4  MIN ";mindistance;"  * MAPPED"
+  IF expedition% THEN PRINT TAB(0,2);FNtr$("TREK ","TOUR "); ELSE PRINT TAB(0,2);FNtr$("SURVEY ","KARTE ");
+  PRINT STR$(course%);"  ";visited%;FNtr$("/4  MIN ","/4  MIN ");mindistance;FNtr$("  * MAPPED","  * ERFASST")
 ELSE
   IF practice% THEN
     IF tutor% AND status%=0 THEN
       IF NOT continuous% THEN
-        PRINT TAB(0,2);"Coast. T: take control"
+        PRINT TAB(0,2);FNtr$("Coast. T: take control","Gleitflug. T: selbst fliegen")
       ELSE
         IF angle=0 THEN
-          PRINT TAB(0,2);"B: slow descent. T: take control"
+          PRINT TAB(0,2);FNtr$("B: slow descent. T: take control","B: bremsen. T: selbst fliegen")
         ELSE
           IF angle*vx>0 THEN
-            PRINT TAB(0,2);"Tilt + B: gain speed. T: take over"
+            PRINT TAB(0,2);FNtr$("Tilt + B: gain speed. T: take over","Neigung + B: Tempo. T: selbst fliegen")
           ELSE
-            PRINT TAB(0,2);"Reverse + B: brake. T: take over"
+            PRINT TAB(0,2);FNtr$("Reverse + B: brake. T: take over","Gegenlenken + B. T: selbst fliegen")
           ENDIF
         ENDIF
       ENDIF
     ELSE
       IF tutor% AND deliveries%<3 THEN
-        PRINT TAB(0,2);"N: launch. T: take control"
+        PRINT TAB(0,2);FNtr$("N: launch. T: take control","N: Start. T: selbst fliegen")
       ELSE
-        PRINT TAB(0,2);"Practice flight. R: scored run"
+        PRINT TAB(0,2);FNtr$("Practice flight. R: scored run","Training. R: mit Wertung")
       ENDIF
     ENDIF
   ELSE
-    PRINT TAB(0,2);"T: watch a flight   S: survey"
+    PRINT TAB(0,2);FNtr$("T: watch a flight  S: map  E: trek","T: Flug ansehen  S: Karte  E: Tour")
   ENDIF
 ENDIF
 PROCinstruments
 COLOUR 3
 IF status%=1 THEN
-  IF tutor% AND deliveries%<3 THEN
-    PRINT TAB(0,29);"Delivery +";award%;". Next leg soon"
+  IF expedition% AND visited%=4 THEN
+    IF course%=3 THEN
+      PRINT TAB(0,29);FNtr$("All 12 mapped! L log  E new trek","Alle 12 erfasst! L Log  E neue Tour")
+    ELSE
+      PRINT TAB(0,29);FNtr$("N to map ","N zur Karte ");course%+1;FNtr$(". Keep fuel and score!",". Tank und Punkte bleiben!")
+    ENDIF
   ELSE
-    PRINT TAB(0,29);"Delivery +";award%;". N: take off"
+    IF tutor% AND deliveries%<3 THEN
+      PRINT TAB(0,29);FNtr$("Delivery +","Lieferung +");award%;FNtr$(". Next leg soon",". Gleich geht es weiter")
+    ELSE
+      PRINT TAB(0,29);FNtr$("Delivery +","Lieferung +");award%;FNtr$(". N: take off",". N zum Abheben")
+    ENDIF
   ENDIF
 ENDIF
 IF status%=2 PRINT TAB(0,29);crash$
-IF status%=3 PRINT TAB(0,29);"Too close. No award. N: take off"
-PRINT TAB(0,30);"Z or Y/X tilt SPACE burn 0 level H help"
-PRINT TAB(0,31);"B full on/off P pause R restart Q quit";
+IF status%=3 PRINT TAB(0,29);FNtr$("Too close. No award. N: take off","Zu nah. Keine Punkte. N zum Abheben")
+PRINT TAB(0,30);FNtr$("Z or Y/X tilt SPACE burn 0 level H help","Z/Y links X rechts Leer Schub 0 gerade")
+PRINT TAB(0,31);FNtr$("B full on/off P pause R restart Q quit","B Vollschub P Pause H Hilfe R neu Q aus");
 IF paused% AND NOT help% THEN
   GCOL 0,0:RECTANGLE FILL 256,520,768,96
-  COLOUR 2:PRINT TAB(9,13);"PAUSED - P resumes"
+  COLOUR 2:PRINT TAB(9,13);FNtr$("PAUSED - P resumes","PAUSE - P weiter")
 ENDIF
 IF help% PROChelpDraw
 ENDPROC
 
 DEF PROChelpDraw
-GCOL 0,0:RECTANGLE FILL 64,264,1152,616
-GCOL 0,2:RECTANGLE 64,264,1152,616
+GCOL 0,0:RECTANGLE FILL 64,220,1152,660
+GCOL 0,2:RECTANGLE 64,220,1152,660
 COLOUR 2
-PRINT TAB(4,5);"MARS COURIER / FLIGHT GUIDE"
+PRINT TAB(4,5);FNtr$("MARS COURIER / FLIGHT GUIDE","MARSKURIER / FLUGHILFE")
 COLOUR 3
-PRINT TAB(4,7);"T flies 3 legs. T again to pilot."
-PRINT TAB(4,8);"Z or Y left. X right. 0 levels."
-PRINT TAB(4,9);"SPACE or W gives a short burn."
-PRINT TAB(4,10);"B full thrust. B again cuts it."
-PRINT TAB(4,11);"V brakes drift in survey mode."
-PRINT TAB(4,12);"Brake cue assumes level terrain."
-PRINT TAB(4,13);"Watch DOWN. Stop burning near 0."
-PRINT TAB(4,14);"Two feet on the yellow pad:"
-PRINT TAB(4,16);"drift <=22, down <50, tilt <=10."
-PRINT TAB(4,17);"N launches. Earn 30 fuel per stop."
-PRINT TAB(4,18);"S: cycle 3 maps. Edges wrap."
-PRINT TAB(4,19);"Yellow sites meet the MIN range."
-PRINT TAB(4,20);"New site +500. Soft stop +10 fuel"
-PRINT TAB(4,21);"at 20 down, 10 drift, 5 tilt max."
-PRINT TAB(4,22);"H returns. P pauses. Q quits."
+PRINT TAB(4,7);FNtr$("T flies 3 legs. T again to pilot.","T zeigt 3 Flüge. T: selber fliegen")
+PRINT TAB(4,8);FNtr$("Z or Y left. X right. 0 levels.","Z/Y links. X rechts. 0 aufrecht.")
+PRINT TAB(4,9);FNtr$("SPACE or W gives a short burn.","Leer oder W für kurzen Schub.")
+PRINT TAB(4,10);FNtr$("B full thrust. B again cuts it.","B Vollschub an und aus.")
+PRINT TAB(4,11);FNtr$("V brakes drift in survey mode.","V bremst Drift im Kartenmodus.")
+PRINT TAB(4,12);FNtr$("Brake cue assumes level terrain.","Bremswarnung für ebenen Boden.")
+PRINT TAB(4,13);FNtr$("Watch DOWN. Stop burning near 0.","Bei AB nahe 0 Schub beenden.")
+PRINT TAB(4,14);FNtr$("Two feet on the yellow pad:","Beide Füße aufs gelbe Ziel.")
+PRINT TAB(4,16);FNtr$("drift <=22, down <50, tilt <=10.","Drift <=22, ab <50, Winkel <=10.")
+PRINT TAB(4,17);FNtr$("N launches. Earn 30 fuel per stop.","N startet. Je Ziel 30 Treibstoff.")
+PRINT TAB(4,18);FNtr$("S maps. E trek. Edges wrap.","S Karten. E Tour. Rand umlaufend.")
+PRINT TAB(4,19);FNtr$("Yellow sites meet the MIN range.","Gelb: Abstand reicht aus (MIN).")
+PRINT TAB(4,20);FNtr$("New site +500. Soft stop +10 fuel","Neu +500. Sanft +10 Treibstoff")
+PRINT TAB(4,21);FNtr$("at 20 down, 10 drift, 5 tilt max.","bis 20 ab, 10 Drift, 5 Neigung.")
+PRINT TAB(4,22);FNtr$("E: 12 sites. +20 fuel per new site","E: 12 Ziele. Je neuem Ziel +20.")
+PRINT TAB(4,23);FNtr$("H returns. P pauses. Q quits.","H zurück. P Pause. Q Ende.")
 ENDPROC
 
 REM A modal reader suspends the simulation. Returning restores the exact
@@ -668,48 +703,53 @@ ENDPROC
 DEF PROCreviewDraw(at%)
 LOCAL k%,base%,down,drift,tilt
 CLS
-COLOUR 2:PRINT TAB(1,1);"MARS / FLIGHT LOG";TAB(24,1);at%;"/";historyCount%
+COLOUR 2:PRINT TAB(1,1);FNtr$("MARS / FLIGHT LOG","MARS / FLUGBUCH");TAB(24,1);at%;"/";historyCount%
 COLOUR 3
 IF at%=0 THEN
-  PRINT TAB(1,7);"No flights recorded yet."
-  PRINT TAB(1,10);"Try T to watch three landings."
-  PRINT TAB(1,12);"Then compare their speed and reward."
+  PRINT TAB(1,7);FNtr$("No flights recorded yet.","Noch keine Einträge.")
+  PRINT TAB(1,10);FNtr$("Try T to watch three landings.","T zeigt dir drei Landungen.")
+  PRINT TAB(1,12);FNtr$("Then compare their speed and reward.","Vergleiche dann Tempo und Punkte.")
 ELSE
   k%=(at%-1) MOD 12
   down=flightDown(k%):drift=flightDrift(k%):tilt=flightTilt(k%)
-  PRINT TAB(1,3);"Run ";flightRun%(k%);TAB(13,3);
+  PRINT TAB(1,3);FNtr$("Run ","Flug ");flightRun%(k%);TAB(13,3);
   IF flightPractice%(k%) THEN
-    PRINT "Practice"
+    PRINT FNtr$("Practice","Übung")
   ELSE
-    IF flightCourse%(k%)=0 THEN PRINT "Courier" ELSE PRINT "Survey ";flightCourse%(k%)
+    IF flightCourse%(k%)=0 THEN PRINT FNtr$("Courier","Kurier") ELSE PRINT FNtr$("Survey ","Karte ");flightCourse%(k%)
   ENDIF
   COLOUR 2
-  IF flightSite%(k%)>0 PRINT TAB(28,3);"Pad ";flightSite%(k%)
+  IF flightSite%(k%)>0 PRINT TAB(28,3);FNtr$("Pad ","Platz ");flightSite%(k%)
   CASE flightStatus%(k%) OF
-    WHEN 1:PRINT TAB(1,5);"Delivered"
+    WHEN 1:PRINT TAB(1,5);FNtr$("Delivered","Geliefert")
     WHEN 2:PRINT TAB(1,5);flightReason$(k%)
-    WHEN 3:PRINT TAB(1,5);"Safe, but outside the delivery goal."
+    WHEN 3:PRINT TAB(1,5);FNtr$("Safe, but outside the delivery goal.","Sicher, aber nicht am Lieferziel.")
   ENDCASE
-  COLOUR 3:PRINT TAB(1,8);"Contact";TAB(10,8);"Reading";TAB(21,8);"Limits"
-  PROCflightCheck(10,"Down",down,"0 to <50",down>=0 AND down<50)
-  PROCflightCheck(12,"Drift",drift,"-22 .. 22",ABS(drift)<=22)
-  PROCflightCheck(14,"Tilt",tilt,"-10 .. 10",ABS(tilt)<=10)
+  COLOUR 3:PRINT TAB(1,8);FNtr$("Contact","Kontakt");TAB(10,8);FNtr$("Reading","Messwert");TAB(21,8);FNtr$("Limits","Grenzen")
+  PROCflightCheck(10,FNtr$("Down","Sinken"),down,FNtr$("0 to <50","0 bis <50"),down>=0 AND down<50)
+  PROCflightCheck(12,FNtr$("Drift","Drift"),drift,"-22 .. 22",ABS(drift)<=22)
+  PROCflightCheck(14,FNtr$("Tilt","Neigung"),tilt,"-10 .. 10",ABS(tilt)<=10)
   COLOUR 3
-  PRINT TAB(1,17);"Fuel ";INT(flightFuel(k%)*10+0.5)/10;" + ";INT(flightGain(k%)*10+0.5)/10
-  PRINT TAB(1,19);"Points +";flightAward%(k%);TAB(21,19);"Total ";flightTotal%(k%)
+  PRINT TAB(1,17);FNtr$("Fuel ","Tank ");INT(flightFuel(k%)*10+0.5)/10;" + ";INT(flightGain(k%)*10+0.5)/10
+  PRINT TAB(1,19);FNtr$("Points +","Punkte +");flightAward%(k%);TAB(21,19);FNtr$("Total ","Gesamt ");flightTotal%(k%)
   COLOUR 2
   IF flightStatus%(k%)=1 THEN
     base%=FNreward(down,drift,tilt)
-    PRINT TAB(1,21);"Speed points ";base%;"   Map +";flightAward%(k%)-base%
-    PRINT TAB(1,24);"Less speed earns more points."
+    PRINT TAB(1,21);FNtr$("Speed points ","Tempowert ");base%;FNtr$("   Map +","   Karte +");flightAward%(k%)-base%
+    PRINT TAB(1,24);FNtr$("Less speed earns more points.","Weniger Tempo bringt mehr Punkte.")
   ELSE
     IF flightStatus%(k%)=3 THEN
-      PRINT TAB(1,24);"Aim for a yellow pad next time."
+      PRINT TAB(1,24);FNtr$("Aim for a yellow pad next time.","Versuche es mit einem gelben Ziel.")
     ELSE
-      PRINT TAB(1,24);"Check every ! and both feet."
+      PRINT TAB(1,24);FNtr$("Check every ! and both feet.","Prüfe jedes ! und beide Füße.")
     ENDIF
   ENDIF
 ENDIF
-COLOUR 3:PRINT TAB(1,27);"Left older   Right newer   Last 12"
-COLOUR 2:PRINT TAB(1,29);"L or Space back             Q quit"
+COLOUR 3:PRINT TAB(1,27);FNtr$("Left older   Right newer   Last 12","Links älter  Rechts neuer   Letzte 12")
+COLOUR 2:PRINT TAB(1,29);FNtr$("L or Space back             Q quit","L oder Leer zurück          Q Ende")
 ENDPROC
+
+REM Set lang% at the top to 0 for English or 1 for Deutsch.
+DEF FNtr$(en$,de$)
+IF lang%=1 THEN =de$
+=en$

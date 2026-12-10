@@ -21,7 +21,7 @@
     "bbcsdl-full-native": "linux-x64-validated",
     "original-electron": "unqualified",
     "browser": "chromium-intro-tours-18-standalone-en-de",
-    "brickwright": "runner-18-en-de-partial-preview-pending-adoption",
+    "brickwright": "integration-branch-18-en-de-40x32-chromium",
     "crispbasic-compact": "unqualified",
     "independent-compiler": "unqualified"
   },
@@ -46,7 +46,7 @@
       "status": "implemented",
       "summary": "Train the keys you find tricky",
       "controls": "7 coach. 8 course. 9 stats. 0 custom.",
-      "try": "Try 1, type xa, press Tab, then 9."
+      "try": "1, type xa, Tab, 9. Try F and H."
     },
     {
       "id": "sketch",
@@ -79,7 +79,7 @@
       "status": "implemented",
       "summary": "Outsmart a rival on two courses",
       "controls": "P pause. J junction. U undo. H help.",
-      "try": "Try T, 4, I, J. Compare 5 next time."
+      "try": "T, J, I, L. V swaps the rival."
     },
     {
       "id": "biorhythms",
@@ -145,7 +145,7 @@
       "status": "implemented",
       "summary": "Read the instruments, land safely",
       "controls": "Z/X rotate. Space puff. B burn. L log.",
-      "try": "Press T to ride along. L reviews."
+      "try": "T demos a flight. E starts a trek."
     },
     {
       "id": "bugzap",
@@ -156,7 +156,7 @@
       "status": "implemented",
       "summary": "Aim, fire and build a hit streak",
       "controls": "Z/X move. Space fire. C test. L log.",
-      "try": "Try B for Storm, then L to compare."
+      "try": "Try T, 2, Z, Space. Step with J."
     },
     {
       "id": "island",
@@ -199,8 +199,8 @@
       "specification": "specs/teaching.md",
       "status": "implemented",
       "summary": "Teach and test a greeting",
-      "controls": "T teach. L rules. P predict. N next.",
-      "try": "Enter a name, then try L and 2."
+      "controls": "T teach. L moods. D rules. P predict.",
+      "try": "Enter a name, then D to design rules."
     },
     {
       "id": "rivergame",
@@ -209,9 +209,9 @@
       "group": "book",
       "specification": "specs/teaching.md",
       "status": "implemented",
-      "summary": "Five ways across the river",
+      "summary": "Build a puzzle or solve five",
       "controls": "L lab. B guide. H hint. U undo.",
-      "try": "Press L and C to predict a crossing."
+      "try": "D to design. K to enter a code."
     },
     {
       "id": "turtle",

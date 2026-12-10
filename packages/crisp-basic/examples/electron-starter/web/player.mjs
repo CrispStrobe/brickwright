@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createWasmSession, createWebAudioSoundPlayer} from '../../../browser.mjs';
-import {germanStarterSource} from '../../../scripts/electron-starter-locale.mjs';
+import {starterSource} from '../../../scripts/electron-starter-locale.mjs';
 import {openTour, prepareTour, nextStop, tourSource} from './tour.mjs';
 import {supportsWork, saveKey, workshopSource, validateWork, captureWork, sketchPoint} from './projects.mjs';
 import {learningSource, progressBook, receiveProgress, teaches} from './learning.mjs';
@@ -47,6 +47,8 @@ function recordPanel() {
     $('#bookTitle').textContent = tr('My progress','Mein Fortschritt');
     $('#privacy').textContent = !tour && drafts.has(edition()) ?
         tr('Edits run separately. Progress is paused.', 'Eigener Code läuft ohne Speicherung.') :
+        book.persistent && lesson ? tr('Scores, practice days and settings stay in this browser.',
+            'Ergebnisse, Übungstage und Einstellungen bleiben in diesem Browser.') :
         book.persistent ? tr('Only scores and settings are kept in this browser.', 'Nur Zahlen und Einstellungen bleiben in diesem Browser.') :
         tr('Storage unavailable. Progress lasts until reload.', 'Speichern gesperrt. Fortschritt gilt bis zum Neuladen.');
     $('#erase').textContent = tr('Clear these results', 'Ergebnisse löschen');
@@ -250,11 +252,11 @@ function typePad() {
 function keypad(id) {
     if (!running) { $('#pad').replaceChildren(); return; }
     const sets = {
-        intro: 'GBT2LNRPHSM0123456789?', piano: (wide ? 'ZSXCFVGBNJMK,L./:OP' : 'AWSEDFTGYHUJKNP') + '1234567890R+-?', gomoku: '12TLEHVURFCDO', bugzap: 'BZXCH123PRL',
-        marslander: 'TSVZX0BNHPRL', dodgems: 'TIOK123456789PHRNJUVB', solver: '1234567890TBECPGNHXRU',
-        sketch: 'LBOTGREUYH123456780DFPJKNMXC+-', rivergame: '012345FCGBHTUXRL', clock: 'L0123456789HANR', biorhythms: '1230ZJHR',
+        intro: 'GBT2LNRPHSM0123456789?', piano: (wide ? 'ZSXCFVGBNJMK,L./:OP' : 'AWSEDFTGYHUJKNP') + '1234567890R+-?', gomoku: '12TLEHVURFCDO', bugzap: 'BZXCH123PRLTNJ',
+        marslander: 'TESVZX0BNHPRL', dodgems: 'TIOK123456789PHRNJUVBL', solver: '1234567890TBECPGNHXRU',
+        sketch: 'LBOTGREUYH123456780DFPJKNMXC+-', rivergame: '0123456789MFCGBHTUXRLDK', clock: 'L0123456789HANR', biorhythms: '1230ZJHR',
         patterns: '0123456789VMCPNRXFDHSBUJG', island: '123ATBPWSHNGCRU+-', planets: '1234VGPHEAFJ+-R', message: 'BLPNSRF', bye: 'NLESRUD123',
-        greeter: 'GNSTMFAYLP01234', keyboard: ''
+        greeter: 'GNSTMFAYLP01234DUV', keyboard: ''
     };
     const keys = [...new Set(sets[id] || ''), ...Object.keys(codes).slice(0,4), ' ', 'Enter', 'Tab', 'Backspace', 'Q'];
     const labels = {ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
@@ -273,12 +275,12 @@ function keypad(id) {
         message: {L: tr('Deck','Rekorder'), S: tr('Stop','Stopp'), P: tr('Play','Start'), R: tr('Rewind','Zurück')},
         bye: {L: tr('Lab','Labor'), E: tr('Edit','Ändern'), S: tr('Step','Schritt'), R: tr('Run','Start'), U: tr('Undo','Zurück')},
         island: {G: tr('Hint','Tipp'), W: tr('Waves','Wellen'), S: tr('Sail','Segeln'), H: tr('Help','Hilfe'), T: tr('Wind','Wind'), B: tr('Boat','Boot')},
-        rivergame: {L: tr('Lab','Labor'), H: tr('Hint','Tipp'), T: tr('Trace','Protokoll'), U: tr('Undo','Zurück')},
-        bugzap: {L: tr('Log','Protokoll'), B: tr('Storm','Sturm'), H: tr('Help','Hilfe'), P: tr('Pause','Pause')},
-        greeter: {L: tr('Rules','Regeln'), P: tr('Predict','Vorhersage')},
-        dodgems: {N: tr('Step','Schritt'), J: tr('Junction','Kreuzung'), U: tr('Rewind','Zurück'), V: tr('Rival','Gegner'), B: tr('Brake','Bremse'), I: tr('In','Innen'), O: tr('Out','Außen'), K: tr('Cancel','Abbruch'), T: tr('Track','Strecke')},
+        rivergame: {D: tr('Design','Entwurf'), K: tr('Code','Code'), L: tr('Lab','Labor'), H: tr('Hint','Tipp'), T: tr('Trace','Protokoll'), U: tr('Undo','Zurück')},
+        bugzap: {T: tr('Practice','Training'), N: tr('Step','Schritt'), J: tr('+10 frames','+10 Schritte'), L: tr('Log','Protokoll'), B: tr('Storm','Sturm'), H: tr('Help','Hilfe'), P: tr('Pause','Pause')},
+        greeter: {D: tr('Design','Entwurf'), L: tr('Rules','Regeln'), P: tr('Predict','Vorhersage')},
+        dodgems: {L: tr('Compare','Vergleich'), N: tr('Step','Schritt'), J: tr('Junction','Kreuzung'), U: tr('Rewind','Zurück'), V: tr('Rival','Gegner'), B: tr('Brake','Bremse'), I: tr('In','Innen'), O: tr('Out','Außen'), K: tr('Cancel','Abbruch'), T: tr('Track','Strecke')},
         gomoku: {L: tr('Opponent','Gegner'), E: tr('Test move','Zug prüfen'), T: tr('Tactics','Taktik'), H: tr('Hint','Tipp'), V: tr('Wins','Siege'), U: tr('Undo','Zurück')},
-        marslander: {L: tr('Log','Logbuch'), T: tr('Coach','Training'), S: tr('Survey','Karte'), V: tr('Brake','Bremsen'), H: tr('Help','Hilfe')},
+        marslander: {E: tr('Trek','Tour'), L: tr('Log','Logbuch'), T: tr('Coach','Training'), S: tr('Survey','Karte'), V: tr('Brake','Bremsen'), H: tr('Help','Hilfe')},
         biorhythms: {Z: tr('Zoom','Zoom'), J: tr('Jump','Datum'), H: tr('Help','Hilfe')}
     };
     $('#pad').replaceChildren(...keys.map(value => {
@@ -474,8 +476,7 @@ function examples(id) {
 async function stock(id, german) {
     const name = (german ? 'de-' : 'en-') + id;
     if (!editions.has(name)) {
-        const [source, dictionary] = await Promise.all([load(id + '.bas'), german && load('de/' + id + '.json')]);
-        editions.set(name, german ? germanStarterSource(source, id, dictionary, all, cards) : source);
+        editions.set(name, starterSource(await load(id + '.bas'), id, german ? 'de' : 'en'));
     }
     return editions.get(name);
 }
@@ -513,8 +514,8 @@ async function select() {
     showCard();
     controls();
     $('#sourceLabel').textContent = tr('Edit BASIC', 'BASIC bearbeiten');
-    $('#draftNote').textContent = tr('Start runs your changes. Drafts stay separate by activity and language until you reload. Save a copy to keep them.',
-        'Start führt den geänderten Code aus. Entwürfe bleiben je Programm und Sprache bis zum Neuladen erhalten. Sichere eine Kopie zum Behalten.');
+    $('#draftNote').textContent = tr('Each .bas includes both languages. Try lang%=0 for English or lang%=1 for German. Save edits before reloading. Drafts are separate for each program and language.',
+        'Jede .bas enthält beide Sprachen. Probiere lang%=0 für Englisch oder lang%=1 für Deutsch. Entwürfe bleiben je Programm und Sprache getrennt. Speichere sie vor dem Neuladen.');
     $('#test').textContent = tr('Run', 'Ausführen');
     $('#download').textContent = tr('Save .bas', '.bas speichern');
     $('#restore').textContent = tr('Restore', 'Zurücksetzen');

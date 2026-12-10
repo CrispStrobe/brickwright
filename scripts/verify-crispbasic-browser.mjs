@@ -15,7 +15,7 @@ import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs
 import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {packageCrispBasicCompiler} from './package-crispbasic-compiler.mjs';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
-import {germanStarterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packageRequire = createRequire(new URL('../packages/crisp-basic/package.json', import.meta.url));
@@ -550,13 +550,15 @@ const starterKeys = {
 const starterLines = {clock: ['12', '34', '56'], biorhythms: ['']};
 for (const language of ['en', 'de']) {
     test(`Electron Starter in the Code controls (${language})`, {timeout: 120000}, async t => {
-        const {page} = await pageFor(t, p => p.addInitScript(monitorAudio));
+        const {page, requests} = await pageFor(t, p => p.addInitScript(monitorAudio));
         page.on('dialog', dialog => dialog.accept());
         const picker = page.getByTestId('bw-crispbasic-electron');
         assert.equal(await picker.locator('option:enabled').count(), 36);
         const folder = resolve(root, 'packages/crisp-basic/examples/electron-starter');
         const read = name => readFile(resolve(folder, name), 'utf8');
-        const {programs} = JSON.parse(await read('manifest.json'));
+        const [manifest, cards] = await Promise.all([read('manifest.json'), read('de/activities.json')]);
+        const {programs} = JSON.parse(manifest);
+        const german = JSON.parse(cards);
         assert.deepEqual(programs.map(p => p.id).filter(id => id !== 'intro').sort(), Object.keys(starterKeys).sort());
         const direct = page.getByTestId('bw-crispbasic-direct-keys');
         const press = key => page.keyboard.press(key === '→' ? 'ArrowRight' :
@@ -564,12 +566,14 @@ for (const language of ['en', 'de']) {
         for (const [id, keys] of Object.entries(starterKeys)) {
             await t.test(id, {timeout: 20000}, async () => {
                 const source = await read(id + '.bas');
-                const listing = language === 'de' ?
-                    germanStarterSource(source, id, JSON.parse(await read('de/' + id + '.json'))) : source;
+                const listing = starterSource(source, id, language);
+                const controls = (language === 'de' ? german[id] : programs.find(p => p.id === id)).controls;
                 await picker.selectOption(language + '-' + id);
                 await page.waitForFunction(filename => crispBasicEditor.state.basicFilename === filename,
                     id + '-' + language + '.bas', {timeout: 5000});
+                assert.ok(requests.some(url => url.endsWith('/electron/' + id + '-' + language + '.bas')));
                 assert.equal(await page.getByTestId('bw-crispbasic-source').inputValue(), listing);
+                assert.equal(await page.evaluate(() => crispBasicEditor.state.status), controls);
 
                 await page.evaluate(() => { window.meters.length = 0; });
                 await page.getByTestId('bw-basic-run').click();
@@ -582,6 +586,11 @@ for (const language of ['en', 'de']) {
                 for (const key of keys) await press(key);
                 if (['piano', 'bugzap', 'gomoku'].includes(id)) {
                     await page.waitForFunction(() => window.peak() > 0.005, null, {timeout: 5000});
+                }
+                if (id === 'piano') {
+                    const output = await page.evaluate(() => crispBasicEditor.state.basicRawOutput);
+                    assert.ok(output.includes(language === 'de' ? 'Rücktaste löscht' : 'Backspace delete'));
+                    assert.ok(!output.includes(language === 'de' ? 'Backspace delete' : 'Rücktaste löscht'));
                 }
                 const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
                 await page.waitForFunction(() => {
@@ -612,7 +621,7 @@ test('an edited document survives a delayed or declined Electron selection', {ti
     let resume, requested;
     const delayed = new Promise(resolve => { resume = resolve; });
     const fetching = new Promise(resolve => { requested = resolve; });
-    await page.route('**/electron/piano.json', async route => {
+    await page.route('**/electron/piano-en.bas', async route => {
         requested();
         await delayed;
         await route.continue();
@@ -634,4 +643,12 @@ test('an edited document survives a delayed or declined Electron selection', {ti
     await declined;
     assert.equal(await editor.inputValue(), changed);
     assert.equal(await page.evaluate(() => crispBasicEditor.state.basicFilename), 'browser-editor.bas');
+
+    await page.route('**/electron/greeter-en.bas', route => route.fulfill({
+        status: 200, contentType: 'text/html', body: '<!doctype html><title>Home</title>'
+    }));
+    await picker.selectOption('en-greeter');
+    await page.waitForFunction(() => crispBasicEditor.state.status === crispBasicEditor.L.basicStarterError);
+    assert.equal(dialogs, 1);
+    assert.equal(await editor.inputValue(), changed);
 });

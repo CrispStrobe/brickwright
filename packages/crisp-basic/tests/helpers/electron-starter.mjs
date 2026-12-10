@@ -15,10 +15,11 @@ export async function definitions(name) {
 }
 
 // Test the distributed BASIC procedures, never a duplicate JavaScript model.
-export async function runBasic(t, name, body, {emulatedTimeoutMs = 10000} = {}) {
+export async function runBasic(t, name, body, {emulatedTimeoutMs = 10000, de = false} = {}) {
     const session = createNativeSession(nativeOptions());
     t.after(() => session.dispose());
-    const result = await session.run(`${body}\nEND\n${await definitions(name)}`, {
+    // The procedure harness replaces the listing header, including the initial language.
+    const result = await session.run(`lang%=${de ? 1 : 0}\n${body}\nEND\n${await definitions(name)}`, {
         filename: `electron-starter-${name}-test.bas`, timeoutMs: runner ? emulatedTimeoutMs : 10000
     });
     assert.equal(result.status, 'completed', `${name}: ${JSON.stringify(result.error)}`);

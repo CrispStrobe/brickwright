@@ -7,7 +7,7 @@ import {readFile, rename, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {crisplibRuntimeNotices} from '../src/crisplib-json-package.mjs';
-import {germanStarterSource} from './electron-starter-locale.mjs';
+import {starterSource} from './electron-starter-locale.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const base = 'examples/electron-starter/';
@@ -31,9 +31,9 @@ export async function packageStarterWeb() {
     }
     const files = {'manifest.json': manifest, 'de/activities.json': cards};
     const inputs = await Promise.all(manifest.programs.map(async ({id, file}) => {
-        const [source, dictionary] = await Promise.all([read(base + file), json(base + 'de/' + id + '.json')]);
-        germanStarterSource(source.toString(), id, dictionary, manifest.programs, cards);
-        return {[file]: source.toString(), ['de/' + id + '.json']: dictionary};
+        const source = (await read(base + file)).toString();
+        starterSource(source, id, 'de');
+        return {[file]: source};
     }));
     for (const input of inputs) Object.assign(files, input);
     const notices = await Promise.all(['LICENSE', 'native/BBCSDL-LICENSE.txt', ...toolchain.emscripten.notices.map(n => n.path)]

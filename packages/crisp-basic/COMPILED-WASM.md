@@ -59,7 +59,11 @@ crispbasic compile gpio.bas --target wasm32-brickwright -o gpio.wasm
 additionally imports the six typed functions `pin_mode`, `digital_write`,
 `digital_read`, `digital_toggle`, `delay` and `millis` from the `crispbasic`
 namespace when the application uses them. Both application targets use fixed
-16 MiB linear memory and a 64 KiB stack by default. Existing native/firmware
+16 MiB linear memory by default.
+Programs using the graphics host reserve 1 MiB of that memory for the stack
+to support nested calls with strings. Console programs and custom budgets
+below 16 MiB default to 64 KiB. The build API accepts an explicit
+`stackBytes` override. Existing native/firmware
 build receipts and their separate build-only classification are unchanged.
 
 Both targets may additionally import `crispbasic_graphics.request` when using

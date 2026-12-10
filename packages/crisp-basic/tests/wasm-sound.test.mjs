@@ -26,7 +26,7 @@ test('the WASM profile advertises sound output', () => {
 });
 
 test('bugzap fires one bolt with its SOUND and quits cleanly without an audio device', async t => {
-    const source = await readFile(new URL('bugzap.bas', starter), 'latin1');
+    const source = await readFile(new URL('bugzap.bas', starter), 'utf8');
     // Fire, press fire again while the bolt is in flight (no new sound), quit.
     const {result, events, notes} = await run(t, source, {input: '   q'});
     assert.equal(result.status, 'completed', JSON.stringify(result.error));
@@ -106,7 +106,7 @@ test('every Electron starter program runs without an unavailable-feature stop', 
     const manifest = JSON.parse(await readFile(new URL('manifest.json', starter), 'utf8'));
     for (const program of manifest.programs) {
         await t.test(program.id, async t => {
-            const source = await readFile(new URL(program.file, starter), 'latin1');
+            const source = await readFile(new URL(program.file, starter), 'utf8');
             const {result} = await run(t, source, {input: '5\r3\r1\r2\r  wasd\x88\x89\x8a\x8b123 nNyY\rqQ\x1b', timeoutMs: 6000});
             // Programs may finish, run out of scripted input, or keep animating.
             assert.ok(['completed', 'error', 'timeout'].includes(result.status), JSON.stringify(result));

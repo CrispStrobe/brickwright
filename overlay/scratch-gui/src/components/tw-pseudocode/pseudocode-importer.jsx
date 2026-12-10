@@ -11137,11 +11137,15 @@ ${document.code}` : document.code;
         if (!available()) return;
         const filename = id + '-' + language + '.bas';
         try {
-            const url = new URL('static/crispbasic/electron/' + id + '.json', document.baseURI);
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(String(response.status));
-            const {source, controls} = (await response.json())[language];
-            if (typeof source !== 'string' || !source || typeof controls !== 'string') throw new Error('Invalid listing');
+            const folder = new URL('static/crispbasic/electron/', document.baseURI);
+            const [listing, help] = await Promise.all([
+                fetch(new URL(filename, folder)), fetch(new URL('controls.json', folder))
+            ]);
+            if (!listing.ok || !help.ok) throw new Error('Missing Electron listing');
+            const [source, hints] = await Promise.all([listing.text(), help.json()]);
+            const controls = hints[filename];
+            // Some static servers return their HTML shell for a missing path.
+            if (!/^PROCmain$/m.test(source) || typeof controls !== 'string') throw new Error('Invalid listing');
             if (!available()) return;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
             this.setActiveCode(source);
