@@ -61,12 +61,6 @@ const heldBeforeConcurrencyPolicy = (name, workflow) => {
     return workflow.replace(policy, predecessor);
 };
 
-// The original reader runs on the ubuntu-24.04 runner (i80386-hdd-gui-actual.yml)
-// under its /usr/bin/python3 3.12: it reads links through os.O_PATH, uses
-// sys.orig_argv and resolves Linux font paths. macOS has none of these (its
-// /usr/bin/python3 is 3.9), so the tests that execute it run on Linux only.
-const linuxReader = process.platform !== 'linux' && 'the original reader needs Linux O_PATH and the runner Python 3.12';
-
 test('reviewed concurrency projection rejects missing, duplicate and altered policy', () => {
     for (const name of concurrencyPredecessors.keys()) {
         const workflow = fs.readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8');
@@ -6419,7 +6413,7 @@ test('mixed inventory fixture lstat preserves real ancestors and refuses mock le
     assert.deepEqual(readOriginalControlSummary(result.stdout),{controls:1,failures:0,errors:0});
 });
 
-test('standalone original reader: complete manufactured packet and coherent negative controls', {skip: linuxReader}, async () => {
+test('standalone original reader: complete manufactured packet and coherent negative controls', async () => {
     const original="suite=unittest.TestSuite(Originals(name) for name in unittest.defaultTestLoader.getTestCaseNames(Originals) if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_')))";
     assert.ok(controls.includes(original));
     const specs=[];
@@ -6462,7 +6456,7 @@ test('actual v6 parts: exact bounded transport and independent reader parity', (
     assert.ok(summary.controls>=1);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
 });
 
-test('actual v7 parts: distinct packet, exact bounded transport and reader refusals', {skip: linuxReader}, () => {
+test('actual v7 parts: distinct packet, exact bounded transport and reader refusals', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_actual_v7_')");
     assert.notEqual(selected,controls);
     const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
@@ -6471,7 +6465,7 @@ test('actual v7 parts: distinct packet, exact bounded transport and reader refus
     assert.ok(summary.controls>=1);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
 });
 
-test('actual v8 dispatch request, platform and separate PR/tag source admission', {skip: linuxReader}, () => {
+test('actual v8 dispatch request, platform and separate PR/tag source admission', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_actual_v8_')");
     assert.notEqual(selected,controls);
     const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
@@ -6489,7 +6483,7 @@ test('finite inventory v4: body-first guard, source-only producer and independen
     assert.ok(summary.controls>=8);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
 });
 
-test('finite inventory v6: distinct installed entry, transport and independent original controls', {skip: linuxReader}, () => {
+test('finite inventory v6: distinct installed entry, transport and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v6')");
     assert.notEqual(selected, controls);
     const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
@@ -6498,7 +6492,7 @@ test('finite inventory v6: distinct installed entry, transport and independent o
     assert.ok(summary.controls>=3);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
 });
 
-test('finite inventory v7: current synthetic supplier pins and independent original controls', {skip: linuxReader}, () => {
+test('finite inventory v7: current synthetic supplier pins and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v7')");
     assert.notEqual(selected, controls);
     const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
@@ -7083,7 +7077,7 @@ class ProducerV10(unittest.TestCase):
                 with patch.object(c,'ACTUAL_V9_ENABLED',False):c.main([mode])
 `;
 
-test('finite10 producer: typed resolver, exact same-job dispatch, ACK and deadline controls', {skip: linuxReader}, () => {
+test('finite10 producer: typed resolver, exact same-job dispatch, ACK and deadline controls', () => {
     const suite="suite=unittest.TestSuite(Originals(name) for name in unittest.defaultTestLoader.getTestCaseNames(Originals) if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_')))";
     const selected=controls.replace(suite,producerV10Controls+'\nsuite=unittest.defaultTestLoader.loadTestsFromTestCase(ProducerV10)');
     assert.notEqual(selected,controls);
