@@ -31,6 +31,14 @@ export async function traceSketchDialog (dialog) {
         node.addEventListener('close', () => log('dialog close'));
         const showModal = node.showModal.bind(node);
         node.showModal = () => { log('dialog showModal'); showModal(); };
+        // A disabled button gets no click: record when any button in the dialog toggles.
+        new MutationObserver(records => {
+            for (const record of records) {
+                const target = record.target;
+                if (target.tagName !== 'BUTTON') continue;
+                log(`${target.disabled ? 'disabled' : 'enabled'} ${label(target)} ${JSON.stringify(target.textContent.trim().slice(0, 40))}`);
+            }
+        }).observe(node, {subtree: true, attributes: true, attributeFilter: ['disabled']});
         let status = null;
         new MutationObserver(() => {
             const text = node.querySelector('[aria-label="Sketch status"]')?.textContent ?? null;

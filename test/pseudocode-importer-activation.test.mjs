@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import {validatePseudocodeActivationReceipt} from '../scripts/lib/p21-pseudocode-probe.mjs';
+import {relativeLimitBreach, validatePseudocodeActivationReceipt} from '../scripts/lib/p21-pseudocode-probe.mjs';
 
 const sample = durationMs => ({
     durationMs,
@@ -100,6 +100,34 @@ test('P21 candidate receipt binds baseline, deferral, retry, preset and state se
         mutate(changed);
         assert.notDeepEqual(validatePseudocodeActivationReceipt(changed), []);
     }
+});
+
+test('P21 relative-limit breach is advisory only with a dated reason; scenarios stay blocking', () => {
+    const value = receipt();
+    value.mode = 'lazy-candidate';
+    value.baseline = {run: 34061190255, headSha: 'b'.repeat(40), medianMs: 129.2};
+    value.relativeLimitMs = 228;
+    value.terminal = {ok: true, stage: 'complete', message: null};
+    value.samples = value.samples.map(item => ({...item, beforePseudocodeScripts: [],
+        pseudocodeScripts: [{name: 'pseudocode-importer.js', encodedBodySize: 60000}]}));
+    value.scenarios = {
+        delay: {loadingVisible: true, editorBeforeRelease: false, usable: true, requestCount: 1},
+        retry: {errorVisible: true, usable: true, requestCount: 2},
+        preset: {usable: true, editorCount: 1, requestCount: 1},
+        state: {autosave: true, bundle: true, circuit: true}
+    };
+    for (const sample of value.samples) sample.durationMs = 290;
+    value.medianMs = 290;
+    assert.match(relativeLimitBreach(value), /exceeds 228 ms/);
+    assert.deepEqual(validatePseudocodeActivationReceipt(value).filter(f => /exceeds/.test(f)).length, 1, 'blocking without a reason');
+    value.relativeLimitAdvisory = '2026-12-10: relative limit advisory until activation is back under budget';
+    assert.deepEqual(validatePseudocodeActivationReceipt(value).filter(f => /exceeds|advisory/.test(f)), [], 'advisory with a dated reason');
+    const undated = structuredClone(value);
+    undated.relativeLimitAdvisory = 'because';
+    assert.ok(validatePseudocodeActivationReceipt(undated).some(f => /relativeLimitAdvisory/.test(f)));
+    const broken = structuredClone(value);
+    broken.scenarios.retry.requestCount = 1;
+    assert.ok(validatePseudocodeActivationReceipt(broken).some(f => /retry/.test(f)), 'scenarios stay blocking');
 });
 
 test('P21 browser CLI writes a terminal receipt when Playwright launch fails', () => {

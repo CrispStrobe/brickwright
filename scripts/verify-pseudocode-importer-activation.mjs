@@ -3,7 +3,7 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 
-import {validatePseudocodeActivationReceipt} from './lib/p21-pseudocode-probe.mjs';
+import {relativeLimitBreach, validatePseudocodeActivationReceipt} from './lib/p21-pseudocode-probe.mjs';
 
 const url = process.env.PROOF_URL || 'http://localhost:8617/';
 const output = path.resolve(process.env.P21_RECEIPT_DIR || 'artifacts/pseudocode-importer-activation');
@@ -24,6 +24,12 @@ const baseline = {
 // tighter and still 40 % above the largest median ever recorded. The 1 s
 // absolute and the 100 ms long-task ceiling (claims about the code) stay typed.
 const relativeLimitMs = 228; // derived: p95 151.9 ms × 1.5 → 228 ms over 20 green runs to 34132414269; max 163.3 ms in run 34127563907 (gen-timing-limits.mjs)
+// ADVISORY since 2026-12-10, by the owner's decision on #2609: CI medians on the
+// integration branch read 217, 239, 274 and 290 ms against 228 while the importer grew
+// from 364 KB (last green run, 2026-10-01) to 1.06 MB. A breach is reported as a warning
+// and in the receipt; the 1 s absolute limit, long tasks and every scenario stay blocking.
+// Set this back to null once activation is under the limit again.
+const relativeLimitAdvisory = '2026-12-10: relative limit advisory until Code-tab activation is back under 228 ms on CI (#2609)';
 
 const receipt = {
     schema: 'brickwright/p21-pseudocode-activation/v1',
@@ -35,7 +41,7 @@ const receipt = {
     maxLongTaskMs,
     samples: [],
     medianMs: null,
-    ...(eagerBaseline ? {} : {baseline, relativeLimitMs, scenarios: null}),
+    ...(eagerBaseline ? {} : {baseline, relativeLimitMs, relativeLimitAdvisory, scenarios: null}),
     terminal: {ok: false, stage: 'initialize', message: null}
 };
 let browser = null;
@@ -352,6 +358,11 @@ if (!eagerBaseline) {
     terminalStage = 'validate-receipt';
     const failures = validatePseudocodeActivationReceipt(receipt);
     if (failures.length) throw new Error(failures.join(' | '));
+    const breach = eagerBaseline ? null : relativeLimitBreach(receipt);
+    if (breach) {
+        receipt.relativeLimitBreach = breach;
+        console.log(`::warning title=P21 activation budget (advisory)::${breach}; ${relativeLimitAdvisory}`);
+    }
 } catch (error) {
     terminalError = error;
     receipt.terminal = {ok: false, stage: terminalStage, message: String(error?.message || error)};

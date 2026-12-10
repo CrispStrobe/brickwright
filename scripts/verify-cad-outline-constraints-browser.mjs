@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
 import {sketchDialogClosed,traceSketchDialog} from './lib/sketch-dialog-trace.mjs';
+import {liftTouch} from './lib/touch-lift.mjs';
 import {CAD_PROJECT_PATH} from '../overlay/scratch-gui/src/lib/bw-cad-project.js';
 
 const [url]=process.argv.slice(2);
@@ -321,7 +322,7 @@ try{
  await traceSketchDialog(reopened);
  await startTouchDrag(reopened.locator('[data-resize="vertex"][data-vertex="2"]'),8,6);
  assert.equal(await draftCoordinates.inputValue(),initial);
- await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await liftTouch(touch);
  await reopened.getByRole('status',{name:'Sketch status'}).filter({hasText:'Outline solved'}).waitFor();
  const dragged=rounded((await draftCoordinates.inputValue()).split('\n').map(row=>row.split(',').map(Number)));
  assert.deepEqual(dragged.slice(0,2),[[0,0],[40,0]]);
@@ -343,7 +344,7 @@ try{
  const beforeRegionDrag=await regionRows.inputValue();
  await startTouchDrag(reopened.locator('[data-resize="vertex"][data-loop="1"][data-vertex="1"]'),6,0);
  assert.equal(await regionRows.inputValue(),beforeRegionDrag);
- await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await liftTouch(touch);
  await reopened.getByRole('status',{name:'Sketch status'}).filter({hasText:'Outline solved'}).waitFor();
  assert.equal(await reopened.locator('.sketch-live-outline').count(),0);
  const [reference,dependent]=(await regionRows.inputValue()).split('\n').slice(1).map(row=>({

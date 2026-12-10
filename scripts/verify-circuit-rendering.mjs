@@ -237,11 +237,23 @@ try {
         const circuit = window.__circuit;
         const board = circuit?.board;
         if (!board) return {error: 'CircuitTab did not publish the LM741 board'};
-        board.advanceTo(board.timeNs + 10_000n);
         const net = board.nets.find(item => item.terminals.some(endpoint =>
             endpoint.part === 'u1' && endpoint.terminal === 'out'));
+        // The output slews ~2.5 us from 0 to 1 V after a (re)start, and the designer may have
+        // restarted the board just before this read (0.948 V mid-slew on light2, runs 48440618925
+        // and 48610604345). Step SIMULATED time until the follower settles, bounded at 500 us.
+        let output = null;
+        let settledSteps = 0;
+        for (let step = 0; net && step < 50; step++) {
+            board.advanceTo(board.timeNs + 10_000n);
+            const next = board.nodeVoltage(net.id);
+            settledSteps = output !== null && Math.abs(next - output) < 1e-4 ? settledSteps + 1 : 0;
+            output = next;
+            if (settledSteps >= 2) break;
+        }
         return {
-            output: net ? board.nodeVoltage(net.id) : null,
+            output,
+            settledSteps,
             terminals: circuit.getPart('u1')?.terminals?.length || 0
         };
     });

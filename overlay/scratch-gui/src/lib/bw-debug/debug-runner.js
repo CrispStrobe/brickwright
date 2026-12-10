@@ -56,7 +56,6 @@ import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic
 import {mountPicoFlashStorage} from '../bw-machines/pico-basic-flash.js';
 import {createEngineeringInputRoute} from './engineering-input-route.js';
 import {cpmFileName} from './cpm-z80.js';
-import {createM6502SourceMachine, m6502RomImageText} from './m6502-source-machine.js';
 import { canRecordDebugInput } from 'bw-board/debug-replay-contract.js';
 import { createTrace, IO_SFRS, TIMER_SFRS } from './trace.js';
 import {createDebugFoundation, subscribeDebugTargetEvents} from './debug-foundation.js';
@@ -85,10 +84,10 @@ import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
-import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
-import {createZ80SourceMachine, z80RomImageText} from './z80-source-machine.js';
-import {createAckCpmSourceMachine} from './ack-cpm-source-machine.js';
+// The 6502, Z80 (and ACK CP/M) and RISC-V source machines load with their own
+// family's boot, never with this runner: selecting another CPU (the 8086 DOS
+// load, say) must not fetch them. See scripts/lib/webpack-ownership.mjs.
 import {createI8086SourceMachine} from './i8086-source-machine.js';
 import {dosComImageText} from '../ack-8086-line-sites.js';
 import {settleStep} from './settle-step.js';
@@ -3513,6 +3512,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             await isBundledMicrosoftBasic(targetOpts.rom);
         const msBasic = basicProfile ? (await import('bw-board/basic-machine-runner.js')).MS_PROFILE : null;
         const applySdMedia = bootMedia?.sdImage ? (await import('bw-board/machine-media.js')).applyMedia : null;
+        // Only a hosted cc65 build's source map needs the 6502 source machine.
+        const m6502Source = bootMedia?.romDebugInfo && targetOpts.rom
+            ? await import('./m6502-source-machine.js') : null;
         if (!checkMediaLaunch()) return null;
 
         const result = await createDebugTarget('eater6502', targetOpts);
@@ -3537,7 +3539,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         // Code's hosted cc65 build carries a source map for exactly this ROM,
         // which the default map ends at $FFFF.
-        if (bootMedia?.romDebugInfo && targetOpts.rom) {
+        if (bootMedia?.romDebugInfo && targetOpts.rom && m6502Source) {
+            const {createM6502SourceMachine, m6502RomImageText} = m6502Source;
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
                 debugImageText: m6502RomImageText(targetOpts.rom, targetOpts.romAt ?? 0x10000 - targetOpts.rom.length),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, '6502', () => createM6502SourceMachine(target));
@@ -3693,6 +3696,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             import('bw-board/machine-media.js'),
             import('bw-board/zx-z80file.js')
         ]) : [];
+        // Only a hosted SDCC/ACK build's source map needs a Z80 source machine.
+        const z80Source = bootMedia?.romDebugInfo ? await Promise.all([
+            import('./z80-source-machine.js'),
+            bootMedia.romDebugInfo.producer === 'ack-hol0'
+                ? import('./ack-cpm-source-machine.js') : null
+        ]).then(([z80, ackCpm]) => ({...z80, ...ackCpm})) : null;
         if (!checkMediaLaunch()) return null;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             !wiredBoard && (spectrum || declaredMachine) ?
@@ -3762,12 +3771,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const sourceImage = targetOpts.rom ? {bytes: targetOpts.rom, origin: targetOpts.romAt ?? 0}
             : spectrum ? {bytes: spectrum.entries?.[spectrum.kind === 'zx128' ? 'rom0' : 'rom'], origin: 0}
             : cpmProgram ? {bytes: cpmProgram, origin: 0x100} : null;
-        if (bootMedia?.romDebugInfo && sourceImage?.bytes) {
+        if (bootMedia?.romDebugInfo && sourceImage?.bytes && z80Source) {
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
-                debugImageText: z80RomImageText(sourceImage.bytes, sourceImage.origin),
+                debugImageText: z80Source.z80RomImageText(sourceImage.bytes, sourceImage.origin),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () =>
                 // ACK's 8080 runtime helpers do not return like calls; its map says so.
-                (bootMedia.romDebugInfo.producer === 'ack-hol0' ? createAckCpmSourceMachine : createZ80SourceMachine)(target));
+                (bootMedia.romDebugInfo.producer === 'ack-hol0' ? z80Source.createAckCpmSourceMachine
+                    : z80Source.createZ80SourceMachine)(target));
         }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
             const drive = {
@@ -3834,10 +3844,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             label = prog.label;
         }
         setStatus('attaching', S('boot.riscv', {label}));
+        // Only a hosted GCC build's source map needs the RISC-V source machine.
+        const riscvSource = bootMedia?.riscvImage && bootMedia.riscvDebugInfo
+            ? await import('./riscv-source-machine.js') : null;
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
         // Code's hosted GCC build carries a source map for exactly this image.
-        if (bootMedia?.riscvImage && bootMedia.riscvDebugInfo) {
+        if (riscvSource) {
+            const {createRiscvSourceMachine, riscvImageText} = riscvSource;
             installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, 'riscv', () => createRiscvSourceMachine(target));
         }

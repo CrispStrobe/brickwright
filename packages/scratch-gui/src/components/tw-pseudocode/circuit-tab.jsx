@@ -1107,8 +1107,14 @@ class CircuitTab extends React.Component {
         // A green flag during a Debug-pane session hands the display back to
         // the VM's board: the runner's release that follows is that hand-back,
         // not a stop, and must not switch the designer to Build (unpowered)
-        // under the run the flag just started (clearDesignerRunner).
-        if (this.state.designerExternalRun) this._flagTakesDisplay = true;
+        // under the run the flag just started (clearDesignerRunner). Only the
+        // user-level start event marks it (not every VM PROJECT_START: example
+        // loads and machine boots start the VM too), and the mark names the
+        // board lent at that moment, so a later release of another runner is
+        // still a stop.
+        if (event?.type === 'bw-green-flag' && this.state.designerExternalRun) {
+            this._flagTakesDisplay = this.state.board;
+        }
         this.setState(state => ({runToken: (state.runToken || 0) + 1,
             runMachineOnFlag: event?.detail?.runMachine !== false}));
     }
@@ -1158,7 +1164,7 @@ class CircuitTab extends React.Component {
         }
         // Explicit Stop already covers the VM notification queued in this turn.
         this._vmStopPending = false;
-        this._flagTakesDisplay = false;
+        this._flagTakesDisplay = null;
         if (this._coupledBoard) return;
         if (event?.type === 'bw-stop-all' || event?.type === 'bw-power-off') {
             const pending = window.__bwPendingMedia;
@@ -3241,8 +3247,9 @@ class CircuitTab extends React.Component {
     clearDesignerRunner (replacementBoard = null) {
         // A green flag that ended the session keeps the designer in SIM: its
         // run is already on the designer's own board (handleProjectStart).
-        const flagHandBack = !!this._flagTakesDisplay;
-        this._flagTakesDisplay = false;
+        // The mark is spent by the release that follows the flag, either way.
+        const flagHandBack = Boolean(this._flagTakesDisplay) && this._flagTakesDisplay === this.state.board;
+        this._flagTakesDisplay = null;
         // The designer stop below echoes back as bw-power-off; it is this
         // component's own stop, not the user's, and must not cancel the ROM
         // that is replacing the runner (Go after Assemble on a Blink bench).

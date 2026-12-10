@@ -3713,6 +3713,13 @@ jobs:
         timeout-minutes: 3  # derived: p95 8 s × 3 → 3 min over 20 green runs to 36823340082; max 9 s in run 36154379521 (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light2' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-i8086-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: bw_browser_audit_0155
+        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light2'
+        with:
+          name: i8086-production-browser-proof
+          path: artifacts/i8086-browser/*
+          if-no-files-found: error
       - name: Browser gate — 386 local DOSBox HDD boot in Widgets
         id: bw_browser_audit_0153
         timeout-minutes: 3  # derived: p95 7 s × 3 → 3 min over 20 green runs to 36823340082; max 12 s in run 36544779088 (gen-gate-budgets.mjs)
@@ -3773,13 +3780,6 @@ jobs:
         timeout-minutes: 3  # derived: p95 2 s × 3 → 3 min over 20 green runs to 36823340082; max 3 s in run 36327909922 (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light3' }}
         run: PROOF_URL=http://localhost:8617/ node scripts/verify-machine-widgets.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        id: bw_browser_audit_0155
-        if: always() && steps.playwright.outcome == 'success' && matrix.shard == 'light3'
-        with:
-          name: i8086-production-browser-proof
-          path: artifacts/i8086-browser/*
-          if-no-files-found: error
       # N10: the Code tab exports the assembled .COM and a bootable .img.
       # Judged by the DOWNLOADED artefact — a different program yields a
       # different .COM, and the .img carries the exact .COM from LBA 1.
@@ -4935,6 +4935,7 @@ jobs:
             bw_browser_audit_0150	${{ steps['bw_browser_audit_0150'].outcome }}	${{ steps['bw_browser_audit_0150'].conclusion }}
             bw_browser_audit_0151	${{ steps['bw_browser_audit_0151'].outcome }}	${{ steps['bw_browser_audit_0151'].conclusion }}
             bw_browser_audit_0152	${{ steps['bw_browser_audit_0152'].outcome }}	${{ steps['bw_browser_audit_0152'].conclusion }}
+            bw_browser_audit_0155	${{ steps['bw_browser_audit_0155'].outcome }}	${{ steps['bw_browser_audit_0155'].conclusion }}
             bw_browser_audit_0153	${{ steps['bw_browser_audit_0153'].outcome }}	${{ steps['bw_browser_audit_0153'].conclusion }}
             bw_browser_code_basic_profiles	${{ steps['bw_browser_code_basic_profiles'].outcome }}	${{ steps['bw_browser_code_basic_profiles'].conclusion }}
             bw_browser_code_asm_blink	${{ steps['bw_browser_code_asm_blink'].outcome }}	${{ steps['bw_browser_code_asm_blink'].conclusion }}
@@ -4946,7 +4947,6 @@ jobs:
             bw_browser_tms1600_controller	${{ steps['bw_browser_tms1600_controller'].outcome }}	${{ steps['bw_browser_tms1600_controller'].conclusion }}
             bw_browser_audit_0264	${{ steps['bw_browser_audit_0264'].outcome }}	${{ steps['bw_browser_audit_0264'].conclusion }}
             bw_browser_audit_0154	${{ steps['bw_browser_audit_0154'].outcome }}	${{ steps['bw_browser_audit_0154'].conclusion }}
-            bw_browser_audit_0155	${{ steps['bw_browser_audit_0155'].outcome }}	${{ steps['bw_browser_audit_0155'].conclusion }}
             bw_browser_audit_0156	${{ steps['bw_browser_audit_0156'].outcome }}	${{ steps['bw_browser_audit_0156'].conclusion }}
             bw_browser_audit_0157	${{ steps['bw_browser_audit_0157'].outcome }}	${{ steps['bw_browser_audit_0157'].conclusion }}
             bw_browser_audit_0158	${{ steps['bw_browser_audit_0158'].outcome }}	${{ steps['bw_browser_audit_0158'].conclusion }}
@@ -5310,10 +5310,10 @@ jobs:
           sha256sum packages/scratch-gui/package.json packages/scratch-gui/package-lock.json \
             packages/scratch-gui/node_modules/scratch-vm/src/index.js \
             packages/scratch-gui/node_modules/bw-circuit-ui/package.json
-          # CUI cdf852ce39b890325711db0427eb6d5418523729, package blob b5b19605f6d9a9a3197efa1299ce6460c1d7cb6c.
+          # CUI afc665ee5e17651ca8e7b8097b2f42b147cb55b5, package blob 67b98d48e2593d36f3d2981626843b609c710714.
           printf '%s  %s\n' \
             '814d2a96184f7b490905f25317197ec0dcea8128e234efcf3fe3f173f799300a' packages/scratch-gui/node_modules/bw-board/src/i8086.js \
-            'e37dd10c8e5c904f2b2aa152cc0ca73a9c3119db790b0b8f289f2b1005709d93' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
+            '3de6fde6fe989c584dde2bd353c54c033a5b288034415b90d08caa474c23270e' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
       - name: Apply the scratch-vm overlay
         run: node scripts/apply-vm-overlay.mjs
       - name: Actual production IDE numeric/settings/source-loop authoring
