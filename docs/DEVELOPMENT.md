@@ -106,7 +106,7 @@ languages.
 
 ### Run Electron activities on BBC BASIC (Z80)
 
-In **Code**, choose **Z80 bench → BAS → BBC BASIC (Z80)**. Pick an
+In **Code**, choose **BAS → Z80 bench → BBC BASIC (Z80)**. Pick an
 English or German listing under **Electron examples…**, press **Run**
 and click **Direct keys**. The program receives Tab. Use Escape or
 Shift+Tab to leave the keyboard area. Stop ends the session and clears

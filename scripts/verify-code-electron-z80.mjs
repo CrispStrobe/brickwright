@@ -43,10 +43,12 @@ async function check(id, lang) {
     try {
         await page.goto(url.href, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        await test('device-select').selectOption('z80');
-        // Wait for the asynchronous machine switch before changing language.
-        await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'z80');
+        // Start on BASIC before selecting a machine to avoid racing the
+        // asynchronous pseudocode project conversion during initial load.
         await selectCodeLanguage(page, '📺 BAS');
+        await test('basic-profile').waitFor();
+        await test('device-select').selectOption('z80');
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'z80');
         await test('basic-profile').selectOption('bbc');
         await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-profile]')?.value === 'bbc');
         const selector = test('crispbasic-electron');
@@ -135,7 +137,9 @@ async function check(id, lang) {
     } catch (error) {
         const text = await page.evaluate(() => window.terminal.slice(-500));
         const warnings = await test('vdu-unsupported').allTextContents();
-        throw new Error(JSON.stringify({lang, id, errors, text, warnings, message: error.message}), {cause: error});
+        const device = await test('device-select').inputValue({timeout: 1000}).catch(() => null);
+        const profile = await test('basic-profile').inputValue({timeout: 1000}).catch(() => null);
+        throw new Error(JSON.stringify({lang, id, device, profile, errors, text, warnings, message: error.message}), {cause: error});
     } finally {
         await page.close();
     }

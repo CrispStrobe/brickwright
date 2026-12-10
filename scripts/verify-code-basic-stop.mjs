@@ -45,12 +45,13 @@ try {
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            // Start on the BASIC editor so that a pending pseudocode project
+            // conversion cannot be superseded by the language change.
+            await selectCodeLanguage(page, '📺 BAS');
+            await page.getByTestId('bw-basic-profile').waitFor();
             const machine = page.getByTestId('bw-device-select');
             await machine.selectOption(device);
-            // setDevice saves a project history entry asynchronously. Switching
-            // language sooner can supersede the pending machine change.
             await page.waitForFunction(id => document.querySelector('[data-testid=bw-device-select]')?.value === id, device);
-            await selectCodeLanguage(page, '📺 BAS');
             const profiles = page.getByTestId('bw-basic-profile');
             await profiles.selectOption(profile);
             await page.waitForFunction(id => document.querySelector('[data-testid=bw-basic-profile]')?.value === id, profile);
