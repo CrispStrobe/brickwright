@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {makeT} from '../bw-i18n.js';
-import {asmExamplesFor} from './examples.js';
+// The three Blink starters only: the full tables load lazily (see blink-examples.js).
+import {EATER6502_BLINK, STC_BLINK, Z80_BLINK} from './blink-examples.js';
 
 const machineLabel = makeT({
     en: {'6502-wired': '6502 · breadboard PB0', '6502-virtual': '6502 · virtual PB0',
@@ -31,13 +32,13 @@ export const blinkMachines = [
 ];
 
 const families = {
-    '8051': 'stc12c5a60s2',
-    '6502': 'eater6502',
-    z80: 'z80'
+    '8051': STC_BLINK,
+    '6502': EATER6502_BLINK,
+    z80: Z80_BLINK
 };
 
 export function blinkSource (family) {
-    const example = asmExamplesFor(families[family]).find(item => item.id === 'blink');
+    const example = families[family];
     return example ? `; BW-BLINK0: ${family}\n${example.source}` : '';
 }
 
@@ -76,7 +77,7 @@ export function blinkFamily (source) {
     const tagged = source.match(/^; BW-BLINK0: (8051|6502|z80)\s*$/m);
     if (tagged) return tagged[1];
     return Object.keys(families).find(family => {
-        const sample = asmExamplesFor(families[family]).find(item => item.id === 'blink').source;
+        const sample = families[family].source;
         const legacy = family === '6502' ? sample.split('; Point the reset vector')[0] :
             family === 'z80' ? sample.replaceAll('port 0x00', 'port 0x01').replaceAll('(0x00)', '(0x01)')
                 .replace('    ld   sp, #0xfffe\n\n', '') : sample;

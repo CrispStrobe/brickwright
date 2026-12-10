@@ -108,6 +108,7 @@ const PROPER_NOUN_FILES = [
     'lib/bw-debug/riscv-programs.js',    // program names, content not UI
     'lib/bw-fpga/builtins.js',           // block names, content not UI
     'lib/bw-asm/examples.js',            // example titles, content not UI
+    'lib/bw-asm/blink-examples.js',      // the Blink starters examples.js lists, content not UI
     'lib/bw-asm/examples-i8086.js',      // example titles, content not UI
     'lib/bw-fpga/examples.js',           // example titles, content not UI
     // Five route descriptors, each a language-and-compiler name: 'GW-BASIC (on

@@ -108,10 +108,11 @@ const libraryLoader = () => {
         bundle: async () => null, catalog: async () => null,
         setState(patch) { Object.assign(this.state, patch); },
         _loadBundledExamples() { return this.bundle(); }, loadCatalog() { return this.catalog(); }};
-    const load = new Function('GROUPS', 'codeTargetFromSource', 'loadLibrary',
+    // The ASM starter tables load beside the library; they are not the boundary under test.
+    const load = new Function('GROUPS', 'codeTargetFromSource', 'loadLibrary', 'loadAsmExamples',
         'return async function () ' + body.replace(edge, 'loadLibrary()'))(
         [{items: [['stage', 'Stage example']]}], () => null,
-        () => { imports++; return context.loadModule(); });
+        () => { imports++; return context.loadModule(); }, async () => ({}));
     return {context, open: () => load.call(context), imports: () => imports};
 };
 
