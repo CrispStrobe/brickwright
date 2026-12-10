@@ -346,6 +346,8 @@ const main = async () => {
     // `05-counter` is `debug-watches`'s own bench — DEVICE STC12C5A60S2 with a
     // counter variable and a button, the exact target D29's row was about.
     await page.locator('[role="tab"]', {hasText: /Circuit/i}).first().click();
+    // The Circuit catalogue opens from its Examples panel (2f0df808d), not with the tab.
+    await page.getByTestId('bw-circuit-panel-examples').first().click({timeout: 30000});
     const search = page.locator('input[placeholder*="earch"], input[type="search"]').first();
     // SWALLOWED-PRECONDITION, triaged 2026-09-02: filtering is a convenience. If the search box
     // never appears the example row below is still located, with its own 30s visible wait, so a
@@ -479,6 +481,9 @@ WHEN flag clicked:
     // The dock is driven by the real settings event, not by clicking Settings.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-settings-change',
         {detail: {key: 'bw-debug-dock', value: 'right'}})));
+    // The right pane shows one view at a time and opens on the Scratch Stage;
+    // the learner brings the debugger in with the pane's own Debugger view.
+    await page.locator('[class*="toggle-buttons_row"]').getByRole('button', {name: 'Debugger', exact: true}).click();
 
     const debugPanel = page.locator('[data-debug-panel]:visible').first();
     // gate-shapes-allow: precondition for the innerText reads below; an absent panel throws here.
@@ -491,13 +496,18 @@ WHEN flag clicked:
     const phase = () => debugPanel.getAttribute('data-debug-phase')
         .catch(e => `«unreadable: ${e && e.message}»`);
 
-    const ready = await waitFor(panelText, t => /Speed|Tempo/.test(t) && /Run|Start/.test(t), 60000);
-    record('the debug panel is on screen', /Speed|Tempo/.test(ready), `${ready.length} chars`);
+    // The toolbar is icons now: Run and Speed are named by aria-label, not text.
+    const controlNames = () => debugPanel.evaluate(panel => [...panel.querySelectorAll('button, select')]
+        .map(el => el.getAttribute('aria-label') || '').join(' | '))
+        .catch(e => `«unreadable: ${e && e.message}»`);
+    const ready = await waitFor(controlNames, t => /Speed|Tempo/.test(t) && /Run|Start/.test(t), 60000);
+    record('the debug panel is on screen', /Speed|Tempo/.test(ready) && /Run|Start/.test(ready), ready.slice(0, 80));
 
     // Start the session so a target exists. The route above makes a hosted
     // compile impossible; success therefore proves the shipped local pipeline.
     const clickByText = async re => {
-        const button = debugPanel.locator('button', {hasText: re}).first();
+        // Icon buttons carry their word as the accessible name (▶ is "Run").
+        const button = debugPanel.getByRole('button', {name: re}).or(debugPanel.locator('button', {hasText: re})).first();
         await button.waitFor({state: 'visible', timeout: 15000});
         await button.click();
     };
@@ -628,6 +638,12 @@ WHEN flag clicked:
         `phase=${paused}`);
 
     await debugPanel.getByRole('button', {name: /About this stack|Über diesen Stapel/}).click();
+    // The Position section starts collapsed; its own ▸ Show opens the rows.
+    const showFrames = debugPanel.locator('[data-debug-frames] button[aria-expanded="false"]')
+        .and(debugPanel.getByRole('button', {name: /^(Show|Anzeigen)$/}));
+    if (await showFrames.count()) await showFrames.first().click();
+    await debugPanel.locator('[data-debug-frames] [data-frame-row]').first()
+        .waitFor({state: 'visible', timeout: 10000}).catch(() => {});
     const frames = await debugPanel.evaluate(el => {
         el = el.querySelector('[data-debug-frames]');
         if (!el) return null;
@@ -658,6 +674,15 @@ WHEN flag clicked:
     await clickByText(/under the hood|unter der haube/i);
     // Everything below lives inside the drawer's `open` branch, so a failed
     // toggle would read as "the feature is missing". Confirm it opened.
+    // The drawer's panes are collapsed <details> sections; open the two this
+    // proof reads (Watchpoints, Clock) through their own summaries.
+    const openSection = async re => {
+        const summary = debugPanel.locator('details > summary', {hasText: re}).first();
+        await summary.waitFor({state: 'visible', timeout: 10000});
+        if (!(await summary.evaluate(el => el.parentElement.open))) await summary.click();
+    };
+    await openSection(/^\s*(Watchpoints|Überwachungspunkte|Beobachtungspunkte)\s*$/i);
+    await openSection(/^\s*(Clock|Takt)\s*$/i);
     const drawerOpen = await waitFor(
         () => debugPanel.locator('[data-watchpoints]').count().then(n => n > 0), v => v, 10000);
     record('the under-the-hood drawer opened', drawerOpen,
@@ -680,7 +705,8 @@ WHEN flag clicked:
             const m = (el.innerText || '').match(/([\d.,]+)\s*(cycles?|Zyklen)\s*@/i);
             return m ? Number(m[1].replace(/[.,]/g, '')) : null;
         });
-        const before = await readCycles();
+        // The Clock section paints its readout after it opens.
+        const before = await waitFor(readCycles, v => v !== null, 15000, 100);
         // ONE NUMBER IN ONE FRAME CANNOT SHOW A DELTA. The claim under test is
         // "+1", so the evidence is a pair: the same readout photographed either
         // side of the click. A single after-shot would be a screenshot of a

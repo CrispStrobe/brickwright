@@ -38,7 +38,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]].filter(([name
   await page.getByTestId('bw-sim-lab-speed').selectOption('4');await page.getByTestId('bw-sim-lab-run').click();
   await page.waitForFunction(()=>window.__bwSimLab._pane.session.time>=90000,null,{timeout:180000});
   const drawing=judgeAxisPlotter(await page.evaluate(()=>window.__bwRepairRun));
-  const ink=await page.evaluate(()=>window.__bwSimLab._pane.view.penStrokes());assert.equal(ink.length,2);assert.ok(ink[0].length>200&&ink[1].length>40);await page.waitForFunction(()=>document.querySelectorAll('[data-testid="bw-sim-drawing-preview"] svg path').length===2);assert.equal(await page.getByTestId('bw-sim-drawing-preview').locator('svg').getAttribute('aria-label'),'Live drawing');
+  const ink=await page.evaluate(()=>window.__bwSimLab._pane.view.penStrokes());assert.equal(ink.length,2);assert.ok(ink[0].length>200&&ink[1].length>40);await page.waitForFunction(()=>{const paths=document.querySelectorAll('[data-testid="bw-sim-drawing-preview"] svg path');return paths.length===1&&(paths[0].getAttribute('d')||'').match(/M/g)?.length===2;});assert.equal(await page.getByTestId('bw-sim-drawing-preview').locator('svg').getAttribute('aria-label'),'Live drawing');
   const preview=page.getByTestId('bw-sim-drawing-preview');await preview.locator('summary').click();assert.equal(await preview.locator('svg').isVisible(),false);await preview.locator('summary').click();assert.equal(await preview.locator('svg').isVisible(),true);
   await page.screenshot({path:resolve(dir,name+'-axis-drawing.png')});
   await select('orbital-loom');const notes=await page.getByTestId('bw-sim-lab-issues').textContent();assert.match(notes,/other joints can still turn/);assert.match(notes,/4 ×/);

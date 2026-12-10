@@ -20,6 +20,7 @@ import {execFileSync} from 'node:child_process';
 import {readFile, stat, writeFile} from 'node:fs/promises';
 import JSZip from 'jszip';
 import {tool} from './sim-lab-toolbar-gate.mjs';
+import {SLOW_MOTION_GAP_MS} from '../../overlay/scratch-gui/src/lib/bw-sim/sim-clock.js';
 import {measurementPlotInteractions} from './sim-lab-measurement-plots-gate.mjs';
 import {exportedProject} from './sim-lab-integral-gate.mjs';
 import {measurementExperimentInteractions} from './sim-lab-measurement-experiments-gate.mjs';
@@ -48,21 +49,60 @@ const checks = async (page, {shotsDir}) => {
     const drive = speed => lab(page, s => Promise.all(['A', 'B'].map(p => window.__bwSimLab.api.setMotorSpeed(p, p === 'A' ? -s : s))), speed);
 
     // 1. Speed ½×: measured against 1× on the same machine (a busy runner may not reach real time at 1×).
-    const rateFor = async ms => {
-        const s0 = await simTime(page);
-        const w0 = Date.now();
-        await wait(ms);
-        return ((await simTime(page)) - s0) / (Date.now() - w0);
+    //
+    // Measured over STEADY frames only. Under SwiftShader the page has render frames of 0.5-1.6 s
+    // with no script in them (long-animation-frame entries, measured locally 2026-12-10), and the
+    // clock deliberately does not catch up across a gap longer than SLOW_MOTION_GAP_MS: it restarts
+    // its pacing (sim-clock.js slowMotionWait). So that wall time is not governed by the speed
+    // control at either speed, and whichever 2.5 s window caught more stalls decided the verdict:
+    // the same build measured ½×/1× at 0.34 (CI run 48424758265), 0.70, 0.74 and 1.22. Between
+    // stalls it paced 0.95 at 1× and 0.50 at ½×. So: sample (wall, simulated) once a frame in the
+    // page, drop the frames longer than the clock's own gap, and wait (a condition, not a sleep)
+    // until STEADY_MS of steady wall time has been seen.
+    const STEADY_MS = 2000;
+    const rateFor = async () => {
+        await lab(page, gapMs => {
+            const pn = window.__bwSimLab._pane;
+            const probe = window.__bwSimLabRate = {steadyWall: 0, steadySim: 0, stalls: 0, stalledMs: 0};
+            let last = null;
+            const frame = now => {
+                if (window.__bwSimLabRate !== probe) return;
+                const sim = pn.session.time;
+                if (last) {
+                    const dt = now - last.wall;
+                    if (dt > gapMs) { probe.stalls += 1; probe.stalledMs += dt; } else {
+                        probe.steadyWall += dt;
+                        probe.steadySim += sim - last.sim;
+                    }
+                }
+                last = {wall: now, sim};
+                requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+        }, SLOW_MOTION_GAP_MS);
+        await page.waitForFunction(ms => window.__bwSimLabRate.steadyWall >= ms, STEADY_MS, {timeout: 60000});
+        const probe = await lab(page, () => {
+            const p = window.__bwSimLabRate;
+            window.__bwSimLabRate = null;
+            return p;
+        });
+        return {rate: probe.steadySim / probe.steadyWall, ...probe};
     };
     await tool(page, 'run');
     await page.waitForFunction(() => window.__bwSimLab.status === 'running');
-    await wait(500);
-    const full = await rateFor(2500);
+    await page.waitForFunction(() => window.__bwSimLab._pane.session.time > 0, null, {timeout: 30000});
+    const fullRun = await rateFor();
     await page.getByTestId('bw-sim-lab-speed').selectOption('0.5');
     assert.equal(await lab(page, () => window.__bwSimLab._pane.timeScale), 0.5);
-    await wait(300);
-    const half = await rateFor(2500);
-    assert.ok(half / full > 0.35 && half / full < 0.65, `½× ran at ${half.toFixed(2)}, 1× at ${full.toFixed(2)} of wall time`);
+    const halfRun = await rateFor();
+    const full = fullRun.rate;
+    const half = halfRun.rate;
+    const stalls = run => `${run.stalls} stall(s), ${Math.round(run.stalledMs)} ms left out`;
+    assert.ok(half / full > 0.35 && half / full < 0.65,
+        `½× ran at ${half.toFixed(2)}, 1× at ${full.toFixed(2)} of steady wall time ` +
+        `(1×: ${stalls(fullRun)}; ½×: ${stalls(halfRun)})`);
+    console.log(`note: speed measured over steady frames: ½× ${half.toFixed(2)}, 1× ${full.toFixed(2)} of wall time ` +
+        `(1×: ${stalls(fullRun)}; ½×: ${stalls(halfRun)})`);
     out.halfRate = half / full;
     await page.getByTestId('bw-sim-lab-speed').selectOption('1');
     assert.equal(await lab(page, () => window.__bwSimLab._pane.timeScale), 1);

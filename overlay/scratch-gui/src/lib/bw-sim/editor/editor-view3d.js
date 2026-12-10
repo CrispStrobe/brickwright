@@ -1081,7 +1081,21 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     const lowestLdu = pl => {
         const geometry = partGeometry(pl.part, read, colors);
         if (!geometry.boundingBox) geometry.computeBoundingBox();
-        const box = new Box3().copy(geometry.boundingBox).applyMatrix4(worldMatrix(pl.position, pl.rotation));
+        const matrix = worldMatrix(pl.position, pl.rotation);
+        const vertices = geometry.attributes && geometry.attributes.position;
+        // The local box turned with the part is exact only for a quarter-turn pose; at any other
+        // (a mirrored bent liftarm, a part on a 45° hinge) its corners reach below the drawn mesh
+        // and the floor would lift a part that never touched it. There, the mesh's own vertices.
+        if (vertices && vertices.count && !pl.rotation.every(v => v === 0 || v === 1 || v === -1)) {
+            const e = matrix.elements;
+            let min = Infinity;
+            for (let i = 0; i < vertices.count; i++) {
+                const y = e[1] * vertices.getX(i) + e[5] * vertices.getY(i) + e[9] * vertices.getZ(i) + e[13];
+                if (y < min) min = y;
+            }
+            return Number.isFinite(min) ? -min / LDU_M : -Infinity;
+        }
+        const box = new Box3().copy(geometry.boundingBox).applyMatrix4(matrix);
         return box.isEmpty() ? -Infinity : -box.min.y / LDU_M;
     };
     /**

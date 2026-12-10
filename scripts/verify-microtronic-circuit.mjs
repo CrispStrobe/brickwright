@@ -166,7 +166,7 @@ try {
         await page.getByTestId(`bw-microtronic-code-${action}`).click();
     };
     let code = await selectCode();
-    await typeIntoEditor(page, '00: 1A0\n01: FE0\n02: F00');
+    await typeIntoEditor(page, '00: 1A0\n01: FE0\n02: F00', {within: code});
     await codeAction('run');
     await waitForProgram(firstId, {output: 10, pc: 2, running: false});
     assert.equal(await panel.locator('[data-microtronic-bit="OUT2"]').getAttribute('data-high'), 'true');
@@ -174,7 +174,7 @@ try {
     pass('Run applies the visible program draft and executes it on the installed engine');
 
     const accepted = (await snapshot(firstId)).source;
-    await typeIntoEditor(page, '00: WRONG');
+    await typeIntoEditor(page, '00: WRONG', {within: code});
     await codeAction('load');
     await code.getByRole('alert').waitFor();
     assert.equal((await snapshot(firstId)).source, accepted, 'Invalid text must not replace the accepted program');
@@ -283,7 +283,7 @@ try {
     await page.locator('.bw-circuit-designer[data-sim-mode="simulate"]').first().waitFor();
     const draft = '00: 1B0\n01: FE0\n02: F00';
     code = await selectCode();
-    await typeIntoEditor(page, draft);
+    await typeIntoEditor(page, draft, {within: code});
     const beforeDraftTick = await snapshot('microtronic');
     await waitForElapsed(beforeDraftTick.tNs, 300_000_000n);
     assert.equal(await code.locator('.cm-content').innerText(), draft);
@@ -300,7 +300,7 @@ try {
     assert.equal(saved.wires.length, 25);
     await writeFile(path.join(output, 'saved-circuit.json'), savedBytes);
     code = await selectCode();
-    await typeIntoEditor(page, 'F00');
+    await typeIntoEditor(page, 'F00', {within: code});
     await codeAction('load');
     assert.equal((await snapshot('microtronic')).program[0], 0xF00, 'The load check must restore a genuinely different program');
     await circuitTab.click();

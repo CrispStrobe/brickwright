@@ -94,6 +94,14 @@ function control (mode = 'late', circuitDelay = 1000) {
         locator (selector) {
             if (selector === '[aria-selected="true"]') return 'selected-tab-marker';
             if (selector === '[data-right-pane]') return stage;
+            // After the ROM runs, the Z80 hands its serial terminal to the Controller view;
+            // the gate waits for that, then returns to Debugger and waits for Controller to close.
+            if (selector === '[data-right-pane] [data-testid="bw-serial-console"]') {
+                return {async waitFor (options) {timeout(options);assert.ok(media, 'serial hand-off follows the ROM');order.push('serial');clock += 500;}};
+            }
+            if (selector === '[data-bw-stage-dock="controller"]') {
+                return {first: () => ({async waitFor (options) {timeout(options);assert.equal(options.state, 'hidden');order.push('controller hidden');clock += 250;}})};
+            }
             assert.equal(selector, '[data-debug-panel]:visible');return panel;
         }
     };
@@ -104,7 +112,8 @@ function control (mode = 'late', circuitDelay = 1000) {
 test('actual history setup registers before even a synchronous applied acknowledgement', async () => {
     const c = control('sync');let result;await assert.doesNotReject(async () => {result = await c.prepare();});
     assert.equal(result.deviceApplied, true);
-    assert.deepEqual(c.order, ['observe', 'select', 'await-applied', 'circuit', 'visible', 'view control', 'debugger view', 'media', 'record', 'cleanup']);
+    assert.deepEqual(c.order, ['observe', 'select', 'await-applied', 'circuit', 'visible', 'view control', 'debugger view', 'media',
+        'serial', 'view control', 'debugger view', 'controller hidden', 'record', 'cleanup']);
     assert.equal(c.media.applied, true);assert.equal(c.media.visible, true);assert.equal(c.media.debuggerVisible, true);
     assert.deepEqual(c.media.bytes, [0x3e, 0, 0x32, 0, 0x80, 0x3c, 0xc3, 2, 0]);
     assert.equal(c.listeners, 0);assert.equal(c.window.__bwDebugHistorySetup, undefined);
@@ -114,7 +123,7 @@ test('late applied acknowledgement precedes visible Circuit and ROM, sharing the
     assert.deepEqual(Array.from(result.events), ['ev3', 'z80']);
     assert.ok(c.order.indexOf('await-applied') < c.order.indexOf('media'));
     assert.equal(c.media.applied, true);assert.equal(c.media.visible, true);assert.equal(c.media.debuggerVisible, true);
-    assert.deepEqual(c.timeouts, [30000, 29000, 27000, 26000, 25000, 24250, 24000]);
+    assert.deepEqual(c.timeouts, [30000, 29000, 27000, 26000, 25000, 24250, 24000, 23500, 22750, 22500, 22250]);
 });
 test('absent or wrong device acknowledgement refuses before media and cleans its real observer', async () => {
     for (const mode of ['missing', 'wrong', 'wrong-key']) {

@@ -109,9 +109,13 @@ function inEditor (assertions, initialProps = {}) {
             ReactDOM.unmountComponentAtNode(app);
             window.close();
             process.exit(0);
-        })().catch(error => { console.error(error); process.exit(1); });
+        // Write straight to stderr: an assertion block may have replaced console.error.
+        })().catch(error => { process.stderr.write(String(error?.stack || error) + '\\n'); process.exit(1); });
     `;
-    try { execFileSync(process.execPath, ['-e', script], {timeout: 30000, stdio: 'pipe'}); }
+    // Node process warnings (typeless-package ESM on Node 22, localStorage on later
+    // releases) arrive through console.error, which the editor-error assertions
+    // collect; none of them is an editor error.
+    try { execFileSync(process.execPath, ['--no-warnings', '-e', script], {timeout: 30000, stdio: 'pipe'}); }
     catch (error) { throw new Error(error.stderr?.toString() || error.message); }
 }
 

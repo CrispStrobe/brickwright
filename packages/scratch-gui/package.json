@@ -40,6 +40,7 @@
     "@codemirror/search": "^6.5.8",
     "@codemirror/state": "^6.7.1",
     "@codemirror/theme-one-dark": "^6.1.2",
+    "@lezer/highlight": "^1.2.3",
     "@lit/react": "^1.0.8",
     "@microbit/microbit-universal-hex": "^0.2.2",
     "@wokwi/elements": "^1.9.2",

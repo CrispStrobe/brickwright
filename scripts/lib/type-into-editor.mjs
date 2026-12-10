@@ -23,12 +23,13 @@ import {shareOfBudget} from './gate-budget.mjs';
 /**
  * @param {import('playwright').Page} page
  * @param {string} text - program text, or an empty string to clear the editor
- * @param {{editorWaitMs?: number, typedWaitMs?: number}} [opts]
+ * @param {{editorWaitMs?: number, typedWaitMs?: number, within?: import('playwright').Locator}} [opts]
+ *   within: the view that owns the editor, when the page holds more than one
  */
 export async function typeIntoEditor (page, text, opts = {}) {
     const editorWait = opts.editorWaitMs ?? shareOfBudget(1 / 3, 60_000);
     const typedWait = opts.typedWaitMs ?? shareOfBudget(1 / 6, 20_000);
-    const cm = page.locator('.cm-content').first();
+    const cm = (opts.within ?? page).locator('.cm-content').first();
     // synchronisation before the click and the typed-text check below, not an appearance
     // assertion; a miss is renamed to the finding it is  // gate-shapes-allow
     await cm.waitFor({state: 'visible', timeout: editorWait}).catch(() => {
@@ -40,9 +41,9 @@ export async function typeIntoEditor (page, text, opts = {}) {
     await page.keyboard.press('Delete');
     if (text) await page.keyboard.insertText(text);
     const firstLine = (text.split('\n').find(line => line.trim()) || '').trim();
-    await page.waitForFunction(needle => {
-        const editor = document.querySelector('.cm-content');
-        if (!editor) return false;
+    const editor = await cm.elementHandle();
+    await page.waitForFunction(({editor, needle}) => {
+        if (!editor?.isConnected) return false;
         return needle ? editor.textContent.includes(needle) : !editor.textContent.trim();
-    }, firstLine, {timeout: typedWait});
+    }, {editor, needle: firstLine}, {timeout: typedWait});
 }

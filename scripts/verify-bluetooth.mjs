@@ -80,7 +80,15 @@ await page.addInitScript(() => {
     delete Navigator.prototype.bluetooth;
     // listen resolves to an unlisten function, as Tauri's does: the desktop menu bridge
     // (lib/desktop-editor-menu.js, d9aa15eef) chains on it, and `() => {}` crashed the GUI.
-    window.__TAURI__ = {core: {invoke: () => Promise.resolve()}, event: {listen: () => Promise.resolve(() => {})}};
+    // No native service is listening: the native Scratch Link channel the app
+    // falls back to (lib/native-scratch-link-bridge.js) is refused as an app
+    // without that service refuses it. Every other command still resolves.
+    const absentService = command => /^scratchlink_bridge_|^plugin:scratchlink-original\|/.test(String(command));
+    window.__TAURI__ = {core: {invoke: command => absentService(command)
+        ? Promise.reject(new Error(`${command}: no Bluetooth service in this app`))
+        : Promise.resolve()}, event: {listen: () => Promise.resolve(() => {})}};
+    // Connection diagnostics is offered in Settings once Debug diagnostics is on.
+    localStorage.setItem('bw-debug-diagnostics', '1');
 });
 
 await page.goto(url, {waitUntil: 'domcontentloaded'});
@@ -130,7 +138,9 @@ check('the panel captured startup logging',
     await page.evaluate(() => window.__brickwrightDiagnostics.entries().length > 0));
 
 const closeBox = await page.evaluate(() => {
-    const button = [...document.querySelectorAll('button')].find(b => b.textContent === 'Close');
+    // The diagnostics panel's own Close, not another (hidden) Close in the app.
+    const button = [...document.querySelectorAll('button')].find(b => b.textContent === 'Close' &&
+        b.parentElement?.textContent.includes('Connection diagnostics'));
     if (!button) return null;
     const r = button.getBoundingClientRect();
     return {top: r.top, right: r.right, width: r.width, height: r.height};
@@ -142,7 +152,8 @@ check('Close is on-screen and finger-sized',
     JSON.stringify(closeBox));
 
 await page.evaluate(() => {
-    [...document.querySelectorAll('button')].find(b => b.textContent === 'Close').click();
+    [...document.querySelectorAll('button')].find(b => b.textContent === 'Close' &&
+        b.parentElement?.textContent.includes('Connection diagnostics')).click();
 });
 check('Close dismisses the panel',
     !(await page.evaluate(() => (document.body.innerText || '').includes('Run Bluetooth self-test'))));

@@ -53,7 +53,7 @@ class Page extends EventEmitter {
     context(){return{browser:()=>({newPage:async()=>this.control})};}
     getByTestId(){return this.locator();}
     locator(){const page=this;return{click:async()=>{},check:async()=>{},fill:async()=>{},selectOption:async()=>{},
-        count:async()=>1,waitFor:async()=>{},getByRole:()=>page.locator(),locator:()=>page.locator(),
+        count:async()=>1,waitFor:async()=>{},isVisible:async()=>false,getByRole:()=>page.locator(),locator:()=>page.locator(),
         setInputFiles:async({name})=>{page.window.__bwSimLab._pane.state.modelFile=name;}};}
     async waitForFunction(){}
     async screenshot(){}

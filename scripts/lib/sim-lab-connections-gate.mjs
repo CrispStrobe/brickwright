@@ -59,7 +59,9 @@ export const connectionInteractions = async ({browser, errors, openSimLab, shots
     page.on('dialog', dialog => dialog.accept());
     const out = {};
     try {
-        await openSimLab(page, {program: null, via: 'arena'});
+        // The Code tab offers the SPIKE arena only for a SPIKE project (code-toolbar-actions.js: the SPIKE
+        // device, or a connected SPIKE port): open it from one, as a person would, then load the EV3 example.
+        await openSimLab(page, {via: 'arena'});
         await loadExample(page);
         await page.evaluate(() => {
             window.__bwConnectionHostBefore = {fetch: window.fetch, socket: window.WebSocket,

@@ -54,7 +54,7 @@ try {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {
         code: 'DEVICE SPIKE\nWHEN flag clicked:\n  set movement motors A B\n  move forward 1 cm\n', source: 'spike-browser-proof'
     }})));
-    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
         null, {timeout: 60000});
     await openSpikeArena(page);
     await page.getByTestId('bw-spike-simulator').waitFor();
@@ -69,7 +69,7 @@ try {
     await help.getByTestId('bw-dismiss-code-status').click();
     await help.getByRole('button', {name: 'Close Code help', exact: true}).click();
     await page.getByTestId('bw-spike-arena-load-solution').click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'),
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
         null, {timeout: 60000});
     assert.equal(await page.evaluate(() => window.__bwSpikeArena?._pane.spikeLoaded()), true);
     await page.getByTestId('bw-spike-arena-start').click();

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {chromium, firefox} from 'playwright';
 
 const engine = process.env.BW_ROBOT_BROWSER === 'firefox' ? firefox : chromium;
-const browser = await engine.launch(engine === chromium ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
+const browser = await engine.launch(engine === chromium ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} :
+    {firefoxUserPrefs: {'webgl.force-enabled': true}}); // a runner's software GL is blocklisted in Firefox
 const url = process.argv[2] || 'http://127.0.0.1:8242/';
 const open = async () => {
     const page = await browser.newPage({viewport: {width: 1400, height: 900}, locale: 'en-US', serviceWorkers: 'block'});

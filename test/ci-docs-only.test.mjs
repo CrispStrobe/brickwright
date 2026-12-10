@@ -147,6 +147,7 @@ const executeShell = (shell, inputs) => {
                 NEED_HEAVY: 'true', NEED_LIGHT: 'true', NEED_ROBOTLAB: 'true', NEED_FPGA: 'true',
                 NEED_LIGHTCAD1: 'false', NEED_LIGHTCAD2: 'false', NEED_LIGHTCAD3: 'false',
                 NEED_LIGHTARTWORK: 'false', NEED_ROBOTVIEW: 'false',
+                NEED_HEAVY2: 'false', NEED_LIGHT2: 'false', NEED_LIGHT3: 'false', NEED_LIGHT4: 'false',
                 SCOPE_RESULT: 'success', GUARD_RESULT: 'success',
                 BASIC: 'false', BASIC_RESULT: 'skipped', FAST: 'false', THOROUGH: 'false',
                 BROWSER: 'false', BROWSER_RESULT: 'skipped', FPGA: 'false', FPGA_RESULT: 'skipped',

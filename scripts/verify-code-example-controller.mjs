@@ -150,7 +150,7 @@ try {
     await openCodeActions(page);
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for PyBadge'}).click()
+        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for Adafruit PyBadge'}).click()
     ]);
     assert.equal(download.suggestedFilename(), 'pybadge-basic.c');
     assert.match(await readFile(await download.path(), 'utf8'), /^\/\* CrispBASIC C99 target: pybadge \*\//);

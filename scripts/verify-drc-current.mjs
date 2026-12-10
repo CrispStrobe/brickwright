@@ -147,10 +147,17 @@ try {
      * into a timeout, which reads as infrastructure trouble rather than as the
      * defect it is.
      */
-    const loadAndRead = async (data, settled) => {
+    const loadAndRead = async (data, settled, {simulate = false} = {}) => {
         await page.evaluate(value => new Promise(res => {
             window.__bwDrcCircuitTab.setState({circuitData: value}, res);
         }), data);
+        // Build is unpowered and SIM is the power (bw-circuit-ui, owner
+        // 2026-12-08). bw-board's own ceiling reads a powered board, so a
+        // bench settled on it is switched to SIM by the designer's toggle.
+        if (simulate) {
+            await designer.getByRole('radio', {name: 'Sim mode'}).click();
+            await page.waitForFunction(() => window.__circuit?.board?.powered === true, null, {timeout: 10000});
+        }
         const chip = designer.locator('[data-warnings-chip]');
         try {
             await chip.first().waitFor({state: 'visible', timeout: 30000});
@@ -206,7 +213,7 @@ try {
     // in both builds (and bench 1 never raises, so it cannot be stale text from
     // the previous popover). Rule 8's sentence is the thing under test here and
     // is deliberately NOT the settle marker.
-    const two = await loadAndRead(ratedBench(), 'at maximum ratings');
+    const two = await loadAndRead(ratedBench(), 'at maximum ratings', {simulate: true});
     check('kind-rated-only bench raises the warning chip', two.chip);
     console.log(`  bench 2 findings:\n    ${two.text.replace(/\n/g, '\n    ')}`);
     check('bench 2 sums 25 x 5 mA of rated parts into rule 8 as 125 mA',

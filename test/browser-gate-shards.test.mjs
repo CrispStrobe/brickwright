@@ -115,14 +115,14 @@ test('the invariants can fail, each by name (mutation)', () => {
     assert.ok(at > 0);
     const block = yml.slice(at, yml.indexOf('\n      - ', at + 1));
     // a. drop the clause → unassigned
-    const noClause = yml.replace(block, block.replace(/ && matrix\.shard == '[a-z]+'/, ''));
+    const noClause = yml.replace(block, block.replace(/ && matrix\.shard == '[a-z0-9]+'/, ''));
     assert.notEqual(noClause, yml);
     assert.deepEqual(partition(parseJobs(noClause)).unassigned, [gateName]);
     // b. name a shard the matrix lacks → unknownShard
-    const ghost = yml.replace(block, block.replace(/matrix\.shard == '[a-z]+'/, "matrix.shard == 'ghost'"));
+    const ghost = yml.replace(block, block.replace(/matrix\.shard == '[a-z0-9]+'/, "matrix.shard == 'ghost'"));
     assert.deepEqual(partition(parseJobs(ghost)).unknownShard, [`${gateName} (ghost)`]);
     // c. two clauses → multi
-    const twice = yml.replace(block, block.replace(/matrix\.shard == '([a-z]+)'/, "matrix.shard == '$1' && matrix.shard == 'light'"));
+    const twice = yml.replace(block, block.replace(/matrix\.shard == '([a-z0-9]+)'/, "matrix.shard == '$1' && matrix.shard == 'light'"));
     assert.deepEqual(partition(parseJobs(twice)).multi.map(m => m.split(' (')[0]), [gateName]);
     // d. every heavy gate moved to light → the heavy shard is empty
     const allLight = yml.replace(/matrix\.shard == 'heavy'/g, "matrix.shard == 'light'");

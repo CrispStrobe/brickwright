@@ -66,7 +66,11 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
         window, localStorage, CustomEvent, isSpectrumAssemblyTarget);
     Object.setPrototypeOf(component, Compiler.prototype);
     await component.assembleAndRun();
-    assert.deepEqual(requests, [{source: 'mov a,#42', device: 'stc15w408as', dialect: 'auto'}]);
+    // The request carries the build's cancellation signal (one owned build per editor).
+    assert.equal(requests.length, 1);
+    assert.ok(requests[0].signal instanceof AbortSignal, 'the assemble request is cancellable');
+    const {signal, ...request} = requests[0];
+    assert.deepEqual(request, {source: 'mov a,#42', device: 'stc15w408as', dialect: 'auto'});
     assert.equal(component.state.busy, false);
     assert.equal(component.state.status, 'running');
     const delivery = events.find(event => event.type === 'bw-asm-rom-ready');

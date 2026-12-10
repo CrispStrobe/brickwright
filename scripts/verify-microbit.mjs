@@ -1,4 +1,4 @@
-import {openCodeActions as openCodeMenu} from './lib-code-actions.mjs';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 /**
  * Playwright verification: micro:bit MicroPython tab + simulator.
  *
@@ -55,9 +55,24 @@ async function verify () {
             process.exit(1);
         }
 
+        // The micro:bit MicroPython view ('🤖 micro:bit') is a menu item under
+        // the language row's "+" (bw-lang-more-menu), offered per device.
+        const microbitOffered = async () => {
+            const row = page.getByTestId('bw-lang-row');
+            const menu = page.getByTestId('bw-lang-more-menu');
+            const more = row.getByTestId('bw-lang-more');
+            if (!(await more.isVisible().catch(() => false))) return false;
+            if (!(await menu.isVisible())) await more.click();
+            await menu.waitFor();
+            const offered = await menu.getByRole('menuitem', {name: '🤖 micro:bit', exact: true}).count() > 0;
+            await page.keyboard.press('Escape');
+            if (await menu.isVisible()) await more.click();
+            await menu.waitFor({state: 'hidden'});
+            return offered;
+        };
+
         // ── 1. Verify micro:bit tab is NOT visible before selecting device ──
-        let microbitTab = page.locator('button:has-text("micro:bit")').first();
-        if (await microbitTab.count() === 0) {
+        if (!(await microbitOffered())) {
             pass('micro:bit tab hidden when no device selected');
         } else {
             console.log('  note: micro:bit tab visible without device (might have prior state)');
@@ -76,8 +91,7 @@ async function verify () {
         }
 
         // ── 3. Verify micro:bit tab now appears ──
-        microbitTab = page.locator('button:has-text("micro:bit")').first();
-        if (await microbitTab.count() > 0) {
+        if (await microbitOffered()) {
             pass('micro:bit tab appeared after selecting device');
         } else {
             fail('micro:bit tab not visible after selecting device');
@@ -106,9 +120,8 @@ async function verify () {
         }
 
         // ── 5. Switch to micro:bit tab → verify MicroPython output ──
-        microbitTab = page.locator('button:has-text("micro:bit")').first();
-        if (await microbitTab.count() > 0) {
-            await microbitTab.click();
+        if (await microbitOffered()) {
+            await selectCodeLanguage(page, '🤖 micro:bit');
             await page.waitForTimeout(3000);
 
             const editorText = await page.locator('.cm-content').first().innerText().catch(() => '');
@@ -220,7 +233,7 @@ async function verify () {
 
             await stopBtn.click();
             await page.waitForFunction(element => element.disabled, await stopBtn.elementHandle());
-            const greenFlag = page.locator('[class*="green-flag_green-flag"], [aria-label*="Go"], [aria-label*="Start"]')
+            const greenFlag = page.locator('[class*="green-flag_green-flag"]:visible')
                 .first();
             if (await greenFlag.count() > 0) {
                 await greenFlag.click();
@@ -270,6 +283,11 @@ async function verify () {
         // alias and not a circuit-bench error. Retarget in the live UI, run,
         // and require device-correct board identity on the shared pane.
         await deviceSelect.selectOption('calliopemini');
+        // A device switch ends the running simulation and closes its pane;
+        // the learner runs the retargeted program with the same control.
+        const calliopeRun = page.locator('[data-testid="bw-microbit-flash"]').first();
+        await page.waitForFunction(element => element && !element.disabled, await calliopeRun.elementHandle());
+        await calliopeRun.click();
         const simFrameElement = page.locator('[data-testid="bw-microbit-iframe"]').first();
         await page.waitForFunction(element => /Calliope mini/i.test(element.title),
             await simFrameElement.elementHandle());
@@ -288,14 +306,13 @@ async function verify () {
         // reach generated code and run it. A device-only test missed that the
         // tab visibility predicate named microbit but omitted calliopemini.
         await deviceSelect.selectOption('microbit');
-        const actions = page.locator('[data-testid="bw-code-actions"]');
-        await openCodeMenu(page);
-        const catalogToggle = page.locator('[data-testid="bw-catalog-toggle"]');
-        await catalogToggle.waitFor({state: 'visible', timeout: 15000});
-        await catalogToggle.click();
-        const catalogSearch = page.locator('[data-testid="bw-catalog-search"]');
-        await catalogSearch.fill('Sensor Readout');
-        const sensorExample = page.locator('[data-testid="bw-catalog-item"][title="mb02-sensors"]');
+        // The catalogue is the shared Examples menu's full library now
+        // (bw-code-examples-trigger), not a toggle in the Code actions menu.
+        await page.getByTestId('bw-code-examples-trigger').click();
+        await page.getByTestId('bw-code-examples-picker').getByTestId('bw-open-full-example-library').click();
+        const gallery = page.getByRole('dialog', {name: 'Examples library'});
+        await gallery.getByTestId('bw-catalog-search').fill('Sensor Readout');
+        const sensorExample = gallery.locator('[data-testid="bw-catalog-item"][title="mb02-sensors"]');
         await sensorExample.waitFor({state: 'visible', timeout: 15000});
         await sensorExample.click();
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.cm-content'))
@@ -305,10 +322,11 @@ async function verify () {
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.cm-content'))
             .some(element => /DEVICE CALLIOPEMINI/.test(element.textContent || '')));
         pass('authored Sensor Readout example retargeted to Calliope pseudocode');
-        const calliopeTab = page.getByRole('button', {name: /Calliope/i}).first();
+        // The generated-code view is '🤖 Calliope' under the language row's "+".
+        const langMenu = page.getByTestId('bw-lang-more-menu');
+        await page.getByTestId('bw-lang-row').getByTestId('bw-lang-more').click();
+        const calliopeTab = langMenu.getByRole('menuitem', {name: '🤖 Calliope', exact: true});
         await calliopeTab.waitFor({state: 'visible', timeout: 15000});
-        await page.waitForFunction(element => element && !element.disabled,
-            await calliopeTab.elementHandle(), {timeout: 15000});
         if (await calliopeTab.count() === 1) {
             pass('authored micro:bit example retains a device-correct generated-code tab after Calliope retarget');
         } else {
@@ -316,9 +334,15 @@ async function verify () {
         }
         await calliopeTab.click();
         const globalStop = page.locator('[data-testid="bw-microbit-stop"]').first();
-        if (await globalStop.isEnabled()) await globalStop.click();
-        await page.locator('[class*="green-flag_green-flag"], [aria-label*="Go"], [aria-label*="Start"]')
-            .first().click();
+        // The retarget closed the simulator pane; stop a run only if one is shown.
+        if (await globalStop.count() && await globalStop.isEnabled()) await globalStop.click();
+        // The stage's green flag itself: an aria-label "Go" match also takes
+        // the Code IDE's "Go to line", which comes first in the document.
+        // The retarget closed the simulator, and the right pane with it: the
+        // learner reopens the pane to reach the stage's green flag.
+        const paneToggle = page.locator('[data-right-pane-toggle]').first();
+        if (await paneToggle.getAttribute('aria-pressed') === 'false') await paneToggle.click();
+        await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
         await page.waitForFunction(element => element && !element.disabled,
             await globalStop.elementHandle());
         if (await globalStop.isEnabled()) {

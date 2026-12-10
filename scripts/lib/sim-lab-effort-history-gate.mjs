@@ -103,7 +103,12 @@ export const effortHistoryInteractions = async (page, {shotsDir, restoreProject,
 
     // The arena handover really unmounts the persistent Robot Lab tab.
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-device-select').selectOption('spike', {timeout: 60000});
+    // The arena is offered for a SPIKE project (code-toolbar-actions.js); SPIKE is no longer a machine in the
+    // device picker, so make this one a SPIKE project the way openSimLab does: a DEVICE SPIKE program into blocks.
+    await page.evaluate(code => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code, source: 'sim-lab-proof'}})),
+        'DEVICE SPIKE\nWHEN flag clicked:\n  set movement motors A B\n');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'),
+        null, {timeout: 60000});
     await openSpikeArena(page);
     await page.getByTestId('bw-spike-simulator-use-arena').click();
     await page.waitForFunction(() => !window.__bwSimLab);

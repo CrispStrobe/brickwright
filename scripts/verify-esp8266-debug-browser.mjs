@@ -110,6 +110,9 @@ try {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-right-pane-hidden', '0');
         localStorage.setItem('bw-debug-dock', 'right');
+        // The diagnostic log records when Code's machine switch settles; the
+        // hand-off below waits for that record (see the selectOption step).
+        localStorage.setItem('bw-diagnostic-capture', '1');
     });
     await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 90000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -120,6 +123,19 @@ try {
     check('the Code-tab picker offers ESP8266',
         await select.locator('option[value="esp8266"]').count() === 1);
     await select.selectOption('esp8266');
+    // Choosing a machine is asynchronous: chooseEditorMachine reloads the
+    // project and finally stops whatever ran (vm.stopAll), which reaches the
+    // Debugger as a Stop. A firmware delivered before that settles is the
+    // previous machine's run as far as the switch is concerned, and the switch
+    // cancelled it ("blink.bin loaded / not running" on CI). A real build can
+    // only follow a finished switch, so hand the image over only after the
+    // switch reports itself settled and applied.
+    await page.waitForFunction(() => {
+        try {
+            return JSON.parse(sessionStorage.getItem('bw-diagnostic-session-v1') || '[]').some(entry =>
+                entry.event === 'machine switch settled' && entry.fields?.outcome === 'applied');
+        } catch { return false; }
+    }, null, {timeout: 60000});
     await page.getByRole('tab', {name: /Circuit/}).click();
     await page.evaluate(bytes => {
         const detail = {format: 'firmware', kind: 'esp8266', target: 'esp8266',

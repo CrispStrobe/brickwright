@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const base = process.argv[2] || 'http://127.0.0.1:8242/';
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -15,10 +16,12 @@ try {
     await page.getByTitle('Add Extension', {exact: true}).click();
     const search = page.getByPlaceholder('Search', {exact: true});
     await search.fill('CAD');
-    for (const poster of ['cad-models', 'cad-shapes']) {
+    // Each card has its own inset: CAD models the cube, CAD shapes its own mark
+    // (extensions/index.jsx; verify-cad-gallery-workspace.mjs asserts the pairs).
+    for (const [poster, inset] of [['cad-models', 'cad-cube.svg'], ['cad-shapes', 'cad-shapes-mark.svg']]) {
         const banner = page.locator(`img[src$="/${poster}.webp"]`);
         const card = banner.locator('../..');
-        const badge = card.locator('img[src$="/cad-cube.svg"]');
+        const badge = card.locator(`img[src$="/${inset}"]`);
         await banner.scrollIntoViewIfNeeded();
         assert.ok(await banner.evaluate(async image => {
             await image.decode();
@@ -29,7 +32,7 @@ try {
             return image.clientWidth > 0 && image.clientWidth < 100;
         }));
     }
-    console.log('PASS both CAD cards have a distinct wide banner and a visible cube inset');
+    console.log('PASS both CAD cards have a distinct wide banner and a visible inset of their own');
     await page.getByText('Back', {exact: true}).click();
 
     await page.getByRole('tab', {name: 'Circuit', exact: true}).click();
@@ -48,6 +51,12 @@ try {
 
     const panel = page.locator('[data-microtronic-panel="microtronic"]:visible');
     await panel.getByRole('button', {name: 'Run', exact: true}).click();
+    // A loaded example starts with the designer's instruments column closed
+    // (bw-circuit-ui CircuitDesigner, owner ruling 2026-12-08); the switch
+    // controls live in that column, so open it with its toggle as a user would.
+    const designer = page.locator('.bw-circuit-designer:visible').last();
+    const expand = designer.getByRole('button', {name: 'Expand instruments panel'});
+    if (await expand.count()) await expand.click();
     await page.locator('[data-switch-control="input1"]:visible').click();
     await page.waitForFunction(() => {
         const board = window.__board;
@@ -58,8 +67,14 @@ try {
     await page.waitForFunction(() => window.__board?.getDeviceState('microtronic')?.output === 1);
 
     await panel.getByRole('button', {name: 'Halt', exact: true}).click();
-    await panel.getByRole('textbox', {name: 'Microtronic program', exact: true}).fill('00: 1A0\n01: FE0\n02: F00');
-    await panel.getByRole('button', {name: 'Run', exact: true}).click();
+    // The Controller shows the front panel only (MicrotronicSurface variant
+    // 'front'); the learner edits the program in Code's Microtronic editor
+    // (variant 'code', CodeMirror), the route verify-microtronic-circuit.mjs drives.
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    const code = page.locator('[data-microtronic-view="code"]:visible');
+    await typeIntoEditor(page, '00: 1A0\n01: FE0\n02: F00', {within: code});
+    await page.getByTestId('bw-code-actions-trigger').click();
+    await page.getByTestId('bw-microtronic-code-run').click();
     await page.waitForFunction(() => {
         const state = window.__board?.getDeviceState('microtronic');
         const part = window.__circuit?.getPart('microtronic');
