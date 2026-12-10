@@ -78,7 +78,8 @@ import {
     summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
 import {liveActivities} from '../../lib/bw-basic/live-electron-activities.js';
-import {z80Book, recordsActivity} from '../../lib/bw-basic/z80-work.js';
+import ElectronFiles from './electron-files.jsx';
+import {openLearnerBook, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
@@ -11323,8 +11324,10 @@ ${document.code}` : document.code;
             if (!valid || typeof controls !== 'string') throw new Error('Invalid listing');
             if (!available()) return;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
-            if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
-            if (api && shared && !this._z80Book) this._z80Book = z80Book(() => window.localStorage, this._starterBook);
+            if (api && !this._starterBook) {
+                this._z80Book = openLearnerBook(() => window.localStorage, api);
+                this._starterBook = this._z80Book.progress;
+            }
             this._starterWasm = compiled ? {...listing, entry} : null;
             this._starterLesson = api ? {id, filename, source, api, z80, shared, profile, compiled: Boolean(compiled)} : null;
             const slot = this.state.basicLearner || '1';
@@ -16313,6 +16316,11 @@ ${document.code}` : document.code;
                                         onChange={e => this.setState({basicRememberVisitors: e.target.checked})} />
                                     <span data-basic-option-label>{this.L.basicVisitors}</span>
                                 </label>}
+                            {this._starterLesson.shared && !this.state.running && !this.state.busy && !this.state.basicResetting &&
+                                <ElectronFiles key={this.state.basicFilename + this.state.basicLearner}
+                                    german={german} labels={this.L} slot={this.state.basicLearner}
+                                    lesson={this._starterLesson} book={this._z80Book}
+                                    onImport={() => this.selectElectronLearner(this.state.basicLearner)} />}
                             {this.state.basicResults && <button type="button" data-testid="bw-electron-clear"
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting}
                                 onClick={() => this.selectElectronLearner(this.state.basicLearner, true)}>

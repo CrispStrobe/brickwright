@@ -71,3 +71,28 @@ export function z80Book (open, progress) {
     };
 }
 export {recordsActivity};
+
+// Keep both codecs on one store even when the browser blocks storage.
+// This lets a learner open a file, work and download the changes in the
+// same tab. The UI still warns that a reload will lose temporary records.
+export function openLearnerBook (open, api) {
+    const progress = api.progressBook(open);
+    if (progress.persistent) return z80Book(open, progress);
+    const data = new Map();
+    const temporaryStore = {
+        // A full but readable store may still contain earlier work.
+        getItem (key) {
+            if (!data.has(key)) {
+                let raw;
+                try { raw = open()?.getItem(key); } catch { /* No browser storage. */ }
+                data.set(key, raw ?? null);
+            }
+            return data.get(key);
+        },
+        setItem: (key, value) => data.set(key, value),
+        removeItem: key => data.set(key, null)
+    };
+    const temporary = () => temporaryStore;
+    const volatile = {...api.progressBook(temporary), persistent: false};
+    return {...z80Book(temporary, volatile), temporaryStore};
+}

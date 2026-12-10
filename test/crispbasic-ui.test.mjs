@@ -9,7 +9,7 @@ import electronCatalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-
 import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js';
 import {loadElectronWasm} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
-import {z80Book, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
+import {openLearnerBook, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
@@ -49,7 +49,7 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {liveActivities, z80Book, recordsActivity, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {liveActivities, openLearnerBook, recordsActivity, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -335,7 +335,7 @@ test('Electron selection uses the running profile and never overwrites a retarge
     const hints = {'keyboard-de.bas': '9 Statistik', 'solver-en.bas': 'P run'};
     let delayed = false, body = source, confirm = true;
     const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, z80Book, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
+        liveActivities, openLearnerBook, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
         window: {confirm: () => confirm},
         fetch: async url => {
             requests.push(url.pathname);
@@ -400,7 +400,7 @@ test('SDL Controller picker opens both readable editions without inheriting an i
     const source = 'REM SPDX-License-Identifier: BSD-3-Clause\nlang%=1\nPROCmain\nEND\n';
     const requests = [];
     const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, z80Book, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
+        liveActivities, openLearnerBook, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
         window: {confirm: () => true},
         fetch: async url => {
             requests.push(url.pathname);
@@ -1097,7 +1097,7 @@ test('opening an old portable listing alone cannot grant Circuit access', async 
 test('the Wasm picker binds verified INTRO, revokes access on edit and forgets identity on exact source import', async () => {
     const base = new URL('../overlay/scratch-gui/', import.meta.url);
     const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, z80Book, recordsActivity, electronCatalogue, createElectronSession,
+        liveActivities, openLearnerBook, recordsActivity, electronCatalogue, createElectronSession,
         document: {baseURI: base.href}, window: {confirm: () => true},
         loadElectronWasm: entry => loadElectronWasm(entry, {base, fetcher: async url => new Response(readFileSync(url))}),
         fetch: async () => Response.json({'intro-en.bas': 'G tour', 'piano-de.bas': 'A spielt C'})

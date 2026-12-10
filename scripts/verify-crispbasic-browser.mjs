@@ -41,6 +41,9 @@ before(async () => {
         'components/tw-pseudocode/vdu-terminal.jsx'), 'utf8'),
     {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     const toolbar = resolve(gui, 'components/tw-pseudocode');
+    dynamic.set('/test-gui/components/tw-pseudocode/electron-files.js', (await transform(
+        await readFile(resolve(toolbar, 'electron-files.jsx'), 'utf8'),
+        {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     dynamic.set('/test/toolbar/sim-lab-toolbar.js', (await transform(
         await readFile(resolve(toolbar, 'sim-lab-toolbar.jsx'), 'utf8'),
         {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
@@ -856,3 +859,81 @@ test('the four workshop shortcuts draw translated headings in the Code preview',
         }
     }
 });
+
+test('Electron learner download and selective import between isolated Code browsers',
+    {timeout: 60000}, async t => {
+        async function visit (slot, lesson) {
+            const {page} = await pageFor(t);
+            page.on('dialog', dialog => dialog.accept());
+            const get = name => page.getByTestId('bw-electron-' + name);
+            await page.evaluate(() => crispBasicEditor.setState({libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'}));
+            await page.getByTestId('bw-crispbasic-electron').selectOption(lesson);
+            await get('learner').selectOption(slot);
+            const play = async (...keys) => {
+                await page.getByTestId('bw-basic-run').click();
+                await page.getByTestId('bw-crispbasic-direct-keys').click();
+                assert.equal(await get('files').count(), 0);
+                await page.waitForFunction(() => crispBasicEditor.state.basicRawOutput.length > 0);
+                for (const key of keys) await page.keyboard.press(key, {delay: 40});
+                await page.waitForFunction(() => !crispBasicEditor.state.running);
+            };
+            return {page, get, play};
+        }
+        const source = await visit('2', 'en-piano');
+        await source.play('a', 's', 'q');
+        await source.page.getByTestId('bw-crispbasic-electron').selectOption('en-greeter');
+        await source.get('visitors').check();
+        await source.play('A', 'd', 'a', 'Enter', 't', 'H', 'i', 'Enter', 'q');
+        await source.page.getByTestId('bw-crispbasic-electron').selectOption('en-intro');
+        await source.get('results').filter({hasText: '2 activities saved'}).waitFor();
+        const download = async visitors => {
+            await source.get('files').click();
+            const consent = source.page.getByTestId('bw-file-visitors');
+            assert.equal(await consent.isChecked(), false);
+            if (visitors) await consent.check();
+            const ready = source.page.waitForEvent('download');
+            await source.get('export').click();
+            const file = await ready;
+            return {name: file.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await file.path())};
+        };
+        const work = await download(false);
+        assert.doesNotMatch(work.buffer.toString(), /Ada|visitors|Hi/);
+        const full = await download(true);
+        assert.match(full.buffer.toString(), /Ada/);
+        const target = await visit('3', 'de-intro');
+        const {page, get} = target;
+        assert.match(await get('results').textContent(), /New/);
+        await get('files').click();
+        await get('file').setInputFiles({...work, buffer: Buffer.from('{"version":1}')});
+        await page.getByRole('alert').filter({hasText: 'Invalid Electron file'}).waitFor();
+        await get('file').setInputFiles(full);
+        const visitors = page.getByTestId('bw-file-visitors');
+        assert.equal(await visitors.isChecked(), false);
+        await get('cancel').click();
+        assert.match(await get('results').textContent(), /New/);
+        await get('files').click();
+        await get('file').setInputFiles(full);
+        await get('import').click();
+        await get('results').filter({hasText: '2 activities saved'}).waitFor();
+        assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('Ada')), false);
+        await get('files').click();
+        await get('file').setInputFiles(full);
+        await get('import').waitFor();
+        assert.ok(await get('import').isDisabled());
+        await get('replace').check();
+        await visitors.check();
+        assert.ok(await get('import').isDisabled(), 'changed selection needs fresh consent');
+        await get('replace').check();
+        await get('import').click();
+        assert.equal(await get('visitors').isChecked(), false);
+        assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('Ada')), true);
+        await page.getByTestId('bw-crispbasic-electron').selectOption('de-piano');
+        await get('results').filter({hasText: '2/96'}).waitFor();
+        await target.play('d', 'q');
+        assert.match(await get('results').textContent(), /3\/96/);
+        await get('learner').selectOption('2');
+        assert.match(await get('results').textContent(), /New/);
+        await page.getByTestId('bw-crispbasic-source').fill('1 END\n');
+        await get('paused').waitFor();
+        assert.equal(await get('files').count(), 0);
+    });

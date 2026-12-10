@@ -5,10 +5,11 @@ import test from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import {runCompiledWasm} from '../packages/crisp-basic/src/compiled-wasm.mjs';
 import {graphicsOperation, GRAPHICS_OPERATIONS as op} from '../packages/crisp-basic/src/graphics-protocol.mjs';
-import {progressBook} from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
+import * as api from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {liveListing} from '../scripts/lib/electron-z80.mjs';
 import {LiveBbcZ80Runner} from '../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js';
-import {z80Book} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
+import {archiveLimit, exportPreview, importPreview} from '../overlay/scratch-gui/src/lib/bw-basic/electron-archive.js';
+import {openLearnerBook, z80Book} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import {decodeBbcNumber} from '../overlay/scratch-gui/src/lib/bw-basic/z80-projects.js';
 import {encodeBbcIntegers, decodeBbcIntegers, makeWasmRecords} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-records.js';
 
@@ -18,7 +19,7 @@ const today = new Date(2026, 11, 10);
 function fixture() {
     const data = new Map();
     const open = () => ({getItem: k => data.get(k), setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k)});
-    const reload = () => z80Book(open, progressBook(open));
+    const reload = () => z80Book(open, api.progressBook(open));
     const read = id => reload().read(id, '1');
     const count = id => reload().results(id, '1')?.count;
     // A new compiled instance and a fresh book every time. Stub the display
@@ -49,7 +50,7 @@ function fixture() {
         const result = runner.runToCompletion();
         assert.ok(result.waiting, result.reason);
     }
-    return {data, reload, play, z80, read, count};
+    return {data, reload, play, z80, read, count, context: (slot = '1', id = 'intro') => ({book: reload(), api, open, slot, id})};
 }
 
 const de = {language: 'de'};
@@ -202,4 +203,173 @@ test('BBC integer transport handles signed extremes and rejects fractional or tr
     assert.throws(() => encodeBbcIntegers([2147483648]), /integer/);
     assert.throws(() => decodeBbcIntegers(Uint8Array.of(0, 0, 0, 0, 127), 1), /integer/);
     assert.throws(() => decodeBbcIntegers(new Uint8Array(4), 1), /length/);
+});
+
+test('transfer all twelve activities between two stores, including 730 days and optional visitors', async t => {
+    const source = fixture();
+    const {play} = source;
+    await source.z80('piano', 'as');
+    await play('keyboard', '1xa\t9Q');
+    await play('greeter', 'Mäya\rTHallo!\rQ', {rememberVisitors: true});
+    await play('rivergame', 'C0FCG0CQ');
+    await play('solver', '2DW \rPAINT X;R 90;F 2\rRULE RFLB\rQ\r');
+    await play('turtle', 'F 0.75\rF 4\rGRID\rPAINT X; F 3\rQ\r');
+    await play('sketch', 'D\rUQ');
+    await play('patterns', '00S12  Q');
+    await play('gomoku', 'TH Q');
+    await play('dodgems', 'JTN9Q');
+    await play('bugzap', ' RQ');
+    let now = 10000;
+    t.mock.method(Date, 'now', () => now);
+    t.mock.method(performance, 'now', () => now);
+    await play('marslander', 'B' + '\0'.repeat(15) + 'Q', {tick: () => { now += 200; }});
+    const first = source.reload();
+    const [latest] = first.progress.days('1')[0];
+    source.data.set('crisp-starter-v1-1-keyboard-days', JSON.stringify(
+        Array.from({length: 730}, (_, i) => [latest - i, 100, 2, 10, 30])));
+    const plan = exportPreview(source.context());
+    const names = plan.rows.map(row => row.name);
+    assert.equal(names.length, 13);
+    assert.equal(first.results('intro', '1').count, 12);
+    const shared = plan.encode(names.filter(name => name !== 'visitors'));
+    assert.doesNotMatch(shared, /Mäya|Hallo|visitor|PAINT|\bRULE\b|slot|crisp-starter|bw-electron/);
+    const personal = plan.encode(names);
+    assert.match(personal, /Mäya/);
+    const target = fixture();
+    const preview = importPreview(target.context('3'), personal);
+    assert.equal(target.data.size, 0);
+    assert.doesNotMatch(JSON.stringify(preview.rows), /Mäya|Hallo/);
+    preview.apply(names.filter(name => name !== 'visitors'));
+    assert.equal(target.reload().read('greeter', '3'), null);
+    assert.equal(target.reload().results('intro', '3').count, 12);
+    const consent = importPreview(target.context('3', 'greeter'), personal);
+    assert.deepEqual(consent.rows.map(r => [r.name, r.replaces]), [['greeter', true], ['visitors', false]]);
+    consent.apply(['visitors']);
+    assert.equal(target.reload().progress.days('3').length, 730);
+    assert.equal(exportPreview(target.context('3')).encode(names), personal);
+    assert.equal(target.reload().results('intro', '1'), null);
+    assert.equal(target.reload().results('intro', '2'), null);
+    await target.play('piano', 'dQ', {...de, slot: '3'});
+    assert.deepEqual(target.reload().read('piano', '3')['pianoScore%'], [321, 323, 325]);
+    const edited = exportPreview(target.context('3', 'piano')).encode(['piano']);
+    const back = importPreview(source.context('1', 'piano'), edited);
+    assert.equal(back.rows[0].replaces, true);
+    assert.throws(() => back.apply(['piano']), /Confirm/);
+    back.apply(['piano'], true);
+    await source.z80('piano', 'a');
+    assert.deepEqual(source.read('piano')['pianoScore%'], [321, 323, 325, 321]);
+    assert.equal(source.read('greeter')['visitor$'][0], 'Mäya');
+});
+
+test('an activity only sees its own records, including legacy KEYBOARD with no prior history', async () => {
+    const source = fixture();
+    const target = fixture();
+    await source.play('piano', 'ASDQ');
+    await target.play('keyboard', '1xa\t9Q');
+    await target.play('piano', 'AQ');
+    source.reload().progress.write('keyboard', '1', Array(328).fill(0));
+    const text = exportPreview(source.context()).encode(['piano', 'keyboard']);
+    const preview = importPreview(target.context('1', 'keyboard'), text);
+    assert.deepEqual(preview.rows.map(r => r.name), ['keyboard']);
+    assert.throws(() => preview.apply(['piano']));
+    assert.throws(() => preview.apply([]));
+    assert.throws(() => preview.apply(['keyboard', 'keyboard']));
+    preview.apply(['keyboard'], true);
+    assert.deepEqual(target.reload().progress.days('1'), []);
+    assert.equal(target.data.has('crisp-starter-v1-1-keyboard-days'), false);
+    assert.equal(target.reload().progress.read('keyboard', '1').length, 328);
+    assert.equal(target.count('piano'), 1);
+    assert.deepEqual(importPreview(target.context('3', 'turtle'), text).rows, []);
+    assert.throws(() => exportPreview(source.context('4')));
+    assert.throws(() => importPreview(target.context('1', 'clock'), text));
+});
+
+test('refuse an entire malformed file, even when the invalid activity is not currently selected', async () => {
+    const {play, context, data} = fixture();
+    await play('piano', 'ASQ');
+    await play('keyboard', '1xa\t9Q');
+    await play('greeter', 'Ada\rQ', {rememberVisitors: true});
+    const text = exportPreview(context()).encode(['piano', 'keyboard', 'visitors']);
+    const before = new Map(data);
+    for (const damage of [
+        file => { file.version = 2; },
+        file => { file.format = 'basic'; },
+        file => { file.slot = '1'; },
+        file => { file.records.push(file.records[0]); },
+        file => { file.records[0].name = '__proto__'; },
+        file => { file.records[0].value['pianoScore%'][0] = -1; },
+        file => { file.records[1].value.scores[1] = -1; },
+        file => { file.records[1].value.days[0][0]++; },
+        file => { file.records[1].value.days = []; },
+        file => { file.records[2].value['visitor$'][0] = 'A\rB'; },
+        file => { file.records[2].value.source = 'END'; }
+    ]) {
+        const file = JSON.parse(text);
+        damage(file);
+        assert.throws(() => importPreview(context('2', 'piano'), JSON.stringify(file)));
+    }
+    assert.throws(() => importPreview(context('1'), text + ' '.repeat(archiveLimit)));
+    assert.throws(() => importPreview(context('1'), text.slice(0, -2)));
+    assert.deepEqual(data, before);
+});
+
+test('recheck saved data before replacement and restore earlier writes on a quota error', async () => {
+    const {context, play, data, reload} = fixture();
+    await play('piano', 'ASQ');
+    await play('rivergame', 'C0FCG0CQ');
+    await play('piano', 'ASDQ', {slot: '2'});
+    const names = ['piano', 'rivergame'];
+    const text = exportPreview(context()).encode(names);
+    const stale = importPreview(context('2'), text);
+    await play('rivergame', 'HQ', {slot: '2'});
+    const before = new Map(data);
+    assert.throws(() => stale.apply(names, true), /changed/);
+    assert.deepEqual(data, before);
+    const target = context('2');
+    const store = target.open();
+    let writes = 0;
+    const limited = {...store, setItem (k, v) {
+        if (++writes === 2) throw Error('Quota exceeded');
+        store.setItem(k, v);
+    }};
+    const preview = importPreview({...target, open: () => limited}, text);
+    assert.throws(() => preview.apply(names, true), /Quota/);
+    assert.equal(writes, 3);
+    assert.deepEqual(data, before);
+    assert.equal(reload().results('piano', '2').count, 3);
+});
+
+test('a browser without storage can import, edit and export until the tab is closed', async () => {
+    const {context, play} = fixture();
+    await play('keyboard', '1xa\t9Q');
+    await play('piano', 'ASQ');
+    const text = exportPreview(context()).encode(['keyboard', 'piano']);
+    const denied = () => { throw Error('Storage unavailable'); };
+    const book = openLearnerBook(denied, api);
+    const temporary = {api, book, open: denied, id: 'intro', slot: '2'};
+    assert.equal(book.persistent, false);
+    assert.equal(book.progress.persistent, false);
+    importPreview(temporary, text).apply(['keyboard', 'piano']);
+    assert.equal(book.progress.days('2').length, 1);
+    assert.equal(exportPreview(temporary).encode(['keyboard', 'piano']), text);
+    const work = book.read('piano', '2');
+    work['pianoTempo%'] = 180;
+    book.write('piano', '2', work);
+    const edited = exportPreview(temporary).encode(['piano']);
+    importPreview(context(), edited).apply(['piano'], true);
+    assert.equal(context().book.read('piano', '1')['pianoTempo%'], 180);
+    assert.equal(openLearnerBook(denied, api).results('intro', '2'), null);
+});
+
+test('read-only browser storage keeps earlier work available for temporary recovery', async () => {
+    const {play, context} = fixture();
+    await play('piano', 'ASQ');
+    const {open} = context();
+    const readOnly = () => ({...open(), setItem () { throw Error('No space left'); }});
+    const book = openLearnerBook(readOnly, api);
+    assert.equal(book.persistent, false);
+    assert.equal(book.results('piano', '1').count, 2);
+    book.clear('piano', '1');
+    assert.equal(book.results('piano', '1'), null);
+    assert.equal(context().book.results('piano', '1').count, 2);
 });

@@ -59,6 +59,11 @@ loading the next program. **Stop**, a failed worker or an edit discards
 changes from the current visit. Earlier completed visits remain saved.
 Tour position, clock and visit flags end with that INTRO run.
 
+After exiting, use [**Transfer work…**](DEVELOPMENT.md#transfer-saved-work)
+to export selected records or import them into a different browser or
+learner slot. INTRO offers all 12 activities. GREETER visitor details
+require a separate choice in each direction.
+
 The [isolated SDL viewer](../overlay/scratch-gui/static/crispbasic-sdl/compiled-viewer.mjs)
 runs the compiled worker with ordered VDU delivery and synchronous graphics
 requests. The pinned SDL renderer supplies key reads, waits and audio.

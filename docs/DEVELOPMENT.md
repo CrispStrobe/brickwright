@@ -206,6 +206,55 @@ On Z80, Stop retains the last complete checkpoint. In KEYBOARD, finish the drill
 or use Tab to return to the menu before stopping. If storage is unavailable,
 a warning indicates that work is temporary for the current editor instance.
 
+#### Transfer saved work
+
+Use **Transfer work…** (**Lernstand übertragen…**) beside the learner
+selector. This control appears while an unedited Z80 or compiled Wasm
+example with saved work support is idle. Exit with **Q** first. The
+regular in-app KEYBOARD, RIVERGAME and GREETER also see the imported
+counters through their shared learner slots.
+
+1. Select **INTRO** for the full collection, or a standalone activity to
+   transfer just that lesson. Choose the source learner. Open **Transfer
+   work…**, review the selected records and click **Export**. A PIANO file
+   includes the composition and playback settings. KEYBOARD includes its
+   practice calendar, up to 730 days.
+2. On the other computer open an example from the picker. Choose the
+   destination learner first. The language, machine and slot can all differ.
+   In **Transfer work…** choose **Open JSON file…** and review the preview.
+   A standalone activity shows only its own records in a larger file.
+3. Select the records to import. If any would replace existing work,
+   confirm the replacement and click **Import**. The other records and
+   learners stay untouched. The import replaces each selected record in
+   full, including its history. Use **Cancel** to leave everything as it
+   was. Run the example to resume.
+
+**GREETER names and custom replies** are separate from the teaching
+counters. The visitor book starts unchecked at both export and import.
+Choose it only with permission. Enabling it for a lesson and transferring
+it are separate choices. After import, enable the visitor option again
+before running GREETER. Files are plain text and can contain personal
+information, including practice dates and drawings. Store them privately.
+
+If the browser blocks storage, the editor can import and export using
+temporary memory. Download the changes before closing or reloading the tab.
+If storage fails during a session, export the work before reopening Code.
+
+The [file reader](../overlay/scratch-gui/src/lib/bw-basic/electron-archive.js)
+accepts at most 256 KiB of UTF-8 JSON. Version 1 uses format
+`brickwright-electron-learner` and a `records` array of unique
+`{name, value}` entries. Activity names use lowercase. The optional
+GREETER book has its own `visitors` entry. Files carry no destination slot,
+storage keys, executable listing, suspended machine state or INTRO session.
+The reader checks every entry on an isolated copy of the learner book
+before offering the preview. It rechecks selected destination values
+before writing and attempts to undo completed writes on a storage error.
+Avoid editing the same learner in two tabs during import.
+
+Run `node --test test/electron-wasm-records.test.mjs` for the cross-machine
+round trip. The staged Code browser checks include a real JSON download
+and file selection in two isolated browser contexts.
+
 #### Activity controls
 
 | Activity | Try it |
