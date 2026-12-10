@@ -952,14 +952,20 @@ async function runCase (page, row, example, previousText) {
         result.reason = 'never-started';
         result.detail = 'no run was recorded and nothing reported progress';
     } else if (/compil|build|assembl|load|boot|start|wait|connect|fetch|download/i.test(status || '') &&
-        !/running it on|\bis running\b/i.test(status || '') && Date.now() - clickedAt >= budget) {
+        !/running (it )?on|\bis running\b|läuft/i.test(status || '') && Date.now() - clickedAt >= budget) {
         result.reason = 'timeout';
         result.detail = `still "${status}" after ${Math.round(budget / 1000)} s`;
     } else if (baseline.staleText && observed?.text && observed.text.includes(baseline.staleText.slice(-80))) {
         result.reason = 'stale-output';
         result.detail = `only pre-Run output is shown: "${baseline.staleText.slice(-100)}"`;
+    } else if (result.needsInput && !stimulated) {
+        // A program that waits for a button, a key or a wired input, where the
+        // harness had no way to provide one (no simulator stimulus applies).
+        result.reason = 'needs-input';
+        result.detail = `waits for input the harness cannot provide; nothing shown within ${Math.round(budget / 1000)} s` +
+            `${status ? ` (status: ${status})` : ''}`;
     } else {
-        result.reason = Date.now() - clickedAt >= budget && !status ? 'empty-output' : 'empty-output';
+        result.reason = 'empty-output';
         result.detail = `no fresh output within ${Math.round(budget / 1000)} s${status ? ` (status: ${status})` : ''}`;
     }
     await pressStop(page);
