@@ -59,8 +59,9 @@ function open(id, german) {
     }
     const events = step();
     assert.ok(result.waiting);
-    assert.ok(events.some(e => e.type === 'mode' && e.n === 1));
-    assert.ok(events.some(e => e.type === 'plot'));
+    const mode = ['island', 'sketch', 'patterns', 'planets'].includes(id) ? 9 : 1;
+    assert.ok(events.some(e => e.type === 'mode' && e.n === mode));
+    if (!['clock', 'biorhythms'].includes(id)) assert.ok(events.some(e => e.type === 'plot'));
     const check = (en, de = en) => {
         const expected = german ? de : en;
         assert.ok(screen.includes(expected), JSON.stringify({id, expected, screen: screen.slice(-550)}));
@@ -71,11 +72,77 @@ function open(id, german) {
         assert.ok(result.done, screen.slice(-200));
         assert.equal(result.reason, 'ok');
     };
-    return {keys, check, finish, advance: ms => step('', ms)};
+    return {keys, check, finish, step, advance: ms => step('', ms)};
 }
 
 for (const german of [false, true]) {
     const lang = german ? 'DE' : 'EN';
+    test(lang + ' CLOCK rolls over at midnight, draws the dial and scores a lesson', () => {
+        const {keys, check, finish, step, advance} = open('clock', german);
+        keys('24\r');
+        check('Use a whole number', 'Ganze Zahl');
+        keys('23\r59\r59');
+        const dial = step('\r');
+        assert.equal(dial.filter(e => e.type === 'draw').length, 63);
+        check('23:59:59');
+        advance(1120);
+        check('00:00:00');
+        keys('2L0915\r');
+        check('Correct! Enter next', 'Richtig! Enter weiter');
+        check('1 / 6');
+        finish('LRQ\r');
+    });
+    test(lang + ' BIORHYTHMS distinguishes leap centuries and jumps to a new date', () => {
+        const {keys, check, finish, step} = open('biorhythms', german);
+        keys('29/02/1900\r');
+        check('Invalid date', 'Ungültiges Datum');
+        const chart = step('\r');
+        assert.ok(chart.some(e => e.type === 'plot'));
+        check('29/02/2000');
+        check('Day 59', 'Tag 59');
+        check('23d -0.4028d +0.6233d -0.97');
+        keys('J01032000\r');
+        check('Day 60', 'Tag 60');
+        finish('HQ');
+    });
+    test(lang + ' SKETCH draws, undoes and redoes a dot, then opens the glass lesson', () => {
+        const {keys, check, finish} = open('sketch', german);
+        keys('\rU');
+        check('MARKS 0/512', 'ZÜGE 0/512');
+        keys('Y');
+        check('MARKS 1/512', 'ZÜGE 1/512');
+        keys('H');
+        check('stained glass window', 'buntes Glasfenster');
+        finish();
+    });
+    test(lang + ' PATTERNS combines digits, saves the design and changes palettes', () => {
+        const {keys, check, finish} = open('patterns', german);
+        keys('12S');
+        check('Saved. B to compare', 'Gespeichert. B Tausch');
+        keys('BCCCC');
+        check('PATTERNS');
+        keys('H');
+        check('two digits', 'Zwei Ziffern');
+        finish('HQ');
+    });
+    test(lang + ' ISLAND switches the sky, wave experiment and sailing course', () => {
+        const {keys, check, finish} = open('island', german);
+        keys('2');
+        check('Dusk', 'Abend');
+        keys('3W');
+        check('Night', 'Nacht');
+        check('Amplitude 48');
+        keys('S');
+        check('Course 1/3', 'Kurs 1/3');
+        finish();
+    });
+    test(lang + ' PLANETS shows a fully occluded far pass', () => {
+        const {keys, check, finish} = open('planets', german);
+        keys('2');
+        check('Overlap 100%', 'Deckung 100%');
+        check('Hidden behind', 'Ganz verdeckt');
+        finish();
+    });
     test(lang + ' KEYBOARD scores live keys, updates time and saves the practice plan', () => {
         const {keys, check, finish, advance} = open('keyboard', german);
         keys('1xa');

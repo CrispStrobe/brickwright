@@ -119,6 +119,22 @@ pending input. Results and visitor records last for one run.
 | MESSAGE | Press **Space**, **L**, **P** to inspect the first position, then **S** to stop. |
 | GREETER | Enter a name and press Return. Press **N** and enter it again to test recognition. |
 | RIVERGAME | Try **C 0 F C G 0 C** without spaces for a seven-crossing solution. |
+| CLOCK | Press Return for noon. Press **L**, type **0915** and press Return to check the first answer. |
+| BIORHYTHMS | Press Return to plot three sine waves on 29 February 2000. Right arrow advances to 1 March. |
+| SKETCH | Press Return to make a dot, **U** to undo and **Y** to redo. **H** opens a stained glass exercise. |
+| PATTERNS | Type **12** to start a new pattern, **S** to save it and **B** to compare designs. |
+| ISLAND | Press **2** for dusk, **W** for the wave lab or **S** for the sailing school. |
+| PLANETS | Press **2** to pause with the moon hidden behind the planet. Compare with **1** at the same tilt. |
+
+ISLAND and PLANETS draw hundreds of shapes in the emulated interpreter.
+Allow time for the first frame and for a change of view. The BASIC clock
+uses elapsed time even when the emulator takes several seconds to draw.
+
+The other seven activities remain available in the in-app profile.
+PIANO, DODGEMS, GOMOKU, MARSLANDER, BUGZAP and BYE use sound commands
+the Z80 converter does not yet support. TURTLE exceeds the interpreter's
+array space when allocating both drawing pages. The INTRO launcher would
+also need a way to load another program while keeping shared state.
 
 The picker and packager share the list in
 [`live-electron-activities.js`](../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js).

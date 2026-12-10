@@ -13,7 +13,7 @@ async function check(id, lang) {
     const de = lang === 'de';
     const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
     const errors = [];
-    page.setDefaultTimeout(30000);
+    page.setDefaultTimeout(['island', 'planets'].includes(id) ? 75000 : 30000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', dialog => dialog.accept());
     await page.route('**/*', route => {
@@ -71,6 +71,39 @@ async function check(id, lang) {
             await see('Explored 1   Frontier 4', 'Besucht 1   Offen 4');
             await type('p');
             await see('68 steps.Explored 267   Frontier 2', '68 Schritte.Besucht 267   Offen 2');
+        } else if (id === 'clock') {
+            await see('Hours (0-23)', 'Stunde (0-23)');
+            await type('Enter');
+            await see('follow the hands', 'Folge den Zeigern');
+            await type('l', '0', '9', '1', '5', 'Enter');
+            await see('Correct! Enter next', 'Richtig! Enter weiter');
+        } else if (id === 'biorhythms') {
+            await see('leap day example', 'Schalttag im Beispiel');
+            await type('Enter');
+            await see('Day 59', 'Tag 59');
+            await see('33d -0.97');
+            await type('ArrowRight');
+            await see('Day 60', 'Tag 60');
+        } else if (id === 'sketch') {
+            await see('SKETCH -');
+            await type('Enter');
+            await see('MARKS 1/512', 'ZÜGE 1/512');
+            await type('u');
+            await see('MARKS 0/512', 'ZÜGE 0/512');
+        } else if (id === 'patterns') {
+            await see('PATTERNS');
+            await type('1', '2', 's');
+            await see('Saved. B to compare', 'Gespeichert. B Tausch');
+        } else if (id === 'island') {
+            await see('ISLAND');
+            await type('2', 'w');
+            await see('Dusk', 'Abend');
+            await see('Amplitude 48');
+        } else if (id === 'planets') {
+            await see('PLANETS');
+            await type('2');
+            await see('Hidden behind', 'Ganz verdeckt');
+            await see('Overlap 100%', 'Deckung 100%');
         } else if (id === 'message') {
             await see('MESSAGE -');
             await type('Space', 'l', 'p');

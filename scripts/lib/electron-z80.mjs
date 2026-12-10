@@ -14,6 +14,44 @@ function replaceOnce(source, original, replacement) {
 // Keep changes to control flow in terms of the source names. The minifier
 // is free to choose different aliases when the lesson changes.
 function prepare(source, id) {
+    if (id === 'clock') {
+        // Make both early FN returns visible to the loop unwinder.
+        source = replaceOnce(source, 'IF FNclockUpper$(value$)="Q" =-1', 'IF FNclockUpper$(value$)="Q" THEN =-1');
+        source = replaceOnce(source, 'IF value$="" AND maximum%=23 =-2', 'IF value$="" AND maximum%=23 THEN =-2');
+        source = replaceOnce(source, 'INPUT LINE value$', 'INPUT LINE "" value$');
+    }
+    if (id === 'biorhythms') {
+        source = replaceOnce(source, ';period%;"d ";', ';STR$(period%);"d ";');
+        source = replaceOnce(source, 'IF offset%=first% MOVE x%,y% ELSE DRAW x%,y%',
+            'IF offset%=first% THEN\nMOVE x%,y%\nELSE\nDRAW x%,y%\nENDIF');
+        source = replaceOnce(source, 'IF dateReveal% WAIT 1', 'IF dateReveal% THEN dateTick%=TIME:REPEAT:UNTIL TIME<>dateTick%');
+        source = replaceOnce(source, 'CIRCLE FILL 640,624+INT(192*FNcycle(elapsed%,period%)),10',
+            'y%=624+INT(192*FNcycle(elapsed%,period%))\nCIRCLE FILL 640,y%,10');
+        // EXIT REPEAT targets the nearest loop. Propagate quits to the outer date editor.
+        source = replaceOnce(source, 'IF datePointer%<0 ENDPROC', 'IF datePointer%<0 THEN quit%=TRUE:EXIT REPEAT');
+        source = replaceOnce(source, '        IF NOT FNdateGuide THEN ON:ENDPROC', 'IF NOT FNdateGuide THEN quit%=TRUE:EXIT REPEAT');
+        source = replaceOnce(source, 'MID$(text$,i%,1))=0 THEN =FALSE', 'MID$(text$,i%,1))=0 THEN =0');
+    }
+    if (id === 'island') {
+        // Skipping the long first palette branch can cause Missing ENDCASE
+        // in BBCBASIC.COM. These three disjoint tests only read the mode.
+        const begin = source.indexOf('CASE islandLight% OF');
+        const end = source.indexOf('ENDCASE', begin);
+        if (begin < 0 || end < begin) throw new Error('Review ISLAND palette switch');
+        let palette = source.slice(begin, end);
+        palette = replaceOnce(palette, 'CASE islandLight% OF\n  WHEN 1\n', 'IF islandLight%=1 THEN\n');
+        for (const n of [2, 3]) {
+            palette = replaceOnce(palette, '  WHEN ' + n + '\n', 'ENDIF\nIF islandLight%=' + n + ' THEN\n');
+        }
+        source = source.slice(0, begin) + palette + 'ENDIF' + source.slice(end + 'ENDCASE'.length);
+    }
+    if (id === 'sketch') {
+        // This VDU is write-only. Its flood routine checks the seed pixel.
+        source = replaceOnce(source, 'COLOUR 0,0\n', 'COLOUR 0,0,0,0\n');
+        source = replaceOnce(source,
+            'IF sketchStream% =TRUE\nON ERROR LOCAL IF ERR=255 THEN sketchStream%=TRUE:=TRUE ELSE RESTORE ERROR:ERROR ERR,REPORT$\n=POINT(x%,y%)=0',
+            '=TRUE');
+    }
     if (id === 'greeter') {
         // The Z80 CASE scanner misreads the visitor editor's nested
         // branches as an unterminated CASE. Keep its three decisions.
@@ -51,16 +89,17 @@ ENDWHILE`);
 // Work only on text outside string literals. The accepted graphics operands
 // never include a call with multiple arguments. Refuse malformed conversions.
 function graphics(statement) {
-    return statement.replace(/\b(MOVE|DRAW|PLOT|RECTANGLE|CIRCLE) (FILL )?([^:\n]+)/g,
+    return statement.replace(/\b(MOVE|DRAW|LINE|PLOT|RECTANGLE|CIRCLE) (FILL )?([^:\n]+?)(?= ELSE |:|$)/g,
         (token, name, fill, operands) => {
             const args = operands.split(',');
-            const count = {MOVE: 2, DRAW: 2, PLOT: 3, RECTANGLE: 4, CIRCLE: 3}[name];
+            const count = {MOVE: 2, DRAW: 2, LINE: 4, PLOT: 3, RECTANGLE: 4, CIRCLE: 3}[name];
             if (args.length !== count || args.some(value => !value || value.split('(').length !== value.split(')').length)) {
                 throw new Error('Review Z80 graphics operands in ' + token);
             }
             const [x, y, w, h] = args;
             if (name === 'PLOT') return `VDU 25,${x},${y};${w};`;
             const move = `VDU 25,${name === 'DRAW' ? 5 : 4},${x};${y};`;
+            if (name === 'LINE') return move + `25,5,${w};${h};`;
             if (name === 'CIRCLE') return move + `25,${fill ? 153 : 145},${w};0;`;
             if (name !== 'RECTANGLE') return move;
             return move + (fill ? `25,97,${w};${h};` : `25,1,${w};0;25,1,0;${h};25,1,-(${w});0;25,5,${x};${y};`);
@@ -69,16 +108,18 @@ function graphics(statement) {
 
 function lower(code) {
     const result = graphics(code)
-        .replace(/^MODE 1$/, 'VDU 22,1')
+        .replace(/^MODE ([19])$/, 'VDU 22,$1')
         .replace(/^OFF$/, 'VDU 4')
         .replace(/\bON(?=:|$)/g, 'VDU 4,13,10')
-        .replace(/^COLOUR (\d+),(.+)$/, 'VDU 19,$1,16,$2')
+        .replace(/\bCOLOUR (\d+),(\d+,\d+,\d+)(?=:|$)/g, 'VDU 19,$1,16,$2')
         .replace(/\bCOLOUR /g, 'VDU 17,')
         .replace(/\bGCOL /g, 'VDU 18,')
         .replace(/\bCLS\b/g, 'VDU 12')
         .replace(/(PRINT |;)TAB\(((?:[^()]|\([^()]*\))+)\);/g, (_, prefix, args) =>
             (prefix === ';' ? ';:' : '') + 'VDU 31,' + args + ':PRINT ');
-    if (/\b(?:TAB|MODE|PRIVATE|OFF|ON|MOVE|DRAW|LINE|PLOT|COLOUR|CIRCLE|RECTANGLE|SOUND|INPUT|WAIT)\b/.test(result)) {
+    // INPUT LINE before a quoted prompt is native to the interpreter.
+    const check = result.replace(/\bINPUT LINE $/, '');
+    if (/\b(?:TAB|MODE|PRIVATE|OFF|ON|MOVE|DRAW|LINE|PLOT|COLOUR|CIRCLE|RECTANGLE|SOUND|INPUT|WAIT)\b/.test(check)) {
         throw new Error('Review unsupported BBC Z80 statement in ' + result);
     }
     return result;
