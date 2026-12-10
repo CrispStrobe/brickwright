@@ -229,7 +229,7 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
     assert.match(src, /hasCProfile\('arduino'\) \? \(/);
     assert.match(src, /data-testid=\{menu \? "bw-run-arduino-sketch-menu" : "bw-run-arduino-sketch"\}/);
     assert.doesNotMatch(src, /bw-arduino-sketch-examples/);
-    const handler = src.slice(src.indexOf('async runSketchOnAvr ()'));
+    const handler = src.slice(src.indexOf('async runSketchOnAvr ('));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /await this\.hostedCompileC\(code, target, format, language, extra, build\.signal\)/,
         'the sketch must compile through hostedCompileC, not a fetch of its own');
@@ -367,7 +367,7 @@ test('the runner offers serial input only where the chip can receive', () => {
 
 test('an Arduboy sketch goes to the console, and the console runs it: picture and D-pad', async () => {
     const src = read('components/tw-pseudocode/pseudocode-importer.jsx');
-    const handler = src.slice(src.indexOf('async runSketchOnAvr ()'));
+    const handler = src.slice(src.indexOf('async runSketchOnAvr ('));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /if \(built\.kind === 'arduboy'\) \{\s*[^]*?this\.runArduboyProgram\(built\.hex, 'sketch\.hex'\);/,
         'the Arduboy image must take the console hand-off, not the debugger');

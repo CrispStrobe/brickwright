@@ -18,6 +18,7 @@ import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, i
     from '../../lib/llvm-wasm/llvm-pack.js';
 import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
 import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
+import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -7069,7 +7070,10 @@ ${pseudo}`;
      * the compile itself is this component's ONE hosted compile, called here
      * by name so it counts as the caller it is.
      */
-    async runSketchOnAvr () {
+    async runSketchOnAvr (mode) {
+        // 'llvm' (LLVM-07) builds with the installed CrispLLVM pack; anything else,
+        // including a click event, is the hosted sketch build.
+        const llvm = mode === 'llvm';
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
@@ -7079,10 +7083,13 @@ ${pseudo}`;
         const circuit = wired ? this.captureWiredCodeCircuit(device) : null;
         const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
         if (!build) return;
-        this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
+        // LLVM-07: the installed CrispLLVM pack instead of the hosted sketch build.
+        const llvmProblems = llvm ? this.beginCodeProblems() : null;
+        this.setState({busy: true, status: this.L.runSketchBuilding, output: null, ...(llvm ? {codeProblems: null} : {})});
         let built;
         try {
-            built = await (compiledBasicTarget(source) ? requestCompiledBasicBuild : requestSketchBuild)({
+            built = llvm ? await compileAvrWithLlvm(source, {device, signal: build.signal}) :
+                await (compiledBasicTarget(source) ? requestCompiledBasicBuild : requestSketchBuild)({
                 source, device,
                 compile: async (code, target, format, language, extra) =>
                     await this.hostedCompileC(code, target, format, language, extra, build.signal)
@@ -7094,10 +7101,12 @@ ${pseudo}`;
             // the line (`main.ino:12: error: ...`); a transport failure is
             // not something an edit fixes. The full log goes to the output
             // pane either way.
-            this.setState({busy: false, output: (e && e.log) || null,
+            this.setState(state => ({busy: false, output: (e && (e.log || e.result?.log)) || null,
                 status: e && e.reason === 'source'
                     ? this.L.runSketchRefused(e.message)
-                    : this.L.runSketchUnavailable(e && e.message ? e.message : String(e))});
+                    : this.L.runSketchUnavailable(e && e.message ? e.message : String(e)),
+                ...(llvmProblems && e?.result ? this.codeProblemPatch(llvmProblems, llvmProblemValue(e.result),
+                    {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state) : {})}));
             return;
         }
         if (!build.finish()) return;
@@ -7118,7 +7127,9 @@ ${pseudo}`;
             ? this.L.runSketchClockMismatch(built.builtForHz, built.clockHz) : '';
         recordDiagnostic('code', 'sketch compiled', {machine: device, bytes: built.bytes,
             generatedPrototypes: built.prototypes.length});
-        this.deliverAssembly(detail, null, this.L.runSketchBuilt(built.bytes, built.libraries, built.prototypes.length) + mismatch);
+        if (llvmProblems) this.setState(this.codeProblemPatch(llvmProblems, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}));
+        this.deliverAssembly(detail, null, built.compiler ? `${built.bytes} bytes of flash · ${built.compiler}` :
+            this.L.runSketchBuilt(built.bytes, built.libraries, built.prototypes.length) + mismatch);
     }
 
     /**
@@ -15129,6 +15140,16 @@ ${document.code}` : document.code;
                             path. Gated by the route's own device table, so the button
                             and the compile cannot disagree about which boards it
                             serves. */}
+                        {hasCProfile('llvm-avr') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runSketchOnAvr('llvm')}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-avr-menu' : 'bw-run-c-llvm-avr'}
+                                    title={german ? 'Mit Clang (CrispLLVM) für den ATmega328P übersetzen und starten' :
+                                        'Compile with Clang (CrispLLVM) for the ATmega328P and run'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ Clang · ATmega328P
+                                </button>
+                            ) : null}
                         {hasCProfile('arduino') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                     {(!compiledBasicTarget(this.state.buffers.c) || crispBasicAvrAvailable(codeDevice)) &&
