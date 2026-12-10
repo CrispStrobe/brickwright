@@ -10,7 +10,10 @@ body{display:flex;flex-direction:column}
 p{margin:1rem}
 iframe{width:100%;flex:1;border:0}
 form,canvas{margin:0 1rem 1rem}
-canvas{display:block;max-width:calc(100% - 2rem);height:auto;background:black}
+canvas{display:block;width:calc(100% - 1rem);height:calc(100% - 1rem);min-height:0;object-fit:contain;margin:.5rem;align-self:center;background:black}
+canvas:focus-visible{outline:2px solid #72d5ce}
+button{align-self:center;margin:.5rem;padding:.5rem 2rem;font:inherit;border:0;border-radius:.4rem;background:#72d5ce;color:#101820;cursor:pointer}
+button:disabled{opacity:.6}
 </style>
 <script type="module" src="./viewer.mjs"></script>
 </head>

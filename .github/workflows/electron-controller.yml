@@ -3,6 +3,14 @@ on:
   pull_request:
     paths:
       - 'scripts/package-electron-wasm.mjs'
+      - 'scripts/verify-electron-wasm.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-wasm.*'
+      - 'overlay/scratch-gui/static/electron-wasm/**'
+      - 'overlay/scratch-gui/static/crispbasic-sdl/**'
+      - 'overlay/scratch-gui/src/lib/crispbasic-sdl-session.js'
+      - 'packages/crisp-basic/examples/electron-starter/**'
+      - 'packages/crisp-basic/src/compiler/**'
+      - 'test/crispbasic-electron*.test.mjs'
       - 'scripts/lib/electron-wasm-source.mjs'
       - '.github/workflows/electron-controller.yml'
 permissions:
@@ -30,26 +38,22 @@ jobs:
         run: |
           .build/emsdk/emsdk install 3.1.64
           .build/emsdk/emsdk activate 3.1.64
-      - name: Compile and verify all standalone editions
+      - name: Relink each edition and compare every module byte
         working-directory: .
         env:
           EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
-        run: |
-          node scripts/package-electron-wasm.mjs
-          node scripts/package-electron-wasm.mjs --check
-      - name: Export the public BASIC and WebAssembly build products
-        working-directory: overlay/scratch-gui
-        run: |
-          node --input-type=module <<'NODE'
-          import {readFileSync} from 'node:fs';
-          const manifest = 'src/lib/bw-basic/electron-wasm.json';
-          const {editions} = JSON.parse(readFileSync(manifest));
-          for (const path of [manifest, ...editions.flatMap(row => [row.source, row.module].map(name => 'static/electron-wasm/' + name))]) {
-            const bytes = readFileSync(path);
-            console.log('::group::' + path + ' (' + bytes.length + ' bytes)');
-            for (let i = 0; i < bytes.length; i += 3072) {
-              console.log('BW-ASSET ' + path + ' ' + i + ' ' + bytes.subarray(i, i + 3072).toString('base64'));
-            }
-            console.log('::endgroup::');
-          }
-          NODE
+        run: node scripts/package-electron-wasm.mjs --check --rebuild
+  controller:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Verify source, worker journeys and Electron memory inventory
+        run: node --test test/crispbasic-electron*.test.mjs test/electron-memory.test.mjs
+      - name: Play all 36 compiled editions in the real SDL Controller
+        run: node scripts/verify-electron-wasm.mjs

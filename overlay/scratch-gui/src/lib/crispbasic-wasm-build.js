@@ -76,7 +76,10 @@ const ALLOWED_IMPORTS = {
 const validate = async (bytes, target) => {
     if (bytes.length < 8 || !WebAssembly.validate(bytes)) throw new Error('The compiler returned an invalid Wasm module.');
     const module = await WebAssembly.compile(bytes);
-    const foreign = WebAssembly.Module.imports(module).find(item => !ALLOWED_IMPORTS[target].has(item.module));
+    // Only the compiled graphics request function is provided by the SDL
+    // display. The ABI, signature and memory are validated by the worker.
+    const foreign = WebAssembly.Module.imports(module).find(item => !ALLOWED_IMPORTS[target].has(item.module) &&
+        !(item.module === 'crispbasic_graphics' && item.name === 'request' && item.kind === 'function'));
     if (foreign) {
         throw new Error(target === 'wasm32-wasi' && foreign.module === 'crispbasic' ?
             'The compiler returned a Brickwright GPIO module for the WASI target.' :

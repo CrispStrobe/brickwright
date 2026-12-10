@@ -520,6 +520,10 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 10
         run: node scripts/verify-crispbasic-production.mjs 2>&1 | tee artifacts/crispbasic-production/browser.log
+      - name: Play packaged Electron Wasm from the Code picker and stop a pending GET
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node scripts/verify-electron-wasm.mjs --built
       - name: Drive the Code editor routes with the qualified WASM payload
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 8

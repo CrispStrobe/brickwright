@@ -183,6 +183,8 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
+import {loadElectronWasm} from '../../lib/bw-basic/electron-wasm.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile,
     loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
@@ -400,6 +402,7 @@ const L10N = {
         basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
         basicKeys: 'Direct keys · click here and type',
         basicStarter: 'Electron examples…',
+        basicWasmStarterError: 'Could not verify the compiled edition. Try the regular BASIC example.',
         basicZ80Budget: 'Z80 instruction limit reached. Check for an endless loop.',
         basicZ80OutputLimit: 'Z80 output reached 8 MiB. Run again to start a new session.',
         basicKeysFull: 'Keyboard buffer full. Wait a moment and try again.',
@@ -853,6 +856,7 @@ const L10N = {
         basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
         basicKeys: 'Direkte Tasten · hier klicken und tippen',
         basicStarter: 'Electron-Beispiele…',
+        basicWasmStarterError: 'Die kompilierte Version konnte nicht geprüft werden. Versuche das normale BASIC-Beispiel.',
         basicZ80Budget: 'Z80-Befehlsgrenze erreicht. Prüfe das Programm auf Endlosschleifen.',
         basicZ80OutputLimit: 'Die Z80-Ausgabe hat 8 MiB erreicht. Starte das Programm erneut.',
         basicKeysFull: 'Tastaturpuffer voll. Warte kurz und versuche es erneut.',
@@ -5231,7 +5235,7 @@ class PseudocodeImporter extends React.Component {
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         if (this._libraryProgramRun && text !== this.activeCode()) this.cancelLibraryProgramRun();
-        if (this.state.lang === 'cowgol' && this._crispSdlRun?.source !== undefined &&
+        if ((this.state.lang === 'cowgol' || this.state.lang === 'basic') && this._crispSdlRun?.source !== undefined &&
             this._crispSdlRun.source !== text) this.disposeCodeRun();
         this.invalidateArcadeReport();
         // A standalone BASIC profile edits its own draft beside the authored
@@ -10914,7 +10918,7 @@ ${document.code}` : document.code;
         }
     }
 
-    mountCompiledWasmApplication (application, {name, mode, source}) {
+    mountCompiledWasmApplication (application, {name, mode, source, starter = false}) {
         this.disposeCodeRun();
         const run = {active: true, source};
         const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
@@ -10925,7 +10929,7 @@ ${document.code}` : document.code;
         const vdu = mode === 'graphics';
         const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
         const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
-        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish}) :
+        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, starter}) :
             mountCompiledWasiDisplay(application, {vdu, cowgol: mode === 'console', onStatus, onFinish});
         this._crispSdlRun = run;
         this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
@@ -11093,6 +11097,12 @@ ${document.code}` : document.code;
     runCrispBasicSdl (code) {
         this.disposeCodeRun();
         try {
+            if (this.compiledElectronActive()) {
+                const {application, filename} = this._starterWasm;
+                return this.mountCompiledWasmApplication(application, {
+                    name: filename.replace(/\.bas$/, '.wasm'), mode: 'graphics', source: code, starter: true
+                });
+            }
             if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');
@@ -11238,10 +11248,24 @@ ${document.code}` : document.code;
         return import(/* webpackIgnore: true */ url);
     }
 
+    compiledElectronAvailable () {
+        return globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function' &&
+            typeof DecompressionStream === 'function' && Boolean(globalThis.crypto?.subtle);
+    }
+
+    compiledElectronActive () {
+        const selected = this._starterWasm;
+        return Boolean(selected && this.selectedBasicProfile()?.id === 'crispbasic-sdl' &&
+            this.state.basicFilename === selected.filename && this.activeCode() === selected.source &&
+            this.compiledElectronAvailable());
+    }
+
     async loadElectronStarter (value) {
-        const match = /^(en|de)-([a-z]+)$/.exec(value);
+        const match = /^(wasm-)?(en|de)-([a-z]+)$/.exec(value);
         if (!match) return;
-        const [, language, id] = match;
+        const [, compiled, language, id] = match;
+        if (compiled && (this.selectedBasicProfile()?.id !== 'crispbasic-sdl' ||
+            !this.compiledElectronAvailable())) return;
         const request = this._starterRequest = {};
         const route = this._codeRunRoute;
         const profile = this.selectedBasicProfile()?.id;
@@ -11260,13 +11284,14 @@ ${document.code}` : document.code;
             const folder = new URL('static/crispbasic/electron/', document.baseURI);
             const learningURL = new URL('learning.mjs', folder).href;
             const [listing, help, api] = await Promise.all([
-                fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
+                compiled ? loadElectronWasm(electronCatalogue.editions.find(entry => entry.source === activity)) :
+                    fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
                 fetch(new URL('controls.json', folder)),
                 (z80 ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
                     this.loadElectronLearning(learningURL) : null
             ]);
-            if (!listing.ok || !help.ok) throw new Error('Missing Electron listing');
-            const [source, hints] = await Promise.all([listing.text(), help.json()]);
+            if ((!compiled && !listing.ok) || !help.ok) throw new Error('Missing Electron listing');
+            const [source, hints] = await Promise.all([compiled ? listing.source : listing.text(), help.json()]);
             const controls = hints[activity];
             // Some static servers return their HTML shell for a missing path.
             const valid = z80 ? /^\d+ REM BW-LIVE$/m.test(source) && this.z80BasicNumberingIssue(source) === null :
@@ -11276,6 +11301,7 @@ ${document.code}` : document.code;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
             if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
             if (api && z80 && !this._z80Book) this._z80Book = z80Book(() => window.localStorage, this._starterBook);
+            this._starterWasm = compiled ? listing : null;
             this._starterLesson = api ? {id, filename, source, api, z80} : null;
             const slot = this.state.basicLearner || '1';
             if (z80) {
@@ -11294,7 +11320,7 @@ ${document.code}` : document.code;
                 basicResults: this._starterLesson ? this.electronResults(slot) : null,
                 basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
         } catch (error) {
-            if (available()) this.setState({status: this.L.basicStarterError});
+            if (available()) this.setState({status: compiled ? this.L.basicWasmStarterError : this.L.basicStarterError});
         }
     }
 
@@ -14368,8 +14394,8 @@ ${document.code}` : document.code;
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
         ) : standalone?.id === 'crispbasic-sdl' ? local(
-            'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
-            'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
+            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Hosts without isolation show a VDU preview.',
+            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. Ohne Isolation gibt es eine VDU-Vorschau.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -15447,7 +15473,9 @@ ${document.code}` : document.code;
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
-                                {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
+                                {basicRunProfile.id === 'crispbasic-sdl' && this.compiledElectronActive() ?
+                                    (german ? '▶ Wasm ausführen' : '▶ Run Wasm') :
+                                    picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
                                         basicRunProfile.circuitHost ? (german ? '▶ In der Schaltung ausführen' : '▶ Run in Circuit') :
@@ -16224,7 +16252,19 @@ ${document.code}` : document.code;
                                 {starterIds.map(id =>
                                     <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
                             </optgroup>)}
+                        {basicProfile?.id === 'crispbasic-sdl' && (german ? ['de', 'en'] : ['en', 'de']).map(language =>
+                            <optgroup key={'wasm-' + language} disabled={!this.compiledElectronAvailable()}
+                                label={'Wasm · ' + (language === 'de' ? 'Deutsch' : 'English')}>
+                                {starterIds.map(id =>
+                                    <option key={id} value={'wasm-' + language + '-' + id}>{id.toUpperCase()} · Wasm</option>)}
+                            </optgroup>)}
                     </select>}
+                {starterIds.length > 0 && basicProfile?.id === 'crispbasic-sdl' && this._starterWasm &&
+                    this._starterWasm.filename === this.state.basicFilename &&
+                    <span data-testid="bw-electron-execution">
+                        {this.compiledElectronActive() ? (german ? 'Wasm · offline' : 'Offline Wasm') :
+                            (german ? 'Bearbeitet · SDL-Interpreter' : 'Edited · SDL interpreter')}
+                    </span>}
                 {starterIds.length > 0 && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
                         basicProfile?.id === (this._starterLesson.z80 ? 'bbc' : 'crispbasic') &&
                         (this.electronLessonActive() ? <>
