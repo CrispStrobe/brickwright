@@ -442,7 +442,9 @@ const baseConfig = new ScratchWebpackConfigBuilder(
                 // Optional GPL tools are downloaded from a separate origin.
                 from: 'src/lib/cowgol-wasm/dist',
                 to: 'static/cowgol-wasm',
-                noErrorOnMissing: true
+                noErrorOnMissing: true,
+                // The pinned digests cover these exact bytes; Terser must skip them.
+                info: preserveProofAssetInfo
             },
             {
                 // NQC as WASM — NQC to an RCX bytecode image, offline.
