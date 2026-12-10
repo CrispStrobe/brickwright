@@ -1,29 +1,34 @@
 # Electron Starter in a 32 KiB Acorn Electron
 
 **None of the 38 numbered slim editions starts unchanged in BASIC II.**
-The [MODE 1 ports](#four-standalone-ports) now run MESSAGE, BYE, CLOCK
-and BIORHYTHMS in both languages on the emulated machine.
+[Nine adapted activities](#nine-standalone-ports) run in both English
+and German on the emulated machine. The first four use MODE 1. The other
+five use MODE 4 or 5 and leave an additional 10,240 bytes for BASIC.
 
 This experiment uses [Brickwright's ASCII listings](../scripts/probe-electron-profiles.mjs)
 generated from CrispBASIC revision `986aa687`, including the packed SOLVER.
 It boots a 32 KiB Electron in ElkJS with the stock Electron OS and BASIC II.
 It uses no historical cassette. The results concern the project's own programs.
 
-## Four standalone ports
+## Nine standalone ports
 
-[Eight new listings](../examples/electron-basic-ii/) now pass the same
-English and German action checks as their Stage counterparts in the
-BASIC II ROM. The unchanged input survey below remains the baseline.
-The ports use four physical colours, cursor control via VDU 23, numbered
-branches, BASIC II string functions and graphics built from MOVE, DRAW
-and PLOT. The first MODE change happens before PROCmain.
+All [18 standalone listings](../examples/electron-basic-ii/) use the BASIC II
+ROM for tokenization and execution. They select the mode before PROCmain,
+use numbered branches and BASIC II string functions, and draw with the
+Electron's VDU and plotting calls. Programs using arrows temporarily set
+OSBYTE 4 to deliver key codes and restore its previous value on normal exit.
 
-| Activity | Program bytes EN / DE | Smallest gap at a key EN / DE | Frames to first key EN / DE | Checked response before Q |
-| --- | ---: | ---: | ---: | --- |
-| MESSAGE | 4,455 / 4,499 | 4,005 / 3,961 | 240 / 240 | Space revealed the five side B activities. |
-| BYE | 4,546 / 4,577 | 3,966 / 3,933 | 50 / 48 | N suggested changing the clock hand. |
-| CLOCK | 7,100 / 7,138 | 1,036 / 997 | 150 / 151 | A blank answer at Hours drew the noon display and its localized instructions. |
-| BIORHYTHMS | 7,153 / 7,188 | 759 / 730 | 774 / 774 | A blank start date selected the leap day example and reported day 59. |
+| Activity | Mode | Program bytes EN / DE | Smallest gap at a key EN / DE | Frames to first key EN / DE | Checked response before Q |
+| --- | ---: | ---: | ---: | ---: | --- |
+| MESSAGE | 1 | 4,532 / 4,576 | 3,915 / 3,871 | 241 / 241 | Space revealed the five side B activities. |
+| BYE | 1 | 4,623 / 4,654 | 3,876 / 3,843 | 49 / 49 | N suggested changing the clock hand. |
+| CLOCK | 1 | 7,212 / 7,250 | 911 / 872 | 151 / 151 | A blank answer at Hours drew the noon display. |
+| BIORHYTHMS | 1 | 7,182 / 7,217 | 730 / 701 | 774 / 773 | A blank start date selected the leap day example and reported day 59. |
+| PIANO | 4 | 13,026 / 13,069 | 3,536 / 3,491 | 117 / 117 | A S recorded two notes. P replayed both pitches. 3 A S completed the phrase. |
+| GOMOKU | 4 | 14,373 / 14,371 | 1,663 / 1,665 | 65 / 65 | T D W Space won the first guided puzzle at K10 and played the move sound. |
+| PLANETS | 4 | 13,409 / 13,408 | 4,041 / 4,030 | 247 / 247 | 2 hid the moon completely. J stepped forward to the first partial view. |
+| PATTERNS | 5 | 10,297 / 10,317 | 7,691 / 7,673 | 35 / 35 | 1 2 selected the fan and S saved the design for comparison. |
+| ISLAND | 5 | 12,096 / 12,129 | 4,063 / 4,034 | 122 / 122 | 2 W K K Return reached the second task. S G L U requested a route, moved and rewound. |
 
 Program size is TOP minus PAGE after ROM tokenization. The gap in bytes
 is the live BASIC stack pointer minus the next free address when GET or
@@ -35,7 +40,7 @@ at 50 frames per second even with per-cycle lookup tables.
 An earlier CLOCK port took 1,530 frames for its initial English dial.
 The final version reads quarter-circle tick positions and the twelve
 label coordinates from DATA, then updates the second hand with XOR.
-The first update after the initial dial took 22 frames. The hour and
+The earlier MODE 1 benchmark measured 22 frames for a hand update. The hour and
 minute hands advance at minute boundaries. The large digits still redraw
 more slowly. MESSAGE uses octagonal reels with precomputed hole offsets.
 
@@ -45,15 +50,57 @@ MESSAGE recorder controls. In German BYE the workshop accepted “Hallo”,
 stepped, changed the repeat count, ran, undid the change and printed the
 message three times in the finale. All four runs returned to the prompt.
 
-The [port probe](../scripts/probe-electron-basic-ii.mjs) supplies input
-at OSWORD 0, OSRDCH and OSBYTE 129. It checks the output string, a
-nonempty screen memory region at each key, sufficient space at those
-points and a return to BASIC without a reported line error. Node 24.22.3
-reproduced the eight action checks with the pinned ElkJS checkout and
-exported the numbered sources and tokenized BASIC files. The byte lengths,
-line numbers and terminators were checked for all eight. Physical keyboard
-timing, cassette loading, audio fidelity, pixel accuracy and extended
-sessions remain unverified.
+### Adapting the larger activities
+
+MODE 4 provides 320 × 256 pixels, two colours and 40 text columns.
+MODE 5 provides 160 × 256 pixels, four colours and 20 columns. Both fit
+the same 10 KiB reservation. ISLAND and PATTERNS can therefore switch
+to a 40-column lesson with VDU 22 without moving BASIC's heap.
+
+- **PIANO** keeps the 96-note score and both layouts. An append updates
+  the visible staff and the active key. A and S took 53 and 43 frames in
+  English. Scrolling and replacing notes can still take several seconds.
+  The probe observes OSWORD 7, checking channel 17, volume −12, pitches
+  53 and 61 and duration 4 twice in order, including replay.
+- **PATTERNS** keeps all eight families. A drawing advances in groups
+  so it can be interrupted. The stored and current designs can be swapped
+  within the program. Colour choices use the Electron palette.
+- **GOMOKU** keeps the 19 × 19 board, six exercises and three opponents.
+  The position and move history use bytes. BASIC II assembles short 6502
+  routines at startup for the 5 × 5 candidate search, directional scoring,
+  immediate wins and translating rows to user-defined characters. They
+  use the user zero-page range &70–&7D. The first tactics board takes
+  89 frames. Moving the cursor takes 6–7 frames with XOR, down from
+  453 with a full redraw. Searching complicated positions can still
+  take several seconds. In the optional ROM tests, the ordered candidates,
+  both scores and the winning cells match a separate JavaScript model
+  on edge, fork and dense positions. The keyboard test also wins along
+  A1–E1, undoes the win, follows a fork hint and gets the computer's block.
+- **ISLAND** keeps 200 undo steps in three byte buffers, computes wave
+  samples by recurrence and uses a shortest-path search when courses
+  include currents or reefs. All three sailing courses were also completed
+  in both languages. Sky and wave animation are visibly stepped.
+- **PLANETS** keeps the numerical orbit and occultation models. The
+  display uses simplified wireframes and diamond planet markers. The
+  initial view takes 247 frames, close to five seconds. Switching to
+  the rear pass and jumping to the next contact each takes 3–5 seconds.
+
+The longer tests exposed an issue in the original CLOCK and BIORHYTHMS
+ports. Returning from inside an unfinished FOR or REPEAT can leave the
+loop active in BASIC II. Input validation now uses numbered branches.
+The regression test exercises 25 blank responses in each program and
+45 malformed dates in each language.
+
+### Limits of the measurements
+
+The [port probe](../scripts/probe-electron-basic-ii.mjs) supplies input at
+OSWORD 0, OSRDCH and OSBYTE 129. It checks the localized output, populated
+video RAM, the gap at each character read, the expected HIMEM and a clean
+return to BASIC. It also checks that MOS cursor editing is restored.
+The execution report includes signed OSWORD 7 parameters for sound.
+Physical keyboard timing, cassette loading, audio fidelity, pixel accuracy
+and worst-case free space over arbitrary sessions remain unverified.
+The slim input survey below measures the original unadapted listings.
 
 ## Workspace measured at the BASIC prompt
 
@@ -162,16 +209,19 @@ samples and are **excluded** from this column.
 
 ## Reproduction
 
-The first two commands need no emulator. For the last command supply a
+The first three commands need no emulator. For the remaining commands supply a
 local [ElkJS checkout at the measured revision](https://github.com/dmcoles/elkjs/tree/ff123355407f79a91f808e31222dcca5d51ea87f)
 with matching OS and BASIC II images. The [probe](../scripts/probe-electron-memory.mjs)
 checks the sources and both ROM hashes before starting. No emulator code
 or ROM images are shipped with the probe.
 
 ```sh
-node --test test/electron-memory.test.mjs
+node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
 node scripts/probe-electron-memory.mjs
+node scripts/probe-electron-basic-ii.mjs --out basic-ii-source
 node scripts/probe-electron-memory.mjs --elkjs /path/to/elkjs > memory.json
+node scripts/probe-electron-basic-ii.mjs --elkjs /path/to/elkjs --out basic-ii-checked > execution.json
+ELKJS=/path/to/elkjs node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
 ```
 
 The original sweep used a standalone V8 host. The Node 24.22.3 command

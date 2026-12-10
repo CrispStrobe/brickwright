@@ -11,17 +11,37 @@ import {asciiText, starterEditions} from './probe-electron-profiles.mjs';
 import {runPrompts} from './probe-electron-memory.mjs';
 import {basicII} from './lib/electron-basic-ii.mjs';
 
-export async function ports () {
+// The original four ports retain their short Controller journeys. The
+// 10 KiB display ports exercise their own controls and localized output.
+// In PIANO, X is unbound. Two polls allow the phrase to play before 3.
+const trials = {
+    piano: ['ASPXX3ASQ', ['Playing 2/2', 'Phrase complete!'], ['Spiele 2/2', 'Geschafft!']],
+    patterns: ['12SQ', ['Saved. B to compare'], ['Gespeichert']],
+    planets: ['2JQ', ['Hidden behind', 'Partly hidden'], ['Ganz verdeckt', 'Teils verdeckt']],
+    island: ['2WKK\rSGLUQ', ['Amplitude 48', '2 Keep length 480', 'Try right.', 'Rewound one move.'],
+        ['Amplitude 48', '2 Laenge 480 halten', 'Versuche rechts.', 'Ein Zug zurueck.']],
+    gomoku: ['TDW Q', ['You win!'], ['Du gewinnst!']]
+};
+
+export async function ports (activity) {
     const listings = (await starterEditions()).filter(({id}) =>
-        ['bye', 'message', 'clock', 'biorhythms'].includes(id));
-    assert.equal(listings.length, 8);
-    return listings.map(({id, language, input, anchor, slim}) => ({
-        id, language, input, anchor, name: (language === 'de' ? 'de-' : '') + id,
-        lines: basicII({id, slim: asciiText(slim)})
-    }));
+        ['bye', 'message', 'clock', 'biorhythms'].includes(id) || Object.hasOwn(trials, id));
+    assert.equal(listings.length, 18);
+    return listings.filter(({id}) => !activity || id === activity).map(({id, language, input, anchor, slim}) => {
+        const lines = basicII({id, language, slim: asciiText(slim)});
+        const header = /^2MODE ([145]):/.exec(lines[1]);
+        assert.ok(header, 'Missing startup display mode in ' + id);
+        const mode = Number(header[1]);
+        const trial = trials[id];
+        const anchors = trial ? trial[language === 'de' ? 2 : 1] : [anchor];
+        return {id, language, input: trial ? trial[0] : input, anchor: anchors.at(-1), anchors, mode,
+            name: (language === 'de' ? 'de-' : '') + id, lines};
+    });
 }
 
-async function check (checkout, {id, language, input, anchor, lines}) {
+export async function check (checkout, {id, language, input, anchors, mode, lines}) {
+    const himem = mode === 1 ? 12288 : 22528;
+    const sounds = [];
     let page;
     let tokenized;
     const screens = [];
@@ -39,28 +59,41 @@ async function check (checkout, {id, language, input, anchor, lines}) {
             state = yield '';
             output += state.output;
         }
-        assert.ok(output.includes(asciiText(anchor)), id + ' ' + language + ' missing ' + anchor);
         assert.match(output, />$/);
         assert.ok(!/ at line \d+/.test(output), output.slice(-100));
-        assert.equal(state.himem, 12288);
+        for (const anchor of anchors) {
+            assert.ok(output.includes(asciiText(anchor)), id + ' ' + language + ' missing ' + anchor);
+        }
+        assert.equal(state.himem, himem);
         assert.equal(screens.length, keys.length, id);
-        return {programBytes: tokenized.length, screens};
+        // The probe boots with the default MOS cursor-editing setting.
+        const cursor = yield 'A%=4:X%=0:Y%=0:PRINT (USR(&FFF4) AND &FF00) DIV 256';
+        assert.equal(cursor.output.trim().replace(/\s*>$/, ''), '0', 'Cursor keys left redefined by ' + id);
+        // OSWORD 7 sends four signed words to the Electron sound service.
+        // Check the played notes and their replay independently of the text.
+        if (id === 'piano') {
+            assert.deepEqual(sounds.slice(0, 4), [53, 61, 53, 61].map(pitch => [17, -12, pitch, 4]));
+        }
+        if (id === 'gomoku') assert.ok(sounds.some(([channel, volume, pitch, duration]) =>
+            channel === 1 && volume === -9 && pitch === 140 && duration === 2), 'Missing victory sound');
+        return {page, himem, programBytes: tokenized.length,
+            minimumFreeAtKey: Math.min(...screens.map(screen => screen.freeAtKey)), screens, sounds};
     }
     const report = await runPrompts(checkout, commands(), ({memory, top, stack, free, timed, frames}) => {
         assert.ok(screens.length < keys.length, id + ' requested an extra key');
         if (!tokenized) {
-            assert.ok(page < top && top <= 12288);
+            assert.ok(page < top && top <= himem);
             tokenized = Uint8Array.from({length: top - page}, (_, i) => memory.readmem(page + i, true));
             assert.equal(tokenized.at(-2), 13);
             assert.equal(tokenized.at(-1), 255);
         }
         let nonzero = 0;
-        for (let i = 12288; i < 32768; i++) if (memory.readmem(i, true)) nonzero++;
-        assert.ok(nonzero > 0 && stack > free);
+        for (let i = himem; i < 32768; i++) if (memory.readmem(i, true)) nonzero++;
+        assert.ok(nonzero > 0 && top <= free && free < stack && stack <= himem);
         const key = keys[screens.length];
         screens.push({key, timed, frames, nonzero, freeAtKey: stack - free});
         return key.charCodeAt(0);
-    });
+    }, sound => sounds.push(sound));
     return {report, tokenized};
 }
 
@@ -68,7 +101,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const {values} = parseArgs({options: {
         out: {type: 'string'}, elkjs: {type: 'string'}, activity: {type: 'string'}
     }});
-    const selected = (await ports()).filter(({id}) => !values.activity || values.activity === id);
+    const selected = await ports(values.activity);
     if (!selected.length) throw Error('No BASIC II edition of ' + values.activity);
     if (values.out) await mkdir(values.out);
     const reports = [];
@@ -80,7 +113,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
             await write('.bas', lines.join('\n') + '\n');
             if (tokenized) await write('.bbc', tokenized);
         }
-        reports.push({name, lines: lines.length, ...report});
+        reports.push({name, mode: edition.mode, lines: lines.length, ...report});
     }
     console.log(JSON.stringify(reports, null, 2));
 }

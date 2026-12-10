@@ -1,5 +1,5 @@
 1REM SPDX-License-Identifier: BSD-3-Clause
-2MODE 1:save%=@%:@%=0:PROCmain:@%=save%
+2MODE 1:save%=@%:@%=0:A%=4:X%=1:Y%=0:arrows%=(USR(&FFF4) AND &FF00) DIV 256:PROCmain:A%=4:X%=arrows%:Y%=0:CALL &FFF4:@%=save%
 3END
 4DEF PROCmain
 5LOCAL b$,d%

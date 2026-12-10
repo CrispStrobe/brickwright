@@ -4,13 +4,14 @@ on:
     paths:
       - '.github/workflows/electron-basic-ii.yml'
       - 'examples/electron-basic-ii/**'
-      - 'scripts/lib/electron-basic-ii.mjs'
+      - 'scripts/lib/electron-basic-ii*.mjs'
       - 'scripts/probe-electron-basic-ii.mjs'
       - 'scripts/probe-electron-memory.mjs'
       - 'scripts/probe-electron-profiles.mjs'
       - 'packages/crisp-basic/examples/electron-starter/**'
       - 'packages/crisp-basic/scripts/electron-starter-*.mjs'
       - 'test/electron-memory.test.mjs'
+      - 'test/electron-gomoku.test.mjs'
 permissions:
   contents: read
 jobs:
@@ -25,7 +26,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the storage inventory, branches and bilingual listings without ROM images
-        run: node --test test/electron-memory.test.mjs
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
       - name: Reproduce the exported source files in a fresh directory
         run: |
           node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"

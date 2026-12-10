@@ -1,0 +1,601 @@
+1REM SPDX-License-Identifier: BSD-3-Clause
+2MODE 4:save%=@%:@%=0:A%=4:X%=1:Y%=0:arrows%=(USR(&FFF4) AND &FF00) DIV 256:PROCmain:A%=4:X%=arrows%:Y%=0:CALL &FFF4:@%=save%
+3END
+4DEF PROCmain
+5LOCAL g$,bh%,bi%,ad,bj%
+6@%=&500:COLOUR 1
+7VDU 23,1,0;0;0;0;
+8PROCcn
+9PROCbw
+10bh%=TIME:bj%=TRUE
+11REPEAT
+12IF (bj% AND NOT aj%)=0 THEN 15
+13PROCco(h%)
+14PROCcp
+15g$=FNbx(INKEY$(5))
+16bi%=TIME
+17ad=1.0*bi%-bh%:bh%=bi%
+18IF ad<0 ad=ad+4294967296
+19IF g$="" PROCcq(ad)
+20PROCcr(g$)
+21IF (g$="V" OR g$="H")=0 THEN 23
+22IF aj% THEN PROCcs ELSE PROCbw
+23bj%=(g$<>"" OR NOT m%)
+24UNTIL g$="Q"
+25VDU 23,1,1;0;0;0;
+26ENDPROC
+27DEF PROCcn
+28LOCAL i%
+29DIM tx%(5,4),ty%(5,4),sn%(20)
+30FOR i%=0 TO 20:READ sn%(i%):NEXT
+31DATA 0,383,707,924,1000,924,707,383,0,-383,-707,-924,-1000,-924,-707,-383,0,383,707,924,1000
+32DIM ao(4),by(4),av(4),ae(4),o(4),aw(4),ax%(4),p%(4)
+33DIM v%(4),bk%(4),af%(4),ap(4),bl(4)
+34aj%=FALSE:n%=1:ag%=3
+35ak%=1:h%=0:m%=FALSE:w%=1
+36aa%=15:al%=TRUE
+37FOR i%=0 TO 5:FOR j%=0 TO 4:READ tx%(i%,j%),ty%(i%,j%):NEXT:NEXT
+38DATA 0,1000,707,707,1000,0,707,-707,0,-1000
+39DATA 0,900,755,551,990,-199,656,-852,0,-1100
+40DATA 0,800,796,383,961,-395,603,-989,0,-1200
+41DATA 0,700,825,202,915,-584,549,-1118,0,-1300
+42DATA 0,600,837,8,854,-764,494,-1242,0,-1400
+43DATA 0,500,825,-196,780,-935,439,-1362,0,-1500
+44ao(0)=0
+45ax%(0)=44
+46ae(0)=640
+47o(0)=492
+48aw(0)=0
+49FOR i%=1 TO 4
+50v%(i%)=4800 DIV (5-i%)
+51ao(i%)=440*(v%(i%)/4800)^(2/3)
+52bk%(i%)=i%*v%(i%) DIV 4
+53av(i%)=2*PI/v%(i%)
+54by(i%)=bk%(i%)*av(i%)
+55af%(i%)=0:ax%(i%)=12+i%*5
+56NEXT
+57ENDPROC
+58DEF PROCcr(g$)
+59LOCAL q%
+60IF LEN(g$)<>1 ENDPROC
+61g$=FNbx(g$):q%=ASC(g$)
+62IF g$="H" aj%=NOT aj%:ENDPROC
+63IF g$="V" ak%=1-ak%:ENDPROC
+64IF aj% ENDPROC
+65IF q%=136 h%=(h%+4750) MOD 4800:m%=TRUE
+66IF q%=137 h%=(h%+50) MOD 4800:m%=TRUE
+67IF (ak%=1)=0 THEN 74
+68IF q%=138 AND aa%>0 aa%=aa%-5
+69IF q%=139 AND aa%<40 aa%=aa%+5
+70IF g$="1" h%=0:m%=TRUE
+71IF g$="2" h%=600:m%=TRUE
+72IF g$="J" PROCay
+73GOTO 80
+74IF q%>=49 AND q%<=52 n%=q%-48
+75IF q%=138 AND ag%>0 ag%=ag%-1
+76IF q%=139 AND ag%<4 ag%=ag%+1
+77IF g$="E" af%(n%)=(af%(n%)+1) MOD 6
+78IF g$="A" PROCbz(0)
+79IF g$="F" PROCbz(1)
+80IF g$="G" al%=NOT al%
+81IF g$="P" OR g$=" " m%=NOT m%
+82IF g$="R" h%=0
+83IF g$="+" OR g$="=" w%=w%+1
+84IF g$="-" w%=w%-1
+85IF w%<1 w%=1
+86IF w%>4 w%=4
+87ENDPROC
+88DEF PROCcq(ad)
+89IF ad<=0 OR m% OR aj% ENDPROC
+90h%=(h%+ad*w%) MOD 4800
+91ENDPROC
+92DEF PROCcu(k,bm)
+93am=640+k*COS(bm)
+94aq=492+0.30*k*SIN(bm)
+95az=-k*SIN(bm)
+96ENDPROC
+97DEF PROCbz(cv%)
+98LOCAL ar%,ca%
+99ar%=v%(n%)
+100ca%=(ar%+cv%*ar% DIV 2-bk%(n%)) MOD ar%
+101h%=h%-h% MOD ar%+ca%
+102m%=TRUE
+103ENDPROC
+104DEF PROCcb(f%,u)
+105LOCAL e,a,z
+106e=af%(f%)/10:a=ao(f%)
+107PROCcu(a,u-PI/2)
+108am=640+(am-640)*SQR(1-e*e)
+109z=az-a*e
+110aq=492-z*ag%/10
+111az=z
+112ENDPROC
+113DEF PROCcc(f%,ab%)
+114LOCAL e,u,bn,j%,ba
+115e=af%(f%)/10
+116bn=by(f%)+(ab% MOD v%(f%))*av(f%)
+117u=bn
+118IF (e>0)=0 THEN 122
+119FOR j%=1 TO 5
+120u=u-(u-e*SIN(u)-bn)/(1-e*COS(u))
+121NEXT
+122ba=1-e*COS(u)
+123cw=ao(f%)*ba
+124cz=100*ao(f%)*av(f%)*SQR((2-ba)/ba)
+125PROCcb(f%,u)
+126ENDPROC
+127DEF PROCco(ab%)
+128LOCAL i%
+129IF ak%=1 PROCda(ab%):ENDPROC
+130FOR i%=1 TO 4
+131PROCcc(i%,ab%)
+132ae(i%)=am:o(i%)=aq:aw(i%)=az
+133ap(i%)=cw:bl(i%)=cz
+134NEXT
+135PROCp
+136ENDPROC
+137DEF PROCay
+138LOCAL cd%
+139cd%=h% MOD 600:m%=TRUE
+140IF aa%=0 AND cd%<85 h%=(h%-cd%+85) MOD 4800:ENDPROC
+141IF aa%=0 AND cd%<194 h%=(h%-cd%+194) MOD 4800:ENDPROC
+142IF aa%=0 AND cd%<407 h%=(h%-cd%+407) MOD 4800:ENDPROC
+143IF aa%=0 AND cd%<516 h%=(h%-cd%+516) MOD 4800:ENDPROC
+144IF aa%=0 AND cd%<685 h%=(h%-cd%+685) MOD 4800:ENDPROC
+145IF aa%=5 AND cd%<84 h%=(h%-cd%+84) MOD 4800:ENDPROC
+146IF aa%=5 AND cd%<194 h%=(h%-cd%+194) MOD 4800:ENDPROC
+147IF aa%=5 AND cd%<407 h%=(h%-cd%+407) MOD 4800:ENDPROC
+148IF aa%=5 AND cd%<517 h%=(h%-cd%+517) MOD 4800:ENDPROC
+149IF aa%=5 AND cd%<684 h%=(h%-cd%+684) MOD 4800:ENDPROC
+150IF aa%=10 AND cd%<79 h%=(h%-cd%+79) MOD 4800:ENDPROC
+151IF aa%=10 AND cd%<192 h%=(h%-cd%+192) MOD 4800:ENDPROC
+152IF aa%=10 AND cd%<409 h%=(h%-cd%+409) MOD 4800:ENDPROC
+153IF aa%=10 AND cd%<522 h%=(h%-cd%+522) MOD 4800:ENDPROC
+154IF aa%=10 AND cd%<679 h%=(h%-cd%+679) MOD 4800:ENDPROC
+155IF aa%=15 AND cd%<70 h%=(h%-cd%+70) MOD 4800:ENDPROC
+156IF aa%=15 AND cd%<190 h%=(h%-cd%+190) MOD 4800:ENDPROC
+157IF aa%=15 AND cd%<411 h%=(h%-cd%+411) MOD 4800:ENDPROC
+158IF aa%=15 AND cd%<531 h%=(h%-cd%+531) MOD 4800:ENDPROC
+159IF aa%=15 AND cd%<670 h%=(h%-cd%+670) MOD 4800:ENDPROC
+160IF aa%=20 AND cd%<54 h%=(h%-cd%+54) MOD 4800:ENDPROC
+161IF aa%=20 AND cd%<186 h%=(h%-cd%+186) MOD 4800:ENDPROC
+162IF aa%=20 AND cd%<415 h%=(h%-cd%+415) MOD 4800:ENDPROC
+163IF aa%=20 AND cd%<547 h%=(h%-cd%+547) MOD 4800:ENDPROC
+164IF aa%=20 AND cd%<654 h%=(h%-cd%+654) MOD 4800:ENDPROC
+165IF aa%=25 AND cd%<18 h%=(h%-cd%+18) MOD 4800:ENDPROC
+166IF aa%=25 AND cd%<182 h%=(h%-cd%+182) MOD 4800:ENDPROC
+167IF aa%=25 AND cd%<419 h%=(h%-cd%+419) MOD 4800:ENDPROC
+168IF aa%=25 AND cd%<583 h%=(h%-cd%+583) MOD 4800:ENDPROC
+169IF aa%=25 AND cd%<618 h%=(h%-cd%+618) MOD 4800:ENDPROC
+170IF aa%=30 AND cd%<175 h%=(h%-cd%+175) MOD 4800:ENDPROC
+171IF aa%=30 AND cd%<426 h%=(h%-cd%+426) MOD 4800:ENDPROC
+172IF aa%=30 AND cd%<775 h%=(h%-cd%+775) MOD 4800:ENDPROC
+173IF aa%=35 AND cd%<167 h%=(h%-cd%+167) MOD 4800:ENDPROC
+174IF aa%=35 AND cd%<434 h%=(h%-cd%+434) MOD 4800:ENDPROC
+175IF aa%=35 AND cd%<767 h%=(h%-cd%+767) MOD 4800:ENDPROC
+176IF aa%=40 AND cd%<155 h%=(h%-cd%+155) MOD 4800:ENDPROC
+177IF aa%=40 AND cd%<446 h%=(h%-cd%+446) MOD 4800:ENDPROC
+178IF aa%=40 AND cd%<755 h%=(h%-cd%+755) MOD 4800:ENDPROC
+179ENDPROC
+180DEF FNah(d)
+181LOCAL a,b,ce
+182IF d<=148 =1
+183IF d>=292 =0
+184a=(d*d+72*72-220*220)/(2*d*72)
+185b=(d*d+220*220-72*72)/(2*d*220)
+186ce=72*72*ACS(a)+220*220*ACS(b)-d*72*SQR(1-a*a)
+187=ce/(PI*72*72)
+188DEF PROCda(ab%)
+189LOCAL l,ai
+190l=(ab% MOD 1200)*PI/600
+191bb=SIN(aa%*PI/180):bo=COS(aa%*PI/180)
+192bp=640+344*SIN(l)
+193bq=492-344*bb*COS(l)
+194as=344*bo*COS(l)
+195ai=SQR((bp-640)^2+(bq-492)^2)
+196db=INT(ai*10+0.5)/10
+197ah%=INT(100*FNah(ai)+0.5)
+198br$=STR$(ah%)
+199IF ah%=100 AND ai>148 br$=">99"
+200IF ah%=0 AND ai<292 br$="<1"
+201cf%=(as<0 AND ai+72<=220)
+202at$="Far side"
+203IF as>=0 at$="Near side"
+204IF (ai<292)=0 THEN 206
+205IF as>=0 THEN at$="In front" ELSE at$="Partly hidden"
+206IF cf% at$="Hidden behind"
+207ENDPROC
+208DEF PROCp
+209LOCAL i%,j%,cg%
+210FOR i%=0 TO 4
+211p%(i%)=i%
+212NEXT
+213FOR i%=1 TO 4
+214FOR j%=0 TO 4-i%
+215IF aw(p%(j%))>aw(p%(j%+1)) cg%=p%(j%):p%(j%)=p%(j%+1):p%(j%+1)=cg%
+216NEXT
+217NEXT
+218ENDPROC
+219DEF PROCbw
+220CLS
+221COLOUR 1
+222PRINT TAB(0,0);"PLANETS"
+223COLOUR 1
+224IF (ak%=0)=0 THEN 229
+225PRINT TAB(10,0);"ORBIT VIEW"
+226PRINT TAB(0,2);"1-4 select   E stretch    Up/down tilt"
+227PRINT TAB(0,3);"A closest    F farthest   G time dots"
+228GOTO 232
+229PRINT TAB(10,0);"MOON"
+230PRINT TAB(0,2);"1 near pass    2 far pass    G path"
+231PRINT TAB(0,3);"Up/down tilt    J next contact"
+232PRINT TAB(0,29);"Left/right step  P pause/run  +/- speed"
+233PRINT TAB(0,30);"V view   R zero time   H help   Q quit"
+234ENDPROC
+235DEF PROCcs
+236CLS
+237COLOUR 1
+238IF (ak%=0)=0 THEN 256
+239PRINT TAB(0,0);"PLANETS / ORBIT LAB"
+240COLOUR 1
+241PRINT TAB(0,3);"Each dot marks an eighth of a lap."
+242PRINT TAB(0,5);"Tilt can make equal gaps look uneven."
+243PRINT TAB(0,7);"1-4 picks a planet. E stretches its"
+244PRINT TAB(0,8);"orbit from a circle to an ellipse."
+245PRINT TAB(0,10);"The star stays at one focus."
+246COLOUR 1
+247PRINT TAB(0,13);"Try planet 4. Set e to 0.5."
+248PRINT TAB(0,15);"A jumps to its closest approach."
+249PRINT TAB(0,17);"F jumps to its most distant point."
+250PRINT TAB(0,19);"Can you find a threefold change?"
+251COLOUR 1
+252PRINT TAB(0,22);"Tilt changes the view, not the orbit."
+253PRINT TAB(0,24);"Distances use model units. Only the"
+254PRINT TAB(0,25);"star attracts the planets in this lab."
+255GOTO 273
+256PRINT TAB(0,0);"PLANETS / HIDE THE MOON"
+257COLOUR 1
+258PRINT TAB(0,3);"The planet has radius 220. The moon"
+259PRINT TAB(0,4);"has radius 72. Gap measures how far"
+260PRINT TAB(0,5);"apart their centres look on screen."
+261PRINT TAB(0,8);"Below 292 the two discs overlap."
+262PRINT TAB(0,10);"At 148 or less one fits in the other."
+263PRINT TAB(0,12);"Only the rear moon can disappear."
+264COLOUR 1
+265PRINT TAB(0,15);"Try 2. Tilt up until a sliver shows."
+266PRINT TAB(0,17);"What is the smallest tilt that works?"
+267PRINT TAB(0,19);"Now try 1 at the same tilt."
+268COLOUR 1
+269PRINT TAB(0,22);"J stops at the next change in overlap."
+270PRINT TAB(0,24);"Use left or right for half a second."
+271PRINT TAB(0,25);"Overlap is the share of the moon's"
+272PRINT TAB(0,26);"disc inside the larger disc, rounded."
+273COLOUR 1
+274PRINT TAB(0,29);"H resume    V other lesson    Q quit"
+275ENDPROC
+276DEF PROCdc
+277PLOT 69,24,196
+278PLOT 69,581,473
+279PLOT 69,1138,750
+280PLOT 69,463,403
+281PLOT 69,1020,680
+282PLOT 69,345,333
+283PLOT 69,902,610
+284PLOT 69,227,263
+285PLOT 69,784,540
+286PLOT 69,109,817
+287PLOT 69,666,470
+288PLOT 69,1223,747
+289PLOT 69,548,400
+290PLOT 69,1105,677
+291PLOT 69,430,330
+292PLOT 69,987,607
+293PLOT 69,312,260
+294PLOT 69,869,537
+295PLOT 69,194,814
+296PLOT 69,751,467
+297PLOT 69,76,744
+298PLOT 69,633,397
+299PLOT 69,1190,674
+300PLOT 69,515,327
+301PLOT 69,1072,604
+302PLOT 69,397,257
+303PLOT 69,954,534
+304PLOT 69,279,811
+305PLOT 69,836,464
+306PLOT 69,161,741
+307PLOT 69,718,394
+308PLOT 69,43,671
+309PLOT 69,600,324
+310PLOT 69,1157,601
+311ENDPROC
+312DEF PROCch(dd%)
+313LOCAL i%,x%,y%
+314FOR i%=-4 TO 4
+315x%=sn%(i%+16)*344 DIV 1000:y%=sn%(i%+4)*stilt% DIV 1000
+316IF dd% y%=-y%
+317PLOT 69,640+x%,492+y%
+318NEXT
+319ENDPROC
+320DEF PROCde
+321LOCAL bs$
+322bs$="off"
+323IF al% bs$="on"
+324COLOUR 1
+325PRINT TAB(0,27);SPC(39)
+326PRINT TAB(0,27);"Tilt ";aa%;" deg";TAB(15,27);"Path ";bs$;TAB(26,27);"Gap ";db
+327PRINT TAB(0,28);"Overlap ";br$;"%  "
+328GCOL 0,0
+329PROCbox(512,108,704,10,1)
+330GCOL 0,1
+331IF ah%>0 PROCbox(512,108,INT(7.04*ah%),10,1)
+332COLOUR 1
+333PRINT TAB(25,0);SPC(14)
+334PRINT TAB(25,0);at$
+335stilt%=344*bb
+336PROCbc(898,594,148,-h%*PI/800,5)
+337IF al% PROCch(FALSE)
+338IF as<0 AND NOT cf% PROCbc(bp,bq,72,h%*PI/300,2)
+339PROCbc(640,492,220,h%*PI/1200,1)
+340IF al% PROCch(TRUE)
+341IF as>=0 PROCbc(bp,bq,72,h%*PI/300,2)
+342ENDPROC
+343DEF PROCcp
+344LOCAL i%,j%,f%
+345GCOL 0,1
+346VDU 24,0;172;1279;831;
+347CLG
+348VDU 26
+349PROCdc
+350COLOUR 1
+351PRINT TAB(0,5);"Speed ";w%;"x   ";
+352IF m% THEN PRINT "PAUSED   "; ELSE PRINT "RUNNING  ";
+353PRINT TAB(22,5);"Time ";h%/100;" s    "
+354IF ak%=1 PROCde:ENDPROC
+355PROCdf
+356PROCci
+357FOR i%=0 TO 4
+358f%=p%(i%)
+359PROCdg(f%)
+360NEXT
+361f%=n%
+362GCOL 0,1
+363FOR i%=-1 TO 1 STEP 2
+364j%=ae(f%)+i%*(ax%(f%)+12)
+365MOVE j%,o(f%)-10:DRAW j%,o(f%)+10
+366MOVE j%,o(f%):DRAW j%+i%*10,o(f%)
+367NEXT
+368ENDPROC
+369DEF PROCdf
+370LOCAL f%
+371f%=n%
+372COLOUR 1
+373PRINT TAB(25,0);"Planet ";f%
+374PRINT TAB(0,6);SPC(39)
+375PRINT TAB(0,6);"e = ";af%(f%)/10;TAB(11,6);"Lap ";v%(f%)/100;" s";TAB(23,6);"Tilt ";ag%*10;"%"
+376COLOUR 1
+377PRINT TAB(0,25);SPC(39)
+378PRINT TAB(0,25);"Distance ";INT(ap(f%)+0.5);TAB(18,25);"Speed ";INT(bl(f%)+0.5);" /s"
+379GCOL 0,0
+380PROCbox(0,244,512,8,1)
+381PROCbox(576,244,512,8,1)
+382GCOL 0,1
+383PROCbox(0,244,INT(ap(f%)*512/660),8,1)
+384PROCbox(576,244,INT(bl(f%)*512/160),8,1)
+385PRINT TAB(0,27);"Model units. Sizes vary freely."
+386ENDPROC
+387DEF PROCbc(cx,cy,k,l,t%)
+388LOCAL rr%,ct%,st%,dx%,dy%,ex%,ey%,i%
+389VDU 29,cx;cy;
+390IF k=220 PROCball220
+391IF k=148 PROCball148
+392IF k=72 PROCball72
+393rr%=k*0.866:ct%=k*bo:st%=k*bb
+394MOVE -k,0:DRAW -rr%,-st% DIV 2:DRAW 0,-st%:DRAW rr%,-st% DIV 2:DRAW k,0
+395MOVE -rr%,ct% DIV 2:DRAW 0,ct% DIV 2-st%*7 DIV 8:DRAW rr%,ct% DIV 2
+396MOVE -rr%,-ct% DIV 2:DRAW 0,-ct% DIV 2-st%*7 DIV 8:DRAW rr%,-ct% DIV 2
+397FOR i%=0 TO 2
+398dx%=k*SIN(l):dy%=-st%*COS(l)
+399IF COS(l)<0 dx%=-dx%:dy%=-dy%
+400ex%=dx%*7 DIV 10:ey%=dy%*7 DIV 10
+401MOVE 0,ct%:DRAW ex%,ey%+ct%*7 DIV 10:DRAW dx%,dy%:DRAW ex%,ey%-ct%*7 DIV 10:DRAW 0,-ct%
+402l=l+PI/3
+403NEXT
+404VDU 29,0;0;
+405ENDPROC
+406DEF PROCball72
+407GCOL 0,0
+408MOVE 0,72
+409MOVE 19,70
+410PLOT 85,-19,70
+411PLOT 85,36,62
+412PLOT 85,-36,62
+413PLOT 85,51,51
+414PLOT 85,-51,51
+415PLOT 85,62,36
+416PLOT 85,-62,36
+417PLOT 85,70,19
+418PLOT 85,-70,19
+419PLOT 85,72,0
+420PLOT 85,-72,0
+421PLOT 85,70,-19
+422PLOT 85,-70,-19
+423PLOT 85,62,-36
+424PLOT 85,-62,-36
+425PLOT 85,51,-51
+426PLOT 85,-51,-51
+427PLOT 85,36,-62
+428PLOT 85,-36,-62
+429PLOT 85,19,-70
+430PLOT 85,-19,-70
+431PLOT 85,0,-72
+432GCOL 0,1
+433MOVE 0,72
+434DRAW 19,70
+435DRAW 36,62
+436DRAW 51,51
+437DRAW 62,36
+438DRAW 70,19
+439DRAW 72,0
+440DRAW 70,-19
+441DRAW 62,-36
+442DRAW 51,-51
+443DRAW 36,-62
+444DRAW 19,-70
+445DRAW 0,-72
+446DRAW -19,-70
+447DRAW -36,-62
+448DRAW -51,-51
+449DRAW -62,-36
+450DRAW -70,-19
+451DRAW -72,0
+452DRAW -70,19
+453DRAW -62,36
+454DRAW -51,51
+455DRAW -36,62
+456DRAW -19,70
+457DRAW 0,72
+458ENDPROC
+459DEF PROCball148
+460GCOL 0,0
+461MOVE 0,148
+462MOVE 38,143
+463PLOT 85,-38,143
+464PLOT 85,74,128
+465PLOT 85,-74,128
+466PLOT 85,105,105
+467PLOT 85,-105,105
+468PLOT 85,128,74
+469PLOT 85,-128,74
+470PLOT 85,143,38
+471PLOT 85,-143,38
+472PLOT 85,148,0
+473PLOT 85,-148,0
+474PLOT 85,143,-38
+475PLOT 85,-143,-38
+476PLOT 85,128,-74
+477PLOT 85,-128,-74
+478PLOT 85,105,-105
+479PLOT 85,-105,-105
+480PLOT 85,74,-128
+481PLOT 85,-74,-128
+482PLOT 85,38,-143
+483PLOT 85,-38,-143
+484PLOT 85,0,-148
+485GCOL 0,1
+486MOVE 0,148
+487DRAW 38,143
+488DRAW 74,128
+489DRAW 105,105
+490DRAW 128,74
+491DRAW 143,38
+492DRAW 148,0
+493DRAW 143,-38
+494DRAW 128,-74
+495DRAW 105,-105
+496DRAW 74,-128
+497DRAW 38,-143
+498DRAW 0,-148
+499DRAW -38,-143
+500DRAW -74,-128
+501DRAW -105,-105
+502DRAW -128,-74
+503DRAW -143,-38
+504DRAW -148,0
+505DRAW -143,38
+506DRAW -128,74
+507DRAW -105,105
+508DRAW -74,128
+509DRAW -38,143
+510DRAW 0,148
+511ENDPROC
+512DEF PROCball220
+513GCOL 0,0
+514MOVE 0,220
+515MOVE 57,213
+516PLOT 85,-57,213
+517PLOT 85,110,191
+518PLOT 85,-110,191
+519PLOT 85,156,156
+520PLOT 85,-156,156
+521PLOT 85,191,110
+522PLOT 85,-191,110
+523PLOT 85,213,57
+524PLOT 85,-213,57
+525PLOT 85,220,0
+526PLOT 85,-220,0
+527PLOT 85,213,-57
+528PLOT 85,-213,-57
+529PLOT 85,191,-110
+530PLOT 85,-191,-110
+531PLOT 85,156,-156
+532PLOT 85,-156,-156
+533PLOT 85,110,-191
+534PLOT 85,-110,-191
+535PLOT 85,57,-213
+536PLOT 85,-57,-213
+537PLOT 85,0,-220
+538GCOL 0,1
+539MOVE 0,220
+540DRAW 57,213
+541DRAW 110,191
+542DRAW 156,156
+543DRAW 191,110
+544DRAW 213,57
+545DRAW 220,0
+546DRAW 213,-57
+547DRAW 191,-110
+548DRAW 156,-156
+549DRAW 110,-191
+550DRAW 57,-213
+551DRAW 0,-220
+552DRAW -57,-213
+553DRAW -110,-191
+554DRAW -156,-156
+555DRAW -191,-110
+556DRAW -213,-57
+557DRAW -220,0
+558DRAW -213,57
+559DRAW -191,110
+560DRAW -156,156
+561DRAW -110,191
+562DRAW -57,213
+563DRAW 0,220
+564ENDPROC
+565DEF PROCci
+566LOCAL i%,j%,a,b,e,x%,y%,xa%,xb%,xc%,ya%,yb%,yc%,pen%
+567FOR i%=1 TO 4
+568a=ao(i%):e=af%(i%)/10:x%=a*SQR(1-e*e):y%=a*ag%/10
+569pen%=21:IF i%=n% pen%=5
+570VDU 29,640;492+y%*e;
+571xa%=x%*383 DIV 1000:xb%=x%*707 DIV 1000:xc%=x%*924 DIV 1000
+572ya%=y%*383 DIV 1000:yb%=y%*707 DIV 1000:yc%=y%*924 DIV 1000
+573MOVE 0,-y%:PLOT pen%,xa%,-yc%:PLOT pen%,xb%,-yb%:PLOT pen%,xc%,-ya%:PLOT pen%,x%,0
+574PLOT pen%,xc%,ya%:PLOT pen%,xb%,yb%:PLOT pen%,xa%,yc%:PLOT pen%,0,y%
+575PLOT pen%,-xa%,yc%:PLOT pen%,-xb%,yb%:PLOT pen%,-xc%,ya%:PLOT pen%,-x%,0
+576PLOT pen%,-xc%,-ya%:PLOT pen%,-xb%,-yb%:PLOT pen%,-xa%,-yc%:PLOT pen%,0,-y%
+577NEXT
+578VDU 29,0;0;
+579IF NOT al% ENDPROC
+580i%=af%(n%):a=ao(n%)/1000:b=a*ag%/10
+581FOR j%=0 TO 4
+582x%=a*tx%(i%,j%):y%=492-b*ty%(i%,j%)
+583MOVE 634+x%,y%:DRAW 646+x%,y%:MOVE 640+x%,y%-6:DRAW 640+x%,y%+6
+584IF x%>0 MOVE 634-x%,y%:DRAW 646-x%,y%:MOVE 640-x%,y%-6:DRAW 640-x%,y%+6
+585NEXT
+586ENDPROC
+587DEF PROCdg(f%)
+588LOCAL r%,x%,y%
+589r%=ax%(f%):x%=ae(f%):y%=o(f%)
+590MOVE x%-r%,y%:MOVE x%,y%+r%:PLOT 85,x%,y%-r%:PLOT 85,x%+r%,y%
+591IF f%=0 GCOL 0,0:MOVE 620,492:DRAW 660,492:MOVE 640,472:DRAW 640,512:GCOL 0,1
+592ENDPROC
+593DEF FNbx(g$)
+594IF LEN(g$)<>1 =g$
+595IF ASC(g$)>=97 AND ASC(g$)<=122 =CHR$(ASC(g$)-32)
+596=g$
+597DEF PROCbox(x%,y%,w%,h%,fill%)
+598MOVE x%,y%
+599IF fill% MOVE x%+w%,y%:PLOT 85,x%,y%+h%:PLOT 85,x%+w%,y%+h%:ENDPROC
+600DRAW x%+w%,y%:DRAW x%+w%,y%+h%:DRAW x%,y%+h%:DRAW x%,y%
+601ENDPROC

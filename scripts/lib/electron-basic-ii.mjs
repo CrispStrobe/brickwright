@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Deliberately limited to the MODE 1 candidates in the slim catalogue.
+import {closeInputLoops} from './electron-basic-ii-input.mjs';
+import {piano} from './electron-basic-ii-piano.mjs';
+import {patterns} from './electron-basic-ii-patterns.mjs';
+import {planets} from './electron-basic-ii-planets.mjs';
+import {island} from './electron-basic-ii-island.mjs';
+import {gomoku} from './electron-basic-ii-gomoku.mjs';
+
+const extended = {piano, patterns, planets, island, gomoku};
 // Branch destinations refer to emitted lines, never to positions in the input.
 const box = [
     'DEF PROCbox(x%,y%,w%,h%,fill%)',
@@ -124,23 +131,34 @@ function statements (line) {
         part.replace(/\bOFF\b/g, 'VDU 23,1,0;0;0;0;')
             .replace(/\bON\b/g, 'VDU 23,1,1;0;0;0;')
             .replace(/\bWAIT 1\b/g, 'A%=19:CALL &FFF4')
-            .replace(/([a-z]+[%$]?)([-+])=/g, '$1=$1$2')
+            .replace(/SWAP ([a-z]+([%$]?)),([a-z]+[%$]?)/g, 'swaptmp$2=$1:$1=$3:$3=swaptmp$2')
+            .replace(/([a-z]+[%$]?(?:\([a-z]+%\))?)([-+*\/])=/g, '$1=$1$2')
+            .replace(/\bLINE (?!INPUT |\$)([^:,]+),([^:,]+),([^:]+)/g, 'MOVE $1,$2:DRAW $3')
             .replace(/FN([a-z]+)\$/g, 'FN$1')
             .replace(/1 << ([a-z]+%)/g, '2^$1')
-            .replace(/RECTANGLE (FILL )?([^:]+)/, (_, fill, args) => 'PROCbox(' + args + ',' + (fill ? 1 : 0) + ')')
-            .replace(/CIRCLE FILL ([^:]+)/, 'PROCdisc($1)')
+            .replace(/RECTANGLE (FILL )?([^:]+)/g, (_, fill, args) => 'PROCbox(' + args + ',' + (fill ? 1 : 0) + ')')
+            .replace(/CIRCLE FILL ([^:]+)/g, 'PROCdisc($1)')
     ).join('');
 }
 
-export function basicII ({id, slim}) {
+export function basicII ({id, slim, language = 'en'}) {
+    const large = Object.hasOwn(extended, id);
+    if (large) slim = extended[id](slim, language);
+    const mode = large ? (/^MODE 5$/m.test(slim) ? 5 : 4) : 1;
     const colours = {
         message: [0, 2, 3, 7], bye: [0, 2, 3, 7],
         clock: [0, 7, 6, 1], biorhythms: [0, 7, 6, 3]
     };
-    if (!Object.hasOwn(colours, id)) throw Error('No BASIC II adapter for ' + id);
+    if (!large && !Object.hasOwn(colours, id)) throw Error('No BASIC II adapter for ' + id);
+    slim = closeInputLoops(slim, id);
     if (id === 'clock') slim = clockFace(slim.trimEnd());
     if (id === 'message') slim = reels(slim);
     if (id === 'biorhythms') slim = curves(slim);
+    // OSBYTE 4 returns the old cursor-key mode in X. Wrap PROCmain
+    // so early returns (including Q at a text prompt) restore it too.
+    const usesArrows = id !== 'biorhythms';
+    const enter = usesArrows ? 'A%=4:X%=1:Y%=0:arrows%=(USR(&FFF4) AND &FF00) DIV 256:' : '';
+    const leave = usesArrows ? 'A%=4:X%=arrows%:Y%=0:CALL &FFF4:' : '';
     const lines = [];
     const blocks = [];
     const emit = code => lines.push(code);
@@ -167,14 +185,14 @@ export function basicII ({id, slim}) {
     for (const line of slim.trimEnd().split('\n')) {
         const block = blocks.at(-1);
         let match;
-        if (line === 'PROCmain') emit('MODE 1:save%=@%:@%=0:PROCmain:@%=save%');
-        else if (line === 'MODE 1') continue;
-        else if ((match = /^COLOUR ([0-3]),\d+,\d+,\d+$/.exec(line))) {
+        if (line === 'PROCmain') emit('MODE ' + mode + ':save%=@%:@%=0:' + enter + 'PROCmain:' + leave + '@%=save%');
+        else if (/^MODE [1459]$/.test(line) || (large && /^PRIVATE /.test(line))) continue;
+        else if (!large && (match = /^COLOUR ([0-3]),\d+,\d+,\d+$/.exec(line))) {
             emit('VDU 19,' + match[1] + ',' + colours[id][match[1]] + ',0,0,0');
         } else if ((match = /^IF (.+) THEN$/.exec(line))) open('IF', match[1]);
         else if (line === 'ELSE' && block?.kind === 'IF') branch(block);
         else if (line.startsWith('WHILE ')) open('WHILE', line.slice(6));
-        else if ((match = /^CASE ([a-z]+[%$]) OF$/.exec(line))) {
+        else if ((match = /^CASE (.+) OF$/.exec(line))) {
             open('CASE');
             blocks.at(-1).variable = match[1];
         } else if ((match = /^(?:WHEN ([^:]+)|OTHERWISE)(?::(.*))?$/.exec(line)) && block?.kind === 'CASE') {

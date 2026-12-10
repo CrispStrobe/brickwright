@@ -56,7 +56,7 @@ async function boot (checkout) {
 // Drive OSWORD 0 (line editor) at the 6502 call boundary. This accelerates
 // entry and preserves case. Tokenization, program insertion, execution and
 // all allocations still happen in the unmodified BASIC II ROM.
-export async function runPrompts (checkout, commands, play) {
+export async function runPrompts (checkout, commands, play, sound) {
     const {cpu, memory, advance} = await boot(checkout);
     const read = memory.readmem;
     const word = address => read(address, true) + 256 * read(address + 1, true);
@@ -89,6 +89,10 @@ export async function runPrompts (checkout, commands, play) {
             regs[2] &= ~1;
             cpu.loadSnapshot(regs, 1);
             return 0x60;
+        }
+        if (sound && running && regs[1] === 7) {
+            const address = regs[3] + 256 * regs[4];
+            sound(Array.from({length: 4}, (_, i) => word(address + 2 * i) << 16 >> 16));
         }
         if (regs[1] !== 0 || result?.done) return read(address, direct);
         writeChar = word(0x20e); // WRCHV

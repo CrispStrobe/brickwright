@@ -1,5 +1,5 @@
 1REM SPDX-License-Identifier: BSD-3-Clause
-2MODE 1:save%=@%:@%=0:PROCmain:@%=save%
+2MODE 1:save%=@%:@%=0:A%=4:X%=1:Y%=0:arrows%=(USR(&FFF4) AND &FF00) DIV 256:PROCmain:A%=4:X%=arrows%:Y%=0:CALL &FFF4:@%=save%
 3END
 4DEF PROCmain
 5LOCAL h%,m%,s%,z%,a$
@@ -11,7 +11,7 @@
 11VDU 23,1,0;0;0;0;
 12aa%=3
 13PROCbj(TIME)
-14REPEAT
+14IF (a$<>"Q")=0 THEN 47
 15IF (NOT ah%)=0 THEN 31
 16CLS
 17PRINT "CLOCK - Uhr stellen"
@@ -43,7 +43,7 @@
 43UNTIL a$="Q" OR a$="R"
 44PROCbm(TIME)
 45ah%=FALSE
-46UNTIL a$="Q"
+46GOTO 14
 47VDU 23,1,1;0;0;0;
 48ENDPROC
 49DEF PROCbj(k%)
@@ -71,14 +71,14 @@
 71=j%
 72DEF FNai(bp$,ag%)
 73LOCAL c$,j%
-74REPEAT
+74IF (j%=0)=0 THEN 82
 75PRINT bp$;
 76INPUT LINE c$
 77IF FNak(c$)="Q" =-1
 78IF c$="" AND ag%=23 =-2
 79j%=FNbo(c$,ag%)
 80IF NOT j% PRINT "Ganze Zahl im Bereich eingeben."
-81UNTIL j%
+81GOTO 74
 82=VAL(c$)
 83DEF PROCay(h%,m%,s%,k%)
 84aa%=3
