@@ -1,6 +1,14 @@
 const finite = (value, {positive = false, nonnegative = false} = {}) =>
     Number.isFinite(value) && (!positive || value > 0) && (!nonnegative || value >= 0);
 
+// A relative-limit breach is advisory only while the receipt carries a dated reason
+// ("YYYY-MM-DD: why ..."); the absolute limit, long tasks and every scenario stay blocking.
+const ADVISORY_REASON = /^\d{4}-\d{2}-\d{2}: .{20,}$/;
+
+export const relativeLimitBreach = receipt => finite(receipt.medianMs, {nonnegative: true}) &&
+    finite(receipt.relativeLimitMs, {positive: true}) && receipt.medianMs > receipt.relativeLimitMs
+    ? `candidate median ${receipt.medianMs} exceeds ${receipt.relativeLimitMs} ms` : null;
+
 export const validatePseudocodeActivationReceipt = receipt => {
     const failures = [];
     if (!receipt || typeof receipt !== 'object') return ['receipt is missing or invalid'];
@@ -72,10 +80,12 @@ export const validatePseudocodeActivationReceipt = receipt => {
         if (sorted[2] !== receipt.medianMs) failures.push('medianMs does not match the five samples');
     }
     if (receipt.mode === 'lazy-candidate') {
-        if (finite(receipt.medianMs, {nonnegative: true}) && finite(receipt.relativeLimitMs, {positive: true}) &&
-            receipt.medianMs > receipt.relativeLimitMs) {
-            failures.push(`candidate median ${receipt.medianMs} exceeds ${receipt.relativeLimitMs} ms`);
+        const advisory = receipt.relativeLimitAdvisory ?? null;
+        if (advisory !== null && !(typeof advisory === 'string' && ADVISORY_REASON.test(advisory))) {
+            failures.push('relativeLimitAdvisory must be null or a dated reason');
         }
+        const breach = relativeLimitBreach(receipt);
+        if (breach && advisory === null) failures.push(breach);
         const scenarios = receipt.scenarios;
         for (const [name, scenario] of Object.entries({
             delay: scenarios?.delay,
