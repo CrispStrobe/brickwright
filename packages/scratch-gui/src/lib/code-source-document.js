@@ -82,6 +82,10 @@ export const pascalRouteRefusal = (document, target, platform, c89Available = fa
     return null;
 };
 
+/** Record the CrispLLVM pack identity and profile a C build used (LLVM-04). */
+export const selectLlvmBuild = (document, identity, profile) => validateCodeDocumentShape({...document,
+    llvm: {packageId: identity.packageId, version: identity.version, manifestSha256: identity.manifestSha256, profile}});
+
 export const selectPascalRunProfile = (document, target, profile) => {
     const pascal = document.pascal || defaultPascal();
     return validateCodeDocumentShape({...document, pascal: {...pascal,

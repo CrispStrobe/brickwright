@@ -78,6 +78,19 @@ export const requirePascal = selection => {
         requirePascalRoute(draft);
     }
 };
+// LLVM-04: the CrispLLVM pack and run profile a C document was built with. The
+// manifest digest is the pack's identity; a reopened project whose pack is not
+// installed (or pinned differently) shows a missing-package state, never a
+// different compiler.
+export const requireLlvm = selection => {
+    if (!isRecord(selection) || selection.packageId !== 'crispllvm-wasm' ||
+        typeof selection.version !== 'string' || !/^[0-9A-Za-z.+-]{1,64}$/.test(selection.version) ||
+        typeof selection.manifestSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(selection.manifestSha256) ||
+        !pascalId(selection.profile) || Object.keys(selection).some(key =>
+            !['packageId', 'version', 'manifestSha256', 'profile'].includes(key))) {
+        fail('invalid LLVM pack selection.');
+    }
+};
 export const normalizeTarget = target => {
     if (target === null) return null;
     if (typeof target !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,127}$/i.test(target)) {
@@ -113,6 +126,7 @@ export const validateCodeDocumentShape = record => {
     if (normalizeTarget(record.target) !== record.target) fail('target must be normalized.');
     requireRuntime(record.runtime);
     if (own(record, 'pascal')) requirePascal(record.pascal);
+    if (own(record, 'llvm')) requireLlvm(record.llvm);
     requireOptions(record.generationOptions);
     requireContract(record.execution, record.lang);
     if (!isRecord(record.projections)) fail('projections must be an object.');

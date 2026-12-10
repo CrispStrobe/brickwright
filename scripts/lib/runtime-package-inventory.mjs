@@ -101,8 +101,26 @@ export function validateRuntimePackageInventory (inventory) {
                     if (!Number.isSafeInteger(artifact.bytes) || artifact.bytes <= 0) fail(at + '.bytes must be positive');
                     if (!/^[a-f0-9]{40}$/.test(artifact.gitBlobSha || '')) fail(at + '.gitBlobSha must be a Git blob identity');
                 }
+            } else if (pkg.integrity.status === 'manifest-pinned') {
+                // A CrispLLVM-style pack: the inventory pins one release manifest,
+                // which pins every member (length + SHA-256). The runtime verifies
+                // the manifest against this pin and each member against the manifest.
+                const integrity = pkg.integrity;
+                if (integrity.algorithm !== 'SHA-256') fail(label + '.integrity.algorithm must be SHA-256');
+                if (!/^[a-f0-9]{40}$/.test(integrity.sourceRevision || '')) {
+                    fail(label + '.integrity.sourceRevision must be an immutable Git revision');
+                }
+                text(integrity.release, label + '.integrity.release');
+                httpsUrl(integrity.releaseUrl, label + '.integrity.releaseUrl');
+                object(integrity.manifest, label + '.integrity.manifest');
+                if (!/^[a-f0-9]{64}$/.test(integrity.manifest.sha256 || '')) fail(label + '.integrity.manifest.sha256 must be a SHA-256 digest');
+                if (!Number.isSafeInteger(integrity.manifest.bytes) || integrity.manifest.bytes <= 0) {
+                    fail(label + '.integrity.manifest.bytes must be positive');
+                }
+                if (!pkg.files.includes('manifest.json')) fail(label + '.files must declare manifest.json');
+                if (!origin.pathname.includes('/' + pkg.version + '/')) fail(label + '.origin must name the pinned version');
             } else if (pkg.integrity.status !== 'unverified') {
-                fail(label + '.integrity.status must be unverified or sha256-pinned');
+                fail(label + '.integrity.status must be unverified, sha256-pinned or manifest-pinned');
             }
             object(pkg.buildExclusions, label + '.buildExclusions');
             for (const key of ['directories', 'filenames']) {

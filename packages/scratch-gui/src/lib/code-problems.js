@@ -28,7 +28,9 @@ const severities = new Set(['error', 'warning', 'info', 'hint']);
 const producerLanguage = Object.freeze({
     'python-to-blocks': 'python',
     'pseudocode-to-blocks': 'pseudocode',
-    'crispbasic-compiler': 'basic'
+    'crispbasic-compiler': 'basic',
+    // CrispLLVM Clang (LLVM-04): {diagnostics:[{severity, message, code, filename, line, column}]}.
+    'crispllvm-clang': 'c'
 });
 
 // CodeMirror normalizes CRLF and CR to LF. Columns and offsets are UTF-16,
@@ -133,6 +135,13 @@ export function normalizeCodeProblems (error, context, {producer, sourceKind = '
             const column = file && file !== context?.filename ? diagnostic.column :
                 basicColumn(value, diagnostic, lines);
             add(diagnostic, {line: diagnostic.line, column});
+        }
+    } else if (producer === 'crispllvm-clang' && Array.isArray(value?.diagnostics)) {
+        // Clang columns are 1-based byte columns; editor.c is ASCII in the
+        // qualified fixture, and a column past the line end becomes no location.
+        for (const diagnostic of value.diagnostics) {
+            if (!diagnostic || typeof diagnostic !== 'object') continue;
+            add(diagnostic, diagnostic.line ? {line: diagnostic.line, column: diagnostic.column} : null);
         }
     }
     if (!rows.length) add({message: conversionFailure(value).message});

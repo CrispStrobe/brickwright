@@ -15,6 +15,7 @@ import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-d
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 import {pascualTranslatorPath} from '../bw-lang/pascual-export.js';
+import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
     label: 'Cowgol', machine: label, device,
@@ -64,6 +65,10 @@ const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map
 }));
 
 export const compilerMatrix = Object.freeze([
+    ...(llvmPackRecord() ? [{label: 'Clang (CrispLLVM)', machine: 'None / In-app',
+        execution: 'Freestanding C to WebAssembly; runs the declared main() export in a browser worker',
+        available: () => Boolean(llvmPackRecord()),
+        requirement: 'Optional CrispLLVM pack download (Clang/LLD WebAssembly, pinned release manifest)'}] : []),
     {label: 'Pascal-P5 1.4', machine: 'None / In-app', execution: 'Edited Pascal source to P-code and Controller output',
         available: () => true, requirement: 'Packaged P5 compiler, P-machine and ACK EM44 Wasm host'},
     {label: 'Pascual → C', machine: 'None / In-app',

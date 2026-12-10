@@ -12,6 +12,11 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
+import {LLVM_ROUTE_ID, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmBuildRequest, llvmProblemValue,
+    llvmBuildSummary, runLlvmExport} from '../../lib/llvm-wasm/llvm-route.js';
+import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
+    from '../../lib/llvm-wasm/llvm-pack.js';
+import {selectLlvmBuild} from '../../lib/code-source-document.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -2520,6 +2525,7 @@ class PseudocodeImporter extends React.Component {
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
+        if (this._llvmRequest) this.cancelLlvmBuild();
         this.disposeCodeRun();
         this.cancelLibraryBuild();
         this.cancelLibraryProgramRun();
@@ -4890,6 +4896,9 @@ class PseudocodeImporter extends React.Component {
         this._unmounted = true;
         this._codeProblems?.invalidate();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
+        this.cancelLlvmBuild();
+        this._llvmCompiler?.compiler.dispose();
+        this._llvmCompiler = null;
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
         this._pdp11DiskRequest?.controller?.abort();
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
@@ -6659,6 +6668,121 @@ ${pseudo}`;
             ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
             status: this.L.runC8086Built(out.bytes.length, routeName) + warn
         }));
+    }
+
+    // LLVM-04: C → freestanding WebAssembly with the installed CrispLLVM pack, then
+    // the declared main() export in its own Worker. Compiling never downloads and
+    // never runs; a failed build carries no artifact, so nothing old can run.
+    cancelLlvmBuild () {
+        const request = this._llvmRequest;
+        if (!request) return;
+        this._llvmRequest = null;
+        request.job?.cancel();
+        request.run?.stop();
+        const cancelledProblems = this._codeProblems?.cancel(request.problemTicket);
+        if (!this._unmounted) this.setState(state => this._llvmRequest ? null : ({
+            ...(cancelledProblems && state.codeProblems?.ticket === request.problemTicket ? {codeProblems: null} : {}),
+            busy: false, running: false, status: pickLocale(this.props.locale) === 'de' ? 'Gestoppt.' : 'Stopped.'
+        }));
+    }
+
+    async llvmCompiler () {
+        if (!this._llvmCompiler) this._llvmCompiler = await createLlvmCompiler();
+        return this._llvmCompiler;
+    }
+
+    async installLlvmPackNow () {
+        if (this.state.llvmInstalling || this._unmounted) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        this.setState({llvmInstalling: true, status: de ? 'Clang-Paket wird geladen…' : 'Downloading the Clang pack…'});
+        try {
+            await installLlvmPack({onProgress: ({done, total}) => {
+                if (!this._unmounted) this.setState({status: `${de ? 'Clang-Paket' : 'Clang pack'}: ${done}/${total}`});
+            }});
+            const llvmPackState = await inspectLlvmPack();
+            if (!this._unmounted) this.setState({llvmInstalling: false, llvmPackState,
+                status: de ? 'Clang-Paket installiert und geprüft.' : 'Clang pack installed and verified.'});
+        } catch (error) {
+            if (!this._unmounted) this.setState({llvmInstalling: false,
+                status: `${de ? 'Clang-Paket nicht installiert' : 'Clang pack not installed'}: ${error.message}`});
+        }
+    }
+
+    async runCWithLlvm () {
+        if (this._unmounted || this.state.busy || this.state.running || this._llvmRequest || this.state.lang !== 'c') return;
+        const de = pickLocale(this.props.locale) === 'de';
+        const record = llvmPackRecord();
+        const source = this.activeCode();
+        if (!record || !source.trim()) return;
+        const profile = llvmProfile(this.state.codeDocument?.llvm?.profile) || llvmProfile(DEFAULT_LLVM_PROFILE);
+        const identity = llvmPackIdentity(record);
+        const compileState = {...this.state};
+        const codeRoute = this._codeRunRoute;
+        const vm = this.props.vm;
+        const matchesSource = (state = this.state) => this._codeRunRoute === codeRoute && state.lang === 'c' &&
+            state.buffers === compileState.buffers && state.codeDocument === compileState.codeDocument && this.props.vm === vm;
+        const problemTicket = this.beginCodeProblems();
+        const request = this._llvmRequest = {problemTicket, matchesSource, job: null, run: null};
+        const current = (state = this.state) => !this._unmounted && this._llvmRequest === request && matchesSource(state);
+        this.setState({busy: true, status: de ? 'Clang übersetzt…' : 'Compiling with Clang…', output: null, codeProblems: null});
+        try {
+            const packState = await inspectLlvmPack();
+            if (!current()) return;
+            if (!packState.complete) {
+                this.setState({llvmPackState: packState, status: packState.stale ?
+                    (de ? 'Das installierte Clang-Paket ist eine andere Version. Bitte neu installieren.' :
+                        'The installed Clang pack is a different version. Install the pinned pack.') :
+                    (de ? 'Das Clang-Paket ist nicht installiert (optionaler Download).' :
+                        'The Clang pack is not installed (optional download).')});
+                return;
+            }
+            const {compiler, adapter} = await this.llvmCompiler();
+            if (!current()) return;
+            const document = compileState.codeDocument;
+            request.job = compiler.submit(llvmBuildRequest(source, {profile: profile.id, packageIdentity: identity,
+                documentId: this.ideEditorIdentity?.() ?? null, revision: document?.revision ?? null}));
+            const result = await request.job.result;
+            if (!current()) return;
+            if (!result.ok) {
+                this.setState(state => current(state) ? {output: result.log, llvmPackState: packState,
+                    status: de ? 'Clang hat Fehler gemeldet (siehe Probleme).' : 'Clang reported errors (see Problems).',
+                    ...this.codeProblemPatch(problemTicket, llvmProblemValue(result),
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : null);
+                return;
+            }
+            this.setState(state => current(state) ? {running: true, llvmPackState: packState,
+                ...this.codeProblemPatch(problemTicket, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}, state),
+                status: de ? `${profile.entry}() läuft…` : `Running ${profile.entry}()…`} : null);
+            request.run = runLlvmExport(result.artifact, profile.entry, {timeoutMs: profile.runTimeoutMs});
+            let line;
+            try {
+                const {value} = await request.run.result;
+                line = `${profile.entry}() returned ${value}`;
+            } catch (error) {
+                if (error.code === 'stopped') return;
+                line = `${profile.entry}(): ${error.message}`;
+            }
+            if (!current()) return;
+            const summary = llvmBuildSummary(result, profile);
+            this.setState(state => {
+                if (!current(state)) return null;
+                const same = state.codeDocument?.llvm?.manifestSha256 === identity.manifestSha256 &&
+                    state.codeDocument?.llvm?.profile === profile.id;
+                return {output: `${line}\n${summary}\nCrispLLVM ${identity.version} · adapter ${adapter.ADAPTER_VERSION}`,
+                    status: line,
+                    // Only the pack identity changes; buffers and revision are untouched.
+                    ...(!same && state.codeDocument ? {codeDocument: selectLlvmBuild(state.codeDocument, identity, profile.id)} : {})};
+            });
+        } catch (error) {
+            if (current() && error?.code !== 'cancelled') {
+                this.setState({status: `${de ? 'Clang-Route fehlgeschlagen' : 'Clang route failed'}: ${error.message}`});
+            }
+        } finally {
+            if (this._llvmRequest === request) {
+                this._llvmRequest = null;
+                if (!this._unmounted) this.setState({busy: false, running: false});
+            }
+        }
     }
 
     // Both RISC-V C compilers produce the same loadable image as ASM.
@@ -8607,6 +8731,7 @@ ${pseudo}`;
     };
 
     stopCodeRun () {
+        if (this._llvmRequest) this.cancelLlvmBuild();
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
         this._kim1BasicTerminal?.();
@@ -14910,6 +15035,28 @@ ${document.code}` : document.code;
                             appears only where a LOCAL C route exists, because the
                             hosted compiler has no 8086 back end — so this button
                             can never be the thing that posts a program. */}
+                        {hasCProfile(LLVM_ROUTE_ID) ? (
+                                <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
+                                    <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm()}
+                                        disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) ||
+                                            !this.activeCode().trim()}
+                                        data-testid={menu ? 'bw-run-c-llvm-menu' : 'bw-run-c-llvm'}
+                                        title={german ? 'Mit Clang zu WebAssembly übersetzen und main() ausführen' :
+                                            'Compile with Clang to WebAssembly and call main()'}
+                                        style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                        ▶ {german ? 'Clang · WebAssembly' : 'Clang · WebAssembly'}
+                                    </button>
+                                    {this.state.llvmPackState && !this.state.llvmPackState.complete ? (
+                                        <button data-code-action="download" type="button" onClick={() => this.installLlvmPackNow()}
+                                            disabled={Boolean(this.state.llvmInstalling)}
+                                            data-testid={menu ? 'bw-install-llvm-pack-menu' : 'bw-install-llvm-pack'}
+                                            style={actionBtn}>
+                                            {this.state.llvmInstalling ? (german ? 'Clang-Paket wird geladen…' : 'Downloading Clang pack…') :
+                                                (german ? 'Clang-Paket installieren' : 'Install Clang pack')}
+                                        </button>
+                                    ) : null}
+                                </span>
+                            ) : null}
                         {hasCProfile('smallerc') ? (
                                 <button data-code-action="run" onClick={this.runCOn8086} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-8086-menu" : "bw-run-c-8086"}
@@ -14999,7 +15146,7 @@ ${document.code}` : document.code;
                                 </button>
                             ) : null}
                         {this.state.codeSessionRunning || this._retroBasicRun || this._libraryBuild?.stopOnCodeStop ||
-                            this._basicCompileRequest?.runOnBoard ? (
+                            this._basicCompileRequest?.runOnBoard || this._llvmRequest ? (
                             <button data-code-action="stop" type="button" onClick={this._onExplicitStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}

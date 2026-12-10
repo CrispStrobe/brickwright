@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The CrispLLVM compiler pack (LLVM-04): an optional user download, never bundled.
+//
+// Brickwright ships none of CrispLLVM's code. The inventory pins the SHA-256 of a
+// CrispLLVM release manifest; the manifest pins every member, including the
+// single-file adapter crispllvm-adapter.js. This module checks that chain and
+// imports the adapter from a Blob URL of the verified bytes, preferring the
+// installed copy in Cache Storage so a reload works offline. Installation,
+// inspection and removal are delegated to the adapter, under the inventory's
+// cache name (retained by sw.js).
+import inventory from '../runtime-package-inventory.mjs';
+
+export const LLVM_PACKAGE_ID = 'crispllvm-wasm';
+const ADAPTER = 'crispllvm-adapter.js';
+const KEY_ORIGIN = 'https://crispllvm.pack/';
+const INSTALL_RECORD = '.crispllvm-installed.json';
+const keyFor = path => new URL(path, KEY_ORIGIN).href;
+
+export class LlvmPackError extends Error {
+    constructor (code, message, file = null) {
+        super(message);
+        this.name = 'LlvmPackError';
+        this.code = code;
+        this.file = file;
+    }
+}
+
+/** The inventory record, or null when this build carries no LLVM pack. */
+export function llvmPackRecord (source = inventory) {
+    const record = source?.packages?.find(pkg => pkg.id === LLVM_PACKAGE_ID) || null;
+    if (!record) return null;
+    if (record.integrity?.status !== 'manifest-pinned' || !/^[a-f0-9]{64}$/.test(record.integrity.manifest?.sha256 || '')) {
+        throw new LlvmPackError('bad-record', `${LLVM_PACKAGE_ID} must be manifest-pinned`);
+    }
+    return record;
+}
+
+/** The identity a saved project records for a route compiled with this pack. */
+export const llvmPackIdentity = record => record ? Object.freeze({
+    packageId: record.id, version: record.version, manifestSha256: record.integrity.manifest.sha256
+}) : null;
+
+const hex = async bytes => Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes)),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+
+async function verify (bytes, expected, file) {
+    if (bytes.byteLength !== expected.bytes) {
+        throw new LlvmPackError('integrity', `${file}: ${bytes.byteLength} bytes, expected ${expected.bytes}`, file);
+    }
+    if (await hex(bytes) !== expected.sha256) throw new LlvmPackError('integrity', `${file}: SHA-256 mismatch`, file);
+    return bytes;
+}
+
+const defaultImport = url => import(/* webpackIgnore: true */ url);
+
+/**
+ * Load the adapter. `from: 'cache'` never touches the network (a saved project
+ * reopened offline); `from: 'network'` reads the pinned origin (installation).
+ * The default tries the installation first.
+ */
+export async function loadLlvmAdapter ({record = llvmPackRecord(), from = 'auto', cacheStorage = globalThis.caches,
+    fetchImpl = globalThis.fetch, importModule = defaultImport} = {}) {
+    if (!record) throw new LlvmPackError('unavailable', 'This build has no CrispLLVM pack.');
+    const pin = record.integrity.manifest;
+    const readers = [];
+    if (from !== 'network') {
+        readers.push(['cache', async path => {
+            if (!cacheStorage || !(await cacheStorage.has(record.cacheName))) return null;
+            const response = await (await cacheStorage.open(record.cacheName)).match(keyFor(path));
+            return response ? new Uint8Array(await response.arrayBuffer()) : null;
+        }]);
+    }
+    if (from !== 'cache') {
+        readers.push(['network', async path => {
+            const response = await fetchImpl(new URL(path, record.origin).href, {cache: 'no-store'});
+            if (!response.ok) throw new LlvmPackError('download', `${path}: HTTP ${response.status}`, path);
+            return new Uint8Array(await response.arrayBuffer());
+        }]);
+    }
+    let lastError = null;
+    for (const [source, read] of readers) {
+        try {
+            const manifestBytes = await read('manifest.json');
+            if (!manifestBytes) { lastError = new LlvmPackError('not-installed', 'The CrispLLVM pack is not installed.'); continue; }
+            await verify(manifestBytes, pin, 'manifest.json');
+            const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
+            const entry = manifest.files?.find(file => file.path === ADAPTER);
+            if (!entry) throw new LlvmPackError('integrity', `manifest lists no ${ADAPTER}`, ADAPTER);
+            const adapterBytes = await read(ADAPTER);
+            if (!adapterBytes) throw new LlvmPackError('integrity', `${ADAPTER} is missing`, ADAPTER);
+            await verify(adapterBytes, entry, ADAPTER);
+            const url = URL.createObjectURL(new Blob([adapterBytes], {type: 'text/javascript'}));
+            let adapter;
+            try { adapter = await importModule(url); } finally { URL.revokeObjectURL(url); }
+            if (typeof adapter?.createCompiler !== 'function') {
+                throw new LlvmPackError('integrity', `${ADAPTER} has no createCompiler`, ADAPTER);
+            }
+            return {adapter, source, manifest};
+        } catch (error) {
+            lastError = error;
+            if (source === 'cache' && error?.code === 'integrity') continue; // a damaged install; try the network
+            if (source !== 'cache') throw error;
+        }
+    }
+    throw lastError;
+}
+
+/** Offline installation state for the Toolchains dialog and route availability. */
+export async function inspectLlvmPack ({record = llvmPackRecord(), cacheStorage = globalThis.caches, ...options} = {}) {
+    if (!record) return {available: false, installed: false, complete: false};
+    if (!cacheStorage || !(await cacheStorage.has(record.cacheName))) return {available: true, installed: false, complete: false};
+    const recordResponse = await (await cacheStorage.open(record.cacheName)).match(keyFor(INSTALL_RECORD));
+    if (!recordResponse) return {available: true, installed: false, complete: false};
+    const installed = await recordResponse.json();
+    if (installed.manifestSha256 !== record.integrity.manifest.sha256) {
+        return {available: true, installed: true, complete: false, stale: true, record: installed};
+    }
+    try {
+        const {adapter} = await loadLlvmAdapter({record, from: 'cache', cacheStorage, ...options});
+        return {available: true, ...(await adapter.inspectPackage(record.cacheName))};
+    } catch (error) {
+        return {available: true, installed: true, complete: false, error: error.message};
+    }
+}
+
+export async function installLlvmPack ({record = llvmPackRecord(), onProgress, ...options} = {}) {
+    const {adapter} = await loadLlvmAdapter({record, from: 'network', ...options});
+    return adapter.installPackage(record.origin, {cacheName: record.cacheName,
+        manifestSha256: record.integrity.manifest.sha256, onProgress});
+}
+
+export async function removeLlvmPack ({record = llvmPackRecord(), cacheStorage = globalThis.caches} = {}) {
+    if (!record || !cacheStorage) return false;
+    await cacheStorage.delete(`${record.cacheName}.staging`);
+    return cacheStorage.delete(record.cacheName);
+}
+
+/** A compiler over the INSTALLED pack only; compiling never downloads. */
+export async function createLlvmCompiler ({record = llvmPackRecord(), limits, ...options} = {}) {
+    const {adapter} = await loadLlvmAdapter({record, from: 'cache', ...options});
+    const compiler = adapter.createCompiler({cacheName: record.cacheName,
+        manifestSha256: record.integrity.manifest.sha256}, limits ? {limits} : {});
+    return {adapter, compiler};
+}

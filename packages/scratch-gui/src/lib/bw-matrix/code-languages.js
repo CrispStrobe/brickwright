@@ -9,6 +9,8 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
     from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
+import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
+import {LLVM_ROUTE_ID, LLVM_PROFILES, DEFAULT_LLVM_PROFILE} from '../llvm-wasm/llvm-route.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
@@ -368,6 +370,9 @@ const cRows = context => {
         rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
     }
     if (device && sketchBoardFor(device)) rows.push(run('arduino', 'Arduino sketch', 'simulator', remoteToolchains));
+    // LLVM-04: only where this build pins a CrispLLVM pack. Installation state is
+    // checked when the route runs; listing the route downloads nothing.
+    if (!device && llvmPackRecord()) rows.push(run(LLVM_ROUTE_ID, LLVM_PROFILES[DEFAULT_LLVM_PROFILE].label, 'browser'));
     return rows;
 };
 
