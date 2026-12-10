@@ -66,7 +66,7 @@ function fixture (bindings = {}) {
         CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, confirmTrainerDraftReplacement,
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
-        window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
+        window, CustomEvent: class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } },
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
             removeItem: key => storage.delete(key)},
         ...bindings
@@ -565,7 +565,8 @@ test('a stage example with no circuit keeps the right pane, without circuit or i
     await editor.chooseCodeExample({id: 'cat', title: 'Cat', language: 'pseudocode', machine: null,
         source: 'WHEN flag clicked:\n  say "hi"'}, null);
     assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
-        [{fullWidth: false, dock: 'off', rightPaneVisible: true}]);
+        // f43b94ca8: an idle stage example docks the Scratch stage on top, so Run shows it.
+        [{fullWidth: false, dock: 'top', rightPaneVisible: true}]);
 });
 
 test('a delayed bundled example does not replace a newer catalog selection', async () => {
@@ -881,7 +882,9 @@ test('a passive catalog selection opens the right Circuit pane without touching 
         target = event.detail;
         target.onResult({ok: true});
     });
-    const isolated = fixture({window: browser, fetch: () => assert.fail('a passive placeholder was fetched')});
+    // A real EventTarget needs real events (revealCodeExampleOutput dispatches one).
+    const isolated = fixture({window: browser, CustomEvent: globalThis.CustomEvent,
+        fetch: () => assert.fail('a passive placeholder was fetched')});
     isolated.editor.activeCodeMachine = () => 'pico';
     const source = isolated.editor.state.buffers.pseudocode;
     isolated.editor.state.codeExampleLibrary.codeExampleMachines = codeExampleMachines;
