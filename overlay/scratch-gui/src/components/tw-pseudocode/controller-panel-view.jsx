@@ -645,9 +645,13 @@ function TerminalWidget({ widget, text = widget.state.text }) {
 // snapped by the host), a corner resize handle and a rotate handle (15deg
 // steps). layout is PLACEMENT — a joystick's state.{x,y} INPUT is unrelated.
 
-function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas, fullScreen, immersive }) {
+function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas, fullScreen, immersive,
+    face = false }) {
     const L = widget.layout || {};
-    const machine = widget.type === 'machine';
+    // A face fills its box. A mirrored machine screen is a `simplevga` widget
+    // shown as a screen face (`face`): it must not be measured at its natural
+    // size and scaled to the box like a card, which collapsed it to a sliver.
+    const machine = widget.type === 'machine' || face;
     const ref = React.useRef(null);
     const gesture = React.useRef(null);
 
@@ -2194,6 +2198,7 @@ class ControllerPanelView extends React.Component {
                             <PositionedWidget
                                 key={w.name}
                                 widget={w}
+                                face={w === screen}
                                 fullScreen={serialFullScreen}
                                 immersive={Boolean(chip8FullScreen)}
                                 fitCanvas={Boolean(chip8FullScreen) ||

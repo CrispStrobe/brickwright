@@ -66,6 +66,14 @@ test('the mirrored machine screen is a face among the widgets, full screen on it
     assert.doesNotMatch(view, /machineWidget/);
     assert.match(view, /\{w === screen \? \(\s*<section aria-label=\{w\.layout\.label \|\| w\.name\}\s*data-testid=\{`bw-screen-face-\$\{this\.props\.machineConsole\.face \|\| 'machine'\}`\}/);
     assert.match(view, /<MachineConsole widget=\{w\}/);
+    // Regression (browser): the screen is a `simplevga` widget; laid out as a card it was
+    // measured at its natural size and scaled to the box, collapsing to a 139 px sliver
+    // with a zero-height canvas. As a face it fills its box like the `machine` faces.
+    assert.match(view, /const machine = widget\.type === 'machine' \|\| face;/);
+    assert.match(view, /widget=\{w\}\s*face=\{w === screen\}/);
+    const positioned = view.slice(view.indexOf('function PositionedWidget('), view.indexOf('function PositionedWidget(') + 6000);
+    assert.match(positioned, /const sx = \(!machine && L\.w/, 'faces are not scaled');
+    assert.match(positioned, /display: 'inline-block', width: machine \? '100%' : undefined, height: machine \? '100%' : undefined/);
     const start = view.indexOf('        const consoleWidget =');
     const end = view.indexOf('        const toggleMachineFullScreen =', start);
     assert.ok(start > 0 && end > start);
