@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {basicLines, c64ListingBytes, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
+import {basicLines, c64ListingBytes, CPC_HOST_BLOCK, cpcHostBlock, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
     storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
@@ -118,7 +118,8 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}]};
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}],
+        hostBlock: cpcHostBlock(JSON.parse(await readFile(new URL('cpc-open/manifest.json', statics), 'utf8')))};
     let ticks = null;
     const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core, audio: false,
         source: '5 DIM C% 9:P%=C%:[OPT 0:LD A,7:LD (&9000),A:RET:]:CALL C%:PRINT "ASM";?&9000\n10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 X=COS(RAD(0)):MOVE 0,0:DRAW 639,100',
@@ -151,7 +152,8 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}]};
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}],
+        hostBlock: cpcHostBlock(JSON.parse(await readFile(new URL('cpc-open/manifest.json', statics), 'utf8')))};
     const map = new Map();
     const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
     let ticks = null;
@@ -290,4 +292,11 @@ test('Pascual\'s BASIC reads DATA after ": " (the typing workaround is gone)', a
     for (let i = 0; i < 30; i++) ticks();
     assert.equal(session.peek(700), 42);
     session.stop();
+});
+
+test('the CPC file doorbell address follows the vendored ROM\'s RAM map', () => {
+    assert.equal(cpcHostBlock({'crispbasic-cpc.rom': {host_block: '0xB790'}}), 0xB790);
+    assert.equal(cpcHostBlock({'crispbasic-cpc.rom': {host_block: '0xAE90'}}), 0xAE90);
+    assert.equal(cpcHostBlock(null), CPC_HOST_BLOCK);
+    assert.equal(CPC_HOST_BLOCK, 0xAE90, 'the 6128 memory map (HIMEM &AB7F)');
 });

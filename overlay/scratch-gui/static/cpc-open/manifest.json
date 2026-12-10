@@ -14,7 +14,8 @@
     "commit": "cccdacb23226369d5290440a1334f60a26528e4c",
     "build": "rom/cpc/build.sh",
     "license": "BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause",
-    "slot": 0
+    "slot": 0,
+    "host_block": "0xB790"
   },
   "crispbasic-cpc-asm.rom": {
     "source": "https://github.com/CrispStrobe/crispbasic",

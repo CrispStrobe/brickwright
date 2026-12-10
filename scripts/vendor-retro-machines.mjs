@@ -146,6 +146,10 @@ function vendorCpc () {
     for (const [name, file] of Object.entries(files)) {
         if (name.endsWith('.rom') && readFileSync(file).length !== 16384) throw new Error(`${name} is not 16 KiB`);
     }
+    // The file doorbell's address moves with CrispBASIC CPC's RAM map; retro-chips.js reads it here.
+    const layout = readFileSync(path.join(cb.dir, 'rom/cpc/src/layout.inc'), 'utf8');
+    const hostBlock = /^host_blk\s*=\s*0x([0-9A-Fa-f]{4})/m.exec(layout)?.[1];
+    if (!hostBlock) throw new Error('host_blk not found in rom/cpc/src/layout.inc');
     ship('cpc-open', files, {
         name: 'cpc-open',
         description: 'An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ' +
@@ -155,7 +159,8 @@ function vendorCpc () {
         'cpc-firmware.rom': {source: fw.url, commit: fw.commit, build: './build.sh', path: 'build/cpc-firmware.rom',
             license: 'BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)'},
         'crispbasic-cpc.rom': {source: cb.url, commit: cb.commit, build: 'rom/cpc/build.sh',
-            license: 'BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause', slot: 0},
+            license: 'BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause', slot: 0,
+            host_block: `0x${hostBlock.toUpperCase()}`},
         'crispbasic-cpc-asm.rom': {source: cb.url, commit: cb.commit, build: 'rom/cpc/build.sh',
             license: 'BBCZ80 assembler zlib (R.T. Russell), BBC MOS layer and link glue BSD-3-Clause', slot: 1},
         'compact-cpc-slot0.rom': compact(0),

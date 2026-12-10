@@ -313,7 +313,23 @@ export async function loadCompactCpcRoms (baseURI = globalThis.document?.baseURI
 export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
     const [os, basic, mos] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom', 'crispbasic-cpc-asm.rom']
         .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
-    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: mos}]};
+    let manifest = null;
+    try {
+        const response = await fetch(new URL('static/cpc-open/manifest.json', baseURI));
+        if (response.ok) manifest = await response.json();
+    } catch { /* the default map */ }
+    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: mos}], hostBlock: cpcHostBlock(manifest)};
+}
+
+// CrispBASIC CPC's file doorbell: a request block with status &FE (pending),
+// served between frames. Its address follows the ROM's RAM map: &AE90 since
+// the 6128 memory map (crispbasic #157, HIMEM &AB7F), &B790 before. The
+// vendoring script records the shipped ROM's address in cpc-open/manifest.json.
+export const CPC_HOST_BLOCK = 0xAE90;
+export function cpcHostBlock (manifest) {
+    const value = manifest?.['crispbasic-cpc.rom']?.host_block;
+    const address = typeof value === 'string' ? parseInt(value, 16) : value;
+    return Number.isInteger(address) && address > 0 && address < 0x10000 ? address : CPC_HOST_BLOCK;
 }
 
 // Files for CrispBASIC CPC, kept in this browser: name -> bytes.
@@ -461,7 +477,7 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
  */
 export async function createRetroSession ({profile, source, roms, onFrame, onStatus = () => {},
     files = profile === 'crispbasic-cpc' ? cpcFileStore() : null, audio = true,
-    core: coreModule, now = () => performance.now(), schedule = fn => setInterval(fn, FRAME_US / 1000),
+    core: coreModule, now = null, schedule = fn => setInterval(fn, FRAME_US / 1000),
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
     if (!spec) throw new Error(`Unknown machine profile ${profile}`);
@@ -535,9 +551,8 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         onFrame?.({width, height, pixels: new Uint8ClampedArray(M.HEAPU8.slice(ptr, ptr + width * height * 4)),
             aspect: c64 ? width / height : width / (height * 2)});
     };
-    // CrispBASIC CPC's file doorbell: a request block at &B790 with status
-    // &FE (pending), served between frames from `files`.
-    const HOST_BLOCK = 0xB790;
+    // CrispBASIC CPC's file doorbell (see cpcHostBlock), served between frames from `files`.
+    const HOST_BLOCK = roms.hostBlock ?? CPC_HOST_BLOCK;
     const rd = a => M._bw_mem_read(handle, a);
     const wr = (a, v) => M._bw_mem_write(handle, a, v);
     const serveHost = () => {
@@ -592,6 +607,8 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         finish(reason || 'stopped');
     };
 
+    // Typing timeouts count emulated time (frames), so a loaded host only slows them down.
+    const clock = now || (() => frameNo * FRAME_US / 1000);
     onStatus('boot');
     run(BOOT_FRAMES);
     frame();
@@ -617,7 +634,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
             bytes.push(0x0D);
         }
         let at = 0;
-        const started = now();
+        const started = clock();
         while (at < bytes.length && !stopped) {
             if (M._bw_mem_read(handle, 0xC6) === 0) {
                 // Compact reads a whole line through CHRIN: one line per fill.
@@ -628,7 +645,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 at += chunk.length;
             }
             run(1);
-            if (now() - started > 20000 + 20 * bytes.length) throw new Error('Typing the program into the C64 timed out.');
+            if (clock() - started > 20000 + 20 * bytes.length) throw new Error('Typing the program into the C64 timed out.');
         }
     } else if (spec.open) {
         // The open firmware reads the keyboard matrix, so type key by key;
@@ -636,7 +653,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         // Scripted keys need one frame down (several firmware ticks); the
         // gap before the next key stays, so doubled letters survive.
         holdFrames = 1;
-        const started = now();
+        const started = clock();
         const budget = 20000 + 100 * typed.join('').length;
         for (const line of typed) {
             for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
@@ -645,7 +662,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 while (keyQueue.length && !stopped) run(1);
             }
             run(2);
-            if (now() - started > budget) throw new Error('Typing the program into the CPC timed out.');
+            if (clock() - started > budget) throw new Error('Typing the program into the CPC timed out.');
         }
         holdFrames = KEY_HOLD_FRAMES;
     } else {

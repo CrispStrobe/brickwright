@@ -231,7 +231,7 @@ try {
     assert.equal(await page.getByTestId('bw-cpcbasic-display').count(), 0, 'CPCBasic has no second screen in the Code tab');
     await page.waitForTimeout(1000);
     await cpcFace.screenshot({path: `${shots}/cpcbasic-face.png`});
-    await stop.click();
+    await stop.click({timeout: 10000}).catch(() => {});      // CPCBasic may already have handed back
     await page.waitForTimeout(500);
 
     // Z80 bench BBC BASIC: graphics reach the program screen face, GET reads its keys.
