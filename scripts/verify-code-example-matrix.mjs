@@ -691,6 +691,7 @@ async function runCase (page, row, example, previousText) {
     let shotTaken = !shotAt;
     const frameFirst = {};
     let frameChanged = null, lastFrameSample = 0;
+    let sdlStarted = false, sdlBlank = null;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
@@ -704,6 +705,28 @@ async function runCase (page, row, example, previousText) {
             const start = page.locator('[data-bw-stage-dock] button, [data-testid^=bw-ctl-widget-] button')
                 .filter({hasText: /^\s*(▶\s*)?Start\s*$/}).filter({visible: true});
             if (await start.count()) { await start.first().click().catch(() => {}); pressedStart = true; result.notes.push('pressed Start in Controller'); }
+        }
+        // CrispBASIC SDL draws inside a nested iframe (viewer → srcdoc) and
+        // waits for its own Start: press it there, and compare its canvas
+        // with the black canvas from before Start.
+        if (!frameChanged) {
+            for (const frame of page.frames()) {
+                const sdl = await frame.evaluate(() => window.crispbasicSDL ? String(window.crispbasicSDL.status) : null).catch(() => null);
+                if (!sdl) continue;
+                const canvas = frame.locator('canvas').filter({visible: true}).first();
+                const shot = await canvas.screenshot({timeout: 4000}).then(buffer =>
+                    createHash('sha1').update(buffer).digest('hex').slice(0, 12)).catch(() => null);
+                if (!sdlStarted) {
+                    const start = frame.getByRole('button', {name: /^Start$/}).filter({visible: true});
+                    if (await start.count() && await start.first().isEnabled()) {
+                        sdlBlank = shot;
+                        await start.first().click().catch(() => {});
+                        sdlStarted = true;
+                        result.notes.push('pressed Start in the SDL display');
+                    }
+                } else if (shot && sdlBlank && shot !== sdlBlank) frameChanged = 'sdl';
+                if (flag('trace')) (result.sdlSamples ||= []).push(`${sdl}:${shot}`);
+            }
         }
         observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
         if (!observed) continue;
