@@ -29,6 +29,26 @@ const loadPseudocodeImporter = () => {
     return importerRequest;
 };
 
+// The code bar's symbol glyphs (▶ ↓ ▾ in its semibold split buttons, ⋮ and
+// ⊞ beside them) are in no UI font, so the browser's first layout of the bar
+// searches the system for a fallback font. Cold, that search was ~30 ms of the
+// activation's critical path (Chrome on macOS: FontCache::
+// FallbackFontForCharacter inside the bar's first Layout). Laying the same
+// glyphs out invisibly, in the same element kinds and weights, in the
+// loading placeholder moves the search before the importer chunk arrives
+// (A/B, n=15: median 228 -> 210.5 ms).
+const CodeBarGlyphWarmup = () => (
+    <span
+        aria-hidden="true"
+        style={{position: 'absolute', visibility: 'hidden', pointerEvents: 'none', whiteSpace: 'nowrap'}}
+    >
+        <button type="button" tabIndex={-1} style={{fontWeight: 600, fontSize: 12}}>{'▶↓'}</button>
+        <span style={{fontWeight: 600, fontSize: 12}}>{'▾'}</span>
+        <span style={{fontSize: 14}}>{'⋮'}</span>
+        <span style={{fontSize: 12}}>{'×…⊞'}</span>
+    </span>
+);
+
 // Intent prewarming uses the same cached request as selection. Swallow the
 // speculative rejection here: the rendered error boundary owns the visible
 // failure and retry once the tab is actually selected.
@@ -246,6 +266,7 @@ class LazyPseudocodeImporter extends React.Component {
             <React.Suspense fallback={
                 <div data-pseudocode-importer-loading aria-busy="true" style={{padding: 16}}>
                     Loading code editor…
+                    <CodeBarGlyphWarmup />
                 </div>
             }>
                 <Importer
