@@ -28,8 +28,13 @@ try {
     });
     await selectMachine('attiny88');
     await page.locator('[data-cardiac-widget-slot]').waitFor({state: 'detached'});
+    // The learner's widget survives the switch. CARDIAC's own face stays in
+    // the panel model but is not shown outside CARDIAC (controller-panel-view
+    // render filter, isCardiacFace; its slot is detached above).
     assert.deepEqual(await page.evaluate(() =>
-        window.__brickwrightStore.getState().scratchGui.vm.runtime.controllerPanel.getWidgetNames()), ['User control']);
+        window.__brickwrightStore.getState().scratchGui.vm.runtime.controllerPanel.getWidgets()
+            .filter(widget => !(widget.type === 'machine' && widget.config?.face === 'cardiac'))
+            .map(widget => widget.name)), ['User control']);
 
     const examples = page.getByTestId('bw-code-examples-picker');
     await page.getByTestId('bw-code-examples-trigger').click();
@@ -64,10 +69,11 @@ try {
     await designer.click();
     await page.waitForFunction(() => {
         const board = window.__circuit?.board;
-        return board?.getPinState('PB0')?.mode === 'input' && board.powered && board.ledBrightnessNow('LED_heater') === 0;
+        // Build is the power switch's off position (bw-circuit-ui, owner 2026-12-08).
+        return board?.getPinState('PB0')?.mode === 'input' && board.powered === false && board.ledBrightnessNow('LED_heater') === 0;
     });
     assert.equal(await designer.getAttribute('aria-checked'), 'true');
-    console.log('CARDIAC face removed; thermostat heated, cooled, restarted, and released PB0 on Build.');
+    console.log('CARDIAC face hidden; thermostat heated, cooled, restarted, and released PB0 on Build.');
 
     const code = page.getByRole('tab', {name: 'Code', exact: true});
     if (await code.getAttribute('aria-selected') !== 'true') await code.click();

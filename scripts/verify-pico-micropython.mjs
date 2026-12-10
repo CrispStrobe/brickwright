@@ -209,7 +209,9 @@ try {
     // Wait for ▶ Run Python to be visible AND enabled (it is disabled while a
     // run is in flight), then press it WITHOUT force — a forced click on a
     // not-yet-actionable button is exactly how the press silently missed.
-    const runBtn = page.locator('button').filter({hasText: 'Run Python'}).first();
+    // The control is the Code bar's icon button (bw-code-run): its visible
+    // text is "▶" and its accessible name says what it runs.
+    const runBtn = page.getByTestId('bw-code-run').and(page.getByRole('button', {name: /^Run Python/})).first();
     const runReady = await waitFor(
         async () => (await runBtn.isVisible().catch(() => false)) && (await runBtn.isEnabled().catch(() => false)),
         r => r === true, 30000);

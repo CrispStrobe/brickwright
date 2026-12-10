@@ -68,7 +68,8 @@ await page.waitForSelector('[role="tab"]', { timeout: 60000 });
 await page.locator('[role="tab"]', { hasText: /circuit/i }).click();
 await page.locator('[data-circuit-view-switcher]').first().waitFor({state: 'visible', timeout: 30000});
 try { await page.locator('button', { hasText: 'Full width' }).click({ timeout: 2000 }); } catch {}
-try { await page.locator('button', { hasText: 'Examples' }).click({ timeout: 2000 }); } catch {}
+// The Circuit catalogue loads when Examples opens (2f0df808d), not with the tab.
+await page.getByTestId('bw-circuit-panel-examples').first().click({ timeout: 30000 });
 await page.waitForFunction(() => {
   const guiEl = document.querySelector('[class*="gui_body"]') || document.querySelector('[class*="gui"]');
   const key = guiEl && Object.keys(guiEl).find(k => k.startsWith('__reactFiber') || k.startsWith('__reactInternalInstance'));

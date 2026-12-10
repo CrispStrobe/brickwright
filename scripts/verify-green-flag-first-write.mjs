@@ -134,6 +134,9 @@ try {
     // The circuit tab mounted first, then its gallery loader found the way
     // verify-example-journey.mjs finds it.
     await page.getByRole('tab', {name: /circuit/i}).click();
+    // The Circuit catalogue loads when Examples opens (2f0df808d), not with
+    // the tab, as verify-example-journey.mjs opens it.
+    await page.getByTestId('bw-circuit-panel-examples').first().click({timeout: 30000});
     await page.waitForFunction(id => {
         const gui = document.querySelector('[class*="gui_body"]') || document.querySelector('[class*="gui"]');
         if (!gui) return false;
