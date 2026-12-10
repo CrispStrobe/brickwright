@@ -79,7 +79,7 @@ export function JoystickPad ({state, german}) {
         data-testid={`bw-joystick-${dir}`} aria-label={title} title={title}
         onPointerDown={event => {
             event.preventDefault();
-            event.currentTarget.setPointerCapture?.(event.pointerId);
+            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* not an active pointer */ }
             state.press(`pad-${dir}`, dir);
         }}
         onPointerUp={() => state.release(`pad-${dir}`)} onPointerCancel={() => state.release(`pad-${dir}`)}

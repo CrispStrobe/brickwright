@@ -135,6 +135,53 @@ try {
     await machine('c64-basic', 'c64', '10 PRINT "HELLO FROM THE C64 ";\n20 GOTO 10', 'print 6*7', '42', ['RUN/STOP']);
     await machine('crispbasic-cpc', 'cpc', '10 MODE 1\n20 PRINT "HELLO FROM THE CPC ";\n30 GOTO 20', 'print 6*7', '42', ['ESC', 'ESC']);
 
+    // C64 joystick and RESTORE: the loop paints the border with the port-2 bits, so
+    // the stick shows on the frame; RUN/STOP+RESTORE then stops it through the NMI.
+    {
+        await device.selectOption('c64');
+        await profile.selectOption('c64-basic');
+        await typeIntoEditor(page, '10 POKE 53280,PEEK(56320) AND 15:GOTO 10');
+        await run.click();
+        const widget = dock.getByTestId('bw-screen-face-c64');
+        await widget.waitFor();
+        await page.waitForTimeout(2500);
+        const border = () => page.evaluate(() => {
+            const canvas = document.querySelector('[data-testid="bw-screen-face-c64"] canvas');
+            return Array.from(canvas.getContext('2d').getImageData(4, 4, 1, 1).data.slice(0, 3));
+        });
+        const idle = await border();
+        await widget.getByTestId('bw-joystick-toggle').click();
+        await widget.getByTestId('bw-joystick-left').hover();
+        await page.mouse.down();
+        await page.waitForTimeout(600);
+        const left = await border();
+        await page.mouse.up();
+        await widget.getByTestId('bw-screen-face-screen').click();
+        await page.keyboard.down('ArrowUp');
+        await page.waitForTimeout(600);
+        const up = await border();
+        await page.keyboard.up('ArrowUp');
+        await widget.screenshot({path: `${shots}/c64-joystick.png`});
+        await widget.getByTestId('bw-joystick-port').click();
+        await widget.getByTestId('bw-joystick-left').hover();
+        await page.mouse.down();
+        await page.waitForTimeout(600);
+        const port1 = await border();
+        await page.mouse.up();
+        report['c64 joystick border (idle, port 2 left, port 2 up, port 1 left)'] = [idle, left, up, port1];
+        assert.notDeepEqual(left, idle, 'the pad reaches port 2 (PEEK(56320))');
+        assert.notDeepEqual(up, idle, 'the arrow keys reach port 2 while the joystick is on');
+        assert.notDeepEqual(up, left);
+        assert.deepEqual(port1, idle, 'port 1 does not change 56320');
+        await widget.getByRole('button', {name: 'RUN/STOP+RESTORE', exact: true}).click();
+        await page.waitForTimeout(1500);
+        const restored = await border();
+        report['c64 border after RUN/STOP+RESTORE'] = restored;
+        await widget.screenshot({path: `${shots}/c64-restore.png`});
+        await stop.click();
+        await page.waitForTimeout(500);
+    }
+
     // In-app CrispBASIC: the owner's interactive bugzap.bas into the program screen.
     if (bugzapPath) {
         await device.selectOption('');
