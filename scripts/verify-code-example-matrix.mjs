@@ -1094,11 +1094,18 @@ try {
                 if (setup?.error) { record({...base, status: 'fail', reason: 'harness-error', detail: `route setup: ${setup.error}`}); continue; }
             }
             let result;
+            const traceFrom = flag('trace') ? {console: page.__console.length, diag: await lastDiagnosticId(page)} : null;
             try {
                 result = await runCase(page, row, example, previous);
                 previous = result.nextPrevious || previous;
             } catch (error) {
                 result = {...base, status: 'fail', reason: 'harness-error', detail: error.message.split('\n')[0].slice(0, 240)};
+            }
+            // A case that failed before Run (loading, routing) still gets its trace.
+            if (traceFrom && !result.trace) {
+                const entries = (await diagnostics(page)).filter(entry => entry.id > traceFrom.diag);
+                result.trace = {console: page.__console.slice(traceFrom.console).slice(-40),
+                    diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40)};
             }
             if (result.status === 'fail') await maybeShot(page, result);
             record(result);
