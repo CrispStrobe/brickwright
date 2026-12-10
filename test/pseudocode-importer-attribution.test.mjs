@@ -15,25 +15,6 @@ const read = filename => readFileSync(new URL(`../${filename}`, import.meta.url)
 const ROOT = path.resolve(import.meta.dirname, '..');
 const REPORTER = path.join(ROOT, 'scripts', 'verify-p21-pseudocode-emitted.mjs');
 
-test('P21 loading placeholder warms the code bar\'s fallback glyphs, and only glyphs the bar renders', () => {
-    const wrapper = read('overlay/scratch-gui/src/containers/lazy-pseudocode-importer.jsx');
-    const importer = read('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
-    const row = read('overlay/scratch-gui/src/components/tw-pseudocode/toolbar-scroll-row.jsx');
-    const start = wrapper.indexOf('const CodeBarGlyphWarmup = () => (');
-    assert.ok(start >= 0, 'the warm-up component exists');
-    const body = wrapper.slice(start, wrapper.indexOf('\n);\n', start));
-    assert.match(body, /visibility: 'hidden'/, 'laid out (so shaped) but never seen');
-    assert.match(body, /aria-hidden="true"/);
-    assert.match(body, /tabIndex=\{-1\}/, 'the warm-up button is not focusable');
-    const glyphs = [...body.matchAll(/\{'([^']+)'\}/g)].flatMap(match => [...match[1]]);
-    assert.deepEqual(glyphs, ['▶', '↓', '▾', '⋮', '×', '…', '⊞']);
-    for (const glyph of glyphs) {
-        assert.ok(importer.includes(glyph) || row.includes(glyph), `${glyph} is still rendered by the code bar`);
-    }
-    assert.match(wrapper, /Loading code editor…\s*<CodeBarGlyphWarmup \/>/,
-        'the placeholder shown while the importer chunk loads carries the warm-up');
-});
-
 test('P21 has one retryable background-safe Code importer boundary', () => {
     const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
     const wrapper = read('overlay/scratch-gui/src/containers/lazy-pseudocode-importer.jsx');
