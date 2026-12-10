@@ -2568,7 +2568,11 @@ class PseudocodeImporter extends React.Component {
     componentDidUpdate (prevProps, prevState) {
         // Before paint, like the ResizeObserver: a tier flip one frame later
         // re-rendered the bar under a click and closed the menu it had opened.
-        if (this._codeBarNode && this.props.isVisible !== false) this.fitCodeBar();
+        // Not while a freshly observed bar still awaits its first observation:
+        // that one arrives after the frame's own layout. Reading the bar here
+        // forced the tab's first (cold, ~40 ms) layout synchronously inside
+        // the React commit of the Code tab's activation.
+        if (this._codeBarNode && this._codeBarObserved && this.props.isVisible !== false) this.fitCodeBar();
         if (this.props.circuitCodeExample !== prevProps.circuitCodeExample) this.openRequestedCircuitExample();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
@@ -12906,8 +12910,13 @@ ${document.code}` : document.code;
         this._codeBarObserver?.disconnect();
         this._codeBarNode = node;
         this._codeBarNeeds = [];
-        if (typeof ResizeObserver !== 'function') return;
-        this._codeBarObserver = new ResizeObserver(() => this.fitCodeBar());
+        // Without an observer the commit-time fit is the only one.
+        this._codeBarObserved = typeof ResizeObserver !== 'function';
+        if (this._codeBarObserved) return;
+        this._codeBarObserver = new ResizeObserver(() => {
+            this._codeBarObserved = true;
+            this.fitCodeBar();
+        });
         this._codeBarObserver.observe(node);
     };
 
