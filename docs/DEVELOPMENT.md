@@ -110,7 +110,27 @@ In **Code**, choose **BAS → Z80 bench → BBC BASIC (Z80)**. Pick an
 English or German listing under **Electron examples…**, press **Run**
 and click **Direct keys**. The program receives Tab. Use Escape or
 Shift+Tab to leave the keyboard area. Stop ends the session and clears
-pending input. Results and visitor records last for one run.
+pending input and sound. The Z80 picker offers all 18 standalone activities
+plus **INTRO** in both languages. The in-app CrispBASIC picker keeps its 18
+standalone activities and the persistent learner slots described above.
+
+**Start with INTRO for a guided session.** At the welcome screen, press
+**G** for the cassette tour, **B** for the book tour or **Space** to browse.
+Press **L** on the welcome screen or a tour card to switch between English
+and German. In the menu, finish commands with **Return**. Type **L** to
+switch languages, **T** to set the shared clock, or a name or number to
+launch an activity. **Tab** opens the selected activity card.
+
+Try **3** for PIANO, play **A**, then press **Q**. INTRO marks the visit.
+Choose **19** for BYE to check the count. Quitting a tour activity opens
+the next card. At a text prompt, finish **Q** with **Return**. The editor
+keeps the INTRO listing during transitions. Choose a standalone listing
+directly in the picker to edit its program.
+
+Clock, language, visit flags and tour position travel between programs in
+one INTRO run. Each activity starts with a fresh interpreter, so drawings,
+scores and visitor records stay in that activity. Stop or a new Run starts
+a new session.
 
 | Activity | Try it |
 | --- | --- |
@@ -125,16 +145,28 @@ pending input. Results and visitor records last for one run.
 | PATTERNS | Type **12** to start a new pattern, **S** to save it and **B** to compare designs. |
 | ISLAND | Press **2** for dusk, **W** for the wave lab or **S** for the sailing school. |
 | PLANETS | Press **2** to pause with the moon hidden behind the planet. Compare with **1** at the same tilt. |
+| PIANO | Play **A S**, press Return to replay, then **3** for the ear test. A is middle C on the studio layout. |
+| BYE | Press **L** for the farewell lab. Right arrow increases the repeat count. **S** steps once and **R** runs the loop. |
+| GOMOKU | Press **T D W E** to test a winning move, then Space to play it. Repeat **T** to explore the other five positions. |
+| DODGEMS | Try **J W J**, then **U** to rewind. **P** resumes driving. **T** opens the traffic lab. |
+| BUGZAP | Use **T 3** to predict a hit in 360 ms. Press Space to fire and **J** to step. |
+| MARSLANDER | **M** opens the landing lab. Change the tilt with **X**. Use **T** from flight for the tutor or **L** for the log. |
+| TURTLE | Type `SQUARE`, `GRID`, `F 3; R 90; F 5` and `FREE`, pressing Return after each. The grid target is (6,4). **Z** undoes the last command on the active page. |
 
 ISLAND and PLANETS draw hundreds of shapes in the emulated interpreter.
 Allow time for the first frame and for a change of view. The BASIC clock
 uses elapsed time even when the emulator takes several seconds to draw.
 
-The other seven activities remain available in the in-app profile.
-PIANO, DODGEMS, GOMOKU, MARSLANDER, BUGZAP and BYE use sound commands
-the Z80 converter does not yet support. TURTLE exceeds the interpreter's
-array space when allocating both drawing pages. The INTRO launcher would
-also need a way to load another program while keeping shared state.
+**Memory and speed.** The [TURTLE converter](../scripts/lib/electron-z80-turtle.mjs)
+stores each pair of plotted endpoints, ink and stamp in two 32-bit integers.
+It keeps the live pose and undo coordinates at full precision. Both pages
+keep 512 strokes and 32 undo commands each. At four bytes per integer and
+five per real, the affected array payloads fall from 34,072 to 12,076 bytes.
+Those sizes exclude array headers and unaffected storage. The 576 expanded
+operations per command are still available. The [board converter](../scripts/lib/electron-z80-music.mjs)
+uses a padded board and winning-square masks. The [motion converter](../scripts/lib/electron-z80-motion.mjs)
+reuses unchanged traffic forecasts and skips collision scans only where
+both ends of a flight step are clear of the terrain and boundaries.
 
 The picker and packager share the list in
 [`live-electron-activities.js`](../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js).
@@ -143,8 +175,12 @@ bilingual BASIC sources, selects the language, compacts the listing and
 translates the supported drawing operations into VDU commands. It checks
 the expected source patterns for program-specific changes. Add a real
 interpreter test and a browser journey when enabling another activity.
-The in-app CrispBASIC profile still offers all 18 standalone activities
-and the learner slots described above.
+The [INTRO converter](../scripts/lib/electron-z80-intro.mjs) checks the
+order of all 19 choices before replacing the two disk CHAIN operations.
+Private BDOS service 246 transfers only the integer values S% through Z%.
+The editor resolves selections against packaged names, keeps a common
+clock origin and cancels outstanding loads when the run ends. Arbitrary
+file access and general CHAIN are outside this interface.
 
 The [Z80 adapter](../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js)
 supplies console input and elapsed milliseconds through the CP/M calls
@@ -154,12 +190,35 @@ interpreter. A long calculation such as SOLVER's full strategy comparison
 can take some time. The watchdog limits uninterrupted computation while
 allowing the user to pause at a prompt.
 
+**Sound in your own programs.** Try this in the same Z80 profile, with
+the browser tab unmuted.
+
+```basic
+10 FOR I%=0 TO 2
+20 SOUND 1,-8,53+I%*16,4
+30 NEXT
+40 PRINT "Press a key to silence the channel"
+50 K%=GET
+60 SOUND OFF
+```
+
+The [sound adapter](../overlay/scratch-gui/src/lib/bw-basic/z80-sound.js)
+translates uppercase SOUND, SOUND OFF and ENVELOPE in a temporary run copy.
+Use ordinary space-separated BASIC syntax. The COM evaluates the arguments
+and passes integers to BDOS service 247 via CALL 5. The packaged CrispBASIC
+scheduler handles four voices, queueing, flush, synchronisation and envelopes
+even without an audio device. Durations use 50 ms ticks. Channel 0 is noise.
+Channels 1–3 play pitched notes. The fifth note on a full channel waits for
+a free slot. END allows finite notes to finish. Stop cancels queued playback.
+Reserve the names PROCbwnote, PROCbwoff and PROCbwenvelope and leave four
+line numbers free at the end. The original COM and batch runner are unchanged.
+
 Run the interpreter tests from the repository root. For the browser
 checks, serve a production build on loopback and pass its URL to both
 scripts. They need Playwright and Chromium.
 
 ```sh
-node --test test/live-bbc-z80.test.mjs test/electron-z80.test.mjs
+node --test test/live-bbc-z80.test.mjs test/electron-z80*.test.mjs
 node scripts/verify-code-electron-z80.mjs http://127.0.0.1:8080/
 node scripts/verify-code-basic-stop.mjs http://127.0.0.1:8080/
 ```

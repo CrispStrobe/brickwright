@@ -2,6 +2,7 @@
 // Serve the production build on loopback and pass its URL as the first argument.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 
@@ -20,6 +21,7 @@ async function check(id, lang) {
         if (route.request().method() === 'POST') errors.push(route.request().url());
         return new URL(route.request().url()).origin === url.origin ? route.continue() : route.abort();
     });
+    await page.addInitScript(monitorAudio);
     // Observe only text actually painted to the terminal. Never drive the
     // runner directly or substitute a test listing, clock or input source.
     await page.addInitScript(() => {
@@ -27,6 +29,11 @@ async function check(id, lang) {
         // Observe real square-wave oscillators in the running Web Audio
         // context. Never replace the audio graph or supply synthetic notes.
         window.tones = [];
+        window.maxPeak = 0;
+        const meter = () => {
+            if (window.peak) window.maxPeak = Math.max(window.maxPeak, window.peak());
+            if (window.maxPeak <= 0.005) requestAnimationFrame(meter);
+        };
         const oscillator = AudioContext.prototype.createOscillator;
         AudioContext.prototype.createOscillator = function (...args) {
             const source = oscillator.apply(this, args);
@@ -39,7 +46,10 @@ async function check(id, lang) {
             };
             source.start = function (...times) {
                 const result = start.apply(this, times);
-                if (this.type === 'square' && this.context.state === 'running') window.tones.push(...notes);
+                if (this.type === 'square') {
+                    if (!window.tones.length) requestAnimationFrame(meter);
+                    window.tones.push(...notes);
+                }
                 return result;
             };
             return source;
@@ -56,7 +66,7 @@ async function check(id, lang) {
     const keys = test('crispbasic-direct-keys');
     const canvas = test('vdu-terminal').locator('canvas');
     const see = (en, german = en) => page.waitForFunction(part => window.terminal.includes(part), de ? german : en);
-    const hear = pitch => page.waitForFunction(hz => window.tones.some(note => Math.abs(note - hz) < 0.01),
+    const hear = pitch => page.waitForFunction(hz => window.maxPeak > 0.005 && window.tones.some(note => Math.abs(note - hz) < 0.01),
         261.6255653005986 * 2 ** ((pitch - 53) / 48));
     const type = async (...names) => {
         await page.evaluate(() => { window.terminal = ''; });
@@ -215,7 +225,7 @@ async function check(id, lang) {
             await type(...'square', 'Enter');
             await see('Lines 4/512', 'Striche 4/512');
             await type(...'grid', 'Enter');
-            await see('TURTLE    GRID');
+            await see('GRID   30 x 20');
             await type('f', 'Space', '3', ';', 'r', 'Space', '9', '0', ';', 'f', 'Space', '5', 'Enter');
             await see('On target!', 'Im Ziel!');
             await see('At (6,4) East', 'Bei (6,4) Ost');
@@ -230,7 +240,7 @@ async function check(id, lang) {
         console.log('PASS', lang, id, 'in Code');
     } catch (error) {
         const text = await page.evaluate(() => window.terminal.slice(-500));
-        const tones = await page.evaluate(() => window.tones.slice(-12));
+        const tones = await page.evaluate(() => ({hz: window.tones.slice(-12), peak: window.maxPeak}));
         const warnings = await test('vdu-unsupported').allTextContents();
         const device = await test('device-select').inputValue({timeout: 1000}).catch(() => null);
         const profile = await test('basic-profile').inputValue({timeout: 1000}).catch(() => null);

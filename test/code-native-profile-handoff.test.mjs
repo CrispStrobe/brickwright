@@ -1028,6 +1028,37 @@ test('Z80 Direct keys reach the running interpreter only and VDU omits the CP/M 
     }
 });
 
+test('Stop during an INTRO transition revokes the load and retains the edited launcher', async () => {
+    const requested = deferred();
+    const response = deferred();
+    const source = '1 REM BW-LIVE\n2 REM BW-INTRO de\n3 U%=2:Z%=&454C53:C%=246:CALL 5,S%,T%,U%,V%,W%,X%,Y%,Z%:END';
+    const fetch = async (path, {signal}) => {
+        if (path === 'static/roms/bbcbasic.com') {
+            return {ok: true, arrayBuffer: async () => Uint8Array.from(readFileSync(
+                new URL('../overlay/scratch-gui/static/roms/bbcbasic.com', import.meta.url))).buffer};
+        }
+        requested.resolve({path, signal});
+        return response.promise;
+    };
+    const {editor, frames, next} = retroFixture('z80', {fetch});
+    editor.state.buffers.basic = source;
+    await editor.runBasic();
+    for (let i = 0; i < 100 && frames.size; i++) next();
+    assert.equal(frames.size, 0);
+    assert.equal(editor.state.running, true);
+    const {path, signal} = await requested.promise;
+    assert.equal(path, 'static/crispbasic/electron-z80/de-piano.bas');
+    editor.stopCodeRun();
+    assert.ok(signal.aborted);
+    response.resolve({ok: true, text: async () => '1 REM BW-LIVE\n2 PROCmain\n3 END'});
+    await nextTurn();
+    assert.equal(frames.size, 0);
+    assert.equal(editor.activeCode(), source);
+    assert.equal(editor.state.running, false);
+    assert.equal(editor.state.basicDirectKeys, false);
+    assert.equal(editor._z80Sound, null);
+});
+
 test('Stop during the legacy BASIC module import prevents an obsolete ROM download', async () => {
     const chunk = deferred();
     const {editor} = retroFixture('z80', {
