@@ -116,6 +116,107 @@
           "sdld.wasm"
         ]
       }
+    },
+    {
+      "id": "crispllvm-wasm",
+      "name": "CrispLLVM Clang/LLD WebAssembly pack",
+      "version": "0.1.0",
+      "kind": "compiler-toolchain",
+      "targets": [
+        "wasm32-unknown-unknown"
+      ],
+      "compilerLicense": {
+        "declaredSpdx": "Apache-2.0 WITH LLVM-exception",
+        "status": "permissive-declared",
+        "licenseUrl": "https://github.com/llvm/llvm-project/blob/6532c21545b74e8dbc62183785d397da73e2442e/llvm/LICENSE.TXT",
+        "sourceUrl": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/ec47c5b823b370402df974de98d60433ff67f951",
+        "note": "Clang and LLD built unmodified from the pinned LLVM release; compiler-host runtime notices (Emscripten MIT/NCSA, musl MIT) ship in notices/. Per-file licenses are in the pinned manifest."
+      },
+      "runtimeLicense": {
+        "status": "declared-per-file",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/ec47c5b823b370402df974de98d60433ff67f951/lock/package-allowlist.json",
+        "note": "Every member carries its own license in the pinned manifest; target runtimes are inventoried separately from the compiler."
+      },
+      "delivery": "optional-user-download",
+      "bundled": false,
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.1.0/",
+      "cacheName": "bw-llvm-wasm-v1",
+      "storage": "indexeddb",
+      "files": [
+        "manifest.json",
+        "clang.mjs",
+        "clang.wasm",
+        "lld.mjs",
+        "lld.wasm",
+        "crispllvm-adapter.js",
+        "llvm-core.mjs",
+        "package-loader.mjs",
+        "llvm-worker.mjs",
+        "llvm-host.mjs",
+        "llvm-install.mjs",
+        "freestanding-runner.mjs",
+        "resource/include/__float_float.h",
+        "resource/include/__float_header_macro.h",
+        "resource/include/__float_infinity_nan.h",
+        "resource/include/__stdarg___gnuc_va_list.h",
+        "resource/include/__stdarg___va_copy.h",
+        "resource/include/__stdarg_header_macro.h",
+        "resource/include/__stdarg_va_arg.h",
+        "resource/include/__stdarg_va_copy.h",
+        "resource/include/__stdarg_va_list.h",
+        "resource/include/__stddef_header_macro.h",
+        "resource/include/__stddef_max_align_t.h",
+        "resource/include/__stddef_null.h",
+        "resource/include/__stddef_nullptr_t.h",
+        "resource/include/__stddef_offsetof.h",
+        "resource/include/__stddef_ptrdiff_t.h",
+        "resource/include/__stddef_rsize_t.h",
+        "resource/include/__stddef_size_t.h",
+        "resource/include/__stddef_unreachable.h",
+        "resource/include/__stddef_wchar_t.h",
+        "resource/include/__stddef_wint_t.h",
+        "resource/include/float.h",
+        "resource/include/iso646.h",
+        "resource/include/limits.h",
+        "resource/include/stdalign.h",
+        "resource/include/stdarg.h",
+        "resource/include/stdatomic.h",
+        "resource/include/stdbool.h",
+        "resource/include/stdckdint.h",
+        "resource/include/stdcountof.h",
+        "resource/include/stddef.h",
+        "resource/include/stdint.h",
+        "resource/include/stdnoreturn.h",
+        "resource/include/varargs.h",
+        "resource/include/wasm_simd128.h",
+        "notices/CrispLLVM-LICENSE.txt",
+        "notices/LLVM-LICENSE.TXT",
+        "notices/EMSCRIPTEN-LICENSE.txt",
+        "notices/MUSL-COPYRIGHT.txt"
+      ],
+      "integrity": {
+        "status": "manifest-pinned",
+        "algorithm": "SHA-256",
+        "sourceRevision": "ec47c5b823b370402df974de98d60433ff67f951",
+        "release": "v0.1.0",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.1.0",
+        "manifest": {
+          "sha256": "0f5cd7dcdbc306703c75b8e5f1f7f3791f9e227242b197942eff7294d6920a43",
+          "bytes": 15300
+        },
+        "note": "The pinned manifest lists every member with its length and SHA-256; the app verifies the manifest against this pin and each member against the manifest before use."
+      },
+      "buildExclusions": {
+        "directories": [
+          "crispllvm"
+        ],
+        "filenames": [
+          "clang.wasm",
+          "lld.wasm",
+          "crispllvm-adapter.js"
+        ]
+      }
     }
   ]
 }
