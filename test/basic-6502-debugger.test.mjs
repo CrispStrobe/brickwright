@@ -109,3 +109,28 @@ test('6502 changed code shows live bytes and no current source link for the modi
     assert.match(text(find('listing')), /\* A9 2A.*Changed since assembly/);
     assert.match(find('listing').findAllByType('button')[1].props.title, /Assembled A9 01/);
 });
+
+test('the W65C02 panel identifies its CPU and links a bit branch to the live source and register values', async t => {
+    const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/w65c02/flag.bas',
+        import.meta.url), 'utf8');
+    const session = await createAssemblySession(source, {assembler: 'w65c02'});
+    t.after(() => session.stop());
+    const {find, update, change, click, requests, lines} = mount(t);
+    assert.equal(find('debugger').props['aria-label'], 'NMOS 6502 debugger');
+    update({cpuLabel: 'W65C02'});
+    assert.equal(find('debugger').props['aria-label'], 'W65C02 debugger');
+    change('addresses', '2004');
+    change('watches', '203F');
+    click('continue');
+    update({snapshot: await session.resume(...requests[0]), locale: 'de'});
+    assert.equal(find('debugger').props['aria-label'], 'W65C02-Debugger');
+    assert.equal(find('status').props['data-line'], 8);
+    assert.match(text(find('registers')), /BBS3.*PC 200B/);
+    const link = find('listing').findAllByType('button').find(node => text(node).includes('BF 70 04'));
+    act(() => { link.props.onClick(); });
+    assert.deepEqual(lines, [8]);
+    click('continue');
+    update({snapshot: await session.resume(...requests[1])});
+    assert.match(text(find('status')), /Zeile 13.*&203F ← 2A.*6 Befehle.*22 Takte/);
+    assert.equal(text(find('ram').findByProps({title: '&203F = 42'})), '2A');
+});

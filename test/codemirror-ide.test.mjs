@@ -696,3 +696,31 @@ test('same-language profile switches install and remove the mixed 6502 grammar a
         assert.equal(grammar(), ordinary, 'a late 6502 import cannot take over a different BASIC profile');
     `, {value: '[.entry LD #42:RTS]\nCALL entry', lang: 'basic', highlightedLine: null});
 });
+
+test('switching processor on unchanged source invalidates a pending W65C02 completion', () => {
+    inEditor(`
+        const {CompletionContext} = gui('@codemirror/autocomplete');
+        const {language} = gui('@codemirror/language');
+        const view = instance._view, service = instance._editorServices;
+        const switchCpu = async profile => {
+            update({languageServiceContext: {language: 'basic', runtime: profile, profile}});
+            await until(() => view.state.facet(language)?.name === profile);
+        };
+        const cursor = props.value.indexOf('ST') + 2;
+        view.dispatch({selection: {anchor: cursor}});
+        const complete = () => service.completeSource(new CompletionContext(view.state, cursor, true, view));
+        await switchCpu('bbcw65c02');
+        const pending = await complete();
+        const stz = pending.options.find(option => option.label === 'STZ');
+        assert.ok(stz);
+        await switchCpu('bbc6502');
+        assert.ok(!(await complete()).options.some(option => option.label === 'STZ'));
+        stz.apply(view, stz, pending.from, pending.to);
+        assert.equal(view.state.doc.toString(), props.value);
+        await switchCpu('bbcw65c02');
+        const current = await complete();
+        const replacement = current.options.find(option => option.label === 'STZ');
+        replacement.apply(view, replacement, current.from, current.to);
+        assert.equal(view.state.doc.toString(), props.value.replace('ST ', 'STZ '));
+    `, {value: '[.entry ST &70:RTS]\nCALL entry', lang: 'basic', highlightedLine: null});
+});

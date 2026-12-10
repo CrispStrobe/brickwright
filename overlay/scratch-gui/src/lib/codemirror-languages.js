@@ -13,7 +13,7 @@ export const plainTextLanguage = [];
 // A basic → basic profile switch keeps the editor language and buffer identity
 // independent of the grammar. Only the inline 6502 route needs the mixed lexer.
 export const codeMirrorMode = ({lang, languageServiceContext}) =>
-    lang === 'basic' && isBbc6502Context(languageServiceContext) ? 'bbc6502' : lang;
+    lang === 'basic' && isBbc6502Context(languageServiceContext) ? languageServiceContext.profile : lang;
 
 export const immediateCodeMirrorLanguage = language => {
     switch (language) {
@@ -26,6 +26,7 @@ export const immediateCodeMirrorLanguage = language => {
     case 'micropython':
     case 'javascript':
     case 'bbc6502':
+    case 'bbcw65c02':
         return undefined;
     case 'cowgol': return cowgolLang();
     // Both receive BASIC token colouring, not a dialect validator.
@@ -66,8 +67,9 @@ export const loadDeferredCodeMirrorLanguage = language => {
         return import(/* webpackChunkName: "bw-codemirror-lang-python" */ '@codemirror/lang-python')
             .then(module => module.python());
     case 'bbc6502':
+    case 'bbcw65c02':
         return import(/* webpackChunkName: "bw-code-language-bbc6502" */ './cm-lang-bbc6502.js')
-            .then(module => module.bbc6502());
+            .then(module => module.bbc6502(language));
     case 'javascript':
         return import(/* webpackChunkName: "bw-codemirror-lang-javascript" */ '@codemirror/lang-javascript')
             .then(module => module.javascript());

@@ -84,3 +84,37 @@ test('the pinned Multiply lesson resolves its BASIC entry and changes profile wi
     session.update({...profile, source, runtime: null});
     assert.equal(session.isCurrent(reply), false);
 });
+
+test('W65C02 help, four-character completion and bit-branch label lookup follow the selected CPU', async () => {
+    const wdc = {...profile, runtime: 'bbcw65c02', profile: 'bbcw65c02'};
+    for (const invalid of [{...profile, runtime: wdc.runtime}, {...wdc, profile: profile.profile},
+        {...wdc, language: 'asm'}, {...wdc, active: false}]) {
+        assert.equal(await loadCodeLanguageProvider(invalid), null);
+    }
+    const source = '[STZ &70:SMB3 &70:bbs3 &70,ok:WAI:STP:BRK\n.ok ADC #3:RTS]';
+    const session = new CodeLanguageServiceSession();
+    session.update({...wdc, source});
+    const request = (operation, token, offset = 1) => session.request(operation,
+        {position: source.indexOf(token) + offset, explicit: true});
+    const branch = await request('hover', 'bbs3');
+    assert.equal(branch.value.signature, 'W65C02 · BBS3');
+    assert.match(branch.value.text, /BBS3 &nn,label.*&BF.*5–7 cycles/);
+    assert.match((await request('hover', 'ADC')).value.text, /ADC #n.*2–3 cycles/);
+    const choices = (await request('completion', 'bbs3', 3)).value;
+    assert.deepEqual(choices.options.map(row => row.label), Array.from({length: 8}, (_, i) => 'BBS' + i));
+    assert.equal(source.slice(choices.from, choices.to), 'bbs3');
+    assert.equal(choices.options[3].detail, 'W65C02');
+    assert.deepEqual((await request('completion', ',ok', 2)).value.options.map(row => row.label), ['ok']);
+    const definition = (await request('definition', ',ok', 2)).value;
+    assert.equal(source.slice(definition.from, definition.to), '.ok');
+    const all = (await request('completion', 'STZ', 0)).value.options.map(row => row.label);
+    assert.ok(all.includes('STZ') && !all.includes('STP') && !all.includes('WAI'));
+    for (const name of ['WAI', 'STP', 'BRK']) {
+        assert.match((await request('hover', name)).value.text, /Cannot run in this guest/);
+    }
+    session.update({...profile, source});
+    assert.equal(session.isCurrent(branch), false);
+    assert.equal(await request('hover', 'bbs3'), null);
+    assert.match((await request('hover', 'ADC')).value.text, /ADC #n.*2 cycles/);
+    session.dispose();
+});

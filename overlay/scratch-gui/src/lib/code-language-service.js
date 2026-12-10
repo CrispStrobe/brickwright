@@ -2,6 +2,8 @@
 // Language services inspect an immutable editor snapshot. They do not execute
 // source or own the compiler/debugger. All offsets are UTF-16 document offsets.
 
+import {basic6502Cpu} from './basic-6502-profiles.js';
+
 export const CODE_LANGUAGE_OPERATIONS = Object.freeze([
     'completion', 'hover', 'signature', 'outline', 'definition'
 ]);
@@ -19,7 +21,7 @@ const BBC6502 = Object.freeze({
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
 export const isBbc6502Context = context => context?.language === 'basic' &&
-    context.runtime === 'bbc6502' && context.profile === 'bbc6502';
+    context.runtime === context.profile && Boolean(basic6502Cpu(context.profile));
 
 const descriptorFor = context => {
     if (!context || context.active === false) return null;

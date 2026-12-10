@@ -6,7 +6,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
-import lessons from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
+import lessons, {w65c02Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 import {p5BuildServer} from './lib/p5-build-server.mjs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
@@ -15,14 +15,16 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const build = path.resolve(process.argv[2] || path.join(root, 'packages/scratch-gui/build'));
 const artifacts = process.env.BW_BASIC_6502_ARTIFACTS;
-const supplier = async name => (await readFile(
-    path.join(root, 'packages/crisp-basic/examples/assembler/nmos6502', name + '.bas'), 'utf8'
+const supplier = async (name, cpu = 'nmos6502') => (await readFile(
+    path.join(root, 'packages/crisp-basic/examples/assembler', cpu, name + '.bas'), 'utf8'
 )).replace(/\r\n/g, '\n');
-const [multiply, parameters] = await Promise.all([supplier('multiply'), supplier('parameters')]);
+const [multiply, parameters, flag] = await Promise.all([supplier('multiply'), supplier('parameters'), supplier('flag', 'w65c02')]);
 const ordinary = 'PRINT "ordinary"\nEND\n';
 const edited = multiply.replace('base%=7', 'base%=30');
 const originalResult = [42, 70, 0, 54, 90, 0];
 const editedResult = [180, 44, 0, 192, 64, 0];
+const nmosProject = {name: 'multiply.sb3', id: 'bbc6502', source: edited, result: editedResult};
+const cmosProject = {name: 'bit-flag.sb3', id: 'bbcw65c02', source: flag.replace('SMB3', 'RMB3'), result: [0, 0]};
 const serviceRequests = [], errors = [];
 const server = p5BuildServer(() => build);
 const disconnect = async page => {
@@ -138,20 +140,31 @@ async function gallery (page) {
     await page.keyboard.press('Escape');
     await picker.waitFor({state: 'hidden'});
     await disconnect(page);
-    for (const lesson of lessons) {
+    await runGallery(page, 'bbc6502', lessons, expected);
+    await select(page, 'bbcw65c02');
+    await runGallery(page, 'bbcw65c02', w65c02Lessons, {
+        ...expected, flag: [42, 42], dispatch: [10, 20, 30], masks: [63, 48], swap: [34, 12]
+    });
+}
+
+async function runGallery (page, cpu, rows, expected) {
+    const picker = page.getByTestId('bw-code-examples-picker');
+    const trigger = page.getByTestId('bw-code-examples-trigger');
+    assert.deepEqual(rows.map(row => row.id).sort(), Object.keys(expected).sort());
+    for (const lesson of rows) {
         await trigger.click();
         await picker.getByRole('button', {name: lesson.title.en, exact: true}).click();
         await picker.waitFor({state: 'hidden'});
-        assert.equal(await profile(page).inputValue(), 'bbc6502');
+        assert.equal(await profile(page).inputValue(), cpu);
         assert.equal(await source(page), lesson.source + '\n');
         await Promise.all([execution(page), run(page)]);
         await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
         assert.deepEqual((await output(page).textContent()).trim().split(/\s+/), expected[lesson.id].map(String), lesson.id);
-        console.log('PASS offline example · ' + lesson.title.en);
+        console.log('PASS offline ' + cpu + ' · ' + lesson.title.en);
     }
 }
 
-async function saveProject (page) {
+async function saveProject (page, project) {
     await page.getByText('File', {exact: true}).click();
     const [file] = await Promise.all([page.waitForEvent('download'),
         page.getByText('Save to your computer', {exact: true}).click()]);
@@ -160,24 +173,24 @@ async function saveProject (page) {
     assert.ok(zip.file('project.json'));
     const {state} = JSON.parse(await zip.file('brickwright/state.json').async('string'));
     assert.equal(state.code.lang, 'basic');
-    assert.equal(state.code.code, edited);
-    assert.equal(state.code.generationOptions.basicProfile, 'bbc6502');
-    if (artifacts) await file.saveAs(path.join(artifacts, 'multiply.sb3'));
+    assert.equal(state.code.code, project.source);
+    assert.equal(state.code.generationOptions.basicProfile, project.id);
+    if (artifacts) await file.saveAs(path.join(artifacts, project.name));
     return bytes;
 }
 
-async function restoreProject (page, buffer) {
+async function restoreProject (page, buffer, project) {
     await page.getByText('File', {exact: true}).click();
     await page.getByText('Load from your computer', {exact: true}).click();
     await page.locator('body > input[type="file"][accept*=".sb3"]').setInputFiles({
-        name: 'multiply.sb3', mimeType: 'application/x.scratch.sb3', buffer
+        name: project.name, mimeType: 'application/x.scratch.sb3', buffer
     });
     await codeTab(page);
-    await page.waitForFunction(value => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'bbc6502' &&
-        document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root.view.state.doc.toString() === value, edited);
+    await page.waitForFunction(({id, source}) => document.querySelector('[data-testid="bw-basic-profile"]')?.value === id &&
+        document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root.view.state.doc.toString() === source, project);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
-    await run(page);
-    await assertNumbers(page, editedResult);
+    await Promise.all([execution(page), run(page)]);
+    await assertNumbers(page, project.result);
 }
 
 async function trace (page) {
@@ -211,6 +224,46 @@ async function trace (page) {
     await Promise.all([worker.waitForEvent('close'), button(page, 'continue').click()]);
     await assertNumbers(page, originalResult);
     console.log('PASS F9 breakpoint, F5, F11, write watch, return to BASIC and finish in one worker');
+}
+
+async function traceCMOS (page) {
+    // Switch while paused. No pending stop, worker or source may leak.
+    const [previous] = await Promise.all([execution(page), button(page, 'step').click()]);
+    await activeLine(page, 'DIM code% 31', 'basic', 1);
+    await button(page, 'watches').fill('&201F');
+    await Promise.all([previous.waitForEvent('close'), select(page, 'bbcw65c02')]);
+    assert.equal(await source(page), flag);
+    assert.equal(await button(page, 'watches').inputValue(), '');
+    await moveCursor(page, 'SMB3', 4);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Control+Space');
+    await page.locator('.cm-completionLabel').filter({hasText: /^SMB3$/}).click();
+    assert.equal(await source(page), flag);
+
+    await button(page, 'watches').fill('&203F');
+    const [worker] = await Promise.all([execution(page), run(page)]);
+    await activeLine(page, 'STA c%+63', 'write', 13);
+    assert.match(await button(page, 'registers').innerText(), /A 2A/);
+    assert.equal(await button(page, 'ram').locator('.watched.written').innerText(), '2A');
+    assert.match(await button(page, 'listing').locator('.entry.active').innerText(), /8D 3F 20/);
+    assert.match(await button(page, 'status').innerText(), /\b22\b/);
+    await page.mouse.move(4, 3);
+    await screenshot(page, 'w65c02-watchpoint');
+    await button(page, 'watches').fill('');
+    await button(page, 'basic').click();
+    await activeLine(page, 'PRINT c%?63', 'basic', 18);
+    await assertNumbers(page, [42]);
+    await Promise.all([worker.waitForEvent('close'), button(page, 'continue').click()]);
+    await assertNumbers(page, [42, 42]);
+
+    await typeIntoEditor(page, cmosProject.source);
+    await select(page, 'bbc6502');
+    assert.equal(await source(page), nmosProject.source);
+    await select(page, 'bbcw65c02');
+    assert.equal(await source(page), cmosProject.source);
+    await run(page);
+    await assertNumbers(page, cmosProject.result);
+    console.log('PASS CMOS completion, write at &203F, return, separate edited drafts and branch reversal');
 }
 
 async function cancel (page) {
@@ -252,7 +305,9 @@ try {
     await typeIntoEditor(page, edited);
     await run(page);
     await assertNumbers(page, editedResult);
-    const saved = await saveProject(page);
+    const saved = await saveProject(page, nmosProject);
+    await traceCMOS(page);
+    const cmosSaved = await saveProject(page, cmosProject);
     console.log('PASS disconnected project download and archive inspection');
     await page.close();
 
@@ -265,11 +320,13 @@ try {
     const offline = await page.reload();
     assert.ok(offline.ok() && offline.fromServiceWorker());
     assert.equal(await page.evaluate(() => navigator.onLine), false);
-    await restoreProject(page, saved);
+    await restoreProject(page, saved, nmosProject);
     await screenshot(page, 'reopened');
+    await restoreProject(page, cmosSaved, cmosProject);
+    await screenshot(page, 'w65c02-reopened');
     assert.deepEqual(serviceRequests, []);
     assert.deepEqual(errors, []);
-    console.log('PASS ' + browser.version() + ' · offline .sb3 reopens BBC BASIC + NMOS 6502 and reruns 180 44 0 192 64 0');
+    console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0) and W65C02 (0 0)');
 } catch (error) {
     if (page && !page.isClosed()) {
         try {

@@ -1,4 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {basic6502Cpu} from '../basic-6502-profiles.js';
 import {makeT} from '../bw-i18n.js';
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
@@ -63,7 +64,8 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
-    {id: 'bbc6502', dialect: 'bbc', standalone: true, inApp: true, starter: `DIM code% 31
+    {id: 'bbc6502', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbc6502'),
+        starter: `DIM code% 31
 base%=7
 FOR n%=base% TO base%+2 STEP 2
 FOR pass%=0 TO 2 STEP 2
@@ -91,6 +93,27 @@ PRINT code%?31
 X%=0
 PRINT USR(entry) AND 255
 NEXT
+END
+`},
+    {id: 'bbcw65c02', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbcw65c02'),
+        starter: `DIM c% 63
+FOR pass%=0 TO 2 STEP 2
+P%=c%
+[OPT pass%
+.entry
+STZ &70
+SMB3 &70
+BBS3 &70,ok
+LDA #0
+BRA finish
+.ok LDA #41
+INC A
+.finish STA c%+63
+RTS
+]
+NEXT
+PRINT USR(entry) AND 255
+PRINT c%?63
 END
 `},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
@@ -213,7 +236,8 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 const basicLabels = {
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
-    bbc6502: 'BBC BASIC + NMOS 6502',
+    ...Object.fromEntries(basicProfiles.filter(profile => profile.inlineCpu)
+        .map(({id, inlineCpu}) => [id, `BBC BASIC + ${inlineCpu.label}`])),
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',

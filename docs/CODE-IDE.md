@@ -104,10 +104,10 @@ qualification remain separate.
 
 ## Inline 6502 in BBC BASIC
 
-For **Scratch stage → BAS → BBC BASIC + NMOS 6502**, follow the
-[Multiply walkthrough](BBC-BASIC-6502.md) to trace an edited BASIC expression
-into machine code, inspect a RAM write and resume the same BASIC caller.
-This profile adds a BASIC breakpoint gutter, label navigation, mnemonic
+Under **Scratch stage → BAS**, choose **BBC BASIC + NMOS 6502** or
+**BBC BASIC + W65C02**. The [two walkthroughs](BBC-BASIC-6502.md) show how
+to trace a multiplication or bit branch, inspect a RAM write and resume
+the same BASIC caller. Each profile adds a BASIC breakpoint gutter, label navigation, mnemonic
 completion and an instruction listing. **F9** selects physical BASIC lines,
 **F11** can enter `USR` or `CALL`, and **F10** advances to the next BASIC
 operation. **F5** runs or continues and **Shift+F5** stops the worker.

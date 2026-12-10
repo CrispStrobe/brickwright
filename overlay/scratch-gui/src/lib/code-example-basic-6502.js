@@ -16,7 +16,7 @@ ${caller}
 END`;
 const result = 'PRINT USR(code%) AND 255';
 
-export default [
+const basic6502Lessons = [
     lesson('multiply', 'Multiply with USR and CALL', 'Multiplizieren mit USR und CALL',
         'Set a breakpoint on line 22. Watch &201F, then change base% from 7 to 30.',
         'Setze einen Haltepunkt in Zeile 22. Beobachte &201F und ändere base% von 7 auf 30.',
@@ -162,4 +162,40 @@ INX
 CPX #10
 BNE loop
 RTS`, 'CALL code%\nFOR i%=48 TO 57\nPRINT code%?i%\nNEXT'))
+];
+
+export default basic6502Lessons;
+
+// Both profiles can run the shared set. Keep the CMOS additions first so the
+// picker opens with an exercise that uses the selected CPU's extra features.
+export const w65c02Lessons = [
+    lesson('flag', 'Branch on a bit', 'Ein Bit entscheidet',
+        'Watch &203F. Change SMB3 to RMB3. Will BBS3 still jump to .ok?',
+        'Beobachte &203F. Ändere SMB3 zu RMB3. Springt BBS3 noch zu .ok?',
+        basicProfileFor(null, 'bbcw65c02').starter),
+    lesson('dispatch', 'Select a subroutine by index', 'Per Index zum Unterprogramm',
+        'Step through JMP. Each address in the table occupies two bytes, so X advances by two.',
+        'Führe JMP einzeln aus. Jede Adresse in der Tabelle belegt zwei Bytes, daher steigt X jeweils um zwei.',
+        routine(`JMP (targets,X)
+.targets EQUW first:EQUW second:EQUW third
+.first LDA #10:RTS
+.second LDA #20:RTS
+.third LDA #30:RTS`, `FOR X%=0 TO 4 STEP 2\n${result}\nNEXT`)),
+    lesson('masks', 'Set and clear a bit mask', 'Bits mit einer Maske setzen und löschen',
+        'Watch &203E. TSB sets the low four bits and TRB clears them. Try a different mask in A.',
+        'Beobachte &203E. TSB setzt die unteren vier Bits, TRB löscht sie. Probiere eine andere Maske in A.',
+        routine(`LDA #&30
+STA (&70)
+LDA #&0F
+TSB code%+62
+LDX code%+62
+STX code%+63
+TRB code%+62
+RTS`, '!&70=code%+62\nCALL code%\nPRINT code%?63\nPRINT code%?62')),
+    lesson('swap', 'Swap X and Y on the stack', 'X und Y über den Stack tauschen',
+        'Open Stack. Step through PHX and PHY, then see which value PLX takes back first.',
+        'Öffne den Stapel. Gehe PHX und PHY einzeln durch. Welchen Wert holt PLX zuerst zurück?',
+        routine('PHX\nPHY\nPLX\nPLY\nRTS',
+            'X%=12\nY%=34\nv%=USR(code%)\nPRINT (v% >> 8) AND 255\nPRINT (v% >> 16) AND 255')),
+    ...basic6502Lessons
 ];

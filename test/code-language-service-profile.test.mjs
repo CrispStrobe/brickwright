@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {basic6502Cpu} from '../overlay/scratch-gui/src/lib/basic-6502-profiles.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {CodeLanguageServiceSession, codeLanguageCapabilities}
     from '../overlay/scratch-gui/src/lib/code-language-service.js';
@@ -10,10 +11,10 @@ import {CodeLanguageServiceSession, codeLanguageCapabilities}
 // picker is an external input; no replacement profile-selection model is used.
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
-const Adapter = new Function(`return class {
+const Adapter = new Function('basic6502Cpu', `return class {
     codeLanguageServiceContext () ${scopeAfter(importer, 'codeLanguageServiceContext () {')}
     ideEditorIdentity () ${scopeAfter(importer, 'ideEditorIdentity () {')}
-}`)();
+}`)(basic6502Cpu);
 const fixture = patch => {
     const adapter = new Adapter();
     adapter.props = {vm: {runtime: {}}};
@@ -108,4 +109,21 @@ test('the importer exposes 6502 editing only for its explicit in-app BBC BASIC r
         session.update(target);
         assert.equal(session.isCurrent(reply), false);
     }
+});
+
+test('the importer retires W65C02 help on an identical-source NMOS profile change', async () => {
+    const source = '[STZ &70:RTS]';
+    const editor = fixture({lang: 'basic', basicProfile: 'bbcw65c02', buffers: {bbcw65c02: source, bbc6502: source}});
+    const session = new CodeLanguageServiceSession();
+    const initial = {...contextFor(editor), source};
+    assert.equal(initial.runtime, 'bbcw65c02');
+    assert.equal(initial.profile, 'bbcw65c02');
+    session.update(initial);
+    const reply = await session.request('hover', {position: 2});
+    assert.equal(reply.value.signature, 'W65C02 · STZ');
+    editor.state.basicProfile = 'bbc6502';
+    session.update({...contextFor(editor), source});
+    assert.equal(session.isCurrent(reply), false);
+    assert.equal(await session.request('hover', {position: 2}), null);
+    session.dispose();
 });

@@ -55,6 +55,7 @@ on:
       - 'overlay/scratch-gui/src/components/tw-pseudocode/basic-6502-debugger.jsx'
       - 'overlay/scratch-gui/src/lib/code-language-services/bbc6502.js'
       - 'overlay/scratch-gui/src/lib/cm-lang-bbc6502.js'
+      - 'overlay/scratch-gui/src/lib/basic-6502-profiles.js'
       - 'overlay/scratch-gui/src/lib/code-example-basic-6502.js'
       - 'test/basic-6502-*.test.mjs'
       - 'test/code-language-bbc6502.test.mjs'
@@ -165,6 +166,7 @@ on:
       - 'overlay/scratch-gui/src/components/tw-pseudocode/basic-6502-debugger.jsx'
       - 'overlay/scratch-gui/src/lib/code-language-services/bbc6502.js'
       - 'overlay/scratch-gui/src/lib/cm-lang-bbc6502.js'
+      - 'overlay/scratch-gui/src/lib/basic-6502-profiles.js'
       - 'overlay/scratch-gui/src/lib/code-example-basic-6502.js'
       - 'test/basic-6502-*.test.mjs'
       - 'test/code-language-bbc6502.test.mjs'
@@ -536,7 +538,7 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 10
         run: node scripts/verify-crispbasic-production.mjs 2>&1 | tee artifacts/crispbasic-production/browser.log
-      - name: Trace inline NMOS 6502 code and reopen the edited project offline
+      - name: Trace NMOS 6502 and W65C02 and reopen both edited projects offline
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 3
         env:

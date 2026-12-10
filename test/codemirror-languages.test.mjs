@@ -156,3 +156,18 @@ test('mixed BASIC colouring follows bracket state across comments, strings and i
     assertToken(state, 'LDA', 'keyword');
     assertToken(stateFor(source, 'basic'), 'LDA', 'variableName');
 });
+
+test('only W65C02 highlights CMOS mnemonics when changing CPU without editing the source', async () => {
+    const source = '[STZ &70:SMB3 &70\nBBS3 &70,ok\n.ok RTS]';
+    const language = new Compartment();
+    let state = EditorState.create({doc: source, extensions: [language.of(plainTextLanguage)]});
+    for (const mode of ['bbc6502', 'bbcw65c02', 'bbc6502']) {
+        assert.equal(immediateCodeMirrorLanguage(mode), undefined);
+        state = state.update({effects: language.reconfigure(await loadDeferredCodeMirrorLanguage(mode))}).state;
+        for (const name of ['STZ', 'SMB3', 'BBS3']) {
+            assertToken(state, name, mode === 'bbcw65c02' ? 'keyword' : 'variableName');
+        }
+        assertToken(state, '.ok', 'labelName');
+        assertToken(state, 'RTS', 'keyword');
+    }
+});

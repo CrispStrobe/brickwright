@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {basic6502Cpu} from '../basic-6502-profiles.js';
 import {assemblyContext, instructionHelp, scanAssembly}
     from '../../../../../packages/crisp-basic/src/assembler/editor.mjs';
 
@@ -9,7 +10,9 @@ const range = token => ({from: token.start, to: token.start + token.text.length}
 const analyze = context => {
     if (context.source.length > 65536) return null;
     if (cache.has(context)) return cache.get(context);
-    const scan = scanAssembly(context.source);
+    const cpu = basic6502Cpu(context.profile);
+    if (!cpu) return null;
+    const scan = scanAssembly(context.source, cpu);
     const symbols = new Map();
     for (const row of scan.rows) {
         for (const token of row.tokens) {
@@ -18,7 +21,7 @@ const analyze = context => {
             symbols.set(name, symbols.has(name) ? null : {name, kind: '6502', ...range(token)});
         }
     }
-    const analysis = {scan, symbols};
+    const analysis = {scan, symbols, cpu};
     cache.set(context, analysis);
     return analysis;
 };
@@ -35,8 +38,9 @@ const labelFor = (analysis, token) => {
     return analysis.symbols.get(name) || null;
 };
 
-const forms = name => instructionHelp(name).map(({syntax, opcode, cycles}) =>
-    `${name} ${syntax}  ·  &${opcode.toString(16).toUpperCase().padStart(2, '0')}  ·  ${cycles} cycles`).join('\n');
+const forms = (name, cpu) => instructionHelp(name, cpu).map(({syntax, opcode, cycles, guest}) =>
+    `${name} ${syntax}  ·  &${opcode.toString(16).toUpperCase().padStart(2, '0')}  ·  ${cycles} cycles` +
+    (guest === false || name === 'BRK' ? '  ·  Cannot run in this guest' : '')).join('\n');
 
 export default Object.freeze({
     id: 'bbc6502',
@@ -56,7 +60,7 @@ export default Object.freeze({
         const options = operand ?
             result.items.filter(name => symbols.get(name)).map(label =>
                 ({label, type: 'variable', detail: `.${label} · ${scan.labels.get(label)}`})) :
-            result.items.map(label => ({label, type: 'keyword', detail: '6502', info: forms(label)}));
+            result.items.map(label => ({label, type: 'keyword', detail: analysis.cpu.label, info: forms(label, analysis.cpu)}));
         // Explicit completion at the first character replaces the whole
         // identifier, just like completion partway through the same word.
         const to = token?.start === position ? range(token).to : result.end;
@@ -69,12 +73,12 @@ export default Object.freeze({
         const token = tokenAt(analysis.scan, position);
         if (token?.kind === 'opcode') {
             const name = token.text.toUpperCase();
-            const text = forms(name);
-            return text ? {...range(token), signature: `NMOS 6502 · ${name}`, text} : null;
+            const text = forms(name, analysis.cpu);
+            return text ? {...range(token), signature: `${analysis.cpu.label} · ${name}`, text} : null;
         }
         const label = labelFor(analysis, token);
         return label ? {...range(token), signature: `.${label.name}`,
-            text: `6502 · L${analysis.scan.labels.get(label.name)}`} : null;
+            text: `${analysis.cpu.label} · L${analysis.scan.labels.get(label.name)}`} : null;
     },
 
     outline (context) {

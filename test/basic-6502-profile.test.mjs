@@ -194,3 +194,88 @@ for (const stage of ['import', 'create', 'resume']) {
         assert.equal(stopped, created);
     });
 }
+
+const wdc = basicProfileFor(null, 'bbcw65c02');
+const wdcExamples = examplesForCode.filter(item => item.profile === wdc.id);
+const wdcResults = {flag: '42 42', dispatch: '10 20 30', masks: '63 48', swap: '34 12', ...fixtures};
+
+test('W65C02 has its own offline route and scoped, bilingual gallery with the pinned bit-branch starter', () => {
+    const offline = {remoteImages: false, remoteToolchains: false};
+    const route = codeIdeRouteSummary('basic', null, offline).routes.find(row => row.id === wdc.id);
+    assert.equal(route.available, true);
+    assert.equal(route.execution.id, 'bbcw65c02');
+    assert.equal(route.output.format, 'BBC BASIC + W65C02');
+    for (const locale of ['en', 'de']) assert.match(route.execution[locale], /W65C02/);
+    for (const id of ['eater6502', 'kim1', 'pico', 'z80', 'i8086']) {
+        assert.equal(basicProfileCompatible(wdc, id), false);
+        assert.equal(codeLanguageRoutes('basic', id, offline).some(item => item.id === wdc.id), false);
+    }
+    assert.equal(wdc.starter, readFileSync(new URL('../packages/crisp-basic/examples/assembler/w65c02/flag.bas',
+        import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
+    assert.deepEqual(wdcExamples.map(item => item.id), Object.keys(wdcResults).map(id => 'basic-bbcw65c02-' + id));
+    assert.equal(wdcExamples[0].source, wdc.starter);
+    for (const item of wdcExamples) {
+        assert.equal(matchesCodeExampleScope(item, {...scope, basicProfile: wdc.id}), true);
+        assert.equal(matchesCodeExampleScope(item, scope), false);
+        for (const locale of ['en', 'de']) assert.ok(item.title[locale] && item.description[locale]);
+    }
+});
+
+for (const [id, expected] of Object.entries(wdcResults)) {
+    test(`the importer runs the W65C02 gallery lesson ${id} in a real assembly worker`, async t => {
+        const editor = fixture();
+        t.after(() => editor.stopBasic6502());
+        await editor.applyBasicProfile(wdc);
+        editor.setActiveCode(wdcExamples.find(item => item.id === 'basic-bbcw65c02-' + id).source);
+        await editor.runBasic();
+        assert.equal(editor.state.assemblySnapshot?.reason, 'end');
+        assert.ok(editor.state.assemblySnapshot.instructions);
+        assert.equal(normalized(editor.state.output), expected);
+    });
+}
+
+test('W65C02 watches, a changed branch and independent NMOS and WDC drafts survive profile changes', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(profile);
+    editor.setActiveCode(wdc.starter);
+    await editor.runBasic();
+    assert.equal(editor.visibleCodeProblems()[0].line, 6, 'NMOS rejects STZ');
+    await editor.applyBasicProfile(wdc);
+    assert.equal(editor.visibleCodeProblems().length, 0);
+    assert.equal(editor.activeCode(), wdc.starter);
+    await editor.resumeBasic6502('continue', {watches: [0x203f]});
+    const stop = editor.state.assemblySnapshot;
+    assert.equal(stop.reason, 'write');
+    assert.equal(editor.state.ideHighlightedLine, 13);
+    assert.equal(stop.instructions, 6);
+    assert.equal(stop.cycles, 22);
+    assert.equal(stop.lastStep.after.a, 42);
+    assert.equal(stop.memory[0x203f], 42);
+    assert.deepEqual([...stop.listing.find(row => row.line === 8).bytes], [0xbf, 0x70, 4]);
+    await editor.commandBasic6502('continue');
+    assert.equal(normalized(editor.state.output), '42 42');
+    const edited = wdc.starter.replace('SMB3', 'RMB3').replace(/\n/g, '\r\n');
+    editor.setActiveCode(edited);
+    await editor.applyBasicProfile(profile);
+    assert.equal(editor.activeCode(), wdc.starter);
+    editor.setActiveCode('');
+    await editor.applyBasicProfile(wdc);
+    assert.equal(editor.activeCode(), edited);
+    const saved = readCodeDocument(JSON.parse(serializeCodeDocument(editor.codeDocumentSnapshot())));
+    assert.equal(saved.code, edited);
+    assert.equal(saved.generationOptions.basicProfile, 'bbcw65c02');
+    assert.equal(saved.target, null);
+    const reopened = fixture();
+    const restored = reopened.codeDocumentState(saved);
+    reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, saved)});
+    assert.equal(reopened.activeCode(), edited);
+    await reopened.runBasic();
+    assert.equal(normalized(reopened.state.output), '0 0');
+    editor.setActiveCode('');
+    for (const selected of [profile, wdc]) {
+        await editor.applyBasicProfile(selected);
+        assert.equal(editor.activeCode(), '');
+        assert.equal(editor.codeDocumentSnapshot().generationOptions.basicProfile, selected.id);
+    }
+});

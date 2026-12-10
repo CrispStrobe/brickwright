@@ -33,6 +33,32 @@ Try the second row. The program generates a new immediate operand from `n%` each
 time the outer loop runs. For X = 10, the two products are 300 and 320. Only the
 low byte survives, so the two results are 44 and 64.
 
+## Trace a W65C02 bit branch
+
+Select **Scratch stage → BAS → BBC BASIC + W65C02**. The first selection
+opens **Branch on a bit**. The two profiles have separate drafts. Changing
+CPU ends the current worker and clears the old breakpoints and watchpoints.
+
+1. Type `&203F` into **On write** and run the program. The store on line 13
+   writes 42 (`2A`) after six instructions and 22 cycles. Check for bytes
+   `8D 3F 20` in the highlighted listing row.
+2. Clear the watch. **Next BASIC** reaches line 18 after the first printed
+   42. Continue to see the second 42 read from RAM.
+3. Change `SMB3 &70` to `RMB3 &70` and run again. Bit 3 stays clear, so
+   `BBS3` falls through and both results are zero. Save and reopen this
+   project to repeat the changed branch.
+4. For a closer look, set a watch on `&0070`. Stop on STZ, continue to the
+   bit operation and step into BBS3. Compare the next PC for the two versions.
+
+The W65C02 picker also includes all twelve shared examples. Three other
+W65C02 lessons use features that are unavailable on NMOS 6502.
+
+| Lesson | Instructions to inspect | Printed values |
+| --- | --- | --- |
+| Select a subroutine by index | `JMP (targets,X)` and a word table | 10, 20, 30 |
+| Set and clear a bit mask | `STA (&70)`, `TSB`, `TRB` | 63, 48 |
+| Swap X and Y on the stack | `PHX`, `PHY`, `PLX`, `PLY` | 34, 12 |
+
 ## Explore the other examples
 
 - **CALL with three references** passes a scalar, an array and a string. Watch
@@ -79,15 +105,16 @@ browser needs the editor and modules cached separately.
 
 ## Scope and checks
 
-This profile uses the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
+Both profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
 and its [CALL convention](../packages/crisp-basic/examples/assembler/CALL.md).
 Numeric BASIC values are integers. The worker allows 100,000 BASIC statements
 per run, 100,000 instructions per guest call and one million instructions across
 the session. Source, input and output each have a 64 KiB limit. A browser can
 run edited code without a compiler service. The normal CrispBASIC, BBCSDL,
-SDL web, Eater and Z80 routes retain their separate capabilities. Five-byte
-floating-point arguments, W65C02 instructions, BBC MOS, peripherals and
-firmware export are outside this profile.
+SDL web, Eater and Z80 routes retain their separate capabilities. The two CPUs encode
+151 and 212 documented forms respectively. BRK, WAI and STP need machine
+services outside the guest. Five-byte floating-point arguments, BBC MOS,
+peripherals and firmware export are outside these Code profiles.
 
 From an integrated checkout with GUI dependencies, run the focused tests.
 The last command expects a built GUI with the staged CrispBASIC assets.
@@ -100,6 +127,7 @@ node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 
 The browser check closes the HTTP server as well as putting Chromium offline.
 It checks the register and RAM values, cancellation and recovery, downloads an
-edited project, runs every lesson and reloads the app in an independently warmed
-browser context before importing the saved file. Set `BW_BASIC_6502_ARTIFACTS`
+edited project for each CPU, runs all 28 profile and lesson combinations and
+reloads the app in an independently warmed browser context before importing
+both saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep both screenshots and the edited project.

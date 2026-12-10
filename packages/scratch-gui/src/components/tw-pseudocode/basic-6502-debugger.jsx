@@ -4,11 +4,11 @@ import PropTypes from 'prop-types';
 
 const LABELS = {
     en: {
-        panel: 'NMOS 6502 debugger', run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
+        panel: cpu => `${cpu} debugger`, run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
         stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'One decimal integer per line before Run',
         addressHint: 'Hex addresses separated by spaces or commas, e.g. &2000 &201F',
         badAddress: 'Use up to 1024 addresses with 1–4 hex digits each.',
-        ready: 'Ready', running: 'Running', breakpoint: 'BASIC breakpoint', cpu: '6502 step',
+        ready: 'Ready', running: 'Running', breakpoint: 'BASIC breakpoint', cpu: 'CPU step',
         address: 'Instruction stop', write: 'Write', end: 'Finished', line: 'Line', unmapped: 'No matching source',
         cycles: 'cycles', instructions: 'instructions', inspect: 'Inspect', listing: 'Listing', variables: 'Variables',
         stack: 'Stack', code: 'Code', start: 'RAM start', changed: 'Changed since assembly', originally: 'Assembled',
@@ -17,11 +17,11 @@ const LABELS = {
         flags: 'NV–BDIZC · Negative, overflow, unused, break, decimal, interrupt disable, zero, carry'
     },
     de: {
-        panel: 'NMOS-6502-Debugger', run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
+        panel: cpu => `${cpu.replace(' ', '-')}-Debugger`, run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
         stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eine ganze Dezimalzahl pro Zeile eingeben',
         addressHint: 'Hex-Adressen mit Leerzeichen oder Komma trennen, z. B. &2000 &201F',
         badAddress: 'Bis zu 1024 Adressen mit je 1–4 Hex-Ziffern eingeben.',
-        ready: 'Bereit', running: 'Läuft', breakpoint: 'BASIC-Haltepunkt', cpu: '6502-Schritt',
+        ready: 'Bereit', running: 'Läuft', breakpoint: 'BASIC-Haltepunkt', cpu: 'CPU-Schritt',
         address: 'Befehl ausgeführt', write: 'Schreibzugriff', end: 'Fertig', line: 'Zeile', unmapped: 'Kein passender Quelltext',
         cycles: 'Takte', instructions: 'Befehle', inspect: 'Anzeigen', listing: 'Listing', variables: 'Variablen',
         stack: 'Stapel', code: 'Code', start: 'RAM-Start', changed: 'Seit dem Assemblieren geändert', originally: 'Erzeugt',
@@ -175,7 +175,7 @@ const Variables = ({snapshot, t}) => {
 };
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, onResume, onStop, onLine}, ref
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', onResume, onStop, onLine}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const [pcText, setPC] = React.useState('');
@@ -200,10 +200,10 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const command = (id, name, key) => <button type="button" data-testid={`bw-6502-${id}`}
         className={id === 'continue' ? 'run' : ''} disabled={busy || !addresses || !watches}
         title={`${name} (${key})`} onClick={() => resume(id)}>{name}</button>;
-    return <section className="bw-6502" data-testid="bw-6502-debugger" aria-label={t.panel}>
+    return <section className="bw-6502" data-testid="bw-6502-debugger" aria-label={t.panel(cpuLabel)}>
         <style>{STYLE}</style>
         <div className="row bar">
-            <strong>6502</strong>
+            <strong>{cpuLabel}</strong>
             {command('continue', paused ? t.resume : t.run, 'F5')}
             {command('step', t.step, 'F11')}
             {command('basic', t.basic, 'F10')}
@@ -253,6 +253,7 @@ Basic6502Debugger.propTypes = {
     snapshot: PropTypes.object,
     busy: PropTypes.bool.isRequired,
     locale: PropTypes.string,
+    cpuLabel: PropTypes.string,
     onResume: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,
     onLine: PropTypes.func.isRequired
