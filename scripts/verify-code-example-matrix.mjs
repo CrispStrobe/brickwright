@@ -5,7 +5,7 @@
  *
  *   node scripts/verify-code-example-matrix.mjs <url> [--shard i/n] [--route machine:language:profile]...
  *       [--limit N] [--offset N] [--out results.json] [--resume] [--cases cases.json] [--extra-cases more.json]
- *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--verbose]
+ *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--verbose] [--trace]
  *
  * The inventory is `node scripts/audit-code-example-coverage.mjs --cases` (run here
  * unless --cases names a saved copy). For every case this drives the real UI:
@@ -335,6 +335,9 @@ async function newPage (context) {
     page.__errors = [];
     page.__dialogs = [];
     page.on('pageerror', error => page.__errors.push(error.message.slice(0, 300)));
+    // --trace keeps the console so a failed case can show where its run stopped.
+    page.__console = [];
+    if (flag('trace')) page.on('console', message => page.__console.push(`${message.type()}: ${message.text().slice(0, 300)}`));
     page.on('dialog', dialog => {
         page.__dialogs.push(dialog.message().slice(0, 200));
         dialog.type() === 'prompt' ? dialog.dismiss().catch(() => {}) : dialog.accept().catch(() => {});
@@ -587,6 +590,7 @@ async function runCase (page, row, example, previousText) {
     const result = {route: routeKey(row), machine: row.machine, language: row.language, profile: row.profile,
         id: example.id, title: example.title, status: 'fail', reason: null, detail: '', notes: []};
     const errorsBefore = page.__errors.length;
+    const consoleBefore = page.__console.length;
     const dialogsBefore = page.__dialogs.length;
     const source = sourceFor(example, row.machine);
     const lines = probeLines(source);
@@ -718,6 +722,10 @@ async function runCase (page, row, example, previousText) {
     const diagErrors = entries.filter(entry => entry.level === 'error' || entry.level === 'warn')
         .map(entry => `${entry.area}: ${entry.event}${entry.fields?.error ? ` (${entry.fields.error})` : ''}`);
     if (diagErrors.length) result.diagnosticLog = diagErrors.slice(0, 4);
+    if (flag('trace')) {
+        result.trace = {console: page.__console.slice(consoleBefore).slice(-40),
+            diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40)};
+    }
     const hasOutput = result.signals.fresh.length || result.signals.leds || result.signals.vm || result.signals.board ||
         result.signals.canvases.length;
     const errorText = [...visibleDiagnostic, ...(observed?.errors || []).map(entry => entry.text),
