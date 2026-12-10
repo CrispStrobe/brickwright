@@ -11,6 +11,8 @@ export const LLVM_FILENAME = 'editor.c';
 export const LLVM_PROFILES = Object.freeze({
     'wasm32-freestanding': Object.freeze({
         id: 'wasm32-freestanding',
+        // The Code toolbar keys run choices by the Run button's test id.
+        action: 'bw-run-c-llvm',
         target: 'wasm32-unknown-unknown',
         label: 'Clang · WebAssembly (freestanding)',
         entry: 'main',
