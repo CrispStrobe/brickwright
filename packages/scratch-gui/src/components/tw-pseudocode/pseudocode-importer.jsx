@@ -12,7 +12,7 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
-import {LLVM_ROUTE_ID, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmBuildRequest, llvmProblemValue,
+import {LLVM_ROUTE_ID, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
     llvmBuildSummary, runLlvmExport} from '../../lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
@@ -6717,13 +6717,13 @@ ${pseudo}`;
         }
     }
 
-    async runCWithLlvm () {
+    async runCWithLlvm (profileId = DEFAULT_LLVM_PROFILE) {
         if (this._unmounted || this.state.busy || this.state.running || this._llvmRequest || this.state.lang !== 'c') return;
         const de = pickLocale(this.props.locale) === 'de';
         const record = llvmPackRecord();
         const source = this.activeCode();
         if (!record || !source.trim()) return;
-        const profile = llvmProfile(this.state.codeDocument?.llvm?.profile) || llvmProfile(DEFAULT_LLVM_PROFILE);
+        const profile = llvmProfile(profileId) || llvmProfile(DEFAULT_LLVM_PROFILE);
         const identity = llvmPackIdentity(record);
         // A project saved with another pack: show that, and switch only when asked.
         const saved = this.state.codeDocument?.llvm;
@@ -6767,17 +6767,45 @@ ${pseudo}`;
                         {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : null);
                 return;
             }
-            this.setState(state => current(state) ? {running: true, llvmPackState: packState,
+            const runningLabel = profile.kind === 'wasi' ? (de ? 'Programm läuft…' : 'Program running…') :
+                de ? `${profile.entry}() läuft…` : `Running ${profile.entry}()…`;
+            this.setState(state => current(state) ? {running: true, llvmPackState: packState, output: '',
                 ...this.codeProblemPatch(problemTicket, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}, state),
-                status: de ? `${profile.entry}() läuft…` : `Running ${profile.entry}()…`} : null);
-            request.run = runLlvmExport(result.artifact, profile.entry, {timeoutMs: profile.runTimeoutMs});
+                status: runningLabel} : null);
             let line;
-            try {
-                const {value} = await request.run.result;
-                line = `${profile.entry}() returned ${value}`;
-            } catch (error) {
-                if (error.code === 'stopped') return;
-                line = `${profile.entry}(): ${error.message}`;
+            let programOutput = '';
+            if (profile.kind === 'wasi') {
+                // Stream the console into the output pane (at most ~10 updates a second).
+                let flushTimer = null;
+                const flush = () => {
+                    flushTimer = null;
+                    if (current()) this.setState({output: programOutput});
+                };
+                request.run = adapter.runWasiInWorker(result.artifact, {timeoutMs: profile.runTimeoutMs,
+                    onOutput: (_fd, text) => {
+                        programOutput += text;
+                        if (!flushTimer) flushTimer = setTimeout(flush, 100);
+                    }});
+                try {
+                    const run = await request.run.result;
+                    line = de ? `Programm beendet mit Code ${run.exitCode}` : `Program exited with code ${run.exitCode}`;
+                    if (run.truncated) line += de ? ' (Ausgabe gekürzt)' : ' (output truncated)';
+                } catch (error) {
+                    if (error.code === 'stopped') return;
+                    line = error.code === 'timeout' ? (de ? `Nach ${profile.runTimeoutMs / 1000} s angehalten` :
+                        `Stopped after ${profile.runTimeoutMs / 1000} s`) : `${de ? 'Programmfehler' : 'Program failed'}: ${error.message}`;
+                } finally {
+                    clearTimeout(flushTimer);
+                }
+            } else {
+                request.run = runLlvmExport(result.artifact, profile.entry, {timeoutMs: profile.runTimeoutMs});
+                try {
+                    const {value} = await request.run.result;
+                    line = `${profile.entry}() returned ${value}`;
+                } catch (error) {
+                    if (error.code === 'stopped') return;
+                    line = `${profile.entry}(): ${error.message}`;
+                }
             }
             if (!current()) return;
             const summary = llvmBuildSummary(result, profile);
@@ -6785,7 +6813,7 @@ ${pseudo}`;
                 if (!current(state)) return null;
                 const same = state.codeDocument?.llvm?.manifestSha256 === identity.manifestSha256 &&
                     state.codeDocument?.llvm?.profile === profile.id;
-                return {output: `${line}\n${summary}\nCrispLLVM ${identity.version} · adapter ${adapter.ADAPTER_VERSION}`,
+                return {output: `${programOutput}${programOutput && !programOutput.endsWith('\n') ? '\n' : ''}${line}\n${summary}\nCrispLLVM ${identity.version} · adapter ${adapter.ADAPTER_VERSION}`,
                     status: line,
                     // Only the pack identity changes; buffers and revision are untouched.
                     ...(!same && state.codeDocument ? {codeDocument: selectLlvmBuild(state.codeDocument, identity, profile.id)} : {})};
@@ -13338,7 +13366,9 @@ ${document.code}` : document.code;
             if (profile) return profile;
         }
         // A C project saved with a CrispLLVM build reopens on that route.
-        if (key === 'run:c:' && this.state.codeDocument?.llvm && llvmPackRecord()) return LLVM_ROUTE_ID;
+        if (key === 'run:c:' && this.state.codeDocument?.llvm && llvmPackRecord()) {
+            return llvmProfile(this.state.codeDocument.llvm.profile)?.route || LLVM_ROUTE_ID;
+        }
         if (this.state[key]) return this.state[key];
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
     }
@@ -13348,7 +13378,8 @@ ${document.code}` : document.code;
             const target = key.slice('run:pascal:'.length);
             this.setState(state => ({[key]: selected,
                 codeDocument: selectPascalRunProfile(this.codeDocumentSnapshot(state), target, selected)}));
-        } else if (key === 'run:c:' && this.state.codeDocument?.llvm && selected !== LLVM_ROUTE_ID) {
+        } else if (key === 'run:c:' && this.state.codeDocument?.llvm &&
+            selected !== (llvmProfile(this.state.codeDocument.llvm.profile)?.route || LLVM_ROUTE_ID)) {
             this.setState(state => ({[key]: selected, llvmPackMismatch: null,
                 codeDocument: clearLlvmBuild(state.codeDocument)}));
         } else this.setState({[key]: selected});
@@ -15074,7 +15105,7 @@ ${document.code}` : document.code;
                             can never be the thing that posts a program. */}
                         {hasCProfile(LLVM_ROUTE_ID) ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
-                                    <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm()}
+                                    <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm(DEFAULT_LLVM_PROFILE)}
                                         disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) ||
                                             !this.activeCode().trim()}
                                         data-testid={menu ? 'bw-run-c-llvm-menu' : 'bw-run-c-llvm'}
@@ -15099,6 +15130,16 @@ ${document.code}` : document.code;
                                         </button>
                                     ) : null}
                                 </span>
+                            ) : null}
+                        {hasCProfile('llvm-wasi') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-console')}
+                                    disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-wasi-menu' : 'bw-run-c-llvm-wasi'}
+                                    title={german ? 'Mit Clang übersetzen und als Konsolenprogramm ausführen (printf, malloc …)' :
+                                        'Compile with Clang and run as a console program (printf, malloc, …)'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ {german ? 'Clang · C-Konsole' : 'Clang · C console'}
+                                </button>
                             ) : null}
                         {hasCProfile('smallerc') ? (
                                 <button data-code-action="run" onClick={this.runCOn8086} disabled={this.state.busy}

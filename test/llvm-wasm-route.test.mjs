@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {LLVM_FILENAME, LLVM_PRODUCER, llvmBuildRequest, llvmProblemValue, llvmProfile, runLlvmExport}
+import {LLVM_FILENAME, LLVM_PRODUCER, llvmBuildRequest, llvmProblemValue, llvmProfile, llvmProfileForRoute, runLlvmExport}
     from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
 import {normalizeCodeProblems} from '../overlay/scratch-gui/src/lib/code-problems.js';
 import {requireLlvm, validateCodeDocumentShape} from '../overlay/scratch-gui/src/lib/code-source-document-record.js';
@@ -13,6 +13,16 @@ test('the freestanding profile declares one explicit export and no implicit run'
         files: {[LLVM_FILENAME]: 'int main(void){return 42;}'},
         sources: {[LLVM_FILENAME]: {documentId: 'doc-1', revision: 3}}, package: {manifestSha256: 'c'.repeat(64)}});
     assert.throws(() => llvmBuildRequest('', {profile: 'native-linux'}), /Unknown LLVM profile/);
+});
+
+test('the WASI console profile runs main via crt1 (no exports) and maps to its own route row', () => {
+    const request = llvmBuildRequest('#include <stdio.h>\nint main(void){puts("hi");return 0;}', {profile: 'wasm32-wasi-console'});
+    assert.equal(request.target, 'wasm32-wasi-console');
+    assert.deepEqual(request.exports, []);
+    assert.equal(llvmProfile('wasm32-wasi-console').kind, 'wasi');
+    assert.equal(llvmProfileForRoute('llvm-wasi').id, 'wasm32-wasi-console');
+    assert.equal(llvmProfileForRoute('llvm-wasm').id, 'wasm32-freestanding');
+    assert.equal(llvmProfileForRoute('direct-c'), null);
 });
 
 test('Clang diagnostics become located Problems on editor.c; link errors stay unlocated', () => {

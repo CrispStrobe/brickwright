@@ -374,6 +374,10 @@ const cRows = context => {
     // LLVM-04: only where this build pins a CrispLLVM pack. Installation state is
     // checked when the route runs; listing the route downloads nothing.
     if (!device && llvmPackRecord()) rows.push(run(LLVM_ROUTE_ID, LLVM_PROFILES[DEFAULT_LLVM_PROFILE].label, 'browser'));
+    // LLVM-12: hosted C on the WASI console, where the pinned pack declares it.
+    if (!device && llvmPackRecord()?.targets?.includes('wasm32-wasi-console')) {
+        rows.push(run(LLVM_PROFILES['wasm32-wasi-console'].route, LLVM_PROFILES['wasm32-wasi-console'].label, 'browser'));
+    }
     // LLVM-07: integer C on ATmega328P boards with the pack's own runtime.
     if (device && llvmAvrAvailable(device)) rows.push(run('llvm-avr', 'Clang · ATmega328P console (CrispLLVM)', 'simulator'));
     return rows;

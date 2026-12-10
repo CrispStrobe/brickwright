@@ -11,14 +11,29 @@ export const LLVM_FILENAME = 'editor.c';
 export const LLVM_PROFILES = Object.freeze({
     'wasm32-freestanding': Object.freeze({
         id: 'wasm32-freestanding',
+        route: 'llvm-wasm',
+        kind: 'export',
         target: 'wasm32-unknown-unknown',
         label: 'Clang · WebAssembly (freestanding)',
         entry: 'main',
         opt: '-O0',
         // A program that never returns is stopped, not waited for.
         runTimeoutMs: 10000
+    }),
+    // LLVM-12: hosted C (stdio, malloc, math, setjmp) on the pack's WASI console,
+    // run in its own Worker with streamed output.
+    'wasm32-wasi-console': Object.freeze({
+        id: 'wasm32-wasi-console',
+        route: 'llvm-wasi',
+        kind: 'wasi',
+        target: 'wasm32-wasi-console',
+        label: 'Clang · C console (WASI, printf)',
+        entry: null,
+        opt: '-O2',
+        runTimeoutMs: 30000
     })
 });
+export const llvmProfileForRoute = route => Object.values(LLVM_PROFILES).find(p => p.route === route) || null;
 export const DEFAULT_LLVM_PROFILE = 'wasm32-freestanding';
 export const llvmProfile = id => LLVM_PROFILES[id] || null;
 
@@ -30,7 +45,7 @@ export function llvmBuildRequest (source, {profile = DEFAULT_LLVM_PROFILE, packa
         target: selected.target,
         opt: selected.opt,
         units: [LLVM_FILENAME],
-        exports: [selected.entry],
+        exports: selected.entry ? [selected.entry] : [],
         files: {[LLVM_FILENAME]: String(source)},
         ...(documentId != null ? {sources: {[LLVM_FILENAME]: {documentId: String(documentId), revision}}} : {}),
         ...(packageIdentity ? {package: {manifestSha256: packageIdentity.manifestSha256}} : {})
