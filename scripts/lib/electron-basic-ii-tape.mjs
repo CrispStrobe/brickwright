@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// One uncompressed UEF tape per activity. Only ordinary carrier and
+// Uncompressed UEF tapes. Only ordinary carrier and
 // implicit 1200-baud serial data chunks, including the initial dummy byte.
 import {Buffer} from 'node:buffer';
 
@@ -28,7 +28,7 @@ function protectedBlock (data) {
 }
 
 export function basicTape (id, program) {
-    if (!/^[a-z]{1,10}$/.test(id)) throw Error('Invalid Electron tape name');
+    if (typeof id !== 'string' || !/^[a-z]{1,10}$/.test(id)) throw Error('Invalid Electron tape name');
     if (!program?.length || program.length > 20992 || program.at(-2) !== 13 || program.at(-1) !== 255) {
         throw Error('Expected tokenized BASIC II program');
     }
@@ -48,4 +48,12 @@ export function basicTape (id, program) {
     }
     tape.push(carrier(1200));
     return Buffer.concat(tape);
+}
+
+// Each file starts with its own leader and dummy byte. A multi-file UEF
+// keeps one container header and all of the per-file carriers and blocks.
+export function collectionTape (files) {
+    if (!files.length) throw Error('Empty tape');
+    return Buffer.concat(files.map(({id, program}, index) =>
+        basicTape(id, program).subarray(index === 0 ? 0 : 12)));
 }

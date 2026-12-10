@@ -3,6 +3,7 @@ import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {ports} from '../scripts/probe-electron-basic-ii.mjs';
 import {basicII} from '../scripts/lib/electron-basic-ii.mjs';
+import {compact, monochrome} from '../scripts/lib/electron-basic-ii-compact.mjs';
 import {basicTape} from '../scripts/lib/electron-basic-ii-tape.mjs';
 import assert from 'node:assert/strict';
 import {inventory, runPrompts} from '../scripts/probe-electron-memory.mjs';
@@ -43,13 +44,14 @@ test('literal extents are inclusive, string contents are excluded and dimensions
     assert.throws(() => inventory(input.replace('j%(0)', 'j%(a%)')), /literal slim array/);
 });
 
-test('eighteen numbered BASIC II editions track the current slim sources in both languages', async () => {
+test('twenty-six numbered BASIC II editions track the current slim sources in both languages', async () => {
     const editions = await ports();
-    assert.equal(new Set(editions.map(({name}) => name)).size, 18);
+    assert.equal(new Set(editions.map(({name}) => name)).size, 26);
     await Promise.all(editions.map(async ({name, id, lines}) => {
         const path = new URL('../examples/electron-basic-ii/' + name + '.bas', import.meta.url);
         assert.equal((await readFile(path, 'utf8')).replaceAll('\r\n', '\n'), lines.join('\n') + '\n');
-        const mode = {piano: 4, planets: 4, gomoku: 4, patterns: 5, island: 5}[id] || 1;
+        const mode = {piano: 4, planets: 4, gomoku: 4, patterns: 5, island: 5,
+            greeter: 4, rivergame: 4, bugzap: 4, marslander: 4}[id] || 1;
         assert.ok(lines[1].startsWith('2MODE ' + mode + ':save%=@%:@%=0:'));
         assert.ok(lines[1].endsWith('@%=save%'));
         if (id !== 'biorhythms') assert.match(lines[1], /arrows%=.*PROCmain:A%=4:X%=arrows%:Y%=0:CALL &FFF4/);
@@ -94,6 +96,24 @@ test('eighteen numbered BASIC II editions track the current slim sources in both
         }
     }));
     assert.throws(() => basicII({id: 'intro', slim: ''}), /No BASIC II adapter/);
+});
+
+test('MODE 4 MARSLANDER DATA interleaves every original terrain coordinate', async () => {
+    const [adapted, originals] = await Promise.all([ports('marslander'), starterEditions()]);
+    for (const {id, language, lines} of adapted) {
+        const {slim} = originals.find(item => item.id === id && item.language === language);
+        const maps = [...slim.matchAll(/^q\(\)=([0-9,]+)\nty\(\)=([0-9,]+)$/gm)];
+        const data = lines.filter(line => /^\d+DATA /.test(line));
+        assert.equal(maps.length, 4);
+        assert.equal(data.length, 4);
+        for (const [i, line] of data.entries()) {
+            const values = line.replace(/^\d+DATA /, '').split(',').map(Number);
+            assert.equal(values.length, i === 0 ? 22 : 26);
+            for (const axis of [0, 1]) {
+                assert.deepEqual(values.filter((_, index) => index % 2 === axis), maps[i][1 + axis].split(',').map(Number));
+            }
+        }
+    }
 });
 
 test('BASIC II resolves nested branches and leaves learner text alone', () => {
@@ -198,3 +218,81 @@ test('UEF includes a carrier, a dummy byte, block numbers, final flag and both C
     assert.throws(() => basicTape('de-piano', input), /name/);
     assert.throws(() => basicTape('piano', input.subarray(0, -1)), /tokenized/);
 });
+
+test('MODE 4 packing keeps literal text, conditional scope and numbered branch destinations', () => {
+    const text = 'PRINT "COLOUR 3:GCOL 0,2 SOUND OFF IF (a) THEN 7"';
+    assert.equal(monochrome('COLOUR 1\n' + text), text);
+    const lines = compact(['REM pack', 'PROCmain', 'END', 'DEF PROCmain',
+        'IF (n%)=0 THEN 7', 'x%=1', 'y%=2', 'IF (m%)=0 THEN 12', 'a%=1', 'a%=2', 'GOTO 13', text, 'ENDPROC']);
+    assert.deepEqual(lines.slice(4), ['IFn% THEN x%=1', 'y%=2:IF(m%)=0 THEN 8',
+        'a%=1:a%=2:GOTO 9', text, 'ENDPROC']);
+    assert.throws(() => compact(['GOTO 3', 'END']), /Missing BASIC II target/);
+});
+
+// Exercise the actual procedures at the ROM prompt after the normal input
+// sequence, without adding test procedures to the program's memory budget.
+function* extendedTrials (edition) {
+    const {id, lines, language} = edition;
+    const de = language === 'de';
+    yield 'MODE 6';
+    for (const line of lines) assert.equal((yield line).output, '>', line);
+    const end = yield 'RUN';
+    assert.doesNotMatch(end.output, / at line \d+/);
+    assert.match(end.output, />$/);
+    function* expect (code, pattern = /^>$/) {
+        const result = yield code;
+        assert.match(result.output, pattern, id + ' ' + code + ' ' + result.output.slice(-150));
+        assert.ok(result.free < result.himem);
+    }
+    yield* expect('@%=0');
+    if (id === 'greeter') {
+        yield* expect('FOR X%=0 TO 7:r$(X%)=STR$(X%)+STRING$(23,"V"):ad$(X%)=STRING$(34,"D"):NEXT');
+        yield* expect('FOR X%=0 TO 31:an%?X%=4:$(ay%+35*X%)=STRING$(34,"M"):NEXT');
+        yield* expect('FOR X%=0 TO 23:$(t%+35*X%)=STRING$(34,"A"):NEXT');
+        yield* expect('e%=7:p%=8:k%=FALSE:w%(7)=1:PROCbl:PRINT az%(1)', /^36\s*>$/);
+        yield* expect('PROCbx(2,1,1,-1,FALSE)', /A{34}/);
+        yield* expect('PRINT FNcf(r$(4))', /^-1\s*>$/);
+        yield* expect('PROCch:PRINT p%', /^7\s*>$/);
+    }
+    if (id === 'rivergame') {
+        yield* expect('PROCg(1):FOR X%=1 TO 128:PROCbs(2):NEXT');
+        yield* expect('PRINT j%;" ";an%;" ";FNs', /^128 128 0\s*>$/);
+        yield* expect('PROCbs(2):PRINT j%;" ";an%;" ";FNs', /^128 129 5\s*>$/);
+        yield* expect('PROCcw:PRINT j%;" ";an%;" ";FNs', /^127 128 0\s*>$/);
+        yield* expect('PROCcj(0,5):PRINT ae%(15);" ";bb%(15);" ";av%(15)', /^7 2 1\s*>$/);
+    }
+    if (id === 'bugzap') {
+        yield* expect('PROCeo');
+        for (let leg = 1; leg <= 6; leg++) {
+            yield* expect('PROCdf(100):PRINT h%;" ";n%', new RegExp('^4 ' + leg + '\\s*>$'));
+            yield* expect('PROCfo(CHR$(13))');
+        }
+        yield* expect('PROCfu', de ? /STAFFELERGEBNIS/ : /RELAY RESULTS/);
+        yield* expect('ca%=FALSE:PROCav:FOR N%=1 TO 25:PROCbn(N% MOD 3):NEXT');
+        yield* expect('PROCfn(al%)', de ? /Letzte 24/ : /Last 24/);
+    }
+    if (id === 'marslander') {
+        yield* expect('PROCbt:an%=TRUE:cc%=TRUE');
+        // Accelerate only the redraws. Keep all 20 ms flight steps, including
+        // thrust changes, touchdown interpolation, refuelling and takeoffs.
+        for (let i = 0; i < 60; i++) yield* expect('FOR N%=1 TO 30:PROCfg:NEXT');
+        yield* expect('PRINT aj%;" ";bu%;" ";de%', /^3 6783 0\s*>$/);
+        yield* expect('PROCft(bi%)', de ? /Geliefert[\s\S]*Tank 65\.2 \+ 30/ : /Delivered[\s\S]*Fuel 65\.2 \+ 30/);
+        yield* expect('PRINT @%', /^0\s*>$/);
+        yield* expect('FOR X%=1 TO 12:e%=2:al%=7:PROCeu(1,j):NEXT');
+        yield* expect('PROCft(bi%)', de ? /Neigung auf hoechstens 10 Grad/ : /Level the hull within 10 degrees/);
+    }
+}
+
+for (const activity of ['greeter', 'rivergame', 'bugzap', 'marslander']) {
+    test('BASIC II ' + activity + ' handles deep paths in both languages', {skip: !process.env.ELKJS}, async () => {
+        for (const edition of await ports(activity)) {
+            const keys = [...edition.input];
+            await runPrompts(process.env.ELKJS, extendedTrials(edition), ({stack, free}) => {
+                assert.ok(stack > free && keys.length > 0);
+                return keys.shift().charCodeAt(0);
+            });
+            assert.equal(keys.length, 0);
+        }
+    });
+}

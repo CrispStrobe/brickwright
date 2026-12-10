@@ -21,13 +21,24 @@ const trials = {
     planets: ['2JQ', ['Hidden behind', 'Partly hidden'], ['Ganz verdeckt', 'Teils verdeckt']],
     island: ['2WKK\rSGLUQ', ['Amplitude 48', '2 Keep length 480', 'Try right.', 'Rewound one move.'],
         ['Amplitude 48', '2 Laenge 480 halten', 'Versuche rechts.', 'Ein Zug zurueck.']],
+    greeter: ['Ada\rTTest\rNada\rD1400Hello\r PT Q',
+        ['I remember you!', 'Rule 1', 'Correct 1/1'], ['Ich kenne dich schon!', 'Regel 1', 'Richtig 1/1']],
+    rivergame: ['HFUC0FCG0CQ',
+        ['Hint: C chicken', 'Chicken and grain alone!', 'Crossing undone.', 'SAFE ACROSS! A shortest solution.'],
+        ['Tipp: C Huhn', 'Huhn und Korn allein!', 'Zurueck am Ufer.', 'GESCHAFFT! Das war der kuerzeste Weg.']],
+    bugzap: ['T3 JJMQ',
+        ['Hit +170 in 360 ms', 'Result   Hit +170', 'RELAY 1/6'],
+        ['Treffer +170 in 360 ms', 'Ergebnis   Treffer +170', 'STAFFEL 1/6']],
+    marslander: ['MZZZR2Q',
+        ['Points 3000 + 0 = 3000', 'Crash! Check all three limits.', 'Safe. No delivery or fuel here.'],
+        ['Punkte 3000 + 0 = 3000', 'Absturz! Pruefe alle drei Grenzen.', 'Sicher. Kein Auftrag, kein Tanken.']],
     gomoku: ['TDW Q', ['You win!'], ['Du gewinnst!']]
 };
 
 export async function ports (activity) {
     const listings = (await starterEditions()).filter(({id}) =>
         ['bye', 'message', 'clock', 'biorhythms'].includes(id) || Object.hasOwn(trials, id));
-    assert.equal(listings.length, 18);
+    assert.equal(listings.length, 26);
     return listings.filter(({id}) => !activity || id === activity).map(({id, language, input, anchor, slim}) => {
         const lines = basicII({id, language, slim: asciiText(slim)});
         const header = /^2MODE ([145]):/.exec(lines[1]);
@@ -82,6 +93,7 @@ export async function check (checkout, {id, language, input, anchors, mode, line
         if (id === 'piano') {
             assert.deepEqual(sounds.slice(0, 4), [53, 61, 53, 61].map(pitch => [17, -12, pitch, 4]));
         }
+        if (id === 'bugzap') assert.deepEqual(sounds, [[1, -9, 176, 2], [17, 0, 0, 1]]);
         if (id === 'gomoku') assert.ok(sounds.some(([channel, volume, pitch, duration]) =>
             channel === 1 && volume === -9 && pitch === 140 && duration === 2), 'Missing victory sound');
         return {page, himem, programBytes: tokenized.length,

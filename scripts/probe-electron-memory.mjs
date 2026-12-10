@@ -42,10 +42,11 @@ async function boot (checkout) {
     context.window = context;
     files.forEach((file, i) => runInContext(file.toString('utf8'), context, {filename: names[i]}));
     const {ElkJs} = context;
-    let cpu, memory;
+    let cpu, memory, sheila;
     const makeProcessor = ElkJs.Processor;
     ElkJs.Processor = options => {
         memory = options.memory;
+        sheila = options.sheila;
         cpu = makeProcessor(options);
         return cpu;
     };
@@ -56,14 +57,14 @@ async function boot (checkout) {
         machine.setLoadSpeed(2);
         machine.openFile('./starter.uef');
     };
-    return {cpu, memory, mount, advance: () => tick()};
+    return {cpu, memory, mount, sheila, advance: () => tick()};
 }
 
 // Drive OSWORD 0 (line editor) at the 6502 call boundary. This accelerates
 // entry and preserves case. Tokenization, program insertion, execution and
 // all allocations still happen in the unmodified BASIC II ROM.
 export async function runPrompts (checkout, commands, play, sound, tape) {
-    const {cpu, memory, mount, advance} = await boot(checkout);
+    const {cpu, memory, mount, sheila, advance} = await boot(checkout);
     if (tape) mount(tape);
     const read = memory.readmem;
     const word = address => read(address, true) + 256 * read(address + 1, true);
@@ -88,7 +89,7 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
         if (address === 0xffe0 || address === 0xfff4) {
             const timed = address === 0xfff4;
             if (result?.done || !running || (timed && (regs[1] !== 129 || regs[4] !== 0))) return read(address, direct);
-            const code = play({output, frames, memory, timed, stack: word(4), free: word(2), top: word(0x12)});
+            const code = play({output, frames, memory, mount, timed, stack: word(4), free: word(2), top: word(0x12)});
             if (code === undefined) return read(address, direct);
             frames = 0;
             regs[timed ? 3 : 1] = code;
@@ -105,7 +106,7 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
         writeChar = word(0x20e); // WRCHV
         frames = 0;
         result = commands.next({
-            output, stackAtOutput, lomem: word(0), free: word(2), himem: word(6), top: word(0x12)
+            output, stackAtOutput, memory, lomem: word(0), free: word(2), himem: word(6), top: word(0x12)
         });
         if (result.done) return read(address, direct);
         input = result.value;
@@ -123,9 +124,13 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
         cpu.loadSnapshot(regs, 1);
         return 0x60; // RTS in place of the OSWORD entry jump for this call only
     };
+    let tapeFrames = 0;
     while (!result?.done) {
-        const loading = tape && input === 'LOAD""';
-        if (++frames > (loading ? 16000 : running ? 2500 : 500)) {
+        // The motor can also be active during CHAIN from a running program.
+        const loading = tape && (input === 'LOAD""' || sheila.tapeMotor);
+        if (!frames) tapeFrames = 0;
+        if (loading) tapeFrames++;
+        if (++frames - tapeFrames > (running ? 2500 : 500) || tapeFrames > 16000) {
             throw Error('No prompt after ' + (input ?? 'boot') + ' ' + output.slice(-120));
         }
         // While inserting numbered lines we only need CPU execution.

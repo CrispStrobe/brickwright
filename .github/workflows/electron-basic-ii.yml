@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/electron-basic-ii.yml'
       - 'examples/electron-basic-ii/**'
+      - 'examples/electron-cassette/**'
+      - 'overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js'
+      - 'scripts/probe-electron-cassette.mjs'
+      - 'test/electron-cassette.test.mjs'
       - 'scripts/lib/electron-basic-ii*.mjs'
       - 'scripts/probe-electron-basic-ii.mjs'
       - 'scripts/probe-electron-memory.mjs'
@@ -26,8 +30,12 @@ jobs:
         with:
           node-version: 22
       - name: Check the storage inventory, branches and bilingual listings without ROM images
-        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs
       - name: Reproduce the exported source files in a fresh directory
         run: |
           node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"
           diff -ru --exclude=README.md examples/electron-basic-ii "$RUNNER_TEMP/basic-ii"
+          node scripts/probe-electron-cassette.mjs --out "$RUNNER_TEMP/menu"
+          for name in intro de-intro; do
+            diff -u "examples/electron-cassette/$name.bas" "$RUNNER_TEMP/menu/$name.bas"
+          done
