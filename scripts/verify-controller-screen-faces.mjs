@@ -133,7 +133,7 @@ try {
     };
 
     await machine('c64-basic', 'c64', '10 PRINT "HELLO FROM THE C64 ";\n20 GOTO 10', 'print 6*7', '42', ['RUN/STOP']);
-    await machine('crispbasic-cpc', 'cpc', '10 MODE 1\n20 PRINT "HELLO FROM THE CPC ";\n30 GOTO 20', 'print 6*7', '42', ['ESC', 'ESC']);
+    await machine('crispbasic-cpc', 'cpc', '10 MODE 1\n20 PRINT "HELLO FROM THE CPC ";\n30 GOTO 20', 'PRINT 6*7', '42', ['ESC', 'ESC']);
 
     // C64 joystick and RESTORE: the loop paints the border with the port-2 bits, so
     // the stick shows on the frame; RUN/STOP+RESTORE then stops it through the NMI.
