@@ -233,3 +233,16 @@ DATA 16,-7,48,263,36, 26,7,68,365,58, 12,-8,80,255,28, 18,-9,42,255,59
     });
     assert.deepEqual(rows.at(-1), [3,2,1,4,14,1000,65718]);
 });
+
+test('flight log separates gross and tank-limited fuel and captures the range before the next leg',async t=>{
+    const {text}=await runBasic(t,'marslander',`
+PROCsetup:PROCnew:expedition%=TRUE:course%=1:PROCterrain
+x=FNsite(1):fuel=86:vx=10:vy=-20:angle=5:PROCtouchdown(1)
+PRINT flightGross%(0)=60 AND flightGain(0)=14 AND flightRange(0)=-1
+x=FNsite(2):fuel=40:vx=11:vy=-20:angle=5:PROCtouchdown(2)
+PRINT flightGross%(1)=50 AND flightGain(1)=50 AND flightMin(1)=230 AND flightRange(1)=300
+PROCtouchdown(2)
+PRINT flightGross%(2)=0 AND flightGain(2)=0 AND flightMin(2)=350 AND flightRange(2)=0
+`);
+    assert.deepEqual(text.trim().split(/\s+/),['-1','-1','-1']);
+});

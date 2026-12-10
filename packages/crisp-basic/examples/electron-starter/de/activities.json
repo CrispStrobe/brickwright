@@ -7,7 +7,7 @@
   "keyboard": {
     "summary": "Schwierige Tasten gezielt üben",
     "controls": "7 Coach. 8 Kurs. 9 Bilanz. 0 Text.",
-    "try": "1, tippe xa, Tab, 9. Teste F und H."
+    "try": "9 dann S Plan, F Finger, H Verlauf."
   },
   "sketch": {
     "summary": "In Farbe zeichnen und korrigieren",
@@ -22,7 +22,7 @@
   "dodgems": {
     "summary": "Zwei Kurse und ein cleverer Gegner",
     "controls": "P Pause. J Kreuzung. U zurück. H Hilfe",
-    "try": "T, J, I, L. V wechselt den Gegner."
+    "try": "T J I L F zeigt den Abzweig. V tauscht"
   },
   "biorhythms": {
     "summary": "Daten und Sinuskurven erkunden",
@@ -52,12 +52,12 @@
   "marslander": {
     "summary": "Instrumente lesen und sicher landen",
     "controls": "Z/X drehen. Leer kurz. B Schub. L Log.",
-    "try": "T zeigt den Flug. E startet die Tour."
+    "try": "T Demo. E Tour. M Landelabor."
   },
   "bugzap": {
     "summary": "Zielen und Treffer in Serie landen",
     "controls": "Z/X zielen. Leer feuern. C Test. L Log",
-    "try": "Teste T, 2, Z, Leer. Weiter mit J."
+    "try": "T M Staffel. J Schritte. Enter weiter."
   },
   "island": {
     "summary": "Wellen erkunden und segeln",

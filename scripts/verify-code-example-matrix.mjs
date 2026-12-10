@@ -5,7 +5,7 @@
  *
  *   node scripts/verify-code-example-matrix.mjs <url> [--shard i/n] [--route machine:language:profile]...
  *       [--limit N] [--offset N] [--out results.json] [--resume] [--cases cases.json] [--extra-cases more.json]
- *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--verbose]
+ *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--shot-at S] [--verbose] [--trace]
  *
  * The inventory is `node scripts/audit-code-example-coverage.mjs --cases` (run here
  * unless --cases names a saved copy). For every case this drives the real UI:
@@ -335,6 +335,9 @@ async function newPage (context) {
     page.__errors = [];
     page.__dialogs = [];
     page.on('pageerror', error => page.__errors.push(error.message.slice(0, 300)));
+    // --trace keeps the console so a failed case can show where its run stopped.
+    page.__console = [];
+    if (flag('trace')) page.on('console', message => page.__console.push(`${message.type()}: ${message.text().slice(0, 300)}`));
     page.on('dialog', dialog => {
         page.__dialogs.push(dialog.message().slice(0, 200));
         dialog.type() === 'prompt' ? dialog.dismiss().catch(() => {}) : dialog.accept().catch(() => {});
@@ -351,7 +354,7 @@ async function chooseMachine (page, machine) {
     const picker = page.getByTestId('bw-device-select');
     if (await picker.inputValue() === id) return {ok: true};
     const option = picker.locator(`option[value="${id}"]`);
-    if (!await option.count()) return {ok: false, why: `machine ${machine} is not in the machine list`};
+    if (!await option.count()) return {ok: false, missing: true, why: `machine ${machine} is not in the machine list`};
     if (await option.first().isDisabled()) {
         await picker.selectOption('__all_machines__');
         await page.waitForTimeout(300);
@@ -560,10 +563,24 @@ async function pressStop (page) {
     await page.keyboard.press('Escape').catch(() => {});
 }
 
-async function glShots (page) {
+// The micro:bit / Calliope simulator is a same-origin iframe whose 5x5
+// display is `#LEDsOn > *`; its lit pattern is a direct output signal.
+async function simulatorLeds (page) {
+    const out = {};
+    for (const [index, frame] of page.frames().filter(frame => /microbit-sim/.test(frame.url())).entries()) {
+        const lit = await frame.evaluate(() => [...document.querySelectorAll('#LEDsOn > *')].map(led => {
+            const style = getComputedStyle(led);
+            return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0.05 ? '1' : '0';
+        }).join('')).catch(() => '');
+        if (lit) out[`sim${index}`] = lit;
+    }
+    return out;
+}
+
+async function glShots (page, {framesOnly = false} = {}) {
     const out = {};
     const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
-    const count = Math.min(await nodes.count(), 3);
+    const count = framesOnly ? 0 : Math.min(await nodes.count(), 3);
     for (let index = 0; index < count; index++) {
         const node = nodes.nth(index);
         const key = await node.getAttribute('data-bw-matrix-gl');
@@ -587,6 +604,7 @@ async function runCase (page, row, example, previousText) {
     const result = {route: routeKey(row), machine: row.machine, language: row.language, profile: row.profile,
         id: example.id, title: example.title, status: 'fail', reason: null, detail: '', notes: []};
     const errorsBefore = page.__errors.length;
+    const consoleBefore = page.__console.length;
     const dialogsBefore = page.__dialogs.length;
     const source = sourceFor(example, row.machine);
     const lines = probeLines(source);
@@ -659,6 +677,7 @@ async function runCase (page, row, example, previousText) {
     }
     const baseline = await page.evaluate(() => window.__bwMatrix.start());
     const glBefore = await glShots(page);
+    const ledsBefore = await simulatorLeds(page);
     const diagBefore = await lastDiagnosticId(page);
     const clickedAt = Date.now();
     await runButton.click();
@@ -666,18 +685,70 @@ async function runCase (page, row, example, previousText) {
     let observed = null;
     let sawSignalAt = 0;
     let pressedStart = false;
+    // --shot-at S: one screenshot per case S seconds after Run, before a
+    // short-lived output (a scrolled word) has gone again.
+    const shotAt = Number(value('shot-at', 0)) * 1000;
+    let shotTaken = !shotAt;
+    const frameFirst = {};
+    let frameChanged = null, lastFrameSample = 0;
+    let sdlStarted = false, sdlBlank = null;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
+        if (!shotTaken && Date.now() - clickedAt >= shotAt) {
+            shotTaken = true;
+            mkdirSync(shotDir, {recursive: true});
+            const file = join(shotDir, `${result.route}_${result.id}_t${shotAt / 1000}s.png`.replace(/[^\w.-]+/g, '_'));
+            await page.screenshot({path: file, timeout: 8000}).then(() => { result.timedShot = file; }).catch(() => {});
+        }
         // Some routes (CrispBASIC SDL) wait for the Controller's Start, as a user would press it.
         if (!pressedStart && /Press Start/i.test(await editor(page).getAttribute('data-code-operation-status').catch(() => '') || '')) {
             const start = page.locator('[data-bw-stage-dock] button, [data-testid^=bw-ctl-widget-] button')
                 .filter({hasText: /^\s*(▶\s*)?Start\s*$/}).filter({visible: true});
             if (await start.count()) { await start.first().click().catch(() => {}); pressedStart = true; result.notes.push('pressed Start in Controller'); }
         }
+        // CrispBASIC SDL draws inside a nested iframe (viewer → srcdoc) and
+        // waits for its own Start: press it there, and compare its canvas
+        // with the black canvas from before Start.
+        if (!frameChanged) {
+            for (const frame of page.frames()) {
+                const sdl = await frame.evaluate(() => window.crispbasicSDL ? String(window.crispbasicSDL.status) : null).catch(() => null);
+                if (!sdl) continue;
+                const canvas = frame.locator('canvas').filter({visible: true}).first();
+                const shot = await canvas.screenshot({timeout: 4000}).then(buffer =>
+                    createHash('sha1').update(buffer).digest('hex').slice(0, 12)).catch(() => null);
+                if (!sdlStarted) {
+                    const start = frame.getByRole('button', {name: /^Start$/}).filter({visible: true});
+                    if (await start.count() && await start.first().isEnabled()) {
+                        sdlBlank = shot;
+                        await start.first().click().catch(() => {});
+                        sdlStarted = true;
+                        result.notes.push('pressed Start in the SDL display');
+                    }
+                } else if (shot && sdlBlank && shot !== sdlBlank) frameChanged = 'sdl';
+                if (flag('trace')) (result.sdlSamples ||= []).push(`${sdl}:${shot}`);
+            }
+        }
         observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
         if (!observed) continue;
+        // A simulator iframe that mounts at Run and then shows a still image
+        // (a heart) has no "before" and never animates: sample it while
+        // waiting, and count any change from its first sampled pixels.
+        if (!frameChanged && Date.now() - lastFrameSample > 1200) {
+            lastFrameSample = Date.now();
+            const shots = await glShots(page, {framesOnly: true});
+            if (flag('trace')) (result.frameSamples ||= []).push(shots);
+            for (const [key, hash] of Object.entries(shots)) {
+                if (!(key in frameFirst)) frameFirst[key] = glBefore[key] || hash;
+                else if (frameFirst[key] !== hash) frameChanged = key;
+            }
+            // A lit display that differs from before Run (or a fresh simulator
+            // that lights anything) is the program's output.
+            for (const [key, lit] of Object.entries(await simulatorLeds(page))) {
+                if (lit.includes('1') && lit !== ledsBefore[key]) { frameChanged = key; result.leds = lit; }
+            }
+        }
         const signal = observed.fresh.length || observed.ledChanges || observed.vmChanges || observed.boardChanges ||
-            observed.changedCanvases.length;
+            observed.changedCanvases.length || frameChanged;
         if (signal && !sawSignalAt) sawSignalAt = Date.now();
         // Collect a little more after the first signal, then stop early.
         if (sawSignalAt && Date.now() - sawSignalAt > 2500) break;
@@ -696,6 +767,7 @@ async function runCase (page, row, example, previousText) {
     const glChanged = [...Object.keys(glAfter).filter(key => (stageRoute || key.startsWith('frame')) &&
         glBefore[key] && glBefore[key] !== glAfter[key]),
     ...frameKeys.filter(key => glLater[key] && glLater[key] !== glAfter[key])];
+    if (frameChanged && !glChanged.includes(frameChanged)) glChanged.push(frameChanged);
     await page.evaluate(() => window.__bwMatrix.stop()).catch(() => {});
     const entries = (await diagnostics(page)).filter(entry => entry.id > diagBefore);
     const runClicked = entries.find(entry => entry.event === 'run clicked');
@@ -718,6 +790,10 @@ async function runCase (page, row, example, previousText) {
     const diagErrors = entries.filter(entry => entry.level === 'error' || entry.level === 'warn')
         .map(entry => `${entry.area}: ${entry.event}${entry.fields?.error ? ` (${entry.fields.error})` : ''}`);
     if (diagErrors.length) result.diagnosticLog = diagErrors.slice(0, 4);
+    if (flag('trace')) {
+        result.trace = {console: page.__console.slice(consoleBefore).slice(-40),
+            diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40)};
+    }
     const hasOutput = result.signals.fresh.length || result.signals.leds || result.signals.vm || result.signals.board ||
         result.signals.canvases.length;
     const errorText = [...visibleDiagnostic, ...(observed?.errors || []).map(entry => entry.text),
@@ -777,6 +853,9 @@ async function setupRoute (page, row) {
     if (HARDWARE_PROFILES.has(row.profile)) return {unavailable: `hardware route ${row.profile} needs a physical device`};
     if (TRAINERS[row.language]) return {trainer: true};
     const machine = await chooseMachine(page, row.machine);
+    // rcx, spike and w65c02 are not in the device menu: loading one of their
+    // examples from the library selects the machine, so the case does that.
+    if (!machine.ok && machine.missing) return {ok: true, note: `${machine.why}; the example library selects it`};
     if (!machine.ok) return {unavailable: machine.why};
     const language = await chooseLanguage(page, row.language);
     if (!language.ok) return {unavailable: language.why};

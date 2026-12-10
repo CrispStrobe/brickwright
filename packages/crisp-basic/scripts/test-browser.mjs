@@ -884,3 +884,111 @@ test('GOMOKU taps select, E previews and Space commits the winning gap', {timeou
     await page.waitForFunction(() => !document.querySelector('#start').disabled);
     assert.equal(await page.textContent('#status'),'Finished');
 });
+
+test('offline lessons exchange rules and repair a saved impossible puzzle across languages', {timeout:40000}, async t => {
+    const {packageStarterWeb} = await import('./package-electron-starter-web.mjs');
+    const page = await pageFor(t);
+    await page.context().setOffline(true);
+    page.setDefaultTimeout(4500);
+    await page.goto(pathToFileURL(await packageStarterWeb()).href+'?activity=greeter');
+    const press = async keys => {
+        for (const k of keys) await page.keyboard.press(k==='\r' ? 'Enter' : k===' ' ? 'Space' : k);
+    };
+    const save = async () => {
+        const [file] = await Promise.all([page.waitForEvent('download'),page.click('#saveWork')]);
+        return JSON.parse(await readFile(await file.path(),'utf8'));
+    };
+    const open = async data => {
+        await page.setInputFiles('#projectFile',{name:data.activity+'.json',mimeType:'application/json',
+            buffer:Buffer.from(JSON.stringify(data))});
+    };
+    const done = async () => {
+        await press('q');
+        await page.waitForSelector('#start:enabled');
+        assert.match(await page.textContent('#status'),/^(Finished|Fertig)$/);
+    };
+    await page.click('#start');
+    await page.click('#saveWork');
+    await page.waitForSelector('#saveWork:enabled');
+    assert.match(await page.textContent('#status'),/visitor first/);
+    await press('Ada\rs3tPrivate\rl2tReady\r d1400');
+    await page.click('#type');
+    await page.fill('#entry','Grüße, "Stop":END');
+    await page.click('#send button');
+    const rules=await save();
+    assert.equal(rules.voice,3);
+    assert.deepEqual(rules.items[0],[4,0,0,'Grüße, "Stop":END']);
+    assert.deepEqual(rules.moods[2],[4,'Ready']);
+    assert.doesNotMatch(JSON.stringify(rules),/Ada|Private/);
+    await done();
+    await page.click('#language');
+    await open({...rules,voice:'1:END'});
+    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('.json'));
+    assert.equal(await page.isEnabled('#start'),true);
+    await open(rules);
+    await page.waitForSelector('#saveWork');
+    await press('Ina\rd');
+    assert.deepEqual(await save(),rules);
+    await press(' nMax\r');
+    const fresh=await save();
+    assert.equal(fresh.items[0][3],'');
+    assert.equal(fresh.voice,1);
+    await done();
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/Ada|Private|Ready|Stop|Ina|Max/);
+    await page.selectOption('#activity','rivergame');
+    await page.click('#start');
+    await press('dk00157');
+    await page.click('#saveWork');
+    await page.waitForSelector('#saveWork:enabled');
+    assert.match(await page.textContent('#status'),/Code/);
+    await press('\r');
+    const draft=await save();
+    assert.deepEqual(draft.items,[[0,15,7]]);
+    await done();
+    await page.click('#language');
+    await open(draft);
+    await page.waitForSelector('#saveWork');
+    await press('2\r');
+    assert.deepEqual((await save()).items,[[0,15,5]]);
+    await press('f0cfg0f');
+    await done();
+    assert.match(await page.textContent('#numbers'),/1 solved/);
+});
+
+test('offline KEYBOARD schedule changes, dates, history and printable report survive reload', {timeout:25000},async t=>{
+    const {packageStarterWeb}=await import('./package-electron-starter-web.mjs');
+    const page=await pageFor(t,{timezoneId:'Europe/Berlin'});
+    page.setDefaultTimeout(5000);
+    await page.context().setOffline(true);
+    await page.clock.setFixedTime(new Date('2026-11-30T11:00:00Z'));
+    await page.goto(pathToFileURL(await packageStarterWeb()).href+'?activity=keyboard');
+    const run=async keys=>{
+        await page.click('#start');
+        for(const key of keys) await page.keyboard.press(key);
+        await page.waitForSelector('#start:enabled');
+        assert.match(await page.textContent('#status'),/^(Finished|Fertig)$/);
+    };
+    await run(['9','s','ArrowRight','ArrowUp','ArrowRight','Enter','Tab','1','x','a','Tab','q']);
+    const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('crisp-starter-v1-1-keyboard')));
+    assert.deepEqual((await profile()).slice(575),[2,3,7,14,30,60,3]);
+    assert.equal((await profile())[335],(Date.UTC(2026,11,2)/86400000)*10+1);
+    await page.clock.setFixedTime(new Date('2026-12-10T11:00:00Z'));
+    await page.reload();
+    await run(['7','a','Tab','q']);
+    await page.click('#language');
+    await page.click('#openReport');
+    await page.selectOption('#window','7');
+    assert.deepEqual(await page.locator('#metrics tr').nth(4).locator('td').allTextContents(),['100%','50%','+50 Pkt.']);
+    assert.match(await page.textContent('#today'),/0 \/ 3/);
+    assert.match(await page.textContent('#intervals'),/2 → 3 → 7/);
+    await page.emulateMedia({media:'print'});
+    assert.equal(await page.isVisible('canvas'),false);
+    assert.equal(await page.isVisible('#printReport'),false);
+    assert.equal(await page.isVisible('#metrics'),true);
+    await page.emulateMedia({media:'screen'});
+    await page.click('#closeReport');
+    await page.selectOption('#slot','2');
+    await page.click('#openReport');
+    assert.match(await page.textContent('#reportTitle'),/Person 2/);
+    assert.equal(await page.locator('#metrics td').first().textContent(),'—');
+});

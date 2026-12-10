@@ -56,3 +56,29 @@ test('Bugzap German lab runs frame by frame and returns to Storm without enterin
     assert.match(text,/ZEITLABOR 1 +LÄUFT[\s\S]*ZEITLABOR 1 +PAUSE[\s\S]*Im Flug +Treffer \+170 in 160 ms/);
     assert.match(text,/Ergebnis +Treffer \+170[\s\S]*STURM Rekord 0[\s\S]*Noch keine Versuche/);
 });
+
+const lap = aim => ['jjjjjj jjjjjj', aim + ' jjjj', ' jj'].join('\r');
+for (const de of [false, true]) {
+    test('BUGZAP relay plays both laps, retries and restores Storm in ' + (de ? 'German' : 'English'), async t => {
+        const {text} = await runSDL(t, 'bugzap', '', {
+            main: true, de, keys: 'btm' + lap('z') + '\r' + lap('x') + 'rmtlq'
+        });
+        const labels = de ? [
+            'M Staffel', 'STAFFEL 1/6', 'Zeitfenster in Bildern 90', 'Treffer +25', 'Enter für den nächsten Lauf',
+            'STAFFEL 4/6', 'Gespiegelt!', 'STAFFELERGEBNIS', 'Treffer 6/6', 'Gesamt 640', 'Rekord 640',
+            'Neuer Rekord in dieser Sitzung!', 'STAFFEL 1/6', 'Gesamt 0', 'Rekord 640', 'Bestbild 60', 'ZEITLABOR 1',
+            'STURM Rekord 0', 'Noch keine Versuche', 'Bugzap beendet.'
+        ] : [
+            'M Relay', 'RELAY 1/6', 'Frames left to fire 90', 'Hit +25', 'Return for the next leg',
+            'RELAY 4/6', 'Mirrored!', 'RELAY RESULTS', 'Hits 6/6', 'Total 640', 'Best 640',
+            'New personal best this session!', 'RELAY 1/6', 'Total 0', 'Best 640', 'Best at 60', 'TIMING LAB 1',
+            'STORM Best 0', 'No attempts to review yet', 'Bugzap signed off.'
+        ];
+        let offset = 0;
+        for (const label of labels) {
+            const next = text.indexOf(label, offset);
+            assert.ok(next >= 0, 'Missing ' + label);
+            offset = next + label.length;
+        }
+    });
+}

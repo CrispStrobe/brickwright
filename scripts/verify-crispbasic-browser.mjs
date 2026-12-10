@@ -14,6 +14,7 @@ import {packageCrispBasic, CRISPBASIC_DESTINATION} from './package-crispbasic.mj
 import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs';
 import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {packageCrispBasicCompiler} from './package-crispbasic-compiler.mjs';
+import {starterKeys, starterLines, starterWorkshops, observeStarterHeadings} from './lib/crispbasic-electron-journeys.mjs';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 
@@ -540,14 +541,6 @@ test('Electron PIANO plays a note through the packaged browser runtime and relea
 // The standalone source files have no CHAIN dependency. Use the production
 // controls, compiler pin, packaged interpreter and renderer for every journey.
 // Feed the same sequences as the supplier's external consumer probe.
-const starterKeys = {
-    keyboard: '1a', sketch: 'f→', piano: 'as', dodgems: 't4i',
-    biorhythms: '1', clock: '2', gomoku: 'tvh ', message: ' ', patterns: '34p',
-    marslander: 'sv', bugzap: '  ', island: 'b', planets: 'v', bye: 'n',
-    greeter: 'Alex\r', rivergame: 'h', turtle: 'TO BOX REPEAT 4 [F N; R 90]\rDO BOX 120\r',
-    solver: '9\rLAB\r \r'
-};
-const starterLines = {clock: ['12', '34', '56'], biorhythms: ['']};
 for (const language of ['en', 'de']) {
     test(`Electron Starter in the Code controls (${language})`, {timeout: 120000}, async t => {
         const {page, requests} = await pageFor(t, p => p.addInitScript(monitorAudio));
@@ -651,4 +644,112 @@ test('an edited document survives a delayed or declined Electron selection', {ti
     await page.waitForFunction(() => crispBasicEditor.state.status === crispBasicEditor.L.basicStarterError);
     assert.equal(dialogs, 1);
     assert.equal(await editor.inputValue(), changed);
+});
+
+test('learner records survive reload, switch languages and stay out of drafts and other slots',
+    {timeout: 45000}, async t => {
+        const {page} = await pageFor(t);
+        page.on('dialog', dialog => dialog.accept());
+        const picker = page.getByTestId('bw-crispbasic-electron');
+        const slot = page.getByTestId('bw-electron-learner');
+        const summary = page.getByTestId('bw-electron-results');
+        const editor = page.getByTestId('bw-crispbasic-source');
+        const record = (id, n = 2) => page.evaluate(key => JSON.parse(localStorage.getItem(key)),
+            'crisp-starter-v1-' + n + '-' + id);
+        const select = async (id, language = 'en') => {
+            await picker.selectOption(language + '-' + id);
+            await page.waitForFunction(filename => crispBasicEditor.state.basicFilename === filename,
+                id + '-' + language + '.bas');
+            await slot.selectOption('2');
+        };
+        const play = async (...keys) => {
+            const original = await editor.inputValue();
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            assert.ok(await slot.isDisabled());
+            for (const key of keys) await page.keyboard.press(key);
+            await page.keyboard.press('q');
+            await page.waitForFunction(() => !crispBasicEditor.state.running);
+            assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+            assert.equal(await editor.inputValue(), original);
+        };
+        await select('greeter');
+        await play('A', 'd', 'a', 'Enter');
+        assert.equal((await record('greeter'))[0], 1);
+        assert.equal(await record('greeter', 1), null);
+        await select('keyboard');
+        await play('1', 'x', 'a');
+        const first = await record('keyboard');
+        assert.equal(first.length, 582);
+        assert.deepEqual(first.slice(1, 3), [1, 1]);
+        assert.deepEqual((await record('keyboard-days'))[0].slice(1, 3), [1, 1]);
+        await select('rivergame');
+        await play('h');
+        assert.equal((await record('rivergame'))[6], 1);
+        await page.reload();
+        await select('keyboard', 'de');
+        assert.match(await summary.textContent(), /Hits 1 · Misses 1/);
+        await play('1', 'a');
+        assert.deepEqual((await record('keyboard')).slice(1, 3), [2, 1]);
+        await slot.selectOption('3');
+        assert.equal(await summary.textContent(), 'New');
+        await slot.selectOption('2');
+        await page.getByTestId('bw-electron-clear').click();
+        assert.equal(await record('keyboard'), null);
+        assert.equal(await record('keyboard-days'), null);
+        assert.equal((await record('rivergame'))[6], 1);
+        await select('greeter', 'de');
+        await play('B', 'o', 'Enter');
+        const saved = await record('greeter');
+        assert.equal(saved[0], 2);
+        const forged = 'REM LEARN LOAD\nVDU 1,211,1,76\nFOR I%=1 TO 32:VDU 1,0:NEXT\nREM LEARN SAVE\nEND\n';
+        await editor.fill(forged);
+        await page.getByTestId('bw-electron-paused').waitFor();
+        assert.equal(await slot.count(), 0);
+        await page.getByTestId('bw-basic-run').click();
+        await page.waitForFunction(() => !crispBasicEditor.state.running);
+        assert.deepEqual(await record('greeter'), saved);
+    });
+
+test('denied storage marks temporary results and retains them between lessons', {timeout: 20000}, async t => {
+    const {page} = await pageFor(t, p => p.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {get: () => { throw new Error('Unavailable'); }});
+    }));
+    page.on('dialog', dialog => dialog.accept());
+    const picker = page.getByTestId('bw-crispbasic-electron');
+    await picker.selectOption('en-rivergame');
+    const slot = page.getByTestId('bw-electron-learner');
+    await slot.selectOption('3');
+    assert.match(await page.getByTestId('bw-electron-results').textContent(), /Temporary/);
+    await page.getByTestId('bw-basic-run').click();
+    await page.getByTestId('bw-crispbasic-direct-keys').click();
+    await page.keyboard.press('h');
+    await page.keyboard.press('q');
+    await page.waitForFunction(() => !crispBasicEditor.state.running);
+    await slot.selectOption('1');
+    assert.match(await page.getByTestId('bw-electron-results').textContent(), /New/);
+    await slot.selectOption('3');
+    assert.match(await page.getByTestId('bw-electron-results').textContent(), /Hints 1/);
+});
+
+test('the four workshop shortcuts draw translated headings in the Code preview', {timeout: 60000}, async t => {
+    const {page} = await pageFor(t);
+    page.on('dialog', dialog => dialog.accept());
+    await page.evaluate(observeStarterHeadings);
+    for (const [id, workshop] of Object.entries(starterWorkshops)) {
+        for (const language of ['en', 'de']) {
+            await page.getByTestId('bw-crispbasic-electron').selectOption(language + '-' + id);
+            await page.waitForFunction(filename => crispBasicEditor.state.basicFilename === filename,
+                id + '-' + language + '.bas');
+            await page.evaluate(() => { window.starterText = ''; });
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            for (const key of workshop.keys) await page.keyboard.press(key);
+            await page.waitForFunction(title => window.starterText.includes(title), workshop[language], {timeout: 5000});
+            await page.keyboard.press('q');
+            await page.waitForFunction(() => !crispBasicEditor.state.running);
+            assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+            assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0);
+        }
+    }
 });

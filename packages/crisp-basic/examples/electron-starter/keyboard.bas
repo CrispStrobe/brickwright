@@ -294,7 +294,7 @@ IF next$=" " THEN =message$+FNtr$(" Next is a space."," Jetzt ein Leerzeichen.")
 =message$+FNtr$(" Next is "," Weiter mit ")+next$+"."
 
 DEF PROCkeyboardMenu
-LOCAL reviews%
+LOCAL reviews%,done%
 CLS
 COLOUR 2
 PRINT TAB(1,0);FNtr$("KEYBOARD         L layout   ","KEYBOARD        L Belegung  ");FNlayoutName$
@@ -312,7 +312,7 @@ keyboardStage%=0:typingGood%=0
 PROCkeyboardDiagram("a")
 reviews%=FNreviewsDue
 COLOUR 2
-PRINT TAB(1,27);FNtr$("9 then H history or F finger drills","9 dann H Verlauf oder F Fingerübungen")
+PRINT TAB(1,27);FNtr$("9 then H history, F fingers, S plan","9 dann H Verlauf, F Finger, S Plan")
 COLOUR 1
 IF reviews%>0 THEN
   COLOUR 3
@@ -325,7 +325,10 @@ ELSE
     PRINT TAB(1,28);FNtr$("Lessons ","Übungen ");STR$(learn%(0));FNtr$("   Clean ","   Perfekt ");STR$(learn%(5))
   ENDIF
 ENDIF
-PRINT TAB(1,30);FNtr$("Tab returns here during practice.","Mit Tab kommst du hierher zurück.")
+done%=0
+IF learn%(435)=practiceDay% done%=learn%(439)
+IF done%>=learn%(581) COLOUR 2
+PRINT TAB(1,30);FNtr$("Goal ","Ziel ");FNshort$(done%);"/";STR$(learn%(581));TAB(19,30);FNtr$("Tab back to menu","Tab zum Menü")
 ENDPROC
 
 DEF PROCkeyboardDraw(elapsed%,finished%)
@@ -483,11 +486,13 @@ REM 0-7 lessons, hits, errors, active ticks, best clean rate, clean lessons,
 REM next course drill, layout. Each symbol gets hits, errors, recent ticks
 REM and a review weight. Seven of 80 slots are reserved for new symbols.
 REM 328-407 review dates, 408-434 finger totals and 435-574 active days.
+REM 575-580 review intervals in days, 581 daily goal in finished lessons.
 DEF PROClearnInit
 PRIVATE ready%
 LOCAL i%,j%
 IF ready% ENDPROC
-DIM learn%(574),rank%(80)
+DIM learn%(581),rank%(80),planDraft%(6)
+PROCplanDefaults
 practiceDay%=1
 REM LEARN LOAD
 FOR i%=0 TO 574
@@ -743,21 +748,81 @@ DEF PROCplanReview(slot%,wrong%)
 LOCAL index%,level%,gap%
 IF practiceDay%=1 ENDPROC
 index%=328+(slot%-8) DIV 4
-REM A miss sets tomorrow's retry. Extra practice before the due date
+REM A miss uses the first interval. Extra practice before the due date
 REM does not increase the gap or postpone a scheduled review.
 IF NOT wrong% AND FNreviewDay(slot%)>practiceDay% ENDPROC
 level%=learn%(index%) MOD 10+1
 IF wrong% level%=1
 IF level%>6 level%=6
-CASE level% OF
-  WHEN 1:gap%=1
-  WHEN 2:gap%=3
-  WHEN 3:gap%=7
-  WHEN 4:gap%=14
-  WHEN 5:gap%=30
-  OTHERWISE:gap%=60
-ENDCASE
+gap%=learn%(574+level%)
 learn%(index%)=(practiceDay%+gap%)*10+level%
+ENDPROC
+
+DEF PROCplanDefaults
+learn%(575)=1:learn%(576)=3:learn%(577)=7
+learn%(578)=14:learn%(579)=30:learn%(580)=60
+learn%(581)=2
+ENDPROC
+
+REM Edit a copy. The first six intervals must never decrease.
+DEF PROCplanAdjust(row%,step%)
+LOCAL lo%,hi%,next%
+lo%=1:hi%=60
+IF row%>0 AND row%<6 lo%=planDraft%(row%-1)
+IF row%<5 hi%=planDraft%(row%+1)
+IF row%=6 hi%=20
+next%=planDraft%(row%)+step%
+IF next%>=lo% AND next%<=hi% planDraft%(row%)=next%
+ENDPROC
+
+DEF PROCeditPlan
+LOCAL row%,key$,i%,unit$
+FOR i%=0 TO 6:planDraft%(i%)=learn%(575+i%):NEXT
+row%=0
+REPEAT
+  CLS:COLOUR 2
+  PRINT TAB(1,0);FNtr$("MY PRACTICE PLAN","MEIN ÜBUNGSPLAN")
+  COLOUR 1
+  PRINT TAB(1,2);FNtr$("Each clean review moves down one row.","Jeder Erfolg führt eine Zeile tiefer.")
+  PRINT TAB(1,3);FNtr$("A miss goes back to the first row.","Ein Fehler führt zurück an den Anfang.")
+  FOR i%=0 TO 6
+    COLOUR 1
+    IF i%=row% THEN COLOUR 3:PRINT TAB(1,6+i%*2);">"
+    IF i%<6 THEN
+      unit$=FNtr$(" days"," Tage")
+      IF planDraft%(i%)=1 unit$=FNtr$(" day"," Tag")
+      PRINT TAB(3,6+i%*2);FNtr$("Review ","Stufe ");STR$(i%+1);TAB(17,6+i%*2);STR$(planDraft%(i%));unit$
+    ELSE
+      unit$=FNtr$(" lessons"," Übungen")
+      IF planDraft%(6)=1 unit$=FNtr$(" lesson"," Übung")
+      PRINT TAB(3,18);FNtr$("Daily goal","Tagesziel");TAB(17,18);STR$(planDraft%(6));unit$
+    ENDIF
+  NEXT
+  COLOUR 2
+  PRINT TAB(1,21);FNtr$("1 to 60 days in ascending order.","1 bis 60 Tage, aufsteigend sortiert.")
+  PRINT TAB(1,22);FNtr$("Existing due dates stay the same.","Alte Termine bleiben erhalten.")
+  IF practiceDay%=1 PRINT TAB(1,24);FNtr$("Dated reviews need the browser.","Termine brauchen den Browser.")
+  COLOUR 1
+  PRINT TAB(1,26);FNtr$("Up/Down select. Left/Right change.","Auf/Ab wählen. Links/Rechts ändern.")
+  PRINT TAB(1,27);FNtr$("R Defaults    Tab Cancel    Enter Save","R Standard  Tab Abbruch  Enter Sichern")
+  REPEAT
+    key$=FNkeyboardKey$(INKEY$(10))
+  UNTIL key$<>""
+  CASE key$ OF
+    WHEN CHR$(138):row%=(row%+1) MOD 7
+    WHEN CHR$(139):row%=(row%+6) MOD 7
+    WHEN CHR$(136):PROCplanAdjust(row%,-1)
+    WHEN CHR$(137):PROCplanAdjust(row%,1)
+    WHEN "R"
+      planDraft%(0)=1:planDraft%(1)=3:planDraft%(2)=7
+      planDraft%(3)=14:planDraft%(4)=30:planDraft%(5)=60:planDraft%(6)=2
+    WHEN CHR$(13)
+      FOR i%=0 TO 6:learn%(575+i%)=planDraft%(i%):NEXT
+      PROClearnSave
+      ENDPROC
+    WHEN "Q":reportAction$="Q":ENDPROC
+  ENDCASE
+UNTIL key$=CHR$(9)
 ENDPROC
 
 DEF PROCpracticeLog(finger%,wrong%,ticks%)
@@ -867,6 +932,7 @@ REPEAT
   ELSE
     CASE key$ OF
       WHEN "Q","7":reportAction$=key$
+      WHEN "S":PROCeditPlan
       WHEN "H":pageType%=1:days%=FNpracticeDays:dayIndex%=0
       WHEN "F":pageType%=2:finger%=FNweakestFinger
       OTHERWISE
@@ -1063,7 +1129,7 @@ NEXT
 COLOUR 1
 PRINT TAB(1,27);FNtr$("Review falls with each clean hit.","Übrig sinkt bei jedem Soforttreffer.")
 COLOUR 2
-PRINT TAB(1,26);FNtr$("H History and charts   F Fingers","H Verlauf und Grafiken   F Finger")
+PRINT TAB(1,26);FNtr$("H History    F Fingers    S Schedule","H Verlauf    F Finger    S Zeitplan")
 COLOUR 1
 IF rankCount%>0 PRINT TAB(1,28);FNtr$("Up/Down select. Enter drills that key.","Auf/Ab wählen. Enter übt diese Taste.")
 COLOUR 2

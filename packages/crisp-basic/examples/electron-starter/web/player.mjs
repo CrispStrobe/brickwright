@@ -4,6 +4,7 @@ import {starterSource} from '../../../scripts/electron-starter-locale.mjs';
 import {openTour, prepareTour, nextStop, tourSource} from './tour.mjs';
 import {supportsWork, saveKey, workshopSource, validateWork, captureWork, sketchPoint} from './projects.mjs';
 import {learningSource, progressBook, receiveProgress, teaches} from './learning.mjs';
+import {showReport} from './report.mjs';
 import {createScreen} from './screen.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -21,6 +22,8 @@ const book = progressBook(() => localStorage);
 const slot = $('#slot');
 let shift = false, caps = false, layout = 0;
 for (let i = 1; i <= 3; i++) slot.add(new Option(String(i), String(i)));
+const report = $('#openReport');
+report.onclick = () => showReport(slot.value, book, tr, () => report.focus());
 slot.onchange = () => recordPanel();
 $('#erase').onclick = () => {
     if (running || tour || !confirm(tr('Clear this activity for this learner?', 'Dieses Programm für diese Person zurücksetzen?'))) return;
@@ -36,6 +39,8 @@ function recordPanel() {
     if (!teaches(id)) return;
     const v = book.read(id, slot.value);
     const lesson = id === 'keyboard';
+    report.hidden = !lesson || slot.disabled;
+    report.textContent = tr('Compare & print progress','Fortschritt vergleichen und drucken');
     // Edited programs have no progress hooks. Their touch layout is local
     // to the run and can be changed independently of the saved course.
     if (lesson && (tour || !drafts.has(edition()))) layout = v?.[7] || 0;
@@ -252,8 +257,8 @@ function typePad() {
 function keypad(id) {
     if (!running) { $('#pad').replaceChildren(); return; }
     const sets = {
-        intro: 'GBT2LNRPHSM0123456789?', piano: (wide ? 'ZSXCFVGBNJMK,L./:OP' : 'AWSEDFTGYHUJKNP') + '1234567890R+-?', gomoku: '12TLEHVURFCDO', bugzap: 'BZXCH123PRLTNJ',
-        marslander: 'TESVZX0BNHPRL', dodgems: 'TIOK123456789PHRNJUVBL', solver: '1234567890TBECPGNHXRU',
+        intro: 'GBT2LNRPHSM0123456789?', piano: (wide ? 'ZSXCFVGBNJMK,L./:OP' : 'AWSEDFTGYHUJKNP') + '1234567890R+-?', gomoku: '12TLEHVURFCDO', bugzap: 'BZXCH123PRLTNJM',
+        marslander: 'TESVZX0BNHPRLMFG1234', dodgems: 'TIOK0123456789PHRNJUVBLFE+-', solver: '1234567890TBECPGNHXRU',
         sketch: 'LBOTGREUYH123456780DFPJKNMXC+-', rivergame: '0123456789MFCGBHTUXRLDK', clock: 'L0123456789HANR', biorhythms: '1230ZJHR',
         patterns: '0123456789VMCPNRXFDHSBUJG', island: '123ATBPWSHNGCRU+-', planets: '1234VGPHEAFJ+-R', message: 'BLPNSRF', bye: 'NLESRUD123',
         greeter: 'GNSTMFAYLP01234DUV', keyboard: ''
@@ -276,11 +281,11 @@ function keypad(id) {
         bye: {L: tr('Lab','Labor'), E: tr('Edit','Ändern'), S: tr('Step','Schritt'), R: tr('Run','Start'), U: tr('Undo','Zurück')},
         island: {G: tr('Hint','Tipp'), W: tr('Waves','Wellen'), S: tr('Sail','Segeln'), H: tr('Help','Hilfe'), T: tr('Wind','Wind'), B: tr('Boat','Boot')},
         rivergame: {D: tr('Design','Entwurf'), K: tr('Code','Code'), L: tr('Lab','Labor'), H: tr('Hint','Tipp'), T: tr('Trace','Protokoll'), U: tr('Undo','Zurück')},
-        bugzap: {T: tr('Practice','Training'), N: tr('Step','Schritt'), J: tr('+10 frames','+10 Schritte'), L: tr('Log','Protokoll'), B: tr('Storm','Sturm'), H: tr('Help','Hilfe'), P: tr('Pause','Pause')},
+        bugzap: {M: tr('Relay','Staffel'), T: tr('Practice','Training'), N: tr('Step','Schritt'), J: tr('+10 frames','+10 Schritte'), L: tr('Log','Protokoll'), B: tr('Storm','Sturm'), H: tr('Help','Hilfe'), P: tr('Pause','Pause')},
         greeter: {D: tr('Design','Entwurf'), L: tr('Rules','Regeln'), P: tr('Predict','Vorhersage')},
-        dodgems: {L: tr('Compare','Vergleich'), N: tr('Step','Schritt'), J: tr('Junction','Kreuzung'), U: tr('Rewind','Zurück'), V: tr('Rival','Gegner'), B: tr('Brake','Bremse'), I: tr('In','Innen'), O: tr('Out','Außen'), K: tr('Cancel','Abbruch'), T: tr('Track','Strecke')},
+        dodgems: {F: tr('Split','Abzweig'), L: tr('Compare','Vergleich'), N: tr('Step','Schritt'), J: tr('Junction','Kreuzung'), U: tr('Rewind','Zurück'), V: tr('Rival','Gegner'), B: tr('Brake','Bremse'), I: tr('In','Innen'), O: tr('Out','Außen'), K: tr('Cancel','Abbruch'), T: tr('Track','Strecke')},
         gomoku: {L: tr('Opponent','Gegner'), E: tr('Test move','Zug prüfen'), T: tr('Tactics','Taktik'), H: tr('Hint','Tipp'), V: tr('Wins','Siege'), U: tr('Undo','Zurück')},
-        marslander: {E: tr('Trek','Tour'), L: tr('Log','Logbuch'), T: tr('Coach','Training'), S: tr('Survey','Karte'), V: tr('Brake','Bremsen'), H: tr('Help','Hilfe')},
+        marslander: {M: tr('Landing lab','Landelabor'), E: tr('Trek','Tour'), L: tr('Log','Logbuch'), T: tr('Coach','Training'), S: tr('Survey','Karte'), V: tr('Brake','Bremsen'), H: tr('Help','Hilfe')},
         biorhythms: {Z: tr('Zoom','Zoom'), J: tr('Jump','Datum'), H: tr('Help','Hilfe')}
     };
     $('#pad').replaceChildren(...keys.map(value => {
@@ -324,8 +329,13 @@ function controls() {
     $('#stop').textContent = tour ? tr('Exit tour', 'Tour beenden') : tr('Stop', 'Stopp');
     $('#photo').textContent = tr('Save picture · PNG', 'Bild speichern · PNG');
     $('#photo').hidden = !$('#cover').hidden;
-    saveWork.textContent = current.id === 'piano' ? tr('Save tune', 'Melodie speichern') : tr('Save drawing', 'Zeichnung speichern');
-    openWork.textContent = current.id === 'piano' ? tr('Open tune…', 'Melodie öffnen…') : tr('Open drawing…', 'Zeichnung öffnen…');
+    const actions = {
+        piano:[tr('Save tune','Melodie speichern'),tr('Open tune…','Melodie öffnen…')],
+        sketch:[tr('Save drawing','Zeichnung speichern'),tr('Open drawing…','Zeichnung öffnen…')],
+        greeter:[tr('Save rules','Regeln speichern'),tr('Open rules…','Regeln öffnen…')],
+        rivergame:[tr('Save puzzle','Rätsel speichern'),tr('Open puzzle…','Rätsel öffnen…')]
+    };
+    if (supportsWork(current.id)) [saveWork.textContent,openWork.textContent] = actions[current.id];
     $('#play').textContent = tr('▶︎ Play', '▶︎ Spielen');
     $('#tape').textContent = tr('Cassette', 'Kassette');
     $('#book').textContent = tr('Book', 'Buch');
@@ -347,13 +357,56 @@ function controls() {
 const editor = $('#listing'), drafts = new Map();
 let original = '';
 function edition() { return (de ? 'de-' : 'en-') + current.id; }
+// Shortcuts enqueue normal keystrokes in a fresh stock listing. This
+// preserves the same setup, editor isolation and lesson checkpoints as Start.
+function labButton() {
+    const labs = {
+        dodgems:['TJIL',tr('Compare rival paths','Gegner vergleichen'),
+            tr('F finds the first split. B and N step through it. V changes the rival at the same moment.',
+               'F findet den ersten Unterschied. Gehe mit B und N schrittweise weiter. V wechselt den Gegner.')],
+        bugzap:['TM',tr('Six-stage relay','Staffel mit sechs Etappen'),
+            tr('Aim with Z and X. Space launches. Tap J to advance ten frames. Enter starts the next stage.',
+               'Z und X zum Zielen. Leer startet. J geht zehn Bilder weiter. Enter startet die nächste Runde.')],
+        marslander:['EM',tr('Compare landings','Landungen vergleichen'),
+            tr('F lowers the fuel reserve. Compare 20 and 25 down with the arrows. How much of the bonus fits in the tank?',
+               'F senkt die Tankfüllung. Vergleiche mit den Pfeilen Sinktempo 20 und 25. Wie viel Bonus passt in den Tank?')],
+        keyboard:['9S',tr('Adjust my schedule','Übungsplan ändern'),
+            tr('Select a review or your daily goal with ↑ ↓. Change it with ← → and press Enter to save.',
+               'Mit ↑ ↓ Termin oder Tagesziel wählen. Mit ← → ändern und mit Enter speichern.')],
+        rivergame:['DK00157\r',tr('Repair a puzzle','Rätsel reparieren'),
+            tr('Start and goal are safe. Why is every first move dangerous? Try removing a single rule.',
+               'Start und Ziel sind sicher. Warum ist jeder erste Zug gefährlich? Entferne eine Regel.')]
+    };
+    const lab = labs[current.id];
+    $('#workshop').hidden = !lab || !!running || !!tour || !original || listing!==original;
+    if ($('#workshop').hidden) return;
+    const [keys,title,tip] = lab;
+    $('#task').textContent = tip;
+    $('#launchLab').textContent = '▶ '+title;
+    $('#launchLab').onclick = () => {
+        if (running || tour || listing!==original) return;
+        play(listing);
+        if (running) {
+            running.writeInput(keys);
+            status.textContent = tip;
+        }
+    };
+}
 function editorState() {
+    labButton();
     recordPanel();
     const changed = drafts.has(edition());
     const studio = supportsWork(current.id) && (tour || (!changed && original));
     openWork.hidden = !studio || !!tour || !!running;
     saveWork.hidden = !studio || !running;
     saveWork.disabled = !!receiveWork;
+    const hint = $('#workHint');
+    hint.hidden = !studio || !['greeter','rivergame'].includes(current.id);
+    if (!hint.hidden) hint.textContent = current.id === 'greeter' ?
+        tr('The file includes the current visitor’s voice and all saved rule replies. Check your text before sharing. Open a file and choose a new name to apply its rules.',
+           'Die Datei enthält Tonfall und alle bestätigten Regeltexte dieses Gasts. Prüfe den Text vor der Weitergabe. Datei öffnen und einen neuen Namen für die Regeln eingeben.') :
+        tr('Save a draft in D or the starting puzzle on the river. Open it in the maker, change the rules or press Enter to play.',
+           'Speichere in D den Entwurf oder am Fluss die Startaufgabe. Öffne das Rätsel in der Werkstatt. Ändere die Regeln oder starte mit Enter.');
     const drawing = !!studio && !!running && current.id === 'sketch';
     canvas.classList.toggle('drawing', drawing);
     const board = !!running && current.id === 'gomoku' && (!!tour || !changed);
@@ -397,15 +450,27 @@ function receiveByte(byte) {
     try {
         const data = receiveWork(byte);
         if (!data) return;
-        download(new Blob([JSON.stringify(data) + '\n'], {type:'application/json'}), data.activity + '.json');
-        status.textContent = data.items.length + (data.activity === 'piano' ?
-            tr(' score entries exported', ' Noteneinträge exportiert') : tr(' marks exported', ' Zeichenaktionen exportiert'));
+        if (data.unavailable) {
+            status.textContent = current.id === 'greeter' ? tr('Choose a visitor first.','Wähle zuerst einen Gast.') :
+                tr('Confirm the code or cancel with X first.','Bestätige zuerst den Code oder drücke X.');
+        } else {
+            download(new Blob([JSON.stringify(data) + '\n'], {type:'application/json'}), data.activity + '.json');
+            status.textContent = data.activity==='greeter' ? tr('Rules exported','Regeln exportiert') :
+                data.activity==='rivergame' ? tr('Puzzle exported','Rätsel exportiert') :
+                data.items.length + (data.activity === 'piano' ?
+                tr(' score entries exported', ' Noteneinträge exportiert') : tr(' marks exported', ' Zeichenaktionen exportiert'));
+        }
     } catch (error) { failure(error); }
     receiveWork = null;
     saveWork.disabled = false;
 }
 saveWork.onclick = () => {
     if (!running || receiveWork) return;
+    if (!form.hidden) {
+        status.textContent=tr('Finish typing or close the text field first.','Beende zuerst die Eingabe oder schließe das Textfeld.');
+        entry.focus();
+        return;
+    }
     receiveWork = captureWork(current.id);
     saveWork.disabled = true;
     if (!key(saveKey)) { receiveWork = null; saveWork.disabled = false; }
@@ -536,7 +601,8 @@ async function select() {
 async function play(source, project) {
     guide = false;
     receiveWork = null;
-    if (supportsWork(current.id) && (tour || source === original)) {
+    const bundled = !!tour || source === original;
+    if (supportsWork(current.id) && bundled) {
         source = workshopSource(source, current.id, project);
     }
     wide = !!project?.wide || (tour?.stop === 3 && current.id === 'piano');
@@ -557,7 +623,7 @@ ENDPROC
     shift = caps = false;
     layout = 0;
     const {id} = current;
-    if (teaches(id) && (tour || source === original)) {
+    if (teaches(id) && bundled) {
         const learner = slot.value;
         source = learningSource(source, id, book.read(id, learner));
         printer = receiveProgress(id, values => {
@@ -565,13 +631,14 @@ ENDPROC
             book.write(id, learner, values);
             recordPanel();
             if (layout !== previous) $('#keyboardPad')?.replaceWith(typePad());
-        });
+        }, receiveByte);
     }
     const screen = createScreen(canvas, printer);
     $('#cover').hidden = true;
     $('#warning').textContent = '';
     status.textContent = tour ? tr('Playing the bundled edition', 'Programm der Sammlung aktiv') :
         tr('Playing · click the screen to type', 'Aktiv · zum Tippen ins Bild klicken');
+    if (project?.activity==='greeter') status.textContent = tr('Rules ready. Type a visitor name and press Enter.','Regeln bereit. Gib einen Namen ein und drücke Enter.');
     let sound = false;
     try {
         audio ??= new AudioContext();

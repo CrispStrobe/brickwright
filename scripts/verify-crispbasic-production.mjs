@@ -10,6 +10,8 @@ import {dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import test, {after, before} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {starterKeys, starterLines, starterWorkshops, observeStarterHeadings} from './lib/crispbasic-electron-journeys.mjs';
+import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,7 +27,7 @@ const mime = new Map([
 ]);
 const report = {format: 'crispbasic-production-qualification', version: 1,
     commit: process.env.GITHUB_SHA || null, buildDirectory: relative(root, build),
-    serviceWorkers: 'blocked (fresh network qualification)', expectedScenarios: 15,
+    serviceWorkers: 'blocked (fresh network qualification)', expectedScenarios: 17,
     scenarios: [], serverFailures: []};
 let browser, server, origin;
 
@@ -642,12 +644,16 @@ WHEN flag clicked:
         const portable = page.getByTestId('bw-basic-portable-library');
         const connected = page.getByTestId('bw-crispbasic-connect-circuit');
         assert.equal(await portable.isChecked(), false, 'portable generation must be an explicit choice');
-        assert.equal(await connected.isChecked(), false);
+        // The simulated board profile requires Circuit. Its checked, disabled
+        // control indicates routing. Only Run may acquire the actual lease.
+        const routed = (await page.getByTestId('bw-basic-profile').inputValue()) === 'crispbasic-circuit';
+        assert.equal(await connected.isChecked(), routed);
+        assert.equal(await connected.isDisabled(), routed);
         const sourceBeforeChoice = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
         await portable.check();
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), sourceBeforeChoice,
             'a generator preference change must preserve the current source until explicit regeneration');
-        assert.equal(await connected.isChecked(), false, 'generation must not acquire a circuit connection');
+        assert.equal(await connected.isChecked(), routed, 'generation must preserve routing');
         await page.getByRole('button', {name: /From blocks/}).first().click();
         await page.waitForFunction(() => /PROCdigitalWrite\(13,1\)/.test(
             document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.innerText || ''));
@@ -658,7 +664,10 @@ WHEN flag clicked:
         assert.match(source, /FNdigitalRead\(2\)/);
         assert.match(source, /FNmillis/);
         assert.equal(evidence.requests.length, 0, 'generation must not fetch or start the interpreter');
-        await connected.check();
+        const idle = await boardState(page);
+        assert.equal(idle.owner, false, 'generation acquired Circuit before Run');
+        assert.equal(idle.lease, false, 'generation took the simulation clock before Run');
+        if (!routed) await connected.check();
         await page.getByTestId('bw-basic-run').click();
         await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
         const before = await boardState(page);
@@ -1147,3 +1156,134 @@ async function compileBasicInEditor (page, evidence, record) {
 }
 
 scenario('production Compile BASIC loads the locked C99 compiler and retains authored BASIC', compileBasicInEditor);
+
+scenario('production Electron lessons persist across language changes, reload and a learner switch',
+    async (page, evidence, record) => {
+        const control = id => page.getByTestId('bw-electron-' + id);
+        const picker = page.getByTestId('bw-crispbasic-electron');
+        const slot = control('learner');
+        const select = async (id, language) => {
+            await picker.selectOption(language + '-' + id);
+            await waitForCodeStatus(page, JSON.parse(await readFile(
+                resolve(build, 'static/crispbasic/electron/controls.json'), 'utf8'))[id + '-' + language + '.bas']);
+            await slot.selectOption('2');
+        };
+        const play = async (...keys) => {
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            assert.equal(await slot.isDisabled(), true);
+            for (const key of keys) await page.keyboard.press(key);
+            const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
+            await page.waitForFunction(() => {
+                const screen = document.querySelector('[data-testid="bw-vdu-terminal"] canvas');
+                return screen?.width === 640 && screen?.height === 512;
+            });
+            assert.equal(await canvas.count(), 1);
+            await page.keyboard.press('q');
+            await finished(page);
+            assert.match(await codeStatus(page), /^Completed/);
+            assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+            await noInterpreterWorkers(page);
+        };
+        await codeTab(page);
+        assert.equal(await picker.locator('option:enabled').count(), 36);
+        await select('greeter', 'en');
+        await play('A', 'd', 'a', 'Enter');
+        assert.match(await control('results').textContent(), /Visits 1/);
+        await select('rivergame', 'de');
+        await play('h');
+        assert.match(await control('results').textContent(), /Hints 1/);
+        await select('keyboard', 'en');
+        await play('1', 'x', 'a');
+        assert.match(await control('results').textContent(), /Hits 1 · Misses 1/);
+        await page.reload({waitUntil: 'domcontentloaded'});
+        await codeTab(page);
+        await select('keyboard', 'de');
+        assert.match(await control('results').textContent(), /Hits 1 · Misses 1/);
+        await play('1', 'a');
+        assert.match(await control('results').textContent(), /Hits 2 · Misses 1/);
+        await slot.selectOption('3');
+        assert.equal(await control('results').textContent(), 'New');
+        await slot.selectOption('2');
+        await control('clear').click();
+        assert.equal(await control('results').textContent(), 'New');
+        await select('greeter', 'de');
+        assert.match(await control('results').textContent(), /Visits 1/);
+        await play('B', 'o', 'Enter');
+        assert.match(await control('results').textContent(), /Visits 2/);
+        await editSource(page, 'REM LEARN LOAD\nREM LEARN SAVE\nPRINT 7\n');
+        await control('paused').waitFor();
+        assert.equal(await slot.count(), 0);
+        record.learnerRuns = evidence.workers.length;
+        assert.equal(record.learnerRuns, 5);
+        assert.ok(evidence.requests.some(url => url.endsWith('/electron/learning.mjs')));
+    });
+
+scenario('production Electron catalogue runs all 36 editions in Code', async (page, evidence, record) => {
+    await page.evaluate(monitorAudio);
+    await codeTab(page);
+    const picker = page.getByTestId('bw-crispbasic-electron');
+    const controls = JSON.parse(await readFile(resolve(build, 'static/crispbasic/electron/controls.json'), 'utf8'));
+    const press = key => page.keyboard.press(key === '→' ? 'ArrowRight' :
+        key === '\r' ? 'Enter' : key === ' ' ? 'Space' : key);
+    record.editions = [];
+    for (const language of ['en', 'de']) {
+        for (const [id, keys] of Object.entries(starterKeys)) {
+            const filename = id + '-' + language + '.bas';
+            const trial = {filename};
+            record.editions.push(trial);
+            await picker.selectOption(language + '-' + id);
+            await waitForCodeStatus(page, controls[filename]);
+            assert.ok(evidence.requests.some(url => url.endsWith('/electron/' + filename)), filename);
+            await page.evaluate(() => { window.meters.length = 0; });
+            await page.getByTestId('bw-basic-run').click();
+            for (const line of starterLines[id] || []) {
+                await page.getByTestId('bw-crispbasic-input').fill(line);
+                await page.getByTestId('bw-crispbasic-send').click();
+            }
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            for (const key of keys) await press(key);
+            if (['piano', 'bugzap', 'gomoku'].includes(id)) {
+                await page.waitForFunction(() => window.peak() > 0.005, null, {timeout: 5000});
+                trial.audio = true;
+            }
+            await page.waitForFunction(() => {
+                const screen = document.querySelector('[data-testid="bw-vdu-terminal"] canvas');
+                if (screen?.width !== 640 || screen.height !== 512) return false;
+                const pixels = new Uint32Array(screen.getContext('2d').getImageData(0, 256, 640, 256).data.buffer);
+                return pixels.some(pixel => pixel !== pixels[0]);
+            }, null, {timeout: 5000});
+            assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0, filename);
+            await press('q');
+            if (id === 'turtle') await press('\r');
+            await finished(page);
+            assert.match(await codeStatus(page), /^Completed/, filename);
+            assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0, filename);
+            await noInterpreterWorkers(page);
+            trial.completed = true;
+        }
+    }
+    assert.equal(record.editions.length, 36);
+    assert.equal(evidence.workers.length, 36);
+    await page.evaluate(observeStarterHeadings);
+    record.workshops = [];
+    for (const [id, workshop] of Object.entries(starterWorkshops)) {
+        for (const language of ['en', 'de']) {
+            const filename = id + '-' + language + '.bas';
+            await picker.selectOption(language + '-' + id);
+            await waitForCodeStatus(page, controls[filename]);
+            await page.evaluate(() => { window.starterText = ''; });
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            for (const key of workshop.keys) await press(key);
+            await page.waitForFunction(title => window.starterText.includes(title), workshop[language], {timeout: 5000});
+            assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0, filename);
+            await press('q');
+            await finished(page);
+            assert.match(await codeStatus(page), /^Completed/, filename);
+            await noInterpreterWorkers(page);
+            record.workshops.push({filename, keys: workshop.keys, heading: workshop[language]});
+        }
+    }
+    assert.equal(evidence.workers.length, 44);
+}, {timeoutMs: 180000});

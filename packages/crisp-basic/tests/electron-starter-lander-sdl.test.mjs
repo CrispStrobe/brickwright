@@ -27,3 +27,17 @@ test('Mars trek shows the extra fuel rule, survey and restart in the real keyboa
     const {text} = await runSDL(t, 'marslander', '', {main:true,keys:'ehhsreq'});
     assert.match(text,/TREK 1  0\/4[\s\S]*12 sites\. \+20 fuel per new site[\s\S]*SURVEY 2  0\/4[\s\S]*E: trek[\s\S]*TREK 1/);
 });
+
+for (const de of [false,true]) test('Landing lab explains route credit, drift, cap and bonuses without changing a flight · '+(de?'DE':'EN'),async t=>{
+    const {text}=await runSDL(t,'marslander',`
+MODE 1:PROCsetup:PROCnew:expedition%=TRUE:course%=1:PROCterrain
+lastlandx=FNsite(1):visited%=1:deliveries%=1:seen%(1)=TRUE:mindistance=230
+fuel=86:score%=400:paused%=TRUE
+PROCmissionLab
+PRINT "BACK ";paused%;",";score%;",";fuel;",";historyCount%;",";visited%;",";mindistance`,{
+        keys:'12\x8a\x8b'+'\x89'.repeat(12)+'rfffm',de
+    });
+    assert.match(text,de?/Kein Auftrag[\s\S]*Angebot 60   Getankt 14[\s\S]*Verfallen 46[\s\S]*Angebot 50[\s\S]*Absturz![\s\S]*Angebot 60   Getankt 44/:
+        /No delivery[\s\S]*Fuel offered 60   Kept 14[\s\S]*Overflow 46[\s\S]*Fuel offered 50[\s\S]*Crash![\s\S]*Fuel offered 60   Kept 44/);
+    assert.match(text,/BACK -1,400,86,0,1,230/);
+});

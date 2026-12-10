@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Save committed marks or notes directly from the running BASIC arrays.
+import {captureLesson, checkLesson, isLesson, lessonSource} from './lessons.mjs';
+// Read each project directly from the running BASIC arrays.
 // The optional printer stream is independent of volume, drawing and timing.
 // Only unmodified workshop programs have these two hooks.
 const format = 'CrispBASIC Electron Starter 1';
-const limits = {piano: 96, sketch: 512};
+const limits = {piano: 96, sketch: 512, greeter: 3, rivergame: 1};
 export const supportsWork = id => Object.hasOwn(limits, id);
 export const saveKey = String.fromCharCode(31);
 // Mouse, touch and pen all feed the BASIC history. No extra canvas layer.
@@ -82,6 +83,7 @@ export function validateWork(id, data) {
     check(supportsWork(id) && data?.format === format && data.activity === id);
     const {items} = data;
     check(Array.isArray(items) && items.length <= limits[id]);
+    if (isLesson(id)) return checkLesson(data);
     if (id === 'piano') {
         check(tuple([data.tempo, data.wide], [[40, 240], [0, 1]]));
         for (const item of items) check(tuple(item, [[-1,12],[3,8],[1,4]]) && item[2] !== 3 &&
@@ -97,6 +99,7 @@ export function validateWork(id, data) {
 // messages. The launcher's own printer trailer is outside a save request.
 export function captureWork(id) {
     check(supportsWork(id));
+    if (isLesson(id)) return captureLesson(id,format);
     const words = [];
     let low, expected;
     return byte => {
@@ -151,6 +154,7 @@ ${items.map(row => 'DATA ' + row.join(',')).join('\n')}
 
 export function workshopSource(source, id, data) {
     check(supportsWork(id));
+    if (isLesson(id)) return lessonSource(source,id,data && validateWork(id,data));
     const init = 'PROC' + id + 'Init';
     const action = id === 'piano' ? '  PROCpianoAction(key$)' :
         '  IF key$<>"" AND key$<>"Q" PROCsketchAction(key$)';

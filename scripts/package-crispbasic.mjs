@@ -97,6 +97,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     // metadata the picker reads separately is its IDE status-line help.
     // INTRO chains programs through the external launcher and is excluded.
     const starter = join(packageRoot, 'examples/electron-starter');
+    await copy('web/learning.mjs', 'electron/learning.mjs', starter);
     const {programs} = json(await required(starter, 'manifest.json'));
     const de = json(await required(starter, 'de/activities.json'));
     const help = {};

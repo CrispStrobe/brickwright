@@ -78,7 +78,7 @@ pre{padding:18px;max-height:350px;overflow:auto;background:#fff;font:14px/1.5 mo
   body.playing main{margin-top:12px;gap:10px}
   body.playing aside{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
   body.playing aside>.row{grid-area:1/2}
-  body.playing aside>:is(#keys,#status,#tip,#prompts){grid-column:1/-1}
+  body.playing aside>:is(#keys,#status,#tip,#prompts,#workshop){grid-column:1/-1}
   body.playing h1{font-size:18px}
   body.playing #trip:not([hidden])~h1{display:none}
   body.playing #pad{margin-top:8px}
@@ -96,6 +96,34 @@ body.playing #record{grid-column:1/-1}
 #pad #keyboardPad button.wide{max-width:none;font:600 14px system-ui}
 #keyboardPad [aria-pressed=true]{color:white;background:#126b62}
 @media(max-width:760px){body.playing #record{display:none}}
+#workshop{border-left:4px solid #126b62;background:#e0ede6;padding:10px}
+#launchLab{font-weight:700;color:#126b62;width:100%;text-align:left}
+#task{font-size:15px;line-height:1.4;margin:6px 0 0}
+#workHint{font-size:15px;margin-top:8px;color:#405661}
+#openReport{margin:10px 0;color:#126b62;font-weight:700}
+body.reporting>:is(header,nav,main){display:none}
+#report{max-width:760px;margin:24px auto;padding:0 20px;font-size:16px;font-variant-numeric:tabular-nums}
+#report h1{margin:20px 0 4px}
+#report h2{font-size:19px;margin:18px 0 6px}
+#report .row{justify-content:space-between}
+#printReport{background:#126b62;color:white}
+#report table{border-collapse:collapse;width:100%;text-align:right;background:#fff}
+#report :is(td,th){padding:8px 12px;border-bottom:1px solid #cbd3cf}
+#report th:first-child{text-align:left}
+#report thead{background:#203647;color:white}
+#report td:nth-child(2){color:#126b62;font-weight:750}
+#report :is(#date,#rangeThen,#sourceNote,.axis){font-size:14px;color:#485e66}
+#sourceNote{border-top:1px solid;margin-top:18px;padding-top:10px}
+#rangeThen{margin-bottom:9px}
+#report label{display:inline-block;margin:14px 8px 6px 0}
+#report #weeks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-bottom:1px solid;min-height:120px;align-items:end;text-align:center;font-size:14px}
+#weeks i{display:block;margin:4px auto 0;width:75%;background:#16786f;print-color-adjust:exact}
+#weeks div:last-child i{background:#ce561f}
+#report .plan{background:#e0ede6;border-left:4px solid #126b62;padding:10px 14px;margin-top:14px}
+#report .plan h2{margin-top:0}
+#today{font-weight:700}
+@media(max-width:560px){#report{padding:0 10px;font-size:14px}#report :is(td,th){padding:7px 3px}#report #weeks{font-size:11px}#weeks div{overflow-wrap:anywhere}}
+@media print{body.reporting{background:white}#report{margin:0;padding:0}#report .tools{display:none}#report thead{background:white;color:black}#report #window{border:0;appearance:none}#report .plan{break-inside:avoid}}
 </style>
 <header><strong>Electron Starter</strong><small>CrispBASIC</small><button id="language">Deutsch</button></header>
 <nav aria-label="INTRO">
@@ -115,12 +143,14 @@ body.playing #record{grid-column:1/-1}
 <h1 id="title">PIANO</h1>
 <p id="keys"></p>
 <div class="row"><button id="start" disabled>Start</button><button id="stop" disabled>Stop</button></div>
+<div id="workshop" hidden><button id="launchLab"></button><p id="task"></p></div>
 <p id="status" role="status">Loading…</p>
 <p id="tip"></p>
 <details id="prompts" hidden open><summary></summary><p></p><div></div></details>
 <div id="record" hidden>
 <strong id="bookTitle"></strong>
 <p id="numbers"></p><p id="privacy"></p>
+<button hidden id="openReport"></button>
 <button id="erase"></button>
 </div>
 </aside>
@@ -138,6 +168,7 @@ body.playing #record{grid-column:1/-1}
 <button id="saveWork" hidden>Save work</button>
 <button id="photo" hidden>PNG</button>
 </div>
+<p id="workHint" hidden></p>
 <p id="warning" role="alert"></p>
 <details id="editor"><summary><span id="sourceLabel">Edit BASIC</span> <span id="edits"></span></summary>
 <p id="draftNote"></p>
@@ -147,5 +178,16 @@ body.playing #record{grid-column:1/-1}
 <details id="credits" hidden><summary>Licences · Lizenzen</summary><pre></pre></details>
 </section>
 </main>
+<article id="report" hidden aria-labelledby="reportTitle">
+<div class="row tools"><button id="closeReport"></button><button id="printReport"></button></div>
+<h1 id="reportTitle"></h1><p id="date"></p>
+<label id="compare" for="window"></label><select id="window"></select>
+<p id="rangeNow"></p><p id="rangeThen"></p>
+<table aria-labelledby="compare"><thead id="columns"></thead><tbody id="metrics"></tbody></table>
+<h2 id="trendTitle"></h2><div id="weeks"></div>
+<div class="row axis"><span id="oldWeek"></span><span id="newWeek"></span></div>
+<div class="plan"><h2 id="practicePlan"></h2><p id="today"></p><p id="intervals"></p><p id="advice"></p></div>
+<p id="sourceNote"></p>
+</article>
 <script type="module" src="./player.mjs"></script>
 </html>

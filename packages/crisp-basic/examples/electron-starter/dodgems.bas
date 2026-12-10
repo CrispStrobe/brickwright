@@ -42,6 +42,7 @@ ENDPROC
 
 DEF PROCsetup
 DIM trail%(16,3),impact%(3),closest%(3),redSteps%(3)
+DIM pathCell%(16,3),turnHere%(16)
 DIM dot%(18,12),dx%(3),dy%(3),avenue%(3),street%(3)
 DIM drive%(9,10),check%(7,3),parcelX%(139),parcelY%(139)
 DIM asphalt%(20,14),hops%(20,14),routeX%(246),routeY%(246)
@@ -52,7 +53,7 @@ rings%=FALSE:otherBest%=0:opponent%=0:help%=FALSE
 ENDPROC
 
 DEF PROCnew
-compare%=FALSE:testing%=0
+compare%=FALSE:testing%=0:rehearse%=0
 score%=0:practice%=(opponent%<>0)
 level%=1
 lost%=FALSE
@@ -125,7 +126,7 @@ IF LEN(key$)=0 ENDPROC
 IF key$="q" OR key$="Q" THEN quit%=TRUE:ENDPROC
 IF compare% THEN PROClabKey(key$):ENDPROC
 IF NOT help% AND NOT lost% AND (key$="l" OR key$="L") THEN
-  compare%=TRUE:paused%=TRUE:trainBoard%=0:shown%=FNstyle
+  compare%=TRUE:paused%=TRUE:trainBoard%=0:shown%=FNstyle:frame%=16
   IF shown%=0 shown%=1
   ENDPROC
 ENDIF
@@ -347,6 +348,7 @@ ENDPROC
 
 DEF FNstyle
 IF testing%>0 THEN =testing%
+IF rehearse%>0 THEN =rehearse%
 IF opponent%=1 THEN =0
 IF opponent%>1 THEN =opponent%
 IF level%>=4 THEN =3
@@ -516,6 +518,7 @@ DEF PROCcompare
 LOCAL which%,i%,rx%,ry%,rd%,wasLost%,gap%,moves%,hereX%,hereY%
 rx%=ex%:ry%=ey%:rd%=ed%:wasLost%=lost%
 PROCsaveCar(9)
+split%=0
 FOR which%=1 TO 3
   testing%=which%:closest%(which%)=99:moves%=0
   impact%(which%)=0
@@ -527,7 +530,12 @@ FOR which%=1 TO 3
     gap%=ABS(px%-ex%)+ABS(py%-ey%)
     IF lost% gap%=0
     IF gap%<closest%(which%) closest%(which%)=gap%
+    pathCell%(i%,which%)=ex%+19*ey%
     IF which%=shown% THEN
+      turnHere%(i%)=(NOT lost% AND FNdecision)
+      IF i%>0 THEN
+        IF px%=trail%(i%-1,0) AND py%=trail%(i%-1,1) turnHere%(i%)=FALSE
+      ENDIF
       trail%(i%,0)=px%:trail%(i%,1)=py%
       trail%(i%,2)=ex%:trail%(i%,3)=ey%
     ENDIF
@@ -537,6 +545,42 @@ FOR which%=1 TO 3
   PROCloadCar(9)
 NEXT
 testing%=0
+REM The first distinct red position is independent of the selected driver.
+FOR i%=1 TO 16
+  IF pathCell%(i%,1)<>pathCell%(i%,2) OR pathCell%(i%,1)<>pathCell%(i%,3) THEN
+    split%=i%
+    ENDPROC
+  ENDIF
+NEXT
+ENDPROC
+
+DEF PROCnextTurn
+LOCAL i%,candidate%
+FOR i%=1 TO 17
+  candidate%=(frame%+i%) MOD 17
+  IF turnHere%(candidate%) THEN
+    frame%=candidate%
+    ENDPROC
+  ENDIF
+NEXT
+ENDPROC
+
+REM Practise with the displayed rival. Use live steps to preserve dots,
+REM history and board transitions. A new district ends this rehearsal.
+DEF PROCrehearse
+LOCAL count%,board%,goal%
+PROCcompare
+goal%=frame%
+IF impact%(shown%)>0 AND goal%>=impact%(shown%) goal%=impact%(shown%)-1
+compare%=FALSE:practice%=TRUE:rehearse%=shown%
+opponent%=shown%
+IF opponent%=1 opponent%=0
+board%=level%:count%=0:paused%=FALSE
+WHILE count%<goal% AND level%=board% AND NOT lost%
+  PROCstep
+  count%+=1
+ENDWHILE
+paused%=TRUE
 ENDPROC
 
 DEF PROClabKey(key$)
@@ -544,7 +588,18 @@ IF key$="l" OR key$="L" OR key$=" " OR key$=CHR$(9) THEN
   compare%=FALSE
   ENDPROC
 ENDIF
+IF key$="e" OR key$="E" THEN PROCrehearse:ENDPROC
 IF key$="v" OR key$="V" shown%=shown% MOD 3+1
+IF key$="0" frame%=0
+IF key$="r" OR key$="R" frame%=16
+IF frame%>0 AND (key$="b" OR key$="B") frame%-=1
+IF frame%<16 AND (key$="n" OR key$="N") frame%+=1
+IF key$="j" OR key$="J" THEN PROCcompare:PROCnextTurn:ENDPROC
+IF key$="f" OR key$="F" THEN
+  PROCcompare
+  IF split%>0 frame%=split%
+  ENDPROC
+ENDIF
 IF key$>="1" AND key$<="9" trainBoard%=VAL(key$)
 IF key$=CHR$(13) AND trainBoard%>0 THEN
   opponent%=0
@@ -559,7 +614,7 @@ PROCturn(key$)
 ENDPROC
 
 DEF PROClabDraw
-LOCAL i%,d%,x%,y%,name$,choice$
+LOCAL i%,d%,x%,y%,name$,choice$,space%,hit%,cell%
 PROCcompare
 CLS
 COLOUR 1
@@ -573,9 +628,18 @@ ELSE
   PRINT TAB(1,1);"WASD / K    ";choice$;
 ENDIF
 PRINT TAB(23,1);FNtr$("+/- speed ","+/- Tempo ");speed%
-PRINT TAB(1,2);FNtr$("Same turn. Watch white and red.","Gleiche Lenkung. Weiß und Rot folgen.")
-REM The small map uses the real drivable cells. Outlines mark starts,
-REM solid markers show the last sampled step or the first collision.
+space%=ABS(trail%(frame%,0)-trail%(frame%,2))+ABS(trail%(frame%,1)-trail%(frame%,3))
+hit%=(impact%(shown%)>0 AND frame%>=impact%(shown%))
+IF hit% space%=0
+PRINT TAB(1,2);FNtr$("Step ","Zug ");STR$(frame%);"/16";TAB(13,2);FNtr$("Gap ","Abst. ");STR$(space%);
+IF hit% THEN
+  COLOUR 2
+  PRINT TAB(23,2);FNtr$("Crash at ","Unfall bei ");STR$(impact%(shown%))
+ELSE
+  IF turnHere%(frame%) THEN PRINT TAB(23,2);FNtr$("Turn here","Wahlpunkt")
+ENDIF
+REM The solid cars show the selected instant. Hollow boxes mark
+REM alternative rivals where they have taken a different route.
 GCOL 0,1
 FOR y%=0 TO 12
   FOR x%=0 TO 18
@@ -585,9 +649,16 @@ FOR y%=0 TO 12
     ENDIF
   NEXT
 NEXT
+GCOL 0,2
+FOR i%=1 TO 3
+  cell%=pathCell%(frame%,i%)
+  IF cell%<>pathCell%(frame%,shown%) THEN
+    RECTANGLE 223+(cell% MOD 19)*45,406+(cell% DIV 19)*40,24,24
+  ENDIF
+NEXT
 FOR d%=0 TO 2 STEP 2
   GCOL 0,3-d% DIV 2
-  FOR i%=0 TO 16
+  FOR i%=0 TO frame%
     x%=235+trail%(i%,d%)*45:y%=418+trail%(i%,d%+1)*40
     IF i%=0 THEN
       CIRCLE x%,y%,14
@@ -613,15 +684,24 @@ FOR i%=1 TO 3
   IF impact%(i%) THEN PRINT STR$(impact%(i%)) ELSE PRINT "-"
 NEXT
 COLOUR 3
-PRINT TAB(1,25);FNtr$("Gap is the closest grid distance.","Abstand ist die kleinste Lücke.")
-PRINT TAB(1,26);FNtr$("Crash shows the first unsafe step.","Unfall zeigt den ersten Zusammenstoß.")
+PRINT TAB(1,24);FNtr$("16 steps with minimum gap","16 Züge mit kleinstem Abstand")
+PRINT TAB(1,25);FNtr$("B/N back/next     0 start    R end","B/N zurück/vor    0 Start    R Ende")
+PRINT TAB(1,26);FNtr$("J next turn","J nächste Wahl");
+IF split%>0 THEN
+  PRINT TAB(17,26);FNtr$("F first split ","F Trennung bei ");STR$(split%)
+ELSE
+  PRINT TAB(17,26);FNtr$("No split","Keine Trennung")
+ENDIF
+PRINT TAB(1,27);FNtr$("Boxes mark other rivals","Kästchen zeigen andere Gegner")
 COLOUR 1
 IF trainBoard%=0 THEN
   PRINT TAB(1,28);FNtr$("1-9 pick a fresh practice board","1-9 neue Trainingsrunde wählen")
 ELSE
   PRINT TAB(1,28);FNtr$("Enter starts practice on board ","Enter startet Training in Runde ");trainBoard%
 ENDIF
-COLOUR 3:PRINT TAB(1,30);FNtr$("L back to pause             Q quit","L zurück zur Pause          Q Ende")
+COLOUR 3
+PRINT TAB(1,29);FNtr$("E practise to here, stop before crash","E üben bis hier, vor Unfall stoppen")
+PRINT TAB(1,30);FNtr$("L back to pause             Q quit","L zurück zur Pause          Q Ende")
 ENDPROC
 
 DEF PROCschool

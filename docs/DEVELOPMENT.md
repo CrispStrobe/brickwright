@@ -72,6 +72,30 @@ a run can last ten minutes or emit 8 MiB of output. Circuit and Controller
 sessions retain their 60-second limit. The file-based INTRO tour requires
 the supplier’s launcher.
 
+#### Continue a lesson
+
+Open **KEYBOARD**, **GREETER** or **RIVERGAME** from the Electron picker.
+Choose learner 1, 2 or 3 before pressing **Run**. Reopen the listing from the
+picker and choose the same number to continue, even after reloading or
+switching between English and German. Each number keeps separate results
+for each activity. These slots are shared on this browser and origin.
+Anyone sharing this browser can read or clear them.
+
+- In KEYBOARD, press **1**, type **xa** and quit with **Q**. The results
+  show one hit and one miss. Open **9 → S** to change the review intervals
+  and daily goal. **9 → H** shows practice history.
+- In GREETER enter a name and press Return. The visit count changes.
+  In RIVERGAME ask for a hint with **H**. Only numerical counters, settings
+  and practice dates enter the progress book. Neither names nor typed
+  exercises are included.
+- **Clear results** asks before removing one activity for one learner.
+  If browser storage is unavailable, results stay in the current editor
+  instance and a temporary-storage warning appears.
+- Edits and Circuit runs pause progress. The picker binds the exact
+  unmodified listing to its lesson. The BASIC file remains editable
+  and exported text contains no injected records. Use the picker again
+  after reopening a draft or project to enable the progress controls.
+
 `npm run integrate` stages the [offline interpreter](../services/crispbasic-browser/README.md)
 when there is no local WASM build. To exercise the Code controls with the
 packaged worker, run `node scripts/verify-crispbasic-browser.mjs` with the

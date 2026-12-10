@@ -12,6 +12,7 @@ import ack8052 from './code-example-ack-8052.js';
 import ackEm from './code-example-ack-em.js';
 import gPascal from './code-example-gpascal.js';
 import pascalP5Checksum from './code-example-pascal-p5.js';
+import pascalP5Console from './code-example-pascal-p5-console.js';
 import hardware from './code-example-hardware.js';
 import z80C from './code-example-z80-c.js';
 import {ackRouteAvailable} from './bw-lang/ack.js';
@@ -191,7 +192,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 }));
 
 export const examplesForCode = [
-    ...stage, ...retroBasic, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...ack8052, ...ackPdp11,
+    ...stage, ...retroBasic, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...pascalP5Console, ...ack8052, ...ackPdp11,
     ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic,
     ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic,
     ...z80C.filter(example => !example.routes.includes('ack:z80bench') || ackRouteAvailable('c', 'z80', 'z80bench')),

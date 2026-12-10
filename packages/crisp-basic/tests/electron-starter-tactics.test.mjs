@@ -195,3 +195,64 @@ PRINT labFrame%;",";labResult%;",";historyCount%;",";score%;",";best%;",";shots%
 `);
     assert.deepEqual(lines(result), ['2,63','0,1','60,1,25','0,35,1,90','25,3,0,0,0,0']);
 });
+
+test('Timing Relay mirrors the second lap, caps streak bonuses and records only complete runs', async t => {
+    const r = await runBasic(t, 'bugzap', `
+PROCsetup:PROCnew
+PROClabStart(1):PROClabKey("M")
+FOR leg%=1 TO 6
+  IF leg%=1 OR leg%=4 THEN
+    FOR press%=1 TO 6:PROClabKey("j"):NEXT
+  ENDIF
+  IF leg%=2 PROClabKey("Z")
+  IF leg%=5 PROClabKey(CHR$(137))
+  PROClabKey(" ")
+  PROClabStep(90)
+  PRINT relayTurn%;",";relayLimit%;",";relayAt%(leg%);",";labFrame%;",";relayOutcome%(leg%)
+  PRINT relayPoints%(leg%);",";relayTotal%;",";relayBest%;",";relayHits%;",";relayRun%
+  PROClabStep(90):PROClabKey(" "):PROClabKey(CHR$(13))
+NEXT
+PRINT relayRecord%;",";relayTotal%;",";historyCount%;",";score%;",";best%;",";shots%
+PROClabKey("r")
+PRINT relayTurn%;",";relayTotal%;",";relayRun%;",";relayHits%;",";relayRecord%;",";relayBest%
+FOR leg%=1 TO 6
+  PROClabStep(120)
+  PRINT labResult%;",";labFrame%;",";relayAt%(leg%);",";relayPoints%(leg%)
+  PROClabKey(CHR$(13))
+NEXT
+PRINT relayTotal%;",";relayHits%;",";relayRecord%;",";relayBest%
+FOR leg%=1 TO 6:PRINT relayGuide%(leg%):NEXT
+PROClabKey("M")
+PRINT relay%;",";labScene%;",";streak%;",";shot%;",";labFrame%;",";historyCount%
+`);
+    assert.deepEqual(lines(r), [
+        '1,90,60,116,1', '25,25,0,1,1',
+        '2,45,0,35,1', '95,120,0,2,2',
+        '3,22,0,18,1', '180,300,0,3,3',
+        '4,72,60,116,1', '40,340,0,4,4',
+        '5,36,0,35,1', '110,450,0,5,5',
+        '6,17,0,18,1', '190,640,640,6,6',
+        '-1,640,0,0,0,0', '1,0,0,0,0,640',
+        ...[90,45,22,72,36,17].map(n => '4,' + n + ',-1,0'),
+        '0,0,0,640', '60','0','0','60','0','0', '0,1,0,0,0,0'
+    ]);
+});
+
+test('Relay deadlines govern launch, not arrival. A late miss or breach breaks the next streak', async t => {
+    const r = await runBasic(t, 'bugzap', `
+PROCsetup:PROCnew
+PROClabStart(1):PROClabKey("m")
+PROClabStep(60):PROClabKey(" "):PROClabStep(100)
+PROClabKey(CHR$(13))
+PROClabStep(44):PROClabKey(" ")
+PROClabKey(CHR$(13)):PROClabStep(100)
+PRINT relayTurn%;",";labResult%;",";labFrame%;",";relayRun%;",";relayTotal%
+PROClabKey(CHR$(13))
+PRINT streak%;",";FNnextAward
+PROClabKey("z"):PROClabKey("z"):PROClabStep(21):PROClabKey(" "):PROClabStep(20)
+PRINT labResult%;",";labFrame%;",";relayTotal%;",";relayBest%
+PROClabKey("R"):PROClabKey("p"):PROClabKey("n")
+PRINT labFrame%;",";labLive%;",";relayTurn%;",";relayHits%;",";relayBest%;",";historyCount%
+`);
+    assert.deepEqual(lines(r), ['2,2,107,0,25', '0,170', '3,25,25,0', '1,0,1,0,0,0']);
+});

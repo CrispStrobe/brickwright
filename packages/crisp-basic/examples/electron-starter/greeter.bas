@@ -93,6 +93,7 @@ IF match%<0 THEN
 ENDIF
 greeterSlot%=match%:greeterLine%=0
 visits%(match%)+=1
+REM WORK LOAD
 PROCgreeterCount(0)
 IF visits%(match%)>1 PROCgreeterCount(1)
 PROCgreeterRecord
@@ -318,6 +319,7 @@ DEF FNgreeterChoice$(options$)
 LOCAL key$
 REPEAT
   key$=FNgreeterUpper$(INKEY$(10))
+  REM WORK SAVE
 UNTIL LEN(key$)=1 AND INSTR(options$,key$)>0
 IF key$="Q" greeterQuit%=TRUE
 =key$
@@ -339,6 +341,7 @@ REPEAT
   ENDIF
   REPEAT
     key$=INKEY$(10)
+    REM WORK SAVE
   UNTIL key$<>""
   CASE ASC(key$) OF
     WHEN 8,127
@@ -359,8 +362,8 @@ words$=FNtrim$(words$)
 IF FNgreeterUpper$(words$)="Q" greeterQuit%=TRUE
 =words$
 
-REM Each visitor owns four mood rules and three priority rules. Only counters can
-REM leave this activity. A forgotten page reverts to the original rules.
+REM Each visitor owns four mood rules and three priority rules. The browser
+REM can export these on request. Forgetting a page resets the rules.
 DEF PROCgreeterDefaults(slot%)
 LOCAL mood%,index%
 FOR mood%=0 TO 3

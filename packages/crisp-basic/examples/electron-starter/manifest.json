@@ -46,7 +46,7 @@
       "status": "implemented",
       "summary": "Train the keys you find tricky",
       "controls": "7 coach. 8 course. 9 stats. 0 custom.",
-      "try": "1, type xa, Tab, 9. Try F and H."
+      "try": "9 then S plan, F fingers, H history."
     },
     {
       "id": "sketch",
@@ -79,7 +79,7 @@
       "status": "implemented",
       "summary": "Outsmart a rival on two courses",
       "controls": "P pause. J junction. U undo. H help.",
-      "try": "T, J, I, L. V swaps the rival."
+      "try": "T J I L F finds the split. V swaps."
     },
     {
       "id": "biorhythms",
@@ -145,7 +145,7 @@
       "status": "implemented",
       "summary": "Read the instruments, land safely",
       "controls": "Z/X rotate. Space puff. B burn. L log.",
-      "try": "T demos a flight. E starts a trek."
+      "try": "T demo. E trek. M landing lab."
     },
     {
       "id": "bugzap",
@@ -156,7 +156,7 @@
       "status": "implemented",
       "summary": "Aim, fire and build a hit streak",
       "controls": "Z/X move. Space fire. C test. L log.",
-      "try": "Try T, 2, Z, Space. Step with J."
+      "try": "T M relay. J steps. Enter advances."
     },
     {
       "id": "island",

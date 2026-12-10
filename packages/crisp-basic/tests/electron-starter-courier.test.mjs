@@ -234,3 +234,78 @@ PRINT level%=1 AND NOT practice% AND best%=6
 `);
     assert.deepEqual(trace, ['1,6,6,1,0','8,-1,6,0,0,0','16,12,0','16,2,0','16,6,0','-1','-1']);
 });
+
+for (const de of [false, true]) {
+    test(`Traffic lab ${de ? 'de' : 'en'}: scrub, locate a split and branch at the next bridge`, async t => {
+        const {text} = await runBasic(t, 'dodgems', `
+PROCsetup:PROCnew:paused%=TRUE
+PROCcontrol("T"):PROCcontrol("J"):PROCcontrol("I"):PROCcontrol("L")
+PROCcontrol("n"):PRINT frame%
+PROCcontrol("0"):PROCcontrol("b"):PRINT frame%
+PROCcontrol("j"):PRINT frame%
+PROCcontrol("J"):PRINT frame%
+PROCcontrol("f"):PRINT frame%;",";split%;",";turnHere%(frame%)
+FOR j%=0 TO split%-1
+  IF pathCell%(j%,1)<>pathCell%(j%,2) OR pathCell%(j%,2)<>pathCell%(j%,3) PRINT "premature split"
+NEXT
+PRINT pathCell%(frame%,1)<>pathCell%(frame%,3)
+PROCcontrol("B"):PRINT frame%
+PROCcontrol("N"):PROCcontrol("V"):PROCcontrol("v")
+PRINT frame%;",";shown%;",";tick%;",";score%;",";history%;",";best%;",";practice%
+PROCcontrol("e")
+PRINT compare%;",";paused%;",";practice%;",";FNstyle;",";tick%;",";score%;",";best%
+PRINT px%;",";py%;",";lane%;",";FNdecision
+PROCcontrol("O"):PROCcontrol("N"):PRINT crossing%;",";FNnextLane
+PROCcontrol("U"):PRINT tick%;",";lane%;",";score%;",";best%
+`, {de, emulatedTimeoutMs: 60000});
+        assert.deepEqual(text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, '')), [
+            '16','0','13','0','13,13,-1','-1','12','13,3,9,9,1,9,0',
+            '0,-1,-1,3,22,22,9','16,6,1,-1','1,0','22,1,22,9'
+        ]);
+    });
+}
+
+test('Traffic lab: rehearse every rival on both maps with live pickups and a stop before impact', async t => {
+    const trace = await drive(t, `
+PROCsetup
+FOR shape%=0 TO 1
+  rings%=(shape%=1):ok%=TRUE:stops%=0
+  FOR board%=1 TO 9
+    FOR rival%=1 TO 3
+      best%=0:opponent%=0:PROCnew:level%=board%:PROCdistrict:paused%=TRUE
+      PROCcontrol("J"):PROCcontrol("L")
+      IF rings% THEN PROCcontrol("I") ELSE PROCcontrol("W")
+      shown%=rival%:PROCcontrol("0"):PROCcontrol("R"):PROCcompare
+      goal%=16
+      IF impact%(shown%)>0 goal%=impact%(shown%)-1:stops%+=1
+      start%=tick%:points%=score%:before%=remaining%
+      PROCcontrol("E")
+      IF lost% OR compare% OR NOT practice% OR NOT paused% OR FNstyle<>rival% ok%=FALSE
+      IF tick%<>start%+goal% OR best%<>points% OR remaining%<>before%+points%-score% ok%=FALSE
+      IF px%<>trail%(goal%,0) OR py%<>trail%(goal%,1) ok%=FALSE
+      IF ex%<>trail%(goal%,2) OR ey%<>trail%(goal%,3) ok%=FALSE
+      IF goal%<16 THEN
+        PROCforecast
+        IF NOT hazard% ok%=FALSE
+      ENDIF
+    NEXT
+  NEXT
+  PRINT ok%;",";stops%>0
+NEXT
+`);
+    assert.deepEqual(trace, ['-1,-1','-1,-1']);
+});
+
+test('Traffic lab: skip stalled repeats, keep a missing split inert and stop at the district boundary', async t => {
+    const trace = await drive(t, `
+PROCsetup:PROCnew:paused%=TRUE
+PROCcontrol("J"):PROCcontrol("W"):PROCcontrol("L")
+PROCcontrol("B"):PROCcontrol("F"):PRINT frame%;",";split%
+FOR i%=1 TO 5:PROCcontrol("J"):PRINT frame%:NEXT
+PROCcontrol("L"):PROCnew
+remaining%=1:PROCcontrol("L"):PROCcontrol("E")
+PRINT level%;",";score%;",";best%;",";tick%;",";paused%;",";practice%
+PROCcontrol("R"):PRINT rehearse%;",";practice%;",";level%
+`);
+    assert.deepEqual(trace, ['15,0','0','4','8','12','0','2,2,6,0,-1,-1','0,0,1']);
+});

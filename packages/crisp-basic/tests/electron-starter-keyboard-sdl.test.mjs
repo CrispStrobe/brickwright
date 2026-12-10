@@ -69,3 +69,11 @@ test('KEYBOARD German review queue and chart navigation use the same practice da
     assert.match(text,/Fällig 1[\s\S]*Übungstage 2\/28[\s\S]*Gestern[\s\S]*Treffer 50%[\s\S]*FINGER/);
     assert.match(text,/7 \/ TRAINING Wiederhole a[\s\S]*In 3 Tagen/);
 });
+
+for (const de of [false,true]) test('KEYBOARD edits intervals and goals, cancels changes and keeps earned dates · ' + (de ? 'DE' : 'EN'), async t => {
+    const {text} = await runSDL(t, 'keyboard', twoDays + '\nPROCmain\nPRINT "|";STR$(learn%(575));",";STR$(learn%(581));",";STR$(FNreviewDay(FNlearnSlot("a")))', {
+        keys:'9s\x89\x89\x89\x8b\x89\rsr\ts\tq', de
+    });
+    assert.match(text,de ? /MEIN ÜBUNGSPLAN[\s\S]*Tagesziel/ : /MY PRACTICE PLAN[\s\S]*Daily goal/);
+    assert.match(text,/\|3,3,20001/);
+});

@@ -36,15 +36,15 @@ import {DEVICE_CHIP_LABELS} from '../../lib/device-labels.js';
 import {fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import brickRobot from './brick-robot.svg';
 import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.js';
-// Static, not lazy: `_asmExamples()` is read during render, so it has to be
-// synchronous — and the module is a few KB of strings, not a chunk worth
-// splitting.
-import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
 import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
 import {buildKim1BasicHex, createKim1BasicTerminal, kim1BasicRunAvailable,
     KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION} from '../../lib/bw-machines/kim1-basic.js';
-import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
+// Static, not lazy: `_asmExamples()` is read during render, so it has to be
+// synchronous — and the examples are a few KB of strings, not a chunk worth
+// splitting.
+import {asmPickerExamples, blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource}
+    from '../../lib/bw-asm/blink-machines.js';
 import {hasArduinoEntryPoint, isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
@@ -398,6 +398,14 @@ const L10N = {
         basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
         basicKeys: 'Direct keys · click here and type',
         basicStarter: 'Electron examples…',
+        basicLearner: 'Learner',
+        basicProgressPaused: 'Progress paused for edits or Circuit',
+        basicProgressHere: 'Scores and settings stay in this browser.',
+        basicProgressTemporary: 'Storage unavailable. Temporary progress only.',
+        basicClearScores: 'Clear results',
+        basicConfirmClear: (name, slot) => `Clear ${name} results for learner ${slot}?`,
+        basicProgress: (id, v) => !v ? 'New' : id === 'keyboard' ? `Hits ${v[1]} · Misses ${v[2]}` :
+            id === 'rivergame' ? `Solved ${v[0]} · Hints ${v[6]}` : `Visits ${v[0]} · ${v[4]}/${v[5]} correct`,
         basicStarterReplace: name => `Replace the current BASIC listing with ${name}? Save any edits you want to keep first.`,
         basicStarterError: 'Unable to open the packaged Electron listing.',
         basicKeysHelp: 'Use letters, arrows, Space and Enter. Esc or Shift+Tab releases the keyboard.',
@@ -833,6 +841,14 @@ const L10N = {
         basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
         basicKeys: 'Direkte Tasten · hier klicken und tippen',
         basicStarter: 'Electron-Beispiele…',
+        basicLearner: 'Person',
+        basicProgressPaused: 'Bei Änderungen oder Schaltung pausiert',
+        basicProgressHere: 'Ergebnisse und Einstellungen bleiben in diesem Browser.',
+        basicProgressTemporary: 'Speichern gesperrt. Ergebnisse nur vorübergehend verfügbar.',
+        basicClearScores: 'Ergebnisse löschen',
+        basicConfirmClear: (name, slot) => `Ergebnisse für ${name} von Person ${slot} löschen?`,
+        basicProgress: (id, v) => !v ? 'Neu' : id === 'keyboard' ? `${v[1]} Treffer · ${v[2]} Fehler` :
+            id === 'rivergame' ? `Gelöst ${v[0]} · Tipps ${v[6]}` : `Besuche ${v[0]} · ${v[4]}/${v[5]} richtig`,
         basicStarterReplace: name => `Aktuellen BASIC-Text durch ${name} ersetzen? Änderungen bitte zuvor speichern.`,
         basicStarterError: 'Das mitgelieferte Electron-Beispiel konnte nicht geöffnet werden.',
         basicKeysHelp: 'Buchstaben, Pfeiltasten, Leertaste und Eingabetaste verwenden. Esc oder Umschalt+Tab gibt die Tastatur frei.',
@@ -1868,7 +1884,9 @@ class PseudocodeImporter extends React.Component {
         if (!this.canRunSqlWorksheet()) return;
         const source = this.activeCode();
         const vm = this.props.vm;
-        const live = vm?.runtime?.bwSqliteSession;
+        const session = vm?.runtime?.bwSqliteSession;
+        const live = session && (typeof session.alive !== 'function' || session.alive()) ? session : null;
+        if (session && !live) vm.runtime.bwSqliteSession = null;
         if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
@@ -3749,14 +3767,7 @@ class PseudocodeImporter extends React.Component {
 
     /** Starter programs for the selected device, or none. */
     _asmExamples (device = this.codeDevice()) {
-        const examples = asmExamplesFor(device);
-        if (isSpectrumDevice(device)) return examples;
-        const target = device && asmTargetForDevice(device);
-        const machine = blinkMachines.find(item => item.device === device || item.device === target);
-        const blink = examples.find(item => item.id === 'blink');
-        const source = machine ? blinkSource(machine.family) : blink?.source;
-        const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
-        return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
+        return asmPickerExamples(device, asmTargetForDevice, isSpectrumDevice);
     }
 
     /**
@@ -6195,10 +6206,10 @@ ${pseudo}`;
             const detail = {format: 'firmware', kind: run.kind, target: out.target,
                 firmware: {name: 'program.hex', bytes: image, text: null, fCpu: null},
                 rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-            try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {
-                detail: {key: 'bw-right-pane-hidden', value: '0'}
-            }));
+            // The image runs in the debugger, where its registers and SRAM are
+            // the output; open it as the compiled-C route does.
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             window.__bwPendingMedia = {type: 'asm', detail};
             window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
             this.setState({busy: false,
@@ -6278,6 +6289,15 @@ ${pseudo}`;
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
         }));
+        // AVR and STC assembly run in the debugger, which mounts lazily: open
+        // it, as a compiled sketch does, or the image waits in __bwPendingMedia
+        // with "booting the AVR8js bench…" on screen. An STC lab's result is
+        // in its registers, which only the debugger shows.
+        if ((detail.format === 'avr-sketch' || (detail.format === 'firmware' && stcRunFor(detail.target))) &&
+            !detail.keepCircuitView) {
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        }
         if (blink) {
             detail.asmBlink = blink;
             let cancelled = false;
@@ -6667,7 +6687,9 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
+            // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
+            ...(out.variant && {dosVariant: out.variant})};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -7035,7 +7057,9 @@ ${pseudo}`;
         }
         if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
+            // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
+            ...(out.variant && {dosVariant: out.variant})};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -10700,7 +10724,24 @@ ${document.code}` : document.code;
         try {
             const {createCrispBasicRunner} = await this.loadCrispBasicRunner();
             if (!owns() || run.cancelled) return;
-            run.runner = createCrispBasicRunner({...(circuit ? {circuit} : {}), onEvent: event => {
+            // A filename or REM hook alone never authorizes access. Keep
+            // the displayed, exported and diagnostic source free of counters.
+            const lesson = this._starterLesson;
+            let printer;
+            let executable = code;
+            if (lesson && !display && !useCircuit && lesson.source === code &&
+                lesson.filename === run.filename && this.electronLessonActive()) {
+                const {id, api} = lesson;
+                const slot = this.state.basicLearner || '1';
+                const book = this._starterBook;
+                executable = api.learningSource(code, id, book.read(id, slot));
+                printer = api.receiveProgress(id, values => {
+                    if (!owns() || run.cancelled || this._starterLesson !== lesson) return;
+                    book.write(id, slot, values);
+                    this.setState({basicResults: values});
+                });
+            }
+            run.runner = createCrispBasicRunner({...(printer ? {printer} : {}), ...(circuit ? {circuit} : {}), onEvent: event => {
                 if (!owns() || run.cancelled) return;
                 if (event.type === 'state' && (event.state === 'loading' || event.state === 'running')) {
                     this.setState(() => ownsOutcome() && !run.cancelled ? {
@@ -10722,7 +10763,7 @@ ${document.code}` : document.code;
                 } : null);
             }});
             // Leave board leases and controller sessions on the shorter limit.
-            result = await run.runner.run(code, {filename: run.filename, interactive: true,
+            result = await run.runner.run(executable, {filename: run.filename, interactive: true,
                 ...(useCircuit || display ? {timeoutMs: 60000} : {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024})});
         } catch (error) {
             failure = error;
@@ -11122,6 +11163,25 @@ ${document.code}` : document.code;
         await run?.runner?.dispose();
     }
 
+    electronLessonActive () {
+        const lesson = this._starterLesson;
+        return Boolean(lesson && this.state.basicFilename === lesson.filename &&
+            this.state.lang === 'basic' && !this.state.basicConnectCircuit && !this.codeDevice() &&
+            !this.academyOwnsDocument() && this.selectedBasicProfile()?.id === 'crispbasic' &&
+            this.activeCode() === lesson.source);
+    }
+
+    selectElectronLearner (slot, clear = false) {
+        if (!/^[123]$/.test(slot) || this.state.running || this.state.busy ||
+            this.state.basicResetting || !this.electronLessonActive()) return;
+        const {id} = this._starterLesson;
+        if (clear) {
+            if (!window.confirm(this.L.basicConfirmClear(id.toUpperCase(), slot))) return;
+            this._starterBook.write(id, slot, null);
+        }
+        this.setState({basicLearner: slot, basicResults: this._starterBook.read(id, slot)});
+    }
+
     async loadElectronStarter (value) {
         const match = /^(en|de)-([a-z]+)$/.exec(value);
         if (!match) return;
@@ -11138,8 +11198,11 @@ ${document.code}` : document.code;
         const filename = id + '-' + language + '.bas';
         try {
             const folder = new URL('static/crispbasic/electron/', document.baseURI);
-            const [listing, help] = await Promise.all([
-                fetch(new URL(filename, folder)), fetch(new URL('controls.json', folder))
+            const learningURL = new URL('learning.mjs', folder).href;
+            const [listing, help, api] = await Promise.all([
+                fetch(new URL(filename, folder)), fetch(new URL('controls.json', folder)),
+                ['keyboard', 'greeter', 'rivergame'].includes(id) ?
+                    import(/* webpackIgnore: true */ learningURL) : null
             ]);
             if (!listing.ok || !help.ok) throw new Error('Missing Electron listing');
             const [source, hints] = await Promise.all([listing.text(), help.json()]);
@@ -11148,8 +11211,12 @@ ${document.code}` : document.code;
             if (!/^PROCmain$/m.test(source) || typeof controls !== 'string') throw new Error('Invalid listing');
             if (!available()) return;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
+            if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
+            this._starterLesson = api?.teaches(id) ? {id, filename, source, api} : null;
+            const slot = this.state.basicLearner || '1';
             this.setActiveCode(source);
             this.setState({basicFilename: filename, basicDiagnostic: null, status: controls,
+                basicLearner: slot, basicResults: this._starterLesson ? this._starterBook.read(id, slot) : null,
                 basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
         } catch (error) {
             if (available()) this.setState({status: this.L.basicStarterError});
@@ -13754,6 +13821,7 @@ ${document.code}` : document.code;
         }
         const asmKey = (example, target) => JSON.stringify([target, example.source?.trim(), title(example)]);
         const localAsmKeys = new Set(asmStarters.map(example => asmKey(example, example.machine)));
+        const asmStarterMachines = new Set(asmStarters.map(example => example.machine));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -13774,8 +13842,12 @@ ${document.code}` : document.code;
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
-            if (example.language === 'asm' && !example.asmStarter && targets.length === 1 &&
-                localAsmKeys.has(asmKey(example, targets[0]))) return false;
+            // A library copy of a starter is hidden when every listed machine
+            // it names already offers that starter (the STC labs span a family;
+            // the quick picker lists only the active machine).
+            const listed = targets.filter(target => asmStarterMachines.has(target));
+            if (example.language === 'asm' && !example.asmStarter && listed.length &&
+                listed.every(target => localAsmKeys.has(asmKey(example, target)))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (!query || library.matchesCodeExampleSearch(query, [
@@ -16007,6 +16079,25 @@ ${document.code}` : document.code;
                                         <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
                                 </optgroup>)}
                         </select>}
+                    {basicProfile?.id === 'crispbasic' && !this.codeDevice() && !this.academyOwnsDocument() &&
+                        this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
+                        (this.electronLessonActive() ? <>
+                            <select data-testid="bw-electron-learner" aria-label={this.L.basicLearner}
+                                value={this.state.basicLearner} title={this.L.basicProgressHere}
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                onChange={event => this.selectElectronLearner(event.target.value)}>
+                                {[1, 2, 3].map(n => <option key={n} value={n}>{this.L.basicLearner} {n}</option>)}
+                            </select>
+                            <span data-testid="bw-electron-results" title={this.L.basicProgressHere}>
+                                {this.L.basicProgress(this._starterLesson.id, this.state.basicResults)}
+                                {!this._starterBook.persistent && ' · ' + this.L.basicProgressTemporary}
+                            </span>
+                            {this.state.basicResults && <button type="button" data-testid="bw-electron-clear"
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                onClick={() => this.selectElectronLearner(this.state.basicLearner, true)}>
+                                {this.L.basicClearScores}
+                            </button>}
+                        </> : <span data-testid="bw-electron-paused">{this.L.basicProgressPaused}</span>)}
                     <label data-basic-toggle title={this.L.basicConnectCircuit}>
                         <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(basicProfile?.circuitHost || this.state.basicConnectCircuit)}
                             disabled={basicProfile?.circuitHost || this.state.running || this.state.basicResetting}

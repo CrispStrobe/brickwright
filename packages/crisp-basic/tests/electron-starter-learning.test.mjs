@@ -82,13 +82,13 @@ test('KEYBOARD keeps old totals and loads the local civil day independently of t
         const restore = listing.split('DEF PROCwebLoad\n')[1].split('ENDPROC')[0].trim().split('\n');
         assert.deepEqual(restore, ['practiceDay%=' + Date.UTC(year,month,day) / 86400000,
             'learn%(0)=73','learn%(7)=2','learn%(36)=135']);
-        assert.match(listing, /FOR webIndex%=0 TO 574/);
+        assert.match(listing, /FOR webIndex%=0 TO 581/);
     }
 });
 
 test('KEYBOARD commits whole, validated history records and leaves other learners intact', () => {
     const {open} = fixture();
-    const values = Array(575).fill(0);
+    const values = [...Array(575).fill(0),1,3,7,14,30,60,2];
     values[335] = 200042;
     values[408] = 2;
     values.splice(435,10,20001,1,0,50,1,20000,1,1,73,0);
@@ -97,6 +97,11 @@ test('KEYBOARD commits whole, validated history records and leaves other learner
         copy[i] = v;
         assert.equal(validProgress('keyboard',copy),false);
     };
+    assert.equal(validProgress('keyboard',values.slice(0,575)),true);
+    invalid(575,0);
+    invalid(576,8);
+    invalid(580,61);
+    invalid(581,21);
     invalid(335,200040); // zero interval
     invalid(335,200047); // unknown interval
     invalid(435,1000000);
@@ -121,4 +126,27 @@ test('KEYBOARD commits whole, validated history records and leaves other learner
     book.write('keyboard','1',null);
     assert.equal(open().read('keyboard','1'),undefined);
     assert.deepEqual(open().read('keyboard','2'),values);
+});
+
+test('KEYBOARD retains two years of unique dated totals and clears both stores on reset', () => {
+    const {open,data} = fixture();
+    const book = open(), values = Array(575).fill(0);
+    for (let day=20000; day<=20730; day++) {
+        values.splice(435,5,day,1,2,123,0);
+        book.write('keyboard','1',values);
+    }
+    values[436]=4;
+    book.write('keyboard','1',values);
+    assert.equal(open().days('1').length,730);
+    assert.deepEqual(open().days('1')[0],[20730,4,2,123,0]);
+    assert.equal(open().days('1').at(-1)[0],20001);
+    assert.deepEqual(open().days('2'),[]);
+    book.write('keyboard','1',Array(575).fill(0));
+    assert.deepEqual(open().days('1'),[]);
+    assert.equal(data.size,1);
+    book.write('keyboard','1',values);
+    data.set('crisp-starter-v1-1-keyboard-days','[["junk"],[20729,1,-1,1,0],[20731,1,0,3,1]]');
+    assert.deepEqual(open().days('1'),[[20730,4,2,123,0]]);
+    book.write('keyboard','1',null);
+    assert.equal(data.size,0);
 });

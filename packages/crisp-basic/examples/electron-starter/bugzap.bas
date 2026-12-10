@@ -90,6 +90,8 @@ DEF PROCsetup
 historyCount%=0:historyRun%=0
 quit%=FALSE:best%=0:practice%=FALSE
 beamlength=220
+relay%=FALSE:relayBest%=0:relayLimit%=0
+DIM relayPoints%(6),relayAt%(6),relayOutcome%(6),relayGuide%(6)
 difficulty%=2:challenge%=FALSE:storm%=FALSE
 shot%=FALSE
 DIM tryRun%(23),tryMode%(23),tryLevel%(23),tryNumber%(23),tryRound%(23)
@@ -592,7 +594,7 @@ COLOUR 2:PRINT TAB(1,29);FNtr$("L or Space back             Q quit","L oder Leer
 ENDPROC
 
 REM A practice visit starts fresh. Only an interrupted real attempt goes
-REM in the log. The lab never calls the scoring or record paths.
+REM in the log. Relay practice keeps a separate best for this session.
 DEF PROCtimingLab
 LOCAL key$,originalSpeed%,wasStorm%,wasChallenge%,last%,now%,debt%,paint%
 originalSpeed%=difficulty%:wasStorm%=storm%:wasChallenge%=challenge%
@@ -615,13 +617,13 @@ REPEAT
     paint%=now%:labRefresh%=FALSE
   ENDIF
 UNTIL quit% OR key$="t" OR key$="T"
-practice%=FALSE:storm%=wasStorm%:challenge%=wasChallenge%
+practice%=FALSE:relay%=FALSE:storm%=wasStorm%:challenge%=wasChallenge%
 shot%=FALSE:difficulty%=originalSpeed%
 PROCnew
 ENDPROC
 
 DEF PROClabStart(scene%)
-practice%=TRUE:labLive%=FALSE:labRefresh%=FALSE
+practice%=TRUE:relay%=FALSE:labLive%=FALSE:labRefresh%=FALSE
 labScene%=scene%:labFrame%=0:labResult%=0
 storm%=FALSE:challenge%=FALSE:help%=FALSE:flash=0
 finished%=FALSE:lost%=FALSE:paused%=FALSE
@@ -635,7 +637,62 @@ CASE scene% OF
 ENDCASE
 ENDPROC
 
+REM The second lap mirrors each scene and shortens the launch window.
+REM Count only active simulation frames. Reading and review take no time.
+DEF PROCrelayStart
+relayTurn%=1:relayTotal%=0:relayRun%=0:relayHits%=0
+relayRecord%=FALSE
+PROCrelayRound
+ENDPROC
+
+DEF PROCrelayRound
+PROClabStart(1+((relayTurn%-1) MOD 3))
+relay%=TRUE:streak%=relayRun%
+CASE labScene% OF
+  WHEN 1:relayLimit%=90
+  WHEN 2:relayLimit%=45
+  WHEN 3:relayLimit%=22
+ENDCASE
+IF relayTurn%>3 THEN
+  bugx=1280-bugx:launcher=1280-launcher:bugdir%=-bugdir%
+  relayLimit%=relayLimit%*4 DIV 5
+ENDIF
+relayAt%(relayTurn%)=-1
+ENDPROC
+
+DEF PROCrelayFinish
+LOCAL i%
+relayOutcome%(relayTurn%)=labResult%
+relayPoints%(relayTurn%)=0
+IF labResult%=1 THEN
+  relayPoints%(relayTurn%)=FNnextAward
+  relayTotal%+=relayPoints%(relayTurn%)
+  relayRun%+=1:relayHits%+=1
+ELSE
+  relayRun%=0
+ENDIF
+IF relayTurn%=6 AND relayTotal%>relayBest% THEN
+  relayBest%=relayTotal%:relayRecord%=TRUE
+  FOR i%=1 TO 6
+    relayGuide%(i%)=-1
+    IF relayOutcome%(i%)=1 relayGuide%(i%)=relayAt%(i%)
+  NEXT
+ENDIF
+ENDPROC
+
 DEF PROClabKey(key$)
+IF key$="m" OR key$="M" THEN
+  IF relay% THEN PROClabStart(1) ELSE PROCrelayStart
+  ENDPROC
+ENDIF
+IF relay% THEN
+  IF key$="r" OR key$="R" THEN PROCrelayStart:ENDPROC
+  IF key$="1" OR key$="2" OR key$="3" ENDPROC
+  IF key$=CHR$(13) AND labResult%<>0 AND relayTurn%<6 THEN
+    relayTurn%+=1:PROCrelayRound
+    ENDPROC
+  ENDIF
+ENDIF
 IF key$="r" OR key$="R" THEN PROClabStart(labScene%):ENDPROC
 IF key$="1" OR key$="2" OR key$="3" THEN PROClabStart(VAL(key$)):ENDPROC
 IF labResult%<>0 ENDPROC
@@ -649,6 +706,7 @@ IF launcher<90 launcher=90
 IF launcher>1190 launcher=1190
 IF key$=" " THEN
   shot%=TRUE:boltx=launcher:bolty=156
+  IF relay% relayAt%(relayTurn%)=labFrame%
 ENDIF
 ENDPROC
 
@@ -662,7 +720,11 @@ DEF PROClabStep(count%)
 WHILE count%>0 AND labResult%=0
   labFrame%+=1:count%-=1
   labResult%=FNlabFrame
-  IF labResult%<>0 labLive%=FALSE:labRefresh%=TRUE
+  IF relay% AND NOT shot% AND labFrame%>=relayLimit% labResult%=4
+  IF labResult%<>0 THEN
+    labLive%=FALSE:labRefresh%=TRUE
+    IF relay% PROCrelayFinish
+  ENDIF
 ENDWHILE
 ENDPROC
 
@@ -685,13 +747,14 @@ ENDPROC
 
 DEF PROClabPanel
 LOCAL caption$,outcome%,value%,state$,cue$
+IF relay% THEN PROCrelayPanel:ENDPROC
 state$=FNtr$("FROZEN","PAUSE")
 IF labLive% state$=FNtr$("LIVE","LÄUFT")
 IF labResult%<>0 state$=FNtr$("RESULT","ZIEL")
 COLOUR 2
 PRINT TAB(0,0);FNtr$("TIMING LAB ","ZEITLABOR ");labScene%;"  ";state$;TAB(25,0);FNtr$("Frame ","Bild ");labFrame%
 COLOUR 3
-PRINT TAB(0,1);FNtr$("1 Timing    2 Bounce    3 Last drop","1 Warten    2 Wende    3 Letzter Fall")
+PRINT TAB(0,1);FNtr$("1 Timing  2 Bounce  3 Drop  M Relay","1 Warten  2 Wende  3 Fall  M Staffel")
 IF labResult%=0 THEN
   PROClabForecast
   outcome%=forecast%:value%=forecastValue%
@@ -732,6 +795,86 @@ ELSE
 ENDIF
 PRINT TAB(0,29);FNtr$("N step  J +10  P run/pause  R retry","N Schritt J +10 P Start/Pause R neu")
 PRINT TAB(0,30);FNtr$("Z/X aim   Space fire   T new game   Q","Z/X zielen  Leer feuern  T neu  Q Ende")
+ENDPROC
+
+DEF FNrelayResult$(code%)
+CASE code% OF
+  WHEN 1:=FNtr$("Hit","Treffer")
+  WHEN 2:=FNtr$("Miss","Daneben")
+  WHEN 3:=FNtr$("Breach","Zu tief")
+  WHEN 4:=FNtr$("Time up","Zeit um")
+ENDCASE
+=""
+
+REM The bar drains in simulation time. A tick recalls a successful
+REM launch from the best complete relay, even when it was at frame 0.
+DEF PROCrelayGauge
+LOCAL x%,target%
+GCOL 0,1:RECTANGLE 48,842,1184,13
+x%=1180*(relayLimit%-labFrame%) DIV relayLimit%
+GCOL 0,2:RECTANGLE FILL 50,844,x%,9
+target%=relayGuide%(relayTurn%)
+IF relayBest%>0 AND target%>=0 THEN
+  x%=1230-1180*target% DIV relayLimit%
+  GCOL 0,3:RECTANGLE FILL x%-2,837,4,23
+  PRINT TAB(27,2);FNtr$("Best at ","Bestbild ");target%
+ENDIF
+ENDPROC
+
+DEF PROCrelayPanel
+LOCAL mode$,i%,when$
+IF labResult%<>0 AND relayTurn%=6 THEN
+  CLS
+  COLOUR 2:PRINT TAB(1,1);FNtr$("RELAY RESULTS","STAFFELERGEBNIS");TAB(24,1);FNtr$("Hits ","Treffer ");relayHits%;"/6"
+  COLOUR 3:PRINT TAB(1,4);FNtr$("Leg    Fired at    Result     Points","Lauf   Startbild   Ergebnis   Punkte")
+  FOR i%=1 TO 6
+    when$="-"
+    IF relayAt%(i%)>=0 when$=STR$(relayAt%(i%))
+    PRINT TAB(2,4+i%*2);i%;TAB(10,4+i%*2);when$;TAB(20,4+i%*2);FNrelayResult$(relayOutcome%(i%));TAB(32,4+i%*2);relayPoints%(i%)
+  NEXT
+  COLOUR 2:PRINT TAB(1,19);FNtr$("Total ","Gesamt ");relayTotal%;TAB(20,19);FNtr$("Best ","Rekord ");relayBest%
+  IF relayRecord% PRINT TAB(1,21);FNtr$("New personal best this session!","Neuer Rekord in dieser Sitzung!")
+  COLOUR 3
+  IF relayBest%>0 THEN
+    PRINT TAB(1,24);FNtr$("Ticks show hits from your best run.","Striche zeigen deine Rekordtreffer.")
+  ELSE
+    PRINT TAB(1,24);FNtr$("Try a different launch frame.","Versuche ein anderes Startbild.")
+  ENDIF
+  PRINT TAB(1,26);FNtr$("R retry all six   M solo practice","R alle sechs neu  M einzeln üben")
+  PRINT TAB(1,28);FNtr$("T new game   Q quit","T neues Spiel   Q Ende")
+  ENDPROC
+ENDIF
+mode$=FNtr$("PAUSED","PAUSE")
+IF labLive% mode$=FNtr$("LIVE","LÄUFT")
+IF labResult%<>0 mode$=FNtr$("RESULT","ZIEL")
+COLOUR 2:PRINT TAB(0,0);FNtr$("RELAY ","STAFFEL ");relayTurn%;"/6  ";mode$;TAB(24,0);FNtr$("Frame ","Bild ");labFrame%
+COLOUR 3:PRINT TAB(0,1);FNtr$("Total ","Gesamt ");relayTotal%;TAB(14,1);FNtr$("Best ","Rekord ");relayBest%;TAB(28,1);FNtr$("Hits ","Treffer ");relayHits%
+IF labResult%<>0 THEN
+  COLOUR 2:PRINT TAB(0,2);FNrelayResult$(labResult%);" +";relayPoints%(relayTurn%);FNtr$("  Streak ","  Serie ");relayRun%
+  COLOUR 3
+  IF labResult%=1 THEN
+    PRINT TAB(0,3);FNtr$("Base ","Basis ");round%*25;FNtr$(" Drop +"," Fall +");dropBonus%;FNtr$(" Run +"," Serie +");FNrunBonus(streak%)
+  ELSE
+    PRINT TAB(0,3);FNtr$("Fire before zero. Aim for the V.","Vor Null feuern. Ziele auf das V.")
+  ENDIF
+  COLOUR 2:PRINT TAB(0,4);FNtr$("Return for the next leg","Enter für den nächsten Lauf")
+ELSE
+  IF shot% THEN
+    PRINT TAB(0,2);FNtr$("Fired at frame ","Start in Bild ");relayAt%(relayTurn%)
+    PRINT TAB(0,3);FNtr$("P watch or J skip ten frames","P zuschauen oder J zehn Bilder vor")
+  ELSE
+    PRINT TAB(0,2);FNtr$("Frames left to fire ","Zeitfenster in Bildern ");relayLimit%-labFrame%
+    PROCrelayGauge
+    IF relayTurn%>3 THEN
+      PRINT TAB(0,3);FNtr$("Mirrored! Z/X aim for V. Space fires.","Gespiegelt! Z/X zum V. Leer feuert.")
+    ELSE
+      PRINT TAB(0,3);FNtr$("Z/X aim for V. Fire before zero.","Z/X zum V. Vor Null feuern.")
+    ENDIF
+  ENDIF
+  COLOUR 2:PRINT TAB(0,4);FNtr$("Hit value ","Trefferwert ");FNnextAward;FNtr$("  Streak ","  Serie ");relayRun%
+ENDIF
+COLOUR 3:PRINT TAB(0,29);FNtr$("P run/pause  N step  J +10  Space fire","P Start/Pause N +1 J +10 Leer feuern")
+PRINT TAB(0,30);FNtr$("R restart   M solo   T new game   Q","R neu   M einzeln   T Spiel   Q Ende")
 ENDPROC
 
 REM Set lang% at the top to 0 for English or 1 for Deutsch.

@@ -1591,6 +1591,12 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         run: node scripts/verify-no-gpl-in-build.mjs packages/scratch-gui/build
 
+      # The Cowgol stages are digest-pinned; a minifier that rewrites their glue
+      # breaks every Cowgol run while the config still looks right.
+      - name: Guard — pinned Cowgol assets keep their bytes
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        run: node scripts/verify-cowgol-wasm-build.mjs packages/scratch-gui/build
+
       # Peer sessions (task E11, docs/PEERS-SECURITY-REVIEW.md) are a build-time opt-in,
       # BW_ENABLE_PEERS=1, which this build does not set. Like the GPL guard this asks about the
       # REAL emitted bytes: no peer marker in any file, and the scan must see the editor bundle.

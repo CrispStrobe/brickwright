@@ -9,11 +9,13 @@ LOCAL key$
 MODE 1
 PROCriverPalette
 PROCriverReset
+REM WORK LOAD
 riverGuided%=(Z%=&454C53 AND T%>0)
 REPEAT
   PROCriverDraw
   REPEAT
     key$=INKEY$(10)
+    REM WORK SAVE
   UNTIL key$<>""
   PROCriverKey(key$)
 UNTIL riverQuit%

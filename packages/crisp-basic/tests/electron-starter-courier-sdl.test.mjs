@@ -46,3 +46,17 @@ PRINT "LAB=";STR$(level%);",";STR$(practice%);",";STR$(best%);",";STR$(tick%)
         assert.match(text, /LAB=8,-1,9,1/);
     });
 }
+
+for (const de of [false, true]) {
+    test(`Traffic lab ${de ? 'de' : 'en'}: scrub the split, swap rival and resume at the bridge`, async t => {
+        const {text} = await runSDL(t, 'dodgems', `
+PROCmain
+PRINT "BRIDGE=";STR$(tick%);",";STR$(FNstyle);",";STR$(practice%);",";STR$(best%);",";STR$(paused%)
+`, {keys: 'TJIL0JBFVVNEQ', de});
+        assert.match(text, de ? /B\/N zurück\/vor[\s\S]*F Trennung bei 13[\s\S]*E üben bis hier/ :
+            /B\/N back\/next[\s\S]*F first split 13[\s\S]*E practise to here/);
+        assert.match(text, de ? /Zug 0\/16[\s\S]*Zug 13\/16[\s\S]*Zug 12\/16[\s\S]*Zug 13\/16[\s\S]*Zug 14\/16/ :
+            /Step 0\/16[\s\S]*Step 13\/16[\s\S]*Step 12\/16[\s\S]*Step 13\/16[\s\S]*Step 14\/16/);
+        assert.match(text, /BRIDGE=23,3,-1,9,-1/);
+    });
+}

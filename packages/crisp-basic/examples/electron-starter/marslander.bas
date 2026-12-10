@@ -18,6 +18,11 @@ PROCdraw
 last%=TIME:debt%=0:paint%=TIME
 REPEAT
   key$=INKEY$(1)
+  IF key$="m" OR key$="M" THEN
+    PROCmissionLab
+    PROCdraw
+    last%=TIME:paint%=last%
+  ENDIF
   IF key$="l" OR key$="L" THEN
     PROCreview
     PROCdraw
@@ -101,6 +106,7 @@ DEF PROCsetup
 historyCount%=0:historyRun%=0
 DIM flightRun%(11),flightSite%(11),flightCourse%(11),flightStatus%(11)
 DIM flightDown(11),flightDrift(11),flightTilt(11),flightFuel(11),flightGain(11)
+DIM flightGross%(11),flightRange(11),flightMin(11)
 DIM flightAward%(11),flightTotal%(11),flightReason$(11),flightPractice%(11)
 DIM tx(12),ty(12),seen%(4)
 quit%=FALSE
@@ -317,7 +323,10 @@ centre=x-16*SIN(theta):half=10*COS(theta)
 =(FNpad(centre-half)=pad% AND FNpad(centre+half)=pad%)
 
 DEF FNlandingReady
-=(ABS(angle)<=10 AND ABS(vx)<=22 AND vy> -50 AND vy<=0)
+=FNcontactSafe(-vy,vx,angle)
+
+DEF FNcontactSafe(down,side,tilt)
+=(ABS(tilt)<=10 AND ABS(side)<=22 AND down<50 AND down>=0)
 
 DEF FNbrakeHeight
 LOCAL net
@@ -355,27 +364,43 @@ points%=INT(5000-100*SQR(down*down+side*side)+0.5)
 IF points%<0 points%=0
 =points%
 
+DEF FNnewSite(pad%)
+IF localMap% THEN =FALSE
+=(visited%=4 OR NOT seen%(pad%))
+
+DEF FNfuelOffer(first%,down,side,tilt)
+LOCAL units%
+units%=30
+IF NOT localMap% AND down<=20 AND ABS(side)<=10 AND ABS(tilt)<=5 units%+=10
+IF first% AND expedition% units%+=20
+=units%
+
+DEF FNlegDistance(pad%)
+IF lastlandx=-10000 OR pad%=0 THEN =-1
+=ABS(FNgap(FNsite(pad%)-lastlandx))
+
 DEF PROCtouchdown(pad%)
-LOCAL reserve
+LOCAL reserve,first%
 reserve=fuel
+gross%=0:legDistance=FNlegDistance(pad%):legMinimum=mindistance
 landpad%=pad%:award%=0:crash$=""
 status%=3
 REM Returning to the launch site is safe but cannot manufacture points/fuel.
 IF FNeligible(pad%) THEN
   status%=1:deliveries%+=1
   award%=FNreward(vy,vx,angle)
-  fuel+=30
+  first%=FNnewSite(pad%)
+  gross%=FNfuelOffer(first%,-vy,vx,angle)
+  fuel+=gross%
   IF localMap% THEN
     lastlandx=x:targetpad%=3-pad%
   ELSE
     REM A first survey of each site earns extra points. After all four
     REM sites have been mapped, a new survey begins on the next stop.
     IF visited%=4 THEN visited%=0:seen%()=0,0,0,0,0
-    IF NOT seen%(pad%) THEN
+    IF first% THEN
       seen%(pad%)=TRUE:visited%+=1:award%+=500
-      IF expedition% fuel+=20
     ENDIF
-    IF vy>= -20 AND ABS(vx)<=10 AND ABS(angle)<=5 fuel+=10
     lastlandx=FNsite(pad%)
     mindistance=230
     IF deliveries% MOD 3=2 mindistance=350
@@ -437,7 +462,7 @@ FOR i%=0 TO n%
           IF ABS(vx)>22 crash$=FNtr$("Limit sideways speed to 22.","Seitliches Tempo auf 22 begrenzen.")
           IF ABS(angle)>10 crash$=FNtr$("Level the hull within 10 degrees.","Neigung auf höchstens 10 Grad senken.")
         ENDIF
-        IF pad1%<>0 AND pad1%=pad2% AND ABS(angle)<=10 AND ABS(vx)<=22 AND vy> -50 AND vy<=0 THEN
+        IF pad1%<>0 AND pad1%=pad2% AND FNlandingReady THEN
           contactX=vx:contactY=vy:contactTilt=angle
           PROCtouchdown(pad1%)
         ENDIF
@@ -665,7 +690,90 @@ PRINT TAB(4,19);FNtr$("Yellow sites meet the MIN range.","Gelb: Abstand reicht a
 PRINT TAB(4,20);FNtr$("New site +500. Soft stop +10 fuel","Neu +500. Sanft +10 Treibstoff")
 PRINT TAB(4,21);FNtr$("at 20 down, 10 drift, 5 tilt max.","bis 20 ab, 10 Drift, 5 Neigung.")
 PRINT TAB(4,22);FNtr$("E: 12 sites. +20 fuel per new site","E: 12 Ziele. Je neuem Ziel +20.")
-PRINT TAB(4,23);FNtr$("H returns. P pauses. Q quits.","H zurück. P Pause. Q Ende.")
+PRINT TAB(4,23);FNtr$("M landing lab. L flight log.","M Landelabor. L Flugbuch.")
+PRINT TAB(4,24);FNtr$("H returns. P pauses. Q quits.","H zurück. P Pause. Q Ende.")
+ENDPROC
+
+REM A what-if planner uses the current route and fuel but never changes
+REM a flight. It assumes both feet reach the middle of the selected pad.
+DEF PROCmissionLab
+LOCAL key$,pad%,down%,side%,tilt%,tank%
+pad%=FNnearest:down%=20:side%=0:tilt%=0:tank%=INT(fuel)
+REPEAT
+  PROCmissionPage(pad%,down%,side%,tilt%,tank%)
+  key$=GET$
+  IF key$>="a" AND key$<="z" key$=CHR$(ASC(key$)-32)
+  IF INSTR("1234",key$)>0 AND VAL(key$)<=sites% pad%=VAL(key$)
+  CASE key$ OF
+    WHEN CHR$(138):IF down%<60 down%+=5
+    WHEN CHR$(139):IF down%>0 down%-=5
+    WHEN CHR$(136):IF side%> -24 side%-=2
+    WHEN CHR$(137):IF side%<24 side%+=2
+    WHEN "Z":IF tilt%> -15 tilt%-=5
+    WHEN "X":IF tilt%<15 tilt%+=5
+    WHEN "F":tank%-=10:IF tank%<0 tank%=100
+    WHEN "G":tank%+=10:IF tank%>100 tank%=0
+    WHEN "R":pad%=FNnearest:down%=20:side%=0:tilt%=0:tank%=INT(fuel)
+    WHEN "Q":quit%=TRUE
+  ENDCASE
+UNTIL key$="M" OR key$=" " OR quit%
+ENDPROC
+
+DEF PROCmissionPage(pad%,down%,side%,tilt%,tank%)
+LOCAL p%,d,first%,offer%,gain%,points%,extra%,row%
+CLS:COLOUR 2
+PRINT TAB(1,0);FNtr$("LANDING LAB     Flight suspended","LANDELABOR     Flug angehalten")
+COLOUR 3
+PRINT TAB(1,2);FNtr$("Assume both feet on the chosen pad.","Beide Füße auf dem gewählten Ziel.")
+IF localMap% THEN
+  PRINT TAB(1,4);FNtr$("Deliver to the marked pad.","Liefere am markierten Ziel.")
+ELSE
+  PRINT TAB(1,4);FNtr$("Minimum distance ","Mindestabstand ");STR$(mindistance)
+ENDIF
+COLOUR 2
+PRINT TAB(1,5);FNtr$("Pad  Range    Credit    Map bonus","Ziel Abstand  Punkte    Kartenbonus")
+FOR p%=1 TO sites%
+  row%=5+p%:COLOUR 3
+  IF p%=pad% THEN COLOUR 2:PRINT TAB(0,row%);">"
+  PRINT TAB(2,row%);STR$(p%)
+  d=FNlegDistance(p%)
+  IF d>=0 AND NOT localMap% THEN PRINT TAB(6,row%);STR$(d) ELSE PRINT TAB(6,row%);"-"
+  IF FNeligible(p%) THEN
+    PRINT TAB(15,row%);FNtr$("Yes","Ja")
+    IF FNnewSite(p%) PRINT TAB(25,row%);"+500"
+  ELSE
+    PRINT TAB(15,row%);FNtr$("No","Nein")
+  ENDIF
+NEXT
+COLOUR 3
+PRINT TAB(1,11);FNtr$("Down ","Ab ");STR$(down%);"  Drift ";STR$(side%);FNtr$("  Tilt ","  Neigung ");STR$(tilt%)
+PRINT TAB(1,13);FNtr$("Fuel at contact ","Tank bei Kontakt ");STR$(tank%)
+COLOUR 2
+IF NOT FNcontactSafe(down%,side%,tilt%) THEN
+  COLOUR 1:PRINT TAB(1,15);FNtr$("Crash! Check all three limits.","Absturz! Prüfe alle drei Grenzen.")
+  PRINT TAB(1,17);FNtr$("Down <50  Drift +/-22  Tilt +/-10","Ab <50  Drift +/-22  Neigung +/-10")
+ELSE
+  IF NOT FNeligible(pad%) THEN
+    PRINT TAB(1,15);FNtr$("Safe. No delivery or fuel here.","Sicher. Kein Auftrag, kein Tanken.")
+  ELSE
+    first%=FNnewSite(pad%)
+    offer%=FNfuelOffer(first%,down%,side%,tilt%)
+    gain%=offer%:IF tank%+gain%>100 gain%=100-tank%
+    points%=FNreward(down%,side%,tilt%):extra%=0
+    IF first% extra%=500
+    PRINT TAB(1,15);FNtr$("Points ","Punkte ");STR$(points%);" + ";STR$(extra%);" = ";STR$(points%+extra%)
+    PRINT TAB(1,17);FNtr$("Fuel offered ","Angebot ");STR$(offer%);FNtr$("   Kept ","   Getankt ");STR$(gain%)
+    PRINT TAB(1,18);FNtr$("Overflow ","Verfallen ");STR$(offer%-gain%);FNtr$("   Tank ","   Tank ");STR$(tank%+gain%);"/100"
+    IF NOT localMap% PRINT TAB(1,20);FNtr$("Soft +10 at 20 / 10 / 5 or below.","Sanft +10 bis 20 / 10 / 5.")
+    IF expedition% PRINT TAB(1,21);FNtr$("New sites add 20 fuel on this trek.","Neue Ziele bringen 20 extra.")
+  ENDIF
+ENDIF
+COLOUR 3
+PRINT TAB(1,23);"1-";STR$(sites%);FNtr$(" pad    Up/Down change descent"," Ziel    Auf/Ab für Sinktempo")
+PRINT TAB(1,24);FNtr$("Left/Right drift    Z/X tilt","Links/Rechts Drift    Z/X Neigung")
+PRINT TAB(1,25);FNtr$("F/G fuel   R reset   No score change","F/G Tank   R neu   Punkte unverändert")
+COLOUR 2
+PRINT TAB(1,28);FNtr$("M or Space back              Q quit","M oder Leer zurück           Q Ende")
 ENDPROC
 
 REM A modal reader suspends the simulation. Returning restores the exact
@@ -691,6 +799,8 @@ flightRun%(k%)=historyRun%:flightSite%(k%)=site%:flightCourse%(k%)=course%
 flightStatus%(k%)=status%:flightPractice%(k%)=practice%
 flightDown(k%)=-vy:flightDrift(k%)=vx:flightTilt(k%)=angle
 flightFuel(k%)=reserve:flightGain(k%)=fuel-reserve
+IF status%=2 THEN gross%=0:legDistance=-1:legMinimum=0
+flightGross%(k%)=gross%:flightRange(k%)=legDistance:flightMin(k%)=legMinimum
 flightAward%(k%)=award%:flightTotal%(k%)=score%:flightReason$(k%)=crash$
 ENDPROC
 
@@ -731,6 +841,8 @@ ELSE
   PROCflightCheck(14,FNtr$("Tilt","Neigung"),tilt,"-10 .. 10",ABS(tilt)<=10)
   COLOUR 3
   PRINT TAB(1,17);FNtr$("Fuel ","Tank ");INT(flightFuel(k%)*10+0.5)/10;" + ";INT(flightGain(k%)*10+0.5)/10
+  PRINT TAB(1,18);FNtr$("Offered ","Angebot ");STR$(flightGross%(k%));FNtr$("   Overflow ","   Verfallen ");STR$(INT((flightGross%(k%)-flightGain(k%))*10+0.5)/10)
+  IF flightCourse%(k%)>0 AND flightRange(k%)>=0 PRINT TAB(1,23);FNtr$("Distance ","Abstand ");STR$(flightRange(k%));"   Min ";STR$(flightMin(k%))
   PRINT TAB(1,19);FNtr$("Points +","Punkte +");flightAward%(k%);TAB(21,19);FNtr$("Total ","Gesamt ");flightTotal%(k%)
   COLOUR 2
   IF flightStatus%(k%)=1 THEN
