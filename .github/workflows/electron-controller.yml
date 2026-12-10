@@ -1,0 +1,55 @@
+name: Electron Controller catalogue
+on:
+  pull_request:
+    paths:
+      - 'scripts/package-electron-wasm.mjs'
+      - 'scripts/lib/electron-wasm-source.mjs'
+      - '.github/workflows/electron-controller.yml'
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: packages/crisp-basic
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check out the pinned SDK installer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: packages/crisp-basic/.build/emsdk
+          persist-credentials: false
+      - name: Install the validated Emscripten toolchain
+        run: |
+          .build/emsdk/emsdk install 3.1.64
+          .build/emsdk/emsdk activate 3.1.64
+      - name: Compile and verify all standalone editions
+        working-directory: .
+        env:
+          EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
+        run: |
+          node scripts/package-electron-wasm.mjs
+          node scripts/package-electron-wasm.mjs --check
+      - name: Export the public BASIC and WebAssembly build products
+        working-directory: overlay/scratch-gui
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const manifest = 'src/lib/bw-basic/electron-wasm.json';
+          const {editions} = JSON.parse(readFileSync(manifest));
+          for (const path of [manifest, ...editions.flatMap(row => [row.source, row.module].map(name => 'static/electron-wasm/' + name))]) {
+            const bytes = readFileSync(path);
+            console.log('::group::' + path + ' (' + bytes.length + ' bytes)');
+            for (let i = 0; i < bytes.length; i += 3072) {
+              console.log('BW-ASSET ' + path + ' ' + i + ' ' + bytes.subarray(i, i + 3072).toString('base64'));
+            }
+            console.log('::endgroup::');
+          }
+          NODE

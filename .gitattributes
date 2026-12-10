@@ -46,3 +46,6 @@ services/pascal-variants/p5/notices/** -text
 services/crispbasic-browser/** -text
 services/crispbasic-browser/crispbasic.mjs -whitespace
 packages/crisp-basic/** -text
+
+# The compiled Electron catalogue matches UTF-8 BASIC and compressed WASM byte for byte.
+overlay/scratch-gui/static/electron-wasm/** -text

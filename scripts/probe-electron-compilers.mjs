@@ -24,7 +24,7 @@ const runnable = ['native-sdl', 'wasm32-brickwright', 'wasm32-wasi'];
 
 // Keys, expected result in each language, optional SOUND pitch. INPUT LINE
 // consumes stdin separately from the GET/INKEY graphics callbacks.
-const journeys = {
+export const journeys = {
     intro: [' Q\r', 'CHOOSE AN ACTIVITY', 'PROGRAMM WÄHLEN', 53],
     keyboard: ['1xa\t9Q', 'Hits 1   Misses 1', 'Treffer 1   Fehler 1'],
     sketch: ['\rUQ', 'MARKS 1/512', 'ZÜGE 1/512'],
