@@ -35,6 +35,13 @@
   'stm32f103'`), and a compiled-CrispBASIC profile through the WASI console,
   on `feat/llvm-12-wasi-route` and `feat/llvm-06-stm32-route`. No new device,
   capability or engine mapping.
+- Extended 2026-12-10 to the Brickwright half of LLVM-13 (IDE-03): a
+  lazily loaded `crispllvm-c` completion provider in the existing
+  language-service interface, active only for C on a Clang route, using the
+  installed pack's `operation: 'complete'` (CrispLLVM adapter 0.5.0+); it never
+  installs anything. Recorded after the provider was written locally on
+  `feat/llvm-12-wasi-route` and before it was pushed. No change to the
+  language-service session, CodeMirror binding or other providers.
 - Excludes: the Problems model and panel, language services, the language matrix
   UI, SDCC and every other compiler route, CrispLLVM itself, project tabs (IDE-07).
 - Coordination: any change needed inside `code-problems.js` or the IDE session
