@@ -1,5 +1,14 @@
 # Brickwright roadmap
 
+## LLVM/WASM compiler programme — 2026-12-10
+
+See the [executable LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for the proposed
+`CrispLLVM` supplier repository, source-pin/fork decisions and LLVM-00–14.
+Deliver a reproducible browser compiler and one offline Code route first;
+qualify ARM, AVR, RISC-V, MOS, Z80 and Xtensa profiles independently. Existing
+compact compilers remain available. Package admission, generated-C semantics,
+language intelligence and source debugging each retain explicit acceptance.
+
 ## ZX Spectrum Controller keyboard — 2026-12-06
 
 The keyboard maps supported host punctuation to Spectrum Symbol Shift
