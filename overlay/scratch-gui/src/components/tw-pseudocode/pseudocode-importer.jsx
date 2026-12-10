@@ -1856,7 +1856,9 @@ class PseudocodeImporter extends React.Component {
         if (!this.canRunSqlWorksheet()) return;
         const source = this.activeCode();
         const vm = this.props.vm;
-        const live = vm?.runtime?.bwSqliteSession;
+        const session = vm?.runtime?.bwSqliteSession;
+        const live = session && (typeof session.alive !== 'function' || session.alive()) ? session : null;
+        if (session && !live) vm.runtime.bwSqliteSession = null;
         if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();

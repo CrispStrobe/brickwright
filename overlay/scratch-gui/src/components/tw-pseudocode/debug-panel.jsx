@@ -696,13 +696,18 @@ class DebugPanel extends React.Component {
             declaredScreen.config?.floppyExportFile === 'LAB.DB' && typeof runner.keyIn === 'function') {
             const runtime = this.props.vm?.runtime;
             if (runtime) {
-                const session = this._sqliteSession = {runtime, source: null, run: async (source, isCurrent) => {
-                    await runLiveSqlite(runner, source, {
-                        isCurrent: () => runtime.bwSqliteSession === session &&
-                            this.props.vm?.runtime === runtime && this._runnerPromise === owner && isCurrent()
-                    });
-                    if (runtime.bwSqliteSession === session && isCurrent()) session.source = source;
-                }};
+                const session = this._sqliteSession = {runtime, source: null,
+                    // Stop, a new example or another machine leaves this object
+                    // behind; the Code tab must then boot a fresh machine.
+                    alive: () => runtime.bwSqliteSession === session && this._runnerPromise === owner &&
+                        runner.state()?.phase === 'running',
+                    run: async (source, isCurrent) => {
+                        await runLiveSqlite(runner, source, {
+                            isCurrent: () => runtime.bwSqliteSession === session &&
+                                this.props.vm?.runtime === runtime && this._runnerPromise === owner && isCurrent()
+                        });
+                        if (runtime.bwSqliteSession === session && isCurrent()) session.source = source;
+                    }};
                 runtime.bwSqliteSession = session;
                 if (captureFloppy) captureFloppy = () => {
                     const image = runner.captureFloppy();
