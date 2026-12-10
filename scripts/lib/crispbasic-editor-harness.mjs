@@ -64,6 +64,8 @@ export function createCrispBasicEditorHarness(sourceText) {
     const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
+    // The text fallback uses the same frame predicate as the full editor.
+    const frameBindings = extract(sourceText, '        const cpcFrameProfile = ', '        const showBasicVdu = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -137,6 +139,7 @@ ${methods}
         ${guestBasicProfile}
         const codeDevice = this.codeDevice();
 ${browserBasic}
+${frameBindings}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();

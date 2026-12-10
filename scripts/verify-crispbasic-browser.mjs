@@ -71,8 +71,10 @@ before(async () => {
     const ownerEnd = circuitSource.indexOf('        this._couplingOpen = ', ownerStart);
     assert.ok(ownerStart >= 0 && ownerEnd > ownerStart, 'Circuit clock-owner harness boundary changed');
     dynamic.set('/test/circuit-owner.js', `export function mountCircuitOwner(runtime) {
-        const host = {props: {vm: {runtime}}, state: {}, setState(patch, ready) {
-            Object.assign(this.state, patch); ready?.();
+        const host = {props: {vm: {runtime}}, state: {}, setState(update, ready) {
+            const patch = typeof update === 'function' ? update(this.state, this.props) : update;
+            if (patch) Object.assign(this.state, patch);
+            ready?.();
         }};
         (function () {${circuitSource.slice(ownerStart, ownerEnd)}}).call(host);
         window.addEventListener('bw-circuit-clock-owner', host._couplingHandler);
@@ -253,12 +255,31 @@ test('real BASIC canvas uses origins, relative lines, points, triangles and rect
     assert.equal(await page.locator('[data-testid="bw-vdu-unsupported"]').count(), 0);
 });
 
+test('Electron graphics and the last text row reach the full size canvas, then reset in MODE 0', {timeout: 15000}, async t => {
+    const {page} = await pageFor(t);
+    const canvas = page.locator('[data-testid="bw-vdu-terminal"] canvas');
+    for (const mode of [1, 9]) {
+        const result = await runSource(page, `MODE ${mode}\nGCOL 0,1\nMOVE 640,256\nPLOT 153,80,0\nPRINT TAB(2,31);"LAST";\nEND\n`);
+        assert.equal(result.diagnostic, null);
+        assert.deepEqual(await canvas.evaluate(c => {
+            const ctx = c.getContext('2d');
+            const last = ctx.getImageData(32, 496, 64, 16).data;
+            return [c.width, c.height, ...ctx.getImageData(320, 384, 1, 1).data,
+                last.some((v, i) => i % 4 !== 3 && v > 128)];
+        }), [640, 512, 255, 0, 0, 255, true]);
+        assert.equal(await page.locator('[data-testid="bw-vdu-unsupported"]').count(), 0);
+    }
+    await runSource(page, 'MODE 0\nPRINT "compact"\nEND\n');
+    assert.deepEqual(await canvas.evaluate(c => [c.width, c.height]), [320, 256]);
+});
+
 test('unsupported canvas commands produce visible diagnostics and reset with a new run', {timeout: 15000}, async t => {
     const {page} = await pageFor(t);
-    const result = await runSource(page, 'MODE 0\nPLOT 153,64,64\nGCOL 3,1\nDRAW 100,100\nEND\n');
+    // PLOT 153 now paints a filled circle. Arc PLOT 161 is still unsupported.
+    const result = await runSource(page, 'MODE 0\nPLOT 161,64,64\nGCOL 3,1\nDRAW 100,100\nEND\n');
     assert.equal(result.diagnostic, null, 'the interpreter and renderer have separate capabilities');
     const notice = page.locator('[data-testid="bw-vdu-unsupported"]');
-    assert.match(await notice.textContent(), /PLOT 153.*GCOL 3/);
+    assert.match(await notice.textContent(), /PLOT 161.*GCOL 3/);
     await runSource(page, 'MODE 0\nPRINT "clear"\nEND\n');
     assert.equal(await notice.count(), 0);
 });
