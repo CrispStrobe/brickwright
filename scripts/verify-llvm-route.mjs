@@ -209,6 +209,19 @@ try {
             null, {timeout: 180000});
         console.log('LLVM-08b compiled BASIC journey: PASS');
     }
+
+    // LLVM-06: only when the pinned pack declares stm32f103-console. The ELF boots on
+    // the Debug panel's LabWired STM32F103; USART1 is its serial console.
+    if ((record.targets || []).includes('stm32f103-console')) {
+        await selectCodeLanguage(page, '🔧 C');
+        await page.getByTestId('bw-device-select').selectOption('');
+        await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("f103 says ");\n  bw_put_i32(6 * 7);\n' +
+            '  bw_putc(\'\\n\');\n  return 42;\n}\n');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-stm32');
+        await page.getByTestId('bw-run-c-llvm-stm32').click();
+        await serialShows('f103 says 42');
+        console.log('LLVM-06 STM32F103 journey: PASS');
+    }
 } catch (error) {
     // Say where the journey stood: the status line, the output pane and a screenshot.
     const page = browser?.contexts()[0]?.pages()[0];
