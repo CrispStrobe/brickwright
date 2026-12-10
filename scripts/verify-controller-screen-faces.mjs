@@ -78,7 +78,10 @@ try {
     const stop = page.getByTestId('bw-code-stop');
     const dock = page.locator('[data-bw-stage-dock=controller]');
 
+    const device = page.getByTestId('bw-device-select');
     const machine = async (id, face, program, typed, expectText, breakKeys) => {
+        // Since #2638 the CPC and C64 profiles belong to their own devices.
+        await device.selectOption(face === 'c64' ? 'c64' : 'cpc6128');
         await profile.selectOption(id);
         await typeIntoEditor(page, program);
         await run.click();
@@ -128,6 +131,7 @@ try {
 
     // In-app CrispBASIC: the owner's interactive bugzap.bas into the program screen.
     if (bugzapPath) {
+        await device.selectOption('');
         await profile.selectOption('crispbasic');
         await typeIntoEditor(page, '10 REM');
         const listing = await readFile(bugzapPath, 'utf8');
