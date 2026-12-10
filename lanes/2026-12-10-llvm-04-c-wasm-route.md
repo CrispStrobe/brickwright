@@ -14,6 +14,10 @@
   Problems rows (through the existing Problems model, no change to its ownership),
   an optional package-identity field in the code document record, tracked mirrors,
   focused unit tests and one browser journey.
+- Extended 2026-12-10 to the Brickwright half of LLVM-05: a `llvm-rv32` C row for
+  the RV32 console (device riscv32) compiling with the pack's `riscv32-console`
+  profile and booting through the existing RV32 image path (`bw-asm-rom-ready`),
+  on branch `feat/llvm-05-rv32-route` stacked on the LLVM-04 branch.
 - Excludes: the Problems model and panel, language services, the language matrix
   UI, SDCC and every other compiler route, CrispLLVM itself, project tabs (IDE-07).
 - Coordination: any change needed inside `code-problems.js` or the IDE session
