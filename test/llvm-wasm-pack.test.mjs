@@ -134,7 +134,7 @@ test('install pins cache name and manifest; compilers come from the installation
     assert.deepEqual(log, []);
     assert.ok(adapter.calls.some(([name]) => name === 'createCompiler'));
     const install = adapter.calls.find(([name]) => name === 'install');
-    assert.deepEqual(install[2], {cacheName: 'bw-llvm-wasm-v1', manifestSha256: sha(manifestBytes), storage: 'indexeddb', onProgress: undefined});
+    assert.deepEqual(install[2], {cacheName: 'bw-llvm-wasm-v1', manifestSha256: sha(manifestBytes), storage: 'indexeddb', onProgress: undefined, signal: undefined});
     assert.equal(await removeLlvmPack({record: record(), openStore: installed(), importModule, fetchImpl: network(files, log)}), true);
     assert.deepEqual(adapter.calls.at(-1), ['remove', 'bw-llvm-wasm-v1', {storage: 'indexeddb'}]);
     assert.deepEqual(log, [], 'removal works offline from the installation');
