@@ -28,6 +28,13 @@
   profile and running the program with the adapter's `runWasiInWorker` (streamed
   output, Stop, time limit), on branch `feat/llvm-12-wasi-route` stacked on the
   LLVM-07 branch.
+- Extended 2026-12-10 to the Brickwright half of LLVM-06 and LLVM-08b:
+  a `llvm-stm32` C row (no project device; the F103 is a LabWired chip, not a
+  code device) that compiles with the pack's `stm32f103-console` profile and
+  hands the ELF to the Debug panel's LabWired chip path (`labwiredChip:
+  'stm32f103'`), and a compiled-CrispBASIC profile through the WASI console,
+  on `feat/llvm-12-wasi-route` and `feat/llvm-06-stm32-route`. No new device,
+  capability or engine mapping.
 - Excludes: the Problems model and panel, language services, the language matrix
   UI, SDCC and every other compiler route, CrispLLVM itself, project tabs (IDE-07).
 - Coordination: any change needed inside `code-problems.js` or the IDE session
