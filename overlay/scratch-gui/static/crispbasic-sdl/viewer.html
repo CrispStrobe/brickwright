@@ -11,6 +11,14 @@ p{margin:1rem}
 iframe{width:100%;flex:1;border:0}
 form,canvas{margin:0 1rem 1rem}
 canvas{display:block;width:calc(100% - 1rem);height:calc(100% - 1rem);min-height:0;object-fit:contain;margin:.5rem;align-self:center;background:black}
+/* SDL follows the canvas client size after presentation. Keep the 640 x 512
+   display centred at 5:4 even in a tall or wide Controller widget. */
+button[hidden]+canvas{
+    flex:none;
+    margin:auto;
+    width:min(100vw - 1rem, 125vh - 1.25rem);
+    height:min(80vw - .8rem, 100vh - 1rem)
+}
 canvas:focus-visible{outline:2px solid #72d5ce}
 button{align-self:center;margin:.5rem;padding:.5rem 2rem;font:inherit;border:0;border-radius:.4rem;background:#72d5ce;color:#101820;cursor:pointer}
 button:disabled{opacity:.6}

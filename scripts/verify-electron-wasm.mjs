@@ -108,6 +108,8 @@ async function play(browser, entry, {input, anchor}, stop = false) {
         assert.equal(await frame.evaluate(() => proof.keys > 0), true, await status());
         const painted = () => frame.waitForFunction(() => {
             const screen = document.querySelector('canvas');
+            const rect = screen.getBoundingClientRect();
+            if (rect.width <= 0 || Math.abs(rect.width - rect.height * 1.25) > 2) return false;
             const ctx = new OffscreenCanvas(160, 128).getContext('2d');
             ctx.drawImage(screen, 0, 0, 160, 128);
             const pixels = new Uint32Array(ctx.getImageData(0, 0, 160, 128).data.buffer);

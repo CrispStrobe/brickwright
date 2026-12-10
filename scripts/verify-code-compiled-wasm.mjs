@@ -75,7 +75,14 @@ try {
     const frame = page.frameLocator('[data-testid="bw-controller-code-display"]');
     const canvas = isolated ? frame.locator('canvas') : display.locator('canvas');
     const startDisplay = async () => {
-        if (isolated) await frame.getByRole('button', {name: 'Start'}).click();
+        if (!isolated) return;
+        // Use the native MODE 8 viewport for the same reference
+        // positions as the supplier. The picker probe separately uses
+        // responsive Controller sizes on the packaged activities.
+        await canvas.evaluate(surface => Object.assign(surface.style, {
+            width: '640px', height: '512px', flex: 'none', maxWidth: 'none'
+        }));
+        await frame.getByRole('button', {name: 'Start'}).click();
     };
     const awaitStatus = status => page.waitForFunction(expected => document.querySelector('[data-testid="bw-code-editor"]')
         ?.getAttribute('data-code-operation-status') === expected, status);
@@ -94,9 +101,9 @@ try {
                 await image.decode();
                 const w = image.naturalWidth;
                 const h = image.naturalHeight;
-                const fit = Math.min(w / surface.width, h / surface.height);
-                const dx = surface.width * fit;
-                const dy = surface.height * fit;
+                const fit = Math.min(w / 640, h / 512);
+                const dx = 640 * fit;
+                const dy = 512 * fit;
                 const ctx = new OffscreenCanvas(w, h).getContext('2d');
                 ctx.drawImage(image, 0, 0);
                 const at = (x, y) => Array.from(ctx.getImageData(
@@ -105,7 +112,8 @@ try {
                 return {pixel: at(80, 470), green: at(300, 421), blue: at(450, 421),
                     size: [w, h], buffer: [surface.width, surface.height]};
             }, png.toString('base64'));
-            if (sample.pixel === expected) return;
+            if (sample.pixel === expected && (expected !== '255,0,0,255' ||
+                (sample.green === '0,255,0,255' && sample.blue === '0,0,255,255'))) return;
             await page.waitForTimeout(75);
         } while (Date.now() < until);
         assert.fail('The displayed Controller pixel should be ' + expected + ', saw ' + JSON.stringify(sample));
