@@ -159,6 +159,7 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.equal(result.resources.memoryGrowth, false);
         assert.ok(!result.commands[0].args.includes('-fwasm-exceptions'));
         assert.ok(!result.commands[0].args.includes('-sSUPPORT_LONGJMP=wasm'));
+        assert.ok(!result.commands[0].args.includes('-lsetjmp'));
         const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output],
             {encoding: 'utf8', timeout: 10000});
         assert.equal(run.status, 0, run.stderr);
@@ -169,10 +170,8 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.deepEqual(report.events, []);
     });
 
-    test(`real ${target} command handles BASIC ON ERROR with standalone Emscripten Wasm`, {
-        skip: wasmOptions.skip || (!isEmscriptenCommand(wasmCompiler) && 'Wasm longjmp qualification uses Emscripten')
-    }, async t => {
-        assert.equal(wasmAvailable, true, 'An Emscripten compiler is required');
+    test(`real ${target} command handles BASIC ON ERROR with standalone Wasm`, wasmOptions, async t => {
+        assert.equal(wasmAvailable, true, 'A WASI compiler is required');
         const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.wasm');
         const source = [
             '10 ON ERROR PRINT ;ERR;":";ERL;":";REPORT$:END',
@@ -186,8 +185,10 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         ].join('\n') + '\n';
         await writeFile(sourcePath, generated(source, target));
         const result = await buildExtendedCompiledC({sourcePath, target, output, cc: wasmCompiler});
-        assert.ok(result.commands[0].args.includes('-fwasm-exceptions'));
-        assert.ok(result.commands[0].args.includes('-sSUPPORT_LONGJMP=wasm'));
+        const required = isEmscriptenCommand(wasmCompiler)
+            ? ['-fwasm-exceptions', '-sSUPPORT_LONGJMP=wasm']
+            : ['-mllvm', '-wasm-enable-sjlj', '-mexception-handling', '-lsetjmp'];
+        for (const flag of required) assert.ok(result.commands[0].args.includes(flag), flag);
         assert.deepEqual([...new Set(result.abi.imports.map(item => item.module))], ['wasi_snapshot_preview1']);
         const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output],
             {encoding: 'utf8', timeout: 10000});

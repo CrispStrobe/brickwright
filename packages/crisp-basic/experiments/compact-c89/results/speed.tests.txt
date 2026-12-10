@@ -1,0 +1,26 @@
+ok   build/speed: arith-precedence
+ok   build/speed: float-format
+ok   build/speed: float-exact-int
+ok   build/speed: compare-logic
+ok   build/speed: transcendental
+ok   build/speed: int-abs-sgn
+FAIL build/speed: strings
+  want "HELLO WORLD 11 \nHE|ELL|LO|LO\nA 42|-1.5 4.5 -2  65 \n"
+  got  "HELLO WORLD 11 \nHE|ELL|LO|LO\nA 42|-1.5 4.55 -2  65 \n"
+ok   build/speed: print-separators
+ok   build/speed: for-step
+ok   build/speed: nested-for
+ok   build/speed: goto-gosub
+ok   build/speed: if-then-else
+ok   build/speed: arrays
+ok   build/speed: errors
+ok   build/speed: list
+ok   build/speed: string-gc
+ok   build/speed: string-gc-big
+ok   build/speed: input
+ok   build/speed: new-and-vars
+ok   build/speed: fib-recursion-gosub
+ok   build/speed: primes
+ok   build/speed: sieve
+ok   build/speed: for-skip
+22/23 passed

@@ -1,21 +1,27 @@
 # CrispBASIC
 
-CrispBASIC is a BBC BASIC development kit. It builds on Richard Russell’s
+CrispBASIC is a BBC-BASIC-compatible development kit. It builds on Richard Russell’s
 [BBC BASIC for SDL (BBCSDL)](https://github.com/rtrussell/BBCSDL) interpreter
 and adds an [independent compiler](COMPILER.md), a [command-line interface](CLI.md),
 [embeddable runtimes](ARCHITECTURE.md), and tools for shipping and debugging
 BASIC programs.
 
 - **Run BASIC** from a terminal, in a desktop SDL application with graphics
-  and sound, or in a [restricted WebAssembly runtime](wasm/README.md) in Node.js
-  or a browser.
+  and sound, or in a [restricted WebAssembly runtime](wasm/README.md) (with
+  BBC SOUND/ENVELOPE through Web Audio) in Node.js or a browser.
 - **Compile BASIC** to C99 or compact C89, then build native executables,
   WebAssembly, retrocomputer programs or microcontroller firmware. The
   compiler supports a [documented subset](COMPILER.md#supported-language) of
   BBC BASIC, with [target-specific limits](COMPILER.md#refusals-and-current-boundaries).
+- **Write inline assembly** with [native, Z80 and Pico examples](examples/assembler/EXISTING.md)
+  or the [NMOS 6502 guest](examples/assembler/README.md) for compiled WebAssembly.
+  Run `npm run package:assembler` after `npm ci` to build a standalone
+  [offline editor and debugger](examples/assembler/README.md#offline-6502-lab).
 - **Edit and debug** in [native builds of SDLIDE and TouchIDE](docs/ide-build-status.md).
   CrispBASIC also provides a [source debugger](docs/debug-protocol.md) for
   independently compiled code.
+- **Embed a small interpreter** with [CrispBASIC Compact](compact/README.md),
+  a portable C89 BASIC core for 8-bit ROMs and microcontrollers.
 - **Package and embed** programs as [standalone desktop applications](SDL-BUNDLING.md)
   or [offline web bundles](SDL-WEB.md), or connect BASIC to
   [Brickwright’s simulated devices](BRICKWRIGHT.md).
@@ -41,6 +47,17 @@ node bin/crispbasic.mjs compile examples/structured.bas -o .build/structured
 
 See the [examples](examples), [workflow guide](docs/workflows.md),
 and [compiler target list](COMPILATION-TARGETS.md) for more routes.
+
+## Electron-inspired starter programs
+
+The [starter collection](examples/electron-starter/README.md) contains eighteen
+new BSD-3-Clause programs: games, drawing and music tools, animated demonstrations
+and teaching activities. Build the full SDL runtime and the collection package
+to explore them through its menu. The sources and presentation are independently
+authored; original Electron hardware compatibility remains unqualified.
+These are functional prototypes. The [original screenshot review](examples/electron-starter/VISUAL-REVIEW.md)
+records presentation and behaviour gaps, and identifies the still-unimplemented
+nineteenth activity, BYE.
 
 ## CrispLib
 

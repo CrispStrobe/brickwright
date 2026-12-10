@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "name": "Electron-inspired starter programs",
+  "license": "BSD-3-Clause",
+  "implementation": {
+    "status": "functional-prototypes",
+    "visualFidelity": "not-original-screen-reproductions"
+  },
+  "historicalInventory": {
+    "advertisedCount": 19,
+    "identifiedCount": 19,
+    "implementedCount": 18,
+    "mainCount": 15,
+    "bookCount": 4,
+    "reconciled": true,
+    "physicalTapeEditionVerified": false,
+    "identifiedButUnimplemented": [
+      {
+        "id": "bye",
+        "historicalName": "BYE",
+        "group": "main",
+        "status": "unimplemented"
+      }
+    ],
+    "note": "The inspected English INTRO menu lists 15 main names, including BYE; four book activities bring the identified total to 19. This reconciles the names, but the exact physical tape edition has not been verified."
+  },
+  "targets": {
+    "bbcsdl-full-native": "linux-x64-validated",
+    "original-electron": "unqualified",
+    "browser": "unqualified",
+    "brickwright": "pending-adoption",
+    "crispbasic-compact": "unqualified",
+    "independent-compiler": "unqualified"
+  },
+  "programs": [
+    {
+      "id": "intro",
+      "historicalName": "INTRO",
+      "file": "intro.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "keyboard",
+      "historicalName": "KEYBOARD",
+      "file": "keyboard.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "sketch",
+      "historicalName": "SKETCH",
+      "file": "sketch.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented"
+    },
+    {
+      "id": "piano",
+      "historicalName": "PIANO",
+      "file": "piano.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented"
+    },
+    {
+      "id": "dodgems",
+      "historicalName": "DODGEMS",
+      "file": "dodgems.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented"
+    },
+    {
+      "id": "biorhythms",
+      "historicalName": "BIORHYTHMS",
+      "file": "biorhythms.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "clock",
+      "historicalName": "CLOCK",
+      "file": "clock.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented"
+    },
+    {
+      "id": "gomoku",
+      "historicalName": "GOMOKU",
+      "file": "gomoku.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented"
+    },
+    {
+      "id": "message",
+      "historicalName": "MESSAGE",
+      "file": "message.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "patterns",
+      "historicalName": "PATTERNS",
+      "file": "patterns.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented"
+    },
+    {
+      "id": "marslander",
+      "historicalName": "MARSLANDER",
+      "file": "marslander.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented"
+    },
+    {
+      "id": "bugzap",
+      "historicalName": "BUGZAP",
+      "file": "bugzap.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented"
+    },
+    {
+      "id": "island",
+      "historicalName": "ISLAND",
+      "file": "island.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented"
+    },
+    {
+      "id": "planets",
+      "historicalName": "PLANETS",
+      "file": "planets.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented"
+    },
+    {
+      "id": "greeter",
+      "historicalName": "GREETER",
+      "file": "greeter.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "rivergame",
+      "historicalName": "RIVERGAME",
+      "file": "rivergame.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "turtle",
+      "historicalName": "TURTLE",
+      "file": "turtle.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    },
+    {
+      "id": "solver",
+      "historicalName": "SOLVER",
+      "file": "solver.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented"
+    }
+  ]
+}

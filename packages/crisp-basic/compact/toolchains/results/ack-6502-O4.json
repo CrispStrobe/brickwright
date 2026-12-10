@@ -1,0 +1,27 @@
+{
+ "name": "ack-6502-O4",
+ "label": "ACK (main = integration), -O4: does not fit",
+ "cpu": "6502",
+ "order": 23,
+ "baseline": false,
+ "builds": "yes, does not fit",
+ "sizes": {
+  "modules": {
+   "fp": 13050,
+   "fpio": 6049,
+   "fmath": 4063,
+   "fconsts": 222,
+   "strs": 6018,
+   "expr": 7804,
+   "stmt": 6463,
+   "prog": 949,
+   "token": 10038,
+   "repl": 3287,
+   "out": 455,
+   "machine": 2994,
+   "hal_c64": 1712
+  },
+  "total": 82176,
+  "fits": false
+ }
+}

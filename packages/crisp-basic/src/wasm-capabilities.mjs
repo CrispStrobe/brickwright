@@ -19,7 +19,7 @@ export const WASM_CAPABILITIES = freeze({
     language: 'BBC BASIC (BBCSDL core)',
     profile: 'restricted-headless',
     execution: {run: true, input: true, cancellation: true, timeout: true, outputLimit: true},
-    output: {text: true, rawVdu: true, graphics: false, sound: false},
+    output: {text: true, rawVdu: true, graphics: false, sound: true},
     debug: {pause: false, step: false, breakpoints: false, variables: false, callStack: false},
     hardware: false,
     simulation: {available: true, enabled: false, basicBridge: false,

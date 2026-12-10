@@ -3,6 +3,12 @@
 For desktop packaging, start with **the Linux ARM64 clean installation**. The [Linux x86-64 installation record](validation/linux-x64-install-20261205/README.md) provides the compiler and SDL checks.
 For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [HISTORY.md](HISTORY.md) for completed work and its evidence.
 
+## Inline assembly
+
+- [x] **Qualify the [compiled 6502 guest](examples/assembler/README.md).** A WASI SDK build passed all 253 input pairs. Compare each return against the [source interpreter](examples/assembler/INTERPRETER.md), including memory and CPU traces, with `npm run test:assembler:wasm`.
+- [x] **Debug editable source offline.** Rebuild and exercise the [single-file lab](examples/assembler/README.md#offline-6502-lab) with `npm run test:assembler:browser`. Test [structured CALL](examples/assembler/CALL.md) and existing [machine listings](examples/assembler/EXISTING.md) on their own routes.
+- [ ] **Adopt the worker in Brickwright's Code tab.** Pin a qualified supplier, select the profile explicitly and verify the edited project after an offline save and reopen. See [ASM-06](docs/assembler-roadmap.md) for the editor and debugger acceptance tests.
+
 ## Compact EM and compiler compatibility
 
 - [ ] **Run the micro:bit V2 fixtures on hardware.** Flash the numeric-output and `RETURN` images in the [board record](validation/board-integration-20261205/README.md). Record the board, image hashes and serial output against the expected output.
@@ -31,6 +37,16 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 - [ ] **Qualify Windows compiled graphics (SC02).** Exercise draw/readback, input, cancellation and child cleanup on the Windows transport. For combined graphics and debugging, pause a drawing program, inspect it and resume the same graphics stream. [Graphics contract](GRAPHICS.md)
 
 ## Consumer adoption and later backends
+
+### Electron-inspired starter collection
+
+- [ ] **Observe and implement BYE.** The English INTRO index identifies the missing nineteenth name. Obtain its visible closing sequence and exit behaviour, then write the missing activity and qualify its launch/exit. Record the physical tape edition separately; names alone do not verify its directory. [Visual evidence and gaps](examples/electron-starter/VISUAL-REVIEW.md)
+- [ ] **Correct the game presentation and observed rules.** Start with GOMOKU's 19-by-19 cell board and first-player choice, MARSLANDER's filled terrain and documented landing progression, and BUGZAP's sparse playfield. Find the cassette-specific DODGEMS screen before choosing its layout. Write observation-based briefs, implement new geometry, and compare representative new frames with the cited references. Keep unobserved timing/AI behaviour explicit.
+- [ ] **Complete the teaching and demonstration comparison.** Restore the observed keyboard lesson stages, PIANO octave selection and retained musical score, SKETCH's visible drawing controls, and the identified graphics demonstrations. Establish CLOCK/BIORHYTHMS/GREETER/SOLVER references and the book activities' actual user interaction. Check all nineteen names against the visual-review matrix; each needs verified coverage or an explicit remaining gap.
+- [ ] **Adopt the starter collection in Brickwright.** After the supplier PR is qualified, pin that commit and expose the examples in the Code tab. Run, edit, stop and restart representative graphics/audio/game examples and check project save/reopen. Coordinate with the current supplier-adoption PR rather than replacing its runtime work.
+- [ ] **Qualify an original-Electron edition.** Establish BBC BASIC II compatibility, memory budgets and responsive gameplay for every program, then generate and test a new cassette image. Record hardware/emulator and ROM provenance; keep those claims separate from modern SDL results.
+
+### Other consumer and backend work
 
 - [ ] **Refresh the external corpus pin.** In [the BBC BASIC corpus](https://github.com/CrispStrobe/bbcbasic), pin a qualified supplier commit. Run [the external audit](scripts/audit-external-corpus.mjs) and compare accepted path/profile sets, fixed outputs, target builds and MCU cold boots against the previous lock.
 - [ ] **Advance the Brickwright pin.** Run `npm run package:crispbasic:check` in Brickwright and build the production editor. Edit and run BASIC in the Code tab, save the project and reopen it in fresh storage. Record both repositories’ SHAs. [Consumer procedure](BRICKWRIGHT.md)

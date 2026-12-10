@@ -1,0 +1,56 @@
+{
+ "name": "cc65-asm",
+ "label": "cc65 2.18 -Oirs + asm float core",
+ "cpu": "6502",
+ "order": 12,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 2204,
+   "fpio": 2641,
+   "fmath": 1882,
+   "fconsts": 210,
+   "strs": 2476,
+   "expr": 3158,
+   "stmt": 3130,
+   "prog": 479,
+   "token": 3845,
+   "repl": 1497,
+   "out": 184,
+   "machine": 1276,
+   "hal_c64": 317,
+   "fp_6502": 1104
+  },
+  "total": 26568
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 1897054,
+  "BM2": 10518888,
+  "BM3": 29871548,
+  "BM4": 29693720,
+  "BM5": 31753203,
+  "BM6": 47807877,
+  "BM7": 80739752,
+  "BM8": 11945427
+ },
+ "cpuHz": 985248
+}

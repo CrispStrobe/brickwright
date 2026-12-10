@@ -373,6 +373,9 @@ test('browser worker deadlines, cancellation, snapshots and reuse execute real W
                 const module = await WebAssembly.compile(compiledSessionFixture('fresh-memory'));
                 result.freshMemory = [];
                 for (let index = 0; index < 2; index++) result.freshMemory.push([...(await session.run(module)).stdout]);
+                const assembler = compiledSessionFixture('assembler');
+                result.assemblerExit = (await session.run(assembler, {assembler: 'nmos6502'})).exitCode;
+                result.assemblerRefusal = await failureCode(session.run(assembler));
                 const application = compiledSessionFixture('echo');
                 const input = Uint8Array.of(0, 128, 255, 26, 10);
                 const copied = session.run(application, {input});
@@ -400,6 +403,8 @@ test('browser worker deadlines, cancellation, snapshots and reuse execute real W
         assert.equal(actual.cancelled, 'cancelled');
         assert.equal(actual.aborted, 'cancelled');
         assert.deepEqual(actual.freshMemory, [[1], [1]]);
+        assert.equal(actual.assemblerExit, 0);
+        assert.equal(actual.assemblerRefusal, 'missing-assembler');
         assert.deepEqual(actual.snapshotted, [0, 128, 255, 26, 10]);
         assert.equal(actual.buffersAttached, true);
         assert.equal(actual.callbackRefusal, true);

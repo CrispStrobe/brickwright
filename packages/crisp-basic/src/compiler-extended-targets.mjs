@@ -7,6 +7,7 @@ import path from 'node:path';
 import {isEmscriptenCommand, resolveNativeTool, resolveToolCommand} from './toolchain-command.mjs';
 
 import {listExtendedCompilerTargets, resolveExtendedCompilerTarget} from './compiler-target-catalog.mjs';
+import {guestArity} from './assembler/guest.mjs';
 import {inspectCompiledWasmDeclarations} from './compiled-wasm.mjs';
 export {listExtendedCompilerTargets, resolveExtendedCompilerTarget};
 
@@ -102,7 +103,8 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
     const imports = WebAssembly.Module.imports(module);
     for (const item of imports) {
         const allowed = item.kind === 'function' &&
-            ((item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
+            ((item.module === 'crispbasic_6502' && Object.hasOwn(guestArity, item.name)) ||
+             (item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
              (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)) ||
              (target === 'wasm32-wasi' && item.module === 'crispbasic_debug' && ['write', 'read_command'].includes(item.name)) ||
              (['crispbasic_graphics', 'crispbasic_file'].includes(item.module) && item.name === 'request'));
@@ -217,18 +219,23 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
             const compiler = cc || process.env.WASI_CC || (wasiSdkPath && path.join(wasiSdkPath, 'bin', 'clang')) || process.env.EMCC || 'emcc';
             const emscripten = isEmscriptenCommand(compiler);
             const flags = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections'];
+            const traps = /^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(await readFile(stagedSource, 'utf8'));
             if (emscripten) {
                 flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
                     `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');
                 // Standalone Wasm commands have no JavaScript wrappers for setjmp/longjmp.
-                if (/^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(await readFile(stagedSource, 'utf8'))) {
+                if (traps) {
                     flags.push('-fwasm-exceptions', '-sSUPPORT_LONGJMP=wasm');
                 }
             } else flags.push('--target=wasm32-wasi',
                 ...((wasiSysroot || wasiSdkPath) ? [`--sysroot=${path.resolve(wasiSysroot || path.join(wasiSdkPath, 'share', 'wasi-sysroot'))}`] : []),
                 ...(wasmLd ? [`-fuse-ld=${await linkerPath(wasmLd, BuildError)}`] : []),
                 '-Wl,--allow-undefined', '-Wl,--export-memory', `-Wl,--initial-memory=${memoryBytes}`, `-Wl,--max-memory=${memoryBytes}`, `-Wl,-z,stack-size=${stackBytes}`);
-            await run(compiler, [...flags, 'program.c', '-lm', '-o', 'program.wasm']);
+            // WASI SDK implements setjmp via WebAssembly exceptions in libsetjmp.
+            // Ordinary programs must not acquire an exception or library dependency.
+            if (traps && !emscripten) flags.push('-mllvm', '-wasm-enable-sjlj', '-mexception-handling');
+            await run(compiler, [...flags, 'program.c', '-lm', ...(traps && !emscripten ? ['-lsetjmp'] : []),
+                '-o', 'program.wasm']);
             try { abi = verifyCompiledWasm(await readFile(path.join(work, 'program.wasm')), target.id, memoryBytes); }
             catch (error) { throw new BuildError('invalid-artifact', error.message); }
             resources = {linearMemoryBytes: memoryBytes, stackBytes, memoryGrowth: false, numericFormat: 'binary64'};

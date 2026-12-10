@@ -1,0 +1,55 @@
+{
+ "name": "sdcc-z80-default",
+ "label": "SDCC 4.5, default allocator",
+ "cpu": "z80",
+ "order": 1,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "expr": 2647,
+   "fconsts": 210,
+   "fmath": 1498,
+   "fp": 4244,
+   "fpio": 2067,
+   "hal_cpc": 69,
+   "machine": 933,
+   "out": 98,
+   "prog": 242,
+   "repl": 1111,
+   "stmt": 2183,
+   "strs": 2019,
+   "token": 3235
+  },
+  "total": 21281
+ },
+ "machine": "cpc",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 7059940,
+  "BM2": 19226256,
+  "BM3": 71334256,
+  "BM4": 74257532,
+  "BM5": 77561532,
+  "BM6": 116717384,
+  "BM7": 161729384,
+  "BM8": 39896860
+ },
+ "cpuHz": 4000000
+}

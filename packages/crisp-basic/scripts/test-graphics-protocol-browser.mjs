@@ -24,7 +24,7 @@ async function include(name) {
     const source = await readFile(filename);
     inputs.set(path, {path, bytes: source.length, sha256: digest(source)});
     routes.set('/' + path, source);
-    if (!path.endsWith('.mjs')) return;
+    if (!/\.m?js$/.test(path)) return;
     for (const match of source.toString('utf8').matchAll(/\b(?:import|export)\s+(?:[^'";]*?\bfrom\s*)?(['"])([^'"]+)\1/g)) {
         if (match[2].startsWith('.')) await include(relative(root, resolve(dirname(filename), match[2])));
     }

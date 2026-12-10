@@ -4,8 +4,8 @@
  * bounded error messages and scalar values, never native function addresses.
  * read_byte and sleep_ms may suspend the complete interpreter stack. A host
  * must not re-enter crisp_run while it is suspended. One instance runs once.
- * Files, OS commands, native calls, graphics queries and sound are denied by
- * this profile; adding a capability requires an explicit new host contract.
+ * Files, OS commands, native calls and graphics queries are denied by this
+ * profile; adding a capability requires an explicit new host contract.
  */
 #ifndef CRISP_HOST_H
 #define CRISP_HOST_H
@@ -19,6 +19,16 @@ void crisp_host_sleep_ms(int milliseconds);
 uint32_t crisp_host_now_ms(void);        /* monotonic milliseconds, modulo 2^32 */
 void crisp_host_error(int code, const char *message, unsigned short basic_line);
 void crisp_host_exit(int code);
+
+/* BBC sound. SOUND passes the raw &HSFC channel word, amplitude (-15..0 or
+ * envelope 1..16), pitch and duration bytes; it may suspend the complete C
+ * stack while the channel's queue is full. ENVELOPE passes its 14 bytes.
+ * sound_free returns ADVAL(-5..-8) for channel 0..3; sound_off is SOUND OFF. */
+void crisp_host_sound(int channel, int amplitude, int pitch, int duration);
+void crisp_host_envelope(int n, int t, int pi1, int pi2, int pi3, int pn1, int pn2, int pn3,
+    int aa, int ad, int as, int ar, int ala, int ald);
+int crisp_host_sound_free(int channel);
+void crisp_host_sound_off(void);
 
 /* Dedicated simulation ABI. No names, pointers, strings or host addresses
  * cross this boundary. Operations: 1 pinMode, 2 digitalWrite, 3 digitalRead,

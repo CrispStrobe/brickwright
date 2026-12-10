@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data:">
+<title>CrispBASIC · 6502 Lab</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>6502 Lab</span></div>
+    <div class="spacer"></div><span id="profile">NMOS 6502 &nbsp; / &nbsp; 64 KiB</span>
+    <button id="help">Quick guide</button>
+</header>
+<nav aria-label="Debug controls">
+    <button id="run" class="primary" title="Run from the start, or continue after a stop (F5)">▷ Run</button>
+    <button id="step" title="One BASIC statement or one CPU instruction (F11)">Step into</button>
+    <button id="next" title="Continue to the next BASIC statement (F10)">Next BASIC</button>
+    <button id="stop" title="Terminate the worker (Esc)" disabled>■ Stop</button>
+    <div class="spacer"></div>
+    <button id="tour" title="Break before USR and watch the store to &amp;201F">Trace multiply</button>
+    <button id="reset" title="Clear all stops and start with fresh memory">Reset</button>
+</nav>
+<div class="status" role="status"><b id="badge">Ready</b><span id="status"></span><span class="spacer"></span><span id="stats"></span></div>
+<main>
+    <section id="source">
+        <div class="heading">
+            <select id="lesson" aria-label="Program"></select>
+            <span class="spacer"></span>
+            <button id="open">Open</button><input type="file" id="file" accept=".bas,.txt" hidden>
+            <button id="save">Save .bas</button>
+        </div>
+        <div class="workspace">
+            <div id="numbers" aria-label="BASIC breakpoints"></div>
+            <div class="code">
+                <pre id="paint" aria-hidden="true"></pre>
+                <textarea id="editor" aria-label="BASIC and 6502 source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="65536"></textarea>
+                <div id="suggestions" hidden></div>
+            </div>
+        </div>
+        <div class="foot"><button id="complete">Complete</button><span id="context">Ctrl + Space</span><span class="spacer"></span><span id="location"></span></div>
+    </section>
+    <div id="middle">
+        <section id="processor">
+            <div class="heading"><h2>Processor</h2><span class="spacer"></span><span id="cost"></span></div>
+            <div id="current"></div>
+            <div id="registers"></div>
+            <div id="flags"></div>
+        </section>
+        <section id="ram">
+            <div class="heading"><h2>Memory</h2><span class="spacer"></span><button id="code">Code</button><button id="stack">Stack</button><label>&amp;<input id="address" value="2000" aria-label="Memory start address in hex" maxlength="5"></label></div>
+            <div id="memory"></div>
+            <div class="foot"><label>Watch write &nbsp;&amp;<input id="watch" maxlength="5" placeholder="201F" aria-label="Write watchpoint in hex"></label><span class="spacer"></span><span id="write"></span></div>
+        </section>
+        <section id="io">
+            <div class="heading"><h2>Console</h2><span class="spacer"></span><button id="inputButton">Input</button></div>
+            <textarea id="input" placeholder="One number per line" aria-label="BASIC input" rows="3" maxlength="65536" hidden></textarea>
+            <pre id="output"></pre>
+        </section>
+    </div>
+    <div id="right">
+        <section id="machine">
+            <div class="heading"><h2>Assembly listing</h2><span class="spacer"></span><span id="count"></span></div>
+            <div class="listingRow legend"><span>Addr</span><span>Bytes</span><span>Instruction</span><span>Line</span></div>
+            <div id="listing"></div>
+            <div class="foot" id="listingHint">Click an address to toggle a CPU stop.</div>
+        </section>
+        <section id="bindings">
+            <div class="heading"><h2>BASIC variables</h2><span class="spacer"></span><span>Dec / hex</span></div>
+            <div id="variables"></div>
+        </section>
+    </div>
+</main>
+<footer><span id="tip"></span><button id="licenses">Licenses</button></footer>
+<dialog id="guide">
+    <form method="dialog"><button>Close</button></form>
+    <h1>Step from BASIC into a 6502</h1>
+    <ol>
+        <li>Open <strong>Multiply</strong> and choose <strong>Trace multiply</strong>. The program pauses just before USR on line 22. BASIC has assembled the routine with 7 as the operand at &amp;2008.</li>
+        <li>Choose <strong>Step into</strong> to execute LDA. Step again to follow the loop. Select <strong>Stack</strong> to find the return address in the last two bytes of page one.</li>
+        <li>Choose <strong>Continue</strong> to watch STA write &amp;2A (42) at &amp;201F. <strong>Next BASIC</strong> finishes the call and pauses on line 23.</li>
+        <li>Choose <strong>Reset</strong>, change <code>base%=7</code> to <code>base%=30</code> and run. The low byte of 300 is 44. Find the new operand after the second assembly pass.</li>
+    </ol>
+    <h2>Controls</h2>
+    <p>Line numbers pause before BASIC statements. Addresses in the listing pause after that instruction. A watch pauses after a CPU write. Clear its field to remove it. Click the right side of a listing row to go to its source. An asterisk means the bytes have changed.</p>
+    <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends the current run.</p>
+    <h2>Offline source profile</h2>
+    <p>A private worker interprets the supported BASIC subset with a 64 KiB guest. Use integer expressions, loops, DIM, PRINT, numeric INPUT and the included lessons. Full compiled WASM supports more BASIC features. No MOS, device I/O, file commands or native code. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
+</dialog>
+<dialog id="notice"><form method="dialog"><button>Close</button></form><h1>Licenses</h1><pre id="licenseText"></pre></dialog>
+<script type="module">/*JS*/</script>
+</body>
+</html>

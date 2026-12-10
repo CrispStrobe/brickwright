@@ -76,3 +76,24 @@ test('malformed graphics forms remain explicit compile errors', () => {
             error => error instanceof CompileError && error.code === 'unsupported-graphics-form');
     }
 });
+
+test('graphics refusals name the construct, the text-console route and where it runs', () => {
+    // Shaped like the Electron starter games: a key-polling loop after MODE.
+    const source = 'REM game\nMODE 1\nREPEAT\nk$=INKEY$(10)\nUNTIL k$="q"\nSOUND 1,-10,50,5\n';
+    for (const [target, route] of [['native', 'native C99 target without allowNativeGraphics'], ['pico', 'pico target'],
+        ['em44', 'em44 target']]) {
+        assert.throws(() => compileSource(source, {target, filename: 'game.bas'}), error => {
+            assert.equal(error.code, 'unsupported-graphics-target');
+            assert.equal(error.line, 4);
+            assert.match(error.message, /^game\.bas:4:\d+: INKEY\$ reads the keyboard while the program runs; interactive graphics require/);
+            assert.ok(error.message.includes(`the ${route} compiles to a text console`), error.message);
+            assert.match(error.message, /wasm32-wasi or wasm32-brickwright.*allowNativeGraphics.*BBCSDL interpreter/);
+            return true;
+        });
+    }
+    assert.throws(() => compileSource('SOUND 1,-10,50,5\n', {target: 'pico'}),
+        error => /^main\.bas:1:1: SOUND plays sound;/.test(error.message));
+    assert.throws(() => compileSource('PRINT POINT(1,2)\n', {target: 'native'}),
+        error => /^main\.bas:1:\d+: POINT uses the graphics screen or window;/.test(error.message));
+    assert.match(compileSource(source, {target: 'wasm32-brickwright', filename: 'game.bas'}).c, /CB_GRAPHICS_HOST/);
+});

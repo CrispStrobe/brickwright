@@ -1,5 +1,6 @@
 // Worker-owned runtime. BASIC has access only to the callbacks supplied below;
 // it never receives JavaScript source evaluation, fetch, or Node facilities.
+import {BbcSoundScheduler} from './bbc-sound.mjs';
 import {
     SIMULATION_ABI, validRunId, validSimulationArguments, validSimulationReply, simulationErrorNumber
 } from './simulation-protocol.mjs';
@@ -96,6 +97,17 @@ async function execute(config) {
         lastFlush = performance.now();
         send({type: 'output', bytes}, [bytes.buffer]);
     };
+    // Sound is timed here, so headless runs block on full queues exactly as
+    // audible ones do. Records carry milliseconds since this run started.
+    const soundOrigin = performance.now();
+    const sounds = new BbcSoundScheduler({
+        now: () => performance.now() - soundOrigin,
+        emit: record => { flush(); send({type: 'sound', sound: record}); }
+    });
+    const pause = milliseconds => new Promise(resolve => {
+        // An indefinitely blocked SOUND ends only by parent cancellation or timeout.
+        if (milliseconds !== Infinity) setTimeout(resolve, Math.min(milliseconds, 0x7fffffff));
+    });
     const diagnostic = message => {
         const remaining = MAX_DIAGNOSTIC_BYTES - diagnostics.length;
         if (remaining > 0) diagnostics += (String(message) + '\n').slice(0, remaining);
@@ -149,6 +161,16 @@ async function execute(config) {
                     flush();
                     return simulationRequest(operation, first, second);
                 },
+                async sound(channel, amplitude, pitch, duration) {
+                    if (completed) throw new Error('WASM worker has already completed');
+                    while (!sounds.sound(channel, amplitude, pitch, duration)) {
+                        await pause(sounds.waitForSlot(channel));
+                        if (completed) throw new Error('WASM worker has already completed');
+                    }
+                },
+                envelope(parameters) { sounds.envelope(parameters); },
+                soundFree(channel) { return sounds.free(channel); },
+                soundOff() { sounds.off(); },
                 now: () => performance.now(),
                 runtimeError(code, message, basicLine) {
                     basicError = {code, message: String(message).slice(0, 4096), basicLine};

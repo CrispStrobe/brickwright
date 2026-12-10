@@ -626,3 +626,34 @@ test('browser simulation diagnostics retain the authored EVAL location across de
     assert.equal(actual.calls, 2);
     assert.equal(actual.state, 'disposed');
 });
+
+test('browser SOUND and ENVELOPE render real Web Audio through the session player', {timeout: 30000}, async t => {
+    const page = await pageFor(t);
+    const actual = await page.evaluate(async () => {
+        // An offline context renders deterministically without a speaker.
+        const context = new OfflineAudioContext(1, 48000 * 2, 48000);
+        const player = crispbasic.createWebAudioSoundPlayer({audioContext: context, latencyMs: 0});
+        const records = [];
+        const session = crispbasic.createWasmSession({sound: player,
+            onEvent(event) { if (event.type === 'sound') records.push(event.sound.action); }});
+        try {
+            const result = await session.run('ENVELOPE 1,1,0,0,0,0,0,0,126,0,0,-126,126,126\n' +
+                'SOUND 1,1,89,4\nSOUND 2,-15,101,4\nSOUND 0,-10,6,4\nEND\n');
+            const buffer = await context.startRendering();
+            const samples = buffer.getChannelData(0);
+            const energy = window => {
+                let sum = 0;
+                for (let index = window[0]; index < window[1]; index++) sum += samples[index] ** 2;
+                return Math.sqrt(sum / (window[1] - window[0]));
+            };
+            // Notes last 4/20 s; the last envelope release ends shortly after.
+            return {status: result.status, error: result.error, records, playing: energy([2400, 9600]),
+                silent: energy([24000, 96000]), defaultsToWebAudio: typeof AudioContext === 'function'};
+        } finally { await session.dispose(); }
+    });
+    assert.equal(actual.status, 'completed', JSON.stringify(actual.error));
+    assert.deepEqual(actual.records, ['note', 'note', 'note']);
+    assert.ok(actual.playing > 0.01, `rendered RMS ${actual.playing}`);
+    assert.equal(actual.silent, 0);
+    assert.equal(actual.defaultsToWebAudio, true);
+});

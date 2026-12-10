@@ -1,6 +1,35 @@
 # CrispBASIC development history
 
-This history covers the compiler, runtime and delivery work recorded through 5 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+This history covers the compiler, runtime and delivery work recorded through 9 December 2026. The [last full pre-rewrite plan](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md) preserves the original task descriptions, interim failures, individual source revisions, qualification runs and links to evidence branches. [PLAN.md](PLAN.md) tracks outstanding work.
+
+## Electron-inspired starter collection
+
+On 9 December the collection added new BSD-3-Clause implementations of all
+eighteen activities identified in descriptive sources for the Electron
+Introductory Cassette. The implementation contributors received behavioural
+briefs, and wrote new source, instructions, geometry and sound choices. The
+[provenance record](examples/electron-starter/PROVENANCE.md) identifies the
+materials consulted and the limits of the process.
+
+Linux x64 qualification exercises the actual BASIC procedures, all eighteen
+interactive entry points in full SDL, graphics readback, piano audio samples,
+and the generated launcher package. The package builder uses the native
+tokenizer and requires exact decoded-source equality; repeated builds preserve
+source bytes, hashes, modes and timestamps. Source, logic and SDL tests are
+wired into the existing CI routes. [Run and validation commands](examples/electron-starter/README.md)
+· [Qualification record](validation/electron-starter-20261209/README.md)
+· [Implementation PR](https://github.com/CrispStrobe/crispbasic/pull/142)
+
+The first implementation left the advertised nineteen-program count unresolved.
+A subsequent [review of original screenshots and video stills](examples/electron-starter/VISUAL-REVIEW.md)
+identified BYE in the fifteen-entry English INTRO index. Together with the four
+book activities, this reconciles nineteen names; eighteen prototypes are
+implemented. The review recorded substantial presentation and behaviour gaps,
+corrected the inventory and separated modern execution tests from historical
+fidelity. No BASIC implementation changed in that review. Original Electron
+execution, cassette-image generation, browser qualification and Brickwright
+adoption remain separate tasks; this modern SDL implementation does not
+establish those claims. [Coverage manifest](examples/electron-starter/manifest.json)
 
 ## Compiler semantics and corpus
 

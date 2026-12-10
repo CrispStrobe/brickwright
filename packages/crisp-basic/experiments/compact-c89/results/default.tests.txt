@@ -1,0 +1,24 @@
+ok   build/default: arith-precedence
+ok   build/default: float-format
+ok   build/default: float-exact-int
+ok   build/default: compare-logic
+ok   build/default: transcendental
+ok   build/default: int-abs-sgn
+ok   build/default: strings
+ok   build/default: print-separators
+ok   build/default: for-step
+ok   build/default: nested-for
+ok   build/default: goto-gosub
+ok   build/default: if-then-else
+ok   build/default: arrays
+ok   build/default: errors
+ok   build/default: list
+ok   build/default: string-gc
+ok   build/default: string-gc-big
+ok   build/default: input
+ok   build/default: new-and-vars
+ok   build/default: fib-recursion-gosub
+ok   build/default: primes
+ok   build/default: sieve
+ok   build/default: for-skip
+23/23 passed

@@ -1,0 +1,24 @@
+ok   build/asm-size: arith-precedence
+ok   build/asm-size: float-format
+ok   build/asm-size: float-exact-int
+ok   build/asm-size: compare-logic
+ok   build/asm-size: transcendental
+ok   build/asm-size: int-abs-sgn
+ok   build/asm-size: strings
+ok   build/asm-size: print-separators
+ok   build/asm-size: for-step
+ok   build/asm-size: nested-for
+ok   build/asm-size: goto-gosub
+ok   build/asm-size: if-then-else
+ok   build/asm-size: arrays
+ok   build/asm-size: errors
+ok   build/asm-size: list
+ok   build/asm-size: string-gc
+ok   build/asm-size: string-gc-big
+ok   build/asm-size: input
+ok   build/asm-size: new-and-vars
+ok   build/asm-size: fib-recursion-gosub
+ok   build/asm-size: primes
+ok   build/asm-size: sieve
+ok   build/asm-size: for-skip
+23/23 passed

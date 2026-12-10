@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {discoverCorpus} from '../../scripts/audit-corpus.mjs';
+import {compileFixture, discoverCorpus, isAssemblyFixture} from '../../scripts/audit-corpus.mjs';
 import {CompileError, compileSource} from '../../src/compiler/index.mjs';
 import {prepareSource} from '../../src/source.mjs';
 
@@ -30,8 +30,16 @@ export async function discoverEmCorpus(target) {
         } catch (error) {
             if (!(error instanceof CompileError) || expected.has(id)) throw error;
             const diagnostic = error.diagnostics[0];
-            assert.ok(['target-profile', 'target-precision', 'unsupported-graphics-target'].includes(diagnostic.code),
-                `${id}: unexpected refusal ${diagnostic.code}`);
+            if (isAssemblyFixture(sourcePath) || id === 'file:examples/electron-starter/intro.bas') {
+                // Require the exact reviewed diagnostic and position for these
+                // machine-specific examples, including the SDL launcher.
+                const reviewed = compileFixture({id, filename, source}, {target});
+                assert.equal(reviewed.status, 'expected-refusal', id);
+                assert.deepEqual(diagnostic, reviewed.diagnostics[0], id);
+            } else {
+                assert.ok(['target-profile', 'target-precision', 'unsupported-graphics-target'].includes(diagnostic.code),
+                    `${id}: unexpected refusal ${diagnostic.code}`);
+            }
             assert.equal(diagnostic.filename, filename, id);
             assert.ok(Object.hasOwn(sourceMap, diagnostic.basicLine), id);
             assert.equal(sourceMap[diagnostic.basicLine], diagnostic.line, id);

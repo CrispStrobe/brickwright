@@ -38,17 +38,58 @@ const graphicsFiles = new Map([
     ['escape-inkey', 2], ['escape-disabled', 1], ['system-flags', 2], ['function-key', 1], ['escape-trapped', 2],
     ['event-time', 2], ['event-mouse', 4], ['event-close', 2], ['event-move', 2], ['event-sys', 1]
 ].map(([name, line]) => [`examples/compiler/interactive-${name}.bas`, line]));
+// Original starter activities are deliberately full SDL applications. These
+// are the individually reviewed first diagnostics in every census profile;
+// the census does not opt native C99 into the graphics pipe. Keep every file
+// explicit so additions, removals and changed source boundaries require review.
+const starterGraphicsFiles = new Map([
+    ['biorhythms', 33, 6], ['bugzap', 19, 8], ['clock', 31, 20],
+    ['dodgems', 19, 8], ['gomoku', 18, 8], ['greeter', 31, 6],
+    ['island', 22, 21], ['keyboard', 26, 6], ['marslander', 19, 8],
+    ['message', 22, 6], ['patterns', 19, 22], ['piano', 17, 20],
+    ['planets', 24, 22], ['rivergame', 14, 6], ['sketch', 19, 21],
+    ['solver', 14, 6], ['turtle', 137, 6]
+].map(([name, line, column]) => [`examples/electron-starter/${name}.bas`, {line, column}]));
+const starterSDLFiles = new Set([...starterGraphicsFiles.keys(), 'examples/electron-starter/intro.bas']);
 // These source fixtures exercise an explicitly linked SDK. Without the
 // provider, the compiler and both reference interpreters stop at the first call.
 const sortProviderFixtures = new Set([
     'file:validation/crisplib-sort-20261205/scalar.bas',
     'file:validation/crisplib-sort-20261205/rich-errors.bas'
 ]);
+// These listings deliberately target separate instruction sets. The normal
+// compiler profiles stop at the block or the first raw DIM. The native
+// binary64 profile also refuses raw DIM, despite its native target name.
+const assemblyFiles = new Map([
+    ['native/linux-x64', 6, 11, 2, 5],
+    ['native/linux-arm64', 7, 11, 2, 5],
+    ['native/linux-armv7', 7, 11, 2, 5],
+    ['z80/multiply', 6, 12, 2, 6],
+    ['z80/table', 6, 12, 2, 6],
+    ['pico/thumb', 6, 11, 2, 5],
+    ['nmos6502/multiply', 6, 11, 1, 5],
+    ['nmos6502/parameters', 8, 7, 1, 5]
+].map(([name, line, column, dimLine, dimColumn]) => [`examples/assembler/${name}.bas`, {
+    hosted: {code: 'unsupported-assembler', line, column, token: 'assembler operands'},
+    other: {code: 'unsupported-memory-profile', line: dimLine, column: dimColumn, token: 'DIM of a memory block'}
+}]));
+for (const [name, line] of [['probe', 11], ['alias', 7], ['lifetime', 4], ['reals', 3], ['power', 3]]) {
+    assemblyFiles.set('qualification/assembler-6502/' + name + '.bas', {
+        hosted: {code: 'unsupported-assembler', line, column: 7, token: 'assembler operands'},
+        other: {code: 'unsupported-memory-profile', line: 1, column: 5, token: 'DIM of a memory block'}
+    });
+}
+export const isAssemblyFixture = sourcePath => assemblyFiles.has(sourcePath);
 const compilerRefusals = new Map([
+    ...[...assemblyFiles].map(([file, diagnostic]) => [`file:${file}`, diagnostic]),
     ...[...sortProviderFixtures].map(id => [id, {code: 'undefined-procedure', line: 1, token: 'undefined FNclsortafter'}]),
     ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
     ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', line, token: 'graphics host'}]),
+    ...[...starterGraphicsFiles].map(([filename, location]) => [`file:${filename}`,
+        {code: 'unsupported-graphics-target', ...location, token: 'graphics host'}]),
+    ['file:examples/electron-starter/intro.bas',
+        {code: 'unsupported-chain', line: 74, column: 1, token: 'native SDL renderer'}],
     // Revision-5 OS commands: native programs read host values locally, so
     // the first native refusal is the filesystem command without file I/O;
     // board targets stop at the first host value, which needs the graphics host.
@@ -102,7 +143,8 @@ export async function discoverCorpus(directory = root) {
 
 export function compileFixture(fixture, profile) {
     const reviewed = compilerRefusals.get(fixture.id);
-    const expected = reviewed?.native ? (profile.target === 'native' ? reviewed.native : reviewed.other) : reviewed;
+    const expected = reviewed?.hosted ? (profile.numericProfile === 'native-bbcsdl' ? reviewed.hosted : reviewed.other) :
+        reviewed?.native ? (profile.target === 'native' ? reviewed.native : reviewed.other) : reviewed;
     let generated;
     try {
         generated = compileSource(fixture.source, {...profile, filename: fixture.filename});
@@ -110,6 +152,7 @@ export function compileFixture(fixture, profile) {
         if (!(error instanceof CompileError) || !expected) throw error;
         assert.equal(error.code, expected.code, `${fixture.id}: changed refusal code`);
         assert.equal(error.line, expected.line, `${fixture.id}: changed refusal line`);
+        if (expected.column !== undefined) assert.equal(error.column, expected.column, `${fixture.id}: changed refusal column`);
         assert.ok(error.message.includes(expected.token), `${fixture.id}: changed refused construct`);
         const prepared = prepareSource(fixture.source, {filename: fixture.filename});
         assert.equal(prepared.sourceMap[error.basicLine], error.line, `${fixture.id}: unmapped diagnostic`);
@@ -137,7 +180,13 @@ function expectedOutcome(fixture, backend) {
     return {status: 'completed', exitCode: fixture.exitCode ?? 0};
 }
 
-async function referenceRun(fixture, backend, options) {
+export async function referenceRun(fixture, backend, options) {
+    if (isAssemblyFixture(fixture.sourcePath)) return {status: 'unavailable-host-feature',
+        reason: 'Requires the matching assembler and CPU. Run the profile-specific checks in examples/assembler/EXISTING.md ' +
+            'or the explicitly selected NMOS 6502 guest. The generic audit must never execute a listing on a different CPU.'};
+    if (starterSDLFiles.has(fixture.sourcePath)) return {status: 'unavailable-host-feature',
+        reason: 'Requires the full SDL host; tests/electron-starter-sdl.test.mjs owns activity input, rendering and audio, ' +
+            'and tests/electron-starter-launch.test.mjs owns packaged INTRO CHAIN. Compiler acceptance alone is not full runtime qualification.'};
     if (graphicsFiles.has(fixture.sourcePath)) return {status: 'unavailable-host-feature',
         reason: 'Requires the full SDL host; actual compiled and source execution belongs to test-sdl-interaction-browser.mjs.'};
     if (backend === 'native' && fixture.logicalPins) return {status: 'unavailable-host-feature',
@@ -243,6 +292,7 @@ export async function auditCorpus(options = {}) {
             'Pico and Uno C generation is not a firmware build or MCU execution.',
             'Portable pin comparisons use matching static logical hosts; they do not simulate electrical circuits, CAD physics or scheduled external inputs.',
             'The CAD robot requires external encoder input; its floating-input failure is recorded, not a completed robot simulation.',
+            'Electron starter activities remain in the census with reviewed SDL boundaries; their dedicated SDL tests own runtime qualification.',
             'No physical hardware or full SDL graphics/audio host is executed by this audit.'
         ], fixtures: [], failures: []};
     await mkdir(options.workDir, {recursive: true});
@@ -265,7 +315,8 @@ export async function auditCorpus(options = {}) {
     for (const [index, fixture] of fixtures.entries()) {
         const entry = {id: fixture.id, sourcePath: fixture.sourcePath, filename: fixture.filename,
             sourceSha256: digest(fixture.source), ...(fixture.fileSha256 ? {fileSha256: fixture.fileSha256} : {}),
-            ...(fixture.logicalPins ? {host: 'static-logical-pins'} : {}), preparation: {}, references: {}, compiler: {}};
+            ...(fixture.logicalPins ? {host: 'static-logical-pins'} : {}),
+            ...(starterSDLFiles.has(fixture.sourcePath) ? {host: 'full-sdl'} : {}), preparation: {}, references: {}, compiler: {}};
         report.fixtures.push(entry);
         try {
             const prepared = prepareSource(fixture.source, {filename: fixture.filename});

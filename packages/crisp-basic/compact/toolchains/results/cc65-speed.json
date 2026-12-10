@@ -1,0 +1,55 @@
+{
+ "name": "cc65-speed",
+ "label": "cc65 2.18, -Oirs",
+ "cpu": "6502",
+ "order": 10,
+ "baseline": true,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 5724,
+   "fpio": 2641,
+   "fmath": 1882,
+   "fconsts": 210,
+   "strs": 2476,
+   "expr": 3158,
+   "stmt": 3130,
+   "prog": 479,
+   "token": 3845,
+   "repl": 1497,
+   "out": 184,
+   "machine": 1276,
+   "hal_c64": 317
+  },
+  "total": 29233
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 5124809,
+  "BM2": 16235433,
+  "BM3": 68918954,
+  "BM4": 69483856,
+  "BM5": 71538706,
+  "BM6": 105269198,
+  "BM7": 145316424,
+  "BM8": 41036749
+ },
+ "cpuHz": 985248
+}

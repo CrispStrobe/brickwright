@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {build} from 'esbuild';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = name => readFile(join(root, name), 'utf8');
+const lab = 'examples/assembler/lab/';
+async function bundle(file, define = {}) {
+    const {outputFiles} = await build({
+        absWorkingDir: root, entryPoints: [file], bundle: true, format: 'esm',
+        minify: true, write: false, target: 'es2022', platform: 'browser', external: ['node:worker_threads'],
+        define: {...define, process: 'undefined'}, charset: 'utf8'
+    });
+    return outputFiles[0].text;
+}
+const [worker, html, css, multiply, parameters, copyright, supplier] = await Promise.all([
+    bundle('src/assembler/debug-worker.mjs'), read(lab + 'index.html'), read(lab + 'style.css'),
+    read('examples/assembler/nmos6502/multiply.bas'), read('examples/assembler/nmos6502/parameters.bas'),
+    read('LICENSE'), read('src/assembler/bw-board/LICENSE')
+]);
+const script = await bundle(lab + 'main.mjs', {
+    LAB_WORKER: JSON.stringify(worker), MULTIPLY: JSON.stringify(multiply), PARAMETERS: JSON.stringify(parameters),
+    NOTICES: JSON.stringify('CrispBASIC\n\n' + copyright + '\n\nbw-board\n\n' + supplier)
+});
+const output = join(root, '.build/CrispBASIC-6502-Lab.html');
+await mkdir(dirname(output), {recursive: true});
+await writeFile(output, html.replace('/*CSS*/', () => css).replace('/*JS*/', () => script.replace(/<\/script/gi, '<\\/script')));
+console.log(output);

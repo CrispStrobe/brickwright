@@ -8,6 +8,8 @@ import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, gra
 import {copyWorkspace, workspaceTransport} from './compiled-wasm-workspace.mjs';
 import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from './debug-protocol.mjs';
 
+import {createGuest6502, guestArity} from './assembler/guest.mjs';
+
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
 const MAX_INPUT_BYTES = 16 * 1024 * 1024;
@@ -123,7 +125,8 @@ function argumentBytes(args, env) {
 
 function allowedImport(item) {
     return item.kind === 'function' &&
-        ((item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
+        ((item.module === 'crispbasic_6502' && Object.hasOwn(guestArity, item.name)) ||
+         (item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
          (item.module === 'crispbasic' && Object.hasOwn(simulationImports, item.name)) ||
          (item.module === 'crispbasic_graphics' && item.name === 'request') ||
          (item.module === 'crispbasic_file' && item.name === 'request') ||
@@ -335,6 +338,7 @@ export function inspectCompiledWasmDeclarations(bytes, maxMemoryBytes) {
         if (!allowedImport({...item, kind: 'function'}))
             fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
         const expected = item.module === 'wasi_snapshot_preview1' ? signatures[item.name] :
+            item.module === 'crispbasic_6502' ? [Array(guestArity[item.name]).fill(I32), [I32]] :
             item.module === 'crispbasic_graphics' ? graphicsSignature :
             item.module === 'crispbasic_file' ? fileSignature :
             item.module === 'crispbasic_debug' ? debugSignatures[item.name] : simulationImports[item.name]?.signature;
@@ -368,8 +372,16 @@ export async function runCompiledWasm(wasm, options = {}) {
         if (!plainObject(options)) fail('invalid-options', 'Compiled WASM options must be an object');
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
             'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
-            'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace'];
+            'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace',
+            'assembler', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
+        const {assembler, onAssembly, onGuestStep, onGuestCall, maxGuestInstructions} = options;
+        if (assembler !== undefined && assembler !== 'nmos6502') fail('invalid-options', 'Unknown assembler profile');
+        if ([onAssembly, onGuestStep, onGuestCall].some(fn => fn !== undefined && typeof fn !== 'function'))
+            fail('invalid-options', 'Expected a guest callback');
+        if (maxGuestInstructions !== undefined) integer(maxGuestInstructions, 1, 1000000, 'maxGuestInstructions');
+        const guest = assembler === 'nmos6502'
+            ? createGuest6502({onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         let workspace;
@@ -433,6 +445,8 @@ export async function runCompiledWasm(wasm, options = {}) {
         const imports = WebAssembly.Module.imports(module);
         for (const item of imports)
             if (!allowedImport(item)) fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
+        if (!guest && imports.some(item => item.module === 'crispbasic_6502'))
+            fail('missing-assembler', 'Guest assembly requires assembler: nmos6502');
         const usesDebug = hasDebugTransport(imports);
         const exports = WebAssembly.Module.exports(module);
         if (!exports.some(item => item.name === '_start' && item.kind === 'function') ||
@@ -669,7 +683,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         }};
         let instance;
         try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi,
-            crispbasic: callbacks, crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
+            crispbasic: callbacks, crispbasic_6502: guest, crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
         catch (error) {
             if (error instanceof CompiledWasmError) throw error;
             fail(error instanceof WebAssembly.RuntimeError ? 'wasm-trap' : 'invalid-abi', errorText(error));

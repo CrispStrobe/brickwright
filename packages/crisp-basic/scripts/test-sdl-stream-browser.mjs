@@ -137,7 +137,7 @@ before(async () => {
         for (const entry of await readdir(directory, {withFileTypes: true})) {
             const path = join(directory, entry.name);
             if (entry.isDirectory()) await addModules(path);
-            else if (entry.name.endsWith('.mjs')) routes.set('/' + relative(root, path).replaceAll('\\', '/'),
+            else if (/\.m?js$/.test(entry.name)) routes.set('/' + relative(root, path).replaceAll('\\', '/'),
                 [await readFile(path), 'text/javascript']);
         }
     }

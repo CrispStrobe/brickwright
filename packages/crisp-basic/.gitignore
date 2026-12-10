@@ -7,3 +7,6 @@ coverage/
 /*.o
 /apout.dbg
 __pycache__/
+
+# CrispBASIC Compact build output
+compact/build/

@@ -104,7 +104,9 @@ host events and system variables cannot bypass a superficial source filter.
 EVAL validates its untokenized text before invoking the original lexer; this
 prevents constructed strings from smuggling the interpreter's fast-variable
 and function tokens across the boundary. Files, OSCLI, assembly, unsupported
-graphics queries, mouse and sound also have rejecting host implementations.
+graphics queries and mouse also have rejecting host implementations. SOUND
+and ENVELOPE cross as scalars to the worker's BBC queue model; see
+[wasm/README.md](wasm/README.md#sound).
 
 The JavaScript parent owns deadlines, cancellation, input/output limits and
 worker termination. Asyncify handles stack-preserving input/WAIT suspension
