@@ -818,6 +818,13 @@ async function runCase (page, row, example, previousText) {
                 } else if (key !== firstRegisters && ['running', 'exited', 'paused'].includes(snapshot.phase)) {
                     frameChanged = 'registers';
                     result.notes.push('registers changed in the debugger (no visible output)');
+                } else if (row.language === 'asm' && ['running', 'exited', 'paused'].includes(snapshot.phase) &&
+                    Array.isArray(rest.r) && rest.r.some(value => value !== 0)) {
+                    // Hand-written assembly starts from reset (general registers
+                    // zero); a program that finished before the first sample
+                    // shows its result as non-zero registers.
+                    frameChanged = 'registers';
+                    result.notes.push(`registers hold results in the debugger (non-zero: ${rest.r.map((v, i) => v ? `r${i}=${v}` : null).filter(Boolean).slice(0, 6).join(" ")})`);
                 }
             }
         }
