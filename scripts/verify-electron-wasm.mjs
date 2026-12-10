@@ -10,7 +10,7 @@ import {chromium} from 'playwright';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {starterEditions} from './probe-electron-profiles.mjs';
 import {z80Book} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeAfterProjectLoad, selectCodeLanguage} from './lib-code-actions.mjs';
 import catalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
 
 const built = process.argv.includes('--built');
@@ -137,7 +137,7 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context}
         await page.goto('http://127.0.0.1:' + server.address().port + '/', {waitUntil: 'domcontentloaded'});
         assert.equal(await page.evaluate(() => crossOriginIsolated), true);
         if (built) {
-            await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            await openCodeAfterProjectLoad(page);
             await selectCodeLanguage(page, '📺 BAS');
             await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
             const picker = page.getByTestId('bw-crispbasic-electron');
@@ -275,6 +275,13 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context}
         assert.equal(observed.active, 0);
         console.log(entry.source, await status(), JSON.stringify(observed));
     } catch (error) {
+        if (built) console.error('Editor state', await page.evaluate(() => ({
+            project: window.__brickwrightStore?.getState()?.scratchGui?.projectState?.loadingState,
+            tab: document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('aria-label'),
+            compact: document.body.classList.contains('bw-compact-chrome'),
+            row: Boolean(document.querySelector('[data-testid="bw-lang-row"]')),
+            alert: document.querySelector('[role="alert"]')?.textContent?.slice(0, 300)
+        })).catch(() => 'Page unavailable'));
         console.error(entry.source, await status().catch(() => ''), errors,
             await frame?.evaluate(() => ({...window.proof, text: window.proof.text.slice(-180)})).catch(() => null));
         throw error;

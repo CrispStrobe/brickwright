@@ -91,6 +91,21 @@ export async function openPythonProfile (page) {
 }
 
 /**
+ * The initial project fetch can finish after the tab strip becomes clickable.
+ * project-fetcher-hoc selects Blocks on the transition to a showing project.
+ * Open Code after that transition, including on a warm browser restart.
+ */
+export async function openCodeAfterProjectLoad (page, {timeout = 30000} = {}) {
+    await page.waitForFunction(() => {
+        const state = window.__brickwrightStore?.getState()?.scratchGui?.projectState?.loadingState;
+        return state === 'SHOWING_WITH_ID' || state === 'SHOWING_WITHOUT_ID';
+    }, null, {timeout});
+    const code = {name: 'Code', exact: true};
+    await page.getByRole('tab', code).click({timeout});
+    await page.getByRole('tab', {...code, selected: true}).waitFor({timeout});
+}
+
+/**
  * Select a visible Code language or find it in the + menu.
  *
  * The row shows the active language and two others; the rest are behind "+".
