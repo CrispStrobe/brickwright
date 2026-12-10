@@ -48,10 +48,12 @@ message three times in the finale. All four runs returned to the prompt.
 The [port probe](../scripts/probe-electron-basic-ii.mjs) supplies input
 at OSWORD 0, OSRDCH and OSBYTE 129. It checks the output string, a
 nonempty screen memory region at each key, sufficient space at those
-points and a return to BASIC without a reported line error. The observed
-runs used the pinned ElkJS sources in a standalone V8 host. The Node
-file interface, physical keyboard timing, cassette loading, audio fidelity,
-pixel accuracy and extended sessions remain unverified.
+points and a return to BASIC without a reported line error. Node 24.22.3
+reproduced the eight action checks with the pinned ElkJS checkout and
+exported the numbered sources and tokenized BASIC files. The byte lengths,
+line numbers and terminators were checked for all eight. Physical keyboard
+timing, cassette loading, audio fidelity, pixel accuracy and extended
+sessions remain unverified.
 
 ## Workspace measured at the BASIC prompt
 
@@ -172,7 +174,6 @@ node scripts/probe-electron-memory.mjs
 node scripts/probe-electron-memory.mjs --elkjs /path/to/elkjs > memory.json
 ```
 
-The recorded sweep used a standalone V8 host with the same pinned emulator,
-ROMs, line driver and measurement routines. The project sources were read
-from Brickwright revision `dd89cd4d`. The final Node CLI wrapper remains
-to be exercised end to end.
+The original sweep used a standalone V8 host. The Node 24.22.3 command
+above subsequently reproduced the complete 38-edition sweep from
+Brickwright revision `6137cd30` with the pinned emulator and ROMs.
