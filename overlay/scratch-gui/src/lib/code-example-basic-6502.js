@@ -199,3 +199,63 @@ RTS`, '!&70=code%+62\nCALL code%\nPRINT code%?63\nPRINT code%?62')),
             'X%=12\nY%=34\nv%=USR(code%)\nPRINT (v% >> 8) AND 255\nPRINT (v% >> 16) AND 255')),
     ...basic6502Lessons
 ];
+
+// The two numbered routines also run on BBCBASIC.COM. The debugger here
+// owns a private 64 KiB guest and does not boot a disk or require a ROM.
+export const z80Lessons = [
+    lesson('multiply', 'Multiply with EXX', 'Multiplizieren mit EXX',
+        'Set a breakpoint on editor line 12. Step into USR and stop after &200B to see the product in HL′.',
+        'Setze einen Haltepunkt in Editorzeile 12. Springe in USR und halte nach &200B an. Das Produkt steht in HL′.',
+        basicProfileFor(null, 'bbcz80asm').starter),
+    lesson('table', 'Memory table', 'Einmaleins im Speicher',
+        'Watch &2023. Each turn adds n% to A and stores the next multiple. Try n%=10.',
+        'Beobachte &2023. Jeder Durchlauf addiert n% zu A und speichert das nächste Vielfache. Probiere n%=10.',
+        `10 REM Z80. Write eight multiples into a BASIC buffer.
+20 DIM code% 31,table% 7
+30 n%=6
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 LD HL,table%:LD B,8:XOR A
+80 .again ADD A,n%
+90 LD (HL),A:INC HL:DJNZ again
+100 RET
+110 ]
+120 NEXT
+130 CALL code%
+140 FOR i%=0 TO 7
+150 PRINT ;table%?i%
+160 NEXT
+170 END`),
+    lesson('indexed', 'Indexed bits', 'Bits mit Indexregister',
+        'Watch &203F. Continue to see SET change 2 to 34. Step into BIT and check Z. Replace SET with RES.',
+        'Beobachte &203F. SET ändert 2 in 34. Gehe zum BIT-Befehl und prüfe das Z-Flag. Ersetze SET durch RES.',
+        `DIM code% 63
+P%=code%
+[OPT 2
+LD IX,code%+62
+LD (IX+1),2
+SET 5,(IX+1)
+BIT 5,(IX+1)
+RET
+]
+CALL code%
+PRINT code%?63
+END`),
+    lesson('stack', 'Stack and pairs', 'Stapel und Registerpaare',
+        'Watch &FFFA and choose Stack. Look for the two bytes of HL. Step through POP and compare DE with HL.',
+        'Beobachte &FFFA und wähle Stapel. Suche die beiden Bytes aus HL. Vergleiche nach POP die Werte in DE und HL.',
+        `DIM code% 63
+P%=code%
+[OPT 2
+LD HL,&1234
+PUSH HL
+POP DE
+LD (code%+60),DE
+RET
+]
+CALL code%
+PRINT code%?60
+PRINT code%?61
+END`)
+];

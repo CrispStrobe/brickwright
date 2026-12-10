@@ -6,6 +6,13 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-12-10
 
+- **[BBC BASIC + Z80 (portable)](docs/BBC-BASIC-6502.md#trace-a-z80-register-exchange)**
+  adds four editable exercises to Code. The debugger shows main and
+  alternate registers, T-states, indexed instructions and the stack at SP.
+  The two numbered programs also run on the machine-based BBCZ80 profile.
+  The [qualification record](lanes/2026-12-10-code-basic-z80-asm.md) tracks
+  the supplier and offline checks.
+
 - **[BBC BASIC with NMOS 6502 or W65C02](docs/BBC-BASIC-6502.md)** adds twelve shared
   and four CMOS-specific examples, mixed-language completion and live worker
   debugging in Code. The offline project check edits the multiplier and bit

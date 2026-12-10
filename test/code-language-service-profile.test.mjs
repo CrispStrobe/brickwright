@@ -127,3 +127,21 @@ test('the importer retires W65C02 help on an identical-source NMOS profile chang
     assert.equal(await session.request('hover', {position: 2}), null);
     session.dispose();
 });
+
+test('portable Z80 help is invalidated when the editor changes to a Z80 machine', async () => {
+    const source = '[EXX:RET]';
+    const editor = fixture({lang: 'basic', basicProfile: 'bbcz80asm', buffers: {bbcz80asm: source}});
+    const session = new CodeLanguageServiceSession();
+    const initial = {...contextFor(editor), source};
+    assert.equal(initial.runtime, 'bbcz80asm');
+    assert.equal(initial.profile, 'bbcz80asm');
+    session.update(initial);
+    const reply = await session.request('hover', {position: 2});
+    assert.equal(reply.value.signature, 'Z80 · EXX');
+    editor.device = 'z80';
+    const machine = {...contextFor(editor), source};
+    assert.deepEqual(codeLanguageCapabilities(machine), []);
+    session.update(machine);
+    assert.equal(session.isCurrent(reply), false);
+    session.dispose();
+});

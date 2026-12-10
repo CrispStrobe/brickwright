@@ -6,7 +6,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
-import lessons, {w65c02Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
+import lessons, {w65c02Lessons, z80Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 import {p5BuildServer} from './lib/p5-build-server.mjs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
@@ -18,13 +18,18 @@ const artifacts = process.env.BW_BASIC_6502_ARTIFACTS;
 const supplier = async (name, cpu = 'nmos6502') => (await readFile(
     path.join(root, 'packages/crisp-basic/examples/assembler', cpu, name + '.bas'), 'utf8'
 )).replace(/\r\n/g, '\n');
-const [multiply, parameters, flag] = await Promise.all([supplier('multiply'), supplier('parameters'), supplier('flag', 'w65c02')]);
+const [multiply, parameters, flag, z80Multiply, z80Table] = await Promise.all([
+    supplier('multiply'), supplier('parameters'), supplier('flag', 'w65c02'),
+    supplier('multiply', 'z80'), supplier('table', 'z80')
+]);
 const ordinary = 'PRINT "ordinary"\nEND\n';
 const edited = multiply.replace('base%=7', 'base%=30');
 const originalResult = [42, 70, 0, 54, 90, 0];
 const editedResult = [180, 44, 0, 192, 64, 0];
 const nmosProject = {name: 'multiply.sb3', id: 'bbc6502', source: edited, result: editedResult};
 const cmosProject = {name: 'bit-flag.sb3', id: 'bbcw65c02', source: flag.replace('SMB3', 'RMB3'), result: [0, 0]};
+const z80Project = {name: 'z80-multiply.sb3', id: 'bbcz80asm', source: z80Multiply.replace('n%=6', 'n%=9'), result: [63]};
+const z80TableResult = [6, 12, 18, 24, 30, 36, 42, 48];
 const serviceRequests = [], errors = [];
 const server = p5BuildServer(() => build);
 const disconnect = async page => {
@@ -145,6 +150,17 @@ async function gallery (page) {
     await runGallery(page, 'bbcw65c02', w65c02Lessons, {
         ...expected, flag: [42, 42], dispatch: [10, 20, 30], masks: [63, 48], swap: [34, 12]
     });
+    // A finished CPU still has a visible register snapshot. The new
+    // profile must retire it before rendering a different register set.
+    await select(page, 'bbcz80asm');
+    await page.getByRole('region', {name: 'Z80 debugger', exact: true}).waitFor();
+    await button(page, 'registers').waitFor({state: 'detached'});
+    await runGallery(page, 'bbcz80asm', z80Lessons, {
+        multiply: [42], table: z80TableResult, indexed: [34], stack: [52, 18]
+    });
+    await select(page, 'bbc6502');
+    await button(page, 'step').waitFor();
+    await button(page, 'registers').waitFor({state: 'detached'});
 }
 
 async function runGallery (page, cpu, rows, expected) {
@@ -266,6 +282,80 @@ async function traceCMOS (page) {
     console.log('PASS CMOS completion, write at &203F, return, separate edited drafts and branch reversal');
 }
 
+async function traceZ80 (page) {
+    // Switch from a paused, edited W65C02 program with a live watch.
+    const [previous] = await Promise.all([execution(page), button(page, 'step').click()]);
+    await activeLine(page, 'DIM c% 63', 'basic', 1);
+    await button(page, 'watches').fill('&203F');
+    await Promise.all([previous.waitForEvent('close'), select(page, 'bbcz80asm')]);
+    await page.getByRole('region', {name: 'Z80 debugger', exact: true}).waitFor();
+    assert.equal(await source(page), z80Multiply);
+    assert.equal(await button(page, 'watches').inputValue(), '');
+    await moveCursor(page, 'DJNZ again', 4);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Control+Space');
+    await page.locator('.cm-completionLabel').filter({hasText: /^DJNZ$/}).click();
+    assert.equal(await source(page), z80Multiply);
+
+    // BASIC line number 120 occupies physical line 12. EXX is the first
+    // instruction on physical line 9, followed by LD HL,0 and RET.
+    await moveCursor(page, 'PRINT USR');
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor();
+    const [worker] = await Promise.all([execution(page), page.keyboard.press('F5')]);
+    await activeLine(page, 'PRINT USR', 'breakpoint', 12);
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor({state: 'detached'});
+    await page.keyboard.press('F11');
+    await activeLine(page, 'LD B,n%', 'cpu', 7);
+    const registers = button(page, 'registers');
+    assert.match(await registers.innerText(), /BC 0600/);
+    assert.match(await registers.innerText(), /SP FFFC/);
+    const ram = button(page, 'ram');
+    await ram.getByRole('button', {name: 'Stack', exact: true}).click();
+    assert.equal(await ram.locator('.pointer').innerText(), '00');
+    assert.equal(await ram.locator('.pointer + span').innerText(), '03');
+    await button(page, 'addresses').fill('&200B');
+    await button(page, 'continue').click();
+    await activeLine(page, 'EXX', 'address', 9);
+    const exchange = await registers.innerText();
+    assert.match(exchange, /&200B EXX/);
+    assert.match(exchange, /HL 0000/);
+    assert.match(exchange, /HL′ 002A/);
+    assert.match(exchange, /DE′ 0007/);
+    assert.match(await button(page, 'listing').locator('.entry.active').innerText(), /D9/);
+    assert.match(await button(page, 'status').innerText(), /16 instructions.*170 T/);
+    await page.mouse.move(4, 3);
+    await screenshot(page, 'z80-exx');
+    await button(page, 'addresses').fill('');
+    await button(page, 'basic').click();
+    await activeLine(page, 'END', 'basic', 13);
+    assert.match(await registers.innerText(), /SP FFFE/);
+    assert.match(await button(page, 'status').innerText(), /18 instructions.*190 T/);
+    await assertNumbers(page, [42]);
+    await Promise.all([worker.waitForEvent('close'), button(page, 'continue').click()]);
+
+    await typeIntoEditor(page, z80Table);
+    await button(page, 'watches').fill('&2023');
+    const [tableWorker] = await Promise.all([execution(page), run(page)]);
+    await activeLine(page, 'LD (HL),A', 'write', 9);
+    assert.match(await registers.innerText(), /HL 2023/);
+    assert.equal(await ram.locator('.watched.written').innerText(), '18');
+    await button(page, 'watches').fill('');
+    await Promise.all([tableWorker.waitForEvent('close'), button(page, 'continue').click()]);
+    await assertNumbers(page, z80TableResult);
+    assert.match(await button(page, 'status').innerText(), /36 instructions.*290 T/);
+
+    await typeIntoEditor(page, z80Project.source);
+    await select(page, 'bbcw65c02');
+    assert.equal(await source(page), cmosProject.source);
+    await select(page, 'bbcz80asm');
+    assert.equal(await source(page), z80Project.source);
+    await Promise.all([execution(page), run(page)]);
+    await assertNumbers(page, z80Project.result);
+    console.log('PASS Z80 completion, stack, EXX at 170 T, BASIC return, table write and separate edited drafts');
+}
+
 async function cancel (page) {
     const pause = async () => {
         const [worker] = await Promise.all([execution(page), button(page, 'step').click()]);
@@ -308,6 +398,8 @@ try {
     const saved = await saveProject(page, nmosProject);
     await traceCMOS(page);
     const cmosSaved = await saveProject(page, cmosProject);
+    await traceZ80(page);
+    const z80Saved = await saveProject(page, z80Project);
     console.log('PASS disconnected project download and archive inspection');
     await page.close();
 
@@ -324,9 +416,12 @@ try {
     await screenshot(page, 'reopened');
     await restoreProject(page, cmosSaved, cmosProject);
     await screenshot(page, 'w65c02-reopened');
+    await restoreProject(page, z80Saved, z80Project);
+    assert.match(await button(page, 'registers').innerText(), /HL′ 003F/);
+    await screenshot(page, 'z80-reopened');
     assert.deepEqual(serviceRequests, []);
     assert.deepEqual(errors, []);
-    console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0) and W65C02 (0 0)');
+    console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0), W65C02 (0 0) and Z80 (63)');
 } catch (error) {
     if (page && !page.isClosed()) {
         try {

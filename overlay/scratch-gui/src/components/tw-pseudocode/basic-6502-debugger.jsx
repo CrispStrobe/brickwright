@@ -14,6 +14,7 @@ const LABELS = {
         stack: 'Stack', code: 'Code', start: 'RAM start', changed: 'Changed since assembly', originally: 'Assembled',
         toggle: 'Toggle stop after', truncated: 'Listing limited to 2048 rows', empty: 'No values yet',
         previous: 'Previous', next: 'Next', stored: 'Stored at', last: 'Last instruction',
+        follow: 'Follow the stack pointer', z80Flags: ['Sign', 'Zero', 'Bit 5', 'Half carry', 'Bit 3', 'Parity / overflow', 'Subtract', 'Carry'],
         flags: 'NV–BDIZC · Negative, overflow, unused, break, decimal, interrupt disable, zero, carry'
     },
     de: {
@@ -27,6 +28,7 @@ const LABELS = {
         stack: 'Stapel', code: 'Code', start: 'RAM-Start', changed: 'Seit dem Assemblieren geändert', originally: 'Erzeugt',
         toggle: 'Haltepunkt umschalten nach', truncated: 'Listing auf 2048 Zeilen begrenzt', empty: 'Noch keine Werte',
         previous: 'Zurück', next: 'Weiter', stored: 'Gespeichert bei', last: 'Letzter Befehl',
+        follow: 'Stapelzeiger folgen', z80Flags: ['Vorzeichen', 'Null', 'Bit 5', 'Halbübertrag', 'Bit 3', 'Parität / Überlauf', 'Subtraktion', 'Übertrag'],
         flags: 'NV–BDIZC · Negativ, Überlauf, ungenutzt, Break, Dezimalmodus, Interrupts gesperrt, Null, Übertrag'
     }
 };
@@ -59,6 +61,9 @@ const STYLE = `
     .bw-6502 .entry .bytes {flex:1; display:flex; justify-content:space-between; gap:4px; border-color:transparent}
     .bw-6502 .changed, .bw-6502 .written {background:rgba(245,158,11,.28)}
     .bw-6502 .ram {display:grid; grid-template-columns:5ch repeat(8,2.6ch); text-align:center; width:max-content}
+    .bw-6502 .pointer {outline:2px solid #4c97ff; outline-offset:-2px; font-weight:bold}
+    .bw-6502 .flag {display:inline-block; padding:0 3px; border-radius:3px}
+    .bw-6502 .flag.set {background:#087567; color:white; font-weight:bold}
     .bw-6502 .watched {box-shadow:inset 0 -2px #e87925}
 `;
 
@@ -72,8 +77,17 @@ const parseList = value => {
     return numbers.length > 1024 || numbers.includes(null) ? null : [...new Set(numbers)];
 };
 
-const Ram = ({snapshot, watches, t}) => {
-    const [start, setStart] = React.useState('&2000');
+const Ram = ({snapshot, watches, t, z80}) => {
+    const [manual, setStart] = React.useState('&2000');
+    const [follow, setFollow] = React.useState(false);
+    const sp = z80 ? snapshot.lastStep?.after.sp : undefined;
+    // Keep SP visible across stack-page changes without wrapping into zero page.
+    const stackBase = Math.min(0xffe0, Math.max(0, ((sp ?? 0xfffc) & 0xfff8) - 8));
+    const start = z80 && follow ? address(stackBase) : manual;
+    const go = value => {
+        setFollow(false);
+        setStart(value);
+    };
     const writes = snapshot.lastStep?.writes || [];
     React.useEffect(() => {
         if (snapshot.reason === 'write') {
@@ -85,9 +99,13 @@ const Ram = ({snapshot, watches, t}) => {
     return <div className="pane" data-testid="bw-6502-ram">
         <div className="row">
             <label>RAM <input aria-label={t.start} value={start} aria-invalid={base === null}
-                onChange={e => setStart(e.target.value)} /></label>
-            <button type="button" onClick={() => setStart('&01E0')}>{t.stack}</button>
-            <button type="button" onClick={() => setStart('&2000')}>{t.code}</button>
+                onChange={e => go(e.target.value)} /></label>
+            <button type="button" data-testid="bw-6502-stack" aria-pressed={z80 ? follow : undefined}
+                title={z80 ? t.follow : undefined} onClick={() => {
+                    if (z80 && !follow) setFollow(true);
+                    else go(z80 ? start : '&01E0');
+                }}>{t.stack}</button>
+            <button type="button" data-testid="bw-6502-code" onClick={() => go('&2000')}>{t.code}</button>
         </div>
         {base === null ? <div role="alert">{t.start} · &0000 – &FFFF</div> :
             <div className="scroll">
@@ -96,9 +114,10 @@ const Ram = ({snapshot, watches, t}) => {
                     return <code key={row} className="ram"><strong>{hex(row, 4)}</strong>
                         {Array.from({length: 8}, (unused, j) => {
                             const a = (row + j) & 0xffff;
-                            const marked = watches?.includes(a) ? 'watched' : '';
-                            return <span key={a} title={`${address(a)} = ${snapshot.memory[a]}`}
-                                className={writes.some(w => w.address === a) ? `${marked} written` : marked}>
+                            const marked = [watches?.includes(a) && 'watched', writes.some(w => w.address === a) && 'written',
+                                a === sp && 'pointer'].filter(Boolean).join(' ');
+                            return <span key={a} className={marked}
+                                title={`${address(a)} = ${snapshot.memory[a]}${a === sp ? ' · SP' : ''}`}>
                                 {hex(snapshot.memory[a])}
                             </span>;
                         })}
@@ -174,6 +193,29 @@ const Variables = ({snapshot, t}) => {
     </div>;
 };
 
+const z80Registers = ['pc', 'sp', 'ix', 'iy', 'af', 'bc', 'de', 'hl', 'af_', 'bc_', 'de_', 'hl_', 'i', 'r'];
+const z80Flags = ['S', 'Z', '5', 'H', '3', 'P/V', 'N', 'C'];
+
+const Z80Registers = ({cpu, t}) => <>
+    {z80Registers.map(key => {
+        const name = key.toUpperCase().replace('_', '′');
+        const mark = key.endsWith('_') ? '′' : '';
+        const pair = /^(af|bc|de|hl)/.test(key);
+        const title = pair ? `${name[0]}${mark} = &${hex(cpu[key] >> 8)} · ${name[1]}${mark} = &${hex(cpu[key] & 255)}` : undefined;
+        return <code key={key} title={title}>
+            {name} <strong>{hex(cpu[key], key === 'i' || key === 'r' ? 2 : 4)}</strong>
+        </code>;
+    })}
+    <code data-testid="bw-6502-flags">
+        {z80Flags.map((name, i) => {
+            const set = Boolean(cpu.f & (128 >> i));
+            const title = `${t.z80Flags[i]} · ${Number(set)}`;
+            return <span key={name} title={title} aria-label={title}
+                className={set ? 'flag set' : 'flag'}>{name}</span>;
+        })}
+    </code>
+</>;
+
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     {snapshot, busy, locale, cpuLabel = 'NMOS 6502', onResume, onStop, onLine}, ref
 ) {
@@ -187,6 +229,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const watches = parseList(watchText);
     const paused = snapshot && snapshot.reason !== 'end';
     const last = snapshot?.lastStep;
+    const z80 = cpuLabel === 'Z80';
     const cpu = last?.after;
     const event = snapshot?.event;
     const line = event?.kind === 'basic' ? event.line : event?.step?.source?.line;
@@ -212,7 +255,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             <label title={t.addressHint}>{t.addresses} <input data-testid="bw-6502-addresses" value={pcText}
                 aria-invalid={!addresses} disabled={busy} onChange={e => setPC(e.target.value)} placeholder="&2000" /></label>
             <label title={t.addressHint}>{t.watches} <input data-testid="bw-6502-watches" value={watchText}
-                aria-invalid={!watches} disabled={busy} onChange={e => setWatch(e.target.value)} placeholder="&201F" /></label>
+                aria-invalid={!watches} disabled={busy} onChange={e => setWatch(e.target.value)} placeholder={z80 ? '&2023' : '&201F'} /></label>
             <button type="button" data-testid="bw-6502-toggle-input" aria-expanded={showInput}
                 onClick={() => setShowInput(!showInput)}>{t.input}</button>
             {showInput && <textarea data-testid="bw-6502-input" aria-label={t.inputHint}
@@ -225,7 +268,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 <strong>{reason === 'basic' ? 'BASIC' : t[reason]}</strong>
                 {line ? ` · ${t.line} ${line}` : event?.kind === 'cpu' && ` · ${t.unmapped}`}
                 {reason === 'write' && last.writes.map(w => ` · ${address(w.address)} ← ${hex(w.value)}`)}
-                {` · ${snapshot.instructions} ${t.instructions} · ${snapshot.cycles} ${t.cycles}`}
+                {` · ${snapshot.instructions} ${t.instructions} · ${snapshot.cycles} ${z80 ? 'T' : t.cycles}`}
             </span>
             <button type="button" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>
                 {inspect ? '▾ ' : '▸ '}{t.inspect}
@@ -233,16 +276,18 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
         </div>}
         {snapshot && inspect && <>
             {cpu && <div className="row status" data-testid="bw-6502-registers">
-                <code title={t.last}>{address(last.before.pc)} {last.text.replace(/\$/g, '&')} (+{cpu.cycles - last.before.cycles})</code>
-                {['pc', 'a', 'x', 'y', 'p', 's'].map(name => <code key={name}>
-                    {name.toUpperCase()} <strong>{hex(cpu[name], name === 'pc' ? 4 : 2)}</strong>
-                </code>)}
-                <code title={t.flags}>{Array.from('NV–BDIZC', (flag, i) =>
-                    i !== 2 && (cpu.p & (128 >> i)) ? flag : '·').join('')}</code>
+                <code title={t.last}>{address(last.before.pc)} {last.text.replace(/\$/g, '&')} (+{cpu.cycles - last.before.cycles}{z80 && ' T'})</code>
+                {z80 ? <Z80Registers cpu={cpu} t={t} /> : <>
+                    {['pc', 'a', 'x', 'y', 'p', 's'].map(name => <code key={name}>
+                        {name.toUpperCase()} <strong>{hex(cpu[name], name === 'pc' ? 4 : 2)}</strong>
+                    </code>)}
+                    <code title={t.flags}>{Array.from('NV–BDIZC', (flag, i) =>
+                        i !== 2 && (cpu.p & (128 >> i)) ? flag : '·').join('')}</code>
+                </>}
             </div>}
             <div className="panes">
                 <Listing snapshot={snapshot} addresses={addresses} toggle={toggle} onLine={onLine} t={t} />
-                <Ram snapshot={snapshot} watches={watches} t={t} />
+                <Ram snapshot={snapshot} watches={watches} t={t} z80={z80} />
                 <Variables snapshot={snapshot} t={t} />
             </div>
         </>}

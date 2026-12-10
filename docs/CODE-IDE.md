@@ -102,11 +102,11 @@ check is `node scripts/verify-code-language-service-browser.mjs`. It tests the
 shipping editor, parser and provider; assembled-app, deployment and device
 qualification remain separate.
 
-## Inline 6502 in BBC BASIC
+## Inline 6502 and Z80 in BBC BASIC
 
-Under **Scratch stage → BAS**, choose **BBC BASIC + NMOS 6502** or
-**BBC BASIC + W65C02**. The [two walkthroughs](BBC-BASIC-6502.md) show how
-to trace a multiplication or bit branch, inspect a RAM write and resume
+Under **Scratch stage → BAS**, choose **BBC BASIC + NMOS 6502**,
+**BBC BASIC + W65C02** or **BBC BASIC + Z80 (portable)**. The [walkthroughs](BBC-BASIC-6502.md) show how
+to trace a multiplication, bit branch or register exchange, inspect a RAM write and resume
 the same BASIC caller. Each profile adds a BASIC breakpoint gutter, label navigation, mnemonic
 completion and an instruction listing. **F9** selects physical BASIC lines,
 **F11** can enter `USR` or `CALL`, and **F10** advances to the next BASIC

@@ -5,7 +5,7 @@ import {scanAssembly} from '../../../../packages/crisp-basic/src/assembler/edito
 
 const tags = {
     name: 'variableName', keyword: 'keyword', number: 'number', bracket: 'bracket',
-    opcode: 'operatorKeyword', label: 'labelName', string: 'string', comment: 'comment'
+    opcode: 'operatorKeyword', register: 'typeName', label: 'labelName', string: 'string', comment: 'comment'
 };
 
 // Reuse the supplier's incomplete-source lexer. Carry only the block state

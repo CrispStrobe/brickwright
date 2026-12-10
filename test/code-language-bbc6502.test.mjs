@@ -118,3 +118,35 @@ test('W65C02 help, four-character completion and bit-branch label lookup follow 
     assert.match((await request('hover', 'ADC')).value.text, /ADC #n.*2 cycles/);
     session.dispose();
 });
+
+test('Z80 help follows indexed operand forms, immediate bits and variable branch timing within a BASIC line', async () => {
+    const z80 = {...profile, runtime: 'bbcz80asm', profile: 'bbcz80asm'};
+    assert.deepEqual(codeLanguageCapabilities({...z80, profile: 'bbc'}), []);
+    const source = '10 [OPT 2:LD (IX+1),2:SET 5,(IX+1) ; set a bit\n20 .again ADD HL,DE:DJNZ again\n30 HALT:EXX:RET]';
+    const session = new CodeLanguageServiceSession();
+    session.update({...z80, source});
+    const request = (operation, token, offset = 1) => session.request(operation,
+        {position: source.indexOf(token) + offset, explicit: true});
+    const load = await request('hover', 'LD');
+    assert.equal(load.value.signature, 'Z80 · LD');
+    assert.equal(load.value.text, 'LD (IX+d),n  ·  DD 36 d n  ·  19 T');
+    assert.equal((await request('hover', 'SET')).value.text, 'SET 5,(IX+d)  ·  DD CB d EE  ·  23 T');
+    assert.equal((await request('hover', 'DJNZ')).value.text, 'DJNZ e  ·  10 e  ·  8–13 T');
+    assert.equal((await request('hover', 'EXX')).value.text, 'EXX  ·  D9  ·  4 T');
+    assert.match((await request('hover', 'HALT')).value.text, /Cannot run in this guest/);
+    const labels = (await request('completion', 'LD', 0)).value.options.map(row => row.label);
+    assert.ok(labels.includes('EXX') && labels.includes('DJNZ'));
+    for (const unavailable of ['HALT', 'OUT', 'RETI', 'STZ', 'LDA']) assert.ok(!labels.includes(unavailable));
+    for (const operation of ['completion', 'definition', 'hover']) assert.equal(await request(operation, 'IX'), null);
+    const complete = (await request('completion', 'DJNZ', 2)).value;
+    assert.deepEqual(complete.options.map(row => row.label), ['DJNZ']);
+    assert.equal(complete.options[0].detail, 'Z80');
+    assert.deepEqual((await request('completion', ' again', 3)).value.options.map(row => row.label), ['again']);
+    const label = (await request('definition', ' again', 3)).value;
+    assert.equal(label.kind, 'Z80');
+    assert.equal(source.slice(label.from, label.to), '.again');
+    session.update({...profile, source});
+    assert.equal(session.isCurrent(load), false);
+    assert.equal(await request('hover', 'DJNZ'), null);
+    session.dispose();
+});

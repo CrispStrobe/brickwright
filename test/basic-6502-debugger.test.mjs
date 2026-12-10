@@ -134,3 +134,82 @@ test('the W65C02 panel identifies its CPU and links a bit branch to the live sou
     assert.match(text(find('status')), /Zeile 13.*&203F ← 2A.*6 Befehle.*22 Takte/);
     assert.equal(text(find('ram').findByProps({title: '&203F = 42'})), '2A');
 });
+
+test('Z80 instruction stop shows EXX, both register banks, T-states and a live BASIC source link', async t => {
+    const basic = readFileSync(new URL('../packages/crisp-basic/examples/assembler/z80/multiply.bas',
+        import.meta.url), 'utf8');
+    const session = await createAssemblySession(basic, {assembler: 'z80'});
+    t.after(() => session.stop());
+    const {find, update, change, click, requests, lines} = mount(t);
+    update({cpuLabel: 'Z80'});
+    assert.equal(find('debugger').props['aria-label'], 'Z80 debugger');
+    assert.equal(find('watches').props.placeholder, '&2023');
+    change('addresses', '200B');
+    click('continue');
+    update({snapshot: await session.resume(...requests[0])});
+    assert.match(text(find('status')), /Instruction stop.*Line 9.*16 instructions.*170 T/);
+    assert.equal(find('status').props['data-line'], 9);
+    const registers = text(find('registers'));
+    assert.match(registers, /&200B EXX \(\+4 T\).*PC 200C.*SP FFFC.*IX 0600.*IY 2000/);
+    assert.match(registers, /AF 0000.*BC 0000.*DE 0000.*HL 0000/);
+    assert.match(registers, /AF′ 0000.*BC′ 0000.*DE′ 0007.*HL′ 002A.*I 00.*R 10/);
+    assert.equal(text(find('registers').findByProps({title: 'H′ = &00 · L′ = &2A'})), 'HL′ 002A');
+    const line = find('listing').findAllByType('button').find(node => text(node).includes('D9'));
+    act(() => { line.props.onClick(); });
+    assert.deepEqual(lines, [9]);
+    click('basic');
+    update({snapshot: await session.resume(...requests[1]), locale: 'de-DE'});
+    assert.equal(find('debugger').props['aria-label'], 'Z80-Debugger');
+    assert.match(text(find('status')), /BASIC.*Zeile 13.*18 Befehle.*190 T/);
+});
+
+test('Z80 Stack follows a relocated SP through PUSH and POP, highlights writes and displays F flags', async t => {
+    const source = `DIM code% 63
+P%=code%
+[OPT 2
+LD SP,&3010
+LD HL,&1234
+PUSH HL
+POP DE
+LD SP,&FFFC
+XOR A
+RET
+]
+CALL code%
+END`;
+    const session = await createAssemblySession(source, {assembler: 'z80'});
+    t.after(() => session.stop());
+    const {find, update, change, click, requests} = mount(t);
+    update({cpuLabel: 'Z80', snapshot: await session.resume('continue', {lines: [12]})});
+    click('stack');
+    assert.equal(find('stack').props['aria-pressed'], true);
+    const page = () => find('ram').findByType('input').props.value;
+    assert.equal(page(), '&FFE0');
+    change('watches', '300E');
+    click('continue');
+    update({snapshot: await session.resume(...requests[0])});
+    assert.match(text(find('status')), /Write.*&300E ← 34/);
+    assert.equal(page(), '&3000');
+    const pointer = find('ram').findByProps({title: '&300E = 52 · SP'});
+    assert.equal(text(pointer), '34');
+    for (const mark of ['pointer', 'watched', 'written']) assert.ok(pointer.props.className.split(' ').includes(mark));
+    assert.equal(text(find('ram').findByProps({title: '&300F = 18'})), '12');
+    update({snapshot: await session.resume('step')});
+    assert.equal(page(), '&3008');
+    assert.match(text(find('registers')), /SP 3010.*DE 1234/);
+    assert.equal(text(find('ram').findByProps({title: '&3010 = 0 · SP'})), '00');
+    update({snapshot: await session.resume('step')});
+    assert.equal(page(), '&FFE0');
+    update({snapshot: await session.resume('step')});
+    assert.equal(text(find('flags')), 'SZ5H3P/VNC');
+    assert.deepEqual(find('flags').findAllByProps({className: 'flag set'}).map(text), ['Z', 'P/V']);
+    assert.equal(text(find('flags').findByProps({title: 'Parity / overflow · 1'})), 'P/V');
+    click('code');
+    assert.equal(find('stack').props['aria-pressed'], false);
+    assert.equal(page(), '&2000');
+    click('stack');
+    act(() => { find('ram').findByType('input').props.onChange({target: {value: '&3000'}}); });
+    assert.equal(find('stack').props['aria-pressed'], false);
+    update({snapshot: await session.resume('step')});
+    assert.equal(page(), '&3000');
+});

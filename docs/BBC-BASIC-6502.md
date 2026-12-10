@@ -1,4 +1,6 @@
-# Step from BBC BASIC into a 6502 routine
+# Step from BBC BASIC into a 6502 or Z80 routine
+
+For the portable Z80, jump to [Trace a Z80 register exchange](#trace-a-z80-register-exchange).
 
 In the **Code** tab, choose **Scratch stage → BAS → BBC BASIC + NMOS 6502**.
 The first selection opens **Multiply with USR and CALL**. If you already have a draft,
@@ -92,6 +94,40 @@ the worker. An edit, profile change or closing the Code tab also ends the curren
 session. Continuing a paused run preserves the BASIC expression, registers, stack
 and RAM. A new run starts with its own 64 KiB of memory.
 
+## Trace a Z80 register exchange
+
+Choose **Code → Scratch stage → BAS → BBC BASIC + Z80 (portable)**.
+This profile runs an editable listing in private 64 KiB RAM. Use the
+separate **BBC BASIC (Z80)** machine profile for machine services.
+
+1. Open **Multiply with EXX**. Press **F9** on editor line 12, numbered
+   BASIC line 120. Press **F5** to stop at `PRINT USR(code%)`.
+2. Clear that breakpoint with **F9** and press **F11**. After `LD B,n%`,
+   BC reads 0600 and SP reads FFFC. **Stack** follows SP. The first
+   two stack bytes are the return address, low byte first.
+3. Set **After PC** to `&200B` and continue. The six additions have
+   produced 42. The `EXX` instruction just exchanged BC, DE and HL with
+   their alternate pairs. HL now reads 0000 and HL′ reads 002A. Elapsed
+   CPU time is 170 T-states.
+4. Choose **Next BASIC**. The routine cleared the high word and returned
+   the product after 18 instructions and 190 T-states. Clear the address
+   stop, change `n%=6` to `n%=9` and run again for 63.
+5. Save the project and reopen it. Check that the portable profile and
+   the edited operand are still selected.
+
+| Other examples | On write | What to inspect |
+| --- | --- | --- |
+| Memory table | &2023 | The fourth multiple is &18. Continue for 6 through 48 in steps of 6. |
+| Indexed bits | &203F | SET 5 changes &02 to &22. Replace SET with RES and inspect Z after BIT. |
+| Stack and pairs | &FFFA | PUSH writes &34 and &12 in increasing address order. POP reads the pair into DE. |
+
+The [portable Z80 guide](../packages/crisp-basic/examples/assembler/Z80.md)
+describes the IX argument table and the signed result in HL and HL′. The
+assembler accepts 696 canonical forms. The guest can run 661 of these by
+default. Machine restart vectors, port I/O, HALT and interrupt returns need
+a machine environment. The numbered multiply and table listings also run
+unchanged on the BBCZ80 runner, booted CP/M and CPC.
+
 ## Save and reopen offline
 
 Serve the built editor over HTTPS or localhost. For a first visit, let the service
@@ -105,13 +141,13 @@ browser needs the editor and modules cached separately.
 
 ## Scope and checks
 
-Both profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
-and its [CALL convention](../packages/crisp-basic/examples/assembler/CALL.md).
+All three profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
+with a separate [6502 CALL convention](../packages/crisp-basic/examples/assembler/CALL.md).
 Numeric BASIC values are integers. The worker allows 100,000 BASIC statements
 per run, 100,000 instructions per guest call and one million instructions across
 the session. Source, input and output each have a 64 KiB limit. A browser can
 run edited code without a compiler service. The normal CrispBASIC, BBCSDL,
-SDL web, Eater and Z80 routes retain their separate capabilities. The two CPUs encode
+SDL web, Eater and Z80 routes retain their separate capabilities. The two 6502 CPUs encode
 151 and 212 documented forms respectively. BRK, WAI and STP need machine
 services outside the guest. Five-byte floating-point arguments, BBC MOS,
 peripherals and firmware export are outside these Code profiles.
@@ -127,7 +163,7 @@ node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 
 The browser check closes the HTTP server as well as putting Chromium offline.
 It checks the register and RAM values, cancellation and recovery, downloads an
-edited project for each CPU, runs all 28 profile and lesson combinations and
+edited project for each CPU, runs all 32 profile and lesson combinations and
 reloads the app in an independently warmed browser context before importing
-both saved files. Set `BW_BASIC_6502_ARTIFACTS`
-to a directory to keep both screenshots and the edited project.
+all three saved files. Set `BW_BASIC_6502_ARTIFACTS`
+to a directory to keep the screenshots and edited projects.

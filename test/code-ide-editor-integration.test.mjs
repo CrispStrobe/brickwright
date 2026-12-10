@@ -296,8 +296,8 @@ test('pending inspection cannot publish after authored source is edited and reve
     } finally { completion.resolve(null); f.close(); }
 });
 
-test('both inline BASIC processors route F5, F10, F11 and Shift+F5 to their own debugger', () => {
-    for (const basicProfile of ['bbc6502', 'bbcw65c02']) {
+test('all inline BASIC processors route F5, F10, F11 and Shift+F5 to their own debugger', () => {
+    for (const basicProfile of ['bbc6502', 'bbcw65c02', 'bbcz80asm']) {
         const f = fixture({state: {basicProfile}});
         const {editor, calls} = f;
         try {

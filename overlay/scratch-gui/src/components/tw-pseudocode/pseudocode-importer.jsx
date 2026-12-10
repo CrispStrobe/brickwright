@@ -16568,7 +16568,10 @@ ${document.code}` : document.code;
                         <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label}
                             ref={panel => { this._assemblyPanel = panel; }}
                             locale={this.props.locale} busy={Boolean(this.state.running || this.state.busy)}
-                            snapshot={this.state.assemblySnapshot || null}
+                            // A profile switch renders the new register panel before
+                            // componentDidUpdate retires the previous CPU snapshot.
+                            snapshot={this.state.ideHighlightIdentity === this.ideEditorIdentity() ?
+                                this.state.assemblySnapshot || null : null}
                             onLine={line => this.setHighlightedLine(line)}
                             onResume={(command, options) => this.resumeBasic6502(command, options)}
                             onStop={() => this.stopBasic6502()} />

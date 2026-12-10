@@ -116,6 +116,21 @@ PRINT USR(entry) AND 255
 PRINT c%?63
 END
 `},
+    {id: 'bbcz80asm', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbcz80asm'),
+        starter: `10 REM Z80. Return the low word in alternate HL.
+20 DIM code% 31
+30 n%=6
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 LD B,n%:LD HL,0:LD DE,7
+80 .again ADD HL,DE:DJNZ again
+90 EXX:LD HL,0:RET
+100 ]
+110 NEXT
+120 PRINT USR(code%)
+130 END
+`},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
@@ -236,8 +251,8 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 const basicLabels = {
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
-    ...Object.fromEntries(basicProfiles.filter(profile => profile.inlineCpu)
-        .map(({id, inlineCpu}) => [id, `BBC BASIC + ${inlineCpu.label}`])),
+    bbc6502: 'BBC BASIC + NMOS 6502', bbcw65c02: 'BBC BASIC + W65C02',
+    bbcz80asm: 'BBC BASIC + Z80 (portable)',
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',

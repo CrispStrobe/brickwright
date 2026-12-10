@@ -279,3 +279,127 @@ test('W65C02 watches, a changed branch and independent NMOS and WDC drafts survi
         assert.equal(editor.codeDocumentSnapshot().generationOptions.basicProfile, selected.id);
     }
 });
+
+const z80 = basicProfileFor(null, 'bbcz80asm');
+const z80Examples = examplesForCode.filter(item => item.profile === z80.id);
+const z80Results = {
+    multiply: ['42', 18, 190], table: ['6 12 18 24 30 36 42 48', 36, 290],
+    indexed: ['34', 5, 86], stack: ['52 18', 5, 61]
+};
+
+test('portable Z80 is independent of the Z80 machine and its CP/M routes', () => {
+    const offline = {remoteImages: false, remoteToolchains: false};
+    const route = codeIdeRouteSummary('basic', null, offline).routes.find(row => row.id === z80.id);
+    assert.equal(route.available, true);
+    assert.equal(route.execution.id, 'bbcz80asm');
+    assert.equal(route.output.format, 'BBC BASIC + Z80 (portable)');
+    assert.equal(basicProfileFor('z80').id, 'bbc');
+    for (const device of ['eater6502', 'z80', 'zx48', 'cpc6128']) {
+        assert.equal(basicProfileCompatible(z80, device), false);
+        assert.equal(codeLanguageRoutes('basic', device, offline).some(item => item.id === z80.id), false);
+    }
+    assert.deepEqual(z80Examples.map(item => item.id), Object.keys(z80Results).map(id => 'basic-bbcz80asm-' + id));
+    assert.equal(z80Examples[0].source, z80.starter);
+    for (const item of z80Examples) {
+        assert.equal(matchesCodeExampleScope(item, {...scope, basicProfile: z80.id}), true);
+        for (const basicProfile of ['bbc6502', 'bbcw65c02', 'bbc', 'crispbasic']) {
+            assert.equal(matchesCodeExampleScope(item, {...scope, basicProfile}), false);
+        }
+        for (const locale of ['en', 'de']) assert.ok(item.title[locale] && item.description[locale]);
+    }
+});
+
+for (const [id, [output, instructions, cycles]] of Object.entries(z80Results)) {
+    test('a real Z80 worker runs the gallery lesson ' + id, async t => {
+        const {source} = z80Examples.find(item => item.id === 'basic-bbcz80asm-' + id);
+        if (id === 'multiply' || id === 'table') {
+            assert.equal(source, readFileSync(new URL('../packages/crisp-basic/examples/assembler/z80/' + id + '.bas',
+                import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
+        }
+        const editor = fixture();
+        t.after(() => editor.stopBasic6502());
+        await editor.applyBasicProfile(z80);
+        editor.setActiveCode(source);
+        await editor.runBasic();
+        const snapshot = editor.state.assemblySnapshot;
+        assert.equal(snapshot.reason, 'end');
+        assert.equal(snapshot.instructions, instructions);
+        assert.equal(snapshot.cycles, cycles);
+        assert.equal(normalized(editor.state.output), output);
+    });
+}
+
+test('Z80 steps from numbered BASIC into the guest, returns via EXX and resumes from an edited save', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(z80);
+    editor.setState({assemblyBreakpoints: [12]});
+    await editor.runBasic();
+    assert.equal(editor.state.ideHighlightedLine, 12);
+    editor.setState({assemblyBreakpoints: []});
+    await editor.commandBasic6502('step');
+    assert.equal(editor.state.ideHighlightedLine, 7);
+    const first = editor.state.assemblySnapshot.lastStep.after;
+    assert.equal(first.bc, 0x0600);
+    assert.equal(first.sp, 0xfffc);
+    await editor.resumeBasic6502('continue', {addresses: [0x200b]});
+    const stop = editor.state.assemblySnapshot;
+    assert.equal(stop.instructions, 16);
+    assert.equal(stop.cycles, 170);
+    assert.equal(stop.lastStep.after.pc, 0x200c);
+    assert.equal(stop.lastStep.after.hl_, 42);
+    assert.equal(stop.lastStep.after.de_, 7);
+    await editor.commandBasic6502('basic');
+    assert.equal(editor.state.ideHighlightedLine, 13);
+    await editor.commandBasic6502('continue');
+    assert.equal(normalized(editor.state.output), '42');
+
+    const edited = z80.starter.replace('n%=6', 'n%=9').replace(/\n/g, '\r\n');
+    editor.setActiveCode(edited);
+    await editor.applyBasicProfile(wdc);
+    assert.equal(editor.activeCode(), wdc.starter);
+    await editor.applyBasicProfile(z80);
+    assert.equal(editor.activeCode(), edited);
+    const saved = readCodeDocument(JSON.parse(serializeCodeDocument(editor.codeDocumentSnapshot())));
+    assert.equal(saved.generationOptions.basicProfile, z80.id);
+    assert.equal(saved.target, null);
+    const reopened = fixture();
+    t.after(() => reopened.stopBasic6502());
+    const restored = reopened.codeDocumentState(saved);
+    reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, saved)});
+    assert.equal(reopened.activeCode(), edited);
+    await reopened.runBasic();
+    assert.equal(normalized(reopened.state.output), '63');
+    reopened.setActiveCode('');
+    await reopened.applyBasicProfile(profile);
+    await reopened.applyBasicProfile(z80);
+    assert.equal(reopened.activeCode(), '');
+});
+
+test('Z80 indexed lesson reports the bit range, watches the same byte twice and shows the effect on Z', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(z80);
+    const {source} = z80Examples.find(item => item.id === 'basic-bbcz80asm-indexed');
+    editor.setActiveCode(source.replace('SET 5', 'SET 8'));
+    await editor.runBasic();
+    assert.equal(editor.visibleCodeProblems()[0].line, 6);
+    for (const [op, value, zero, opcode] of [['SET', 34, 0, 0xee], ['RES', 2, 0x40, 0xae]]) {
+        editor.setActiveCode(source.replace('SET 5', op + ' 5'));
+        assert.deepEqual(editor.visibleCodeProblems(), []);
+        const watch = () => editor.resumeBasic6502('continue', {watches: [0x203f]});
+        await watch();
+        assert.equal(editor.state.assemblySnapshot.memory[0x203f], 2);
+        await watch();
+        const hit = editor.state.assemblySnapshot;
+        assert.equal(hit.reason, 'write');
+        assert.equal(hit.memory[0x203f], value);
+        assert.equal(hit.cycles, 56);
+        assert.deepEqual([...hit.listing.find(row => row.line === 6).bytes], [0xdd, 0xcb, 1, opcode]);
+        await editor.commandBasic6502('step');
+        assert.equal(editor.state.ideHighlightedLine, 7);
+        assert.equal(editor.state.assemblySnapshot.lastStep.after.f & 0x40, zero);
+        await editor.commandBasic6502('continue');
+        assert.equal(normalized(editor.state.output), String(value));
+    }
+});

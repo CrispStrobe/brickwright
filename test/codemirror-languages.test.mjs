@@ -171,3 +171,14 @@ test('only W65C02 highlights CMOS mnemonics when changing CPU without editing th
         assertToken(state, 'RTS', 'keyword');
     }
 });
+
+test('Z80 registers and opcodes use distinct tags only inside the mixed BASIC assembly block', async () => {
+    const doc = '10 [LD IX,42:SET 5,(IX+1)\n20 .again DJNZ again:EXX:RET]\n30 PRINT IX';
+    assert.equal(immediateCodeMirrorLanguage('bbcz80asm'), undefined);
+    const state = EditorState.create({doc, extensions: [await loadDeferredCodeMirrorLanguage('bbcz80asm')]});
+    for (const name of ['LD', 'SET', 'DJNZ', 'EXX', 'RET']) assertToken(state, name, 'keyword');
+    assertToken(state, 'IX', 'typeName');
+    assertToken(state, 'IX', 'typeName', doc.indexOf('SET'));
+    assertToken(state, 'IX', 'variableName', doc.indexOf('PRINT'));
+    assertToken(state, '.again', 'labelName');
+});
