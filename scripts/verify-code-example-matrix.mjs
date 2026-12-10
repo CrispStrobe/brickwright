@@ -563,6 +563,28 @@ async function pressStop (page) {
     await page.keyboard.press('Escape').catch(() => {});
 }
 
+// --trace: the mounted debug panel's run state, read from its React fiber.
+const debugPanelState = page => page.evaluate(() => {
+    const seen = new Set();
+    for (const node of document.querySelectorAll('div')) {
+        const fiberKey = Object.keys(node).find(key => key.startsWith('__reactFiber') || key.startsWith('__reactInternalInstance'));
+        for (let fiber = fiberKey && node[fiberKey]; fiber; fiber = fiber.return) {
+            const panel = fiber.stateNode;
+            if (!panel || seen.has(panel) || typeof panel._runSketch !== 'function') continue;
+            seen.add(panel);
+            let runnerPhase = null;
+            try { runnerPhase = panel.state.runner?.state?.()?.phase || null; } catch { runnerPhase = 'state() threw'; }
+            const pending = window.__bwPendingMedia;
+            return JSON.stringify({ui: panel.state.ui?.phase, msg: (panel.state.ui?.message || '').slice(0, 80),
+                kind: panel.state.kind, fw: panel.state.firmwareName, runner: Boolean(panel.state.runner), runnerPhase,
+                runnerPromise: Boolean(panel._runnerPromise), mediaBoot: Boolean(panel._mediaBoot),
+                stopGen: panel._stopGeneration, stoppedExplicitly: panel._runnerStoppedExplicitly,
+                pending: pending ? {type: pending.type, attached: pending.attached || false} : null});
+        }
+    }
+    return 'no debug panel';
+}).catch(error => `error ${error.message.slice(0, 80)}`);
+
 // The micro:bit / Calliope simulator is a same-origin iframe whose 5x5
 // display is `#LEDsOn > *`; its lit pattern is a direct output signal.
 async function simulatorLeds (page) {
@@ -691,7 +713,7 @@ async function runCase (page, row, example, previousText) {
     let shotTaken = !shotAt;
     const frameFirst = {};
     let frameChanged = null, lastFrameSample = 0;
-    let sdlStarted = false, sdlBlank = null;
+    let sdlStarted = false, sdlBlank = null, lastPanelSample = 0;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
@@ -727,6 +749,10 @@ async function runCase (page, row, example, previousText) {
                 } else if (shot && sdlBlank && shot !== sdlBlank) frameChanged = 'sdl';
                 if (flag('trace')) (result.sdlSamples ||= []).push(`${sdl}:${shot}`);
             }
+        }
+        if (flag('trace') && Date.now() - lastPanelSample > 2000) {
+            lastPanelSample = Date.now();
+            (result.panelSamples ||= []).push(`${Math.round((Date.now() - clickedAt) / 1000)}s ${await debugPanelState(page)}`);
         }
         observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
         if (!observed) continue;
