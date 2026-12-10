@@ -6,6 +6,11 @@ choose **CrispBASIC (in app)** or **CrispBASIC · SDL (Controller)** on the
 Stage. The Controller needs cross-origin isolation and a WebGL-capable
 browser. Click **Start** in its display. For a compiled, single-language listing, choose one of the **Wasm** groups in that same picker. See the [Controller guide](ELECTRON-COMPILERS.md#play-a-compiled-edition-in-brickwright).
 
+For a PicoBB firmware session with graphics and sound, use **BAS → Raspberry
+Pi Pico → PicoBB BBC BASIC** or **CrispBASIC (PicoBB)**. Open **Electron
+examples…**, choose an English or German edition and follow the
+[Pico instructions](#play-the-picobb-editions).
+
 ## What ran
 
 The [profile probe](../scripts/probe-electron-profiles.mjs) uses all 19 IDs
@@ -22,7 +27,8 @@ applications separately.
 | Stage · `crispbasic-sdl` | Readable bilingual | 36 standalone actions and two INTRO menu checks in Chromium | INTRO was supplied directly to the viewer. Its companion files are absent. |
 | Stage · `crispbasic-sdl` · Wasm | Single-language with interactive line prompts | 38 compiled editions with INTRO, both tours and 12 shared learner records | Requires isolation. Exit with Q to save. Edits run in the interpreter. |
 | [Acorn Electron · BASIC II](ELECTRON-MEMORY.md) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. No unchanged starts. | MODE and syntax changes needed. KEYBOARD and SOLVER also exceed available RAM. |
-| Pico · `pico-bbcbasic` and `pico-crispbasic` | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | Console firmware. Graphics and sound remain unavailable. |
+| Pico · `pico-bbcbasic` and `pico-crispbasic` · Electron picker | Numbered ASCII with the PicoBB terminal adapter | 38 actions with VDU graphics and prompt returns. Interactive INTRO and PIANO in Chromium. | Browser graphics and sound. No persistent work, physical display or speaker. |
+| Pico · same profiles · plain UART | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | The default console omits graphics and SOUND. |
 | CPC · `crispbasic-cpc` | Numbered single-language | All 38 fail on the shipped ROM. The separate translated experiment below gets farther. | BBC graphics commands need a different CPC ROM or a dedicated adapter. |
 | Stage · `cpcbasic` | Numbered single-language | The actual Locomotive BASIC worker rejects all 38 at `2 PROCmain`. | A shorter listing still needs a dialect port. |
 | `compact-cpc`, `compact-c64`, `c64-basic` | Six-line entry fixture | All three ROMs report a syntax error at `2 PROCmain`. | Only this shared construct was executed. |
@@ -35,7 +41,53 @@ A key. The probe checks output bytes. Independent checks are needed for
 pixel accuracy, audio quality and long sessions. The probes do not cover
 the Circuit hosts, physical hardware or the memory budget of a 32 KiB Electron.
 
-## Try the Pico console editions
+## Play the PicoBB editions
+
+1. Select **BAS → Raspberry Pi Pico** and one of the two PicoBB profiles.
+   Choose **Electron examples… → English → INTRO**. All 19 activities also
+   have a German listing. Selecting an activity directly skips the menu.
+2. Click **Run BASIC**. The UART counter tracks line entry. The first run
+   needs access to the [pinned media image](#reproduce). Distributions with
+   machine downloads disabled cannot start this route.
+3. Click **Direct keys** once the screen appears. Press Space, then 3 and
+   Return. Play A and S in PIANO. Press P to replay the score or 3 to
+   practise the phrase. Q returns to INTRO and marks the visit. Type L
+   followed by Return to change language. Q and Return leave the menu.
+4. **Stop** ends emulation and cancels scheduled audio. Each launch starts
+   a fresh machine. No learner slot, project flash or classroom file is
+   mounted in this activity runner. Recordings last only for the visit.
+
+The editor loads the verified BASIC **text** from the single-language
+catalogue. Its [Pico adapter](../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js)
+transliterates umlauts and ß and adds line numbers. The first four lines
+identify the lesson and its entry point. Keep them, the reserved procedure
+`PROCbwPico`, the buffer name `bwBuf%` and lines 65000 onward free of
+edits. Colour values, shapes, music and exercises can be edited in BASIC.
+Only listings with the `2 REM BW-PICOBB` activity marker use this runner.
+Other programs still use the regular Pico console and its LittleFS support.
+
+The [runner](../overlay/scratch-gui/src/lib/bw-basic/live-pico.js) boots the
+unchanged console UF2 on rp2040js. It checks the echoed lines as they enter
+the REPL. PicoBB executes all program logic, evaluates drawing and music
+arguments, formats text, and handles keyboard input. A small BASIC procedure
+in the run copy calls the SDK's `uart_write_blocking`. It sends a 24-byte
+record with a four-byte signature, an operation and four signed 32-bit
+arguments. The browser passes the resulting BBC VDU stream to the same
+canvas as the Z80 and plays SOUND via the shared BBC scheduler and Web
+Audio. The ordinary VT100 text stream supplies PRINT and TAB. INTRO
+transfers the menu registers through this same channel. Selection is limited
+to the packaged activity list. The collection clock follows emulated time
+and excludes the time spent loading the next listing.
+
+This is a simulator accessory for the Starter command subset. The physical
+UART command still sends the original editor listing to the stock console.
+It cannot provide these graphics or this audio. Speed depends on the host,
+especially on repeated full-screen redraws. The browser test exercises the
+editor controls and terminal in a focused React shell. The firmware tests
+cover one localized action in each edition and check actual drawing records.
+They do not qualify every branch or the timing of every game.
+
+## Try the plain Pico console editions
 
 From the repository root, generate the 34 listings that passed the UART
 check in a **new** directory.
@@ -124,7 +176,15 @@ This distinguishes the BASIC prompt from a lesson printing its own `>`.
 export PICOBB_UF2=/path/to/bbcbasic_console_pico_filesystem.uf2
 node scripts/probe-electron-profiles.mjs --pico > pico.json
 node --test test/crispbasic-picobb-rp2040.test.mjs
+node --test test/electron-pico.test.mjs
+node scripts/verify-electron-pico.mjs
 ```
+
+The last two commands exercise the graphical runner. The browser check
+needs the repository's Playwright Chromium installation and the esbuild
+dependency from `packages/crisp-basic`. It accepts the same Chromium
+override as the SDL probe. Without `PICOBB_UF2`, the PicoBB Node tests
+only verify the catalogue, translation and terminal protocol.
 
 An SDL failure or an unexpected PicoBB result sets a nonzero exit code.
 The CPC probe records diagnostic results, including inconclusive runs.

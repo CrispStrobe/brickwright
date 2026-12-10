@@ -36,6 +36,15 @@ export function verifyApplication (entry, bytes) {
     return verify(bytes, entry.bytes, entry.sha256);
 }
 
+// PicoBB uses only these verified single-language text files.
+export async function loadElectronSource (entry, {base = document.baseURI, fetcher = fetch, signal} = {}) {
+    const timeout = AbortSignal.timeout(20000);
+    const url = new URL(entry.source, new URL('static/electron-wasm/', base));
+    const response = await fetcher(url, {redirect: 'error', signal: signal ? AbortSignal.any([signal, timeout]) : timeout});
+    const bytes = await readAsset(response, entry.sourceBytes, entry.sourceSha256);
+    return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+}
+
 export async function loadElectronWasm (entry, {base = document.baseURI, fetcher = fetch, signal} = {}) {
     const timeout = AbortSignal.timeout(20000);
     const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;

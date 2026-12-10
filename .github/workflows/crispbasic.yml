@@ -43,6 +43,13 @@ on:
       - 'scripts/package-crispbasic*.mjs'
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
+      - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/probe-electron-profiles.mjs'
+      - 'scripts/lib/crispbasic-editor-harness.mjs'
+      - 'scripts/picobb/picobb.lock.json'
+      - 'overlay/scratch-gui/src/lib/bw-basic/**'
+      - 'overlay/scratch-gui/static/electron-wasm/**'
+      - 'test/electron-pico.test.mjs'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -147,6 +154,13 @@ on:
       - 'scripts/package-crispbasic*.mjs'
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
+      - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/probe-electron-profiles.mjs'
+      - 'scripts/lib/crispbasic-editor-harness.mjs'
+      - 'scripts/picobb/picobb.lock.json'
+      - 'overlay/scratch-gui/src/lib/bw-basic/**'
+      - 'overlay/scratch-gui/static/electron-wasm/**'
+      - 'test/electron-pico.test.mjs'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -218,6 +232,35 @@ concurrency:
   group: crispbasic-${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
+  picobb:
+    name: Electron Starter on the emulated PicoBB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install locked test dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix packages/crisp-basic --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Fetch the pinned console image with its empty LittleFS
+        run: |
+          file="$RUNNER_TEMP/picobb.uf2"
+          curl --fail --location --retry 3 --output "$file" \
+            https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d6f09f79a6c73a2fcdf7f53b75624aa01f096baf/projects/picobb-rp2040/bbcbasic_console_pico_filesystem.uf2
+          sha=$(node -p "require('./scripts/picobb/picobb.lock.json').firmware.flash.sha256")
+          echo "$sha  $file" | sha256sum --check
+          echo "PICOBB_UF2=$file" >> "$GITHUB_ENV"
+      - name: Check graphics, keys and sound across all 38 editions
+        run: node --expose-gc --test test/electron-pico.test.mjs
+      - name: Play PIANO in both PicoBB editor profiles in Chromium
+        run: node scripts/verify-electron-pico.mjs
+
   compiler:
     if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
     name: Locked C99 compiler assets and editor action

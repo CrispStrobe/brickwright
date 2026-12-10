@@ -7,7 +7,8 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import electronCatalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
 import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js';
-import {loadElectronWasm} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import {picoEdition, picoListing} from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js';
+import {loadElectronSource, loadElectronWasm} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 import {openLearnerBook, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
@@ -394,6 +395,32 @@ test('Electron selection uses the running profile and never overwrites a retarge
     assert.equal(editor.activeCode(), '10 PRINT 123');
     editor.academyOwnsDocument = () => true;
     assert.deepEqual(editor.electronStarterIds(), []);
+});
+
+test('PicoBB picker loads verified listings into the selected profile’s editable buffer', async () => {
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, picoEdition, picoListing, electronCatalogue,
+        loadElectronSource: entry => loadElectronSource(entry, {
+            base: new URL('../overlay/scratch-gui/', import.meta.url),
+            fetcher: async url => new Response(readFileSync(url))
+        }),
+        document: {baseURI: 'https://example.invalid/ide/'}, window: {confirm: () => true},
+        fetch: async () => ({ok: true, json: async () => ({'piano-de.bas': 'Tab Layout'})})
+    });
+    for (const profile of ['pico-bbcbasic', 'pico-crispbasic']) {
+        const {editor} = fixture();
+        Object.setPrototypeOf(editor, Picker.prototype);
+        Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
+        Object.assign(editor.state, {libraryTarget: 'pico', basicProfile: profile});
+        const initial = editor.state.buffers.basic;
+        assert.equal(editor.electronStarterIds().length, 19);
+        await editor.loadElectronStarter('de-piano');
+        assert.equal(editor.state.status, 'Tab Layout');
+        assert.equal(editor.selectedBasicProfile()?.id, profile);
+        assert.match(editor.activeCode(), /^2 REM BW-PICOBB de piano$/m);
+        assert.equal(editor._starterLesson, null);
+        if (profile === 'pico-crispbasic') assert.equal(editor.state.buffers.basic, initial);
+    }
 });
 
 test('SDL Controller picker opens both readable editions without inheriting an in-app learner slot', async () => {
