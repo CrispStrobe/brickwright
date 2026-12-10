@@ -25,7 +25,7 @@ const methods = [
     'async runViaBlocksOnDevice () {',
     '_publishControlsFor (source) {',
     'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {',
-    'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, adoptBench}) {',
+    'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, onBench}) {',
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {',
@@ -464,6 +464,41 @@ for (const language of ['cp1', 'cardiac']) {
         assert.deepEqual(events, []);
     });
 }
+
+test('a KIM-1 example picked on the stage survives its bench deselecting the trainer while it attaches', async () => {
+    // Browser sequence (matrix harness, Dec 10): the bench load selects the
+    // KIM-1, the new board's first board-ready has no KIM-1 part and
+    // deselects it, then the next one selects it again.
+    const bench = deferred();
+    const enqueued = deferred();
+    const browser = {dispatchEvent (event) {
+        if (event.type === 'bw-start-journey') { bench.resolve(event.detail); return false; }
+        return true;
+    }};
+    const {editor} = fixture({window: browser});
+    const part = {id: 'kim', kind: 'kim-1'};
+    editor.selectKim1 = ({detail}) => editor.setState({kim1PartId: detail.partId, kim1Active: true});
+    const apply = editor.setState;
+    editor.setState = (patch, done) => {
+        apply(patch, done);
+        if (editor.state.trainerExampleRequest) enqueued.resolve(editor.state.trainerExampleRequest);
+    };
+    const result = editor.chooseCodeExample({id: 'kim1-starter-memory', machine: 'kim1', language: 'kim1',
+        source: '0200: A9 2A 85 10 00'}, 'kim1');
+    const handoff = await Promise.race([bench.promise, result.then(() => assert.fail('the KIM-1 bench did not start'))]);
+    assert.equal(handoff.exampleId, 'kim1-wired-io');
+    editor.props.vm.runtime = {circuitBoard: {getParts: () => [part]}, circuitModel: {getPart: id => id === part.id ? part : null}};
+    editor.setState({kim1PartId: part.id, kim1Active: true});
+    editor.setState({kim1PartId: null, kim1Active: false});
+    assert.equal(handoff.isCurrent(), true, 'the bench\'s own deselect does not disown the pick');
+    editor.setState({kim1PartId: part.id, kim1Active: true, buffers: {pseudocode: 'DEVICE KIM1'}});
+    handoff.onResult({ok: true});
+    const request = await Promise.race([enqueued.promise, result.then(() => assert.fail('the KIM-1 source was not queued'))]);
+    assert.equal(request.partId, part.id);
+    assert.equal(request.source, '0200: A9 2A 85 10 00');
+    request.complete(false);
+    assert.equal(await result, undefined);
+});
 
 test('a trainer example cannot replace an edit made while the replacement prompt waits', async () => {
     const prompt = deferred();

@@ -11938,6 +11938,13 @@ ${document.code}` : document.code;
         if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
             request.isGalleryCurrent?.() === false) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
+        // A trainer bench this selection is loading replaces the project and
+        // moves the route: from the pick's starting machine to the trainer, and
+        // briefly away again while the new board attaches (its first
+        // board-ready has no trainer part yet). Those changes are the
+        // selection's own; once the bench is in, an edit still disowns it.
+        if (request.trainerBench === 'loading' ||
+            (request.trainerBench === 'loaded' && state.buffers === request.buffers)) return true;
         if (request.trainerMachine && state.buffers === request.buffers) {
             const route = this._codeRunRoute;
             const previous = request.route;
@@ -13189,7 +13196,7 @@ ${document.code}` : document.code;
         return this._exampleLibraryLoading;
     }
 
-    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, adoptBench}) {
+    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, onBench}) {
         const trainer = example.language;
         let ownsDraft = () => true;
         let storage;
@@ -13202,14 +13209,17 @@ ${document.code}` : document.code;
             if (!ownsDraft || !isCurrent() || !ownsDraft()) return;
         }
         const loadBench = async id => {
-            const result = await requestExampleHandoff(window, 'bw-start-journey', {
-                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
-                isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1'
-            });
-            if (result.error) throw new Error(result.error);
             // The bench is a project load this selection started: it replaces
-            // the buffers, which must not disown the selection that asked for it.
-            if (result.ok) adoptBench?.();
+            // the buffers and the route, which must not disown the selection.
+            onBench?.('loading');
+            let result;
+            try {
+                result = await requestExampleHandoff(window, 'bw-start-journey', {
+                    id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
+                    isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1'
+                });
+            } finally { onBench?.(result?.ok ? 'loaded' : null); }
+            if (result.error) throw new Error(result.error);
             return result.ok;
         };
         if (trainer === 'cp1') {
@@ -13429,11 +13439,17 @@ ${document.code}` : document.code;
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
                 const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
                 if (trainerMachine !== this.activeTrainer()) request.trainerMachine = trainerMachine;
-                const adoptBench = () => {
-                    if (this._codeExampleSelection === request) request.buffers = this.state.buffers;
+                const onBench = phase => {
+                    if (this._codeExampleSelection !== request) return;
+                    request.trainerBench = phase;
+                    if (phase === 'loaded') request.buffers = this.state.buffers;
                 };
-                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest, adoptBench}) ||
-                    !isCurrent()) return;
+                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest, onBench}) ||
+                    !isCurrent()) {
+                    recordDiagnostic('examples', 'trainer example not loaded', {example: example.id,
+                        machine: trainerMachine, route: this._codeRunRoute?.machine, current: isCurrent()});
+                    return;
+                }
                 this.setState({codeExampleTitle: title});
                 this.props.dispatch(setProjectTitle(title));
                 return true;

@@ -6,6 +6,7 @@
  *   node scripts/verify-code-example-matrix.mjs <url> [--shard i/n] [--route machine:language:profile]...
  *       [--limit N] [--offset N] [--out results.json] [--resume] [--cases cases.json] [--extra-cases more.json]
  *       [--ids id,id] [--timeout-scale X] [--max-load L] [--shots dir] [--shot-at S] [--verbose] [--trace]
+ *       [--init-script file.js]
  *
  * The inventory is `node scripts/audit-code-example-coverage.mjs --cases` (run here
  * unless --cases names a saved copy). For every case this drives the real UI:
@@ -1076,6 +1077,9 @@ const freshContext = async () => {
             localStorage.setItem('bw-diagnostic-capture', '1');
             Object.defineProperty(navigator, 'serial', {configurable: true, value: undefined});
         });
+        // --init-script FILE: extra instrumentation for diagnosing one case
+        // (its console output is kept by --trace).
+        for (const file of values('init-script')) await context.addInitScript({path: file});
         return context;
     });
 };
