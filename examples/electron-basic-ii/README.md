@@ -5,6 +5,18 @@ Choose one of the 18 standalone programs below. Each runs on the emulated
 mode. The four MODE 1 programs reserve 20 KiB for the screen. The five
 larger programs use 10 KiB in MODE 4 or 5.
 
+**To load a virtual cassette**, mount the desired `.uef` file in an
+Electron emulator, select tape filing, then type `MODE 6`, `LOAD""` and
+`RUN` as three separate commands. Wait until the prompt returns after
+loading. Each image contains a single program. For example, use
+`piano.uef` for English or `de-piano.uef` for German.
+
+**Virtuelle Kassette laden** — Die gewünschte `.uef`-Datei in den
+Electron-Emulator einlegen und den Kassettenbetrieb wählen. Nacheinander
+`MODE 6`, `LOAD""` und `RUN` eingeben. Nach dem Laden die
+Eingabeaufforderung abwarten. Jede virtuelle Kassette enthält genau
+ein Programm. Die deutschen Dateien beginnen mit `de-`.
+
 **To enter a listing**, type `MODE 6`, then `NEW`. Enter the numbered
 lines in order, preserving case. A paste facility must wait for the prompt
 after each line. Type `RUN`. Press **Q** to finish, with Return at a
@@ -55,7 +67,7 @@ use a new output directory for each export.
 ```sh
 node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
 node scripts/probe-electron-basic-ii.mjs --out basic-ii-text
-node scripts/probe-electron-basic-ii.mjs --elkjs /path/to/elkjs --out basic-ii-checked
+node scripts/probe-electron-basic-ii.mjs --elkjs /path/to/elkjs --tape --out basic-ii-checked
 ELKJS=/path/to/elkjs node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
 ```
 
@@ -64,7 +76,10 @@ The text export reproduces the 18 numbered ASCII files. The optional
 activities and writes the ROM-tokenized programs as `.bbc` files. A raw
 program contains PAGE up to, but excluding, TOP, including the CR FF end
 marker. Loading one needs a host accepting these bytes or a suitable
-filing system. No tape or disk wrapper is included. Use `--activity piano`
+filing system. The `--tape` option additionally exports one uncompressed
+UEF image per program. The probe loads each image on a fresh emulator,
+compares the loaded bytes and repeats the activity and sound checks before
+writing the files. Omit `--tape` to skip this second pass. Use `--activity piano`
 to build or check a single pair.
 
 The [adapter](../../scripts/lib/electron-basic-ii.mjs) targets these nine

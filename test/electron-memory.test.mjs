@@ -3,6 +3,7 @@ import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {ports} from '../scripts/probe-electron-basic-ii.mjs';
 import {basicII} from '../scripts/lib/electron-basic-ii.mjs';
+import {basicTape} from '../scripts/lib/electron-basic-ii-tape.mjs';
 import assert from 'node:assert/strict';
 import {inventory, runPrompts} from '../scripts/probe-electron-memory.mjs';
 import {starterEditions} from '../scripts/probe-electron-profiles.mjs';
@@ -165,3 +166,35 @@ test('BASIC II tolerates repeated blank responses and malformed dates inside a c
             });
         }
     });
+
+test('UEF includes a carrier, a dummy byte, block numbers, final flag and both CRCs', () => {
+    const input = Buffer.from([...Array.from({length: 256}, (_, i) => i), 13, 255]);
+    const tape = basicTape('piano', input);
+    assert.equal(tape.subarray(0, 10).toString('ascii'), 'UEF File!\0');
+    assert.equal(tape.readUInt16LE(10), 10);
+    const chunks = [];
+    for (let offset = 12; offset < tape.length;) {
+        const type = tape.readUInt16LE(offset);
+        const size = tape.readUInt32LE(offset + 2);
+        offset += 6;
+        assert.ok(offset + size <= tape.length);
+        chunks.push({type, data: tape.subarray(offset, offset + size)});
+        offset += size;
+    }
+    assert.deepEqual(chunks.map(c => c.type), [0x110, 0x100, 0x110, 0x100, 0x110, 0x100, 0x110]);
+    assert.deepEqual(chunks[1].data, Buffer.from([0xaa]));
+    for (const [index, {data}] of [chunks[3], chunks[5]].entries()) {
+        assert.equal(data.subarray(0, 7).toString('ascii'), '*PIANO\0');
+        assert.equal(data.readUInt32LE(7), 0xffff0e00);
+        assert.equal(data.readUInt32LE(11), 0xffff8023);
+        assert.equal(data.readUInt16LE(15), index);
+        assert.equal(data.readUInt16LE(17), index ? 2 : 256);
+        assert.equal(data[19], index ? 128 : 0);
+        // Independently computed with Python's binascii.crc_hqx(bytes, 0).
+        assert.equal(data.readUInt16BE(24), index ? 0xa5aa : 0x491a);
+        assert.deepEqual(data.subarray(26, -2), input.subarray(index * 256, (index + 1) * 256));
+        assert.equal(data.readUInt16BE(data.length - 2), index ? 0x68ac : 0x7e55);
+    }
+    assert.throws(() => basicTape('de-piano', input), /name/);
+    assert.throws(() => basicTape('piano', input.subarray(0, -1)), /tokenized/);
+});

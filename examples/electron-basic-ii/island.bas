@@ -9,8 +9,8 @@
 9REPEAT
 10IF bm% PROCcy(ai%)
 11b$=FNcg(INKEY$(5))
-12bl%=TIME:r=1.0*bl%-bk%:bk%=bl%
-13IF r<0 r=r+4294967296
+12bl%=TIME:r=(bl%-bk%) AND &FFFF
+13IF r>=32768 THEN r=0 ELSE bk%=bl%
 14PROCch(r)
 15PROCcz(b$)
 16bm%=(b$<>"" OR (NOT aa% AND NOT ae%))

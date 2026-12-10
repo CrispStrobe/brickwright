@@ -14,8 +14,8 @@
 14PROCcp
 15g$=FNbx(INKEY$(5))
 16bi%=TIME
-17ad=1.0*bi%-bh%:bh%=bi%
-18IF ad<0 ad=ad+4294967296
+17ad=(bi%-bh%) AND &FFFF
+18IF ad>=32768 THEN ad=0 ELSE bh%=bi%
 19IF g$="" PROCcq(ad)
 20PROCcr(g$)
 21IF (g$="V" OR g$="H")=0 THEN 23

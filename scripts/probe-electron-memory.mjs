@@ -49,15 +49,22 @@ async function boot (checkout) {
         cpu = makeProcessor(options);
         return cpu;
     };
-    ElkJs('screen');
-    return {cpu, memory, advance: () => tick()};
+    const machine = ElkJs('screen');
+    const mount = tape => {
+        media['./starter.uef'] = Uint8Array.from(tape).buffer;
+        machine.setAutoLoad(false);
+        machine.setLoadSpeed(2);
+        machine.openFile('./starter.uef');
+    };
+    return {cpu, memory, mount, advance: () => tick()};
 }
 
 // Drive OSWORD 0 (line editor) at the 6502 call boundary. This accelerates
 // entry and preserves case. Tokenization, program insertion, execution and
 // all allocations still happen in the unmodified BASIC II ROM.
-export async function runPrompts (checkout, commands, play, sound) {
-    const {cpu, memory, advance} = await boot(checkout);
+export async function runPrompts (checkout, commands, play, sound, tape) {
+    const {cpu, memory, mount, advance} = await boot(checkout);
+    if (tape) mount(tape);
     const read = memory.readmem;
     const word = address => read(address, true) + 256 * read(address + 1, true);
     let output = '';
@@ -117,7 +124,10 @@ export async function runPrompts (checkout, commands, play, sound) {
         return 0x60; // RTS in place of the OSWORD entry jump for this call only
     };
     while (!result?.done) {
-        if (++frames > (running ? 2500 : 500)) throw Error('No prompt after ' + (input ?? 'boot'));
+        const loading = tape && input === 'LOAD""';
+        if (++frames > (loading ? 16000 : running ? 2500 : 500)) {
+            throw Error('No prompt after ' + (input ?? 'boot') + ' ' + output.slice(-120));
+        }
         // While inserting numbered lines we only need CPU execution.
         // Advance a normal frame during boot and for interactive commands.
         if (running || !input || !/^\d/.test(input)) advance();

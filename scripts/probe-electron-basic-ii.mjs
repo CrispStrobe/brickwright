@@ -9,13 +9,14 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {asciiText, starterEditions} from './probe-electron-profiles.mjs';
 import {runPrompts} from './probe-electron-memory.mjs';
+import {basicTape} from './lib/electron-basic-ii-tape.mjs';
 import {basicII} from './lib/electron-basic-ii.mjs';
 
 // The original four ports retain their short Controller journeys. The
 // 10 KiB display ports exercise their own controls and localized output.
-// In PIANO, X is unbound. Two polls allow the phrase to play before 3.
+// In PIANO, X is unbound. Allow time for the final note and silence before 3.
 const trials = {
-    piano: ['ASPXX3ASQ', ['Playing 2/2', 'Phrase complete!'], ['Spiele 2/2', 'Geschafft!']],
+    piano: ['ASP' + 'X'.repeat(12) + '3ASQ', ['Playing 2/2', 'Phrase complete!'], ['Spiele 2/2', 'Geschafft!']],
     patterns: ['12SQ', ['Saved. B to compare'], ['Gespeichert']],
     planets: ['2JQ', ['Hidden behind', 'Partly hidden'], ['Ganz verdeckt', 'Teils verdeckt']],
     island: ['2WKK\rSGLUQ', ['Amplitude 48', '2 Keep length 480', 'Try right.', 'Rewound one move.'],
@@ -39,7 +40,7 @@ export async function ports (activity) {
     });
 }
 
-export async function check (checkout, {id, language, input, anchors, mode, lines}) {
+export async function check (checkout, {id, language, input, anchors, mode, lines}, tape) {
     const himem = mode === 1 ? 12288 : 22528;
     const sounds = [];
     let page;
@@ -52,7 +53,14 @@ export async function check (checkout, {id, language, input, anchors, mode, line
         const start = yield 'PRINT PAGE';
         page = Number(start.output.match(/\d+/)[0]);
         assert.equal(page, 3584);
-        for (const line of lines) assert.equal((yield line).output, '>', line);
+        if (tape) {
+            yield 'NEW';
+            const loaded = yield 'LOAD""';
+            assert.match(loaded.output, new RegExp(id.toUpperCase() + '\\s+00'));
+            assert.ok(!/error|bad |failed/i.test(loaded.output), loaded.output.slice(-100));
+        } else {
+            for (const line of lines) assert.equal((yield line).output, '>', line);
+        }
         let state = yield 'RUN';
         let output = state.output;
         if (input.startsWith('\r')) {
@@ -93,14 +101,15 @@ export async function check (checkout, {id, language, input, anchors, mode, line
         const key = keys[screens.length];
         screens.push({key, timed, frames, nonzero, freeAtKey: stack - free});
         return key.charCodeAt(0);
-    }, sound => sounds.push(sound));
+    }, sound => sounds.push(sound), tape);
     return {report, tokenized};
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const {values} = parseArgs({options: {
-        out: {type: 'string'}, elkjs: {type: 'string'}, activity: {type: 'string'}
+        out: {type: 'string'}, elkjs: {type: 'string'}, activity: {type: 'string'}, tape: {type: 'boolean'}
     }});
+    if (values.tape && !values.elkjs) throw Error('--tape needs --elkjs for tokenization and LOAD');
     const selected = await ports(values.activity);
     if (!selected.length) throw Error('No BASIC II edition of ' + values.activity);
     if (values.out) await mkdir(values.out);
@@ -108,10 +117,22 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const edition of selected) {
         const {name, lines} = edition;
         const {report, tokenized} = values.elkjs ? await check(values.elkjs, edition) : {};
+        let tape;
+        if (values.tape) {
+            tape = basicTape(edition.id, tokenized);
+            // Start a new machine. The only source of program bytes on
+            // this boot is the mounted cassette, through the ROM loader.
+            const replay = await check(values.elkjs, edition, tape);
+            assert.deepEqual(replay.tokenized, tokenized, name + ' tape round trip');
+            assert.deepEqual(replay.report.sounds, report.sounds, name + ' tape sound requests');
+            report.tape = {bytes: tape.length, blocks: Math.ceil(tokenized.length / 256),
+                identical: true, keys: replay.report.screens.length, minimumFreeAtKey: replay.report.minimumFreeAtKey};
+        }
         if (values.out) {
             const write = (ext, bytes) => writeFile(join(values.out, name + ext), bytes, {flag: 'wx'});
             await write('.bas', lines.join('\n') + '\n');
             if (tokenized) await write('.bbc', tokenized);
+            if (tape) await write('.uef', tape);
         }
         reports.push({name, mode: edition.mode, lines: lines.length, ...report});
     }

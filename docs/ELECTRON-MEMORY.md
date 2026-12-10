@@ -26,9 +26,9 @@ OSBYTE 4 to deliver key codes and restore its previous value on normal exit.
 | BIORHYTHMS | 1 | 7,182 / 7,217 | 730 / 701 | 774 / 773 | A blank start date selected the leap day example and reported day 59. |
 | PIANO | 4 | 13,026 / 13,069 | 3,536 / 3,491 | 117 / 117 | A S recorded two notes. P replayed both pitches. 3 A S completed the phrase. |
 | GOMOKU | 4 | 14,373 / 14,371 | 1,663 / 1,665 | 65 / 65 | T D W Space won the first guided puzzle at K10 and played the move sound. |
-| PLANETS | 4 | 13,409 / 13,408 | 4,041 / 4,030 | 247 / 247 | 2 hid the moon completely. J stepped forward to the first partial view. |
+| PLANETS | 4 | 13,412 / 13,411 | 4,038 / 4,027 | 246 / 247 | 2 hid the moon completely. J stepped forward to the first partial view. |
 | PATTERNS | 5 | 10,297 / 10,317 | 7,691 / 7,673 | 35 / 35 | 1 2 selected the fan and S saved the design for comparison. |
-| ISLAND | 5 | 12,096 / 12,129 | 4,063 / 4,034 | 122 / 122 | 2 W K K Return reached the second task. S G L U requested a route, moved and rewound. |
+| ISLAND | 5 | 12,100 / 12,133 | 4,059 / 4,030 | 121 / 121 | 2 W K K Return reached the second task. S G L U requested a route, moved and rewound. |
 
 Program size is TOP minus PAGE after ROM tokenization. The gap in bytes
 is the live BASIC stack pointer minus the next free address when GET or
@@ -82,7 +82,7 @@ to a 40-column lesson with VDU 22 without moving BASIC's heap.
   in both languages. Sky and wave animation are visibly stepped.
 - **PLANETS** keeps the numerical orbit and occultation models. The
   display uses simplified wireframes and diamond planet markers. The
-  initial view takes 247 frames, close to five seconds. Switching to
+  initial view takes 246–247 frames, close to five seconds. Switching to
   the rear pass and jumping to the next contact each takes 3–5 seconds.
 
 The longer tests exposed an issue in the original CLOCK and BIORHYTHMS
@@ -90,6 +90,31 @@ ports. Returning from inside an unfinished FOR or REPEAT can leave the
 loop active in BASIC II. Input validation now uses numbered branches.
 The regression test exercises 25 blank responses in each program and
 45 malformed dates in each language.
+
+### Virtual cassette round trips
+
+The [tape writer](../scripts/lib/electron-basic-ii-tape.mjs) packages the
+ROM-tokenized bytes as a single-file uncompressed UEF image. The uppercase
+activity name is the same in both languages. The on-disk name selects the
+edition. A dummy byte, carrier tones and numbered blocks of up to 256 bytes
+feed the emulated tape device. Each block carries separate header and data
+CRCs. The images contain no ROM data or saved machine state.
+
+With `--tape`, a second Electron boots with each image mounted. Its OS loads
+the file with `LOAD""` in MODE 6 using ElkJS accelerated tape timing.
+The probe runs the same inputs again. All 18 loaded programs matched their
+first run byte for byte from PAGE to TOP, including the end marker. All
+localized checks passed on both runs, and sound command sequences matched.
+The table reports the first run. The `tape` entry in each JSON record gives
+the second run's free gap, file size, block count and number of key reads.
+
+In ISLAND the clock sometimes stepped backward just after a tape load.
+Adding a complete 32-bit timer cycle made the following MOD overflow.
+ISLAND and PLANETS now calculate frame intervals using the low 16 bits
+of the centisecond counter. A backwards sample is ignored, keeping the
+last valid tick. This assumes successive frames are under 327 seconds
+apart. PIANO's scripted playback leaves enough idle polls for the last
+note to finish before the ear exercise begins.
 
 ### Limits of the measurements
 
@@ -220,7 +245,7 @@ node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
 node scripts/probe-electron-memory.mjs
 node scripts/probe-electron-basic-ii.mjs --out basic-ii-source
 node scripts/probe-electron-memory.mjs --elkjs /path/to/elkjs > memory.json
-node scripts/probe-electron-basic-ii.mjs --elkjs /path/to/elkjs --out basic-ii-checked > execution.json
+node scripts/probe-electron-basic-ii.mjs --elkjs /path/to/elkjs --tape --out basic-ii-checked > execution.json
 ELKJS=/path/to/elkjs node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
 ```
 

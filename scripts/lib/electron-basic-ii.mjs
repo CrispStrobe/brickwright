@@ -151,6 +151,15 @@ export function basicII ({id, slim, language = 'en'}) {
     };
     if (!large && !Object.hasOwn(colours, id)) throw Error('No BASIC II adapter for ' + id);
     slim = closeInputLoops(slim, id);
+    // A clock sample during cassette motor shutdown can go backwards.
+    // Keep the last valid tick instead of adding 2^32, which overflows
+    // BASIC II's signed MOD operand. Frames are far under half a 16-bit
+    // centisecond cycle. Masking the delta handles counter rollover too.
+    if (id === 'island' || id === 'planets') {
+        const pattern = /(r|ad)=1\.0\*([a-z]+%)-([a-z]+%):\3=\2\nIF \1<0 \1\+=4294967296/;
+        if (!pattern.test(slim)) throw Error('Review display timer in ' + id);
+        slim = slim.replace(pattern, '$1=($2-$3) AND &FFFF\nIF $1>=32768 THEN $1=0 ELSE $3=$2');
+    }
     if (id === 'clock') slim = clockFace(slim.trimEnd());
     if (id === 'message') slim = reels(slim);
     if (id === 'biorhythms') slim = curves(slim);
