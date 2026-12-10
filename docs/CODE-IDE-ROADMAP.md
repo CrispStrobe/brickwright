@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated: 2026-12-09. Status: approved; first IDE-01, IDE-02 and IDE-03 slices implemented.
+Updated 2026-12-10. The first IDE-01, IDE-02 and IDE-03 slices are implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -79,7 +79,7 @@ slice's Node, browser and dependency evidence.
 
 ## IDE-03 — Completion and navigation
 
-**First provider implemented; expansion remains.** A shared language-service
+**Two providers implemented.** A shared language-service
 interface supplies completion, hover/signatures, outline and go-to-definition.
 The first provider is the in-app JavaScript console, with local declarations
 from the packaged parser and explicit console/runtime API information.
@@ -98,6 +98,14 @@ console suggestions. Editing/undo, cursor movement, profile changes and
 replacement invalidate stale results. Navigation preserves source, Problems
 and debug markers; completion is an ordinary undoable source edit with the
 existing invalidation rules. Loaded packaged assets work offline.
+
+The [BBC BASIC + NMOS 6502 provider](BBC-BASIC-6502.md) adds completion, opcode
+and timing information, a label outline and local definitions inside inline
+assembly. It loads only for the in-app `bbc6502` profile. In the built GUI,
+the [browser check](../scripts/verify-code-basic-6502.mjs) tests completion,
+undo and navigation, then steps from BASIC to the guest processor. It runs
+all twelve examples and reopens an edited project offline after warming the
+editor. A browser with an empty cache still needs the editor assets.
 
 **Remaining:** qualify additional language/runtime providers; expand supported
 JavaScript binding and type information where producer evidence supports it.

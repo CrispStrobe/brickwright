@@ -102,6 +102,16 @@ check is `node scripts/verify-code-language-service-browser.mjs`. It tests the
 shipping editor, parser and provider; assembled-app, deployment and device
 qualification remain separate.
 
+## Inline 6502 in BBC BASIC
+
+For **Scratch stage → BAS → BBC BASIC + NMOS 6502**, follow the
+[Multiply walkthrough](BBC-BASIC-6502.md) to trace an edited BASIC expression
+into machine code, inspect a RAM write and resume the same BASIC caller.
+This profile adds a BASIC breakpoint gutter, label navigation, mnemonic
+completion and an instruction listing. **F9** selects physical BASIC lines,
+**F11** can enter `USR` or `CALL`, and **F10** advances to the next BASIC
+operation. **F5** runs or continues and **Shift+F5** stops the worker.
+
 ## Shared architecture
 
 | Responsibility | Owner and contract |

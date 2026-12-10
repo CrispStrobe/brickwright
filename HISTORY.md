@@ -4,6 +4,15 @@ Completed and rejected work moves here when it no longer belongs in the active
 plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 `LANES.md`.
 
+## 2026-12-10
+
+- **[BBC BASIC + NMOS 6502](docs/BBC-BASIC-6502.md)** adds twelve editable
+  examples, mixed-language completion and a live worker debugger in Code.
+  The offline project check edits the multiplier, reloads the editor and
+  opens the saved project with the server disconnected. The
+  [implementation record](lanes/2026-12-10-code-basic-6502.md) links the
+  supplier revision and records the integration hold on #2609.
+
 ## 2026-12-09
 
 - **The first IDE-03 completion/navigation provider is implemented and locally

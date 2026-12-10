@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Run after building the GUI with its packaged CrispBASIC source modules.
+// node scripts/verify-code-basic-6502.mjs [directory-containing-index.html]
+import assert from 'node:assert/strict';
+import {readFile, mkdir} from 'node:fs/promises';
+import path from 'node:path';
+import JSZip from 'jszip';
+import {chromium} from 'playwright';
+import lessons from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
+import {shareOfBudget} from './lib/gate-budget.mjs';
+import {p5BuildServer} from './lib/p5-build-server.mjs';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const root = path.resolve(import.meta.dirname, '..');
+const build = path.resolve(process.argv[2] || path.join(root, 'packages/scratch-gui/build'));
+const artifacts = process.env.BW_BASIC_6502_ARTIFACTS;
+const supplier = async name => (await readFile(
+    path.join(root, 'packages/crisp-basic/examples/assembler/nmos6502', name + '.bas'), 'utf8'
+)).replace(/\r\n/g, '\n');
+const [multiply, parameters] = await Promise.all([supplier('multiply'), supplier('parameters')]);
+const ordinary = 'PRINT "ordinary"\nEND\n';
+const edited = multiply.replace('base%=7', 'base%=30');
+const originalResult = [42, 70, 0, 54, 90, 0];
+const editedResult = [180, 44, 0, 192, 64, 0];
+const serviceRequests = [], errors = [];
+const server = p5BuildServer(() => build);
+const disconnect = async page => {
+    // Stop the origin as well as switching Chromium offline. Even a request
+    // initiated inside a worker cannot succeed without the real app cache.
+    const closed = new Promise(resolve => server.close(resolve));
+    server.closeAllConnections();
+    await closed;
+    await page.context().setOffline(true);
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
+};
+const browser = await chromium.launch({
+    headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage']
+});
+
+const editor = page => page.getByTestId('bw-code-editor').locator('.cm-content');
+const source = page => editor(page).evaluate(el => el.cmTile.root.view.state.doc.toString());
+const profile = page => page.getByTestId('bw-basic-profile');
+const output = page => page.getByTestId('bw-basic-output');
+const button = (page, id) => page.getByTestId('bw-6502-' + id);
+const codeTab = page => page.getByRole('tab', {name: 'Code', exact: true}).click();
+const screenshot = (page, name) => artifacts && page.screenshot({path: path.join(artifacts, name + '.png')});
+const run = page => page.getByTestId('bw-basic-run').click();
+async function activeLine (page, text, reason, number) {
+    await page.locator('[data-testid="bw-6502-status"][data-reason="' + reason + '"][data-line="' + number + '"]').waitFor();
+    await page.locator('.cm-bw-highlighted-line').filter({hasText: text}).waitFor();
+}
+const execution = page => page.waitForEvent('worker', worker => worker.url().endsWith('/assembler/debug-worker.mjs'));
+const moveCursor = (page, needle, offset = 0) => editor(page).evaluate((el, {needle, offset}) => {
+    const view = el.cmTile.root.view;
+    const index = view.state.doc.toString().indexOf(needle);
+    if (index < 0) throw new Error('No such source token: ' + needle);
+    view.focus();
+    view.dispatch({selection: {anchor: index + offset}, scrollIntoView: true});
+}, {needle, offset});
+
+async function select (page, id) {
+    await profile(page).selectOption(id);
+    await profile(page).locator('option[value="' + id + '"]:checked').waitFor({state: 'attached'});
+}
+
+async function assertNumbers (page, expected) {
+    await output(page).filter({hasText: new RegExp('^\\s*' + expected.join('\\s+') + '\\s*$')}).waitFor();
+    assert.deepEqual((await output(page).textContent()).trim().split(/\s+/).map(Number), expected);
+}
+
+async function enter (page, cacheShell = false) {
+    await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+    const url = 'http://127.0.0.1:' + server.address().port + '/';
+    page.setDefaultTimeout(shareOfBudget(1 / 6, 30_000));
+    page.context().on('request', request => {
+        if (request.method() === 'POST' || /^https?:/.test(request.url()) && !request.url().startsWith(url)) {
+            serviceRequests.push(request.url());
+        }
+    });
+    page.on('pageerror', error => errors.push(error.stack || error.message));
+    page.on('dialog', dialog => dialog.accept());
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-right-pane-hidden', '1');
+    });
+    const response = await page.goto(url);
+    assert.ok(response.ok(), 'Build a GUI with the 6502 assembler assets first');
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    // Only a navigation controlled by the service worker warms the app shell.
+    if (cacheShell) assert.ok((await page.reload()).fromServiceWorker());
+    await codeTab(page);
+    await selectCodeLanguage(page, '📺 BAS');
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+    assert.equal(await profile(page).inputValue(), 'crispbasic');
+    await typeIntoEditor(page, ordinary);
+    await select(page, 'bbc6502');
+    await button(page, 'step').waitFor();
+    assert.equal(await source(page), multiply);
+    await Promise.all([execution(page), run(page)]);
+    await assertNumbers(page, originalResult);
+    await page.waitForFunction(async () =>
+        Boolean(await caches.match('/static/crispbasic/src/assembler/debug-worker.mjs')));
+}
+
+async function languageService (page) {
+    await moveCursor(page, 'LDA #0', 3);
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Control+Space');
+    await page.locator('.cm-completionLabel').filter({hasText: /^LDA$/}).click();
+    assert.equal(await source(page), multiply);
+    await page.keyboard.press('Control+z');
+    assert.match(await source(page), /\nLD #0\n/);
+    await page.keyboard.press('Control+Shift+z');
+    await moveCursor(page, 'BEQ done', 6);
+    await page.keyboard.press('F12');
+    await page.waitForFunction(() => {
+        const {state} = document.querySelector('[data-testid="bw-code-editor"] .cm-content').cmTile.root.view;
+        return state.sliceDoc(state.selection.main.from, state.selection.main.to) === '.done';
+    });
+    assert.equal(await source(page), multiply);
+    console.log('PASS CodeMirror opcode completion, undo, redo and label navigation');
+}
+
+async function gallery (page) {
+    const expected = {
+        multiply: originalResult, parameters: ['Sum:', 42, 42], patch: [7, 42], stack: [48],
+        carry: [300], lookup: [0, 1, 4, 9, 16, 25], reverse: ['LOOP'], bits: [5],
+        registers: [12, 34, 56], maximum: [195], pointer: [42], sequence: [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+    };
+    assert.deepEqual(lessons.map(row => row.id).sort(), Object.keys(expected).sort());
+    const picker = page.getByTestId('bw-code-examples-picker');
+    const trigger = page.getByTestId('bw-code-examples-trigger');
+    // Warm the lazy gallery itself before disconnecting the origin.
+    await trigger.click();
+    await picker.getByRole('button', {name: lessons[0].title.en, exact: true}).waitFor();
+    await page.keyboard.press('Escape');
+    await picker.waitFor({state: 'hidden'});
+    await disconnect(page);
+    for (const lesson of lessons) {
+        await trigger.click();
+        await picker.getByRole('button', {name: lesson.title.en, exact: true}).click();
+        await picker.waitFor({state: 'hidden'});
+        assert.equal(await profile(page).inputValue(), 'bbc6502');
+        assert.equal(await source(page), lesson.source + '\n');
+        await Promise.all([execution(page), run(page)]);
+        await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
+        assert.deepEqual((await output(page).textContent()).trim().split(/\s+/), expected[lesson.id].map(String), lesson.id);
+        console.log('PASS offline example · ' + lesson.title.en);
+    }
+}
+
+async function saveProject (page) {
+    await page.getByText('File', {exact: true}).click();
+    const [file] = await Promise.all([page.waitForEvent('download'),
+        page.getByText('Save to your computer', {exact: true}).click()]);
+    const bytes = await readFile(await file.path());
+    const zip = await JSZip.loadAsync(bytes);
+    assert.ok(zip.file('project.json'));
+    const {state} = JSON.parse(await zip.file('brickwright/state.json').async('string'));
+    assert.equal(state.code.lang, 'basic');
+    assert.equal(state.code.code, edited);
+    assert.equal(state.code.generationOptions.basicProfile, 'bbc6502');
+    if (artifacts) await file.saveAs(path.join(artifacts, 'multiply.sb3'));
+    return bytes;
+}
+
+async function restoreProject (page, buffer) {
+    await page.getByText('File', {exact: true}).click();
+    await page.getByText('Load from your computer', {exact: true}).click();
+    await page.locator('body > input[type="file"][accept*=".sb3"]').setInputFiles({
+        name: 'multiply.sb3', mimeType: 'application/x.scratch.sb3', buffer
+    });
+    await codeTab(page);
+    await page.waitForFunction(value => document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'bbc6502' &&
+        document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root.view.state.doc.toString() === value, edited);
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+    await run(page);
+    await assertNumbers(page, editedResult);
+}
+
+async function trace (page) {
+    await moveCursor(page, 'PRINT USR');
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor();
+    const [worker] = await Promise.all([execution(page), page.keyboard.press('F5')]);
+    await activeLine(page, 'PRINT USR', 'breakpoint', 22);
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor({state: 'detached'});
+    await page.keyboard.press('F11');
+    await activeLine(page, 'LDA #0', 'cpu', 8);
+    await button(page, 'addresses').fill('&2007');
+    await button(page, 'continue').click();
+    await activeLine(page, 'ADC #n%', 'address', 13);
+    await button(page, 'addresses').fill('');
+    await button(page, 'watches').fill('&201F');
+    await button(page, 'continue').click();
+    await activeLine(page, 'STA code%+31', 'write', 17);
+    assert.match(await button(page, 'registers').innerText(), /A 2A/);
+    assert.equal(await button(page, 'ram').locator('.watched.written').innerText(), '2A');
+    assert.match(await button(page, 'listing').locator('.entry.active').innerText(), /8D 1F 20/);
+    assert.match(await button(page, 'variables').innerText(), /base% = 7/);
+    assert.match(await button(page, 'status').innerText(), /\b63\b/);
+    await page.mouse.move(4, 3);
+    await screenshot(page, 'watchpoint');
+    await button(page, 'watches').fill('');
+    await button(page, 'basic').click();
+    await activeLine(page, 'X%=10', 'basic', 23);
+    await assertNumbers(page, [42]);
+    await Promise.all([worker.waitForEvent('close'), button(page, 'continue').click()]);
+    await assertNumbers(page, originalResult);
+    console.log('PASS F9 breakpoint, F5, F11, write watch, return to BASIC and finish in one worker');
+}
+
+async function cancel (page) {
+    const pause = async () => {
+        const [worker] = await Promise.all([execution(page), button(page, 'step').click()]);
+        await activeLine(page, 'DIM code% 31', 'basic', 1);
+        return worker;
+    };
+    const stopped = await pause();
+    await Promise.all([stopped.waitForEvent('close'), button(page, 'stop').click()]);
+    await page.locator('.cm-bw-highlighted-line').waitFor({state: 'detached'});
+    const switched = await pause();
+    await Promise.all([switched.waitForEvent('close'), select(page, 'crispbasic')]);
+    await button(page, 'step').waitFor({state: 'detached'});
+    assert.equal(await source(page), ordinary);
+    await select(page, 'bbc6502');
+    assert.equal(await source(page), multiply);
+    const modified = await pause();
+    await Promise.all([modified.waitForEvent('close'), typeIntoEditor(page, 'DIM c% 7\n[OPT 2:STZ &20]')]);
+    await run(page);
+    await page.locator('.bw-code-problem').filter({hasText: /STZ/}).waitFor();
+    await typeIntoEditor(page, parameters);
+    await page.locator('.bw-code-problem').waitFor({state: 'detached'});
+    await run(page);
+    await output(page).filter({hasText: /^\s*Sum:\s+42\s+42\s*$/}).waitFor();
+    console.log('PASS Stop, profile switch and edit terminate workers, unsupported opcode and CALL recovery');
+}
+
+const newPage = () => browser.newPage({locale: 'en-US', viewport: {width: 1140, height: 1080}});
+let page;
+try {
+    if (artifacts) await mkdir(artifacts, {recursive: true});
+    page = await newPage();
+    await enter(page);
+    await languageService(page);
+    await disconnect(page);
+    await trace(page);
+    await cancel(page);
+    await typeIntoEditor(page, edited);
+    await run(page);
+    await assertNumbers(page, editedResult);
+    const saved = await saveProject(page);
+    console.log('PASS disconnected project download and archive inspection');
+    await page.close();
+
+    // A fresh storage context cannot inherit the edited worksheet via autosave.
+    // Warm the unedited demo and gallery, disconnect, reload and reopen the archive.
+    page = await newPage();
+    await enter(page, true);
+    await gallery(page);
+    await select(page, 'crispbasic');
+    const offline = await page.reload();
+    assert.ok(offline.ok() && offline.fromServiceWorker());
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    await restoreProject(page, saved);
+    await screenshot(page, 'reopened');
+    assert.deepEqual(serviceRequests, []);
+    assert.deepEqual(errors, []);
+    console.log('PASS ' + browser.version() + ' · offline .sb3 reopens BBC BASIC + NMOS 6502 and reruns 180 44 0 192 64 0');
+} catch (error) {
+    if (page && !page.isClosed()) {
+        try {
+            await screenshot(page, 'failure');
+            console.error({profile: await profile(page).evaluateAll(selects => selects[0]?.value),
+                output: await output(page).allTextContents(), problems: await page.locator('.bw-code-problem').allTextContents(),
+                errors, serviceRequests});
+        } catch (captureError) {
+            console.error('Could not inspect the failed page', captureError.message);
+        }
+    }
+    throw error;
+} finally {
+    await browser.close();
+    if (server.listening) server.close();
+}
