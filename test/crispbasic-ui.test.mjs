@@ -8,6 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
+import {isRetroProfile} from '../overlay/scratch-gui/src/lib/retro-chips.js';
 import {VduDecoder} from 'bw-board/vdu-decoder.js';
 import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
@@ -41,7 +42,7 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {DOS_LANG: {}, isRetroProfile, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -333,10 +334,10 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     };
     const LegacyEditor = new Function('Editor', 'loadZ80', 'fetch', 'requestAnimationFrame',
         'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
-        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE',
+        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE', 'isRetroProfile',
         `return class extends Editor {${actual.replace(importExpression, 'await loadZ80()')}}`)(
         Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile,
-        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE);
+        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE, isRetroProfile);
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
     Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
@@ -641,10 +642,11 @@ function terminal(output, resetKey = 1) {
     const operations = [];
     const paints = [];
     const ctx = Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill',
-        'save', 'rect', 'clip', 'restore'].map(key => [key, (...args) => {
+        'save', 'rect', 'clip', 'restore', 'arc', 'ellipse'].map(key => [key, (...args) => {
         operations.push([key, ...args]);
         if (key === 'fillRect' || key === 'fillText') paints.push([key, ctx.fillStyle, ...args]);
     }]));
+    ctx.getImageData = (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)});
     const component = new Terminal({output, resetKey});
     component._canvasRef.current = {width: 320, height: 256, getContext: () => ctx};
     component.componentDidMount();
@@ -789,8 +791,8 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
 });
 
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {
-    const t = terminal(plot(153, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
-    assert.deepEqual(t.component.state.unsupported, ['PLOT 153', 'GCOL 3']);
+    const t = terminal(plot(161, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
+    assert.deepEqual(t.component.state.unsupported, ['PLOT 161', 'GCOL 3']);
     assert.equal(t.operations.some(op => op[0] === 'stroke' || op[0] === 'lineTo'), false);
     assert.deepEqual([t.component._gx, t.component._gy], [100, 100], 'the final cursor still tracks the requested points');
     t.update('', 2);
@@ -874,4 +876,44 @@ test('the SDL Code profile streams VDU to Controller without acquiring Circuit',
         if (previousIsolation) Object.defineProperty(globalThis, 'crossOriginIsolated', previousIsolation);
         else delete globalThis.crossOriginIsolated;
     }
+});
+
+test('MODE 1 and 9 paint the last cell, preserve split RGB and isolate each run', () => {
+    for (const mode of [1, 9]) {
+        const t = terminal(vdu(22, mode, 19, 12, 16, 9));
+        const canvas = t.component._canvasRef.current;
+        assert.deepEqual([canvas.width, canvas.height], [640, 512]);
+        t.update(t.component.props.output + vdu(20, 255, 17, 12, 31, 39, 31) + 'ü');
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'ü', 626, 509]);
+        assert.deepEqual(t.component.state.unsupported, []);
+        t.update(t.component.props.output + 'Z');
+        assert.match(t.component.state.unsupported[0], /40x32/);
+        t.update('Y', 2);
+        assert.deepEqual([canvas.width, canvas.height], [320, 256]);
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#ffffff', 'Y', 2, 13]);
+    }
+});
+
+test('MODE 9 draws circles, ellipses and transparent VDU 5 text at the graphics cursor', () => {
+    const t = terminal(vdu(22, 9, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0) +
+        plot(4, 100, 100) + plot(153, 20, 0) +
+        plot(4, 100, 100) + plot(4, 160, 100) + plot(197, 160, 120) + vdu(5) + 'B' + vdu(4) + 'C');
+    assert.deepEqual(t.operations.find(op => op[0] === 'arc').slice(1, 4), [50, 461, 10]);
+    assert.deepEqual(t.operations.find(op => op[0] === 'ellipse').slice(1, 5), [50, 461, 30, 10]);
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText'),
+        [['fillText', 'B', 82, 464], ['fillText', 'C', 2, 13]]);
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
+test('PLOT 77 and 133 respect both boundaries and exclude diagonal-only contacts', () => {
+    const t = terminal(vdu(22, 9));
+    t.ctx.getImageData = (x, y, w, h) => {
+        const data = new Uint8ClampedArray(w * h * 4).fill(255);
+        for (const i of [10, 11, w + 11, 2 * w + 12]) data.fill(0, 4 * i, 4 * i + 3);
+        return {data};
+    };
+    t.update(t.component.props.output + plot(77, 20, 1022) + plot(133, 20, 1022));
+    assert.deepEqual(t.operations.slice(-3), [
+        ['fillRect', 10, 0, 2, 1], ['fillRect', 10, 0, 2, 1], ['fillRect', 11, 1, 1, 1]
+    ]);
 });
