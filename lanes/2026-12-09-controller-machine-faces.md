@@ -1,7 +1,7 @@
 # Controller screen faces (CPC 6128, C64, Code-tab program screens)
 
 - Owner: Claude (bw-machine-faces session)
-- Status: PR open (feat/controller-machine-faces)
+- Status: PR open (feat/controller-machine-faces); contains #2638 and lands after it
 - Worktree: /Users/christianstrobele/code/local/bw-machine-faces
 - Scope: one Controller "screen face" widget for every program/machine screen: the CPC 6128 and C64
   (retro-chips), in-app CrispBASIC, CrispBASIC · SDL (Controller), compiled Wasm and P5 console output.
@@ -26,6 +26,27 @@
   output goes through a store only the face subscribes to; before, every chunk re-rendered the GUI.
 - The Code-tab CPC/C64 canvas remains only as the fallback when no Controller is mounted (embeddings).
   The vendored CPCBasic keeps its Code-tab canvas (follow-up).
+
+## Measured (production build, Chromium, 4x CPU throttling, 4 s windows)
+
+| Session | rAF p50 / p95 / max (ms) | long tasks (ms) |
+|---|---|---|
+| C64 before (frames via editor setState, Code-tab canvas) | 66.3 / 83.4 / 99.7 | 59 (3551) |
+| C64 screen face | 33.0 / 34.3 / 50.7 | 0 |
+| CPC before | 50.4 / 67.4 / 84.3 | 36 (2011) |
+| CPC screen face | 16.7 / 33.7 / 67.4 | 1 (51) |
+| bugzap.bas, in-app CrispBASIC, VDU face | 16.7 / 17.6 / 17.7 | 0; main thread 12 % busy |
+
+The emulators themselves still fill the throttled main thread (moving chips into a worker is the next step).
+
+## Browser findings
+
+- C64: RUN/STOP on the face breaks a loop; `print 6*7` typed on the face answers 42.
+- CPC (CrispBASIC CPC, open firmware): typed keys reach the program, but ESC does not break a running
+  loop there (firmware or key-code question, follow-up).
+- bugzap.bas: MODE 1, COLOUR l,r,g,b, OFF, RECTANGLE, CIRCLE FILL and TAB rows 29/30 render; A/D move
+  the launcher; firing hits `SOUND`, which the CrispBASIC WASM backend refuses ("SOUND is not available")
+  and the program stops (runtime gap, sweep lane).
 
 ## Survey: which machines have a Controller face
 
@@ -56,5 +77,10 @@
 3. Joystick on the CPC/C64 faces: `bw_joystick(handle, j1, j2)` is exported but a pressed joystick does
    not reach `PEEK(56320)`; the chips wrapper probably needs a joystick type in its desc.
 4. C64 RESTORE (NMI) needs a wrapper export.
-5. The VDU preview is still a subset renderer (no windows, GCOL modes, flood fill); the full renderer is
-   the SDL profile.
+5. The VDU preview is still a subset renderer (no windows, GCOL modes 1-4, flood fill, dotted PLOT 9 is
+   drawn solid); the full renderer is the SDL profile.
+6. Z80-bench BBC BASIC (`bbc` profile): its VDU bytes (`state.basicRawOutput`) and keys
+   (`_retroBasicRun.keys`) can feed the same `code-screen` face.
+7. SDL profile: since #2639 it opens an isolated pop-up when the app is not cross-origin isolated; when
+   isolated it is the iframe inside the `code-screen` face (compacted here).
+8. Run the chips emulator in a worker and transfer frame buffers (the remaining main-thread load).
