@@ -4,7 +4,7 @@
 - Status: Active
 - Base: `b53b560ff7f81219c035a19d46737f5953414929` (integration PR #2609; work stacks on it under the merge hold).
 - Branch / PR: `feat/llvm-04-c-wasm-route`, PR stacked on #2609.
-- Worktree: isolated clone `/mnt/volume1/code/wt/bw-llvm04` (VPS).
+- Worktree: an isolated clone on the VPS.
 - Roadmap: [docs/LLVM-WASM-ROADMAP.md](../docs/LLVM-WASM-ROADMAP.md) LLVM-04 (PR #2642).
 - Scope: the CrispLLVM pack as an optional runtime package (inventory entry,
   install/inspect/remove through the existing cache machinery, `sw.js` retained
