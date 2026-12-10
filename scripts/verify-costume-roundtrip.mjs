@@ -244,7 +244,10 @@ try {
         drawn[0] && start[0] && drawn[0].content !== start[0].content,
         `${start[0]?.content} -> ${drawn[0]?.content}`);
 
-    const convert = page.getByText(/Convert to Bitmap/i).first();
+    // The paint command row shows the convert button icon-only below a 1500px
+    // paint container (its text span is display:none), so find it by test id
+    // and accessible name, not by its now-hidden text.
+    const convert = page.getByTestId('bw-paint-convert').and(page.getByRole('button', {name: /Convert to Bitmap/i})).first();
     const convertible = await convert.count() > 0;
     if (convertible) {
         await convert.click();

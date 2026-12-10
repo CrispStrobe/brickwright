@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {firefox} from 'playwright';
+import {expectWebGL, launchFirefoxWithGL} from './lib/firefox-webgl.mjs';
 import {openRobotLabTab} from './lib/sim-lab-toolbar-gate.mjs';
 
-// A runner has no GPU, and Firefox blocklists its software GL (llvmpipe): without this the page shows
-// Scratch's "does not support WebGL" modal and no editor tab is reachable (as verify-cad-robot-projects.mjs).
-const browser = await firefox.launch({firefoxUserPrefs: {'webgl.force-enabled': true}});
+// Firefox with WebGL: on a GPU-less Linux runner headless Firefox has none (the page shows the no-WebGL
+// modal and no editor tab is reachable), so the helper runs it headed on its own Xvfb with llvmpipe unblocked.
+const browser = await launchFirefoxWithGL();
 try {
     const page = await browser.newPage({viewport: {width: 1450, height: 920}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(120000);
@@ -28,6 +28,7 @@ try {
     });
     await page.goto(process.argv[2] || 'http://127.0.0.1:8242/', {waitUntil: 'commit'});
     const openBuild = async () => {
+        await expectWebGL(page);
         await openRobotLabTab(page);
         await page.waitForFunction(() => window.__bwSimLab?.status === 'ready');
         const prior = geometryRequests.length;
