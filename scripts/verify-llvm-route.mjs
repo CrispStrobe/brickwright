@@ -211,7 +211,12 @@ try {
         await page.waitForFunction(() => /Stopped/.test(document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''));
         console.log(`LLVM-12 C console journey: PASS (${(await statusText()).trim()})`);
 
+        // An empty C buffer: switching languages then has nothing to convert.
+        await editor.click();
+        await page.keyboard.press('ControlOrMeta+A');
+        await page.keyboard.press('Delete');
         await selectCodeLanguage(page, '📺 BAS');
+        // A standalone profile edits its own buffer: choose it, then type.
         await page.getByTestId('bw-basic-profile').selectOption('crispbasic-clang');
         await setSource('10 DIM A(5)\n20 FOR I = 1 TO 5 : A(I) = I * I : NEXT I\n30 S = 0\n' +
             '40 FOR I = 1 TO 5 : S = S + A(I) : NEXT I\n50 PRINT "SUM="; S\n60 END\n');
@@ -220,8 +225,10 @@ try {
             null, {timeout: 180000});
         await setSource('10 PRINT "A"\n20 X = 1 / 0\n30 END\n');
         await page.getByTestId('bw-basic-run').click();
-        await page.waitForFunction(() => /Line 20/i.test(document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''),
-            null, {timeout: 180000});
+        // The runtime names the editor line of the failing statement (20 X = 1 / 0 is line 2).
+        await page.waitForFunction(() => /Line 2: division by zero/.test(
+            document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''), null, {timeout: 180000});
+        assert.match(await page.getByTestId('bw-basic-output').innerText(), /^A\s*$/m);
         console.log('LLVM-08b compiled BASIC journey: PASS');
     }
 } catch (error) {
