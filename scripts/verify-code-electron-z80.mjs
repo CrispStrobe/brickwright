@@ -3,13 +3,17 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 
 const url = new URL(process.argv[2]);
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
 const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const serial = process.env.BW_ELECTRON_SERIAL === '1';
+// The production job exercises the entire INTRO → PIANO → INTRO → BYE
+// journey in each language. A local run without a flag still checks every
+// activity individually. Even a focused run verifies the complete picker.
+const activities = process.argv.includes('--intro-only') ? ['intro'] : liveActivities;
 
 async function check(browser, id, lang) {
     const de = lang === 'de';
@@ -27,6 +31,7 @@ async function check(browser, id, lang) {
     // runner directly or substitute a test listing, clock or input source.
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-diagnostic-capture', '1');
         // Observe real square-wave oscillators in the running Web Audio
         // context. Never replace the audio graph or supply synthetic notes.
         window.tones = [];
@@ -80,8 +85,7 @@ async function check(browser, id, lang) {
         // asynchronous pseudocode project conversion during initial load.
         await selectCodeLanguage(page, '📺 BAS');
         await test('basic-profile').waitFor();
-        await test('device-select').selectOption('z80');
-        await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'z80');
+        await selectCodeMachine(page, 'z80');
         await test('basic-profile').selectOption('bbc');
         await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-profile]')?.value === 'bbc');
         const selector = test('crispbasic-electron');
@@ -263,7 +267,7 @@ async function run(browser, id, lang) {
 // between activities. Keep the same pages, checks and timeouts.
 const shared = serial ? null : await launch();
 try {
-    for (const id of liveActivities) {
+    for (const id of activities) {
         if (shared) await Promise.all(['en', 'de'].map(lang => run(shared, id, lang)));
         else {
             const browser = await launch();

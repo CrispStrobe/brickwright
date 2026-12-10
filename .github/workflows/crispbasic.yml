@@ -44,6 +44,9 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-code-example-matrix.mjs'
+      - 'scripts/audit-code-example-coverage.mjs'
       - 'scripts/probe-electron-profiles.mjs'
       - 'scripts/lib/crispbasic-editor-harness.mjs'
       - 'scripts/picobb/picobb.lock.json'
@@ -155,6 +158,9 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-code-example-matrix.mjs'
+      - 'scripts/audit-code-example-coverage.mjs'
       - 'scripts/probe-electron-profiles.mjs'
       - 'scripts/lib/crispbasic-editor-harness.mjs'
       - 'scripts/picobb/picobb.lock.json'
@@ -567,6 +573,31 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 3
         run: node scripts/verify-electron-wasm.mjs --built
+      - name: Play both Electron Z80 menus and check ordinary BBC BASIC examples
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          proof=artifacts/crispbasic-production
+          url=http://127.0.0.1:8621/
+          python3 -m http.server 8621 --bind 127.0.0.1 --directory packages/scratch-gui/build > "$proof/electron-z80-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$url" >/dev/null
+          node scripts/verify-code-electron-z80.mjs "$url" --intro-only 2>&1 | tee "$proof/electron-z80.log"
+          node scripts/verify-code-example-matrix.mjs "$url" --route z80:basic:bbc \
+            --ids basic-z80-bbc-greeting,basic-z80-bbc-rectangle-area --max-load-wait 10 \
+            --out "$proof/z80-examples.json" --shots "$proof/z80-shots"
+          # The matrix runner writes a report even for unavailable or empty rows.
+          node - "$proof/z80-examples.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const {results} = JSON.parse(require('node:fs').readFileSync(process.argv[2], 'utf8'));
+          assert.deepEqual(results.map(r => r.id).sort(), ['basic-z80-bbc-greeting', 'basic-z80-bbc-rectangle-area']);
+          for (const r of results) {
+              assert.equal(r.route, 'z80:basic:bbc');
+              assert.equal(r.status, 'pass', JSON.stringify(r));
+          }
+          NODE
       - name: Drive the Code editor routes with the qualified WASM payload
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 8

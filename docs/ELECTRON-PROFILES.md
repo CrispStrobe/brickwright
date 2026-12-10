@@ -190,3 +190,22 @@ An SDL failure or an unexpected PicoBB result sets a nonzero exit code.
 The CPC probe records diagnostic results, including inconclusive runs.
 The regression tests check the MESSAGE transfer, the different CPCBasic
 diagnostic, the Pico export and three Compact or C64 ROM entry fixtures.
+
+### Production Z80 checks
+
+Serve the built editor on loopback and run the two checks below. The
+first opens INTRO in English and German, plays a note in PIANO, changes
+language and checks the visit count in BYE. Omit `--intro-only` to play
+every activity in each language.
+
+```sh
+node scripts/verify-code-electron-z80.mjs http://127.0.0.1:8621/ --intro-only
+node scripts/verify-code-example-matrix.mjs http://127.0.0.1:8621/ \
+  --route z80:basic:bbc --ids basic-z80-bbc-greeting,basic-z80-bbc-rectangle-area \
+  --out z80-examples.json
+```
+
+The second command uses the ordinary Examples picker. The CrispBASIC
+production job checks the report for both named examples on the BBC
+profile and requires `pass` on each. A missing or unavailable route fails
+the check. The job keeps the report and failed screenshots with the build.
