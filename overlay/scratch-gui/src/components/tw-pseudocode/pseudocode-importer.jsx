@@ -6668,10 +6668,10 @@ ${pseudo}`;
             slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
             // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
             ...(out.variant && {dosVariant: out.variant})};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-right-pane-hidden', value: '0'}
-        }));
+        // The image runs in the debugger, which mounts lazily: open it, or the
+        // first run in a page waits in __bwPendingMedia at "booting the bench".
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
@@ -7038,10 +7038,10 @@ ${pseudo}`;
             slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute,
             // The bench's CPU must run what the compiler emitted (SmallerC needs the 186).
             ...(out.variant && {dosVariant: out.variant})};
-        try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-        window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-right-pane-hidden', value: '0'}
-        }));
+        // The image runs in the debugger, which mounts lazily: open it, or the
+        // first run in a page waits in __bwPendingMedia at "booting the bench".
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
