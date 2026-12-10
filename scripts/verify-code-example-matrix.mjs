@@ -1116,6 +1116,14 @@ try {
             try {
                 result = await runCase(page, row, example, previous);
                 previous = result.nextPrevious || previous;
+                // A hosted toolchain that was briefly unreachable is not the
+                // example's failure: try once more and say so.
+                if (result.status === 'fail' && /unreachable|Failed to fetch|NetworkError|ETIMEDOUT/i.test(result.detail || '')) {
+                    const first = result.detail;
+                    result = await runCase(page, row, example, previous);
+                    previous = result.nextPrevious || previous;
+                    result.notes.push(`retried after a network failure: ${first.slice(0, 100)}`);
+                }
             } catch (error) {
                 result = {...base, status: 'fail', reason: 'harness-error', detail: error.message.split('\n')[0].slice(0, 240)};
             }
