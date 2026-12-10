@@ -155,3 +155,32 @@ test('a runner image with no Ubuntu archive source gets the official archive, an
         await rm(dir, {recursive: true, force: true});
     }
 });
+
+test('only sources apt reads count: an unreferenced mirror list or apt targets without Ubuntu add the archive', async () => {
+    // light3/robotaddon4 of run 48467875076: a mirror list naming Ubuntu hosts, no source using it.
+    const dir = await mkdtemp(path.join(tmpdir(), 'bw-apt-'));
+    try {
+        const list = path.join(dir, 'microsoft-prod.list'), mirrorList = path.join(dir, 'apt-mirrors.txt');
+        await writeFile(list, 'deb [arch=amd64] https://packages.microsoft.com/ubuntu/26.04/prod resolute main\n');
+        await writeFile(mirrorList, mirrors);
+        const options = {codename: 'resolute', arch: 'amd64', mirrorList};
+        const first = path.join(dir, 'a.sources');
+        assert.equal(await ensureUbuntuArchiveSource([list], {...options, target: first}), first, 'mirror list alone is not a source');
+
+        const referenced = path.join(dir, 'ubuntu.sources'), second = path.join(dir, 'b.sources');
+        await writeFile(referenced, 'Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: resolute\n');
+        const lines = [];
+        assert.equal(await ensureUbuntuArchiveSource([list, referenced], {...options, target: second, log: line => lines.push(line)}), null);
+        assert.match(lines[0], /ubuntu\.sources: URIs: mirror\+file:/);
+        await assert.rejects(stat(second), /ENOENT/);
+
+        // apt's own target list is authoritative when available.
+        const third = path.join(dir, 'c.sources'), fourth = path.join(dir, 'd.sources');
+        assert.equal(await ensureUbuntuArchiveSource([], {...options, target: third,
+            aptTargets: 'https://packages.microsoft.com/ubuntu/26.04/prod/dists/resolute/main/binary-amd64/Packages\n'}), third);
+        assert.equal(await ensureUbuntuArchiveSource([], {...options, target: fourth,
+            aptTargets: 'http://azure.archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages\n'}), null);
+    } finally {
+        await rm(dir, {recursive: true, force: true});
+    }
+});

@@ -64,8 +64,21 @@ export async function prepareUbuntuMirrorFallback(files) {
 // official archive, and only when no Ubuntu archive host is configured anywhere.
 const UBUNTU_ARCHIVE_HOST = /\/\/(?:[a-z0-9-]+\.)*(?:archive|ports|security)\.ubuntu\.com(?:[/\s]|$)/;
 
-export function hasUbuntuArchiveSource(texts) {
-    return texts.some(text => text.split(/\r?\n/).some(line => !/^\s*#/.test(line) && UBUNTU_ARCHIVE_HOST.test(line)));
+// A source counts only if apt reads it: an uncommented line naming an Ubuntu archive host,
+// or a mirror+file: URI whose mirror list names one. The mirror list alone is not a
+// source (light3 of run 48467875076 had one that no source referenced).
+export function ubuntuArchiveSourceIn(sources, mirrorList = '') {
+    const live = text => text.split(/\r?\n/).filter(line => line.trim() && !/^\s*#/.test(line));
+    const mirrored = live(mirrorList).some(line => UBUNTU_ARCHIVE_HOST.test(line));
+    for (const {file, text} of sources) {
+        const line = live(text).find(line => UBUNTU_ARCHIVE_HOST.test(line) || (mirrored && /mirror\+file:/.test(line)));
+        if (line) return {file, line: line.trim()};
+    }
+    return null;
+}
+
+export function hasUbuntuArchiveSource(texts, mirrorList = '') {
+    return Boolean(ubuntuArchiveSourceIn(texts.map((text, index) => ({file: String(index), text})), mirrorList));
 }
 
 export function ubuntuArchiveSources({codename, arch}) {
@@ -78,15 +91,23 @@ export function ubuntuArchiveSources({codename, arch}) {
     return stanza(main, `${codename} ${codename}-updates ${codename}-backports`) + '\n' + stanza(security, `${codename}-security`);
 }
 
-export async function ensureUbuntuArchiveSource(files, {codename, arch, target}) {
-    const texts = [];
-    for (const file of files) {
-        try {texts.push(await readFile(file, 'utf8'));} catch (error) {
-            if (error.code === 'ENOENT') continue;
+export async function ensureUbuntuArchiveSource(files, {codename, arch, target, mirrorList = null, aptTargets = null, log = () => {}}) {
+    const read = async file => {
+        try {return await readFile(file, 'utf8');} catch (error) {
+            if (error.code === 'ENOENT') return null;
             throw error;
         }
+    };
+    const sources = aptTargets === null ? [] : [{file: 'apt-get indextargets', text: aptTargets}];
+    for (const file of files) {
+        const text = await read(file);
+        if (text !== null) sources.push({file, text});
     }
-    if (hasUbuntuArchiveSource(texts)) return null;
+    const found = ubuntuArchiveSourceIn(sources, mirrorList ? (await read(mirrorList)) || '' : '');
+    if (found) {
+        log(`Ubuntu archive source present: ${found.file}: ${found.line}`);
+        return null;
+    }
     await writeFile(target, ubuntuArchiveSources({codename, arch}));
     return target;
 }
@@ -101,7 +122,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const listed = (await readdir(listDir).catch(() => [])).filter(name => /\.(?:list|sources)$/.test(name)).map(name => path.join(listDir, name));
     const osRelease = await readFile('/etc/os-release', 'utf8');
     const codename = (/^(?:UBUNTU_CODENAME|VERSION_CODENAME)="?([a-z]+)"?$/m.exec(osRelease) || [])[1];
-    const added = await ensureUbuntuArchiveSource(['/etc/apt/sources.list', '/etc/apt/apt-mirrors.txt', ...listed], {
+    // apt's own list of what it will fetch: disabled stanzas and unreferenced mirror lists drop out.
+    let aptTargets = null;
+    try {
+        aptTargets = execFileSync('apt-get', ['indextargets', '--format', '$(URI)'], {encoding: 'utf8'});
+    } catch {
+        aptTargets = null;
+    }
+    const added = await ensureUbuntuArchiveSource(aptTargets === null ? ['/etc/apt/sources.list', ...listed] : [], {
+        aptTargets,
+        mirrorList: '/etc/apt/apt-mirrors.txt', log: console.log,
         codename, arch: execFileSync('dpkg', ['--print-architecture'], {encoding: 'utf8'}).trim(),
         target: path.join(listDir, 'bw-ubuntu-archive.sources')});
     if (added) console.log(`No Ubuntu archive source was configured; added ${added} for ${codename}`);
