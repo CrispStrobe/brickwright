@@ -5022,7 +5022,7 @@ class PseudocodeImporter extends React.Component {
     codeGenerationOptions (state = this.state) {
         const basicTarget = state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
             codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
-        const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
+        const basicProfile = this.basicProfileForState(basicTarget, state);
         // An absent profile must not invoke the default lookup. That lookup
         // reads the current device through the snapshot being constructed.
         // A Spectrum has no host BASIC: its BASIC is the compiled ROM route.
@@ -11169,7 +11169,7 @@ ${document.code}` : document.code;
     }
 
     basicGenerationOptions (state = this.state) {
-        const profile = basicProfileFor(this.codeDevice(), state.basicProfile);
+        const profile = this.basicProfileForState(this.codeDevice(), state);
         return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers || Boolean(this.selectedPicoBasicMachine()),
             ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
@@ -11230,12 +11230,26 @@ ${document.code}` : document.code;
         return this.state.libraryTarget === 'pico' ? this.state.picoBasicMachine : null;
     }
 
+    /**
+     * The profile a device's BASIC state names. CrispBASIC on a board that is
+     * connected to its Circuit, or uses the portable pin library, is the
+     * board's circuit-host profile, not the device default; Run, generation
+     * options and the saved document must all agree on that.
+     */
+    basicProfileForState (device, state = this.state) {
+        if (device && state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) {
+            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
+            if (circuitProfile) return circuitProfile;
+        }
+        return basicProfileFor(device, state.basicProfile);
+    }
+
     selectedBasicProfile () {
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
         if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
-            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
-            if (circuitProfile) return circuitProfile;
+            const circuitProfile = this.basicProfileForState(device);
+            if (circuitProfile?.circuitHost) return circuitProfile;
         }
         const program = this.state.libraryProgram;
         const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
