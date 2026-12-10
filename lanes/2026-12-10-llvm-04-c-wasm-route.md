@@ -1,0 +1,20 @@
+# LLVM-04: first CrispLLVM compiler route (C → freestanding WASM)
+
+- Owner: Claude (session for the LLVM roadmap; supplier work in CrispStrobe/CrispLLVM).
+- Status: Active
+- Base: `b53b560ff7f81219c035a19d46737f5953414929` (integration PR #2609; work stacks on it under the merge hold).
+- Branch / PR: `feat/llvm-04-c-wasm-route`, PR stacked on #2609.
+- Worktree: isolated clone `/mnt/volume1/code/wt/bw-llvm04` (VPS).
+- Roadmap: [docs/LLVM-WASM-ROADMAP.md](../docs/LLVM-WASM-ROADMAP.md) LLVM-04 (PR #2642).
+- Scope: the CrispLLVM pack as an optional runtime package (inventory entry,
+  install/inspect/remove through the existing cache machinery, `sw.js` retained
+  cache), a new `src/lib/llvm-wasm/` adapter, a C → freestanding-WASM route row in
+  `bw-matrix/code-languages.js` / `compiler-routes.js`, compile/Stop/run wiring in
+  `pseudocode-importer.jsx` limited to that route, Clang diagnostics as located
+  Problems rows (through the existing Problems model, no change to its ownership),
+  an optional package-identity field in the code document record, tracked mirrors,
+  focused unit tests and one browser journey.
+- Excludes: the Problems model and panel, language services, the language matrix
+  UI, SDCC and every other compiler route, CrispLLVM itself, project tabs (IDE-07).
+- Coordination: any change needed inside `code-problems.js` or the IDE session
+  modules is a small hook proposed to their Codex lanes, not taken over here.
