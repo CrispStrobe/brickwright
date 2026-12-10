@@ -11,17 +11,43 @@ const JAVASCRIPT_CONSOLE = Object.freeze({
     capabilities: CODE_LANGUAGE_OPERATIONS
 });
 
+// LLVM-13: completion from the installed CrispLLVM pack's Clang, for C on a
+// Clang route (the profile names the pack's target profile).
+const CRISPLLVM_C = Object.freeze({
+    id: 'crispllvm-c',
+    capabilities: Object.freeze(['completion'])
+});
+const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console'];
+
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
-const descriptorFor = context => (context && context.active !== false &&
-    context.language === 'javascript' && context.runtime === 'javascript-console' &&
-    ['classic', 'owned-console-v1'].includes(context.profile) ? JAVASCRIPT_CONSOLE : null);
+const descriptorFor = context => {
+    if (!context || context.active === false) return null;
+    if (context.language === 'javascript' && context.runtime === 'javascript-console' &&
+        ['classic', 'owned-console-v1'].includes(context.profile)) return JAVASCRIPT_CONSOLE;
+    if (context.language === 'c' && context.runtime === 'crispllvm' && CRISPLLVM_PROFILES.includes(context.profile)) {
+        return CRISPLLVM_C;
+    }
+    return null;
+};
 
 export const codeLanguageCapabilities = context => descriptorFor(context)?.capabilities || NO_CAPABILITIES;
 
 let javascriptProvider;
+let crispLlvmProvider;
 export const loadCodeLanguageProvider = context => {
-    if (!descriptorFor(context)) return Promise.resolve(null);
+    const descriptor = descriptorFor(context);
+    if (!descriptor) return Promise.resolve(null);
+    if (descriptor === CRISPLLVM_C) {
+        if (!crispLlvmProvider) {
+            crispLlvmProvider = import(/* webpackChunkName: "bw-code-language-crispllvm-c" */
+                './code-language-services/crispllvm-c.js').then(module => module.default).catch(error => {
+                crispLlvmProvider = null;
+                throw error;
+            });
+        }
+        return crispLlvmProvider;
+    }
     if (!javascriptProvider) {
         javascriptProvider = import(/* webpackChunkName: "bw-code-language-javascript" */
             './code-language-services/javascript.js').then(module => module.default).catch(error => {
