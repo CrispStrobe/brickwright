@@ -12,7 +12,7 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
-import {LLVM_ROUTE_ID, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
+import {LLVM_ROUTE_ID, LLVM_PROFILES, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
     llvmBuildSummary, runLlvmExport} from '../../lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
@@ -12984,10 +12984,13 @@ ${document.code}` : document.code;
         // have different APIs, even though their editor language is identical.
         const consoleRuntime = language === 'javascript' && !device && !this.state.libraryProgram &&
             this.state.driverMode !== 'simulator' && (!savedRuntime || savedRuntime === 'javascript');
+        // LLVM-13: C on a Clang route completes from the installed pack's Clang.
+        const llvmChoice = language === 'c' && !device && llvmPackRecord() ?
+            Object.values(LLVM_PROFILES).find(profile => profile.action === this.codeActionPreference('run:c:')) : null;
         return {
             language,
-            runtime: consoleRuntime ? 'javascript-console' : null,
-            profile: this.state.jsExecution || 'classic',
+            runtime: consoleRuntime ? 'javascript-console' : llvmChoice ? 'crispllvm' : null,
+            profile: llvmChoice ? llvmChoice.id : this.state.jsExecution || 'classic',
             environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
                 this.state.libraryTarget, this.state.libraryProgram?.interpreter])
         };

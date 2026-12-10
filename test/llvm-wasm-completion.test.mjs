@@ -1,0 +1,75 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {clangPosition, completionOptions, createCrispLlvmCProvider, COMPLETION_ADAPTER}
+    from '../overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js';
+import {codeLanguageCapabilities} from '../overlay/scratch-gui/src/lib/code-language-service.js';
+
+const record = {cacheName: 'bw-llvm-wasm-v1', targets: ['wasm32-unknown-unknown', 'wasm32-wasi-console'],
+    integrity: {manifest: {sha256: 'e'.repeat(64)}}, version: '0.3.0', id: 'crispllvm-wasm'};
+const items = [
+    {name: 'scale', signature: 'int scale(int v)', returnType: 'int', params: ['int v'], kind: 'function'},
+    {name: 'FACTOR', signature: 'FACTOR', returnType: null, params: [], kind: 'macro'}
+];
+
+test('Clang positions are 1-based lines and UTF-8 byte columns', () => {
+    assert.deepEqual(clangPosition('int a;\n  sc', 11), {line: 2, column: 5});
+    // "ä" is two UTF-8 bytes: the byte column moves past it by two.
+    assert.deepEqual(clangPosition('/* ä */ sc', 10), {line: 1, column: 12});
+});
+
+test('Clang items map to completion options', () => {
+    assert.deepEqual(completionOptions(items), [
+        {label: 'scale', type: 'function', detail: 'int scale(int v)'},
+        {label: 'FACTOR', type: 'constant', detail: ''}
+    ]);
+});
+
+const harness = ({installed = true, adapterVersion = COMPLETION_ADAPTER, result = {ok: true, items}} = {}) => {
+    const seen = [];
+    let cancelled = 0;
+    const provider = createCrispLlvmCProvider({
+        record: () => record,
+        inspect: async () => ({complete: installed}),
+        compiler: async () => ({adapter: {ADAPTER_VERSION: adapterVersion}, compiler: {submit: request => {
+            seen.push(request);
+            return {cancel: () => { cancelled++; }, result: Promise.resolve(result)};
+        }}})
+    });
+    return {provider, seen, cancelled: () => cancelled};
+};
+const context = {language: 'c', runtime: 'crispllvm', profile: 'wasm32-wasi-console',
+    source: '#include "calc.h"\nint main(void) {\n  sca\n}\n'};
+const position = context.source.indexOf('sca') + 3;
+
+test('completion submits the profile build with operation complete at the cursor', async () => {
+    const {provider, seen} = harness();
+    const reply = await provider.completion(context, {position});
+    assert.equal(seen[0].operation, 'complete');
+    assert.equal(seen[0].target, 'wasm32-wasi-console');
+    assert.deepEqual(seen[0].at, {file: 'editor.c', line: 3, column: 6});
+    assert.equal(seen[0].package.manifestSha256, 'e'.repeat(64));
+    assert.deepEqual(reply, {from: position - 3, to: position, options: completionOptions(items)});
+});
+
+test('nothing is offered without an installed pack, or with an adapter older than completion', async () => {
+    assert.equal(await harness({installed: false}).provider.completion(context, {position}), null);
+    assert.equal(await harness({adapterVersion: '0.4.0'}).provider.completion(context, {position}), null);
+    assert.equal(await harness().provider.completion({...context, profile: 'riscv32-console'}, {position}), null);
+});
+
+test('an aborted request cancels the compiler job and yields nothing', async () => {
+    const controller = new AbortController();
+    const h = harness({result: new Promise(() => {})});
+    const pending = h.provider.completion(context, {position, signal: controller.signal});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    controller.abort();
+    assert.equal(h.cancelled(), 1);
+    void pending;
+});
+
+test('the capability is declared only for C on a Clang profile', () => {
+    assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: 'crispllvm', profile: 'wasm32-freestanding'})], ['completion']);
+    assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: null, profile: 'wasm32-freestanding'})], []);
+    assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: 'crispllvm', profile: 'stm32f103-console'})], []);
+    assert.deepEqual([...codeLanguageCapabilities({language: 'javascript', runtime: 'crispllvm', profile: 'wasm32-freestanding'})], []);
+});
