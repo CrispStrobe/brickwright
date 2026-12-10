@@ -51,7 +51,9 @@ function examplesForRoute (language, machine, route) {
         .map(example => ({...example, title: {en: example.label, de: example.labelDe}}));
     const key = example => JSON.stringify([example.source?.trim(), title(example)]);
     const local = new Set(starters.map(key));
-    return [...starters, ...entries.filter(example => !(codeExampleMachines(example).length === 1 && local.has(key(example))))];
+    // The picker hides a copy only where every machine it names offers the
+    // starter; on the machine at hand, a matching starter is the same lesson.
+    return [...starters, ...entries.filter(example => !local.has(key(example)))];
 }
 
 function sourceRoutes (language, machine) {
