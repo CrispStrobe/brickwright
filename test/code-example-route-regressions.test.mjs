@@ -34,19 +34,24 @@ test('every declared Circuit gallery source and advertised bench resolves to a r
 });
 
 test('ESP8266 shift-register example uses real GPIOs and powers the register at 3.3 volts', () => {
-    const example = catalog.find(entry => entry.id === '08-led-chaser-595-esp8266');
-    assert.deepEqual(codeExampleMachines(example), ['esp8266']);
-    const source = read(example.files.program);
-    const creator = new SB3Creator();
-    const [part] = creator.parse(source).stc.parts;
-    const circuit = JSON.parse(read(example.files.circuit));
+    // Since sb3-creator #301 the ESP8266 runs the lesson's own program, retargeted,
+    // on a generated bench (the hand-written 08-led-chaser-595-esp8266 entry is gone);
+    // #301's generator gate checks the derived program against that bench.
+    const example = catalog.find(entry => entry.id === '08-led-chaser-595');
+    assert.ok(example.devices.includes('esp8266'));
+    assert.equal(catalog.some(entry => entry.id === '08-led-chaser-595-esp8266'), false);
+    const circuit = JSON.parse(read(example.benches.esp8266));
     assert.equal(circuit.vcc, 3.3);
-    const wires = circuit.wires.filter(wire => wire.from === 'esp1' && wire.to === 'sr1');
-    const pins = Object.fromEntries(wires.map(wire => [wire.toTerminal, wire.fromTerminal.toUpperCase()]));
-    assert.equal(pins.ser, part.data.where);
-    assert.equal(pins.srclk, part.clock.where);
-    assert.equal(pins.rclk, part.latch.where);
-    assert.ok(circuit.wires.some(wire => wire.to === 'sr1' && wire.toTerminal === 'vcc' && wire.from === 'vcc1'));
+    const mcu = circuit.parts.find(item => item.kind === 'mcu');
+    assert.deepEqual(mcu.params, {device: 'esp8266'});
+    const register = circuit.parts.find(item => item.kind === 'shift_register');
+    const drive = Object.fromEntries(circuit.wires.filter(wire => wire.from === mcu.id && wire.to === register.id)
+        .map(wire => [wire.toTerminal, wire.fromTerminal]));
+    assert.deepEqual(Object.keys(drive).sort(), ['clock', 'data', 'latch']);
+    for (const pin of Object.values(drive)) {
+        assert.match(pin, /^gp\d+$/, `${pin} is an ESP8266 GPIO`);
+        assert.ok(mcu.terminals.includes(pin), `${pin} is declared on the ESP8266 part`);
+    }
     assert.equal(circuit.parts.filter(item => item.kind === 'led' && item.seat).length, 8);
 });
 
