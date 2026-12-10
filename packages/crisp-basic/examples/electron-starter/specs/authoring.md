@@ -41,9 +41,13 @@ across these 36 cases, independently of the visitor's real history. Every
 press of **P** advances by 13 cases, visiting all 36 before repeating in
 the same editor session.
 
-Forgetting the visitor clears their priority rows too. Names, rules, voices
-and replies stay in the current run. The existing aggregate counters include
-rule edits and scored predictions.
+Forgetting the visitor clears their priority rows too. The browser's learner
+record counts edits and scored predictions. **Save rules** separately downloads
+the current visitor's voice, four mood actions with any custom replies and
+three ordered priority rules as JSON. Check the replies before sharing.
+The visitor's name, separate greeting and counts stay behind. Stop the
+program, pick either language, choose **Open rules…** and enter a name.
+Only the first visitor receives the rules. Text is preserved as written.
 
 ## RIVERGAME · Can you fix an impossible puzzle?
 
@@ -77,6 +81,16 @@ Each of the first two pairs of digits represents a bank arrangement from
 for the grain on the far bank. The last digit is the sum of the enabled
 pair rules, from 0 to 7. For example, `00053` asks for the farmer and
 chicken on the far bank, with both usual hazards. It takes one crossing.
+
+### Exchange a puzzle
+
+Choose **Save puzzle** in the browser during design to keep the three
+values, including a draft with no solution. Confirm or cancel a code
+before saving. During play the file holds the starting state, goal and
+rules, so another learner starts with no moves or hints. Choose **Open
+puzzle…** in the stopped selector to inspect the challenge in the maker.
+Compare both languages using the same JSON file. The program checks the
+banks and reachability again before play.
 
 ### Why does the maker allow only some designs?
 

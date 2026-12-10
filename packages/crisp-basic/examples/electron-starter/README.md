@@ -47,6 +47,19 @@ The download includes both languages. Change `lang%=0` to `lang%=1`
 near the top and run it to see German. The editor keeps separate drafts
 for the two starting languages until the page reloads.
 
+### Start with a question
+
+Select an activity and try the button next to its suggested experiment.
+Each shortcut starts an unedited listing and types the keys below for you.
+
+| Activity | Keys | First experiment |
+| --- | --- | --- |
+| DODGEMS | T J I L | Press F. At which step do the rivals disagree? Compare B, N and V. Press E to take over and try a different turn. |
+| MARSLANDER | E M | Pick a creditable pad. Compare descent at 20 and 25. Lower the fuel reserve with F. How much of the bonus fits? |
+| BUGZAP | T M | Try six presses of J, then Space and six more J presses. Return advances. Beat your first three timings on a shorter mirrored lap. |
+| KEYBOARD | 9 S | Set your own daily target and review intervals. Enter saves. |
+| RIVERGAME | D K 00157 Return | Both banks look safe at the start and finish. Can you remove one rule to make the crossing possible? |
+
 ### Practise with a learner profile
 
 Choose **Learner 1, 2 or 3** above the activity list before starting a
@@ -58,9 +71,19 @@ keys. Try **8** to start the ten-stage finger course.
 On the progress screen, **F** ranks finger performance by the intended
 key and layout. Select a finger and press Enter to drill it. A keyboard
 cannot tell which finger you actually used. **H** charts 28 active days.
-Left and Right inspect individual days. **7** puts due keys first. Correct
-recall spaces reviews by 1, 3, 7, 14, 30 and then 60 days. Missed keys
-return the next day. Extra successful practice cannot postpone a due date.
+Left and Right inspect individual days. **7** puts due keys first. The default
+review gaps are 1, 3, 7, 14, 30 and 60 days. A miss restarts the sequence.
+Extra successful practice cannot postpone a due date. Use **9 → S** to edit
+the intervals and your daily lesson goal. Select a row with Up or Down,
+adjust with Left or Right, then press Enter. Tab cancels. R restores defaults
+in the editor. Changing the plan leaves existing due dates in place.
+
+After practice, stop KEYBOARD and choose **Compare & print progress**.
+Compare the last 7, 28, 90 or 365 calendar days with the preceding period.
+The report also shows 12 weeks of results and today's goal. **Print / Save PDF**
+opens the browser print dialog. The player can retain up to 730 calendar
+days of numeric daily results per learner. Gaps in the record stay visible.
+The BASIC chart still shows the last 28 active days.
 
 The browser keeps numbers for KEYBOARD, GREETER and RIVERGAME in local
 storage. This includes the keyboard layout, per-character results, course
@@ -78,7 +101,18 @@ programs keep their progress for one run. Edited BASIC runs separately
 without access to the score book. Use **Touch layout** to switch the key
 positions manually in a KEYBOARD draft.
 
-### Keep a tune or a drawing
+### Save and exchange projects
+
+* In **GREETER** enter a name, press Return and design a reply with D.
+  Choose **Save rules**. Stop, switch languages and choose **Open rules…**.
+  Enter a new name. The first visitor receives the saved voice, four
+  mood actions and three priority rules. Check the text of the replies
+  before sharing. The visitor name, private greeting and visit counts
+  stay out of the file.
+* In **RIVERGAME**, choose **Save puzzle** in the maker (D) to keep even
+  an impossible draft. During play this saves the initial challenge.
+  Confirm or cancel any code entry first. **Open puzzle…** sends the
+  challenge back to the maker. Try solving a friend's design from scratch.
 
 * In **PIANO** play a tune. Choose **Save tune** while it is running. The
   JSON file holds the notes, rests, lengths, register of each note, keyboard
@@ -116,6 +150,51 @@ node .build/electron-starter/run.mjs
 
 The native console runtime supplies the tokenizer. Full BBCSDL supplies the
 interactive window, graphics, keyboard and sound.
+
+### Build smaller editions
+
+After building the two native runtimes above, generate both compact packages
+and try the maze in German.
+
+```sh
+npm run package:electron-starter:slim
+node .build/electron-starter-single/run.mjs --lang de solver
+node .build/electron-starter-dual/run.mjs
+```
+
+The **single** edition resolves each literal `FNtr$` pair while packaging.
+Each program loads just one language. Both sets of files ship together so
+**L** still switches languages in INTRO. The **dual** edition keeps both
+languages inside every BASIC listing. To generate only one package, use
+`npm run package:electron-starter -- --edition single` or `--edition dual`.
+The default `readable` build keeps the original teaching sources.
+
+Keep the generated `menu/` folder beside INTRO. Use the standalone `.bas`
+files for a source editor and the `.bbc` files for modern BBCSDL. Make
+changes in the readable bilingual originals and rebuild. Compact editions
+shorten identifiers, preserve quoted strings and the licence header, and
+remove ordinary full-line comments and indentation. The generator expects
+this collection's unnumbered BASIC with uppercase keywords. Editing SOLVER's
+array layout, bounds or storage operations may require updating the checked
+rewrites in `scripts/electron-starter-solver.mjs`.
+
+| Tokenized BASIC bytes | Readable | Dual | Single EN | Single DE |
+| --- | ---: | ---: | ---: | ---: |
+| KEYBOARD | 36,092 | 26,575 | 20,722 | 20,777 |
+| SOLVER | 34,330 | 25,493 | 20,699 | 20,759 |
+| All 19 programs | 401,677 | 292,315 | 230,356 | 230,741 |
+
+Each column counts one copy of INTRO and each standalone program, excluding
+menu companions and alternate language copies. The per-file sizes and hashes
+are recorded in `package-manifest.json`.
+
+Both compact editions pack SOLVER's integer arrays into **10,724 bytes**
+(previously 57,952). The maze still has up to 30 × 20 cells, 24 robot
+rules, 576 commands and 512 undo entries. Packing uses signed 32-bit
+integers and leaves visit counts intact. In a Linux x64 native sample the
+English single-language maze used 20,699 token bytes plus 13,819 allocated
+above TOP after a robot lesson. This excludes peak stack use. Even a program
+that fits below 32 KiB can exceed an Electron's available RAM when running.
 
 ### Switch languages
 
@@ -235,7 +314,7 @@ standalone runtime or an original-Electron tape image.
 | **SOLVER** | Walk an editable maze, compare your step count with a shortest path and watch the search. | 1–7 selects a small maze, 8/9/0 a large one. T walks. LAB compares 24 robots. G toggles free walking there. Return opens commands. Blank Return goes back. In the editor Space toggles a wall, P runs and N steps. |
 
 **Q** exits most activities. In KEYBOARD custom typing, coaching and finger drills use **Tab**, then **Q**. At a text prompt press Return as well. Names in GREETER and game records last for the current visit.
-Use the browser project buttons before leaving PIANO or SKETCH to keep your work.
+Use the project buttons before leaving PIANO, SKETCH, GREETER or RIVERGAME to keep your work.
 
 ## Six things to try in the new workshops
 
@@ -388,7 +467,7 @@ Leave key codes, filenames, commands and learner input alone. In a program
 with a date prompt, use `PRINT FNtr$(...);` before `INPUT LINE "" value$`.
 BASIC requires a literal in the prompt position.
 
-Each standalone program can run in either language from its own file.
+Each readable or dual program can run in either language from its own file.
 INTRO also needs the packaged programs for CHAIN. The launchers select
 the initial flag. No BASIC program opens a dictionary. The web selector
 and command-line help still use [manifest.json](manifest.json) and
@@ -396,13 +475,17 @@ and command-line help still use [manifest.json](manifest.json) and
 If you change a card in INTRO, update the corresponding host metadata.
 Tests compare all 57 pairs.
 
-The 19 bilingual originals contain 1,813 translation calls. The longest
+The 19 bilingual originals contain 1,902 translation calls. The longest
 tokenized source record in this build was 206 bytes out of 255. Even
 the longest listings fit the modern interpreter, so a separate numbered
 DATA table would add indirection without solving a current size limit.
-The 34,330-byte SOLVER token file alone exceeds a 32 KiB Electron's RAM.
+KEYBOARD (36,092 bytes) and SOLVER (34,330 bytes) exceed a 32 KiB
+Electron's RAM even before allocating working space. Two small, bilingual
+BASIC II experiments ran in an emulated Electron with 8,704 bytes between
+PAGE and HIMEM in MODE 1. See the memory report in
+`validation/electron-starter-followup-20261210/memory` for measurements.
 
-The native package keeps each canonical source byte-for-byte and includes
+The default native package keeps each canonical source byte-for-byte and includes
 a matching tokenized file. The `de-` copy changes the initial flag to 1.
 Each language has 19 main files and 18 generated `menu/` companions with
 a guarded return to its own INTRO. Keeping CHAIN in these companions
@@ -415,25 +498,33 @@ source/token pairs and their supporting files.
 npm run test:electron-starter
 npm run test:electron-starter:sdl
 npm run test:electron-starter:launcher
+npm run test:electron-starter:slim
 node --test tests/electron-starter-tour-wasm.test.mjs
 npm run test:browser
 ```
+
+The slim suite needs the native console, full SDL and WASM builds. It
+compares output bytes for selected input sequences with a fixed clock on
+WASM and, for programs without SOUND, on the native console. It also runs
+the real tokenized cassette and book tours and switches languages under SDL
+with the clock running. The SOLVER checks cover all 11 layouts, all robot
+scores, border edits, glyphs, undo and command capacity.
 
 The Linux x64 checks execute the real BASIC rules and interactive SDL entry
 points, inspect populated frames, record piano audio, round-trip both kinds of
 packaged source and exercise real relocated launcher journeys. The additional validation scripts build, link and run **all 36 standalone
 editions** with the independent wasm32-brickwright compiler and Node host.
-Chromium runs the interpreter in both served and offline versions. The
-Brickwright runner and React preview also accepted all 36 journeys when
-supplied with this branch’s runtime. [Brickwright PR #2644](https://github.com/CrispStrobe/brickwright/pull/2644)
-selects a 40 × 32 canvas for MODE 1 and 9. All 36 sampled journeys drew
-below row 16 without unsupported-operation warnings on that branch.
-Earlier 40 × 16 previews still clip. In the
-[coordinated IDE build](https://github.com/CrispStrobe/brickwright/tree/integration/electron-runtime-dec10),
+Chromium runs the interpreter in both served and offline versions. In the packaged IDE from
+[Brickwright PR #2646](https://github.com/CrispStrobe/brickwright/pull/2646),
 choose **Code → BASIC → CrispBASIC (in app) → Electron examples…**.
 Pick a language and program, then **Run → Direct keys**. Esc or Shift+Tab
-returns keyboard focus. Each listing stays editable. These checks use the
-integration branch, which has its own runtime pin.
+returns keyboard focus. The production browser run exercised all 36 editions
+and the 40 × 32 display. Select a learner for KEYBOARD, GREETER or RIVERGAME
+before Run. Reopen the unmodified lesson from the picker with that number to
+resume after a language change or reload. Edits and Circuit runs disable
+progress updates. Storage belongs to that browser and origin. The standalone
+player provides the printable comparisons and workshop project files.
+The integration branch has its own runtime pin and has yet to reach main.
 
 The [manifest](manifest.json) includes all 15 main names and the four book
 activities. Differences in timing, rules and presentation remain. See

@@ -67,6 +67,32 @@ try {
             await (device === 'z80' ? page.getByTitle('Go', {exact: true}) : run).click();
             await page.waitForFunction(() =>
                 document.querySelector('[data-testid="bw-basic-output"]')?.textContent.trim() === '42');
+            if (device === 'z80') {
+                const keys = page.getByTestId('bw-crispbasic-direct-keys');
+                await typeIntoEditor(page, '10 PRINT GET\n20 INPUT A$\n30 END');
+                await run.click();
+                await keys.click();
+                await page.keyboard.press('ArrowRight');
+                await page.waitForFunction(() =>
+                    /^\s*137\s*\?\s*$/.test(document.querySelector('[data-testid="bw-basic-output"]')?.textContent));
+                await page.keyboard.press('Escape');
+                assert.equal(await keys.evaluate(button => document.activeElement === button), false);
+                await stop.click();
+                await run.and(page.locator(':enabled')).waitFor();
+                assert.equal(await keys.count(), 0);
+
+                await typeIntoEditor(page, '10 INPUT A$\n20 PRINT "NEW "+A$\n30 END');
+                await run.click();
+                await keys.click();
+                await page.keyboard.type('OK');
+                await page.keyboard.press('Enter');
+                await page.waitForFunction(() =>
+                    document.querySelector('[data-testid="bw-basic-output"]')?.textContent.trim().endsWith('NEW OK'));
+                await run.and(page.locator(':enabled')).waitFor();
+                assert.equal(await keys.count(), 0);
+                assert.doesNotMatch(await output.textContent(), /137/);
+                console.log('PASS Z80 GET, keyboard release, Stop during INPUT and fresh line input');
+            }
             assert.equal(await machine.inputValue(), device);
             assert.equal(await profiles.inputValue(), profile);
             assert.deepEqual(errors, []);

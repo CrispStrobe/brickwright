@@ -128,6 +128,14 @@ L leaves the game paused with your chosen steering and speed. **1–9** then
 **Enter** instead starts a fresh unranked practice board with its usual
 rival. R returns to board 1. The lab cannot add to the record.
 
+Try **T J I L F** for the first difference between routes at step 13.
+**B/N** step back and forward, **0/R** select the start and end and **J**
+finds the next turning decision. **V** compares drivers at the same step.
+**E** starts unranked practice against the selected rival. The game replays
+live steps until the selected moment, just before a forecast collision,
+or a change of board, whichever comes first. Try **O N** for a different
+choice. Forecasts leave the drive untouched until you take over.
+
 ## MARSLANDER — Mars Courier
 
 **L** opens the last twelve ground contacts, including crashes, uncredited
@@ -144,6 +152,20 @@ credit. A credited survey stop adds 30 fuel up to 100, with another 10
 for the softest grade. Each newly visited site in a set adds 500 points.
 **V** brakes lateral drift with a 63-degree counter-burn. The arrow estimates
 the stopping position. Vertical control remains with the pilot.
+
+### Landing lab
+
+Press **M** during flight or start with **E M** on the trek. Time stops.
+The lab assumes both feet are on the chosen pad. It uses the live map,
+previous delivery and the same landing, scoring and fuel checks as a flight.
+Choose an available pad with **1–4**. Up/Down change descent in steps of 5,
+Left/Right adjust drift by 2, Z/X change tilt by 5 degrees and F/G vary
+fuel by 10. Try a nearly full tank, then reduce the reserve. R resets the
+experiment. M or Space resumes with the original flight and score.
+
+Check **L** after a real landing to compare offered fuel, retained fuel,
+overflow and the range required at that contact. The lab assesses a proposed
+touchdown. You still need to fly the approach.
 
 ### Standard delivery
 
@@ -296,6 +318,20 @@ to its original run. Practice leaves the records and log untouched.
 Try 2, Z, Space and four presses of J. The bounce adds 15 to a base
 award of 75. In situation 3, wait 25 frames without firing to see the
 deadline. Restart and compare an immediate shot.
+
+### Timing relay
+
+**T M** starts six legs in a row. The second lap mirrors the three
+situations with less time to launch. Each leg starts paused. The deadline
+applies to firing. The beam can arrive later. Move with Z/X, launch with
+Space and advance with N, J or P. Return moves on after an outcome.
+Compare the six launch frames, hits and streak awards in the final report.
+R retries, showing the successful timings from your best completed relay
+this session. M returns to solo practice. T starts a fresh game.
+
+For a 640-point run, press J six times, Space and J six times. On the next
+leg press Z, Space and J four times. On the third press Space and J twice.
+Repeat with X instead of Z. Allow the outcome to display before each Return.
 
 ## GOMOKU — Fivefold
 

@@ -46,7 +46,7 @@ function key(codes, hold = 4, release = 4) {
 }
 function type(text) {
     for (const c of text) key(({'"': [16, 50], '\r': [13], '/': [191], '(': [16, 56], ')': [16, 57], ':': [222], ',': [188], '.': [190],
-        '=': [16, 189], '+': [16, 186], '*': [16, 222], '-': [189], ';': [186]})[c] ||
+        '?': [16, 191], '%': [16, 53], '$': [16, 52], '=': [16, 189], '+': [16, 186], '*': [16, 222], '-': [189], ';': [186]})[c] ||
         [c.charCodeAt(0)]);
 }
 
@@ -103,16 +103,20 @@ const seen = new Set();
 for (const [id, position, ...steps] of selected) {
     assert.ok(typeof id === 'string' && /^[a-z0-9-]+$/.test(id) && !seen.has(id), 'Expected a unique trial slug');
     seen.add(id);
-    assert.ok(Number.isSafeInteger(position) && position >= 0 && position <= 1018);
+    assert.ok(position === 'basic' || (Number.isSafeInteger(position) && position >= 0 && position <= 1018));
     const machine = ElkJs('screen');
     machine.setAutoLoad(false);
     machine.openFile('tape');
     advance(100);
     key([17, 123], 5); // Control + Break
     advance(100);
-    for (let n = 0; n < position; n++) machine.tapeFwd();
-    type('CHAIN""\r');
-    advance(2100);
+    // A BASIC prompt trial needs no cassette command. Use the same ROMs,
+    // display and keyboard timing to measure free space or test syntax.
+    if (position !== 'basic') {
+        for (let n = 0; n < position; n++) machine.tapeFwd();
+        type('CHAIN""\r');
+        advance(2100);
+    }
     let number = 0;
     for (const step of steps) {
         if (step === '!') {

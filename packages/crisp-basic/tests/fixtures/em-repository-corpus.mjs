@@ -38,6 +38,20 @@ export async function discoverEmCorpus(target) {
                 assert.equal(diagnostic.line, 335, id);
                 assert.equal(diagnostic.column, 1, id);
                 assert.ok(diagnostic.message.includes('native SDL renderer'), id);
+            } else if (id === 'file:validation/electron-starter-followup-20261210/memory/keyboard-probe.bas') {
+                // The BASIC II probe reads TOP; compact EM has no interpreter memory image.
+                assert.equal(diagnostic.code, 'forbidden-feature', id);
+                assert.equal(diagnostic.line, 19, id);
+                assert.equal(diagnostic.basicLine, 190, id);
+                assert.equal(diagnostic.column, 8, id);
+                assert.ok(diagnostic.message.includes('direct interpreter memory access'), id);
+            } else if (id === 'file:validation/electron-starter-followup-20261210/memory/solver-probe.bas') {
+                // The other probe allocates a raw queue before reading TOP.
+                assert.equal(diagnostic.code, 'unsupported-memory-profile', id);
+                assert.equal(diagnostic.line, 3, id);
+                assert.equal(diagnostic.basicLine, 30, id);
+                assert.equal(diagnostic.column, 6, id);
+                assert.ok(diagnostic.message.includes('DIM of a memory block'), id);
             } else {
                 assert.ok(['target-profile', 'target-precision', 'unsupported-graphics-target'].includes(diagnostic.code),
                     `${id}: unexpected refusal ${diagnostic.code}`);

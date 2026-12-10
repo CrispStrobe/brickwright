@@ -10,9 +10,30 @@ only our new BBCSDL programs. The
 is additional context. These notes describe one archived image, without
 claiming that all physical releases agree.
 
+## Later boards, landing rewards and successive contacts
+
+The new 88 cassette trials add 619 display checkpoints, bringing the series
+to **232 runs and 1,547 checkpoints**. Reproduction instructions and
+limitations are in `validation/electron-starter-followup-20261210`.
+
+* On boards 5 and 6, purple travels at about 2.41 and 2.85 times red's
+  coasting speed over equal straight stretches. Delaying acceleration
+  changes the choice at a board 2 crossing despite identical steering.
+  At that junction, the lane already reached explains more than a prediction
+  based on the held key.
+* Two matched pairs on the second delivery suggest 30 units of fuel before
+  costs. Moving 136 display pixels fell short and 138 qualified. On a later
+  approach, safe landings in the same place earned 10, 20, 30 or 40 points.
+* Sixteen successive BUGZAP contacts yielded 360 points. Extrapolating
+  the one-contact result would give 170. Fourteen descent traces show
+  decreasing time per row and changes between two observed rates.
+
+These experiments guide the questions in the independent [game labs](specs/games.md).
+They leave the original general-purpose algorithms open.
+
 ## Further controlled runs
 
-The most recent 54 trials in `validation/electron-starter-field-20261210`
+The preceding 54 trials in `validation/electron-starter-field-20261210`
 bring the total to 144 runs and 928 display checkpoints. Over equal
 straight stretches the DODGEMS rival went from 0.81 to 2.02 times the
 coasting player's speed across boards 1–4. The BUGZAP single-contact

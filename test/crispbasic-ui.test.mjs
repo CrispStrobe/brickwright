@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
@@ -43,7 +44,7 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {liveActivities, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -322,6 +323,70 @@ test('the Circuit profile captures its board and controller before the runtime i
     await pending;
 });
 
+test('Electron selection uses the running profile and never overwrites a retargeted or edited listing', async () => {
+    const requests = [];
+    const gate = deferred();
+    const source = '1 REM SPDX-License-Identifier: BSD-3-Clause\n2 REM BW-LIVE\n3 END\n';
+    const hints = {'keyboard-de.bas': '9 Statistik', 'solver-en.bas': 'P run'};
+    let delayed = false, body = source, confirm = true;
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, document: {baseURI: 'https://example.invalid/ide/'},
+        window: {confirm: () => confirm},
+        fetch: async url => {
+            requests.push(url.pathname);
+            if (delayed) await gate.promise;
+            return {ok: true, json: async () => hints, text: async () => body};
+        }
+    });
+    const {editor} = fixture();
+    Object.setPrototypeOf(editor, Picker.prototype);
+    Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
+    assert.equal(editor.electronStarterIds().length, 18);
+    Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
+    assert.deepEqual(editor.electronStarterIds(), liveActivities);
+    await editor.loadElectronStarter('en-intro');
+    assert.deepEqual(requests, []);
+    await editor.loadElectronStarter('de-keyboard');
+    assert.deepEqual(requests, ['/ide/static/crispbasic/electron-z80/de-keyboard.bas',
+        '/ide/static/crispbasic/electron/controls.json']);
+    assert.equal(editor.activeCode(), source);
+    assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
+    assert.equal(editor.state.status, '9 Statistik');
+    assert.equal(editor.state.basicLineNumbers, true);
+    assert.equal(editor.state.codeDocument.target, 'z80');
+    assert.equal(editor.state.codeDocument.generationOptions.basicProfile, 'bbc');
+    assert.equal(editor.selectedBasicProfile().id, 'bbc');
+    assert.equal(editor._starterLesson, null);
+    assert.equal(editor._starterBook, undefined);
+    for (const invalid of ['<!doctype html>', '10 PRINT 42', '2 REM BW-LIVE\n1 END']) {
+        body = invalid;
+        await editor.loadElectronStarter('en-solver');
+        assert.equal(editor.state.status, 'invalid');
+        assert.equal(editor.activeCode(), source);
+    }
+    body = source + '4 REM alternate\n';
+    confirm = false;
+    await editor.loadElectronStarter('en-solver');
+    assert.equal(editor.activeCode(), source);
+    assert.equal(requests.at(-2), '/ide/static/crispbasic/electron-z80/solver.bas');
+    confirm = true;
+    delayed = true;
+    const obsolete = editor.loadElectronStarter('en-solver');
+    Object.assign(editor.state, {libraryTarget: 'eater6502', basicProfile: 'ms'});
+    assert.deepEqual(editor.electronStarterIds(), []);
+    gate.resolve();
+    await obsolete;
+    assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
+    assert.equal(editor.activeCode(), source);
+    Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc'});
+    const edited = editor.loadElectronStarter('en-solver');
+    editor.setActiveCode('10 PRINT 123');
+    await edited;
+    assert.equal(editor.activeCode(), '10 PRINT 123');
+    editor.academyOwnsDocument = () => true;
+    assert.deepEqual(editor.electronStarterIds(), []);
+});
+
 test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {
     const originalFetch = globalThis.fetch;
     let fetched = 0;
@@ -354,10 +419,10 @@ test('Z80 refuses mixed or malformed numbering before loading its ROM', async ()
 
 test('valid numbered source still routes to the selected Z80 runner without rewriting it', async () => {
     const actual = between(editorSource, '    async runBasic () {', '    // Fetch examples/index.json once');
-    const importExpression = 'await import(/* webpackChunkName: "bw-board" */ \'bw-board/bbc-z80-runner.js\')';
+    const importExpression = 'await import(/* webpackChunkName: "bw-board" */ \'../../lib/bw-basic/live-bbc-z80.js\')';
     assert.ok(actual.includes(importExpression));
     const calls = [];
-    const loadZ80 = async () => ({BbcZ80Runner: class {
+    const loadZ80 = async () => ({LiveBbcZ80Runner: class {
         constructor({com}) { calls.push(['image', [...com]]); this.rawOutput = 'retro'; }
         start(source) { calls.push(['start', source]); return this; }
         pump() { return {done: true, reason: 'ok', output: 'retro'}; }
@@ -958,7 +1023,7 @@ test('typing in direct mode cannot consume shortcuts or send to an INPUT line or
     await f.entered.promise;
     const key = (value, extra) => {
         let captured = false;
-        f.editor.directCrispBasicKey({key: value, ...extra, preventDefault() { captured = true; }, stopPropagation() {}});
+        f.editor.directBasicKey({key: value, ...extra, preventDefault() { captured = true; }, stopPropagation() {}});
         return captured;
     };
     f.emit(view('>', 'key'));

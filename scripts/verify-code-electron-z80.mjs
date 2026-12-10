@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Serve the production build on loopback and pass its URL as the first argument.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
+
+const url = new URL(process.argv[2]);
+assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+
+async function check(id, lang) {
+    const de = lang === 'de';
+    const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+    const errors = [];
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', dialog => dialog.accept());
+    await page.route('**/*', route => {
+        if (route.request().method() === 'POST') errors.push(route.request().url());
+        return new URL(route.request().url()).origin === url.origin ? route.continue() : route.abort();
+    });
+    // Observe only text actually painted to the terminal. Never drive the
+    // runner directly or substitute a test listing, clock or input source.
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        const proto = CanvasRenderingContext2D.prototype;
+        const draw = proto.fillText;
+        window.terminal = '';
+        proto.fillText = function (text, ...args) {
+            if (this.canvas.closest('[data-testid="bw-vdu-terminal"]')) window.terminal += text;
+            return draw.call(this, text, ...args);
+        };
+    });
+    const test = name => page.getByTestId('bw-' + name);
+    const keys = test('crispbasic-direct-keys');
+    const canvas = test('vdu-terminal').locator('canvas');
+    const see = (en, german = en) => page.waitForFunction(part => window.terminal.includes(part), de ? german : en);
+    const type = async (...names) => {
+        await page.evaluate(() => { window.terminal = ''; });
+        for (const name of names) await page.keyboard.press(name);
+    };
+    try {
+        await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await test('device-select').selectOption('z80');
+        await selectCodeLanguage(page, '📺 BAS');
+        await test('basic-profile').selectOption('bbc');
+        const selector = test('crispbasic-electron');
+        assert.equal(await selector.locator('optgroup option').count(), 2 * liveActivities.length);
+        await selector.selectOption(lang + '-' + id);
+        await page.locator('.cm-content').filter({hasText: 'REM BW-LIVE'}).first().waitFor();
+        await test('basic-run').click();
+        await canvas.waitFor();
+        await keys.click();
+        if (id === 'keyboard') {
+            await see('Tab back to menu', 'Tab zum Menü');
+            await type('1', 'x', 'a');
+            await see('Accuracy 50%', 'Treffer 50%');
+            await page.waitForFunction(label => new RegExp(label + ' 1   [1-9][0-9]*s').test(window.terminal),
+                de ? 'Fehler' : 'Errors');
+            await type('Tab', '9');
+            await see('Hits 1   Misses 1', 'Treffer 1   Fehler 1');
+            await type('s', 'ArrowRight', 'Enter');
+            await see('Hits 1   Misses 1', 'Treffer 1   Fehler 1');
+            await type('s');
+            await see('Review 12 days', 'Stufe 12 Tage');
+        } else if (id === 'solver') {
+            await see('1 Long corridor', '1 Langer Gang');
+            await type('8', 'n');
+            await see('Explored 1   Frontier 4', 'Besucht 1   Offen 4');
+            await type('p');
+            await see('68 steps.Explored 267   Frontier 2', '68 Schritte.Besucht 267   Offen 2');
+        } else if (id === 'message') {
+            await see('MESSAGE -');
+            await type('Space', 'l', 'p');
+            await see('Position 1/40', 'Stelle 1/40');
+            await type('s');
+            await see('STOP');
+        } else if (id === 'greeter') {
+            await see('Visitor book', 'Gästebuch');
+            await type('M', 'a', 'y', 'a', 'Enter');
+            await see('A new visitor', 'Neuer Gast');
+            await type('n', 'M', 'a', 'y', 'a', 'Enter');
+            await see('I remember you!', 'Ich kenne dich schon!');
+        } else if (id === 'rivergame') {
+            await see('RIVERGAME');
+            await type(...'c0fcg0c');
+            await see('SAFE ACROSS! A shortest solution.', 'GESCHAFFT! Das war der kürzeste Weg.');
+        } else throw new Error('Add a browser journey for ' + id);
+        assert.deepEqual(await canvas.evaluate(el => [el.width, el.height]), [640, 512]);
+        assert.equal(await test('vdu-unsupported').count(), 0);
+        await type('q');
+        await test('basic-run').and(page.locator(':enabled')).waitFor();
+        assert.equal(await keys.count(), 0);
+        assert.doesNotMatch(await page.evaluate(() => window.terminal), / at line \d+/);
+        assert.deepEqual(errors, []);
+        console.log('PASS', lang, id, 'in Code');
+    } catch (error) {
+        const text = await page.evaluate(() => window.terminal.slice(-500));
+        const warnings = await test('vdu-unsupported').allTextContents();
+        throw new Error(JSON.stringify({lang, id, errors, text, warnings, message: error.message}), {cause: error});
+    } finally {
+        await page.close();
+    }
+}
+try {
+    const failures = [];
+    for (const id of liveActivities) {
+        const results = await Promise.allSettled(['en', 'de'].map(lang => check(id, lang)));
+        for (const r of results) if (r.status === 'rejected') {
+            console.error(r.reason.message);
+            failures.push(r.reason);
+        }
+    }
+    if (failures.length) throw new AggregateError(failures, 'Failed interactive Z80 journeys');
+} finally {
+    await browser.close();
+}

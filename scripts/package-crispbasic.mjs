@@ -8,6 +8,7 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
+import {liveActivities, liveListing} from './lib/electron-z80.mjs';
 import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
 
@@ -110,6 +111,10 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
             help[filename] = language === 'en' ? controls : de[id]?.controls;
             if (!help[filename]) throw new Error('Missing controls for ' + filename);
             files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
+            if (liveActivities.includes(id)) {
+                const listing = (language === 'de' ? 'de-' : '') + id + '.bas';
+                files.set('electron-z80/' + listing, Buffer.from(liveListing(source, id, language)));
+            }
         }
     }
     files.set('electron/controls.json', Buffer.from(JSON.stringify(help)));

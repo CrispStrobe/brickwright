@@ -174,14 +174,22 @@ ten characters and a positive elapsed time.
 
 Try the same example in the browser and return tomorrow using the same
 learner number. The menu shows how many keys are due. Press 7 for a drill
-including up to four due keys. A first attempt schedules tomorrow. A clean
-recall on or after the due day increases the interval to 3, 7, 14, 30 and
-finally 60 days. Any miss resets that key to tomorrow. An early success
+including up to four due keys. The first attempt starts the first interval.
+A clean recall on or after the due day advances one interval. The default
+gaps are 1, 3, 7, 14, 30 and 60 days. A miss resets the key to the first
+interval. An early success
 or the correction immediately following a mistake leaves the date alone.
 Select a key in 9 to see when it comes up again. The browser takes the
 local calendar date when KEYBOARD starts, independently of the tour clock.
 If the calendar moves backwards, practice accrues to the latest recorded
 day until the date catches up.
+
+**9 → S** opens the practice plan. Up and Down select one of six review
+intervals or the daily lesson goal. Left and Right adjust the value.
+Keep intervals in nondecreasing order between 1 and 60 days and the goal
+between 1 and 20 lessons. R restores the defaults, including two lessons.
+Enter commits the plan. Tab abandons the draft. Existing deadlines survive
+the change. New reviews use the saved plan.
 
 **9 → H** charts the latest 28 days on which you made an attempt. Days
 without practice leave the history intact. Left and Right select a day.
@@ -202,7 +210,11 @@ The BASIC array retains the original `learn%(0..327)` totals, time,
 course, layout and per-character counters. Slots 328–407 store the due
 day and interval level per key. Slots 408–434 hold nine sets of hits,
 misses and response time. Slots 435–574 store up to 28 daily totals,
-newest first. Older profiles start with empty charts and schedules.
+newest first. Slots 575–580 hold review intervals and 581 holds the goal.
+The player reads both earlier 328- and 575-counter profiles. It pools
+counts and elapsed time over recorded days for each comparison. The
+separate archive keeps up to 730 calendar days ending on the latest
+recorded day. Clearing the learner's KEYBOARD entry clears both histories.
 The learner’s own text and the sequence of keystrokes stay out of the
 profile. Standalone programs show finger results and charts for the
 current run. Cross-day scheduling and history use the browser player.

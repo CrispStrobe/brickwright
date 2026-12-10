@@ -4,6 +4,22 @@ This history covers the compiler, runtime and delivery work recorded through 10 
 
 ## Electron-inspired starter collection
 
+### 10 December 2026 — decision labs, practice plans and shared lessons
+
+[The follow-up report](validation/electron-starter-followup-20261210/README.md)
+adds 88 cassette trials and 619 display checks. The driving trials reached
+board 6. The landing and contact experiments separate gross fuel from net
+changes and show why single-contact rewards cannot predict a long run.
+The new BASIC labs let learners compare rival turns, test a touchdown and
+retry a six-leg timing challenge.
+
+KEYBOARD saves review intervals and lesson targets. The browser compares
+practice across periods of up to a year and prints progress. It can exchange
+GREETER rules and RIVERGAME puzzles independently of learner records.
+[Brickwright #2646](https://github.com/CrispStrobe/brickwright/pull/2646)
+ran the full bilingual catalogue and persistent profiles in the packaged
+IDE. Two small BASIC II experiments ran on an emulated 32 KiB Electron.
+
 ### 10 December 2026 — bilingual launcher and controlled trials
 
 PR #156 added English and German editions of all 19 activities and both

@@ -104,6 +104,50 @@ React shell with the production controls. They include a Web Audio meter,
 a timed INKEY to INPUT transition and all 18 standalone activities in both
 languages.
 
+### Run Electron activities on BBC BASIC (Z80)
+
+In **Code**, choose **Z80 bench → BAS → BBC BASIC (Z80)**. Pick an
+English or German listing under **Electron examples…**, press **Run**
+and click **Direct keys**. The program receives Tab. Use Escape or
+Shift+Tab to leave the keyboard area. Stop ends the session and clears
+pending input. Results and visitor records last for one run.
+
+| Activity | Try it |
+| --- | --- |
+| KEYBOARD | Press **1**, type **xa** and wait a second. Press **Tab**, then **9** to see one hit, one miss and 50% accuracy. |
+| SOLVER | Press **8** for Weirs, then **N** for one step. **P** runs or pauses the search. The shortest path takes 68 steps. **C** clears the board for a 48-step route. |
+| MESSAGE | Press **Space**, **L**, **P** to inspect the first position, then **S** to stop. |
+| GREETER | Enter a name and press Return. Press **N** and enter it again to test recognition. |
+| RIVERGAME | Try **C 0 F C G 0 C** without spaces for a seven-crossing solution. |
+
+The picker and packager share the list in
+[`live-electron-activities.js`](../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js).
+The [converter](../scripts/lib/electron-z80.mjs) starts from the pinned
+bilingual BASIC sources, selects the language, compacts the listing and
+translates the supported drawing operations into VDU commands. It checks
+the expected source patterns for program-specific changes. Add a real
+interpreter test and a browser journey when enabling another activity.
+The in-app CrispBASIC profile still offers all 18 standalone activities
+and the learner slots described above.
+
+The [Z80 adapter](../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js)
+supplies console input and elapsed milliseconds through the CP/M calls
+used by the bundled BBCBASIC.COM. Programs can use GET, INPUT, INKEY$
+and TIME. Recheck the prompt and input wait locations when replacing the
+interpreter. A long calculation such as SOLVER's full strategy comparison
+can take some time. The watchdog limits uninterrupted computation while
+allowing the user to pause at a prompt.
+
+Run the interpreter tests from the repository root. For the browser
+checks, serve a production build on loopback and pass its URL to both
+scripts. They need Playwright and Chromium.
+
+```sh
+node --test test/live-bbc-z80.test.mjs test/electron-z80.test.mjs
+node scripts/verify-code-electron-z80.mjs http://127.0.0.1:8080/
+node scripts/verify-code-basic-stop.mjs http://127.0.0.1:8080/
+```
+
 ## Build or run the native app
 
 Stage and verify the in-app CrispBASIC interpreter before packaging a local

@@ -77,6 +77,7 @@ import {
 import {
     summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
+import {liveActivities} from '../../lib/bw-basic/live-electron-activities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
@@ -398,6 +399,9 @@ const L10N = {
         basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
         basicKeys: 'Direct keys · click here and type',
         basicStarter: 'Electron examples…',
+        basicZ80Budget: 'Z80 instruction limit reached. Check for an endless loop.',
+        basicZ80OutputLimit: 'Z80 output reached 8 MiB. Run again to start a new session.',
+        basicKeysFull: 'Keyboard buffer full. Wait a moment and try again.',
         basicLearner: 'Learner',
         basicProgressPaused: 'Progress paused for edits or Circuit',
         basicProgressHere: 'Scores and settings stay in this browser.',
@@ -841,6 +845,9 @@ const L10N = {
         basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
         basicKeys: 'Direkte Tasten · hier klicken und tippen',
         basicStarter: 'Electron-Beispiele…',
+        basicZ80Budget: 'Z80-Befehlsgrenze erreicht. Prüfe das Programm auf Endlosschleifen.',
+        basicZ80OutputLimit: 'Die Z80-Ausgabe hat 8 MiB erreicht. Starte das Programm erneut.',
+        basicKeysFull: 'Tastaturpuffer voll. Warte kurz und versuche es erneut.',
         basicLearner: 'Person',
         basicProgressPaused: 'Bei Änderungen oder Schaltung pausiert',
         basicProgressHere: 'Ergebnisse und Einstellungen bleiben in diesem Browser.',
@@ -1633,7 +1640,7 @@ class PseudocodeImporter extends React.Component {
             basicFilename: 'editor.bas', basicOutputRunId: 0,
             basicWarnings: [], basicGenerationFailed: false,
             basicInputMethod: null, basicInputValue: '', basicInputError: '', basicDiagnostic: null,
-            crispBasicActive: false, basicResetting: false,
+            crispBasicActive: false, basicResetting: false, basicDirectKeys: false,
             uploads: [], status: '', conversionReport: null, busy: false, showInfo: false, showMatrix: false,
             codeNotices: [], codeNoticeId: 0,
             showArt: false, output: null, running: false, picoSimRunning: false,
@@ -8729,7 +8736,7 @@ ${pseudo}`;
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
-            ...(retro && {status: ''})
+            ...(retro && {status: '', basicDirectKeys: false, basicInputError: ''})
         });
     }
 
@@ -11182,39 +11189,67 @@ ${document.code}` : document.code;
         this.setState({basicLearner: slot, basicResults: this._starterBook.read(id, slot)});
     }
 
+    electronStarterIds () {
+        if (this.state.lang !== 'basic' || this.academyOwnsDocument()) return [];
+        const profile = this.selectedBasicProfile();
+        if (!profile || profile === this.state.libraryProgram?.basicProfile) return [];
+        if (profile.id === 'bbc' && this.codeDevice() === 'z80') return liveActivities;
+        if (profile.id !== 'crispbasic' || this.codeDevice()) return [];
+        return ['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock',
+            'gomoku', 'message', 'patterns', 'marslander', 'bugzap', 'island',
+            'planets', 'bye', 'greeter', 'rivergame', 'turtle', 'solver'];
+    }
+
     async loadElectronStarter (value) {
         const match = /^(en|de)-([a-z]+)$/.exec(value);
         if (!match) return;
         const [, language, id] = match;
         const request = this._starterRequest = {};
+        const route = this._codeRunRoute;
+        const profile = this.selectedBasicProfile()?.id;
+        const z80 = profile === 'bbc';
         const current = this.activeCode();
         const documentAtStart = this.state.codeDocument;
         const available = () => !this._unmounted && this._starterRequest === request &&
             !this.state.busy && !this.state.running && !this.state.basicResetting &&
-            !this.academyOwnsDocument() && this.state.lang === 'basic' &&
-            this.selectedBasicProfile()?.id === 'crispbasic' && !this.codeDevice() &&
+            this._codeRunRoute === route && this.selectedBasicProfile()?.id === profile &&
+            this.electronStarterIds().includes(id) &&
             this.state.codeDocument === documentAtStart && this.activeCode() === current;
         if (!available()) return;
-        const filename = id + '-' + language + '.bas';
+        const activity = id + '-' + language + '.bas';
+        const filename = z80 ? (language === 'de' ? 'de-' : '') + id + '.bas' : activity;
         try {
             const folder = new URL('static/crispbasic/electron/', document.baseURI);
             const learningURL = new URL('learning.mjs', folder).href;
             const [listing, help, api] = await Promise.all([
-                fetch(new URL(filename, folder)), fetch(new URL('controls.json', folder)),
-                ['keyboard', 'greeter', 'rivergame'].includes(id) ?
+                fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
+                fetch(new URL('controls.json', folder)),
+                !z80 && ['keyboard', 'greeter', 'rivergame'].includes(id) ?
                     import(/* webpackIgnore: true */ learningURL) : null
             ]);
             if (!listing.ok || !help.ok) throw new Error('Missing Electron listing');
             const [source, hints] = await Promise.all([listing.text(), help.json()]);
-            const controls = hints[filename];
+            const controls = hints[activity];
             // Some static servers return their HTML shell for a missing path.
-            if (!/^PROCmain$/m.test(source) || typeof controls !== 'string') throw new Error('Invalid listing');
+            const valid = z80 ? /^\d+ REM BW-LIVE$/m.test(source) && this.z80BasicNumberingIssue(source) === null :
+                /^PROCmain$/m.test(source);
+            if (!valid || typeof controls !== 'string') throw new Error('Invalid listing');
             if (!available()) return;
             if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
             if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
             this._starterLesson = api?.teaches(id) ? {id, filename, source, api} : null;
             const slot = this.state.basicLearner || '1';
-            this.setActiveCode(source);
+            if (z80) {
+                // A device selected via the library can still have a targetless
+                // document. Pin the Z80 on this edit so reopening it keeps BBCZ80.
+                const edited = editCodeDocument(this.codeDocumentSnapshot(), {
+                    lang: 'basic', code: source, target: 'z80', runtime: null,
+                    generationOptions: {...this.codeGenerationOptions(), basicProfile: 'bbc', basicLineNumbers: true}
+                });
+                this.setState({...this.withRetainedDrafts(this.codeDocumentState(edited), this.state, 'basic', 'z80'),
+                    authoredSources: {...this.state.authoredSources, basic: source},
+                    basicWarnings: [], basicGenerationFailed: false});
+            } else this.setActiveCode(source);
             this.setState({basicFilename: filename, basicDiagnostic: null, status: controls,
                 basicLearner: slot, basicResults: this._starterLesson ? this._starterBook.read(id, slot) : null,
                 basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
@@ -11223,9 +11258,10 @@ ${document.code}` : document.code;
         }
     }
 
-    directCrispBasicKey (event) {
+    directBasicKey (event) {
+        const z80 = this._retroBasicRun?.z80;
         const run = this._crispBasicRun;
-        if (!run?.runner || run.cancelled || !this.state.basicDirectKeys ||
+        if ((!z80 && (!run?.runner || run.cancelled)) || !this.state.basicDirectKeys ||
             event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent?.isComposing ||
             (event.key === 'Tab' && event.shiftKey)) return;
         const codes = {ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139,
@@ -11239,8 +11275,13 @@ ${document.code}` : document.code;
             return;
         }
         try {
-            run.runner.writeInput(String.fromCharCode(code));
-            this.setState({basicInputValue: '', basicInputError: ''});
+            if (z80) {
+                if (!z80.feedKey(code)) this.setState({basicInputError: this.L.basicKeysFull});
+                else if (this.state.basicInputError) this.setState({basicInputError: ''});
+            } else {
+                run.runner.writeInput(String.fromCharCode(code));
+                this.setState({basicInputValue: '', basicInputError: ''});
+            }
         } catch (error) { this.setState({basicInputError: error.message}); }
     }
 
@@ -11947,15 +11988,16 @@ ${document.code}` : document.code;
         const fail = error => {
             if (!ownsRun()) return;
             this._retroBasicRun = null;
-            this.setState({output: `Error: ${error.message}`, running: false, status: ''});
+            this.setState({output: `Error: ${error.message}`, running: false, status: '',
+                basicDirectKeys: false, basicInputError: '', basicRawOutput: ''});
         };
         this.setState(s => ({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, basicInputMethod: null,
-            basicOutputRunId: s.basicOutputRunId + 1}));
+            basicDirectKeys: false, basicInputError: '', basicOutputRunId: s.basicOutputRunId + 1}));
         try {
             const isBbc = profile === 'bbc';
             const Runner = isBbc ?
-                (await import(/* webpackChunkName: "bw-board" */ 'bw-board/bbc-z80-runner.js')).BbcZ80Runner :
+                (await import(/* webpackChunkName: "bw-board" */ '../../lib/bw-basic/live-bbc-z80.js')).LiveBbcZ80Runner :
                 (await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js')).BasicMachineRunner;
             if (!ownsRun()) return;
             const filename = isBbc ? 'bbcbasic.com' : 'basic.rom';
@@ -11964,8 +12006,9 @@ ${document.code}` : document.code;
             if (!res.ok) throw new Error(`Failed to load ${filename}`);
             const bytes = new Uint8Array(await res.arrayBuffer());
             if (!ownsRun()) return;
-            const runner = isBbc ? new Runner({com: bytes}).start(runSource, {maxSteps: 200_000_000, inputs: []}) :
+            const runner = isBbc ? new Runner({com: bytes}).start(runSource, {maxSteps: 200_000_000}) :
                 new Runner({rom: bytes}).start(code, {maxMs: 30000, inputs: []});
+            if (isBbc) request.z80 = runner;
             this.setState({status: '', basicIsBbc: isBbc});
             const pumpSlice = isBbc ? 500_000 : 50;
             const tick = () => {
@@ -11973,18 +12016,27 @@ ${document.code}` : document.code;
                 if (!ownsRun()) return;
                 try {
                     const result = runner.pump(pumpSlice);
-                    const basicRawOutput = isBbc ? runner.rawOutput : '';
+                    // The CP/M loader echoes the entire listing. Only feed the
+                    // program's byte stream to the VDU, including partial commands.
+                    const basicRawOutput = isBbc ? result.output : '';
                     if (!result.done) {
-                        this.setState({output: result.output || '…', basicRawOutput});
+                        const basicDirectKeys = isBbc && result.phase === 'running';
+                        const output = result.output || '…';
+                        // Timed waits still need a pump, but no repeated React paints.
+                        if (this.state.output !== output || this.state.basicDirectKeys !== basicDirectKeys) {
+                            this.setState({output, basicRawOutput, basicDirectKeys});
+                        }
                         if (ownsRun()) request.frame = requestAnimationFrame(tick);
                         return;
                     }
                     this._retroBasicRun = null;
                     let suffix = '';
-                    if (result.reason === 'budget') suffix = '\n' + this.L.basicBudget(isBbc ? 0 : 30000);
+                    if (result.reason === 'budget') suffix = '\n' + (isBbc ? this.L.basicZ80Budget : this.L.basicBudget(30000));
+                    else if (result.reason === 'output-limit') suffix = '\n' + this.L.basicZ80OutputLimit;
                     else if (result.reason === 'input-exhausted') suffix = '\n' + this.L.basicInputExhausted;
                     else if (result.reason === 'no-ready-prompt') suffix = '\n' + this.L.basicNoPrompt;
-                    this.setState({output: (result.output + suffix).trim() || '(no output)', running: false, basicRawOutput});
+                    this.setState({output: (result.output + suffix).trim() || '(no output)', running: false, basicRawOutput,
+                        basicDirectKeys: false, basicInputError: '', status: isBbc ? suffix.trim() : ''});
                 } catch (error) {
                     fail(error);
                 }
@@ -14213,6 +14265,9 @@ ${document.code}` : document.code;
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'
+        ) : basicProfile?.id === 'bbc' ? local(
+            'Run starts BBC BASIC on the Z80. Click Direct keys for INPUT and GET. The Electron examples use VDU graphics and a live clock. Their scores last for one run.',
+            'Ausführen startet BBC BASIC auf dem Z80. Klicke für INPUT und GET auf „Direkte Tasten“. Die Electron-Beispiele nutzen VDU-Grafik und eine laufende Uhr. Ergebnisse gelten für einen Programmlauf.'
         ) : standalone?.id === 'cpcbasic' ? local(
             'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
             'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
@@ -16025,6 +16080,7 @@ ${document.code}` : document.code;
                 </option>}
             </>;
         };
+        const starterIds = this.electronStarterIds();
         const selectedBasicId = ackBasicActive ? ACK_BASIC_PROFILE : basicProfile?.id;
         const basicProfileOnMachine = profile => profile.id === ACK_BASIC_PROFILE ?
             ackBasicAvailable(codeDevice, profileEnvironment) : basicProfileCompatible(profile, codeDevice);
@@ -16064,21 +16120,19 @@ ${document.code}` : document.code;
                         <span aria-hidden="true">⇄</span><span data-basic-option-label>{this.L.basicPortableLibrary}</span>
                     </label>
                 ) : null}
+                {starterIds.length > 0 &&
+                    <select aria-label={this.L.basicStarter} title={this.L.basicStarter} value=""
+                        data-testid="bw-crispbasic-electron" style={{maxWidth: '15em'}}
+                        disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                        onChange={event => this.loadElectronStarter(event.target.value)}>
+                        <option value="" disabled>{this.L.basicStarter}</option>
+                        {(german ? ['de', 'en'] : ['en', 'de']).map(language =>
+                            <optgroup key={language} label={language === 'de' ? 'Deutsch' : 'English'}>
+                                {starterIds.map(id =>
+                                    <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
+                            </optgroup>)}
+                    </select>}
                 {this.usesCrispBasicInterpreter(basicProfile) && <>
-                    {basicProfile?.id === 'crispbasic' && !this.codeDevice() && !this.academyOwnsDocument() &&
-                        <select aria-label={this.L.basicStarter} title={this.L.basicStarter} value=""
-                            data-testid="bw-crispbasic-electron" style={{maxWidth: '15em'}}
-                            disabled={this.state.running || this.state.busy || this.state.basicResetting}
-                            onChange={event => this.loadElectronStarter(event.target.value)}>
-                            <option value="" disabled>{this.L.basicStarter}</option>
-                            {(german ? ['de', 'en'] : ['en', 'de']).map(language =>
-                                <optgroup key={language} label={language === 'de' ? 'Deutsch' : 'English'}>
-                                    {['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock',
-                                        'gomoku', 'message', 'patterns', 'marslander', 'bugzap', 'island',
-                                        'planets', 'bye', 'greeter', 'rivergame', 'turtle', 'solver'].map(id =>
-                                        <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
-                                </optgroup>)}
-                        </select>}
                     {basicProfile?.id === 'crispbasic' && !this.codeDevice() && !this.academyOwnsDocument() &&
                         this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
                         (this.electronLessonActive() ? <>
@@ -16877,15 +16931,17 @@ ${document.code}` : document.code;
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
                 ) : null}
-                {this.state.crispBasicActive && this.state.basicDirectKeys ? (
+                {(this.state.crispBasicActive || this._retroBasicRun?.z80) && this.state.basicDirectKeys ? (
                     <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8}}>
                         <button type="button" data-testid="bw-crispbasic-direct-keys"
                             onClick={event => event.currentTarget.focus()}
-                            onKeyDown={event => this.directCrispBasicKey(event)}
+                            onKeyDown={event => this.directBasicKey(event)}
                             style={{padding: '6px 10px', cursor: 'pointer'}}>
                             {this.L.basicKeys}
                         </button>
                         <span style={{fontSize: 12}}>{this.L.basicKeysHelp}</span>
+                        {this._retroBasicRun?.z80 && this.state.basicInputError &&
+                            <span role="alert" style={{color: '#b91c1c'}}>{this.state.basicInputError}</span>}
                     </div>
                 ) : null}
                 {this.state.crispBasicActive && this.state.basicInputMethod ? (

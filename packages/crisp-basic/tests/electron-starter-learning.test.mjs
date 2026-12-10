@@ -150,3 +150,40 @@ test('KEYBOARD retains two years of unique dated totals and clears both stores o
     book.write('keyboard','1',null);
     assert.equal(data.size,0);
 });
+
+test('report windows pool attempts and elapsed ticks while ignoring gaps and neighbouring days', async () => {
+    const {period} = await import('../examples/electron-starter/web/report.mjs');
+    const days = [[301,50,0,10,6],[300,99,0,5900,4],[294,1,1,100,0],[293,0,10,0,0]];
+    assert.deepEqual(period(days,300,7),{start:294,end:300,active:2,hits:100,misses:1,
+        lessons:4,accuracy:99,rate:100});
+    assert.equal(period(days,293,7).accuracy,0);
+    assert.equal(period(days,293,7).rate,null);
+    assert.equal(period(days,292,365).accuracy,null);
+});
+
+test('GREETER transports all seven replies at maximum length and rejects invalid workshop data', async () => {
+    const {captureWork,validateWork,workshopSource} = await import('../examples/electron-starter/web/projects.mjs');
+    const text = 'Grüße, "Ada":PRINT'.padEnd(34,'Ä');
+    const row = [...Buffer.from(text,'latin1'),0];
+    const stream = [210,3,...Array(4).fill([4,...row]).flat(),...Array(3).fill([4,3,3,...row]).flat(),212];
+    const capture = captureWork('greeter');
+    for (const n of stream.slice(0,-1)) assert.equal(capture(n),undefined);
+    const data = capture(stream.at(-1));
+    assert.deepEqual(data.moods,Array(4).fill([4,text]));
+    assert.deepEqual(data.items,Array(3).fill([4,3,3,text]));
+    const source = await readFile(new URL('greeter.bas',suiteRoot),'utf8');
+    const listing = workshopSource(source,'greeter',data);
+    assert.ok(!listing.includes(text));
+    assert.ok(listing.split('DEF PROCopenWork').at(-1).split('\n').every(s=>s.length<255));
+    for (const bad of [text+'A','x\r','-','Q','🦊',' x','']) {
+        assert.throws(()=>validateWork('greeter',{...data,moods:data.moods.with(2,[4,bad])}));
+    }
+    assert.throws(()=>validateWork('greeter',{...data,voice:0}));
+    assert.throws(()=>validateWork('greeter',{...data,items:data.items.with(1,[4,4,1,text])}));
+    assert.throws(()=>validateWork('rivergame',data));
+    const puzzle = {format:data.format,activity:'rivergame',items:[[0,15,7]]};
+    assert.deepEqual(validateWork('rivergame',puzzle),puzzle);
+    for (const bad of [[-1,15,1],[0,16,1],[0,15,8],[0,15,2.5],[0,15,'1'],[0,15,1,0]]) {
+        assert.throws(()=>validateWork('rivergame',{...puzzle,items:[bad]}));
+    }
+});
