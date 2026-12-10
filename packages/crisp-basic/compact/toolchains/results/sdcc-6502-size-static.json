@@ -1,0 +1,60 @@
+{
+ "name": "sdcc-6502-size-static",
+ "label": "SDCC mos6502 without --stack-auto, --opt-code-size",
+ "cpu": "6502",
+ "order": 21,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 5704,
+   "fpio": 3242,
+   "fmath": 2082,
+   "fconsts": 210,
+   "strs": 2562,
+   "expr": 3355,
+   "stmt": 3301,
+   "prog": 488,
+   "token": 4212,
+   "repl": 1605,
+   "out": 191,
+   "machine": 1382,
+   "hal_c64": 287
+  },
+  "total": 29637
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 20,
+  "total": 24,
+  "failed": [
+   "float-exact-int",
+   "string-gc-big",
+   "primes",
+   "sieve"
+  ]
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 3508834,
+  "BM2": 12174121,
+  "BM3": null,
+  "BM4": null,
+  "BM5": null,
+  "BM6": null,
+  "BM7": null,
+  "BM8": 25451345
+ },
+ "cpuHz": 985248
+}

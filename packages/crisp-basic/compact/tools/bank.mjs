@@ -7,6 +7,9 @@
 //                                                 a constant in the other bank
 //   node compact/tools/bank.mjs split BUILD_DIR   after linking: cbasic.ihx -> lower.rom,
 //                                                 slot0.rom, slot1.rom (16 KiB each)
+//   node compact/tools/bank.mjs split-fw BUILD_DIR  firmware-hosted build (hal/cpc/crt0_fw.s):
+//                                                 cbasic.ihx -> slot0.rom (ROM 1 + the common
+//                                                 code, copied to RAM at start), slot1.rom
 //
 // Bank of a module = the code area it was compiled into: _HOT (ROM 1, upper slot 0),
 // _COLD (ROM 2, upper slot 1) or _CODE (common, RAM). Library modules are common.
@@ -134,10 +137,65 @@ function split(dir) {
   console.log(`bank: common ${used.lower} B, ROM 1 (slot 0, hot) ${used.slot0} B, ROM 2 (slot 1, cold) ${used.slot1} B`);
 }
 
+// Firmware-hosted build: the common code is linked at s__CODE in RAM (below
+// the firmware's &B800) and stored at the end of ROM 1, where crt0_fw.s copies
+// it from; the words at &C009/&C00B of ROM 1 tell it where and how much.
+const FW_RAM_TOP = 0xB800;     // the firmware owns &B800-&BFFF
+const STACK_MIN = 1024;        // bytes kept free between the data and the common code
+function splitFw(dir) {
+  const ihx = fs.readFileSync(path.join(dir, 'cbasic.ihx'), 'utf8');
+  const map = fs.readFileSync(path.join(dir, 'cbasic.map'), 'utf8');
+  const sym = (n) => { const m = map.match(new RegExp('([0-9A-F]{8})\\s+' + n + '\\s')); if (!m) throw new Error(`no ${n} in map`); return parseInt(m[1], 16); };
+  const base = sym('s__CODE');
+  const slot0 = new Uint8Array(16384), slot1 = new Uint8Array(16384), ram = new Uint8Array(65536);
+  const used = { slot0: 0, slot1: 0 };
+  let lo = 0x10000, hi = 0, ext = 0;
+  for (const line of ihx.split(/\r?\n/)) {
+    if (!line.startsWith(':')) continue;
+    const b = Buffer.from(line.slice(1), 'hex');
+    const n = b[0], addr = (b[1] << 8) | b[2], type = b[3];
+    if (type === 4) { ext = ((b[4] << 8) | b[5]) << 16; continue; }
+    if (type !== 0) continue;
+    for (let i = 0; i < n; i++) {
+      const a = ext + addr + i, v = b[4 + i];
+      if (a >= 0x0C000 && a < 0x10000) { slot0[a - 0xC000] = v; used.slot0 = Math.max(used.slot0, a - 0xC000 + 1); }
+      else if (a >= 0x1C000 && a < 0x20000) { slot1[a - 0x1C000] = v; used.slot1 = Math.max(used.slot1, a - 0x1C000 + 1); }
+      else if (a >= base && a < FW_RAM_TOP) { ram[a] = v; lo = Math.min(lo, a); hi = Math.max(hi, a + 1); }
+      else throw new Error(`byte outside ROM 1, ROM 2 and the common block at ${a.toString(16)}`);
+    }
+  }
+  if (lo !== base) throw new Error(`common block starts at ${lo.toString(16)}, not s__CODE ${base.toString(16)}`);
+  const common = ram.subarray(base, hi);
+  // end of the RAM data: the highest end of any area linked at &4000..base
+  let dataEnd = 0x4000;
+  for (const m of map.matchAll(/^(_\w+)\s+([0-9A-F]{8})\s+([0-9A-F]{8})/gm)) {
+    const a = parseInt(m[2], 16), l = parseInt(m[3], 16);
+    if (a >= 0x4000 && a < base && l) dataEnd = Math.max(dataEnd, a + l);
+  }
+  if (dataEnd + STACK_MIN > base) throw new Error(`data ends at ${dataEnd.toString(16)}: no room for the stack below ${base.toString(16)}`);
+  const at = 16384 - common.length;
+  if (used.slot0 > at) throw new Error(`ROM 1 full: ${used.slot0} B of code + ${common.length} B common > 16384`);
+  if (slot0[0] !== 0 || slot0[6] !== 0xC3) throw new Error('ROM 1 does not start with the foreground ROM header (crt0_fw.s)');
+  if (slot1[0] !== 1 || slot1[6] !== 0xC3) throw new Error('ROM 2 does not start with its ROM header (crt0_fw_cold.s)');
+  slot0.set(common, at);
+  const src = 0xC000 + at;
+  slot0[9] = src & 255; slot0[10] = src >> 8;
+  slot0[11] = common.length & 255; slot0[12] = common.length >> 8;
+  fs.writeFileSync(path.join(dir, 'slot0.rom'), slot0);
+  fs.writeFileSync(path.join(dir, 'slot1.rom'), slot1);
+  const info = { slot0: used.slot0 + common.length, slot0Code: used.slot0, slot1: used.slot1, common: common.length,
+    commonBase: base, commonEnd: hi, dataEnd };
+  fs.writeFileSync(path.join(dir, 'banks.json'), JSON.stringify(info) + '\n');
+  const hex = (v) => '&' + v.toString(16).toUpperCase();
+  console.log(`bank: ROM 1 (slot 0) ${used.slot0} B + common ${common.length} B = ${info.slot0} B; ROM 2 (slot 1) ${used.slot1} B; ` +
+    `common RAM ${hex(base)}-${hex(hi - 1)}, data ${hex(0x4000)}-${hex(dataEnd - 1)}, stack below ${hex(base)}`);
+}
+
 const [cmd, dir] = process.argv.slice(2);
 try {
   if (cmd === 'gen') gen(dir);
   else if (cmd === 'check') check(dir);
   else if (cmd === 'split') split(dir);
-  else { console.error('usage: bank.mjs gen|check|split BUILD_DIR'); process.exit(2); }
+  else if (cmd === 'split-fw') splitFw(dir);
+  else { console.error('usage: bank.mjs gen|check|split|split-fw BUILD_DIR'); process.exit(2); }
 } catch (e) { console.error(e.message); process.exit(1); }

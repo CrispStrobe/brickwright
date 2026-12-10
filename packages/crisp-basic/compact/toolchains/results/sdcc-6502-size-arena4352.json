@@ -1,0 +1,59 @@
+{
+ "name": "sdcc-6502-size-arena4352",
+ "label": "SDCC mos6502 as above, --opt-code-size",
+ "cpu": "6502",
+ "order": 18,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 7719,
+   "fpio": 4428,
+   "fmath": 4693,
+   "fconsts": 210,
+   "strs": 3541,
+   "expr": 4563,
+   "stmt": 4080,
+   "prog": 562,
+   "token": 5549,
+   "repl": 2113,
+   "out": 296,
+   "machine": 1868,
+   "hal_c64": 326
+  },
+  "total": 44387
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 21,
+  "total": 24,
+  "failed": [
+   "transcendental",
+   "strings",
+   "string-gc-big"
+  ]
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 10881158,
+  "BM2": 44584798,
+  "BM3": 121905789,
+  "BM4": 119124787,
+  "BM5": 121241507,
+  "BM6": 201862863,
+  "BM7": 347153677,
+  "BM8": 114472087
+ },
+ "cpuHz": 985248
+}

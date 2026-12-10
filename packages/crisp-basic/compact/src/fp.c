@@ -7,7 +7,9 @@ s16 fa_e, fb_e;
 u8  fa_s, fb_s;
 
 void f_zero(u8 *p) { p[0] = p[1] = p[2] = p[3] = p[4] = 0; }
+#ifndef FP_ASM_COPY   /* hand-written in m6502/fp_6502.s */
 void f_copy(u8 *d, const u8 *s) { memcpy(d, s, FSZ); }
+#endif
 
 void f_unpa(const u8 *p)
 {

@@ -8,7 +8,13 @@ u8 toklen(const u8 *p)
     u8 c = *p;
     if (c == T_NUM) return 6;
     if (c == T_LINE) return 3;
+#ifdef CB_LOCO
+    if (c == T_BYTE) return 2;
+#endif
     if (c >= T_NVAR && c <= T_SARR) return 2;
+#ifdef CB_LOCO
+    if (c == K_EXT) return 2;
+#endif
     return 1;
 }
 

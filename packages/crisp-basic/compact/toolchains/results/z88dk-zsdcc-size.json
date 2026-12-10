@@ -1,0 +1,57 @@
+{
+ "name": "z88dk-zsdcc-size",
+ "label": "z88dk 2.5 zsdcc, -SO3 --opt-code-size",
+ "cpu": "z80",
+ "order": 3,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 3681,
+   "fpio": 1978,
+   "fmath": 1639,
+   "fconsts": 210,
+   "strs": 1757,
+   "expr": 2485,
+   "stmt": 2262,
+   "prog": 260,
+   "token": 2793,
+   "repl": 854,
+   "out": 136,
+   "machine": 1036,
+   "hal_cpc": 77
+  },
+  "total": 20125
+ },
+ "machine": "cpc",
+ "suite": {
+  "pass": 23,
+  "total": 24,
+  "failed": [
+   "int-abs-sgn"
+  ]
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 7219216,
+  "BM2": 24911456,
+  "BM3": 83561968,
+  "BM4": 88532836,
+  "BM5": 92064836,
+  "BM6": 133209252,
+  "BM7": 190505252,
+  "BM8": 41251324
+ },
+ "cpuHz": 4000000
+}

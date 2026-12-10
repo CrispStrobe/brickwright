@@ -32,10 +32,10 @@ test('runs typed statements and a numbered program', async () => {
     for (const value of ['BRICK1', 'BRICK4', 'BRICK9']) assert.match(screen, new RegExp(`^${value}$`, 'm'));
 });
 
-test('MOVE and DRAW reach the firmware graphics', async () => {
+test('MOVE and DRAW reach the firmware graphics, in BBC graphics units', async () => {
     const m = await bootCrispBasic();
     m.run(50);
-    await m.type('MOVE 0,0:DRAW 639,399');
+    await m.type('MOVE 0,0:DRAW 1279,1023');
     m.run(20);
     const px = (x, y) => {
         const row = 199 - y;
@@ -53,7 +53,11 @@ test('Escape stops a running program', async () => {
     m.run(20);
     await m.press(3, 10);   // chips: ESC is key code 3
     m.run(20);
-    assert.match(m.text(), /^Escape$/m);
+    assert.match(m.text(), /^Escape( at line 10)?$/m);
+    // a held ESC must not reach the prompt as a character
+    await m.press(3, 40);
+    m.run(40);
+    assert.match(m.text(), /^>$/m, m.text());
 });
 
 test('SAVE, LOAD and *CAT go through the host; without one: No filing system', async () => {
@@ -99,13 +103,8 @@ test('the inline assembler in ROM 1 assembles code that CALL runs', async () => 
     assert.match(m.text(), /^RESULT 42$/m, m.text());
 });
 
-test('without the assembler ROM, [ reports Sorry instead of crashing', async () => {
+test('without ROM 1 (OS layer and assembler) it says so instead of crashing', async () => {
     const m = await bootCrispBasic({rom1: null});
     m.run(50);
-    for (const line of ['10 [OPT 0', '20 RET', '30 ]', 'RUN', 'PRINT 1+1']) await m.type(line);
-    m.run(40);
-    const screen = m.text();
-    assert.match(screen, /^Sorry/m, screen);
-    assert.match(screen, /^ +2$/m, 'BASIC still answers');
+    assert.match(m.text(), /needs its ROM 1 in slot 1/, m.text());
 });
-

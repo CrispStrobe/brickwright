@@ -80,7 +80,9 @@
     "test:cpc-rom": "node --test rom/cpc/test/cpc-rom.test.mjs",
     "test:compact": "sh compact/hal/host/build.sh && node compact/tests/run-tests.mjs host",
     "test:compact-z80": "sh compact/tests/run-z80.sh",
-    "bench:compact-z80": "node compact/bench/run-bench.mjs compact/build/cpc-banked"
+    "bench:compact-z80": "node compact/bench/run-bench.mjs compact/build/cpc-banked",
+    "test:compact-c64": "sh compact/hal/host/build.sh && sh compact/hal/c64/build.sh && node compact/tests/run-c64.mjs && node compact/tests/c64-keywords.mjs",
+    "bench:compact-c64": "node compact/bench/run-bench-c64.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

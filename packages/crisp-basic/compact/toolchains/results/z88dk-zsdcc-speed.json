@@ -1,0 +1,55 @@
+{
+ "name": "z88dk-zsdcc-speed",
+ "label": "z88dk 2.5 zsdcc, -SO3",
+ "cpu": "z80",
+ "order": 4,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 3842,
+   "fpio": 2092,
+   "fmath": 1690,
+   "fconsts": 210,
+   "strs": 1786,
+   "expr": 2525,
+   "stmt": 2291,
+   "prog": 265,
+   "token": 2828,
+   "repl": 883,
+   "out": 141,
+   "machine": 1046,
+   "hal_cpc": 77
+  },
+  "total": 20465
+ },
+ "machine": "cpc",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 6174592,
+  "BM2": 22363384,
+  "BM3": 77913896,
+  "BM4": 80418568,
+  "BM5": 83898568,
+  "BM6": 121934604,
+  "BM7": 175030604,
+  "BM8": 37670452
+ },
+ "cpuHz": 4000000
+}

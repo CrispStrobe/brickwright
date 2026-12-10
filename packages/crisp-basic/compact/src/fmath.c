@@ -140,3 +140,44 @@ void f_pow(u8 *a, const u8 *b)
     f_mul(a, b);
     f_exp(a);
 }
+
+#ifdef CB_LOCO
+/* Locomotive extras, hot because ROM 1 has the room and the constants.
+   ATN: |x| > 1 -> pi/2 - atn(1/x); two halvings atn(x) = 2 atn(x / (1 +
+   sqr(1 + x^2))) bring |x| below tan(pi/16); then the odd series to x^13 */
+void f_atn(u8 *p)
+{
+    u8 x[5], t[5], s[5], k[5], d[5], neg = p[3] & 0x80, inv = 0, i;
+    f_copy(x, p);
+    x[3] &= 0x7F;
+    if (f_cmp(x, c_one[0]) > 0) { f_copy(t, c_one[0]); f_div(t, x); f_copy(x, t); inv = 1; }
+    for (i = 0; i < 2; i++) {
+        f_copy(t, x); f_mul(t, x); f_add(t, c_one[0]); f_sqr(t); f_add(t, c_one[0]);
+        f_div(x, t);
+    }
+    f_copy(s, x);                               /* x^2 in t, the power in k */
+    f_copy(t, x); f_mul(t, x);
+    f_copy(k, x);
+    for (i = 3; i <= 13; i += 2) {
+        f_mul(k, t);
+        f_neg(k);
+        f_copy(x, k); f_from_s16(d, i); f_div(x, d);
+        f_add(s, x);
+    }
+    if (s[4]) s[4] += 2;                        /* * 4 */
+    if (inv) { f_copy(t, c_pio2hi[0]); f_sub(t, s); f_add(t, c_pio2lo[0]); f_copy(s, t); }
+    if (neg) f_neg(s);
+    f_copy(p, s);
+}
+
+/* FIX (truncate), and ROUND(x,n)/CINT: n decimals, halves away from zero */
+void f_fixround(u8 *p, s16 n, u8 round)
+{
+    u8 neg = p[3] & 0x80;
+    p[3] &= 0x7F;
+    if (round) { f_scale10(p, n); f_add(p, c_half[0]); }
+    f_floor(p);
+    if (round) f_scale10(p, -n);
+    if (neg) f_neg(p);
+}
+#endif

@@ -1,0 +1,57 @@
+{
+ "name": "ack-z80-O6",
+ "label": "ACK main, -O6",
+ "cpu": "z80",
+ "order": 9,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 9775,
+   "fpio": 4410,
+   "fmath": 2798,
+   "fconsts": 222,
+   "strs": 4628,
+   "expr": 6037,
+   "stmt": 4731,
+   "prog": 694,
+   "token": 7230,
+   "repl": 2412,
+   "out": 393,
+   "machine": 2175,
+   "hal_cpc": 428
+  },
+  "total": 48582
+ },
+ "machine": "cpc",
+ "suite": {
+  "pass": 23,
+  "total": 24,
+  "failed": [
+   "machine-keywords"
+  ]
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": null,
+   "COS": null,
+   "SQR": 8.4,
+   "EXP": null,
+   "LOG": 8.7
+  },
+  "identicalToHost": 218,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 21350200,
+  "BM2": 90703892,
+  "BM3": 368944248,
+  "BM4": 374516936,
+  "BM5": 384484936,
+  "BM6": 531767876,
+  "BM7": 771951876,
+  "BM8": 146266028
+ },
+ "cpuHz": 4000000
+}

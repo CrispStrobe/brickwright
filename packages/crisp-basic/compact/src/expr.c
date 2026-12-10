@@ -1,6 +1,9 @@
 /* expr.c -- expression evaluator (precedence climbing over a value stack) */
 #include "cbasic.h"
 #include <string.h>
+#ifdef CB_LOCO
+const u8 c_pi180[5] = { 0x13, 0x35, 0xFA, 0x0E, 0x7B };   /* pi / 180 */
+#endif
 
 val vstk[VSTK];
 u8 vsp;
@@ -12,7 +15,11 @@ static const u8 prec_ascii[] = {   /* '*' .. '^' */
     6, 5, 0, 5, 0, 6,                                  /* * + , - . / */
     0,0,0,0,0,0,0,0,0,0, 0, 0,                         /* 0-9 : ; */
     4, 4, 4,                                           /* < = > */
+#ifdef CB_LOCO
+    0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,6,0, /* ? @ A-Z [ \ ] */
+#else
     0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0, /* ? @ A-Z [ \ ] */
+#endif
     8                                                  /* ^ */
 };
 static u8 prec(u8 t)
@@ -36,6 +43,48 @@ static const u8 f_true[5] = { 0, 0, 0, 0x80, 0x81 };   /* -1 */
 
 static void set_bool(u8 *f, u8 b) { if (b) f_copy(f, f_true); else f_zero(f); }
 
+#ifdef CB_LOCO
+/* Arrays of up to 3 dimensions: u16 element count, the elements, then the
+   dimension count and each extent (u8 each: a dimension of up to 255 when
+   there are several; one dimension is bounded by the element count).
+   Element (i, j, k) is number (i * n1 + j) * n2 + k. */
+u8 *arr_elem(u8 idx, u8 isstr)
+{
+    u8 *a, *d, esz = isstr ? 3 : 5, nd = 0, k;
+    s16 ix[3];
+    u16 n, i;
+    expect('(');
+    for (;;) {
+        if (nd == 3) error(E_SYNTAX);
+        ix[nd++] = eval_int();
+        if (*tp != ',') break;
+        tp++;
+    }
+    if (*tp != ')' && *tp != ']') error(E_SYNTAX);
+    tp++;
+    a = ARRP(idx);
+    if (!a) {                                   /* auto DIM (10[,10..]) */
+        n = 11;
+        for (k = 1; k < nd; k++) n *= 11;
+        if ((u16)(str_bot - arr_top) < n * esz + 6) error(E_MEM);
+        a = arr_top;
+        memset(a + 2, 0, n * esz);
+        *(u16 *)a = n;
+        d = a + 2 + n * esz;
+        d[0] = nd; d[1] = d[2] = d[3] = 11;
+        arr_top = d + 4;
+        SETP(vars[idx], a);
+    }
+    d = a + 2 + *(u16 *)a * esz;
+    if (d[0] != nd) error(E_RANGE);
+    i = 0;
+    for (k = 0; k < nd; k++) {
+        if (ix[k] < 0 || (u16)ix[k] >= (nd == 1 ? *(u16 *)a : d[k + 1])) error(E_RANGE);
+        i = i * d[k + 1] + (u16)ix[k];
+    }
+    return a + 2 + i * esz;
+}
+#else
 /* element address of array idx; tp at '(' */
 u8 *arr_elem(u8 idx, u8 isstr)
 {
@@ -58,6 +107,7 @@ u8 *arr_elem(u8 idx, u8 isstr)
     if (i < 0 || (u16)i >= *(u16 *)a) error(E_RANGE);
     return a + 2 + (u16)i * esz;
 }
+#endif
 
 static void primary(void)
 {
@@ -66,6 +116,10 @@ static void primary(void)
     switch (t) {
     case T_NUM:
         v = push(0); f_copy(v->b, tp); tp += 5; return;
+#ifdef CB_LOCO
+    case T_BYTE:
+        v = push(0); f_from_s16(v->b, *tp++); return;
+#endif
     case T_NVAR:
         v = push(0); f_copy(v->b, vars[*tp++]); return;
     case T_SVAR:
@@ -83,8 +137,24 @@ static void primary(void)
         return;
     case '(':
         eval(); expect(')'); return;
+#ifdef CB_LOCO
+    case K_EXT:
+        loco_fn(); return;
+#endif
     }
     if (t >= K_LEN && t <= K_ASC) { fn_string(t); return; }
+    if (t == K_TIME || t == K_INKEY) { fn_machine(t); return; }
+#ifdef HAL_HAS_PEEKPOKE
+    if (t == K_PEEK) {
+        u16 a;
+        expect('(');
+        a = eval_u16();
+        expect(')');
+        v = push(0);
+        f_from_s16(v->b, hal_peek(a));
+        return;
+    }
+#endif
     if (t >= K_SIN && t <= K_LOG) {
         expect('(');
         eval();
@@ -92,6 +162,9 @@ static void primary(void)
         v = TOP;
         if (v->t) error(E_TYPE);
         p = v->b;
+#ifdef CB_LOCO
+        if (deg_mode && t <= K_COS) f_mul(p, c_pi180);
+#endif
         switch (t) {
         case K_SIN: f_sin(p); break;
         case K_COS: f_cos(p); break;
@@ -107,6 +180,9 @@ static void primary(void)
     error(E_SYNTAX);
 }
 
+#ifdef __CC65__
+#pragma static-locals(push, on)
+#endif
 static void binop(u8 op)
 {
     val *b = TOP, *a = b - 1;
@@ -140,10 +216,14 @@ static void binop(u8 op)
         case '*': f_mul(pa, pb); vsp--; return;
         case '/': f_div(pa, pb); vsp--; return;
         case '^': f_pow(pa, pb); vsp--; return;
-        case K_MOD: {
+        case K_MOD:
+#ifdef CB_LOCO
+        case '\\':
+#endif
+        {
             s16 x = f_to_s16(pa), y = f_to_s16(pb);
             if (!y) error(E_DIV0);
-            f_from_s16(pa, x % y); vsp--; return;
+            f_from_s16(pa, op == K_MOD ? x % y : x / y); vsp--; return;
         }
         case K_AND: case K_OR: {
             s16 x = f_to_s16(pa), y = f_to_s16(pb);
@@ -165,6 +245,9 @@ static void binop(u8 op)
     set_bool(a->b, (u8)c);
 }
 
+#ifdef __CC65__
+#pragma static-locals(pop)
+#endif
 static void expr(u8 minp)
 {
     u8 t = *tp, p;
@@ -203,6 +286,17 @@ s16 eval_int(void)
     eval_num(f);
     return f_to_s16(f);
 }
+
+#ifdef HAL_HAS_PEEKPOKE
+u16 eval_u16(void)
+{
+    u8 f[5];
+    u32 u;
+    eval_num(f);
+    if (f_isint(f, &u)) { if (u > 65535UL) error(E_OVERFLOW); return (u16)u; }
+    return (u16)f_to_s16(f);
+}
+#endif
 
 void pop_str(u8 *desc)
 {

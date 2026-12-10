@@ -7,7 +7,8 @@ cd "$(dirname "$0")/../.."
 B=build/host
 mkdir -p "$B"
 ${CC:-cc} -std=c89 -pedantic -Wall -Wno-long-long -fno-strict-aliasing ${CFLAGS:--O2} \
-  -DHAL_HAS_TIME -Isrc -o "$B/cbasic" \
+  -DHAL_HAS_TIME -DCB_LOCO -Isrc -o "$B/cbasic" \
   src/fp.c src/fpio.c src/fmath.c src/fconsts.c src/strs.c src/token.c \
-  src/expr.c src/stmt.c src/prog.c src/out.c src/repl.c hal/host/hal_host.c
+  src/expr.c src/stmt.c src/prog.c src/out.c src/repl.c src/machine.c src/loco.c \
+  hal/host/hal_host.c
 echo "built compact/$B/cbasic"
