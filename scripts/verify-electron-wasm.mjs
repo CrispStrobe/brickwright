@@ -106,18 +106,24 @@ async function play(browser, entry, {input, anchor}, stop = false) {
         await frame.getByRole('button', {name: 'Start'}).click();
         await frame.waitForFunction(() => proof.keys > 0 || !document.querySelector('canvas'));
         assert.equal(await frame.evaluate(() => proof.keys > 0), true, await status());
-        await frame.waitForFunction(() => {
+        const painted = () => frame.waitForFunction(() => {
             const screen = document.querySelector('canvas');
             const ctx = new OffscreenCanvas(160, 128).getContext('2d');
             ctx.drawImage(screen, 0, 0, 160, 128);
             const pixels = new Uint32Array(ctx.getImageData(0, 0, 160, 128).data.buffer);
             return pixels.some(pixel => pixel !== pixels[0]);
         });
+        await painted();
+        const evidence = () => frame.evaluate(() => ({...window.proof, text: window.proof.text.length}));
+        let observed;
         if (stop) {
             if (built) await page.getByTestId('bw-code-stop').click();
             else await page.evaluate(() => session.stop());
             await frame.getByText('SDL stopped.', {exact: true}).waitFor();
             assert.equal(await frame.locator('canvas').count(), 0);
+            // Editing invalidates the stopped session and detaches the viewer.
+            // Record its observations while that frame still belongs to Code.
+            observed = await evidence();
             if (built) {
                 const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
                 await editor.click();
@@ -125,6 +131,7 @@ async function play(browser, entry, {input, anchor}, stop = false) {
                 await page.keyboard.type('REM ');
                 await page.getByTestId('bw-electron-execution').filter({hasText: 'Edited'}).waitFor();
                 assert.doesNotMatch(await runLabel(), /Run Wasm/);
+                await display.waitFor({state: 'detached'});
             }
         } else {
             if (entry.id === 'piano') await frame.evaluate(() => {
@@ -148,13 +155,19 @@ async function play(browser, entry, {input, anchor}, stop = false) {
                 document.querySelector('[data-testid="bw-code-editor"]')?.getAttribute('data-code-operation-status'))
                 === 'SDL finished (exit 0).');
             assert.equal(await frame.locator('canvas').count(), 1);
+            // PIANO exits without clearing the score. Read pixels again after
+            // presentation, when a transient WebGL buffer would be empty.
+            if (entry.id === 'piano') {
+                await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+                await painted();
+            }
+            observed = await evidence();
         }
         assert.deepEqual(errors, []);
         assert.equal(loads.length, 1);
         assert.ok(loads[0].endsWith('/' + entry.module));
-        const proof = await frame.evaluate(() => ({...window.proof, text: window.proof.text.length}));
-        assert.equal(proof.workers, 1);
-        console.log(entry.source, await status(), JSON.stringify(proof));
+        assert.equal(observed.workers, 1);
+        console.log(entry.source, await status(), JSON.stringify(observed));
     } catch (error) {
         console.error(entry.source, await status().catch(() => ''), errors,
             await frame?.evaluate(() => ({...window.proof, text: window.proof.text.slice(-180)})).catch(() => null));

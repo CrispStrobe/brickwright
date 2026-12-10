@@ -100,8 +100,11 @@ try {
             const output = `Python on ${device}`;
             await typeIntoEditor(page, `from microbit import display\nprint("${output}")\ndisplay.show("A")`);
             await page.getByTestId('bw-code-run').click();
-            const sim = page.getByTestId('bw-microbit-sim-pane');
-            await sim.getByTestId('bw-microbit-serial').getByText(output, {exact: false}).waitFor();
+            const canvas = page.getByTestId('bw-controller-canvas');
+            const sim = canvas.getByTestId('bw-microbit-sim-pane');
+            // The simulator publishes serial to a sibling terminal on the controller canvas.
+            await canvas.getByTestId('bw-microbit-serial').getByTestId('bw-serial-console')
+                .filter({hasText: output}).waitFor();
             await sim.getByTestId('bw-microbit-stop').click();
             await switchPython('', 'skulpt');
             await typeIntoEditor(page, 'print("In-app Python")');

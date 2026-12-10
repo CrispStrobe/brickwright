@@ -29,6 +29,13 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
     start.textContent = 'Start';
     start.disabled = true;
     const canvas = document.createElement('canvas');
+    // SDL stops drawing when the application finishes. A later canvas
+    // readback (including a Controller snapshot) otherwise sees a cleared
+    // WebGL drawing buffer as soon as the compositor presents the last frame.
+    // Keep SDL's own context attributes and scope the override to this canvas.
+    const getContext = canvas.getContext.bind(canvas);
+    canvas.getContext = (type, options) => getContext(type, (type === 'webgl' || type === 'webgl2') ?
+        {...options, preserveDrawingBuffer: true} : options);
     canvas.tabIndex = 0;
     canvas.width = 640;
     canvas.height = 512;
