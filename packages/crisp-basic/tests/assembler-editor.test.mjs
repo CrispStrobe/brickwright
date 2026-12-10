@@ -80,3 +80,33 @@ test('W65C02 timing includes taken branches, page crossings and decimal arithmet
     assert.equal(nmos.find(form => form.opcode === 0x69).cycles, '2');
     assert.equal(nmos.find(form => form.opcode === 0x6c).cycles, '5');
 });
+
+const z80 = {assembler: 'z80'};
+test('Z80 distinguishes register operands, BASIC CALL and forward branch labels', () => {
+    const code = '10 CALL code%\n20 [OPT 2:LD B,n%:DJNZ ag\n30 .again EXX:RET]\n40 END';
+    const scan = scanAssembly(code, z80);
+    assert.equal(scan.rows[0].tokens[1].kind, 'keyword');
+    assert.equal(scan.rows[1].tokens.find(t => t.text === 'B').kind, 'register');
+    assert.deepEqual(assemblyContext(scan, code.indexOf('ag') + 2).items, ['again']);
+    const completions = assemblyContext(scan, code.indexOf('LD B')).items;
+    for (const name of ['DJNZ', 'EXX', 'LDIR', 'CALL']) assert.ok(completions.includes(name));
+    for (const name of ['LDA', 'SMB0', 'HALT', 'RST', 'IN', 'OTIR']) assert.ok(!completions.includes(name));
+    assert.deepEqual(instructionHelp('EXX'), []);
+});
+
+test('Z80 help shows the selected operand form and measures instruction timing for all seven pages', async () => {
+    const {Z80_FORMS} = await import('../src/assembler/bw-board/z80-asm.js');
+    const rows = Object.keys(Z80_FORMS).flatMap(name => instructionHelp(name, z80));
+    assert.equal(rows.length, 696);
+    assert.equal(new Set(rows.map(row => row.encoding)).size, 696);
+    assert.equal(rows.filter(row => row.guest !== false).length, 661);
+    const help = instruction => instructionHelp(instruction.split(' ')[0], {...z80, instruction});
+    assert.deepEqual(help('SET 3,(IX-1)'), [{syntax: '3,(IX+d)', encoding: 'DD CB d DE', cycles: '23'}]);
+    assert.equal(help('BIT n%,(IY+offset%)').length, 8);
+    assert.equal(help('LD (IY+4),value%')[0].encoding, 'FD 36 d n');
+    assert.equal(help('LD A,(HL)')[0].cycles, '7');
+    assert.equal(help('DJNZ again')[0].cycles, '8–13');
+    assert.equal(help('LDIR')[0].cycles, '16–21');
+    assert.equal(help('RET Z')[0].cycles, '5–11');
+    assert.equal(help('RST &38')[0].guest, false);
+});

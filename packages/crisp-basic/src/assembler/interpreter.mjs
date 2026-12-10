@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// A separate, opt-in interpreter for the compiler's mixed BASIC/6502 AST.
+// A separate, opt-in interpreter for the compiler's mixed BASIC/assembly AST.
 // Execution only touches a fresh guest, BASIC bindings and bounded text buffers.
 import {parseCompilerSource} from '../compiler/index.mjs';
-import {createGuest6502} from './guest.mjs';
+import {createGuest6502, createGuestRuntime} from './guest.mjs';
+import {createZ80Call} from './bw-board/z80-guest.js';
+import {encodeZ80, Z80_FORMS} from './bw-board/z80-asm.js';
 import {data} from './format.mjs';
-import {prepareCall} from './arguments.mjs';
+import {prepareCall, CALL_TABLE} from './arguments.mjs';
 
 export const ASSEMBLY_LIMITS = Object.freeze({
     source: 65536, input: 65536, output: 65536, arrayCells: 8192,
@@ -16,7 +18,7 @@ function fail(message, code = 'asm-interpreter') {
     throw Object.assign(new Error(message), {code});
 }
 function unsupported(name) {
-    fail(name + ' is outside the 6502 source interpreter subset', 'asm-unsupported');
+    fail(name + ' is outside the assembly source interpreter subset', 'asm-unsupported');
 }
 function integer(value) {
     if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647)
@@ -99,9 +101,13 @@ export function createAssemblyInterpreter(source, {
     if (typeof input !== 'string' || input.length > ASSEMBLY_LIMITS.input || /[^\x00-\xff]/.test(input))
         throw new RangeError('Expected Latin-1 input of at most 65536 bytes');
 
-    if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
+    if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
+    const z80 = assembler === 'z80';
     const {main, prepared, parser} = parseCompilerSource(source, {assembler});
-    const guest = createGuest6502({assembler, trace: true, maxInstructions, onAssembly});
+    const options = {trace: true, maxInstructions, onAssembly};
+    const guest = z80 ? createGuestRuntime({...options, startCPU: createZ80Call,
+        instruction: (form, pc, opt, values) => encodeZ80({...form, pc, values})}) :
+        createGuest6502({...options, assembler});
     const numbers = new Map(prepared.lines.map(row => [row.line, row.basicLine]));
     const procedures = new Map(parser.definitions.map(def => [def.name, def]));
     const variables = new Map(), phases = new Map(), arrays = new Map();
@@ -181,17 +187,18 @@ export function createAssemblyInterpreter(source, {
         // inside an expression must finish before we install the CALL table.
         const args = [], scalars = new Map();
         for (const v of list) {
+            if (z80 && v.indices?.length === 0) unsupported('Whole-array Z80 CALL');
             if (v.kind === 'guest-peek') {
                 args.push({address: yield* address(v), type: v.type === 1 ? 0 : v.type});
             } else if (v.indices === null) {
                 const type = cellType(v);
                 if (!variables.has(v.name) && !/^[A-Z]%$/.test(v.name))
-                    fail('Undefined 6502 CALL parameter: ' + v.name);
+                    fail('Undefined CALL parameter: ' + v.name);
                 if (!scalars.has(v.name)) scalars.set(v.name, [get(v.name)]);
                 args.push({type, values: scalars.get(v.name), index: 0});
             } else args.push({type: cellType(v), ...(yield* element(v, true))});
         }
-        const finish = prepareCall(guest, args);
+        const finish = prepareCall(guest, args, {z80});
         return () => {
             finish();
             for (const [name, [value]] of scalars) set(name, value);
@@ -202,8 +209,15 @@ export function createAssemblyInterpreter(source, {
         const entry = integer(yield* expr(e.target));
         let finish;
         if (e.parameters?.length) finish = yield* parameters(e.parameters);
-        else if (e.parameters) guest.store(0x600, 0, 1, 0);
-        const cpu = guest.beginCall(entry, get('A%'), get('X%'), get('Y%'), get('C%'), e.t.line);
+        else if (e.parameters) guest.store(CALL_TABLE, 0, 1, 0);
+        // BBCZ80 loads the low byte of each like-named integer. IX points
+        // to the CALL descriptors and IY to the requested entry. The isolated
+        // guest starts its shadow pairs at zero, without interpreter scratch.
+        const pair = (hi, lo) => (get(hi) & 255) << 8 | (get(lo) & 255);
+        const cpu = z80 ? guest.beginCall(entry, {
+            af: pair('A%', 'F%'), bc: pair('B%', 'C%'), de: pair('D%', 'E%'), hl: pair('H%', 'L%'),
+            ix: CALL_TABLE, iy: entry
+        }, e.t.line) : guest.beginCall(entry, get('A%'), get('X%'), get('Y%'), get('C%'), e.t.line);
         for (;;) {
             const next = cpu.next();
             if (next.done) {
@@ -266,14 +280,14 @@ export function createAssemblyInterpreter(source, {
                     if (byte === 13) return s;
                     s += String.fromCharCode(byte);
                 }
-                fail('Unterminated 6502 string');
+                fail('Unterminated guest string');
                 break;
             }
             default: unsupported(e.kind);
         }
     }
 
-    function* assemble({t, value, branchTarget}) {
+    function* assemble({t, value, branchTarget, operands}) {
         if (t.action === 'open') return;
         if (t.action === 'close') { opt = 3; return; }
         if (t.action === 'opt') {
@@ -292,7 +306,18 @@ export function createAssemblyInterpreter(source, {
             return;
         }
         deferred = false;
-        const v = value ? yield* expr(value, true) : 0;
+        let v;
+        if (t.z80) {
+            const fields = Z80_FORMS[t.z80.mnemonic][t.z80.mode].fields;
+            v = [];
+            for (const [i, operand] of operands.entries()) {
+                deferred = false;
+                const n = integer(yield* expr(operand, true));
+                // Only this field may defer. JR and DJNZ always have a
+                // fixed width and use logical P%, even with offset assembly.
+                v.push(!(opt & 2) && fields[i] === 'e' ? (pc + t.z80.size) & 65535 : deferred ? 0 : n);
+            }
+        } else v = value ? yield* expr(value, true) : 0;
         // A forward branch does not defer an already-known zero-page operand.
         const valueDeferred = deferred;
         const target = branchTarget ? integer(yield* expr(branchTarget, true)) : undefined;
@@ -300,8 +325,8 @@ export function createAssemblyInterpreter(source, {
         const size = isString ? string(v).length : 1;
         let dest = opt & 4 ? get('O%') : pc;
         for (let i = 0; i < size; i++) {
-            const width = guest.emit(isString ? data.EQUB : t.id, pc, dest, opt,
-                isString ? v.charCodeAt(i) : integer(v), valueDeferred, t.line, t.basicLine, t.column, target);
+            const width = guest.emit(isString ? data.EQUB : t.z80 ?? t.id, pc, dest, opt,
+                isString ? v.charCodeAt(i) : t.z80 ? v : integer(v), valueDeferred, t.line, t.basicLine, t.column, target);
             if (opt & 1) {
                 write(hex(pc, 4));
                 for (let b = 0; b < width; b++) write(' ' + hex(guest.load(dest, b, 1), 2));
@@ -423,7 +448,7 @@ export function createAssemblyInterpreter(source, {
                     const v = yield* expr(s.value);
                     if (s.target.type !== 128) guest.store(p, 0, s.target.type, integer(v));
                     else {
-                        if (p < 0 || p + string(v).length >= 65536) fail('6502 string exceeds memory');
+                        if (p < 0 || p + string(v).length >= 65536) fail('Guest string exceeds memory');
                         for (let i = 0; i < v.length; i++) guest.store(p, i, 1, v.charCodeAt(i));
                         guest.store(p, v.length, 1, 13);
                     }

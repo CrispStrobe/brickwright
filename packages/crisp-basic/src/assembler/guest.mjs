@@ -14,7 +14,7 @@ export function guestImportArity({module, name}) {
 const start = 0x2000, end = 0x8000;
 function address(n, size) {
     if (!Number.isInteger(n) || n < 0 || n + size > 65536)
-        throw new RangeError('Address outside 6502 memory');
+        throw new RangeError('Address outside guest memory');
     return n;
 }
 function scalar(n, width) {
@@ -34,6 +34,33 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
     const startCPU = cmos ? createW65C02Call : createNMOS6502Call;
     const encode = cmos ? encodeW65C02 : encode6502;
     const resolve = cmos ? resolveW65C02Mode : resolve6502Mode;
+    function instruction(id, pc, opt, value, deferred, line, column, target) {
+        const form = {...instructionFromId(id, cmos), line, column, pc};
+        if (form.mode === 'zpr') form.target = opt & 2 ? target : (pc + 3) & 65535;
+        if (form.mode !== 'imp' && form.mode !== 'acc') {
+            // A forward target can be unresolved on OPT 0/1. Retain
+            // the full width for direct addresses until pass two.
+            if (deferred && !(opt & 2)) {
+                form.mode = resolve(form);
+                value = 0;
+            }
+            form.value = form.mode === 'rel' && !(opt & 2) ? (pc + 2) & 65535 : value;
+        }
+        return encode(form);
+    }
+    const guest = createGuestRuntime({startCPU, instruction, retainId: !cmos,
+        onAssembly, onGuestStep, onGuestCall, maxInstructions, trace});
+    const {beginCall, call, ...memory} = guest;
+    // Preserve the fixed register order on the 6502 API and both WASM ABIs.
+    return {...memory,
+        call: (pc, a, x, y, c, line) => call(pc, {a, x, y, c}, line),
+        beginCall: (pc, a, x, y, c, line) => beginCall(pc, {a, x, y, c}, line)};
+}
+
+// The CPU owns instruction encoding and execution. Every profile gets the
+// same DIM, guest memory, source map and suspend/resume semantics.
+export function createGuestRuntime({startCPU, instruction, retainId = false,
+    onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false}) {
     for (const fn of [onAssembly, onGuestStep, onGuestCall])
         if (fn !== undefined && typeof fn !== 'function') throw new TypeError('Expected a guest callback');
     const memory = new Uint8Array(65536);
@@ -55,7 +82,7 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
 
     function alloc(last) {
         if (!Number.isInteger(last) || last < 0 || last >= end - top)
-            throw new RangeError('6502 DIM exceeds guest arena');
+            throw new RangeError('DIM exceeds guest arena');
         const base = top;
         top += last + 1;
         allocations.push([base, top]);
@@ -75,22 +102,10 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
         try {
             if (opt < 0 || opt > 7) throw new RangeError('Expected OPT 0 to 7');
             let bytes;
-            if (id < 0) bytes = directive(id, value);
+            if (typeof id === 'number' && id < 0) bytes = directive(id, value);
             else {
-                const form = {...instructionFromId(id, cmos), line, column, pc};
-                if (form.mode === 'zpr') form.target = opt & 2 ? target : (pc + 3) & 65535;
-                if (form.mode !== 'imp' && form.mode !== 'acc') {
-                    // A forward target can be unresolved on OPT 0/1. Retain
-                    // the full width for direct addresses until pass two.
-                    if (deferred && !(opt & 2)) {
-                        form.mode = resolve(form);
-                        value = 0;
-                    }
-                    form.value = form.mode === 'rel' && !(opt & 2) ? (pc + 2) & 65535 : value;
-                }
-                bytes = encode(form);
-                // The CMOS listing identifies the resolved opcode.
-                if (cmos) id = bytes[0];
+                bytes = instruction(id, pc, opt, value, deferred, line, column, target);
+                if (!retainId) id = bytes[0];
             }
             address(pc, bytes.length);
             address(dest, bytes.length);
@@ -108,9 +123,9 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
             {line, basicLine, column, code: error.code ?? 'asm-output'});
         }
     }
-    function startCall(pc, a, x, y, c, line) {
+    function startCall(pc, registers, line) {
         if (pc < start || pc >= top) throw new RangeError('Guest entry outside DIM arena at line ' + line);
-        return startCPU({memory, pc, a, x, y, c, maxInstructions, executable: allocations});
+        return startCPU({...registers, memory, pc, maxInstructions, executable: allocations});
     }
     function mapped(step, line) {
         const row = source.get(step.before.pc);
@@ -122,14 +137,14 @@ export function createGuest6502({assembler = 'nmos6502', onAssembly, onGuestStep
         onGuestCall?.({...result, entry: pc, line, memory: memory.slice()});
         return result.result;
     }
-    function call(pc, a, x, y, c, line) {
-        const cpu = startCall(pc, a, x, y, c, line);
+    function call(pc, registers, line) {
+        const cpu = startCall(pc, registers, line);
         return finish(cpu.run(onGuestStep && (step => onGuestStep(mapped(step, line)))), pc, line);
     }
     // A source interpreter can suspend the caller and the actual CPU together.
     // The compiled host keeps its synchronous fast path.
-    function* beginCall(pc, a, x, y, c, line) {
-        const cpu = startCall(pc, a, x, y, c, line);
+    function* beginCall(pc, registers, line) {
+        const cpu = startCall(pc, registers, line);
         for (;;) {
             const step = cpu.step(), done = step.after.done;
             yield mapped(step, line);

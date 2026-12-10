@@ -1,9 +1,9 @@
 # Run mixed source without a C toolchain
 
-The source interpreter accepts editable BASIC with NMOS 6502 or W65C02 assembly. It uses the
+The source interpreter accepts editable BASIC with NMOS 6502, W65C02 or [Z80](Z80.md) assembly. It uses the
 independent compiler's parser, then executes the resulting statements directly.
 Assembly passes run each time execution reaches a block. Each run has private 64 KiB RAM.
-Each CPU shares its encoder and execution engine with the corresponding
+Each 6502 CPU shares its encoder and execution engine with the corresponding
 [compiled profile](README.md). Existing
 BBCSDL and SDL web profiles retain their own restrictions.
 
@@ -35,6 +35,13 @@ retired instruction addresses (`addresses`) and CPU write addresses
 `basic` for the next BASIC operation, and `continue` to run until a stop or
 completion. Stops preserve the suspended expression and CPU. Restart with
 a fresh session after editing.
+
+## Select the Z80
+
+Pass `{assembler: 'z80'}` to either API. The [Z80 guide](Z80.md) shows
+how to follow EXX, inspect the two register banks and pass references via
+IX. The compiled profiles and the 6502 CALL examples below use a different
+calling convention.
 
 ## Select the W65C02
 
@@ -82,7 +89,7 @@ try {
 }
 ```
 
-The [CALL guide](CALL.md) shows how to follow the three-byte records at
+For the 6502 family, the [CALL guide](CALL.md) shows how to follow the three-byte records at
 `&0601`. Named variables and arrays are copied into guest RAM for the
 duration of the call. After `RTS`, the interpreter validates the entire
 table and all string descriptors before copying back any values. It then
@@ -119,6 +126,7 @@ stack and argument workspace.
   described in the [programming model](README.md#programming-model).
 - `CALL` accepts up to 85 arguments. Pass a scalar, array element or whole
   array with suffix `%`, `&` or `$`, or use a direct `?`, `!` or `$` reference.
+  Z80 accepts array cells only for array arguments.
   Repeated arguments share storage. Even one element reserves its full
   array in the 6,400-byte workspace. Use a compiled profile for five-byte
   real parameters, including unsuffixed names.
@@ -144,7 +152,7 @@ copies scalar `variables`, `arrays` with inclusive `bounds` and flat
 responsible for scheduling and cancellation.
 
 ```sh
-node --test tests/assembler-w65c02.test.mjs tests/assembler-interpreter.test.mjs tests/assembler-session.test.mjs tests/assembler-arguments.test.mjs
+node --test tests/assembler-w65c02.test.mjs tests/assembler-z80.test.mjs tests/assembler-interpreter.test.mjs tests/assembler-session.test.mjs tests/assembler-arguments.test.mjs
 npm run test:assembler:wasm
 ```
 

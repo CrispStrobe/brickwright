@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createAssemblySession} from '../../../src/assembler/session.mjs';
 import {assemblyContext, scanAssembly, instructionHelp} from '../../../src/assembler/editor.mjs';
+import {disasmZ80} from '../../../src/assembler/bw-board/z80-disasm.js';
 import {disasm6502} from '../../../src/assembler/bw-board/w65c02-disasm.js';
 import {NMOS6502_FORMS, W65C02_FORMS} from '../../../src/assembler/bw-board/m6502-asm.js';
 
@@ -28,10 +29,25 @@ const lessons = [
 const flagLesson = lessons.length;
 lessons.push(['Bit flag · W65C02', FLAG,
     'Watch &0070. STZ clears the byte, SMB3 sets bit 3 and BBS3 branches. Replace SMB3 with RMB3 to take the other path.']);
+const z80Lesson = lessons.length;
+lessons.push(
+    ['Multiply · Z80', Z80_MULTIPLY, 'Choose Trace multiply. Watch EXX move the product from HL to HL′. Try n%=9.', 'multiply.bas'],
+    ['Memory table', Z80_TABLE, 'Watch &2023. Each turn adds n% to A and stores the next multiple. Try n%=10.', 'table.bas'],
+    ['Indexed bits', [
+        'DIM code% 63','P%=code%','[OPT 2','LD IX,code%+62','LD (IX+1),2','SET 5,(IX+1)',
+        'BIT 5,(IX+1)','RET',']','CALL code%','PRINT code%?63','END'
+    ].join('\n'), 'Watch &203F. Continue to see SET change 2 to 34. Step into BIT and check Z. Replace SET with RES.'],
+    ['Stack and pairs', [
+        'DIM code% 63','P%=code%','[OPT 2','LD HL,&1234','PUSH HL','POP DE',
+        'LD (code%+60),DE','RET',']','CALL code%','PRINT code%?60','PRINT code%?61','END'
+    ].join('\n'), 'Watch &FFFA and choose Stack. PUSH saves 34 then 12 in ascending address order. Step into POP to read DE.']
+);
+const librarySize = lessons.length;
 const el = id => document.getElementById(id);
 const cpuMenu = el('assembler');
-const recent = {nmos6502: 0, w65c02: flagLesson};
-let assembler = cpuMenu.value;
+const recent = {nmos6502: 0, w65c02: flagLesson, z80: z80Lesson};
+let assembler = cpuMenu.value, followStack = false, traceExchange = false;
+const z80 = () => assembler === 'z80';
 const editor = el('editor'), paint = el('paint'), numbers = el('numbers'), watch = el('watch');
 const lesson = el('lesson'), input = el('input'), suggestions = el('suggestions');
 const hex = (n, width = 2) => (n >>> 0).toString(16).toUpperCase().padStart(width, '0');
@@ -67,7 +83,8 @@ function buttons() {
     for (const id of ['run','step','next','tour']) el(id).disabled = busy;
     text('run', run ? '▷ Continue' : '▷ Run');
     el('stop').disabled = !run && !busy;
-    el('tour').hidden = selected !== 0;
+    el('tour').hidden = selected !== 0 && selected !== z80Lesson;
+    el('tour').title = z80() ? 'Break before USR and after EXX' : 'Break before USR and watch the store to &201F';
 }
 function align() {
     paint.scrollTop = numbers.scrollTop = editor.scrollTop;
@@ -85,11 +102,15 @@ function highlight(line) {
         editor.scrollTop = Math.max(0, top - editor.clientHeight / 3);
     align();
 }
-function navigate(line, select = false) {
+function navigate(line, select = false, column) {
     const row = scan.rows[line - 1];
     if (!row) return;
     editor.focus({preventScroll: true});
-    editor.setSelectionRange(row.offset, row.offset + (select ? row.record.length : 0));
+    // Columns from the source map start after the optional BASIC line number.
+    const prefix = row.record.match(/^[ \t]*\d+/)?.[0].length ?? 0;
+    const at = column ? row.offset + prefix + column - 1 : row.offset;
+    const span = column && instructionAt(row, at);
+    editor.setSelectionRange(span?.start ?? row.offset, span?.end ?? row.offset + (select ? row.record.length : 0));
     editor.scrollLeft = 0;
     highlight(line);
     cursor();
@@ -122,13 +143,54 @@ function renderEditor() {
     align();
     cursor();
 }
+// Multiple instructions can share one numbered BASIC line. Use the editor's
+// tokens so quoted colons, comments, labels and brackets are handled once.
+function instructionAt(row, position) {
+    let token;
+    for (const item of row.tokens) {
+        if (item.kind === 'bracket' || item.kind === 'comment' || item.text === ':') {
+            if (item.start >= position) break;
+            token = null;
+        } else if (item.kind === 'opcode' && item.start <= position) token = item;
+    }
+    if (!token) return null;
+    const stop = row.tokens.find(t => t.start > token.start &&
+        (t.kind === 'bracket' || t.kind === 'comment' || t.text === ':'));
+    const start = token.start;
+    const instruction = editor.value.slice(start, stop?.start ?? row.offset + row.record.length).trimEnd();
+    return {start, end: start + instruction.length, opcode: token.text.toUpperCase(), instruction};
+}
+const formName = (opcode, syntax) => syntax === 'implied' ? opcode : opcode + ' ' + syntax;
 function cursor() {
     suggestions.hidden = true;
     const start = editor.selectionStart, end = editor.selectionEnd;
     const line = editor.value.slice(0, start).split('\n').length;
     text('location', line + ' / ' + scan.rows.length);
-    const opcode = assemblyContext(scan, end)?.opcode;
-    const forms = instructionHelp(opcode, {assembler});
+    const span = z80() && instructionAt(scan.rows[line - 1], end);
+    const opcode = span?.opcode ?? assemblyContext(scan, end)?.opcode;
+    const forms = instructionHelp(opcode, {assembler, instruction: span?.instruction});
+    el('forms').hidden = !z80() || forms.length === 0;
+    if (!el('forms').hidden) {
+        const first = forms[0];
+        const detail = forms.length === 1 ?
+            formName(opcode, first.syntax) + ' · ' + first.encoding + ' · ' + first.cycles + ' T' :
+            opcode + ' · ' + forms.length + ' forms';
+        text('context', detail + (first.guest === false ? ' · Cannot run in this guest' : ''));
+        el('forms').onclick = () => {
+            text('referenceTitle', 'Z80 · ' + opcode);
+            const all = instructionHelp(opcode, {assembler});
+            el('formRows').replaceChildren(...all.map(({syntax, encoding, cycles}) => {
+                const tr = node('tr');
+                if (forms.length === 1 && syntax === first.syntax) tr.className = 'match';
+                tr.append(node('td', formName(opcode, syntax)), node('td', encoding), node('td', cycles));
+                return tr;
+            }));
+            el('reference').showModal();
+            el('reference').scrollTop = 0;
+            el('formRows').querySelector('.match')?.scrollIntoView({block: 'center'});
+        };
+        return;
+    }
     const help = forms.map(f => f.syntax + ' ' + f.cycles).join(' · ');
     const restricted = opcode === 'BRK' || forms.some(form => form.guest === false) ?
         ' · Cannot run in this guest' : '';
@@ -185,6 +247,12 @@ editor.onscroll = align;
 el('complete').onclick = complete;
 
 function showMemory() {
+    const sp = z80() ? state?.lastStep?.after.sp : undefined;
+    if (followStack && sp !== undefined) {
+        page = Math.max(0, Math.min(0xffd0, (sp & 0xfff8) - 16));
+        el('address').value = hex(page, 4);
+    }
+    el('stack').setAttribute('aria-pressed', String(followStack));
     const cells = document.createDocumentFragment();
     const writes = state?.lastStep?.writes ?? [];
     for (let r = 0; r < 6; r++) {
@@ -195,6 +263,10 @@ function showMemory() {
             const a = (start + k) & 65535, value = state?.memory[a] ?? 0;
             const cell = node('span', hex(value), value ? '' : 'zero');
             cell.title = address(a) + ' = ' + value;
+            if (a === sp) {
+                cell.classList.add('pointer');
+                cell.title += ' · SP';
+            }
             if (a === readAddress(watch)) cell.classList.add('watch');
             if (writes.some(w => w.address === a)) cell.classList.add('written');
             row.append(cell);
@@ -204,13 +276,14 @@ function showMemory() {
     el('memory').replaceChildren(cells);
     text('write', writes.length ? writes.map(w => address(w.address) + ' ← ' + hex(w.value)).join(' ') : '');
 }
-function go(a) {
+function go(a, stack = false) {
+    followStack = stack;
     page = a;
     el('address').value = hex(a, 4);
     showMemory();
 }
 el('address').onchange = () => go(readAddress(el('address')) ?? page);
-el('stack').onclick = () => go(0x1d0);
+el('stack').onclick = () => go(z80() ? 0xffd0 : 0x1d0, z80());
 el('code').onclick = () => go(0x2000);
 watch.oninput = showMemory;
 watch.onchange = () => {
@@ -235,12 +308,15 @@ function listing() {
         stop.setAttribute('aria-pressed', String(addresses.has(dest)));
         div.append(stop);
         const link = button('', 'Go to assembly line ' + line + ' · P% ' + address(pc) + ' · OPT ' + row.opt,
-            () => navigate(line, true));
+            () => navigate(line, true, z80() ? row.column : undefined));
         link.className = 'goto';
         const bytes = state.memory.slice(dest, dest + row.bytes.length);
-        const inst = disasm6502(a => bytes[a - pc] ?? 0, pc);
-        const name = row.id < 0 ? 'Data' : bytes[0] === 0 && bytes.length === 1 ? 'BRK' :
-            documented[assembler].has(bytes[0]) && inst.length === bytes.length ? inst.text.replaceAll('$','&') : 'Data';
+        const decode = z80() ? disasmZ80 : disasm6502;
+        const inst = decode(a => bytes[(a - pc) & 65535] ?? 0, pc);
+        let name = 'Data';
+        if (row.id >= 0 && !z80() && bytes[0] === 0 && bytes.length === 1) name = 'BRK';
+        else if (row.id >= 0 && inst.length === bytes.length && (z80() || documented[assembler].has(bytes[0])))
+            name = inst.text.replaceAll('$', '&');
         link.append(node('span', [...bytes].map(b => hex(b)).join(' ')), node('span', (changed ? '* ' : '') + name), node('span', line));
         div.append(link);
         if (changed) div.classList.add('changed');
@@ -255,15 +331,37 @@ function listing() {
 function renderState() {
     const last = state?.lastStep, cpu = last?.after;
     text('current', last ? address(last.before.pc) + '   ' + last.text.replaceAll('$', '&') : 'Waiting for CALL or USR');
-    text('cost', last ? '+' + (cpu.cycles - last.before.cycles) + ' cycles' : '');
-    text('stats', state ? state.instructions + ' instructions · ' + state.cycles + ' cycles' : '');
-    el('registers').replaceChildren(...['PC','A','X','Y','P','S'].map(name => {
+    const unit = z80() ? ' T' : ' cycles';
+    text('cost', last ? '+' + (cpu.cycles - last.before.cycles) + unit : '');
+    text('stats', state ? state.instructions + ' instructions · ' + state.cycles + unit : '');
+    text('cpuName', cpuMenu.selectedOptions[0].text);
+    text('aux', z80() && cpu ? 'I ' + hex(cpu.i) + '  R ' + hex(cpu.r) : '');
+    const registers = z80() ? ['pc','sp','ix','iy','af','bc','de','hl','af_','bc_','de_','hl_'] :
+        ['pc','a','x','y','p','s'];
+    el('registers').classList.toggle('z80', z80());
+    el('registers').replaceChildren(...registers.map(key => {
+        const name = key.toUpperCase().replace('_', '′');
         const reg = node('span', name);
-        reg.append(node('strong', cpu ? hex(cpu[name.toLowerCase()], name === 'PC' ? 4 : 2) : '—'));
+        reg.dataset.register = key;
+        if (key.endsWith('_')) reg.classList.add('shadow');
+        if (cpu && last.before[key] !== cpu[key]) reg.classList.add('updated');
+        if (z80() && cpu && /^(af|bc|de|hl)/.test(key)) {
+            const mark = key.endsWith('_') ? '′' : '';
+            reg.title = name[0] + mark + ' = &' + hex(cpu[key] >> 8) + ' · ' +
+                name[1] + mark + ' = &' + hex(cpu[key] & 255);
+        }
+        reg.append(node('strong', cpu ? hex(cpu[key], z80() || key === 'pc' ? 4 : 2) : '—'));
         return reg;
     }));
-    el('flags').replaceChildren(...[...'NV–BDIZC'].map((name, i) => node('span', name,
-        cpu && cpu.p & (128 >> i) && i !== 2 ? 'flag on' : 'flag')));
+    const flags = z80() ? ['S','Z','5','H','3','P/V','N','C'] : [...'NV–BDIZC'];
+    const meanings = z80() ? ['Sign','Zero','Bit 5','Half carry','Bit 3','Parity / overflow','Subtract','Carry'] :
+        ['Negative','Overflow','Unused','Break','Decimal','Interrupt disable','Zero','Carry'];
+    el('flags').replaceChildren(...flags.map((name, i) => {
+        const set = name !== '–' && cpu && (z80() ? cpu.f : cpu.p) & (128 >> i);
+        const flag = node('span', name, set ? 'flag on' : 'flag');
+        flag.title = meanings[i] + (cpu && name !== '–' ? set ? ' · 1' : ' · 0' : '');
+        return flag;
+    }));
     const variables = Object.entries(state?.variables ?? {});
     const bindings = variables.map(([name, v]) => [name, JSON.stringify(v), typeof v === 'number' ? address(v) : '']);
     for (const [name, array] of Object.entries(state?.arrays ?? {}))
@@ -283,6 +381,7 @@ function renderState() {
 
 function clearRun(clearStops = false) {
     generation++;
+    traceExchange = false;
     run?.stop();
     run = state = null;
     busy = false;
@@ -319,6 +418,11 @@ async function resume(command) {
         const snapshot = await run.resume(command, {lines: [...lines], addresses: [...addresses], watches: a === null ? [] : [a]});
         if (generation !== request) return;
         state = snapshot;
+        if (traceExchange) {
+            traceExchange = false;
+            const exchange = state.listing.find(r => r.id >= 0 && r.bytes[0] === 0xd9);
+            if (exchange) addresses.add(exchange.dest);
+        }
         const {event, reason} = state;
         const line = event?.kind === 'basic' ? event.line : event?.step.source?.line;
         highlight(line);
@@ -327,7 +431,9 @@ async function resume(command) {
             status('Finished', 'Program complete. Run again to start with fresh RAM.');
         } else if (event.kind === 'basic') {
             status('Paused', 'BASIC line ' + line + (reason === 'breakpoint' ? ' · breakpoint' : '') +
-                (line === 22 && selected === 0 ? ' · Step into USR to follow the loop.' : ''), 'paused');
+                (event.basicLine && event.basicLine !== line ? ' · BASIC ' + event.basicLine : '') +
+                ((line === 22 && selected === 0) || (line === 12 && selected === z80Lesson) ?
+                    ' · Step into USR to follow the loop.' : ''), 'paused');
         } else {
             if (reason === 'write') go(a & 0xffe0);
             const place = line ? ' · line ' + line : ' · no matching source';
@@ -359,7 +465,8 @@ el('tour').onclick = () => {
         return;
     }
     lines.add(index + 1);
-    watch.value = '201F';
+    if (z80()) traceExchange = true;
+    else watch.value = '201F';
     renderEditor();
     resume('continue');
 };
@@ -387,9 +494,9 @@ function load(index) {
     suggestions.hidden = true;
     if (scan) drafts.set(selected, {source: editor.value, saved, input: input.value, filename});
     selected = index;
-    const [title, source, tip] = lessons[index];
+    const [title, source, tip, basename] = lessons[index];
     const draft = drafts.get(index);
-    filename = draft?.filename ?? (index === flagLesson ? 'flag.bas' :
+    filename = draft?.filename ?? basename ?? (index === flagLesson ? 'flag.bas' :
         index === 1 ? 'parameters.bas' : title.toLowerCase().replaceAll(' ','-') + '.bas');
     saved = draft?.saved ?? source;
     editor.value = draft?.source ?? source;
@@ -399,16 +506,23 @@ function load(index) {
     input.hidden = !input.value;
     text('tip', index === flagLesson && assembler === 'nmos6502' ?
         'Bit flag uses W65C02 instructions. Run to find the first unsupported instruction or choose W65C02 above.' : tip);
-    lesson.selectedIndex = index;
+    lesson.value = String(index);
     recent[assembler] = index;
     clearRun(true);
 }
-lessons.forEach(([name]) => lesson.add(new Option(name)));
-lesson.onchange = () => load(lesson.selectedIndex);
-cpuMenu.onchange = () => {
+function chooseCpu() {
     assembler = cpuMenu.value;
+    document.body.classList.toggle('z80', z80());
+    watch.placeholder = z80() ? '2023' : '201F';
+    el('stack').title = z80() ? 'Follow the stack pointer' : 'Show the end of page one';
+    lesson.replaceChildren();
+    lessons.forEach(([name], i) => {
+        if (i >= librarySize || (i >= z80Lesson) === z80()) lesson.add(new Option(name, String(i)));
+    });
     load(recent[assembler]);
-};
+}
+lesson.onchange = () => load(Number(lesson.value));
+cpuMenu.onchange = chooseCpu;
 el('open').onclick = () => el('file').click();
 el('file').onchange = async () => {
     const request = generation;
@@ -424,7 +538,7 @@ el('file').onchange = async () => {
         catch { source = [...bytes].map(b => String.fromCharCode(b)).join(''); }
         if (source.length > 65536 || source.includes('\0')) throw new Error('Choose a text listing up to 64 KiB.');
         lessons.push([file.name, source, 'Local file · Choose Run or Step into.']);
-        lesson.add(new Option(file.name));
+        lesson.add(new Option(file.name, String(lessons.length - 1)));
         load(lessons.length - 1);
         filename = file.name;
         saved = editor.value;
@@ -445,5 +559,5 @@ window.onbeforeunload = e => {
         e.returnValue = '';
     }
 };
-load(recent[assembler]);
+chooseCpu();
 resume('continue');

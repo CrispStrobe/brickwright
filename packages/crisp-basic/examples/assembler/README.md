@@ -1,4 +1,9 @@
-# Run a 6502 subroutine from BASIC
+# Run assembly subroutines from BASIC
+
+Choose NMOS 6502, W65C02 or [Z80](Z80.md) in the standalone lab. The
+[Z80 walkthrough](Z80.md#follow-the-product-through-exx) covers alternate
+registers, indexed instructions, a memory table and stack operations.
+The compiled examples in this guide cover the two 6502 profiles.
 
 [Multiply](nmos6502/multiply.bas) builds the same routine twice, first with
 7 and then with 9. Look for the changing operand of ADC at &2008. With X=6,

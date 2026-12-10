@@ -177,6 +177,135 @@ test('single file lab runs and debugs edited programs without a network', {timeo
     assert.deepEqual(requests, []);
 });
 
+test('offline Z80 lab follows both banks, the stack, indexed bits, CALL and an edited USR', {timeout: 60000}, async t => {
+    const browser = await chromium.launch({executablePath: process.env.CRISP_BASIC_CHROMIUM || undefined});
+    t.after(() => browser.close());
+    const page = await browser.newPage({offline: true, viewport: {width: 1280, height: 800}});
+    page.setDefaultTimeout(5000);
+    const errors = [], requests = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+    const processor = page.getByRole('combobox', {name: 'Processor'});
+    const program = page.getByRole('combobox', {name: 'Program'});
+    const register = name => page.innerText('[data-register="' + name + '"] strong');
+    const wait = async label => {
+        await page.waitForFunction(label => [label, 'Error'].includes(document.querySelector('#badge').innerText), label);
+        assert.equal(await page.innerText('#badge'), label, await page.innerText('#status'));
+    };
+    const command = async (id, label = 'Paused') => {
+        await page.click('#' + id);
+        await wait(label);
+    };
+    const finish = async expected => {
+        await command('run', 'Finished');
+        assert.equal((await page.innerText('#output')).trim().replace(/\s+/g, ' '), expected);
+    };
+    const lesson = async name => (await readFile(new URL('../examples/assembler/z80/' + name + '.bas',
+        import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
+    const [multiply, table] = await Promise.all([lesson('multiply'), lesson('table')]);
+    await page.goto(new URL('../.build/CrispBASIC-6502-Lab.html', import.meta.url).href);
+    await wait('Finished');
+    await processor.selectOption('z80');
+    assert.equal(await page.inputValue('#editor'), multiply);
+    assert.ok(await page.locator('#paint .register').count());
+    await command('tour');
+    assert.match(await page.innerText('#status'), /line 12.*120/);
+    assert.equal(await page.locator('#listing .break').innerText(), '200B');
+    await command('step');
+    assert.equal(await register('bc'), '0600');
+    assert.equal(await register('sp'), 'FFFC');
+    await page.click('#stack');
+    assert.match(await page.innerText('#memory'), /FFF8[\s\S]*00\s+03/);
+    assert.match(await page.locator('#memory .pointer').getAttribute('title'), /FFFC.*SP/);
+    await command('run');
+    assert.match(await page.innerText('#current'), /200B.*EXX/);
+    assert.match(await page.innerText('#stats'), /16 instructions.*170 T/);
+    assert.equal(await register('hl'), '0000');
+    assert.equal(await register('hl_'), '002A');
+    assert.equal(await register('de_'), '0007');
+    await page.locator('#listing .goto').filter({hasText: 'DJNZ'}).click();
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), 'DJNZ again');
+    assert.match(await page.innerText('#context'), /DJNZ.*10 e.*8–13/);
+    await command('next');
+    assert.equal((await page.innerText('#output')).trim(), '42');
+    assert.equal(await register('sp'), 'FFFE');
+    assert.match(await page.innerText('#stats'), /18 instructions.*190 T/);
+    await finish('42');
+    await page.click('#reset');
+    const edited = multiply.replace('n%=6', 'n%=9');
+    await page.fill('#editor', edited);
+    await finish('63');
+    await program.selectOption({label: 'Memory table'});
+    assert.equal(await page.inputValue('#editor'), table);
+    await page.fill('#watch', '2023');
+    await command('run');
+    assert.match(await page.innerText('#write'), /2023.*18/);
+    assert.equal(await register('hl'), '2023');
+    await finish('6 12 18 24 30 36 42 48');
+    assert.match(await page.innerText('#stats'), /36 instructions.*290 T/);
+
+    await program.selectOption({label: 'Indexed bits'});
+    const bits = await page.inputValue('#editor');
+    await page.fill('#watch', '203F');
+    await command('run');
+    assert.match(await page.innerText('#write'), /203F.*02/);
+    await command('run');
+    assert.equal(await register('ix'), '203E');
+    assert.match(await page.innerText('#write'), /203F.*22/);
+    assert.match(await page.innerText('#listing'), /DD CB 01 EE\s*SET 5,\(IX\+&01\)/);
+    await page.locator('#listing .goto').filter({hasText: 'LD (IX'}).click();
+    assert.match(await page.innerText('#context'), /LD \(IX\+d\),n.*DD 36 d n.*19/);
+    await page.click('#forms');
+    assert.ok(await page.locator('#formRows tr').count() > 90);
+    assert.match(await page.innerText('#formRows .match'), /DD 36 d n/);
+    await page.keyboard.press('Escape');
+    await command('step');
+    assert.match(await page.innerText('#current'), /BIT 5/);
+    assert.equal(await page.locator('#flags .on', {hasText: /^Z$/}).count(), 0);
+    await finish('34');
+    await page.click('#reset');
+    await page.fill('#editor', bits.replace('SET 5', 'RES 5'));
+    await finish('2');
+    assert.equal(await page.locator('#flags .on', {hasText: /^Z$/}).count(), 1);
+
+    await program.selectOption({label: 'Stack and pairs'});
+    await page.fill('#watch', 'FFFA');
+    await command('run');
+    await page.click('#stack');
+    assert.equal(await register('sp'), 'FFFA');
+    assert.equal(await page.innerText('#memory .pointer'), '34');
+    await command('step');
+    assert.equal(await register('de'), '1234');
+    assert.match(await page.locator('#memory .pointer').getAttribute('title'), /FFFC/);
+    await finish('52 18');
+    await page.fill('#editor', '[OPT 2:HALT');
+    assert.match(await page.innerText('#context'), /HALT.*Cannot run/);
+    await page.fill('#editor', '[OPT 2:DJN');
+    await page.press('#editor', 'Control+Space');
+    await page.locator('#suggestions button').filter({hasText: 'DJNZ'}).click();
+    assert.match(await page.inputValue('#editor'), /DJNZ$/);
+    await program.selectOption({index: 0});
+    assert.equal(await page.inputValue('#editor'), edited);
+    const [worker] = await Promise.all([page.waitForEvent('worker'), command('tour')]);
+    await Promise.all([worker.waitForEvent('close'), processor.selectOption('w65c02')]);
+    assert.equal(await page.locator('#numbers .break').count(), 0);
+    assert.equal(await page.locator('#registers .shadow').count(), 0);
+    await finish('42 42');
+    await processor.selectOption('z80');
+    assert.equal(await page.inputValue('#editor'), edited);
+    await finish('63');
+    for (const width of [1440, 1110, 900, 390]) {
+        await page.setViewportSize({width, height: 820});
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        assert.equal(await page.evaluate(() => {
+            const reg = document.getElementById('registers');
+            return reg.scrollWidth <= reg.clientWidth;
+        }), true);
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(requests, []);
+});
+
 // A lab build needs only esbuild. With a C toolchain explicitly selected,
 // also run the compiled lessons against the regular browser host and worker.
 if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {

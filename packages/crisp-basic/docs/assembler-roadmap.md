@@ -168,14 +168,29 @@ has separate rules. Neither baseline constitutes portable assembler support.
   compiled target in Chromium, directly and in a worker. Emscripten 3.1.64
   also passed the 24 tests and compiled browser runs. The compiled debugger
   test command runs the assembler suite with the same toolchain in CI.
+- **ASM-07 in Brickwright.** [Brickwright #2651](https://github.com/CrispStrobe/brickwright/pull/2651)
+  at `4485277e` pins CrispBASIC `bf2dee66`. In the production-mode GUI
+  built locally with minification disabled, Chromium ran the 12 NMOS and
+  16 W65C02 lessons offline. Both edited projects reopened and reran
+  in an independently warmed browser with the server disconnected.
+  The asset checks verified 68 runtime files and 25 compiler files.
+- **ASM-08a.** [bw-board #864](https://github.com/CrispStrobe/bw-board/pull/864)
+  at `2ff37c4a` covers all seven canonical Z80 opcode groups. SDASZ80
+  4.5.0 and [four BASIC environments](../examples/assembler/EXISTING.md#run-the-checks)
+  agreed on 696 encodings. The four BASIC runs each verified 1,416 bytes
+  and final addresses. The bounded guest accepts 661 forms by default.
+- **ASM-08b in CrispBASIC.** The [source debugger](../examples/assembler/Z80.md)
+  traces EXX, both register banks, indexed bits, stack operations and writes.
+  The 28 comparison tests include returning through both HL pairs,
+  a forward JR, relocated tables and a CALL updating an aliased integer,
+  a string, a byte and an array cell on each runner. The downloadable lab
+  runs without external machine images. The Z80 profile is source-only.
 
 ### Next integration
 
-Track [Brickwright #2651](https://github.com/CrispStrobe/brickwright/pull/2651)
-for the supplier lock, two editable profiles and saved-project checks.
+Exercise the portable Z80 as a separate Brickwright Code profile and
+reopen an edited project offline. Keep the existing BBCZ80 machine route.
 The compiled target name describes a WASM host ABI. The Code profiles
 execute editable source in a worker.
 
-ASM-08a/b, 09b, 10, 11 and 12 have separate acceptance criteria. Existing
-Z80 and Thumb interpreter lessons establish reference results for the
-portable profiles.
+ASM-09b, 10, 11 and 12 have separate acceptance criteria.

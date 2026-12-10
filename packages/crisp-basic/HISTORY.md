@@ -17,6 +17,13 @@ an existing NMOS application keeps its original ABI. The terminal debugger
 selects the processor from the compiled imports. The corpus audit now
 checks the exact refusal of the W65C02 lesson on ordinary compiler targets.
 
+The [portable Z80 profile](examples/assembler/Z80.md) adds a third CPU
+to the source lab. All four environments assembled 696 encodings to
+identical bytes. Separate execution checks compared two inputs for both
+numbered lessons, a forward branch, both HL pairs and a CALL with aliased
+arguments. The offline browser trace stops at EXX after 170 T-states
+and returns 42 to BASIC after 190.
+
 ## Electron-inspired starter collection
 
 On 9 December the collection added new BSD-3-Clause implementations of all

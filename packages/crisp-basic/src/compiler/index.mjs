@@ -6488,7 +6488,7 @@ export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO 
     if (typeof allowCrispLibPopcount16 !== 'boolean') throw new TypeError('allowCrispLibPopcount16 must be a boolean');
     const prepared = prepareSource(source, {filename});
     if (assembler !== null) {
-        if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
+        if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
         if (libraries !== null) throw new TypeError('Guest assembly does not support linked libraries');
         prepareAssembly(prepared, tokenize, CompileError, assembler);
     }

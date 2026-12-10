@@ -161,10 +161,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## NMOS 6502 and W65C02 guest CPUs, disassembler and encoder
+## NMOS 6502, W65C02 and Z80 guest CPUs, disassemblers and encoders
 
 The [guest modules](src/assembler/bw-board) are unmodified files from
-[bw-board at 9a473f8a](https://github.com/CrispStrobe/bw-board/tree/9a473f8ab64284a941e4e66bb673e198d47fdf6e/src).
+[bw-board at 2ff37c4a](https://github.com/CrispStrobe/bw-board/tree/2ff37c4ac7a9508f246495e0463dca659d1b7ff3/src).
 See the accompanying [MIT license](src/assembler/bw-board/LICENSE).
 This snapshot is independent of the portable GPIO catalog pin. It contains
 no machine ROM or reference software. Redistribute the MIT notice when

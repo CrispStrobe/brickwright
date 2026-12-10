@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {parse6502Instruction, parseW65C02Instruction} from '../assembler/bw-board/m6502-asm.js';
+import {parseZ80Instruction, isZ80Reserved} from '../assembler/bw-board/z80-asm.js';
 import {instructionId, data} from '../assembler/format.mjs';
 
 // Preserve the compiler's own tokenization of BASIC expressions. Each
@@ -7,7 +8,8 @@ import {instructionId, data} from '../assembler/format.mjs';
 // when several statements share the same numbered BASIC record.
 export function prepareAssembly(prepared, tokenize, CompileError, assembler) {
     const cmos = assembler === 'w65c02';
-    const parse = cmos ? parseW65C02Instruction : parse6502Instruction;
+    const z80 = assembler === 'z80';
+    const parse = z80 ? parseZ80Instruction : cmos ? parseW65C02Instruction : parse6502Instruction;
     let open = null;
     const labels = new Set();
     for (const record of prepared.lines) {
@@ -38,6 +40,7 @@ export function prepareAssembly(prepared, tokenize, CompileError, assembler) {
             if (fragment.startsWith('.')) {
                 const label = /^\.([A-Za-z_][A-Za-z0-9_]*%?)(?=\s|$)/.exec(fragment)?.[1];
                 if (!label || labels.has(label)) fail('Missing or duplicate assembler label', start, 'asm-label');
+                if (z80 && isZ80Reserved(label)) fail('Z80 register or condition used as a label', start, 'asm-label');
                 const name = lex(label, start + 1);
                 if (name.length !== 1 || name[0].kind !== 'name' || /^(FN|PROC)/.test(label))
                     fail('Expected a numeric BASIC variable for the label', start, 'asm-label');
@@ -57,6 +60,39 @@ export function prepareAssembly(prepared, tokenize, CompileError, assembler) {
                 let form;
                 try { form = parse(fragment, at(start)); }
                 catch (error) { fail(error.message, start, error.code); }
+                if (z80) {
+                    // Literal registers and conditions belong to the CPU codec.
+                    // Evaluate only its fields as BASIC, including both operands
+                    // of LD (IX+d),n and BIT bit,(IY+d).
+                    item('emit', start, {z80: form});
+                    // The first operand can itself contain commas. Split
+                    // at its outer edge before locating an implicit (IX) zero
+                    // or a displacement with spaces after the minus sign.
+                    let comma = -1;
+                    if (form.expressions.length === 2) {
+                        let depth = 0, quoted = false;
+                        for (let i = form.mnemonic.length; i < fragment.length; ++i) {
+                            const ch = fragment[i];
+                            if (ch === '"') quoted = !quoted;
+                            if (quoted) continue;
+                            if (ch === '(') depth++;
+                            if (ch === ')') depth--;
+                            if (ch === ',' && !depth) { comma = i; break; }
+                        }
+                    }
+                    for (const [i, expression] of form.expressions.entries()) {
+                        if (i) tokens.push({...at(start + comma), kind: 'operator', value: ','});
+                        const from = i ? comma + 1 : form.mnemonic.length;
+                        const part = fragment.slice(from, !i && comma >= 0 ? comma : undefined);
+                        const index = part.indexOf(expression);
+                        const column = start + from + (index >= 0 ? index :
+                            expression === '0' ? part.indexOf('(') + 1 : part.indexOf('-'));
+                        const fields = lex(expression, column);
+                        if (!fields.length) fail('Expected a BASIC expression', column, 'asm-operand');
+                        tokens.push(...fields);
+                    }
+                    return;
+                }
                 expression = form.expression;
                 prefix = form.mnemonic.length;
                 id = instructionId(form, cmos);
@@ -110,10 +146,19 @@ export function prepareAssembly(prepared, tokenize, CompileError, assembler) {
     }
     if (open) throw new CompileError('Missing ]', open, prepared.filename, 'asm-block');
     prepared.assemblyLabels = labels;
+    prepared.assembler = assembler;
 }
 
 export function parseAssemblyItem(parser) {
     const t = parser.tokens[parser.i++];
+    if (t.z80) {
+        const operands = t.z80.expressions.map((_, i) => {
+            if (i && !parser.take(',')) parser.error('Expected another Z80 operand', parser.token, 'asm-operand');
+            return parser.expression();
+        });
+        if (!parser.endStatement()) parser.error('Unexpected Z80 operand', parser.token, 'asm-operand');
+        return {kind: 'guest-asm', operands, t};
+    }
     const value = t.operand ? parser.expression() : null;
     let branchTarget;
     if (t.bitBranch) {
@@ -139,22 +184,23 @@ export function parseGuestMemory(parser, base = null) {
 export function parseGuestCall(parser, t) {
     const target = parser.expression(), parameters = [];
     const fail = (message, at = parser.token) => parser.error(message, at, 'asm-parameters');
+    const cpu = parser.prepared.assembler === 'z80' ? 'Z80' : '6502';
     while (parser.take(',')) {
-        if (parameters.length === 85) fail('6502 CALL parameter block exceeds one page');
+        if (parameters.length === 85) fail(cpu + ' CALL parameter block exceeds one page');
         let v;
         if (parser.is('?') || parser.is('!') || parser.is('$')) v = parseGuestMemory(parser);
         else {
             if (parser.token.kind !== 'name' || /^(PROC|FN)/.test(parser.token.value))
-                fail('Expected a writable 6502 CALL parameter');
+                fail('Expected a writable ' + cpu + ' CALL parameter');
             v = parser.variable(false, true);
             if (v.kind !== 'variable' || /(?:%%|#)$/.test(v.name))
-                fail('Unsupported 6502 CALL variable type', v.t);
+                fail('Unsupported ' + cpu + ' CALL variable type', v.t);
             if (parser.is('?') || parser.is('!')) {
                 if (v.indices?.length === 0) fail('Expected a scalar base address', v.t);
                 v = parseGuestMemory(parser, v);
             } else if (v.indices !== null) parser.hasGuestArrayArguments = true;
         }
-        if (!parser.is(',') && !parser.endStatement()) fail('Expected a writable 6502 CALL parameter');
+        if (!parser.is(',') && !parser.endStatement()) fail('Expected a writable ' + cpu + ' CALL parameter');
         parameters.push(v);
     }
     return {kind: 'guest-call', target, parameters, t};

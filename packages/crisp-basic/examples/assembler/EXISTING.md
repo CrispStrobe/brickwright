@@ -5,7 +5,7 @@ source and match the program to the CPU before running it. The Linux examples
 execute on the selected native processor. The standard restricted WASM
 interpreter refuses assembly, CALL and USR. See the
 [assembler roadmap](../../docs/assembler-roadmap.md) for the separate guest
-6502 profile.
+profiles.
 
 Every example resets `P%` to the same buffer on both passes. `OPT 0` allows
 the assembler to discover label addresses, then `OPT 2` checks the result.
@@ -83,7 +83,8 @@ check_arm_listing linux-armv7 arm-linux-gnueabihf qemu-arm cortex-a7
 check_arm_listing linux-arm64 aarch64-linux-gnu qemu-aarch64 cortex-a53
 ```
 
-The Z80 suite loads each numbered listing into three fresh machines. The
+The Z80 suite loads each numbered listing into four fresh environments.
+The [portable guest](Z80.md) runs it in the editable source interpreter. The
 BBCZ80 runner supplies a console shim. Full CP/M boots from the system image
 and runs BBCBASIC.COM from a RAM disk. The CPC harness uses both rebuilt
 [CrispBASIC CPC ROMs](../../rom/cpc/README.md) with Open CPC firmware.
@@ -99,7 +100,7 @@ export BW_CHIPS="$static/chips"
 export CPC_FIRMWARE="$static/cpc-open/cpc-firmware.rom"
 export CPC_FONT=/path/to/open-cpc-firmware/font/charset.bin
 sh rom/cpc/build.sh
-node --test tests/assembler-existing-z80.test.mjs
+node --test tests/assembler-bbcz80-oracle.test.mjs tests/assembler-existing-z80.test.mjs
 ```
 
 To run the PicoBB check, prepare Brickwright with its board dependencies,
@@ -114,6 +115,15 @@ node --test tests/assembler-existing-pico.test.mjs
 ```
 
 ## Execution evidence, 10 December 2026
+
+The extended Z80 comparison passed 28 tests across the console runner,
+CP/M, CPC and portable source. Each assembled the same 696 instructions
+into 1,416 bytes in eleven batches. Each also executed both edits of both
+lessons and the separate USR and CALL checks. See [the Z80 guide](Z80.md)
+for the calling convention. The BBCZ80 and portable encoding checks need
+only BW_BOARD and BBCZ80_COM and can run in the first test file alone.
+
+### Original machine baseline
 
 All 20 combinations of program, operand and machine passed under Node
 24.22.3. Each ran again with extra BASIC lines to read back the machine

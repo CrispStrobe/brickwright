@@ -136,3 +136,35 @@ dialog pre {white-space:pre-wrap;font:13px/1.6 var(--mono)}
     button {font-size:13px;padding-inline:8px}
     footer {padding:10px 0}
 }
+
+/* Keep both Z80 register banks visible while stepping through EXX. */
+.register {color:#9ed8ff}
+#aux {font:12px var(--mono);white-space:pre}
+#registers.z80 {grid-template-columns:repeat(4,1fr);gap:4px 5px}
+#registers.z80 span {display:flex;align-items:center;justify-content:space-between;gap:2px;
+    background:#1a2737;padding:2px 5px;border-radius:4px}
+#registers.z80 strong {margin:0;font-size:15px}
+#registers.z80 .shadow {color:#d4b1ff}
+#registers.z80 .updated strong {color:var(--mint)}
+#stack[aria-pressed=true] {border-color:var(--mint);color:var(--mint)}
+.dataRow .pointer {box-shadow:inset 0 -2px var(--blue);font-weight:bold;color:var(--blue)}
+.dataRow .pointer.written {color:var(--bg)}
+body.z80 .listingRow {grid-template-columns:48px 87px 1fr 28px;gap:6px;font-size:12px}
+body.z80 .listingRow .goto {grid-template-columns:87px 1fr 28px;gap:6px}
+body.z80 .listingRow .goto span:nth-child(2) {white-space:normal;overflow-wrap:anywhere;line-height:16px;align-self:center}
+body.z80 #context {min-width:0;overflow-wrap:anywhere;letter-spacing:-.3px}
+body.z80 #location {white-space:nowrap}
+#reference table {border-collapse:collapse;width:100%;font:13px/1.5 var(--mono)}
+#reference th,#reference td {text-align:left;border-bottom:1px solid var(--edge);padding:6px}
+#reference th {position:sticky;top:-24px;background:var(--shade);color:var(--mint)}
+#reference td:nth-child(2) {color:var(--gold)}
+#reference td:last-child,#reference th:last-child {text-align:right}
+#reference .match {background:#123435}
+@media(max-width:420px) {
+    #registers.z80 {gap:4px 6px}
+    #registers.z80 strong {font-size:14px}
+    #registers.z80 span {padding-inline:3px}
+    #reference {padding:12px}
+    #reference th {top:-12px}
+    #reference table {font-size:11px}
+}

@@ -10,7 +10,7 @@ function stops(values, min) {
 export async function createAssemblySession(source, {
     assembler = 'nmos6502', input = '', maxInstructions, maxStatements, timeoutMs = 10000, workerURL
 } = {}) {
-    if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
+    if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
     if ([source, input].some(value => typeof value !== 'string' || value.length > 65536))
         throw new TypeError('Expected source and input strings up to 64 KiB each');
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 0x7fffffff)

@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data:">
-<title>CrispBASIC · 6502 Lab</title>
+<title>CrispBASIC · Assembly Lab</title>
 <style>/*CSS*/</style>
 </head>
 <body>
 <header>
-    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>6502 Lab</span></div>
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>Assembly Lab</span></div>
     <div class="spacer"></div>
     <label id="profile">CPU
         <select id="assembler" aria-label="Processor" title="Switch processor and return to its most recent program">
             <option value="nmos6502">NMOS 6502</option>
             <option value="w65c02">W65C02</option>
+            <option value="z80">Z80</option>
         </select>
         <span>64 KiB</span>
     </label>
@@ -42,15 +43,15 @@
             <div id="numbers" aria-label="BASIC breakpoints"></div>
             <div class="code">
                 <pre id="paint" aria-hidden="true"></pre>
-                <textarea id="editor" aria-label="BASIC and 6502 source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="65536"></textarea>
+                <textarea id="editor" aria-label="BASIC and assembly source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="65536"></textarea>
                 <div id="suggestions" hidden></div>
             </div>
         </div>
-        <div class="foot"><button id="complete">Complete</button><span id="context">Ctrl + Space</span><span class="spacer"></span><span id="location"></span></div>
+        <div class="foot"><button id="complete">Complete</button><span id="context">Ctrl + Space</span><button id="forms" hidden>Forms</button><span class="spacer"></span><span id="location"></span></div>
     </section>
     <div id="middle">
         <section id="processor">
-            <div class="heading"><h2>Processor</h2><span class="spacer"></span><span id="cost"></span></div>
+            <div class="heading"><h2 id="cpuName">Processor</h2><span id="aux"></span><span class="spacer"></span><span id="cost"></span></div>
             <div id="current"></div>
             <div id="registers"></div>
             <div id="flags"></div>
@@ -89,6 +90,17 @@
         <li>Choose <strong>Continue</strong> to watch STA write &amp;2A (42) at &amp;201F. <strong>Next BASIC</strong> finishes the call and pauses on line 23.</li>
         <li>Choose <strong>Reset</strong>, change <code>base%=7</code> to <code>base%=30</code> and run. The low byte of 300 is 44. Find the new operand after the second assembly pass.</li>
     </ol>
+    <h2>Trace a Z80 result</h2>
+    <p>Choose <strong>Z80</strong> and <strong>Trace multiply</strong>. The first stop is editor line 12, BASIC line 120.
+    Step into <code>LD B,n%</code>. The high byte of BC now holds the loop count. Select <strong>Stack</strong>
+    to follow SP. The highlighted byte and the next one hold the return address in little-endian order.</p>
+    <p>Choose <strong>Continue</strong> to stop after <code>EXX</code>. Six additions of seven have put
+    <code>&amp;002A</code> in the alternate pair HL′. The routine clears the main HL before returning.
+    USR combines HL (high word) and HL′ (low word). Continue to print 42. Try <code>n%=9</code>.</p>
+    <p>In <strong>Memory table</strong>, watch <code>&amp;2023</code> for the fourth result.
+    In <strong>Indexed bits</strong>, watch <code>&amp;203F</code> and step into the bit test. Click an
+    instruction in the listing to see the matching encoding. <strong>Forms</strong> lists all variants.
+    Z80 times are T-states. This CPU has no port bus or interrupt source. I/O, HALT, RETI and RETN stop with a diagnostic.</p>
     <h2>Try the W65C02</h2>
     <p>Choose <strong>W65C02</strong> in the CPU menu to open <strong>Bit flag</strong>.
     Set a write watch at <code>&amp;0070</code> and run. STZ clears the byte. Continue once to see SMB3 set bit 3.
@@ -102,6 +114,13 @@
     <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends the current run.</p>
     <h2>Offline source profile</h2>
     <p>A private worker interprets the supported BASIC subset with a 64 KiB guest. Use integer expressions, loops, DIM, PRINT, numeric INPUT and the included lessons. Full compiled WASM supports more BASIC features. No MOS, device I/O, file commands or native code. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
+</dialog>
+<dialog id="reference" aria-labelledby="referenceTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="referenceTitle"></h1>
+    <p>n is a byte, nn is a word, d is a signed index offset and e is a relative branch offset.
+    Words store their low byte first. The two timings on a branch depend on its outcome.</p>
+    <table><thead><tr><th>Instruction</th><th>Encoding</th><th>T-states</th></tr></thead><tbody id="formRows"></tbody></table>
 </dialog>
 <dialog id="notice"><form method="dialog"><button>Close</button></form><h1>Licenses</h1><pre id="licenseText"></pre></dialog>
 <script type="module">/*JS*/</script>

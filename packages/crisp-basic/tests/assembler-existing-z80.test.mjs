@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {createAssemblyInterpreter} from '../src/assembler/interpreter.mjs';
 import {bootCrispBasic} from '../rom/cpc/test/harness.mjs';
+import {checkZ80Assembly} from './support/z80-oracle.mjs';
 
 // Explicit integration suite. Missing machine or interpreter inputs fail the run.
 const board = file => pathToFileURL(resolve(process.env.BW_BOARD, file));
@@ -13,7 +15,7 @@ const [com, ccpBdos, bios, {BbcZ80Runner}, {Z80Machine, CPM64K}, {createCpmSyste
     import(board('src/bbc-z80-runner.js')), import(board('src/z80-machine.js')), import(board('src/cpm-system.js'))
 ]);
 
-function onCpm(source) {
+function inspectCpm(source) {
     let out = '';
     const sys = createCpmSystem({ccpBdos, bios, Z80Machine, CPM64K, files: {'BBCBASIC.COM': com},
         onSerial: byte => { out += String.fromCharCode(byte); }});
@@ -29,11 +31,14 @@ function onCpm(source) {
         const mark = out.length;
         sys.sendText(line + '\r');
         waitFor('>', mark);
-        if (line === 'RUN') return out.slice(mark, -1).replace(/^RUN\r?\n/, '');
+        if (line === 'RUN') {
+            const output = out.slice(mark, -1).replace(/^RUN\r?\n/, '');
+            return {output, read: address => sys.machine.mem[address]};
+        }
     }
 }
 
-async function onCpc(source) {
+async function inspectCpc(source) {
     const machine = await bootCrispBasic({capture: true});
     machine.run(50);
     const enter = line => {
@@ -44,8 +49,15 @@ async function onCpc(source) {
     for (const line of source.trim().split(/\r?\n/)) enter(line);
     machine.clearOut();
     enter('RUN');
-    return Buffer.from(machine.out).toString('latin1').replace(/>$/, '');
+    const output = Buffer.from(machine.out).toString('latin1').replace(/>$/, '');
+    return {output, read: address => machine.M._bw_mem_read(machine.h, address)};
 }
+
+test('CP/M assembles all 696 canonical Z80 encodings', () => checkZ80Assembly(inspectCpm));
+test('CPC assembles all 696 canonical Z80 encodings', () => checkZ80Assembly(inspectCpc));
+
+const onCpm = source => inspectCpm(source).output;
+const onCpc = async source => (await inspectCpc(source)).output;
 
 function onRunner(source) {
     const runner = new BbcZ80Runner({com});
@@ -56,7 +68,47 @@ function onRunner(source) {
     return runner.programOutput;
 }
 
-for (const run of [onRunner, onCpm, onCpc]) {
+function onPortable(source) {
+    const machine = createAssemblyInterpreter(source, {assembler: 'z80'});
+    for (const event of machine.events) assert.ok(['basic', 'cpu'].includes(event.kind));
+    return machine.snapshot().text;
+}
+
+for (const run of [onRunner, onCpm, onCpc, onPortable]) {
+    test(run.name + ' / IX descriptors alias a repeated integer and update a string, byte and array cell', async () => {
+        const source = `10 DIM c% 63
+20 DIM arr%(1)
+30 n%=40:arr%(1)=5:octet&=9:s$="abc"
+40 P%=c%
+50 [OPT 2
+60 LD L,(IX+2):LD H,(IX+3):INC (HL)
+65 LD L,(IX+5):LD H,(IX+6):INC (HL)
+70 LD L,(IX+8):LD H,(IX+9):LD (HL),1
+80 LD L,(IX+11):LD H,(IX+12):INC (HL)
+90 LD L,(IX+14):LD H,(IX+15):INC (HL)
+100 RET
+110 ]
+120 CALL c%,n%,n%,s$,octet&,arr%(1)
+130 PRINT n%
+140 PRINT s$
+150 PRINT octet&
+160 PRINT arr%(1)
+170 END`;
+        assert.deepEqual((await run(source)).trim().split(/\s+/), ['42', 'a', '10', '6']);
+    });
+    test(run.name + ' / forward JR and both HL pairs contribute to USR', async () => {
+        const source = `10 DIM code% 31
+20 FOR pass%=0 TO 2 STEP 2
+30 P%=code%
+40 [OPT pass%
+50 JR keep:LD HL,0:RET
+60 .keep LD HL,&1234:EXX:LD HL,&2345:RET
+70 ]
+80 NEXT
+90 PRINT ;USR(code%)
+100 END`;
+        assert.equal((await run(source)).trim(), String(0x23451234));
+    });
     for (const n of [6, 9]) {
         for (const name of ['multiply', 'table']) {
             test(`${run.name} / ${name} with n%=${n}`, async () => {

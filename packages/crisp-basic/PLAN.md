@@ -10,8 +10,9 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 - [x] **Exercise the NMOS profile in Brickwright's Code tab.** [PR #2651](https://github.com/CrispStrobe/brickwright/pull/2651) at the earlier supplier revision `bbf3ca0f` passed the debugger and offline project checks. Hosted integration and deployment are separate.
 - [x] **Run W65C02 source offline.** Select the processor in the lab, trace [Bit flag](examples/assembler/w65c02/flag.bas) and change the taken branch. The [assembler roadmap](docs/assembler-roadmap.md) records the 212-form check and guest limits.
 - [x] **Compile W65C02 for both WASM targets.** The [versioned guest imports](examples/assembler/README.md#compiled-guest-abi) preserve the NMOS ABI. Run `npm run test:assembler:wasm` and the browser suite with a WASI or Emscripten compiler.
-- [ ] **Land both Code profiles with Brickwright.** Track [PR #2651](https://github.com/CrispStrobe/brickwright/pull/2651) for the edited bit test, offline project restoration and the coordinated supplier pin.
-- [ ] **Start the portable Z80 encoder.** Follow ASM-08a with independent vectors for prefixed and indexed operands before adopting a new runtime.
+- [x] **Verify both 6502 Code profiles in Brickwright.** [PR #2651](https://github.com/CrispStrobe/brickwright/pull/2651) at `4485277e` passed all 28 offline lesson runs and restored both edited projects. The integration hold still applies.
+- [x] **Assemble and debug [portable Z80 source](examples/assembler/Z80.md).** Compare all 696 encodings on the console runner, CP/M, CPC and portable guest. Verify both HL banks and structured CALL.
+- [ ] **Adopt portable Z80 in Brickwright.** Keep the machine profile available. Verify the new profile, stepping and offline project round trip before integration.
 
 ## Compact EM and compiler compatibility
 

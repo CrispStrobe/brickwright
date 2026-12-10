@@ -25,6 +25,7 @@ export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
     'src/assembler/session.mjs', 'src/assembler/debug-worker.mjs', 'src/assembler/interpreter.mjs',
     'src/assembler/arguments.mjs', 'src/assembler/guest.mjs', 'src/assembler/bw-board/nmos6502-guest.js',
     'src/assembler/bw-board/nmos6502.js', 'src/assembler/bw-board/w65c02.js', 'src/assembler/bw-board/w65c02-disasm.js',
+    'src/assembler/bw-board/z80.js', 'src/assembler/bw-board/z80-guest.js', 'src/assembler/bw-board/z80-disasm.js',
     ...compilerSources
 ])]);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');

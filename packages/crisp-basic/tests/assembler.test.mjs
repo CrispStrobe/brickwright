@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
+import {readdir, readFile} from 'node:fs/promises';
 import {NMOS6502_OPCODES} from '../src/assembler/bw-board/nmos6502.js';
 import {disasm6502} from '../src/assembler/bw-board/w65c02-disasm.js';
 import {compileSource, parseCompilerSource} from '../src/compiler/index.mjs';
@@ -19,6 +19,8 @@ test('the shipped CPU and encoder match the independent supplier pin and license
     const pin = JSON.parse(await read('src/assembler/bw-board.lock.json'));
     assert.match(pin.commit, /^[a-f0-9]{40}$/);
     assert.ok(pin.blobs.LICENSE);
+    const files = await readdir(new URL('../src/assembler/bw-board/', import.meta.url));
+    assert.deepEqual(files.sort(), Object.keys(pin.blobs).sort());
     for (const [name, expected] of Object.entries(pin.blobs)) {
         const file = await read('src/assembler/bw-board/' + name);
         const hash = createHash('sha1').update('blob ' + file.length + '\0').update(file);

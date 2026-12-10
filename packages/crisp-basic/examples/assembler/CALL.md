@@ -1,5 +1,8 @@
 # Pass BASIC variables to a 6502 routine
 
+For Z80 code, use the [IX argument table](Z80.md#calling-convention).
+The record order and string descriptors below apply to the 6502 family.
+
 Use the compiled `nmos6502` profile with `wasm32-wasi` or
 `wasm32-brickwright`. The [parameters lesson](nmos6502/parameters.bas)
 passes a number, an array and a string to one routine.

@@ -16,7 +16,7 @@ const compilerFile = /^src\/compiler\/(?:[\w-]+\/)*[\w-]+\.(?:mjs|json)$/;
 // These are the only additional inputs to the compiler's inline assembler.
 // The interpreter, guest CPU and session stay in the separate runtime payload.
 const assemblerInputs = new Set(['src/assembler/bw-board/LICENSE', 'src/assembler/bw-board/m6502-asm.js',
-    'src/assembler/format.mjs']);
+    'src/assembler/bw-board/z80-asm.js', 'src/assembler/format.mjs']);
 const exec = promisify(execFile);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
