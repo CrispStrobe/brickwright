@@ -20,6 +20,7 @@ import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js
 import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
 import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
 import {exportBasicForWasi, basicRuntimeError, BASIC_C_FILENAME} from '../../lib/llvm-wasm/llvm-basic.js';
+import {compileStm32WithLlvm, stm32LabwiredDetail} from '../../lib/llvm-wasm/llvm-stm32.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -7099,6 +7100,38 @@ ${pseudo}`;
      * the compile itself is this component's ONE hosted compile, called here
      * by name so it counts as the caller it is.
      */
+    // LLVM-06: C -> stm32f103-console ELF with the CrispLLVM pack -> the Debug
+    // panel's LabWired STM32F103 (USART1 is its Serial console).
+    async runCOnStm32WithLlvm () {
+        const source = this.state.buffers.c || '';
+        if (!source.trim()) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
+        if (!build) return;
+        const problems = this.beginCodeProblems();
+        this.setState({busy: true, output: null, codeProblems: null,
+            status: de ? 'Clang übersetzt für den STM32F103…' : 'Compiling for the STM32F103 with Clang…'});
+        let built;
+        try {
+            if (!await loadLabwired()) throw Object.assign(new Error('The LabWired simulator is unavailable in this build.'), {reason: 'transport'});
+            built = await compileStm32WithLlvm(source, {signal: build.signal});
+        } catch (e) {
+            if (!build.finish()) return;
+            this.setState(state => ({busy: false, output: (e && (e.log || e.result?.log)) || null,
+                status: e?.reason === 'source' ? (de ? `Clang hat Fehler gemeldet: ${e.message}` : `Clang reported errors: ${e.message}`) :
+                    `${de ? 'Clang-Route nicht verfügbar' : 'Clang route unavailable'}: ${e?.message || e}`,
+                ...(e?.result ? this.codeProblemPatch(problems, llvmProblemValue(e.result),
+                    {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state) : {})}));
+            return;
+        }
+        if (!build.finish()) return;
+        this.setState(this.codeProblemPatch(problems, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}));
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        recordDiagnostic('code', 'C compiled', {machine: 'stm32f103', bytes: built.bytes, compiler: built.compiler});
+        this.deliverAssembly(stm32LabwiredDetail(built.elf, this._codeRunRoute), null, `${built.bytes} bytes ELF · ${built.compiler}`);
+    }
+
     async runSketchOnAvr (mode) {
         // 'llvm' (LLVM-07) builds with the installed CrispLLVM pack; anything else,
         // including a click event, is the hosted sketch build.
@@ -15209,6 +15242,16 @@ ${document.code}` : document.code;
                                         </button>
                                     ) : null}
                                 </span>
+                            ) : null}
+                        {hasCProfile('llvm-stm32') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCOnStm32WithLlvm()}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-stm32-menu' : 'bw-run-c-llvm-stm32'}
+                                    title={german ? 'Mit Clang für den STM32F103 übersetzen und im LabWired-Simulator starten (Serial = USART1)' :
+                                        'Compile with Clang for the STM32F103 and run it on the LabWired simulator (Serial = USART1)'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ {german ? 'Clang · STM32F103' : 'Clang · STM32F103'}
+                                </button>
                             ) : null}
                         {hasCProfile('llvm-wasi') ? (
                                 <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-console')}
