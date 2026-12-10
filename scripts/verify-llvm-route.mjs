@@ -113,6 +113,39 @@ try {
     assert.match(await editor.innerText(), /return x \* 8/);
     await runFor('main() returned 48');
     console.log('LLVM-04 journey: PASS');
+
+    // LLVM-12 / LLVM-08b: only when the pinned pack declares the WASI console.
+    if ((record.targets || []).includes('wasm32-wasi-console')) {
+        const statusText = () => page.evaluate(() => document.querySelector('[data-testid="bw-code-status"]')?.textContent || '');
+        await page.getByTestId('bw-c-profile').selectOption('llvm-wasi');
+        await setSource('#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n  int *v = malloc(4 * sizeof *v);\n' +
+            '  for (int i = 0; i < 4; i++) { v[i] = i * i; printf("sq %d=%d\\n", i, v[i]); }\n  free(v);\n  return 3;\n}\n');
+        await page.getByTestId('bw-run-c-llvm-wasi').click();
+        await page.waitForFunction(() => /exited with code 3/.test(document.querySelector('[data-testid="bw-code-status"]')?.textContent || ''),
+            null, {timeout: 120000});
+        const consoleOutput = await page.getByTestId('bw-code-output').innerText();
+        assert.match(consoleOutput, /sq 0=0\s+sq 1=1\s+sq 2=4\s+sq 3=9/);
+        await setSource('#include <stdio.h>\nint main(void) { puts("looping"); fflush(stdout); for (volatile int i = 1; i;) {} }\n');
+        await page.getByTestId('bw-run-c-llvm-wasi').click();
+        await page.waitForFunction(() => /looping/.test(document.querySelector('[data-testid="bw-code-output"]')?.textContent || ''),
+            null, {timeout: 120000});
+        await page.getByTestId('bw-code-stop').click();
+        await page.waitForFunction(() => /Stopped/.test(document.querySelector('[data-testid="bw-code-status"]')?.textContent || ''));
+        console.log(`LLVM-12 C console journey: PASS (${(await statusText()).trim()})`);
+
+        await selectCodeLanguage(page, 'BASIC');
+        await page.getByTestId('bw-basic-profile').selectOption('crispbasic-clang');
+        await setSource('10 DIM A(5)\n20 FOR I = 1 TO 5 : A(I) = I * I : NEXT I\n30 S = 0\n' +
+            '40 FOR I = 1 TO 5 : S = S + A(I) : NEXT I\n50 PRINT "SUM="; S\n60 END\n');
+        await page.getByTestId('bw-basic-run').click();
+        await page.waitForFunction(() => /SUM=55/.test(document.querySelector('[data-testid="bw-basic-output"]')?.textContent || ''),
+            null, {timeout: 180000});
+        await setSource('10 PRINT "A"\n20 X = 1 / 0\n30 END\n');
+        await page.getByTestId('bw-basic-run').click();
+        await page.waitForFunction(() => /Line 20/i.test(document.querySelector('[data-testid="bw-code-status"]')?.textContent || ''),
+            null, {timeout: 180000});
+        console.log('LLVM-08b compiled BASIC journey: PASS');
+    }
 } finally {
     await browser?.close();
     server?.close();
