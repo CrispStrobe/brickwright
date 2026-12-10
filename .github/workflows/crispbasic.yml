@@ -51,6 +51,13 @@ on:
       - 'overlay/scratch-gui/src/lib/*crisplib*.js'
       - 'overlay/scratch-gui/src/lib/bw-lang/*circuit*.js'
       - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
+      - 'scripts/verify-code-basic-6502.mjs'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/basic-6502-debugger.jsx'
+      - 'overlay/scratch-gui/src/lib/code-language-services/bbc6502.js'
+      - 'overlay/scratch-gui/src/lib/cm-lang-bbc6502.js'
+      - 'overlay/scratch-gui/src/lib/code-example-basic-6502.js'
+      - 'test/basic-6502-*.test.mjs'
+      - 'test/code-language-bbc6502.test.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
@@ -154,6 +161,13 @@ on:
       - 'overlay/scratch-gui/src/lib/*crisplib*.js'
       - 'overlay/scratch-gui/src/lib/bw-lang/*circuit*.js'
       - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
+      - 'scripts/verify-code-basic-6502.mjs'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/basic-6502-debugger.jsx'
+      - 'overlay/scratch-gui/src/lib/code-language-services/bbc6502.js'
+      - 'overlay/scratch-gui/src/lib/cm-lang-bbc6502.js'
+      - 'overlay/scratch-gui/src/lib/code-example-basic-6502.js'
+      - 'test/basic-6502-*.test.mjs'
+      - 'test/code-language-bbc6502.test.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
@@ -473,6 +487,10 @@ jobs:
           node scripts/apply-render-overlay.mjs
       - name: Execute the BASIC examples with bundled machine runners
         run: node --test --import ./scripts/lib/register-gui-scope.mjs test/basic-example-execution.test.mjs
+      - name: Check the mixed BASIC editor, guest worker and debugger
+        run: >-
+          node --test --import ./scripts/lib/register-gui-scope.mjs
+          test/basic-6502-*.test.mjs test/code-language-bbc6502.test.mjs
       - name: Check Pseudocode profile registration and source validation
         run: >-
           node --test --import ./scripts/lib/register-gui-scope.mjs
@@ -518,6 +536,12 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 10
         run: node scripts/verify-crispbasic-production.mjs 2>&1 | tee artifacts/crispbasic-production/browser.log
+      - name: Trace inline NMOS 6502 code and reopen the edited project offline
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 3
+        env:
+          BW_BASIC_6502_ARTIFACTS: artifacts/crispbasic-production/6502
+        run: node scripts/verify-code-basic-6502.mjs 2>&1 | tee artifacts/crispbasic-production/6502.log
       - name: Drive the Code editor routes with the qualified WASM payload
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 8
