@@ -59,6 +59,9 @@ export default function CodeScreenFace ({display, title, locale, mode, isFullScr
     const keyboard = value.keyboard;
     const lineInput = keyboard && value.inputMethod === 'line';
     const onKey = keyboard ? (key, down) => {
+        // Held keys for INKEY(-n), where the program's interpreter reads them.
+        if (down) keyboard.keyDown?.(key);
+        else keyboard.keyUp?.(key);
         if (!down) return;
         const bytes = bbcKeyInput(key);
         if (bytes !== null) keyboard.sendKey(bytes);
@@ -69,6 +72,9 @@ export default function CodeScreenFace ({display, title, locale, mode, isFullScr
         onKey={lineInput ? undefined : onKey} autoFocus={Boolean(keyboard)}
         isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
         footer={lineInput ? <LineInput german={german} onSend={line => keyboard.sendLine(line)} /> : null}>
+        {value.note && !value.url && !value.vdu && !value.canvas && !value.console &&
+            <p role="status" data-testid="bw-screen-face-note" style={{margin: 0, padding: 16, maxWidth: '32rem',
+                color: '#cbd5e1', font: '13px system-ui, sans-serif', textAlign: 'center'}}>{value.note}</p>}
         {value.url && <iframe key={value.url} title={title || 'SDL'} data-testid="bw-controller-code-display"
             src={value.url} allow="cross-origin-isolated"
             style={{width: '100%', height: '100%', border: 0, display: 'block', background: '#000'}} />}

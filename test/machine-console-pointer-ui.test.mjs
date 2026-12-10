@@ -408,3 +408,26 @@ test('Spectrum Controller skips native sharing when the machine changes during s
             assert.deepEqual(commands, ['is_mobile', 'write_temp_project']);
         } finally { await act(async () => renderer?.unmount()); }
     }));
+
+test('the machine screen face shows its face title, keeps the face aspect and draws the full-screen glyph', async () => {
+    await withConsole(async MachineConsole => {
+        let renderer;
+        act(() => {
+            renderer = create(React.createElement(MachineConsole, {
+                widget: {name: 'Spectrum screen', config: {width: 320, height: 240}, state: {signal: true}},
+                title: 'ZX Spectrum', displayAspect: 4 / 3, locale: 'en', isFullScreen: false,
+                onToggleFullScreen() {}
+            }));
+        });
+        const header = renderer.root.findByType('header');
+        assert.ok(header.findAllByType('span').some(node => node.props.children === 'ZX Spectrum'));
+        const canvas = renderer.root.findByProps({'data-testid': 'bw-machine-canvas'});
+        assert.match(canvas.props.style.width, /min\(100cqw, 133\.3/);
+        const full = renderer.root.findByProps({'data-testid': 'bw-machine-fullscreen'});
+        const [glyph, words] = full.findAllByType('span');
+        assert.deepEqual([glyph.props['aria-hidden'], glyph.props.children, words.props.children], ['true', '⤢', 'Full screen'],
+            'a glyph like the screen face, the words for screen readers and existing checks');
+        assert.equal(full.props.style.background, 'transparent');
+        act(() => renderer.unmount());
+    });
+});

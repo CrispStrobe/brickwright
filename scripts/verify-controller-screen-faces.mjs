@@ -4,6 +4,12 @@
 // interactive program (the owner's bugzap.bas) into the program screen face
 // and reads keys from it. Frame times are measured with the face (frames via
 // a channel) and with the pre-face Code-tab canvas (frames via React state).
+// Then: CPCBasic draws into the CPC face; the Z80 bench's BBC BASIC (Acorn
+// build over the MOS shim) draws MODE/GCOL/CIRCLE into the program screen face
+// and reads GET from it (and runs bugzap.bas without "Sorry"); mirrored machine
+// screens (the ZX Spectrum, PC and CP/M TMS9918 faces, fed by a synthetic frame
+// source through window.bwMirrorMachineVideo) are laid out as faces with no
+// Screen/Widgets takeover, take keys and go full screen on their own.
 //
 //   node scripts/verify-controller-screen-faces.mjs <build URL> <screenshot dir> [bugzap.bas]
 import assert from 'node:assert/strict';
@@ -163,6 +169,95 @@ try {
         await dock.getByTestId('bw-ctl-mode-edit').click();
         await page.screenshot({path: `${shots}/edit-mode.png`});
         await dock.getByTestId('bw-ctl-mode-play').click();
+    }
+    // CPCBasic (vendored Locomotive BASIC in a worker): frames into the CPC face.
+    await device.selectOption('cpc6128');
+    await profile.selectOption('cpcbasic');
+    await typeIntoEditor(page, '10 MODE 1\n20 PRINT "HELLO FROM CPCBASIC"\n30 FOR I=1 TO 2000:NEXT\n40 GOTO 20');
+    await run.click();
+    const cpcFace = dock.getByTestId('bw-screen-face-cpc');
+    await cpcFace.waitFor();
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-screen-face-cpc"] canvas');
+        return canvas && canvas.width > 100;
+    });
+    assert.equal(await page.getByTestId('bw-cpcbasic-display').count(), 0, 'CPCBasic has no second screen in the Code tab');
+    await page.waitForTimeout(1000);
+    await cpcFace.screenshot({path: `${shots}/cpcbasic-face.png`});
+    await stop.click();
+    await page.waitForTimeout(500);
+
+    // Z80 bench BBC BASIC: graphics reach the program screen face, GET reads its keys.
+    await device.selectOption('z80');
+    await profile.selectOption('bbc');
+    await typeIntoEditor(page, '10 MODE 1\n20 GCOL 0,2\n30 CIRCLE FILL 640,512,200\n40 PRINT "BBC Z80 - press a key"\n' +
+        '50 K=GET\n60 PRINT "key ";K');
+    await run.click();
+    const bbcFace = dock.getByTestId('bw-screen-face-code-screen');
+    await bbcFace.waitFor();
+    await bbcFace.getByTestId('bw-vdu-terminal').waitFor();
+    await page.waitForTimeout(1500);
+    await bbcFace.getByTestId('bw-screen-face-screen').click();
+    await page.keyboard.press('x');
+    await page.waitForTimeout(1000);
+    await bbcFace.screenshot({path: `${shots}/bbc-z80-face.png`});
+    assert.equal(await page.getByText(/Sorry/).count(), 0, 'no "Sorry" for MODE/GCOL/CIRCLE');
+    if (bugzapPath) {
+        await page.locator('.cm-content').first().click();
+        await page.keyboard.press('ControlOrMeta+A');
+        await page.keyboard.insertText(await readFile(bugzapPath, 'utf8'));
+        await page.waitForTimeout(800);
+        await run.click();
+        await bbcFace.getByTestId('bw-vdu-terminal').waitFor();
+        await page.waitForTimeout(4000);
+        await bbcFace.getByTestId('bw-screen-face-screen').click();
+        for (const key of ['d', 'd', 'a']) {
+            await page.keyboard.press(key);
+            await page.waitForTimeout(250);
+        }
+        await bbcFace.screenshot({path: `${shots}/bugzap-bbc-z80-face.png`});
+        assert.equal(await page.getByText(/Sorry at line/).count(), 0, 'bugzap runs past its MODE line on the Z80 bench');
+        await page.keyboard.press('q');
+    }
+    await stop.click().catch(() => {});
+    await page.waitForTimeout(500);
+
+    // Mirrored machine screens: the same window.bwMirrorMachineVideo path the
+    // Spectrum, the PC benches and CP/M TMS9918 use, fed by a synthetic source.
+    for (const [face, width, height, keyboardSet] of [['zx', 320, 240, 'spectrum'], ['pc', 640, 400, 'xt-set1'],
+        ['tms9918', 256, 192, 'xt-set1']]) {
+        await page.evaluate(({face, width, height, keyboardSet}) => {
+            let frame = 0;
+            window.__bwKeys = [];
+            const rgba = new Uint8ClampedArray(width * height * 4);
+            for (let i = 0; i < rgba.length; i += 4) {
+                const x = (i / 4) % width;
+                const y = Math.floor(i / 4 / width);
+                rgba[i] = x * 255 / width; rgba[i + 1] = y * 255 / height; rgba[i + 2] = 140; rgba[i + 3] = 255;
+            }
+            window.bwMirrorMachineVideo({face, keyboardSet, transient: true,
+                widget: {name: `${face} verify screen`, type: 'simplevga', source: 'video', config: {width, height}},
+                videoFn: () => ({width, height, rgba, frame: ++frame, signal: true}),
+                keyInFn: value => window.__bwKeys.push(value)});
+        }, {face, width, height, keyboardSet});
+        const widget = dock.getByTestId(`bw-screen-face-${face}`);
+        await widget.waitFor();
+        assert.equal(await dock.locator('select[aria-label="Controller surface"]').count(), 0, 'no Screen/Widgets takeover');
+        await page.waitForFunction(face => {
+            const canvas = document.querySelector(`[data-testid="bw-screen-face-${face}"] [data-testid="bw-machine-canvas"]`);
+            return canvas && canvas.width > 100;
+        }, face);
+        await widget.getByTestId('bw-machine-canvas').click();
+        await page.keyboard.press('a');
+        assert.ok(await page.evaluate(() => window.__bwKeys.length > 0), `${face}: keys reach the machine`);
+        await widget.screenshot({path: `${shots}/${face}-face.png`});
+        await widget.getByTestId('bw-machine-fullscreen').click();
+        await page.waitForTimeout(500);
+        await page.screenshot({path: `${shots}/${face}-fullscreen.png`});
+        await widget.getByTestId('bw-machine-fullscreen').click();
+        await page.evaluate(() => window.bwStopMachineVideo());
+        await page.waitForTimeout(300);
+        assert.equal(await widget.count(), 0, `${face}: the transient screen goes with its machine`);
     }
     console.log(JSON.stringify(report, null, 2));
     if (errors.length) console.log('page errors:', errors);

@@ -176,7 +176,7 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
-import {createRetroSession, forgetCpcRoms, isRetroProfile, loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
+import {createRetroSession, forgetCpcRoms, isRetroProfile, joystickPorts, loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
     storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createFrameChannel, SCREEN_FACE_KEYS} from '../../lib/screen-session.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
@@ -8198,11 +8198,21 @@ ${pseudo}`;
         this._codeSession = null;
         this._retroBasicRun = null;
         display?.close();
+        if (retro) this.closeBbcZ80Screen();
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
             ...(retro && {status: ''})
         });
+    }
+
+    /** The Z80-bench BBC BASIC screen face of the last run (kept after it ends). */
+    closeBbcZ80Screen () {
+        const screen = this._bbcZ80Screen;
+        if (!screen) return;
+        this._bbcZ80Screen = null;
+        screen.close();
+        if (!this._unmounted) this.setState({basicOnScreen: false});
     }
 
     /** The in-app CrispBASIC screen face of the last run (kept after it ends). */
@@ -8423,8 +8433,12 @@ ${pseudo}`;
             let machine = null;
             release = window.bwMountScreenSession?.({
                 face, title: this.basicProfileLabel(profile), frames, keys: SCREEN_FACE_KEYS[face],
-                help: de ? 'Klicke auf den Bildschirm und tippe; die Tasten unten senden Maschinentasten.' :
-                    'Click the screen and type; the keys below send machine keys.',
+                help: spec.machine === 'c64' ? (de ?
+                    'Klicke auf den Bildschirm und tippe; Esc ist RUN/STOP, Bild-auf ist RESTORE. Joystick schaltet Pfeiltasten und Leertaste auf den Joystick (Port 2 oder 1).' :
+                    'Click the screen and type; Esc is RUN/STOP, Page Up is RESTORE. Joystick turns the arrow keys and Space into the joystick (port 2 or 1).') :
+                    de ? 'Klicke auf den Bildschirm und tippe; Esc ist ESC. Joystick schaltet Pfeiltasten und Leertaste auf den Joystick.' :
+                        'Click the screen and type; Esc is ESC. Joystick turns the arrow keys and Space into the joystick.',
+                joystick: {ports: joystickPorts(spec.machine), set: (port, mask) => machine?.joystick(port, mask)},
                 keyDown: key => machine?.keyDown(key),
                 keyUp: key => machine?.keyUp(key)
             }) || null;
@@ -11162,8 +11176,20 @@ ${document.code}` : document.code;
                 status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)});
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: selection.device || 'scratch-stage',
                 execution: 'worker'});
-            return this.runCpcBasicSession(request, code,
-                cpcFrame => this.setState(() => this._codeRunRequest === request ? {cpcFrame} : null));
+            // CPCBasic's screen is the Controller's CPC screen face, like the
+            // emulated CPC 6128; without a Controller the Code tab shows it.
+            const frames = createFrameChannel();
+            const de = pickLocale(this.props.locale) === 'de';
+            const release = window.bwMountScreenSession?.({
+                face: 'cpc', title: this.basicProfileLabel(profile), frames,
+                help: de ? 'CPCBasic führt Locomotive BASIC in JavaScript aus; INPUT fragt im Code-Tab.' :
+                    'CPCBasic runs Locomotive BASIC in JavaScript; INPUT asks in the Code tab.'
+            }) || null;
+            return this.runCpcBasicSession(request, code, cpcFrame => {
+                if (this._codeRunRequest !== request) return;
+                if (release) frames.publish(cpcFrame);
+                else this.setState({cpcFrame});
+            }).finally(() => release?.());
         }
         if (selection.openSe) return this.runOpenSeBasic(code);
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
@@ -11204,15 +11230,30 @@ ${document.code}` : document.code;
         this.setState(s => ({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, basicInputMethod: null,
             basicOutputRunId: s.basicOutputRunId + 1}));
+        this.closeBbcZ80Screen();
         try {
             const isBbc = profile === 'bbc';
             let runner;
+            let display = null;
             if (isBbc) {
-                const {BbcZ80Runner} = await import(/* webpackChunkName: "bw-board" */ 'bw-board/bbc-z80-runner.js');
-                const res = await fetch('static/roms/bbcbasic.com');
-                if (!res.ok) throw new Error('Failed to load bbcbasic.com');
+                // The Acorn (Tube) build of BBC BASIC (Z80) over a MOS shim: MODE,
+                // GCOL, PLOT, CIRCLE, SOUND, … become VDU bytes and MOS calls
+                // instead of the CP/M build's "Sorry". Its screen is the Controller's
+                // code-screen face, which also takes INKEY$, GET and INPUT.
+                const {BbcAcornZ80Runner} = await import(/* webpackChunkName: "bw-bbc-acorn" */ '../../lib/bbc-acorn-z80-runner.js');
+                const res = await fetch('static/roms/bbcbasic-acorn.com');
+                if (!res.ok) throw new Error('Failed to load bbcbasic-acorn.com');
                 const com = new Uint8Array(await res.arrayBuffer());
-                runner = new BbcZ80Runner({com}).start(runSource, {maxSteps: 200_000_000, inputs: []});
+                if (!ownsRun()) return;
+                const live = new BbcAcornZ80Runner({com});
+                display = globalThis.window?.bwMountCodeDisplay?.({vdu: true, output: '', inputMethod: null,
+                    title: this.basicProfileLabel(profile),
+                    keyboard: {sendKey: bytes => live.sendKey(bytes), sendLine: line => live.sendLine(line),
+                        keyDown: key => live.keyDown(key), keyUp: key => live.keyUp(key)}}) || null;
+                this._bbcZ80Screen = display;
+                if (display) this.setState({basicOnScreen: true});
+                runner = live.start(runSource, display ? {maxSteps: Infinity, interactive: true} :
+                    {maxSteps: 200_000_000, inputs: []});
             } else {
                 const {BasicMachineRunner} = await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js');
                 const res = await fetch('static/roms/basic.rom');
@@ -11226,6 +11267,7 @@ ${document.code}` : document.code;
             const tick = () => {
                 if (!ownsRun()) return;
                 const r = runner.pump(pumpSlice);
+                display?.update({output: runner.programRaw, inputMethod: runner.inputMethod});
                 this.setState({output: r.output || '…', basicRawOutput: isBbc ? runner.rawOutput : ''});
                 if (!r.done) { requestAnimationFrame(tick); return; }
                 this._retroBasicRun = null;
@@ -13151,7 +13193,7 @@ ${document.code}` : document.code;
             standalone.id === 'compact-cpc' ?
                 'Use numbered lines. Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC Compact, Brickwright\'s own clean-room BASIC. CLS, MODE (0, 1, 2), INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE, SOUND, ENV and ENT take Locomotive-style arguments; TIME and INKEY$ are available; ESC breaks.' :
             standalone.id === 'crispbasic-cpc' ?
-                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND and WAIT drive the CPC; SAVE, LOAD and *CAT keep programs in this browser; [ ... ] assembles Z80 code inline.' :
+                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, VDU, MOVE, DRAW, PLOT, GCOL, SOUND, ENVELOPE and WAIT work as on a BBC Micro (graphics in BBC units: 1280 x 1024 on the whole screen, origin bottom left); SAVE, LOAD and *CAT keep programs in this browser; [ ... ] assembles Z80 code inline; ESC breaks.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
                 'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
@@ -13160,7 +13202,7 @@ ${document.code}` : document.code;
             standalone.id === 'compact-cpc' ?
                 'Zeilennummern. Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE, SOUND, ENV und ENT nehmen Locomotive-Argumente (MODE 0, 1, 2); TIME und INKEY$ sind verfügbar; ESC bricht ab.' :
             standalone.id === 'crispbasic-cpc' ?
-                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND und WAIT steuern den CPC; SAVE, LOAD und *CAT speichern Programme in diesem Browser; [ ... ] assembliert Z80-Code direkt im Programm.' :
+                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, VDU, MOVE, DRAW, PLOT, GCOL, SOUND, ENVELOPE und WAIT arbeiten wie auf einem BBC Micro (Grafik in BBC-Einheiten: 1280 x 1024 auf dem ganzen Bildschirm, Ursprung unten links); SAVE, LOAD und *CAT speichern Programme in diesem Browser; [ ... ] assembliert Z80-Code direkt im Programm; ESC bricht ab.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'

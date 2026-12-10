@@ -25,8 +25,12 @@ test('machine mirror preserves default focus and permits a live background widge
     const captures = [];
     // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
     // CrispBASIC Code display); recording its argument is all a setter does in this scope.
+    // setScreenSession unbinds a CPC/C64 screen face; the machine screen is laid out
+    // into the screen slot (placeMachineScreen) and named by its face (machineScreenFace).
+    const placed = [];
     const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
-        'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay',
+        'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay', 'setScreenSession', 'machineScreenFace',
+        'placeMachineScreen',
         `let mirror; ${gui.slice(start, end)} return start;`);
     const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
         {setMode(mode) { calls.push(['mode', mode]); }}, state => {
@@ -34,14 +38,17 @@ test('machine mirror preserves default focus and permits a live background widge
             calls.push(['console', state.widget.name]);
             captures.push(state.captureDisk);
         }, win, Event, activateCodeTab,
-        value => calls.push(['code-display', value]));
+        value => calls.push(['code-display', value]), value => calls.push(['screen-session', value]),
+        payload => payload.face || null, (_panel, placedWidget) => placed.push(placedWidget));
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
-    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], 'Code']);
+    assert.deepEqual(calls, ['stop', ['code-display', null], ['screen-session', null], 'start', ['console', 'display'],
+        ['mode', 'play'], ['dock', 'controller'], 'Code']);
+    assert.deepEqual(placed, [widget], 'a screen the mirror creates goes into the screen slot');
     calls.length = 0;
     const captureDisk = () => Uint8Array.of(42);
     run({...payload, captureDisk, focusController: false});
-    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play']],
+    assert.deepEqual(calls, ['stop', ['code-display', null], ['screen-session', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
     assert.deepEqual(captures, [null, captureDisk]);
 });
@@ -51,7 +58,7 @@ test('the interactive Controller console stays on its renamed display', () => {
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'), view);
     const start = view.indexOf('        const consoleWidget =');
     // The screen is chosen by identity; serial terminals are Controller widgets now.
-    const end = view.indexOf('        const hasOtherWidgets =', start);
+    const end = view.indexOf('        const serialFullScreen =', start);
     assert.ok(start >= 0 && end > start);
     const findScreen = new Function('mode', 'widgets', 'hasSimulator', `${view.slice(start, end)} return screen;`);
     const original = {name: 'display', type: 'simplevga'};

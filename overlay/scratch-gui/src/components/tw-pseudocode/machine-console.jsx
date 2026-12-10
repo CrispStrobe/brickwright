@@ -21,14 +21,16 @@ const exportHelp = makeT({
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
 
-/** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
- * this face only paints it and sends live input to the active machine runner. */
-export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureDisk, cpmDrive,
-    captureSpectrumSnapshot, isFullScreen, onToggleFullScreen, locale}) {
+/** The screen face of a mirrored machine (Spectrum, PC benches, CP/M TMS9918,
+ * LabWired displays) in the Widgets pane: the screen-face chrome around the
+ * machine's frame. The panel owns frame storage; this face only paints it and
+ * sends live input to the active machine runner. */
+export default function MachineConsole({widget, title, displayAspect, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy,
+    captureDisk, cpmDrive, captureSpectrumSnapshot, isFullScreen, onToggleFullScreen, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
     const diskInput = React.useRef(null);
-    const aspect = widget.config.displayAspect;
+    const aspect = displayAspect ?? widget.config.displayAspect;
     const hasDisplayAspect = Number.isFinite(aspect) && aspect > 0;
     const held = React.useRef(new Set());
     const spectrumHeld = React.useRef(new Map());
@@ -171,9 +173,10 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     return (
         <div ref={root} data-testid="bw-machine-console" tabIndex={0}
             onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); release(); }}
-            style={{width: '100%', height: '100%', minHeight: 0, background: '#000',
-                display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none'}}>
-            <MachineScreenHeader locale={locale} title={widget.name}
+            style={{flex: '1 1 0', width: '100%', height: '100%', minHeight: 0, background: '#000',
+                display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none',
+                outlineOffset: -2}}>
+            <MachineScreenHeader locale={locale} title={title || widget.name}
                 help={help} isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull}
                 onImportFile={cpmDrive && (() => diskInput.current?.click())}
                 importFileLabel={exportHelp(locale, 'openCpm')}
@@ -208,7 +211,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                 onPointerLeave={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
                 onContextMenu={e => { if (mouseIn) e.preventDefault(); }}
                 style={{flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    containerType: hasDisplayAspect ? 'size' : undefined}}>
+                    position: 'relative', overflow: 'hidden', containerType: hasDisplayAspect ? 'size' : undefined}}>
                 <canvas ref={canvas} data-testid="bw-machine-canvas"
                     style={{display: 'block', imageRendering: 'pixelated',
                         width: hasDisplayAspect ? `min(100cqw, ${100 * aspect}cqh)` : '100%',

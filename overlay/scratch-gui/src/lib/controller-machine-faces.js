@@ -81,3 +81,61 @@ export const addScreenFace = (panel, face, label = screenFaceLabel(face)) => {
     const {x, y, w, h} = slot.layout;
     return panel.addWidget(name, 'machine', {face}, {x, y, ...(w ? {w} : {}), h: h || SCREEN_WIDGET_HEIGHT, label});
 };
+
+// Machine screens mirrored from a runner's video() into a `simplevga` widget
+// (the ZX Spectrum, the PC/DOS benches, CP/M TMS9918, LabWired displays) are
+// shown in the same screen-face chrome, laid out among the other widgets
+// instead of taking over the panel. The face id picks title and aspect; the
+// widget stays the frame store (video-mirror.js, setVgaFrame).
+export const MACHINE_SCREEN_FACES = Object.freeze({
+    zx: Object.freeze({label: 'ZX Spectrum', labelDe: 'ZX Spectrum', aspect: 4 / 3}),
+    pc: Object.freeze({label: 'PC screen', labelDe: 'PC-Bildschirm', aspect: 4 / 3}),
+    tms9918: Object.freeze({label: 'CP/M · TMS9918', labelDe: 'CP/M · TMS9918', aspect: 4 / 3})
+});
+export const machineScreenFaceLabel = (face, locale) => {
+    const spec = MACHINE_SCREEN_FACES[face];
+    return spec ? (/^de/i.test(locale || '') ? spec.labelDe : spec.label) : face;
+};
+/** The face of a machine mirror payload: an explicit known `face`, else by keyboard set. */
+export const machineScreenFace = payload => {
+    if (Object.prototype.hasOwnProperty.call(MACHINE_SCREEN_FACES, payload?.face)) return payload.face;
+    if (payload?.keyboardSet === 'spectrum') return 'zx';
+    return null;
+};
+/** Display aspect of a mirrored machine screen: the declared one, else the face's, else the frame's. */
+export const machineScreenAspect = (widget, face) => {
+    const declared = widget?.config?.displayAspect;
+    if (Number.isFinite(declared) && declared > 0) return declared;
+    return MACHINE_SCREEN_FACES[face]?.aspect || null;
+};
+
+const widgetBottom = widget => widget.layout.y + (widget.layout.h || 180);
+const overlaps = (a, b) => {
+    const aw = a.layout.w || 280;
+    const bw = b.layout.w || 280;
+    return a.layout.x < b.layout.x + bw && b.layout.x < a.layout.x + aw &&
+        a.layout.y < widgetBottom(b) && b.layout.y < widgetBottom(a);
+};
+
+/**
+ * Lay out a mirrored machine screen the mirror has just created: it takes the
+ * place of an unbound screen face if one is laid out, else it goes below the
+ * other widgets, at the screen-face height.
+ */
+export function placeMachineScreen (panel, widget, label) {
+    if (!panel || !widget || panel.getWidget(widget.name) !== widget) return null;
+    const others = panel.getWidgets().filter(other => other !== widget);
+    const slot = others.find(isScreenFace);
+    const y = others.length ? Math.max(...others.map(widgetBottom)) + 16 : 8;
+    const layout = slot ? {x: slot.layout.x, y: slot.layout.y, h: slot.layout.h || SCREEN_WIDGET_HEIGHT,
+        ...(slot.layout.w ? {w: slot.layout.w} : {})} : {x: 8, y, h: SCREEN_WIDGET_HEIGHT};
+    return panel.setWidgetLayout(widget.name, {...layout, ...(label ? {label} : {})});
+}
+
+/** Move a widget below the others when it overlaps one of them. */
+export function placeClear (panel, widget) {
+    if (!panel || !widget || panel.getWidget(widget.name) !== widget) return null;
+    const others = panel.getWidgets().filter(other => other !== widget);
+    if (!others.some(other => overlaps(widget, other))) return widget;
+    return panel.setWidgetLayout(widget.name, {y: Math.max(...others.map(widgetBottom)) + 16});
+}

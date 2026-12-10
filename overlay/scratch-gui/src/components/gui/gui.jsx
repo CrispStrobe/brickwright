@@ -1,4 +1,5 @@
-import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE, machineScreenFace, placeClear,
+    placeMachineScreen} from '../../lib/controller-machine-faces.js';
 import {createDisplayStore} from '../../lib/screen-session.js';
 import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
@@ -872,8 +873,11 @@ const GUIComponent = props => {
                 : (typeof p.name === 'string' ? {name: p.name, type: 'keyboard'} : null);
             if (!keyIn || !widget) return;
             stopKbd();
+            const created = !controllerPanel.getWidget?.(widget.name);
             steer = createKeyboardSteer({panel: controllerPanel, widget, keyIn, transient: p.transient});
             steer.start();
+            // A new keyboard sits clear of the machine screen and the other widgets.
+            if (created) placeClear(controllerPanel, controllerPanel.getWidget?.(widget.name));
         };
         const start = payload => {
             const p = payload || {};
@@ -888,9 +892,17 @@ const GUIComponent = props => {
             if (!videoFn || !widget) return;
             stop();                                 // replace any prior machine mirror
             setCodeDisplay(null);
+            setScreenSession(null);
+            const created = !controllerPanel.getWidget?.(widget.name);
             mirror = createMachineVideoMirror({panel: controllerPanel, videoFn, widget, transient: p.transient});
             mirror.start();
-            setMachineConsole({widget: mirror.widget, keyboardSet: p.keyboardSet,
+            const face = machineScreenFace(p);
+            // The screen is a screen face among the other widgets, not a panel
+            // takeover: a screen the mirror created goes into the screen slot.
+            if (created && !(widget.layout && Number.isFinite(widget.layout.y))) {
+                placeMachineScreen(controllerPanel, mirror.widget);
+            }
+            setMachineConsole({widget: mirror.widget, face, keyboardSet: p.keyboardSet,
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,

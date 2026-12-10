@@ -320,12 +320,14 @@ test('Z80 refuses mixed or malformed numbering before loading its ROM', async ()
 
 test('valid numbered source still routes to the selected Z80 runner without rewriting it', async () => {
     const actual = between(editorSource, '    async runBasic () {', '    // Fetch examples/index.json once');
-    const importExpression = 'await import(/* webpackChunkName: "bw-board" */ \'bw-board/bbc-z80-runner.js\')';
+    // The Acorn build of BBC BASIC (Z80) over a MOS shim: graphics and sound
+    // statements reach the VDU stream instead of the CP/M build's "Sorry".
+    const importExpression = 'await import(/* webpackChunkName: "bw-bbc-acorn" */ \'../../lib/bbc-acorn-z80-runner.js\')';
     assert.ok(actual.includes(importExpression));
     const calls = [];
-    const loadZ80 = async () => ({BbcZ80Runner: class {
-        constructor({com}) { calls.push(['image', [...com]]); this.rawOutput = 'retro'; }
-        start(source) { calls.push(['start', source]); return this; }
+    const loadZ80 = async () => ({BbcAcornZ80Runner: class {
+        constructor({com}) { calls.push(['image', [...com]]); this.rawOutput = 'retro'; this.programRaw = 'retro'; }
+        start(source, options) { calls.push(['start', source, options]); return this; }
         pump() { return {done: true, reason: 'ok', output: 'retro'}; }
     }});
     const fetchRom = async url => {
@@ -346,7 +348,8 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     f.editor.state.buffers.basic = source;
     await f.editor.runBasic();
     assert.equal(f.created, 0);
-    assert.deepEqual(calls, [['fetch', 'static/roms/bbcbasic.com'], ['image', [1, 2, 3]], ['start', source]]);
+    assert.deepEqual(calls, [['fetch', 'static/roms/bbcbasic-acorn.com'], ['image', [1, 2, 3]],
+        ['start', source, {maxSteps: 200_000_000, inputs: []}]], 'without a Controller the run is scripted, as before');
     assert.equal(f.editor.state.output, 'retro');
     assert.equal(f.editor.state.running, false);
     assert.equal(f.editor.state.buffers.basic, source);
