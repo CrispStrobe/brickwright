@@ -163,6 +163,19 @@ try {
         console.log('LLVM-05 RV32 journey: PASS');
         await page.getByTestId('bw-device-select').selectOption('');
     }
+
+    // LLVM-07: only when the pinned pack declares atmega328p-console. The HEX boots
+    // on the Uno's own engine; USART0 is the Debug panel's serial console.
+    if ((record.targets || []).includes('atmega328p-console')) {
+        await page.getByTestId('bw-device-select').selectOption('arduino-uno');
+        await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("uno says ");\n  bw_put_i32(6 * 7);\n' +
+            '  bw_putc(\'\\n\');\n  return 0;\n}\n');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-avr');
+        await page.getByTestId('bw-run-c-llvm-avr').click();
+        await serialShows('uno says 42');
+        console.log('LLVM-07 Uno journey: PASS');
+        await page.getByTestId('bw-device-select').selectOption('');
+    }
 } catch (error) {
     // Say where the journey stood: the status line, the output pane and a screenshot.
     const page = browser?.contexts()[0]?.pages()[0];
