@@ -42,12 +42,13 @@ async function check(id, lang) {
     };
     try {
         await page.goto(url.href, {waitUntil: 'domcontentloaded'});
-        // The initial project can restore its target while the GUI is starting.
-        await page.waitForLoadState('networkidle');
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await test('device-select').selectOption('z80');
+        // Wait for the asynchronous machine switch before changing language.
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'z80');
         await selectCodeLanguage(page, '📺 BAS');
         await test('basic-profile').selectOption('bbc');
+        await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-profile]')?.value === 'bbc');
         const selector = test('crispbasic-electron');
         assert.equal(await selector.locator('optgroup option').count(), 2 * liveActivities.length);
         await selector.selectOption(lang + '-' + id);

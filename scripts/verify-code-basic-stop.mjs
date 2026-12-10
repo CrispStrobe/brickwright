@@ -44,14 +44,16 @@ try {
         });
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
-            // Let the initial project finish opening before selecting a machine.
-            await page.waitForLoadState('networkidle');
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
             const machine = page.getByTestId('bw-device-select');
             await machine.selectOption(device);
+            // setDevice saves a project history entry asynchronously. Switching
+            // language sooner can supersede the pending machine change.
+            await page.waitForFunction(id => document.querySelector('[data-testid=bw-device-select]')?.value === id, device);
             await selectCodeLanguage(page, '📺 BAS');
             const profiles = page.getByTestId('bw-basic-profile');
             await profiles.selectOption(profile);
+            await page.waitForFunction(id => document.querySelector('[data-testid=bw-basic-profile]')?.value === id, profile);
             const run = page.getByTestId('bw-basic-run');
             const output = page.getByTestId('bw-basic-output');
             await typeIntoEditor(page, '10 PRINT 1234\n20 END');
