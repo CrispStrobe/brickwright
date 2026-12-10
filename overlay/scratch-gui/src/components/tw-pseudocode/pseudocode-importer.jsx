@@ -6261,6 +6261,13 @@ ${pseudo}`;
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
         }));
+        // AVR assembly runs in the debugger, which mounts lazily: open it, as
+        // a compiled sketch does, or the image waits in __bwPendingMedia with
+        // "booting the AVR8js bench…" on screen.
+        if (detail.format === 'avr-sketch' && !detail.keepCircuitView) {
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        }
         if (blink) {
             detail.asmBlink = blink;
             let cancelled = false;
