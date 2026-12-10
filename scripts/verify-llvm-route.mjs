@@ -141,6 +141,42 @@ try {
     await runFor('main() returned 48');
     console.log('LLVM-04 journey: PASS');
 
+    // A control that is inline on a wide bar and in the ⋯ menu (suffix -menu) otherwise.
+    const reach = async id => {
+        const inline = page.getByTestId(id);
+        if (await inline.isVisible()) return inline;
+        await openCodeActions(page);
+        return page.getByTestId(`${id}-menu`);
+    };
+    const serialShows = (text, timeout = 180000) => page.getByTestId('bw-serial-console').filter({hasText: text}).first()
+        .waitFor({timeout});
+
+    // LLVM-05: only when the pinned pack declares riscv32-console.
+    if ((record.targets || []).includes('riscv32-console')) {
+        await page.getByTestId('bw-device-select').selectOption('riscv32');
+        await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("rv32 says ");\n  bw_put_i32(6 * 7);\n' +
+            '  bw_putc(\'\\n\');\n  return 0;\n}\n');
+        await (await reach('bw-riscv-c-route')).selectOption('llvm');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-riscv').catch(() => {});
+        await page.getByTestId('bw-run-c-riscv').click();
+        await serialShows('rv32 says 42');
+        console.log('LLVM-05 RV32 journey: PASS');
+        await page.getByTestId('bw-device-select').selectOption('');
+    }
+
+    // LLVM-07: only when the pinned pack declares atmega328p-console. The HEX boots
+    // on the Uno's own engine; USART0 is the Debug panel's serial console.
+    if ((record.targets || []).includes('atmega328p-console')) {
+        await page.getByTestId('bw-device-select').selectOption('arduino-uno');
+        await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("uno says ");\n  bw_put_i32(6 * 7);\n' +
+            '  bw_putc(\'\\n\');\n  return 0;\n}\n');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-avr');
+        await page.getByTestId('bw-run-c-llvm-avr').click();
+        await serialShows('uno says 42');
+        console.log('LLVM-07 Uno journey: PASS');
+        await page.getByTestId('bw-device-select').selectOption('');
+    }
+
     // LLVM-12 / LLVM-08b: only when the pinned pack declares the WASI console.
     if ((record.targets || []).includes('wasm32-wasi-console')) {
         const statusText = () => page.evaluate(() => document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '');
