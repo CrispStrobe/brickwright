@@ -282,7 +282,9 @@ idle:
     sjmp idle${data}`
     ]));
 
-const asm = ALL_ASM_EXAMPLES.map(({id, label, labelDe, source, target}) => example(
+// The Spectrum lessons reach zx48/zx128 as picker starters (asmExamplesFor);
+// a library copy would scope them to the bare Z80 bench.
+const asm = ALL_ASM_EXAMPLES.filter(({spectrum}) => !spectrum).map(({id, label, labelDe, source, target}) => example(
     'asm', target,
     id === 'blink' && target !== 'i8086' && target !== 'riscv32' ? 'circuit' : 'simulator',
     [`asm-${target}`],

@@ -351,7 +351,7 @@ async function chooseMachine (page, machine) {
     const picker = page.getByTestId('bw-device-select');
     if (await picker.inputValue() === id) return {ok: true};
     const option = picker.locator(`option[value="${id}"]`);
-    if (!await option.count()) return {ok: false, why: `machine ${machine} is not in the machine list`};
+    if (!await option.count()) return {ok: false, missing: true, why: `machine ${machine} is not in the machine list`};
     if (await option.first().isDisabled()) {
         await picker.selectOption('__all_machines__');
         await page.waitForTimeout(300);
@@ -777,6 +777,9 @@ async function setupRoute (page, row) {
     if (HARDWARE_PROFILES.has(row.profile)) return {unavailable: `hardware route ${row.profile} needs a physical device`};
     if (TRAINERS[row.language]) return {trainer: true};
     const machine = await chooseMachine(page, row.machine);
+    // rcx, spike and w65c02 are not in the device menu: loading one of their
+    // examples from the library selects the machine, so the case does that.
+    if (!machine.ok && machine.missing) return {ok: true, note: `${machine.why}; the example library selects it`};
     if (!machine.ok) return {unavailable: machine.why};
     const language = await chooseLanguage(page, row.language);
     if (!language.ok) return {unavailable: language.why};
