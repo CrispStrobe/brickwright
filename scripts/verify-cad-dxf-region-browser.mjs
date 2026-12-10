@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {copyFile, readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {sketchDialogClosed,traceSketchDialog} from './lib/sketch-dialog-trace.mjs';
+import {liftTouch} from './lib/touch-lift.mjs';
 const [url = 'http://127.0.0.1:8165/', input, output, pdfOutput] = process.argv.slice(2);
 const fixture = ['0','SECTION','2','HEADER','9','$ACADVER','1','AC1021','9','$INSUNITS','70',4,'0','ENDSEC',
  '0','SECTION','2','TABLES','0','TABLE','2','LAYER',
@@ -79,7 +80,7 @@ try {
   },[dx,dy]);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[end]});
-  if(release)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  if(release)await liftTouch(cdp);
  };
  await moveTouch(vertex,4);
  assert.match(await loops.inputValue(),/44, 30/);
@@ -164,7 +165,7 @@ try {
  const snapVertex=dialog.locator('[data-resize="vertex"][data-vertex="1"]');
  await moveTouch(snapVertex,-27.2,15.2,false);
  assert.equal(await dialog.locator('.sketch-snap-label').textContent(),'Intersection');
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await liftTouch(cdp);
  assert.equal(await dialog.getByLabel('Outline points X, Y (mm)').inputValue(),'0, 0\n12.5, 15\n30, 30\n0, 30');
  assert.equal(await rootCount(),0);
  await create.tap();
