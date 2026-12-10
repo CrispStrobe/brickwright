@@ -13172,7 +13172,7 @@ ${document.code}` : document.code;
         return this._exampleLibraryLoading;
     }
 
-    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {
+    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, adoptBench}) {
         const trainer = example.language;
         let ownsDraft = () => true;
         let storage;
@@ -13190,6 +13190,9 @@ ${document.code}` : document.code;
                 isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1'
             });
             if (result.error) throw new Error(result.error);
+            // The bench is a project load this selection started: it replaces
+            // the buffers, which must not disown the selection that asked for it.
+            if (result.ok) adoptBench?.();
             return result.ok;
         };
         if (trainer === 'cp1') {
@@ -13409,7 +13412,11 @@ ${document.code}` : document.code;
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
                 const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
                 if (trainerMachine !== this.activeTrainer()) request.trainerMachine = trainerMachine;
-                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest}) || !isCurrent()) return;
+                const adoptBench = () => {
+                    if (this._codeExampleSelection === request) request.buffers = this.state.buffers;
+                };
+                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest, adoptBench}) ||
+                    !isCurrent()) return;
                 this.setState({codeExampleTitle: title});
                 this.props.dispatch(setProjectTitle(title));
                 return true;

@@ -25,7 +25,7 @@ const methods = [
     'async runViaBlocksOnDevice () {',
     '_publishControlsFor (source) {',
     'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {',
-    'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {',
+    'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest, adoptBench}) {',
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {',
