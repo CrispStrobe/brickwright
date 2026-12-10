@@ -521,8 +521,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         const ptr = M._bw_rgba(handle);
         const width = M._bw_screen_width(handle);
         const height = M._bw_screen_height(handle);
-        // One copy out of the Wasm heap (the heap may grow and detach views).
-        onFrame?.({width, height, pixels: new Uint8ClampedArray(M.HEAPU8.buffer.slice(ptr, ptr + width * height * 4)),
+        onFrame?.({width, height, pixels: new Uint8ClampedArray(M.HEAPU8.slice(ptr, ptr + width * height * 4)),
             aspect: c64 ? width / height : width / (height * 2)});
     };
     // CrispBASIC CPC's file doorbell: a request block at &B790 with status
