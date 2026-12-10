@@ -140,8 +140,6 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable, isRetroProfile,
         remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
-        // The importer fetches its ASM starter tables lazily; tests stub `_asmExamples` instead.
-        loadAsmExamples: async () => ({}), asmExamplesModule: {},
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
