@@ -1123,7 +1123,9 @@ jobs:
           def bounded_inventory():
               # Only an inventory request; never boot, create, install or launch a device.
               import selectors
+              import errno
               import signal
+              import sys
               need(callable(getattr(os, 'waitid', None)) and
                    all(hasattr(os, name) for name in ('P_PID', 'WEXITED', 'WNOHANG', 'WNOWAIT', 'CLD_EXITED')) and
                    signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL)
@@ -1165,6 +1167,12 @@ jobs:
                       os.killpg(process.pid, signal.SIGKILL)
                   except ProcessLookupError:
                       pass
+                  except PermissionError as error:
+                      # Darwin answers EPERM, not ESRCH, when the only member left is
+                      # our exited, unreaped leader (zombieOnlyGroupNegativeObserved);
+                      # the wait below reaps it. Anywhere else EPERM is a real refusal.
+                      if sys.platform != 'darwin' or error.errno != errno.EPERM:
+                          raise
                   process.wait(timeout=2)
                   selector.close()
                   process.stdout.close()

@@ -2378,7 +2378,14 @@ class InterfaceControls(unittest.TestCase):
             child=self.popen(*a,**kw);self.children.append(child);return child
         self.enterContext(mock.patch.object(subprocess,'Popen',side_effect=spawn))
     def cleanup(self,child,**kw):
-        self.cleanup_calls.append(child.pid);os.killpg(child.pid,signal.SIGKILL);return ()
+        self.cleanup_calls.append(child.pid)
+        try:os.killpg(child.pid,signal.SIGKILL)
+        except ProcessLookupError:pass
+        except PermissionError:
+            # Darwin answers EPERM, not ESRCH, for a group whose only member is
+            # the exited, unreaped leader (zombieOnlyGroupNegativeObserved).
+            if sys.platform!='darwin':raise
+        return ()
     def run_command(self,program,**kw):
         return retained_command(('/usr/bin/python3','-c',program),kw.get('cleanup',self.cleanup),deadline=time.monotonic()+kw.get('seconds',2),observe=kw.get('observe'),facts=kw.get('facts'))
     def released(self):
