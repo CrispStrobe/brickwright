@@ -2759,7 +2759,12 @@ class PseudocodeImporter extends React.Component {
 
     restoreCodeBuffer (state, saved) {
         const profile = saved.lang === 'basic' && basicProfileChoices(null).find(item => item.id === saved.profile && item.standalone);
-        if (profile && remoteMachineImagesAllowed()) {
+        // In-app profiles (including compiled SDL) have their own draft
+        // but no machine or DEVICE header. They also work offline.
+        if (profile?.inApp) {
+            return {basicProfile: profile.id, libraryTarget: null, buffers: {...state.buffers, [profile.id]: saved.code}};
+        }
+        if (profile?.device && remoteMachineImagesAllowed()) {
             return {basicProfile: profile.id, libraryTarget: null, buffers: {...state.buffers,
                 [profile.id]: saved.code, pseudocode: `DEVICE ${profile.device.toUpperCase()}\n` +
                     (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}};
