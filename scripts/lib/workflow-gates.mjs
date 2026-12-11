@@ -40,6 +40,13 @@ export const parseJobs = text => {
         if (!job) continue;
         const jt = line.match(/^    timeout-minutes:\s*(\d+)\s*(?:#.*)?$/);
         if (jt) job.timeout = Number(jt[1]);
+        // A per-shard ceiling (`${{ matrix.shard == 'heavy' && 40 || 30 }}`) bounds the job by its
+        // largest literal; timeoutFloor keeps the smallest for checks that need it.
+        const jx = line.match(/^    timeout-minutes:\s*\$\{\{([^}]*)\}\}\s*(?:#.*)?$/);
+        if (jx) {
+            const values = (jx[1].match(/(?<![\w.'"])\d+(?![\w'"])/g) || []).map(Number);
+            if (values.length) { job.timeout = Math.max(...values); job.timeoutFloor = Math.min(...values); }
+        }
         const jn = line.match(/^    name:\s*(.*)$/);
         if (jn) job.name = jn[1].trim();
         const sh = line.match(/^        shard:\s*\[([^\]]*)\]/);

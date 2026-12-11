@@ -8,6 +8,16 @@ completely in the first stratified run, and every product failure it found
 has been fixed on #2637. The remaining work (two Mega CrispBASIC cases,
 wired-button stimulus, the full sharded run, the upstream ESP8266 seat
 fix) is scoped with definitions of done in PLAN.md, "Checkpoint 2026-12-11".
+## Main green and production deploy — handoff 2026-12-11
+
+Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
+the programme stands and scopes the remaining work as tasks T1–T11 with a
+definition of done. In short: #2609, #2664 and bw-board #866 are landed. The
+only deploy blocker is the LM741 gate in `browser (light2)`, fixed by the
+bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
+new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
+device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
+owner decision on required status checks (T11).
 
 ## ZX Spectrum Controller keyboard — 2026-12-06
 

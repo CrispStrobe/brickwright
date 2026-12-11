@@ -1,7 +1,7 @@
 # bw-board pin · precision op-amp reset (bw-board #866)
 
 - Owner: Claude agent, fresh scratch clone on `pin/bw-board-8ddb4c72`.
-- Status: Active
+- Status: DONE (2026-12-11, in the pin-move commit on `pin/bw-board-8ddb4c72`)
 - Base: `8b22a982e` (main).
 - Scope: move the bw-board pin a4e8d567 -> 8ddb4c722d81f38c31b5464ad8f82cd4e11d5bc2
   (bw-board master merge of #866: precision op-amp `reset` hook). Text move in
