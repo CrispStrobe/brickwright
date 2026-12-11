@@ -681,7 +681,11 @@ class CodeMirrorEditor extends React.Component {
                 <button type="button" style={{...button, float: 'right', marginLeft: 6}}
                     aria-label={labels.close} onClick={() => this._editorServices.dismissHelp()}>×</button>
                 {help ? <React.Fragment>
-                    {help.label || help.signature ? <div><code>{help.label || help.signature}</code></div> : null}
+                    {help.label || help.signature ? <div><code>{help.activeRange ? <React.Fragment>
+                        {help.label.slice(0, help.activeRange.from)}
+                        <mark>{help.label.slice(help.activeRange.from, help.activeRange.to)}</mark>
+                        {help.label.slice(help.activeRange.to)}
+                    </React.Fragment> : help.label || help.signature}</code></div> : null}
                     {help.parameters?.[help.activeParameter] ? <div><strong>{labels.parameter}{' '}
                         {help.activeParameter + 1}: {help.parameters[help.activeParameter]}</strong></div> : null}
                     {help.text ? <div style={{whiteSpace: 'pre-wrap'}}>{help.text}</div> : null}

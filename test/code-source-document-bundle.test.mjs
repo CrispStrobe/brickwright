@@ -11,8 +11,11 @@ import {pascalCrcProviderSource} from '../overlay/scratch-gui/src/lib/pascal-crc
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
-import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument,
+import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument, selectLlvmBuild,
     restoreCodeDocumentState, retainPascalExampleDrafts, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {llvmPackRecord, llvmPackIdentity} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
+import {llvmProfile, llvmCxxAvailable} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
+import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
@@ -423,3 +426,26 @@ test('SB3 keeps the exact gallery edition and editable source without learner re
         }
     });
 });
+for (const profile of ['wasm32-wasi-cxx', 'wasm32-wasi-libcxx']) {
+    test(`a real .sb3 round trip keeps ${profile} source and pack identity without compiler bytes`, async () => {
+        const record = llvmPackRecord();
+        const selected = llvmProfile(profile);
+        assert.ok(llvmCxxAvailable(record, selected));
+        assert.ok(codeLanguageRoutes('c', null).some(route => route.id === selected.route));
+        assert.equal(codeLanguageRoutes('c', 'arduino-uno').some(route => route.id === selected.route), false);
+        await withBrowser(async () => {
+            const code = '// é 😀\r\nint main() { return []{ return 42; }(); }\r\n';
+            const identity = llvmPackIdentity(record);
+            const saved = selectLlvmBuild(createCodeDocument({lang: 'c', code}), identity, profile);
+            globalThis.localStorage = memoryStorage({[CODE_AUTOSAVE_KEY]: serializeCodeDocument(saved)});
+            const bundle = await attachBrickwrightState(new Blob([await archive()]));
+            const zip = await JSZip.loadAsync(await bundle.arrayBuffer());
+            assert.deepEqual(Object.keys(zip.files).filter(path => !zip.files[path].dir).sort(), [BUNDLE_PATH, 'project.json'].sort());
+            globalThis.localStorage = memoryStorage({});
+            assert.equal((await extractBrickwrightState(await bundle.arrayBuffer())).outcome, 'loaded');
+            const restored = restoreCodeDocumentState(JSON.parse(globalThis.localStorage.getItem(CODE_AUTOSAVE_KEY)));
+            assert.equal(restored.buffers.c, code);
+            assert.deepEqual(restored.codeDocument.llvm, {...identity, profile});
+        });
+    });
+}

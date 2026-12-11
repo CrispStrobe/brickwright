@@ -59,8 +59,7 @@ const signatures = [
     'activeVisualSketchCircuit () {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
-    'async runSketchOnAvr () {',
-    'activeVisualSketchCircuit () {'
+    'async runSketchOnAvr (mode) {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace("import('../../lib/dwarf-line-sites.js')", 'loadRiscvLineSites()')

@@ -94,6 +94,7 @@ on:
       - 'test/basic-6502-*.test.mjs'
       - 'test/code-language-bbc6502.test.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-llvm-route.mjs'
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
       - 'scripts/verify-code-machine-profile-regressions.mjs'
@@ -240,6 +241,7 @@ on:
       - 'test/basic-6502-*.test.mjs'
       - 'test/code-language-bbc6502.test.mjs'
       - 'scripts/verify-code-editor-routes.mjs'
+      - 'scripts/verify-llvm-route.mjs'
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
       - 'scripts/verify-code-machine-profile-regressions.mjs'
@@ -666,6 +668,11 @@ jobs:
       - name: Install Chromium for the production app
         timeout-minutes: 10
         run: ./node_modules/.bin/playwright install --with-deps chromium
+      # STM32F103 runs on the same hash-locked LabWired engine used by the
+      # full editor build. Webpack copies these assets from static/ at build time.
+      - name: Stage the pinned STM32 simulator for the LLVM Code journey
+        if: ${{ startsWith(github.head_ref, 'feat/llvm-') }}
+        run: node scripts/sync-labwired-wasm.mjs
       - name: Build the complete production editor
         id: build_editor
         env:
@@ -683,6 +690,19 @@ jobs:
           mkdir -p artifacts/crispbasic-production
           node -e 'console.log(JSON.stringify({commit: process.env.GITHUB_SHA, node: process.version, nodeEnv: process.env.NODE_ENV, cad: process.env.BW_ENABLE_CAD, fpga: process.env.BW_ENABLE_FPGA}, null, 2))' > artifacts/crispbasic-production/environment.json
           npm --prefix packages/scratch-gui run build 2>&1 | tee artifacts/crispbasic-production/build.log
+      # Reuse this production build for LLVM drafts. Keep the optional pack
+      # download out of ordinary CrispBASIC and unrelated editor checks.
+      - name: Drive the installed Clang pack through the assembled Code tab
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' && startsWith(github.head_ref, 'feat/llvm-') }}
+        timeout-minutes: 8
+        env:
+          LLVM_ROUTE_TRACE: '1'
+          LLVM_ROUTE_SCREENSHOT: artifacts/crispbasic-production/llvm-route-failure.png
+        run: |
+          gui=packages/scratch-gui
+          test -s "$gui/build/static/labwired/labwired_wasm.js"
+          cmp "$gui/static/labwired/labwired_wasm_bg.wasm" "$gui/build/static/labwired/labwired_wasm_bg.wasm"
+          node scripts/verify-llvm-route.mjs --built 2>&1 | tee artifacts/crispbasic-production/llvm-route.log
       - name: Verify the emitted runtime's bytes and production asset boundary
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         run: node scripts/verify-crispbasic-production-assets.mjs 2>&1 | tee artifacts/crispbasic-production/assets.log

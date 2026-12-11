@@ -106,6 +106,10 @@ the [browser check](../scripts/verify-code-basic-6502.mjs) tests completion,
 undo and navigation, then steps from BASIC to the guest processor. It runs
 fifteen NMOS, nineteen W65C02 and five portable Z80 examples, then reopens an edited project
 for each CPU offline after warming the editor. A browser with an empty cache still needs the editor assets.
+The optional CrispLLVM v0.3.0 pack adds C completion and syntax checks for
+freestanding WebAssembly, WASI and STM32F103. The [C profile guide](CODE-IDE.md#c-with-crispllvm)
+also covers the STM32 source breakpoint route. Signature help and RV32 DWARF
+require a later pinned pack. C navigation and hover remain open.
 
 **Remaining:** qualify additional language/runtime providers; expand supported
 JavaScript binding and type information where producer evidence supports it.
