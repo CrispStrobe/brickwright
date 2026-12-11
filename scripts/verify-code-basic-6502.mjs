@@ -417,7 +417,16 @@ try {
     await select(page, 'crispbasic');
     const offline = await page.reload();
     assert.ok(offline.ok() && offline.fromServiceWorker());
-    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    // A new renderer may report navigator.onLine=true after a service worker
+    // navigation. Prove that even an uncached request cannot reach the origin.
+    assert.equal(server.listening, false);
+    assert.equal(await page.evaluate(async () => {
+        try {
+            await fetch('/offline-probe-' + crypto.randomUUID(), {cache: 'no-store'});
+            return true; // Even an HTTP 404 would mean a reachable server.
+        } catch (error) { if (error.name !== 'TypeError') throw error; }
+        return false;
+    }), false, 'unexpected response from the stopped origin');
     await restoreProject(page, saved, nmosProject);
     await screenshot(page, 'reopened');
     await restoreProject(page, cmosSaved, cmosProject);
