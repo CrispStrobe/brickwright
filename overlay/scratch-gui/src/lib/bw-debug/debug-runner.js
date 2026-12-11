@@ -1338,9 +1338,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
         }
-        if (targetKind === 'riscv32' && sess?.halted && sess.why?.cause === 'exited') {
-            phase = 'exited';
-        } else if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
+        if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
         const sourceState = sourceDebug ? sourceDebug.snapshot(phase === 'paused') : null;
         return {
             phase,

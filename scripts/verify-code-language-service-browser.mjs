@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
 // Focused component proof. Builds the shipping CodeMirror wrapper and its real
-// packaged language service; no assembled-app, deployment or device claim.
+// packaged language services; no assembled-app, deployment or device claim.
 // Run after dependency integration: node scripts/verify-code-language-service-browser.mjs
 // Optional: PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH and BW_CODE_LANGUAGE_ARTIFACTS.
 import assert from 'node:assert/strict';
@@ -284,6 +284,155 @@ try {
     assert.equal((await snapshot()).selected, 'greet');
     check('the compact German outline supports keyboard navigation without page overflow');
     await page.screenshot({path: join(artifacts, 'compact.png'), fullPage: true});
+
+    // Python takes the same shipping service boundary. Keep this after the
+    // JavaScript journey so a second provider must still load independently.
+    await page.setViewportSize({width: 1100, height: 760});
+    const mountPython = options => mount({lang: 'python', runtime: 'skulpt', profile: 'skulpt',
+        environment: 'console', ...options});
+    assert.ok(!requests.some(request => /bw-code-language-python/.test(request)),
+        'JavaScript work must not load the optional Python provider');
+    let releasePythonProvider;
+    const pythonProviderGate = new Promise(done => { releasePythonProvider = done; });
+    await page.route('**/bw-code-language-python.js', async route => {
+        await pythonProviderGate;
+        await route.continue();
+    });
+    const pythonProviderRequest = page.waitForRequest(request => request.url().endsWith('/bw-code-language-python.js'));
+    await mountPython({source: 'pri'});
+    await page.keyboard.press('Control+Space');
+    await pythonProviderRequest;
+    await page.evaluate(() => window.ideLanguageBrowser.update({lang: 'micropython',
+        languageServiceContext: {language: 'micropython', runtime: 'pico-micropython',
+            profile: 'pico-simulator', environment: 'pico'}}));
+    releasePythonProvider();
+    await page.unroute('**/bw-code-language-python.js');
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(() => !document.querySelector('.cm-tooltip-autocomplete'));
+    assert.equal(await page.getByTestId('bw-code-language-tools').count(), 0);
+    assert.equal(await page.evaluate(() => window.ideLanguageBrowser.command('complete')), false);
+    await expectText('pri');
+    check('Python loads independently and a delayed chunk cannot publish into a MicroPython board profile');
+
+    await mountPython({source: 'pri'});
+    await complete();
+    await page.locator('.cm-completionLabel').filter({hasText: /^print$/}).click();
+    await expectText('print');
+    assert.equal((await snapshot()).undoDepth, 1);
+    await page.keyboard.press('Control+z');
+    await expectText('pri');
+    check('Python Ctrl-Space inserts a Skulpt built-in as one undoable edit');
+
+    await mountPython({source: '', controlled: true});
+    await page.keyboard.type('pri', {delay: 25});
+    await page.locator('.cm-tooltip-autocomplete').waitFor();
+    await page.locator('.cm-completionLabel').filter({hasText: /^print$/}).click();
+    await expectText('print');
+    await page.keyboard.press('Control+z');
+    await expectText('pri');
+    check('Python automatic completion survives controlled parent revisions');
+
+    const pythonSymbols = "greeting = 'Hello'\ndef greet(name, suffix, times):\n    local = suffix\n    return name + local\ngreet(greeting, '!', 2)";
+    await mountPython({source: pythonSymbols, breakpoints: [3], highlightedLine: 3,
+        diagnostic: {from: 0, to: 8, severity: 'warning', message: 'Fixture Python diagnostic'}});
+    await select(pythonSymbols.lastIndexOf('greet(') + 2);
+    const beforePythonNavigation = await snapshot();
+    await page.keyboard.press('F12');
+    await page.waitForFunction(() => window.ideLanguageBrowser.snapshot().selected === 'greet');
+    assert.equal((await snapshot()).selection.ranges[0].anchor, pythonSymbols.indexOf('greet('));
+    await select(pythonSymbols.indexOf('return name') + 'return na'.length);
+    await page.keyboard.press('F12');
+    await page.waitForFunction(() => window.ideLanguageBrowser.snapshot().selected === 'name');
+    const afterPythonNavigation = await snapshot();
+    assert.equal(afterPythonNavigation.selection.ranges[0].anchor, pythonSymbols.indexOf('name,'));
+    for (const key of ['text', 'breakpoints', 'highlighted', 'diagnosticCount', 'undoDepth']) {
+        assert.deepEqual(afterPythonNavigation[key], beforePythonNavigation[key], `Python navigation changed ${key}`);
+    }
+    check('Python F12 resolves functions and parameters while preserving Problems, breakpoints and history');
+
+    await page.keyboard.press('Control+Shift+o');
+    const pythonOutline = page.getByTestId('bw-code-outline');
+    await pythonOutline.getByRole('button', {name: /^greet\b/}).waitFor();
+    await pythonOutline.getByRole('button', {name: /^local\b/}).click();
+    assert.equal((await snapshot()).selected, 'local');
+    assert.equal((await snapshot()).selection.ranges[0].anchor, pythonSymbols.indexOf('local ='));
+    await pythonOutline.getByRole('button', {name: /^greeting\b/}).click();
+    assert.equal((await snapshot()).selected, 'greeting');
+    check('Python outline follows exact module and function-local declarations');
+    await page.screenshot({path: join(artifacts, 'python-outline.png'), fullPage: true});
+
+    await mountPython({source: 'print("hello")'});
+    await select(2);
+    await page.getByTestId('bw-code-symbol-info').focus();
+    await page.keyboard.press('Enter');
+    await help.waitFor();
+    assert.match(await help.innerText(), /print/);
+    const printPosition = await page.evaluate(() => window.ideLanguageBrowser.position(2));
+    await page.mouse.move(printPosition.left + 2, (printPosition.top + printPosition.bottom) / 2);
+    await hover.waitFor();
+    assert.match(await hover.innerText(), /print/);
+    await page.mouse.move(0, 0);
+    check('Python keyboard symbol information and pointer hover share the packaged built-in metadata');
+
+    const pythonSignature = "def greet(name, suffix, times):\n    return name + suffix\ngreet('hello', str(len([1, 2])), ";
+    await mountPython({source: pythonSignature});
+    await page.keyboard.press('Control+Shift+Space');
+    await help.waitFor();
+    assert.match(await help.innerText(), /greet/);
+    assert.match(await help.innerText(), /times/);
+    assert.equal(await help.getAttribute('data-active-parameter'), '2');
+    check('Python signature help counts nested calls and collection arguments correctly');
+
+    await mountPython({source: 'pri'});
+    await page.evaluate(() => window.ideLanguageBrowser.holdCompletion());
+    await page.waitForFunction(() => window.ideLanguageBrowser.heldCompletion().ready);
+    await page.evaluate(() => window.ideLanguageBrowser.update({lang: 'javascript',
+        languageServiceContext: {language: 'javascript', runtime: 'javascript-console',
+            profile: 'classic', environment: 'console'}}));
+    await page.evaluate(() => window.ideLanguageBrowser.releaseCompletion());
+    await page.waitForFunction(() => window.ideLanguageBrowser.heldCompletion().finished);
+    const pythonHeld = await page.evaluate(() => window.ideLanguageBrowser.heldCompletion());
+    assert.equal(pythonHeld.current, false);
+    assert.equal(pythonHeld.empty, true);
+    await expectText('pri');
+    await mountPython({source: 'pri'});
+    const pythonArchived = await page.evaluate(() => window.ideLanguageBrowser.archiveCompletion());
+    assert.ok(pythonArchived.includes('print'));
+    await page.evaluate(() => window.ideLanguageBrowser.update({languageServiceContext: {
+        language: 'python', runtime: 'pico-micropython', profile: 'pico-simulator', environment: 'pico'
+    }}));
+    assert.equal(await page.getByTestId('bw-code-language-tools').count(), 0);
+    await page.evaluate(() => window.ideLanguageBrowser.applyArchivedCompletion('print'));
+    await expectText('pri');
+    check('switching from Python rejects delayed replies and retained completion callbacks');
+
+    await mountPython({source: 'local_value = 42\nlocal_v'});
+    const pythonOfflineStart = requests.length;
+    await context.setOffline(true);
+    await complete();
+    await page.locator('.cm-completionLabel').filter({hasText: /^local_value$/}).click();
+    await expectText('local_value = 42\nlocal_value');
+    await page.keyboard.press('F12');
+    await page.waitForFunction(() => window.ideLanguageBrowser.snapshot().selected === 'local_value');
+    await page.getByTestId('bw-code-outline-toggle').click();
+    await page.getByTestId('bw-code-outline').getByRole('button', {name: /^local_value\b/}).waitFor();
+    assert.equal(requests.length, pythonOfflineStart, 'cached Python assistance must not issue further requests');
+    check('Python completion, definition and outline work offline with previously loaded packaged assets');
+    await context.setOffline(false);
+
+    await page.setViewportSize({width: 380, height: 700});
+    await mountPython({source: pythonSymbols, locale: 'de'});
+    await page.getByRole('group', {name: 'Sprachwerkzeuge'}).waitFor();
+    await page.getByTestId('bw-code-outline-toggle').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('bw-code-outline').getByRole('button', {name: /^greet\b/}).focus();
+    await page.keyboard.press('Enter');
+    assert.equal((await snapshot()).selected, 'greet');
+    const pythonDimensions = await page.evaluate(() => ({width: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth}));
+    assert.ok(pythonDimensions.scroll <= pythonDimensions.width + 1, JSON.stringify(pythonDimensions));
+    check('Python language tools and outline remain keyboard accessible in a compact German layout');
+    await page.screenshot({path: join(artifacts, 'python-compact.png'), fullPage: true});
 
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(consoleErrors, []);

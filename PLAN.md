@@ -209,7 +209,10 @@ replies cannot silently transfer control or stale inspection into another run.
 The next work is scoped in the [Code IDE roadmap](docs/CODE-IDE-ROADMAP.md)
 (IDE-01–IDE-08), updated 9 December 2026. The first language-mode, Problems and
 JavaScript console language-service slices are implemented in integration PR
-#2609. Extend the qualified language/provider coverage and reuse the current
+#2609. The [Python/Skulpt provider](lanes/2026-12-09-code-ide-python.md) is
+implemented and locally qualified in stacked [PR #2636](https://github.com/CrispStrobe/brickwright/pull/2636),
+respecting #2609's push freeze. Extend qualified
+language/provider coverage and reuse the current
 debugger and execution owners as the workspace and inspection APIs expand.
 Existing LP2–LP4 board work, application WASM and LP5 device-WASM work
 retain their separate runtime, ABI, memory and host qualification gates.

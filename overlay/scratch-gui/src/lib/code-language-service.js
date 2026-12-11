@@ -12,6 +12,10 @@ const JAVASCRIPT_CONSOLE = Object.freeze({
     id: 'javascript-console',
     capabilities: CODE_LANGUAGE_OPERATIONS
 });
+const PYTHON_CONSOLE = Object.freeze({
+    id: 'python-skulpt',
+    capabilities: CODE_LANGUAGE_OPERATIONS
+});
 
 const BBC6502 = Object.freeze({
     id: 'bbc6502',
@@ -43,6 +47,9 @@ const descriptorFor = context => {
     if (context.language === 'c' && context.runtime === 'crispllvm' && CRISPLLVM_PROFILES.includes(context.profile)) {
         return context.llvmSignature === true ? CRISPLLVM_SIGNATURE : CRISPLLVM_C;
     }
+    if (context.language === 'python' && context.runtime === 'skulpt' && context.profile === 'skulpt') {
+        return PYTHON_CONSOLE;
+    }
     return null;
 };
 
@@ -57,6 +64,8 @@ export const loadCodeLanguageProvider = context => {
             import(/* webpackChunkName: "bw-code-language-bbc6502" */ './code-language-services/bbc6502.js') :
             descriptor === CRISPLLVM_C || descriptor === CRISPLLVM_SIGNATURE ?
                 import(/* webpackChunkName: "bw-code-language-crispllvm-c" */ './code-language-services/crispllvm-c.js') :
+            descriptor === PYTHON_CONSOLE ?
+                import(/* webpackChunkName: "bw-code-language-python" */ './code-language-services/python.js') :
                 import(/* webpackChunkName: "bw-code-language-javascript" */ './code-language-services/javascript.js');
         providers.set(descriptor, loading.then(module => module.default).catch(error => {
             // A failed optional chunk must not disable later retries.
