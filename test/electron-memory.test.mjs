@@ -44,14 +44,15 @@ test('literal extents are inclusive, string contents are excluded and dimensions
     assert.throws(() => inventory(input.replace('j%(0)', 'j%(a%)')), /literal slim array/);
 });
 
-test('twenty-six numbered BASIC II editions track the current slim sources in both languages', async () => {
+test('thirty-six numbered BASIC II editions track the current slim sources in both languages', async () => {
     const editions = await ports();
-    assert.equal(new Set(editions.map(({name}) => name)).size, 26);
+    assert.equal(new Set(editions.map(({name}) => name)).size, 36);
     await Promise.all(editions.map(async ({name, id, lines}) => {
         const path = new URL('../examples/electron-basic-ii/' + name + '.bas', import.meta.url);
         assert.equal((await readFile(path, 'utf8')).replaceAll('\r\n', '\n'), lines.join('\n') + '\n');
         const mode = {piano: 4, planets: 4, gomoku: 4, patterns: 5, island: 5,
-            greeter: 4, rivergame: 4, bugzap: 4, marslander: 4}[id] || 1;
+            greeter: 4, rivergame: 4, bugzap: 4, marslander: 4,
+            sketch: 5, turtle: 5, solver: 4, keyboard: 6, dodgems: 4}[id] || 1;
         assert.ok(lines[1].startsWith('2MODE ' + mode + ':save%=@%:@%=0:'));
         assert.ok(lines[1].endsWith('@%=save%'));
         if (id !== 'biorhythms') assert.match(lines[1], /arrows%=.*PROCmain:A%=4:X%=arrows%:Y%=0:CALL &FFF4/);

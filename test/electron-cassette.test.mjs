@@ -13,7 +13,7 @@ const en = deck(editions, 'en');
 const de = deck(editions, 'de');
 
 test('Both INTRO listings offer only complete pairs, with stable menu numbers and unique MOS file names', async () => {
-    assert.equal(en.visits.length, 13);
+    assert.equal(en.visits.length, 18);
     assert.equal(de.visits.length, en.visits.length);
     const names = new Set();
     for (const {visits, menu} of [en, de]) {
@@ -80,7 +80,7 @@ test('Swap UEFs, revisit CLOCK in German and retain the time, visit count and se
         const steps = [];
         const key = (value, text = '', mount) => steps.push({value, text, mount});
         const enter = (text, mount) => key('\r', text, mount);
-        key('h', '* visited 0/13');
+        key('h', '* visited 0/18');
         key(' ', 'TWO WAYS TO PLAY');
         key('+'); key('-', 'Return for day 59');
         key('9'); key('9'); enter();
@@ -88,12 +88,12 @@ test('Swap UEFs, revisit CLOCK in German and retain the time, visit count and se
         key('\x7f'); key('3'); enter(); key('m', 'visit/PIANO.uef');
         key('1'); enter(); enter('visit/CLOCK.uef', enClock);
         key('Q', '14:23:00');
-        key('l', '* visited 1/13');
-        key('3', '* besucht 1/13'); enter(); enter('visit/de-PIANO.uef', dePiano);
+        key('l', '* visited 1/18');
+        key('3', '* besucht 1/18'); enter(); enter('visit/de-PIANO.uef', dePiano);
         key('A', 'PIANO'); key('Q', 'Tonhoehe 53');
-        key('1', '* besucht 2/13'); enter(); enter('visit/de-CLOCK.uef', deClock);
+        key('1', '* besucht 2/18'); enter(); enter('visit/de-CLOCK.uef', deClock);
         key('Q', 'Folge den Zeigern');
-        key('Q', '* besucht 2/13');
+        key('Q', '* besucht 2/18');
         function* commands () {
             yield 'MODE 6';
             assert.match((yield 'LOAD""').output, /INTRO\s+00/);

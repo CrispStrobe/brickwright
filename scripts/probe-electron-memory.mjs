@@ -8,7 +8,7 @@ import {readFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {createContext, runInContext} from 'node:vm';
+import {constants, createContext, runInContext} from 'node:vm';
 import {asciiText, starterEditions} from './probe-electron-profiles.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -24,7 +24,8 @@ async function boot (checkout) {
     assert.equal(sha(basic), '45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079');
     const media = {'./os.rom': os, './basic.rom': basic};
     let tick;
-    const context = createContext({
+    const context = createContext(constants.DONT_CONTEXTIFY);
+    Object.assign(context, {
         performance,
         setTimeout: callback => { tick = callback; },
         document: {getElementById: () => ({getContext: () => ({

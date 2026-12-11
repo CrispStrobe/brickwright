@@ -9,7 +9,12 @@ import {greeter, rivergame} from './electron-basic-ii-lessons.mjs';
 import {compact} from './electron-basic-ii-compact.mjs';
 import {marslander, bugzap} from './electron-basic-ii-motion.mjs';
 
-const packed = {greeter, rivergame, marslander, bugzap};
+import {sketch, turtle} from './electron-basic-ii-drawing.mjs';
+import {keyboard} from './electron-basic-ii-keyboard.mjs';
+import {dodgems} from './electron-basic-ii-dodgems.mjs';
+import {solver} from './electron-basic-ii-solver.mjs';
+
+const packed = {sketch, turtle, keyboard, dodgems, solver, greeter, rivergame, marslander, bugzap};
 const extended = {piano, patterns, planets, island, gomoku, ...packed};
 
 // Branch destinations refer to emitted lines, never to positions in the input.
@@ -161,7 +166,7 @@ function statements (line) {
 export function basicII ({id, slim, language = 'en'}) {
     const large = Object.hasOwn(extended, id);
     if (large) slim = extended[id](slim, language);
-    const mode = large ? (/^MODE 5$/m.test(slim) ? 5 : 4) : 1;
+    const mode = large ? Number(slim.match(/^MODE ([56])$/m)?.[1] || 4) : 1;
     const colours = {
         message: [0, 2, 3, 7], bye: [0, 2, 3, 7],
         clock: [0, 7, 6, 1], biorhythms: [0, 7, 6, 3]
@@ -212,7 +217,7 @@ export function basicII ({id, slim, language = 'en'}) {
         const block = blocks.at(-1);
         let match;
         if (line === 'PROCmain') emit('MODE ' + mode + ':save%=@%:@%=0:' + enter + 'PROCmain:' + leave + '@%=save%');
-        else if (/^MODE [1459]$/.test(line) || (large && /^PRIVATE /.test(line))) continue;
+        else if (/^MODE [14569]$/.test(line) || (large && /^PRIVATE /.test(line))) continue;
         else if (!large && (match = /^COLOUR ([0-3]),\d+,\d+,\d+$/.exec(line))) {
             emit('VDU 19,' + match[1] + ',' + colours[id][match[1]] + ',0,0,0');
         } else if ((match = /^IF (.+) THEN$/.exec(line))) open('IF', match[1]);

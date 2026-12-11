@@ -1,5 +1,5 @@
 10REM SPDX-License-Identifier: BSD-3-Clause
-20MODE 1:save%=@%:@%=0:n%=13
+20MODE 1:save%=@%:@%=0:n%=18
 30VDU 19,1,6,0,0,0,19,2,3,0,0,0,23,1,0;0;0;0;
 40A%=4:X%=1:Y%=0:old%=(USR(&FFF4) AND &FF00) DIV 256
 50DIM num%(n%),id$(n%),note$(n%),tip$(n%)
@@ -62,8 +62,8 @@
 870NEXT
 880COLOUR 1:PRINT TAB(2,3);FNtr("CASSETTES   * visited ","KASSETTEN   * besucht ");v%;"/";n%
 890PROCtip
-900COLOUR 3:PRINT TAB(2,22);FNtr("Number or +/- then Return","Nummer oder +/- und Enter")
-910PRINT TAB(2,24);FNtr("G  Guided tour     L  Deutsch","G  Rundgang       L  English")
+900COLOUR 3:PRINT TAB(2,23);FNtr("Number or +/- then Return","Nummer oder +/- und Enter")
+910PRINT TAB(2,25);FNtr("G  Guided tour     L  Deutsch","G  Rundgang       L  English")
 920PRINT TAB(2,26);FNtr("H  Tape help       Q  Quit","H  Kassettenhilfe Q  Ende")
 930IF done% PRINT TAB(2,30);FNtr("Tour complete!","Rundgang beendet!");:done%=FALSE
 940ENDPROC
@@ -99,10 +99,10 @@
 1300DEF PROCrow(i%)
 1310LOCAL a$:a$=" ":IF (S% AND 2^(num%(i%)-1))<>0 a$="*"
 1320COLOUR 3:IF i%=U% COLOUR 130:COLOUR 0
-1330PRINT TAB(1,4+i%);a$;RIGHT$(" "+STR$(num%(i%)),2);"  ";id$(i%);SPC(12-LEN(id$(i%)));LEFT$(note$(i%)+STRING$(20," "),20);
+1330PRINT TAB(1,3+i%);a$;RIGHT$(" "+STR$(num%(i%)),2);"  ";id$(i%);SPC(12-LEN(id$(i%)));LEFT$(note$(i%)+STRING$(20," "),20);
 1340COLOUR 128:COLOUR 3:ENDPROC
 1360DEF PROCtip
-1370COLOUR 2:PRINT TAB(2,20);LEFT$(tip$(U%)+STRING$(37," "),37);:COLOUR 3
+1370COLOUR 2:PRINT TAB(2,22);LEFT$(tip$(U%)+STRING$(37," "),37);:COLOUR 3
 1380ENDPROC
 1400DEF PROCmove(step%)
 1410LOCAL was%:was%=U%:U%=(U%+n%+step%-1) MOD n%+1
@@ -120,4 +120,9 @@
 2090DATA 13,"PLANETS","Find the moon","Mond finden","2 hides the moon. J for contact.","2 verbirgt den Mond. J zum Kontakt."
 2100DATA 14,"GREETER","Teach a greeting","Begruessung","Enter a name. Try T to teach.","Namen eingeben. T zum Lehren."
 2110DATA 15,"RIVERGAME","Cross the river","Fluss ueberqueren","H for a hint. U undoes a move.","H gibt Tipps. U nimmt zurueck."
-2120DATA 19,"BYE","Edit a farewell","Abschied gestalten","N for an idea. L opens the lab.","N zeigt Ideen. L fuer die Werkstatt."
+2120DATA 5,"KEYBOARD","Typing coach","Tippen lernen","1 to type. Ctrl-I for menu. Q quits.","1 tippen. Ctrl-I Menue. Q beendet."
+2130DATA 2,"SKETCH","Draw a picture","Bild zeichnen","B K K Return. U undoes. Y restores.","B K K Enter. U zurueck. Y vorwaerts."
+2140DATA 6,"DODGEMS","Plan a turn","Kurven planen","J next junction. U rewind. L lab.","J zur Kreuzung. U zurueck. L Labor."
+2150DATA 16,"TURTLE","Draw with commands","Zeichne mit Befehlen","GRID Return. F 3;R 90;F 5 Return.","GRID Enter. F 3;R 90;F 5 und Enter."
+2160DATA 17,"SOLVER","Solve a maze","Labyrinth loesen","4 Return. Try LAB or RULE BEST.","4 Enter. LAB oder RULE BEST testen."
+2170DATA 19,"BYE","Edit a farewell","Abschied gestalten","N for an idea. L opens the lab.","N zeigt Ideen. L fuer die Werkstatt."

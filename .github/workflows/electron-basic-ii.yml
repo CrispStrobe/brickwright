@@ -16,6 +16,10 @@ on:
       - 'packages/crisp-basic/scripts/electron-starter-*.mjs'
       - 'test/electron-memory.test.mjs'
       - 'test/electron-gomoku.test.mjs'
+      - 'test/electron-drawing.test.mjs'
+      - 'test/electron-keyboard.test.mjs'
+      - 'test/electron-projection.test.mjs'
+      - 'test/electron-solver.test.mjs'
 permissions:
   contents: read
 jobs:
@@ -30,7 +34,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the storage inventory, branches and bilingual listings without ROM images
-        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs
       - name: Reproduce the exported source files in a fresh directory
         run: |
           node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"

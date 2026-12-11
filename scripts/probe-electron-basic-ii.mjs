@@ -16,6 +16,17 @@ import {basicII} from './lib/electron-basic-ii.mjs';
 // 10 KiB display ports exercise their own controls and localized output.
 // In PIANO, X is unbound. Allow time for the final note and silence before 3.
 const trials = {
+    sketch: ['BKK\r8N2G\rUYCUQ', ['Shape drawn.', 'Picture restored.'], ['Fertig.', 'Bild wieder da.']],
+    turtle: ['GRID\rF 3;R 90;F 5\rZ\rQ\r', ['On target!', 'Undone'], ['Im Ziel!', 'Zurueck']],
+    keyboard: ['6aAAAa\tD9HF9S\r7\tQ',
+        ['Lesson complete.', 'Due now 2', 'Lessons 1   Clean 1', 'Yesterday', 'FINGERS', 'Daily goal', 'Review a'],
+        ['Geschafft!', 'Faellig 2', 'Uebungen 1   Perfekt 1', 'Gestern', 'FINGER', 'Tagesziel', 'Wiederhole a']],
+    dodgems: ['JUTJ4INQ',
+        ['SCORE 6  BEST 6', 'SCORE 0  BEST 6', 'RING 1 -> 3', 'Locked 3'],
+        ['PUNKTE 6  REKORD 6', 'PUNKTE 0  REKORD 6', 'RING 1 -> 3', 'Fest 3']],
+    solver: ['NXTWHT4\rR 90:F 9:L 90:F 6:L 90:F 7\rZ\rQ\r',
+        ['Explored 1', 'Wall ahead.', 'Hint E', 'Finished! A shortest route.', 'Action undone.'],
+        ['Besucht 1', 'Wand voraus.', 'Tipp O', 'Ziel! Ein kuerzester Weg.', 'Aktion zurueckgenommen.']],
     piano: ['ASP' + 'X'.repeat(12) + '3ASQ', ['Playing 2/2', 'Phrase complete!'], ['Spiele 2/2', 'Geschafft!']],
     patterns: ['12SQ', ['Saved. B to compare'], ['Gespeichert']],
     planets: ['2JQ', ['Hidden behind', 'Partly hidden'], ['Ganz verdeckt', 'Teils verdeckt']],
@@ -38,10 +49,10 @@ const trials = {
 export async function ports (activity) {
     const listings = (await starterEditions()).filter(({id}) =>
         ['bye', 'message', 'clock', 'biorhythms'].includes(id) || Object.hasOwn(trials, id));
-    assert.equal(listings.length, 26);
+    assert.equal(listings.length, 36);
     return listings.filter(({id}) => !activity || id === activity).map(({id, language, input, anchor, slim}) => {
         const lines = basicII({id, language, slim: asciiText(slim)});
-        const header = /^2MODE ([145]):/.exec(lines[1]);
+        const header = /^2MODE ([1456]):/.exec(lines[1]);
         assert.ok(header, 'Missing startup display mode in ' + id);
         const mode = Number(header[1]);
         const trial = trials[id];
@@ -52,7 +63,7 @@ export async function ports (activity) {
 }
 
 export async function check (checkout, {id, language, input, anchors, mode, lines}, tape) {
-    const himem = mode === 1 ? 12288 : 22528;
+    const himem = mode === 1 ? 12288 : mode === 6 ? 24576 : 22528;
     const sounds = [];
     let page;
     let tokenized;
