@@ -1810,7 +1810,10 @@ jobs:
           - shard: ${{ needs.scope.outputs.robotlab != 'true' && 'robotaddon24' || 'none' }}
           - shard: ${{ needs.scope.outputs.robotlab != 'true' && 'robotview' || 'none' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # heavy gets 40: it needs ~21 min on a typical runner and was cut off at 30 with
+    # every gate green on a slow one (run 48646222272 attempt 2: build 216 s, S040
+    # 405 s). Every other shard keeps 30. Raised with the owner's approval 2026-12-11.
+    timeout-minutes: ${{ matrix.shard == 'heavy' && 40 || 30 }}
     # Job-level permissions REPLACE the workflow's for this job, so the two it
     # needs are both named: contents to check out, actions so the last step can
     # read this run's own steps (scripts/audit-job-steps.mjs). Scoped here rather
