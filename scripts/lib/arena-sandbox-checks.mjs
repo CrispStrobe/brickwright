@@ -78,8 +78,12 @@ export async function verifyEmptyArena (browser, url, check, evidence) {
         await page.route('**/static/spike-arena/**', () => {}); // Deliberately keep challenge requests pending.
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        const devices = page.getByTestId('bw-device-select');
-        await devices.selectOption('spike', {timeout: 60000});
+        // The Code menu offers the arena once the program names SPIKE (or its
+        // extension is loaded); SPIKE is not a chip in the device picker.
+        const editor = page.locator('.cm-content').first();
+        await editor.waitFor({timeout: 60000});
+        await editor.click();
+        await page.keyboard.insertText('DEVICE SPIKE\n');
         await openSpikeArena(page);
         await page.getByTestId('bw-spike-arena-sandbox').click();
         await page.waitForFunction(() => window.__bwSpikeArena?.mode === 'sandbox');

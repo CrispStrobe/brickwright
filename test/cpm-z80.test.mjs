@@ -223,6 +223,8 @@ test('bounded CP/M output reaches the Cowgol editor with a truncation notice', a
         cowgolCompilerAvailable: target => target === 'z80-cpm'
     });
     const editor = Object.assign(new Editor(), {
+        // runNativeCowgol binds the build to the editor's VM (build ownership).
+        props: {vm: {}},
         state: {lang: 'cowgol'},
         activeCode: () => 'Cowgol source',
         codeDevice: () => null,

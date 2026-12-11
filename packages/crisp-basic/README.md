@@ -1,49 +1,57 @@
 # CrispBASIC
 
-CrispBASIC runs BBC BASIC programs and compiles a documented BASIC subset into
-standalone programs. It includes a command-line runner, embeddable runtimes,
-an SDL application bundler and a compiler for desktop systems, guest machines
-and microcontrollers.
+CrispBASIC is a BBC BASIC development kit. It builds on Richard Russell’s
+[BBC BASIC for SDL (BBCSDL)](https://github.com/rtrussell/BBCSDL) interpreter
+and adds an [independent compiler](COMPILER.md), a [command-line interface](CLI.md),
+[embeddable runtimes](ARCHITECTURE.md), and tools for shipping and debugging
+BASIC programs.
 
-## Try it
+- **Run BASIC** from a terminal, in a desktop SDL application with graphics
+  and sound, or in a [restricted WebAssembly runtime](wasm/README.md) in Node.js
+  or a browser.
+- **Compile BASIC** to C99 or compact C89, then build native executables,
+  WebAssembly, retrocomputer programs or microcontroller firmware. The
+  compiler supports a [documented subset](COMPILER.md#supported-language) of
+  BBC BASIC, with [target-specific limits](COMPILER.md#refusals-and-current-boundaries).
+- **Edit and debug** in [native builds of SDLIDE and TouchIDE](docs/ide-build-status.md).
+  CrispBASIC also provides a [source debugger](docs/debug-protocol.md) for
+  independently compiled code.
+- **Package and embed** programs as [standalone desktop applications](SDL-BUNDLING.md)
+  or [offline web bundles](SDL-WEB.md), or connect BASIC to
+  [Brickwright’s simulated devices](BRICKWRIGHT.md).
 
-For the native interpreter CLI, use Node.js 22 or later, Git, and GCC/binutils
-on Linux x86-64, ARM64 or ARMv7 hard-float, or the Xcode command-line tools
-(Apple clang) on macOS ARM64. Linux x86-64 also needs NASM. From a checkout,
-build the interpreter and run the example.
+## Download the IDEs
+
+Get SDLIDE and TouchIDE for macOS 15, Linux or Windows 11 on x64 or ARM64
+from [GitHub Releases](https://github.com/CrispStrobe/crispbasic/releases).
+On macOS, each editor comes in its own app ZIP. On Linux and Windows, extract
+the entire archive and run either launcher beside its shared resources.
+[Installation and platform details](docs/ide-build-status.md)
+
+## Run an example from source
+
+On a supported native host, install Node.js 22 or later, Git, and the
+[host build tools](PORTABILITY.md).
 
 ```sh
 npm run build:native
 node bin/crispbasic.mjs examples/hello.bas
+node bin/crispbasic.mjs compile examples/structured.bas -o .build/structured
 ```
 
-The build verifies pinned BBCSDL sources and places the interpreter in
-`.build/`. Run a program of your own by passing its `.bas` file to
-`bin/crispbasic.mjs`, or start with the [examples](examples).
-For a restricted WebAssembly interpreter, install the pinned SDK and follow
-the [Wasm host setup](wasm/README.md).
+See the [examples](examples), [workflow guide](docs/workflows.md),
+and [compiler target list](COMPILATION-TARGETS.md) for more routes.
 
-## Choose how to run or distribute a program
+## CrispLib
 
-| I want to | Command or guide |
-| --- | --- |
-| Run a BASIC source file or inspect CLI options | [Command-line reference](CLI.md) |
-| Edit and run interactively in SDLIDE | [SDLIDE setup](docs/workflows.md#build-and-run-sdlide) |
-| Package a program with its interpreter and SDL runtime | [Native and web bundling](docs/workflows.md#bundle-a-standalone-application) |
-| Generate C, a native executable, or microcontroller firmware | [Compilation workflows](docs/workflows.md#compile-to-c-and-native-code) and [target contracts](COMPILATION-TARGETS.md) |
-| Set breakpoints and inspect compiled program state | [Debugging workflow](docs/workflows.md#debug-a-compiled-program) |
-| Embed BASIC in an application or use it in Brickwright | [Session APIs](docs/workflows.md#cli-and-embedding) and [Brickwright integration](BRICKWRIGHT.md) |
+Optional [CrispLib](https://github.com/CrispStrobe/CrispLib) providers add
+checksums, encoders, parsers and arithmetic routines. Use the separate
+CrispLib-enabled WASM release archive or link individual providers into a
+compiled BASIC program. [Provider setup](docs/workflows.md#use-crisplib-providers)
 
-Use the [platform matrix](PLATFORM-SUPPORT.md) to check which interpreter,
-bundle or compiler routes are available on your host. Use the
-[compiler language reference](COMPILER.md) to check language support before
-compiling. The [documentation index](docs/README.md) covers SDK requirements,
-architecture and validation.
+## Documentation and licensing
 
-## Provenance and license
-
-CrispBASIC's interpreter is built from Richard Russell's
-[BBCSDL](https://github.com/rtrussell/BBCSDL/tree/6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f).
-PicoBB has a separate upstream source lock. Original CrispBASIC code uses
-[BSD-3-Clause](LICENSE). BBCSDL and PicoBB retain their upstream zlib notices.
-See the [third-party notices](THIRD-PARTY-NOTICES.md) before redistribution.
+The [documentation index](docs/README.md) covers the CLI, language,
+embedding APIs, platform support, and [CI and release procedures](docs/ci.md).
+Original CrispBASIC code is [BSD-3-Clause](LICENSE). BBCSDL and PicoBB retain
+their upstream zlib notices. [Third-party notices](THIRD-PARTY-NOTICES.md)

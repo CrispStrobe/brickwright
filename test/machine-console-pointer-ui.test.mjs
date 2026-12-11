@@ -431,3 +431,84 @@ test('the machine screen face shows its face title, keeps the face aspect and dr
         act(() => renderer.unmount());
     });
 });
+for (const [name, modifiers] of [
+    ['OS shortcuts', {metaKey: true}],
+    ['IME composition', {isComposing: true}],
+    ['composition confirmation', {keyCode: 229}]
+]) {
+    test(`the PC display leaves ${name} to the host without leaving a held guest key`, async () =>
+        withConsole(async MachineConsole => {
+            const received = [];
+            const listeners = new Map();
+            window.addEventListener = (name, listener) => listeners.set(name, listener);
+            const focused = {};
+            const event = (name, extras = {}) => {
+                const key = {code: 'KeyA', preventDefault() { this.prevented = true; }, stopPropagation() {}, ...extras};
+                listeners.get(name)(key);
+                return key.prevented;
+            };
+            let renderer;
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget, keyboardSet: 'at-set1', keyIn: byte => received.push(byte)
+                }), {createNodeMock: element => element.props['data-testid'] === 'bw-machine-console' ? focused : null});
+            });
+            try {
+                document.activeElement = focused;
+                assert.equal(event('keydown', modifiers), undefined);
+                assert.equal(event('keyup', modifiers), undefined);
+                assert.deepEqual(received, []);
+                assert.equal(event('keydown'), true);
+                event('keyup', modifiers);
+                assert.deepEqual(received, [0x1e, 0x9e]);
+            } finally { await act(async () => { renderer.unmount(); }); }
+        }));
+}
+
+for (const [name, exercise] of [
+    ['an auxiliary host-only button does not capture the pointer or send a guest packet', (surface, received) => {
+        const back = pointer(10, 10, 3);
+        surface.props.onPointerDown(back);
+        assert.equal(back.prevented, undefined);
+        assert.deepEqual(received, []);
+    }],
+    ['a second pointer cannot move the guest cursor during a captured drag', (surface, received) => {
+        surface.props.onPointerDown(pointer(0, 0));
+        surface.props.onPointerMove({...pointer(200, 200), pointerId: 8, buttons: 0});
+        surface.props.onPointerMove({...pointer(3, 5), buttons: 1});
+        assert.deepEqual(received, [{dx: 0, dy: 0, buttons: 1}, {dx: 3, dy: 5, buttons: 1}]);
+    }],
+    ['cancelling another pointer leaves the held guest button active', (surface, received) => {
+        surface.props.onPointerDown(pointer(0, 0));
+        surface.props.onPointerUp({...pointer(0, 0), pointerId: 8});
+        surface.props.onPointerCancel({...pointer(0, 0), pointerId: 8});
+        surface.props.onLostPointerCapture({...pointer(0, 0), pointerId: 8});
+        assert.deepEqual(received, [{dx: 0, dy: 0, buttons: 1}]);
+        surface.props.onPointerUp(pointer(0, 0));
+        assert.deepEqual(received.at(-1), {dx: 0, dy: 0, buttons: 0});
+    }],
+    ['changing the hovering pointer establishes a fresh relative origin', (surface, received) => {
+        surface.props.onPointerMove(pointer(0, 0));
+        surface.props.onPointerMove({...pointer(100, 100), pointerId: 8});
+        surface.props.onPointerMove({...pointer(104, 97), pointerId: 8});
+        assert.deepEqual(received, [{dx: 4, dy: -3, buttons: 0}]);
+    }],
+    ['non-finite host movement cannot corrupt the PS/2 packet or its next origin', (surface, received) => {
+        surface.props.onPointerMove(pointer(1, 1));
+        surface.props.onPointerMove(pointer(NaN, 10));
+        surface.props.onPointerMove(pointer(5, 6));
+        assert.deepEqual(received, [{dx: 4, dy: 5, buttons: 0}]);
+    }]
+]) {
+    test(name, async () => withConsole(async MachineConsole => {
+        const received = [];
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineConsole, {widget, mouseIn: packet => received.push(packet)}));
+        });
+        try {
+            const surface = renderer.root.findAllByType('div').find(node => typeof node.props.onPointerMove === 'function');
+            exercise(surface, received);
+        } finally { await act(async () => { renderer.unmount(); }); }
+    }));
+}

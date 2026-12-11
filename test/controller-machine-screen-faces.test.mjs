@@ -71,7 +71,7 @@ test('the mirrored machine screen is a face among the widgets, full screen on it
     // with a zero-height canvas. As a face it fills its box like the `machine` faces.
     assert.match(view, /const machine = widget\.type === 'machine' \|\| face;/);
     assert.match(view, /widget=\{w\}\s*face=\{w === screen\}/);
-    const positioned = view.slice(view.indexOf('function PositionedWidget('), view.indexOf('function PositionedWidget(') + 6000);
+    const positioned = view.slice(view.indexOf('function PositionedWidget('), view.indexOf('function PositionedWidget(') + 12000);
     assert.match(positioned, /const sx = \(!machine && L\.w/, 'faces are not scaled');
     assert.match(positioned, /display: 'inline-block', width: machine \? '100%' : undefined, height: machine \? '100%' : undefined/);
     const start = view.indexOf('        const consoleWidget =');

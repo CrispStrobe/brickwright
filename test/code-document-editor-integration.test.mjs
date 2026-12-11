@@ -27,7 +27,7 @@ const methods = [
     'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
-    'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+    'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');

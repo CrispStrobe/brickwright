@@ -11,6 +11,8 @@
  *   debugger positions. Edits/source replacement clear stale decorations.
  * - `onCursorChange` reports 1-based source positions; `runCommand` exposes
  *   the editor's existing search/navigation commands to the IDE toolbar.
+ * - Source-owned `diagnostics` use native lint markers. `revealDiagnostic`
+ *   selects a current problem without changing the debugger's paused line.
  * - Theme follows `bw-circuit-theme` localStorage (light/dark).
  * - Language modes switch when the `lang` prop changes.
  * - Auto-indent rule: increase indent after lines ending with a colon
@@ -24,6 +26,7 @@ import {EditorView, keymap, lineNumbers, highlightActiveLine, highlightSpecialCh
 import {EditorState, Compartment} from '@codemirror/state';
 import {defaultKeymap, indentWithTab, history, historyKeymap, undo, redo, selectAll, undoDepth, redoDepth} from '@codemirror/commands';
 import {searchKeymap, openSearchPanel, gotoLine} from '@codemirror/search';
+import {diagnosticCount, lintGutter, setDiagnostics, setDiagnosticsEffect} from '@codemirror/lint';
 import {bracketMatching} from '@codemirror/language';
 import {closeBrackets, closeBracketsKeymap} from '@codemirror/autocomplete';
 import {indentOnInput, foldGutter, syntaxHighlighting, defaultHighlightStyle,
@@ -31,6 +34,7 @@ import {indentOnInput, foldGutter, syntaxHighlighting, defaultHighlightStyle,
 import {oneDark} from '@codemirror/theme-one-dark';
 
 import LatestLanguageRequest from './latest-language-request.js';
+import CodeMirrorLanguageServices from './codemirror-language-services.js';
 import {
     immediateCodeMirrorLanguage,
     loadDeferredCodeMirrorLanguage,
@@ -63,6 +67,13 @@ const highlightedLineField = StateField.define({
     },
     provide: f => EditorView.decorations.from(f)
 });
+
+// Compiler/conversion results describe one source revision. Clear them in the
+// editing transaction instead of letting lint's default mapping make an old
+// result look current, or dispatching a second edit from an update listener.
+const clearEditedDiagnostics = EditorState.transactionExtender.of(transaction =>
+    transaction.docChanged && diagnosticCount(transaction.startState)
+        ? {effects: setDiagnosticsEffect.of([])} : null);
 
 // ── Source breakpoints (gutter) ───────────────────────────────────
 // Positions map through edits like any document range, so a breakpoint stays
@@ -176,41 +187,6 @@ const toggleBreakpointAtCursor = view => {
     return true;
 };
 
-// ── Auto-indent after colon (pseudocode pattern) ──────────────────
-// CM6 indentOnInput handles the re-indent on typing; this adds the
-// "increase after colon" rule via a simple language data facet.
-// We override indent for pseudocode: if the previous non-empty line
-// ends with ":", indent one level deeper.
-const pseudocodeIndent = EditorView.updateListener.of(update => {
-    // Only act on user input that produces a newline
-    if (!update.docChanged) return;
-    for (const tr of update.transactions) {
-        if (!tr.isUserEvent('input')) continue;
-        tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-            const text = inserted.toString();
-            if (text !== '\n' && text !== '\r\n') return;
-            // Find the line we just left (the one before the cursor)
-            const pos = fromB + text.length;
-            const state = update.state;
-            const curLine = state.doc.lineAt(pos);
-            if (curLine.number <= 1) return;
-            const prevLine = state.doc.line(curLine.number - 1);
-            const prevText = prevLine.text;
-            const prevIndent = prevText.match(/^(\s*)/)[1];
-            const trimmed = prevText.trimEnd();
-            if (trimmed.endsWith(':')) {
-                const newIndent = prevIndent + '  ';
-                // Only add indent if the current line doesn't already have it
-                if (!curLine.text.startsWith(newIndent) || curLine.text === '') {
-                    update.view.dispatch({
-                        changes: {from: curLine.from, to: curLine.from + curLine.text.match(/^\s*/)[0].length, insert: newIndent}
-                    });
-                }
-            }
-        });
-    }
-});
-
 // ── Theme styles ──────────────────────────────────────────────────
 const bwLightTheme = EditorView.theme({
     // Fill the flex container so CM6's own scroller handles overflow
@@ -237,6 +213,7 @@ const bwDarkTheme = EditorView.theme({
 class CodeMirrorEditor extends React.Component {
     constructor (props) {
         super(props);
+        this.state = {languageToolsVersion: 0};
         this._ref = React.createRef();
         this._view = null;
         this._updating = false; // prevent feedback loop
@@ -244,8 +221,20 @@ class CodeMirrorEditor extends React.Component {
         this._themeCompartment = new Compartment();
         this._readOnlyCompartment = new Compartment();
         this._breakpointCompartment = new Compartment();
+        this._diagnosticBatch = null;
+        this._diagnosticRows = new Set();
+        this._invalidatedDiagnosticBatches = new WeakSet();
+        this._invalidatedDiagnosticRows = new WeakSet();
         this._onSettingsChange = this._onSettingsChange.bind(this);
         this._onMenuCommand = this._onMenuCommand.bind(this);
+        this._editorServices = new CodeMirrorLanguageServices({
+            getView: () => this._view,
+            getContext: () => ({...this.props.languageServiceContext,
+                language: this.props.lang, sourceIdentity: this.props.sourceIdentity,
+                active: this.props.isVisible !== false}),
+            isReadOnly: () => Boolean(this.props.readOnly),
+            onChange: () => this.setState(state => ({languageToolsVersion: state.languageToolsVersion + 1}))
+        });
         this._languageRequest = new LatestLanguageRequest({
             getImmediate: immediateCodeMirrorLanguage,
             loadDeferred: loadDeferredCodeMirrorLanguage,
@@ -271,6 +260,9 @@ class CodeMirrorEditor extends React.Component {
             breakpointField,
             bindingField,
             this._breakpointCompartment.of(this._breakpointExtensions()),
+            lintGutter(),
+            clearEditedDiagnostics,
+            this._editorServices.extensions(),
             lineNumbers(),
             highlightActiveLine(),
             highlightSpecialChars(),
@@ -297,13 +289,15 @@ class CodeMirrorEditor extends React.Component {
                 indentWithTab
             ]),
             highlightedLineField,
-            pseudocodeIndent,
             this._langCompartment.of(
                 initialLanguage || plainTextLanguage
             ),
             this._themeCompartment.of(dark ? [oneDark, bwDarkTheme] : [bwLightTheme]),
             this._readOnlyCompartment.of(EditorState.readOnly.of(!!this.props.readOnly)),
             EditorView.updateListener.of(update => {
+                // Invalidate before onChange can synchronously render new props.
+                if (update.docChanged) this._invalidateDiagnostics();
+                this._editorServices.sync({docChanged: update.docChanged, selectionChanged: update.selectionSet});
                 if (update.docChanged && !this._updating && this.props.onChange) {
                     this._updating = true;
                     this.props.onChange(update.state.doc.toString());
@@ -349,6 +343,8 @@ class CodeMirrorEditor extends React.Component {
         // The lazy editor may mount after a paused position was published.
         this.setHighlightedLine(this.props.highlightedLine ?? null);
         this._applyBreakpointProps();
+        this._applyDiagnostics();
+        this._editorServices.sync();
         this._notifyCursorChange();
     }
 
@@ -384,6 +380,18 @@ class CodeMirrorEditor extends React.Component {
         if (!this._view) return;
         if (this.props.isVisible && !prevProps.isVisible) activateUndoSurface('code');
 
+        const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
+            this.props.lang !== prevProps.lang;
+        const serviceChanged = ['language', 'runtime', 'profile', 'environment'].some(field =>
+            this.props.languageServiceContext?.[field] !== prevProps.languageServiceContext?.[field]);
+        this._editorServices.sync({closePopups: serviceChanged ||
+            (sourceChanged && this.props.value === prevProps.value) ||
+            this.props.isVisible !== prevProps.isVisible || this.props.readOnly !== prevProps.readOnly});
+        if (sourceChanged) {
+            this._invalidateDiagnostics();
+            if (diagnosticCount(this._view.state)) this._view.dispatch(setDiagnostics(this._view.state, []));
+        }
+
         // External value change (tab switch, example load, from-blocks, etc.)
         if (this.props.value !== prevProps.value && !this._updating) {
             const current = this._view.state.doc.toString();
@@ -413,9 +421,8 @@ class CodeMirrorEditor extends React.Component {
         if (this.props.breakpoints !== prevProps.breakpoints ||
             this.props.breakpointBindings !== prevProps.breakpointBindings) this._applyBreakpointProps();
 
-        const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
-            this.props.lang !== prevProps.lang;
         if (sourceChanged) this.setHighlightedLine(null);
+        if (sourceChanged || this.props.diagnostics !== prevProps.diagnostics) this._applyDiagnostics();
         // An unchanged number from the previous source is not a new position.
         // A caller can publish a fresh position after clearing the old one.
         if (this.props.highlightedLine !== prevProps.highlightedLine) {
@@ -440,6 +447,7 @@ class CodeMirrorEditor extends React.Component {
         window.removeEventListener('bw-settings-change', this._onSettingsChange);
         window.removeEventListener('bw-code-editor-command', this._onMenuCommand);
         this._languageRequest.dispose();
+        this._editorServices.dispose();
         if (this._unregisterUndo) this._unregisterUndo();
         if (this._view) {
             this._view.destroy();
@@ -458,6 +466,9 @@ class CodeMirrorEditor extends React.Component {
     runCommand (name) {
         // Tabs stay mounted when hidden. Never edit or focus an inactive editor.
         if (!this._view || this.props.isVisible === false) return false;
+        if (['complete', 'symbol-info', 'signature', 'outline', 'definition'].includes(name)) {
+            return this._editorServices.command(name);
+        }
         const commands = {find: openSearchPanel, replace: openSearchPanel,
             'go-to-line': gotoLine, gotoLine, 'select-all': selectAll};
         if (!Object.prototype.hasOwnProperty.call(commands, name)) return false;
@@ -517,6 +528,48 @@ class CodeMirrorEditor extends React.Component {
         this.props.onCursorChange(position);
     }
 
+    _invalidateDiagnostics () {
+        if (this._diagnosticBatch) this._invalidatedDiagnosticBatches.add(this._diagnosticBatch);
+        for (const problem of this._diagnosticRows) this._invalidatedDiagnosticRows.add(problem);
+        this._diagnosticBatch = null;
+        this._diagnosticRows.clear();
+    }
+
+    _validDiagnosticRange (problem) {
+        return Boolean(problem && problem.sourceIdentity != null &&
+            problem.sourceIdentity === this.props.sourceIdentity &&
+            (problem.language == null || problem.language === this.props.lang) &&
+            Number.isSafeInteger(problem.from) && Number.isSafeInteger(problem.to) &&
+            problem.from >= 0 && problem.to >= problem.from && problem.to <= this._view.state.doc.length);
+    }
+
+    _applyDiagnostics () {
+        const batch = this.props.diagnostics;
+        const current = Array.isArray(batch) && !this._invalidatedDiagnosticBatches.has(batch);
+        const rows = current ? batch.filter(problem => !this._invalidatedDiagnosticRows.has(problem) &&
+            this._validDiagnosticRange(problem) &&
+            typeof problem.message === 'string') : [];
+        this._diagnosticBatch = current ? batch : null;
+        this._diagnosticRows = new Set(rows);
+        this._view.dispatch(setDiagnostics(this._view.state, rows.map(problem => ({
+            from: problem.from, to: problem.to,
+            severity: ['error', 'warning', 'info', 'hint'].includes(problem.severity) ? problem.severity : 'error',
+            message: problem.message
+        }))));
+    }
+
+    /** Select a current Problems row's exact UTF-16 range; never a pause marker. */
+    revealDiagnostic (problem) {
+        if (!this._view || this.props.isVisible === false || !this._diagnosticRows.has(problem) ||
+            !this._validDiagnosticRange(problem)) return false;
+        this._view.dispatch({
+            selection: {anchor: problem.from, head: problem.to},
+            effects: EditorView.scrollIntoView(problem.from, {y: 'center'})
+        });
+        this._view.focus();
+        return true;
+    }
+
     _isDark () {
         try { return localStorage.getItem('bw-circuit-theme') === 'dark'; } catch { return false; }
     }
@@ -561,6 +614,80 @@ class CodeMirrorEditor extends React.Component {
         if (this._view) this._view.focus();
     }
 
+    renderLanguageTools () {
+        const service = this._editorServices.read();
+        if (!service.capabilities.length) return null;
+        const de = String(this.props.locale || '').startsWith('de');
+        const labels = de ? {
+            tools: 'Sprachwerkzeuge', complete: 'Vervollständigen', info: 'Symbolinfo', signature: 'Parameter',
+            definition: 'Definition', outline: 'Gliederung', loading: 'Gliederung wird geladen …',
+            empty: 'Keine unterstützten lokalen Symbole verfügbar.', line: 'Zeile', close: 'Schließen',
+            parameter: 'Parameter', 'no-info': 'Für diese Position sind keine Symbolinformationen verfügbar.',
+            'no-definition': 'Für dieses Symbol ist keine lokale Definition verfügbar.',
+            unavailable: 'Die Codehilfe ist nicht verfügbar. Erneut versuchen.'
+        } : {
+            tools: 'Language tools', complete: 'Complete', info: 'Symbol info', signature: 'Parameters',
+            definition: 'Definition', outline: 'Outline', loading: 'Loading outline …',
+            empty: 'No supported local symbols available.', line: 'Line', close: 'Close',
+            parameter: 'Parameter', 'no-info': 'No symbol information is available at this position.',
+            'no-definition': 'No local definition is available for this symbol.',
+            unavailable: 'Code assistance is unavailable. Try again.'
+        };
+        const button = {font: 'inherit', fontSize: 12, padding: '3px 7px', cursor: 'pointer'};
+        const help = service.help?.value;
+        return <React.Fragment>
+            <div data-testid="bw-code-language-tools" role="group" aria-label={labels.tools}
+                style={{display: 'flex', flexWrap: 'wrap', gap: 4, padding: '4px 6px', borderBottom: '1px solid #94a3b8'}}>
+                {service.capabilities.includes('completion') ? <button type="button" style={button}
+                    data-testid="bw-code-complete" title={`${labels.complete} (Ctrl+Space)`}
+                    disabled={this.props.readOnly} onClick={() => this.runCommand('complete')}>{labels.complete}</button> : null}
+                {service.capabilities.includes('hover') ? <button type="button" style={button}
+                    data-testid="bw-code-symbol-info" onClick={() => this.runCommand('symbol-info')}>{labels.info}</button> : null}
+                {service.capabilities.includes('signature') ? <button type="button" style={button}
+                    data-testid="bw-code-signature" title={`${labels.signature} (Ctrl+Shift+Space)`}
+                    onClick={() => this.runCommand('signature')}>{labels.signature}</button> : null}
+                {service.capabilities.includes('definition') ? <button type="button" style={button}
+                    data-testid="bw-code-definition" title={`${labels.definition} (F12)`}
+                    onClick={() => this.runCommand('definition')}>{labels.definition}</button> : null}
+                {service.capabilities.includes('outline') ? <button type="button" style={button}
+                    data-testid="bw-code-outline-toggle" aria-expanded={service.outlineOpen}
+                    title={`${labels.outline} (Ctrl/Cmd+Shift+O)`}
+                    onClick={() => this.runCommand('outline')}>{labels.outline}</button> : null}
+            </div>
+            {service.outlineOpen ? <div data-testid="bw-code-outline" role="region" aria-label={labels.outline}
+                style={{fontSize: 12, maxHeight: 160, overflow: 'auto', borderBottom: '1px solid #94a3b8'}}>
+                {service.loadingOutline ? <div role="status" style={{padding: 6}}>{labels.loading}</div> : null}
+                {!service.loadingOutline && !service.outline?.value.length ?
+                    <div style={{padding: 6}}>{labels.empty}</div> : null}
+                {service.outline ? <ul style={{listStyle: 'none', margin: 0, padding: 4}}>
+                    {service.outline.value.map((symbol, index) => <li key={`${symbol.from}:${index}`}>
+                        <button type="button" data-testid="bw-code-outline-symbol"
+                            style={{...button, display: 'block', width: '100%', textAlign: 'left', overflowWrap: 'anywhere',
+                                paddingLeft: 7 + Math.min(8, Math.max(0, symbol.depth || 0)) * 12}}
+                            onClick={() => this._editorServices.reveal(service.outline, symbol)}>
+                            <strong>{symbol.name}</strong>{' '}
+                            <span>{symbol.detail || symbol.kind} · {labels.line}{' '}
+                                {this._view.state.doc.lineAt(symbol.from).number}</span>
+                        </button>
+                    </li>)}
+                </ul> : null}
+            </div> : null}
+            {help || service.status ? <div data-testid="bw-code-language-help" role="status" aria-live="polite"
+                data-active-parameter={help?.activeParameter}
+                style={{fontSize: 12, maxHeight: 150, overflow: 'auto', padding: 6, borderBottom: '1px solid #94a3b8',
+                    overflowWrap: 'anywhere'}}>
+                <button type="button" style={{...button, float: 'right', marginLeft: 6}}
+                    aria-label={labels.close} onClick={() => this._editorServices.dismissHelp()}>×</button>
+                {help ? <React.Fragment>
+                    {help.label || help.signature ? <div><code>{help.label || help.signature}</code></div> : null}
+                    {help.parameters?.[help.activeParameter] ? <div><strong>{labels.parameter}{' '}
+                        {help.activeParameter + 1}: {help.parameters[help.activeParameter]}</strong></div> : null}
+                    {help.text ? <div style={{whiteSpace: 'pre-wrap'}}>{help.text}</div> : null}
+                </React.Fragment> : labels[service.status]}
+            </div> : null}
+        </React.Fragment>;
+    }
+
     render () {
         // flex:1 + minHeight:0 is the classic flex column trick: it makes
         // this container take remaining space, and minHeight:0 overrides
@@ -570,12 +697,19 @@ class CodeMirrorEditor extends React.Component {
             flex: '1 1 0',
             minHeight: 0,
             width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
             border: this.props.readOnly ? '1px solid #e2e8f0' : '1px solid #cbd5e1',
             borderRadius: 8,
             overflow: 'hidden'
         };
-        return <div ref={this._ref} style={style} data-testid="bw-codemirror"
-            onPointerDown={() => activateUndoSurface('code')} />;
+        return <div style={style} data-testid="bw-codemirror" onPointerDown={() => activateUndoSurface('code')}>
+            {this.renderLanguageTools()}
+            {/* auto basis, not 0: inside a parent whose height comes from content (the
+                Microtronic and KIM-1 Code panels) a zero basis collapsed the editor to nothing.
+                In a fixed-height pane it still grows to fill and minHeight 0 lets it shrink. */}
+            <div ref={this._ref} style={{flex: '1 1 auto', minHeight: 0, overflow: 'hidden'}} />
+        </div>;
     }
 }
 
@@ -587,7 +721,11 @@ CodeMirrorEditor.propTypes = {
     isVisible: PropTypes.bool,
     highlightedLine: PropTypes.number,
     sourceIdentity: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    languageServiceContext: PropTypes.object,
+    locale: PropTypes.string,
     onCursorChange: PropTypes.func,
+    /** Normalized problems belonging to the current source identity. */
+    diagnostics: PropTypes.arrayOf(PropTypes.object),
     /** Requested source breakpoint lines (1-based). */
     breakpoints: PropTypes.arrayOf(PropTypes.number),
     /** The running image's answer per requested line: bound/adjusted/unbound/refused. */

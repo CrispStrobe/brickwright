@@ -109,14 +109,15 @@ try{
  await wait(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.cadCircuitSimulation.state().time>.2);
  console.log('Electrical and mechanical feedback active');
  await page.getByRole('tab',{name:'Code',exact:true}).click();
- await wait(()=>{const s=window.__brickwrightStore.getState().scratchGui.vm.runtime.cadCircuitSimulation.state();return s.time>2.5 || s.phase!=='running';});
+ // The Scout's encoders give 2 pulses per motor revolution: allow up to 6 s of simulated time for 8 edges.
+ await wait(()=>{const r=window.__brickwrightStore.getState().scratchGui.vm.runtime,s=r.cadCircuitSimulation.state();return (s.time>2.5&&(r.circuitBoard?.getDeviceState('left')?.count||0)>=8) || s.time>6 || s.phase!=='running';});
  const result=await page.evaluate(()=>{
   const runtime=window.__brickwrightStore.getState().scratchGui.vm.runtime,b=runtime.circuitBoard,s=runtime.cadCircuitSimulation.state(),f=window.__bwCad.editor.simulation.snapshot();
   return {state:s,frame:f,encoder:b.getDeviceState('left').count,peakEncoder:window.__coupledMaxEncoder,source:window.__bwCad.editor.session.serialize(),pins:b.getPinStates(),stc:runtime.stc,parts:b.parts.map(p=>({id:p.id,kind:p.kind,params:p.params})),voltages:[...b.nodeVoltages]};
  });
  await writeFile(`${out}/latest-debug.json`,JSON.stringify(result,null,2));
  assert.equal(result.state.phase,'running',result.state.error);assert.equal(result.source,before,'preview never changes document or histories');
- const chassis=result.frame.poses.find(p=>p.id==='chassis');assert.ok(Math.hypot(...chassis.positionMm)>10,JSON.stringify(chassis));assert.ok(result.peakEncoder>=8,'program received actual encoder edges');
+ const chassis=result.frame.poses.find(p=>p.id==='chassis');assert.ok(Math.hypot(...chassis.positionMm)>10,JSON.stringify(chassis));assert.ok(Math.max(result.peakEncoder,result.encoder)>=8,`program received actual encoder edges: ${JSON.stringify({peak:result.peakEncoder,count:result.encoder,time:result.state.time})}`);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('bw-open-cad')));
  await controls.waitFor({state:'visible'});
  await controls.getByRole('button',{name:'Stop program',exact:true}).click({force:true});

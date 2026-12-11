@@ -10,7 +10,7 @@ import JSZip from 'jszip';
 import {openCodeActions, closeCodeActions as closeSharedCodeActions, openCodeInfo, waitForBlocksLoaded, dismissConversionReport} from './lib-code-actions.mjs';
 import {waitForArcadeStageFrame} from './lib/arcade-stage-frame.mjs';
 import {inspectGuiHarnessSource} from './lib/gui-harness-source.mjs';
-import {inspectGuiArtifactResponse} from './lib/gui-artifact-response.mjs';
+import {trackGuiArtifactResponses} from './lib/gui-artifact-response.mjs';
 import {makeCodeProjectFile, readMakeCodeProjectText} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {runPxtArcade} from '../test/helpers/pxt-arcade-runtime.mjs';
 import {numericAuthoringFiles, numericSample} from '../test/fixtures/arcade-numeric-authoring-game.mjs';
@@ -52,9 +52,23 @@ const out = path.resolve(process.env.BW_NUMERIC_GUI_REPORT_DIR || 'test-results/
 await mkdir(out, {recursive: true});
 const report = {status: 'running', source, sourceTool: inspected.tool, receipt, journeys: [], samples: [], original: [], pageErrors: [], bundleObservations: [],
     boundary: 'Owned numeric/settings/source-loop and connected snake, number-entry and frame-delta authoring only. Random values are bounded, not seeded or compared across independent runs. Script preparation is not GUI qualification.'};
+// Name each stage on stdout, so a job killed by its timeout says where it stood.
+const started = Date.now();
+const progress = label => console.log(`[numeric-gui +${((Date.now() - started) / 1000).toFixed(1)}s] ${label}`);
 const browser = await chromium.launch(process.env.BW_BROWSER ? {executablePath: process.env.BW_BROWSER} : {});
 let page;
-const bodyChecks = [];
+// Served bundle bytes are attested per finished load; see the tracker for why
+// a body is never read from a load that has not completed.
+const artifacts = trackGuiArtifactResponses({base, receipt, report});
+// Diagnostics after a failure must not wait on the page that failed.
+const within = (promise, ms, label) => {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} did not settle within ${ms} ms`)), ms); })])
+        .finally(() => clearTimeout(timer));
+};
+// Settle this context's attestations before closing it: a body read that is
+// still in flight when its context closes fails as "Target closed".
+const replacePage = async options => { await artifacts.drain(); await page.context().close(); page = await fresh(options); return page; };
 const editor = () => page.getByTestId('bw-code-editor').locator('.cm-content');
 const codeTab = async () => { await page.getByRole('tab', {name: 'Code', exact: true}).click(); await editor().waitFor({state: 'visible'}); };
 const readCode = () => editor().evaluate(element => element.cmTile.root.view.state.doc.toString());
@@ -154,21 +168,13 @@ const observeCleanExport = (element, {phase, held, visibleText}) => {
     } catch (error) { return unavailable(error === nonData ? 'NON_DATA_STATE' : 'OBSERVER_ERROR'); }
 };
 const fresh = async ({controlledClock = false} = {}) => {
+    progress('fresh production IDE page');
     const context = await browser.newContext({viewport: {width: 1600, height: 1100}, acceptDownloads: true});
     if (controlledClock) await context.clock.install({time: 0});
     const tab = await context.newPage();
     tab.on('dialog', dialog => dialog.accept());
     tab.on('pageerror', error => report.pageErrors.push(error.message));
-    tab.on('response', response => {
-        const url = new URL(response.url()), prefix = new URL(base);
-        if (url.origin !== prefix.origin || !(/\.js$/.test(url.pathname) || /\/makecode\/arcade\/target\.json$/.test(url.pathname))) return;
-        bodyChecks.push((async () => {
-            const name = decodeURIComponent(url.pathname.slice(prefix.pathname.endsWith('/') ? prefix.pathname.length : prefix.pathname.lastIndexOf('/') + 1));
-            const observed = await inspectGuiArtifactResponse(response, {name, sha256: receipt.assets[name], bytes: receipt.assetBytes[name]});
-            if (observed.method === 'HEAD') (report.bundleHeaders ||= []).push(observed);
-            else report.bundleObservations.push(observed);
-        })().catch(error => { (report.bundleFailures ||= []).push(String(error)); }));
-    });
+    artifacts.attach(tab);
     await tab.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('bw-starter-v1-complete', '1'); localStorage.setItem('bw-right-pane-hidden', '0'); });
     await tab.goto(base, {waitUntil: 'domcontentloaded', timeout: 90000});
     await tab.waitForFunction(() => !!window.__brickwrightStore?.getState()?.scratchGui?.vm, null, {timeout: 60000});
@@ -204,6 +210,7 @@ const fresh = async ({controlledClock = false} = {}) => {
     return tab;
 };
 const apply = async (expectedOpcode = 'arcade_clampNumber') => {
+    progress(`To blocks (${expectedOpcode})`);
     const prior = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id);
     await page.getByRole('button', {name: /To blocks/}).first().click();
     await page.waitForFunction(id => { const next = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id; return Boolean(next && next !== id); }, prior);
@@ -224,6 +231,7 @@ const closeCodeActions = async () => {
     });
 };
 const openFile = async file => {
+    progress(`open ${path.basename(file)} through Code actions`);
     await codeTab(); await openCodeActions(page);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(file);
     await (await openCodeInfo(page)).getByTestId('bw-code-status').filter({hasText: /Imported the Arcade game/}).waitFor({timeout: 60000});
@@ -286,6 +294,7 @@ const compareFrame = async original => {
     return digest(Buffer.from(Uint32Array.from(pixels).buffer));
 };
 const original = async (files, options, pressed) => {
+    progress(`original PXT simulator${pressed ? ' (A pressed)' : ''}`);
     const sample = numericSample({...options, pressed});
     const source = files['main.ts'];
     const actualName = key => new RegExp(`\\b(?:let|var|const)\\s+((?:Game_)*${key})\\b`).exec(source)?.[1] || key;
@@ -297,6 +306,7 @@ const original = async (files, options, pressed) => {
     report.original.push({sample, screenSha256: digest(Buffer.from(Uint32Array.from(result.$display.screen).buffer))}); return result.$display.screen;
 };
 const cycle = async (label, options, files) => {
+    progress(`cycle ${label}`);
     if (!await page.getByTestId('bw-arcade-a').isVisible()) await page.getByTitle('Game Console', {exact: true}).click();
     await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
     await waitSample(numericSample(options)); const initial = await observe();
@@ -311,10 +321,11 @@ const cycle = async (label, options, files) => {
 // The snake fixture changes its result when a real array element is edited.
 // The original simulator receives exactly the same source or exported files.
 const connectedSnake = async () => {
+    progress('connected snake journey');
     const fixture = path.join(out, 'connected-snake.mkcd');
     const files = connectedProject(snakeSource());
     await writeFile(fixture, makeCodeProjectFile(files, {target: 'arcade'}));
-    await page.context().close(); page = await fresh();
+    await replacePage();
     await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
     await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
@@ -348,7 +359,7 @@ const connectedSnake = async () => {
     const archive = path.join(out, 'connected-snake.sb3'); await download.saveAs(archive);
     const bytes = await readFile(archive); assert.ok((await JSZip.loadAsync(bytes)).file('project.json'));
     report.connectedSnakeArchive = {sha256: digest(bytes), bytes: bytes.length};
-    await page.context().close(); page = await fresh(); await page.getByText('File', {exact: true}).first().click();
+    await replacePage(); await page.getByText('File', {exact: true}).first().click();
     const chooser = page.waitForEvent('filechooser'); await page.getByText('Load from your computer', {exact: true}).click(); await (await chooser).setFiles(archive);
     await page.waitForFunction(() => typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arrays_mutateReference === 'function');
     await sample('fresh-sb3-reopen', snakeExpected(), files);
@@ -364,10 +375,11 @@ const connectedSnake = async () => {
 };
 // Numeric replies pass through the actual visible question input in both apps.
 const connectedNumber = async () => {
+    progress('connected number journey');
     const fixture = path.join(out, 'connected-number.mkcd');
     const files = connectedProject(numberSource());
     await writeFile(fixture, makeCodeProjectFile(files, {target: 'arcade'}));
-    await page.context().close(); page = await fresh();
+    await replacePage();
     await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
     await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
@@ -404,7 +416,7 @@ const connectedNumber = async () => {
     const archive = path.join(out, 'connected-number.sb3'); await download.saveAs(archive);
     const bytes = await readFile(archive); assert.ok((await JSZip.loadAsync(bytes)).file('project.json'));
     report.connectedNumberArchive = {sha256: digest(bytes), bytes: bytes.length};
-    await page.context().close(); page = await fresh(); await page.getByText('File', {exact: true}).first().click();
+    await replacePage(); await page.getByText('File', {exact: true}).first().click();
     const chooser = page.waitForEvent('filechooser'); await page.getByText('Load from your computer', {exact: true}).click(); await (await chooser).setFiles(archive);
     await page.waitForFunction(() => typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arcade_askForNumber === 'function');
     await sample('fresh-sb3-reopen', 'Difficulty?', files);
@@ -421,10 +433,11 @@ const connectedNumber = async () => {
 // Compare the stable branch selected by a positive frame delta, rather than
 // pretending independently scheduled simulators have identical frame lengths.
 const connectedFrame = async () => {
+    progress('connected frame journey');
     const fixture = path.join(out, 'connected-frame.mkcd');
     const files = connectedProject(frameSource());
     await writeFile(fixture, makeCodeProjectFile(files, {target: 'arcade'}));
-    await page.context().close(); page = await fresh({controlledClock: true});
+    await replacePage({controlledClock: true});
     await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
     await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
@@ -465,7 +478,7 @@ const connectedFrame = async () => {
     const archive = path.join(out, 'connected-frame.sb3'); await download.saveAs(archive);
     const bytes = await readFile(archive); assert.ok((await JSZip.loadAsync(bytes)).file('project.json'));
     report.connectedFrameArchive = {sha256: digest(bytes), bytes: bytes.length};
-    await page.context().close(); page = await fresh({controlledClock: true}); await page.getByText('File', {exact: true}).first().click();
+    await replacePage({controlledClock: true}); await page.getByText('File', {exact: true}).first().click();
     const chooser = page.waitForEvent('filechooser'); await page.getByText('Load from your computer', {exact: true}).click(); await (await chooser).setFiles(archive);
     await page.waitForFunction(() => typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arcade_frameDeltaTime === 'function');
     await sample('fresh-sb3-reopen', 7, files);
@@ -480,6 +493,7 @@ const connectedFrame = async () => {
     await sample('export-reimport', 7, embedded.files);
 };
 const paletteCreate = async () => {
+    progress('palette create');
     await page.locator('.scratchCategoryId-arcade').click();
     let point;
     for (let attempt = 0; attempt < 80; attempt++) {
@@ -546,7 +560,7 @@ try {
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByText('Save to your computer', {exact: true}).click()]);
     const archive = path.join(out, 'numeric-authoring.sb3'); await download.saveAs(archive);
     const bytes = await readFile(archive), zip = await JSZip.loadAsync(bytes); assert.ok(zip.file('project.json')); report.sb3 = {sha256: digest(bytes), bytes: bytes.length};
-    await page.context().close(); page = await fresh(); await page.getByText('File', {exact: true}).first().click();
+    await replacePage(); await page.getByText('File', {exact: true}).first().click();
     const chooser = page.waitForEvent('filechooser'); await page.getByText('Load from your computer', {exact: true}).click(); await (await chooser).setFiles(archive);
     await page.waitForFunction(() => typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arcade_clampNumber === 'function');
     await cycle('fresh-SB3-reopen', finalOptions, finalFiles);
@@ -562,7 +576,7 @@ try {
     report.export = {sha256: digest(exportedBytes), bytes: exportedBytes.length};
     await original(embedded.files, finalOptions, false); await original(embedded.files, finalOptions, true);
     await openFile(exportedPath); await apply(); await cycle('actual-export-reimport', finalOptions, embedded.files);
-    await Promise.all(bodyChecks); assert.deepEqual(report.bundleFailures || [], []); assert.ok(report.bundleObservations.length); assert.deepEqual(report.pageErrors, []);
+    await artifacts.drain(); assert.deepEqual(report.bundleFailures || [], []); assert.ok(report.bundleObservations.length); assert.deepEqual(report.pageErrors, []);
     // Refusal reporting acceptance follows every original numeric journey.
     // No compiler success is inferred from a downloaded partial project.
     await codeTab();await page.getByRole('button', {name: /From blocks/}).first().click();
@@ -578,6 +592,7 @@ try {
         .filter(target => target.isOriginal).map(target => ({name: target.getName(),
             costumes: target.sprite.costumes.map(costume => ({assetId: costume.assetId, bytes: Array.from(costume.asset.data)})),
             sounds: target.sprite.sounds.map(sound => ({assetId: sound.assetId, bytes: Array.from(sound.asset.data)}))})));
+    progress('refusal reporting');
     await authorCode(partialCode);const assetsBeforeRefusal = await currentAssets();
     await openCodeActions(page);
     const [partialDownload] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-makecode-arcade-export').click()]);
@@ -647,17 +662,20 @@ try {
     catch { report.cleanAfterRefusal.observation = {captureStatus: 'UNAVAILABLE_ARTIFACT_WRITE'}; }
     assert.match(cleanUnsupportedText, /nothing reported/);
     assert.deepEqual(await currentAssets(), assetsBeforeClean, 'later clean export also retains actual assets');
-    await Promise.all(bodyChecks);assert.deepEqual(report.bundleFailures || [], []);assert.deepEqual(report.pageErrors, []);
+    await artifacts.drain();assert.deepEqual(report.bundleFailures || [], []);assert.deepEqual(report.pageErrors, []);
     await page.screenshot({path: path.join(out, 'numeric-authoring.png')});
     await connectedSnake();
     await connectedNumber();
     await connectedFrame();
-    await Promise.all(bodyChecks); assert.deepEqual(report.bundleFailures || [], []); assert.deepEqual(report.pageErrors, []);
+    await artifacts.drain(); assert.deepEqual(report.bundleFailures || [], []); assert.deepEqual(report.pageErrors, []);
     report.status = 'passed';
+    progress('PASS');
 } catch (error) {
     report.status = 'failed'; report.failure = String(error.stack || error);
-    if (page) { report.failureSample = await observe().catch(e => ({error: String(e)})); report.importObservation = await page.evaluate(() => ({status: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus ?? null, code: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root?.view?.state?.doc?.toString() ?? null, stageId: window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.getTargetForStage()?.id ?? null})).catch(e => ({error: String(e)})); report.body = (await page.evaluate(() => document.body?.innerText || '').catch(e => `Body observation failed: ${String(e)}`)).slice(-14000); await page.screenshot({path: path.join(out, 'failure.png')}).catch(() => {}); }
+    progress(`FAILED: ${String(error?.message || error).split('\n')[0]}`);
+    if (page) { report.failureSample = await within(observe(), 10000, 'Failure sample').catch(e => ({error: String(e)})); report.importObservation = await within(page.evaluate(() => ({status: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus ?? null, code: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root?.view?.state?.doc?.toString() ?? null, stageId: window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.getTargetForStage()?.id ?? null})), 10000, 'Import observation').catch(e => ({error: String(e)})); report.body = (await within(page.evaluate(() => document.body?.innerText || ''), 10000, 'Body observation').catch(e => `Body observation failed: ${String(e)}`)).slice(-14000); await page.screenshot({path: path.join(out, 'failure.png'), timeout: 10000}).catch(() => {}); }
     throw error;
 } finally {
-    await Promise.allSettled(bodyChecks); await writeFile(path.join(out, 'current.json'), JSON.stringify(report, null, 2) + '\n'); await browser.close();
+    await artifacts.drain().catch(error => { report.bundleDrainFailure = String(error); });
+    await writeFile(path.join(out, 'current.json'), JSON.stringify(report, null, 2) + '\n'); await browser.close();
 }

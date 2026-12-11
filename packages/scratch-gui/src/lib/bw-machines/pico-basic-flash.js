@@ -13,7 +13,7 @@ export const PICOBB_FLASH = Object.freeze({
 export function picoFlashStorageFor (partition, sha256) {
     if (partition == null) return null;
     const {offset, length} = partition;
-    if (!/^[a-f0-9]{64}$/i.test(sha256 || '') || !Number.isInteger(offset) || !Number.isInteger(length) ||
+    if (typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(sha256) || !Number.isInteger(offset) || !Number.isInteger(length) ||
         offset <= 0 || offset % sector || length <= 0 || length % sector || offset + length > picoFlashBytes) {
         throw new Error('Invalid Pico flash storage partition.');
     }
@@ -22,7 +22,8 @@ export function picoFlashStorageFor (partition, sha256) {
 
 const keyFor = ({sha256, offset, length}) => `${sha256}:${offset}:${length}`;
 const picoBBKey = keyFor(PICOBB_FLASH);
-const sameBytes = (bytes, baseline) => bytes.every((byte, i) => byte === baseline[i]);
+const sameBytes = (bytes, baseline) => bytes.length === baseline.length &&
+    bytes.every((byte, i) => byte === baseline[i]);
 
 // A re-run within a project loads a fresh CPU and the reviewed firmware.
 // Copy only its declared filesystem partition, never the executable flash.
@@ -31,6 +32,9 @@ export function mountPicoFlashStorage (project, flash, imageLength, partition, o
     const layout = picoFlashStorageFor(partition, partition.sha256);
     const {offset, length} = layout;
     const key = keyFor(layout);
+    if (!(flash instanceof Uint8Array) || !Number.isSafeInteger(imageLength) || imageLength < 0) {
+        throw new Error('Invalid Pico flash image.');
+    }
     const end = offset + length;
     const seeded = key === picoBBKey && imageLength === end;
     if ((!seeded && offset < imageLength) || end > flash.length) {
@@ -42,29 +46,33 @@ export function mountPicoFlashStorage (project, flash, imageLength, partition, o
         projectStorage.set(project, entries);
     }
     const bytes = flash.subarray(offset, end);
-    const initial = bytes.slice();
+    const initial = new Uint8Array(bytes);
     const previous = entries.get(key);
     if (previous) bytes.set(previous.bytes);
     const entry = {layout, bytes, initial};
     entries.set(key, entry);
-    let last = previous ? bytes.slice() : initial;
+    let last = previous ? new Uint8Array(bytes) : initial;
     let nextCheck = 0;
-    const check = () => {
-        if (projectStorage.get(project) !== entries || entries.get(key) !== entry) return;
-        if (!sameBytes(bytes, last)) {
-            last = bytes.slice();
-            onChange?.();
-        }
-    };
+    let disposed = false;
+    const ownsPartition = () => projectStorage.get(project) === entries && entries.get(key) === entry;
     return {
         tick (now) {
-            if (now < nextCheck) return;
+            if (disposed || !ownsPartition() || !Number.isFinite(now) || now < nextCheck) return;
             nextCheck = now + 1000;
-            check();
+            if (!sameBytes(bytes, last)) {
+                last = new Uint8Array(bytes);
+                onChange?.();
+            }
         },
         dispose () {
-            check();
-            entry.bytes = last;
+            if (disposed) return;
+            disposed = true;
+            if (!ownsPartition()) return;
+            // Detach from the old emulator before notifying the project. Its
+            // change handler may save or start a replacement synchronously.
+            const changed = !sameBytes(bytes, last);
+            entry.bytes = new Uint8Array(bytes);
+            if (changed) onChange?.();
         }
     };
 }
@@ -101,7 +109,12 @@ export function decodePicoFlashProject (record) {
         if (entries.has(key) || typeof item.data !== 'string' || item.data.length !== 4 * Math.ceil(length / 3)) {
             throw new Error('Invalid Pico flash storage data.');
         }
-        const decoded = atob(item.data);
+        let decoded;
+        try {
+            decoded = atob(item.data);
+        } catch (error) {
+            throw new Error('Invalid Pico flash storage data.', {cause: error});
+        }
         if (decoded.length !== length || btoa(decoded) !== item.data) throw new Error('Invalid Pico flash storage data.');
         entries.set(key, {layout, bytes: Uint8Array.from(decoded, ch => ch.charCodeAt(0))});
     }
@@ -110,6 +123,13 @@ export function decodePicoFlashProject (record) {
 
 export function restorePicoFlashProject (project, partitions) {
     if (!project) return;
-    if (partitions?.size) projectStorage.set(project, new Map(partitions));
-    else projectStorage.delete(project);
+    if (!partitions?.size) {
+        projectStorage.delete(project);
+        return;
+    }
+    const entries = new Map();
+    for (const [key, {layout, bytes}] of partitions) {
+        entries.set(key, {layout: {...layout}, bytes: new Uint8Array(bytes)});
+    }
+    projectStorage.set(project, entries);
 }

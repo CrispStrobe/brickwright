@@ -9,6 +9,7 @@ import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-documen
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
+import * as problemsApi from '../overlay/scratch-gui/src/lib/code-problems.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -21,6 +22,7 @@ import * as avrBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/avr-basic-
 import * as esp8266BasicApi from '../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js';
 import * as microbitBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import * as distributionApi from '../overlay/scratch-gui/src/lib/distribution-policy.js';
+import * as retroApi from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -114,6 +116,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     const namespaces = new Map([
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
+        ['/test-gui/lib/code-problems.js', problemsApi],
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
@@ -123,6 +126,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         ['/test-gui/lib/bw-debug/avr-basic-firmware.js', avrBasicApi],
         ['/test-gui/lib/bw-debug/esp8266-basic-firmware.js', esp8266BasicApi],
         ['/test-gui/lib/bw-debug/microbit-basic-firmware.js', microbitBasicApi],
+        ['/test-gui/lib/retro-chips.js', retroApi],
         ['/test-gui/lib/distribution-policy.js', distributionApi],
         ['/test-gui/lib/sb3-creator-crispbasic-mode.js', portableApi]
     ]);
@@ -171,9 +175,9 @@ function initialRenderBindings (editor, source = generated) {
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function('retroCodeTarget', 'crispBasicSourceTargets', source.slice(body, end) +
+    return new Function('retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', source.slice(body, end) +
         '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu};')
-        .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets);
+        .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile);
 }
 
 test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {exampleControllerNames, installControllerLayout, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 import {collectCodeNotices} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-notices.js';
 import {usesScratchStage} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-example-view.js';
@@ -121,8 +121,8 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
         import.meta.url), 'utf8');
     const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
     const order = [];
-    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'hasArcadeConsole', 'serializeControllerPanel',
-        `return class { ${method} }`)(view => order.push(view), recordDiagnostic, arcadeConsole(importer), serializeControllerPanel);
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'hasArcadeConsole', 'serializeControllerPanel', 'exampleControllerNames', 'installControllerLayout',
+        `return class { ${method} }`)(view => order.push(view), recordDiagnostic, arcadeConsole(importer), serializeControllerPanel, exampleControllerNames, installControllerLayout);
     const editor = new Editor();
     editor.state = {};
     editor.activeCode = () => 'WHEN flag clicked:';
@@ -157,9 +157,9 @@ test('wired Pseudocode delegates the applied source once when the Debugger owns 
     const order = [];
     let debuggerAccepts = true;
     const window = new EventTarget();
-    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'window', 'hasArcadeConsole', 'serializeControllerPanel',
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'window', 'hasArcadeConsole', 'serializeControllerPanel', 'exampleControllerNames', 'installControllerLayout',
         `return class { ${method} }`)(() => assert.fail('wired run changed the view'), recordDiagnostic, window,
-        arcadeConsole(importer), serializeControllerPanel);
+        arcadeConsole(importer), serializeControllerPanel, exampleControllerNames, installControllerLayout);
     const editor = Object.assign(new Editor(), {
         state: {},
         activeCode: () => 'DEVICE STC89C52RC',

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import eater6502Examples from '../overlay/scratch-gui/src/lib/code-example-eater6502-c.js';
 
 function designerOwnsProgramBoard(expectedDevice) {
     const runtime = window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime;
@@ -56,7 +57,11 @@ try {
         const catalog = page.getByTestId('bw-code-examples-picker');
         const example = catalog.getByRole('button', {name: title, exact: true});
         await example.waitFor();
-        if (compiler) assert.equal(await catalog.getByTestId('bw-catalog-item').count(), 12);
+        if (compiler) {
+            for (const recipe of eater6502Examples) {
+                await catalog.getByRole('button', {name: recipe.title.en, exact: true}).waitFor();
+            }
+        }
         await example.click();
 
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');

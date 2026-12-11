@@ -131,7 +131,7 @@ try {
     const transport = panel.locator('[data-debug-transport]');
     assert.equal(await transport.evaluate(node => getComputedStyle(node).position), 'sticky');
     assert.equal(await transport.getByRole('button').count(), 6);
-    await panel.getByRole('button', {name: /Pause/}).click();
+    await transport.getByRole('button', {name: 'Pause', exact: true}).click();
     await panel.getByRole('button', {name: /Under the hood/}).click();
     assert.equal(await panel.locator('[data-debug-detail=memory]').evaluate(node => node.open), false);
     await panel.locator('[data-debug-detail=memory] > summary').click();

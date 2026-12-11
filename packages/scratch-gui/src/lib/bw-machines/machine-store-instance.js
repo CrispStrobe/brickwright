@@ -20,15 +20,17 @@ let singleton = null;
  */
 export function getMachineStore(opts = {}) {
     if (singleton) return singleton;
-    if (!opts.forceMemory && indexedDbAvailable(globalThis.indexedDB)) {
+    if (!opts.forceMemory) {
         try {
-            singleton = createIndexedDbMachineStore();
-            return singleton;
-        } catch (e) {
-            // A browser that reports IndexedDB but refuses to open it (private
-            // mode, disabled storage) falls back rather than breaking the app.
+            const indexedDB = globalThis.indexedDB;
+            if (indexedDbAvailable(indexedDB)) {
+                singleton = createIndexedDbMachineStore({indexedDB});
+                return singleton;
+            }
+        } catch (error) {
+            // Some privacy contexts throw even when probing the storage API.
             if (typeof console !== 'undefined') {
-                console.warn('[brickwright] IndexedDB machine store unavailable; using memory:', e && e.message);
+                console.warn('[brickwright] IndexedDB machine store unavailable; using memory:', error?.message);
             }
         }
     }

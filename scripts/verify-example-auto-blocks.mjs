@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {hiddenStageBubble} from './lib/hidden-stage-bubble-gate.mjs';
+import {openSimLabExamples} from './lib/sim-lab-open-examples.mjs';
 
 const browser = await chromium.launch();
 const page = await browser.newPage({viewport: {width: 1600, height: 1050}});
@@ -25,7 +26,7 @@ try {
     assert.equal(await page.getByTestId('bw-code-editor').count(), 0, 'Code has not mounted');
     let previousScripts = [];
     for (const id of ['pendulum-array', 'clutch-bench']) {
-        await page.getByTestId('bw-sim-lab-examples').click();
+        await openSimLabExamples(page);
         const gallery = page.getByTestId('bw-sim-examples');
         await gallery.getByRole('searchbox').fill(id);
         await gallery.locator(`[data-model="${id}.ldr"]`)
@@ -34,7 +35,7 @@ try {
         await page.waitForFunction(({id, previousScripts}) => {
             const vm = window.__brickwrightStore?.getState()?.scratchGui?.vm;
             return window.__bwSimLab._pane.state.shipped === `${id}.ldr` &&
-                document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.') &&
+                document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.') &&
                 vm?.runtime.targets.some(t => t.blocks.getScripts().some(script => !previousScripts.includes(script))) &&
                 window.__bwSimLab._pane.spikeLoaded();
         }, {id, previousScripts}, {timeout: 30000});

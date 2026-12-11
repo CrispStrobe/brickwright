@@ -38,7 +38,10 @@ try {
     assert.notEqual(legacySource, currentSource);
     await typeIntoEditor(page, legacySource);
     const run = page.getByTestId('bw-code-primary-run-options');
-    assert.equal(await run.locator('option').count(), 2);
+    // The in-app EM, PC/XT and DOS routes joined the list (their own gates
+    // cover them); this pane journey needs both CP/M routes to be offered.
+    const routes = await run.locator('option').evaluateAll(options => options.map(option => option.value));
+    for (const target of ['z80-cpm', 'i8080-cpm']) assert.ok(routes.includes(`bw-cowgol-in-app-${target}`), routes.join(', '));
     const download = page.getByTestId('bw-code-primary-download-options');
     for (const target of ['z80-cpm', 'i8080-cpm']) {
         await run.selectOption(`bw-cowgol-in-app-${target}`);

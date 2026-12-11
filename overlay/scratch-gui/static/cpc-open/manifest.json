@@ -4,7 +4,7 @@
   "vendored_by": "scripts/vendor-retro-machines.mjs",
   "cpc-firmware.rom": {
     "source": "https://github.com/CrispStrobe/open-cpc-firmware",
-    "commit": "43cffa176090b7cf0270c9adea14939080edef22",
+    "commit": "60f8923224d863d467a8a5f744cf33c2976b034e",
     "build": "./build.sh",
     "path": "build/cpc-firmware.rom",
     "license": "BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)",
@@ -12,7 +12,7 @@
   },
   "cpc-ext.rom": {
     "source": "https://github.com/CrispStrobe/open-cpc-firmware",
-    "commit": "43cffa176090b7cf0270c9adea14939080edef22",
+    "commit": "60f8923224d863d467a8a5f744cf33c2976b034e",
     "build": "./build.sh",
     "path": "build/cpc-ext.rom",
     "license": "BSD-3-Clause",
@@ -59,8 +59,8 @@
     "slot": 2
   },
   "sha256": {
-    "cpc-firmware.rom": "10816bd694a876273549d57efbd17fe27238aa16f2f42be0f6fdea7c27904066",
-    "cpc-ext.rom": "b2c371b5f4f57688595c6893646f6a4e4af7a00bb416ab845773498a2c469fb5",
+    "cpc-firmware.rom": "6290bf78c443b80df98b995c8b4fbf4312d8443c51d4d7255265632f644cf240",
+    "cpc-ext.rom": "cbe21dbbba88390dcd5d29b4b93191fa51cb23d3f566bb1075da06c340ace8f3",
     "crispbasic-cpc.rom": "69e5d58fd8d28845e05ca263b17f86dc626a94ec25a5ad7bae95bc903088e7ea",
     "crispbasic-cpc-asm.rom": "122f46e038a3a259b1a748b4f423b2aa3e06b57a8ec35cb1c3fcbb84209fd4b4",
     "compact-cpc-slot0.rom": "26ba0786e915abc0df06b4d32f87219dba9c6cfdb9053335d8a4a951b0dded32",

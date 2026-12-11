@@ -56,7 +56,6 @@ import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic
 import {mountPicoFlashStorage} from '../bw-machines/pico-basic-flash.js';
 import {createEngineeringInputRoute} from './engineering-input-route.js';
 import {cpmFileName} from './cpm-z80.js';
-import {createM6502SourceMachine, m6502RomImageText} from './m6502-source-machine.js';
 import { canRecordDebugInput } from 'bw-board/debug-replay-contract.js';
 import { createTrace, IO_SFRS, TIMER_SFRS } from './trace.js';
 import {createDebugFoundation, subscribeDebugTargetEvents} from './debug-foundation.js';
@@ -85,10 +84,10 @@ import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
-import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
-import {createZ80SourceMachine, z80RomImageText} from './z80-source-machine.js';
-import {createAckCpmSourceMachine} from './ack-cpm-source-machine.js';
+// The 6502, Z80 (and ACK CP/M) and RISC-V source machines load with their own
+// family's boot, never with this runner: selecting another CPU (the 8086 DOS
+// load, say) must not fetch them. See scripts/lib/webpack-ownership.mjs.
 import {createI8086SourceMachine} from './i8086-source-machine.js';
 import {dosComImageText} from '../ack-8086-line-sites.js';
 import {settleStep} from './settle-step.js';
@@ -662,6 +661,7 @@ const runBoardOwners = new WeakMap();
 
 export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', ownsRunner = () => true, onChange = () => {} }) {
     let session = null;
+    let speed = 1;
     // Invalidate stop/start even when target and session references are reused.
     let sessionOperationOwner = {};
     let target = null;
@@ -3332,8 +3332,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function wiredCircuitError(wiredBoard, cpu) {
-        return wiredBoard && vm?.runtime?.circuitBoard !== wiredBoard
-            ? new Error(`The ${cpu} circuit changed before boot.`) : null;
+        if (!wiredBoard) return null;
+        const changed = vm?.runtime?.circuitBoard !== wiredBoard || bootMedia?.wiredCircuitCurrent?.() === false ||
+            (cpu === '8086' && bootMedia?.wired8086CircuitCurrent?.() === false);
+        return changed ? new Error(`The ${cpu} circuit changed before boot.`) : null;
     }
 
     // Factories reset adapters while loading the debug target. Keep that
@@ -3473,6 +3475,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const wiredBoard = bootMedia?.wired6502Board;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+        const wiringError = wiredCircuitError(wiredBoard, '65C02');
+        if (wiringError) throw wiringError;
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
         if (db.board && !wiredBoard) {
             // The adapter timestamps each VIA edge. Keep those edges in the
@@ -3506,6 +3510,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             await isBundledMicrosoftBasic(targetOpts.rom);
         const msBasic = basicProfile ? (await import('bw-board/basic-machine-runner.js')).MS_PROFILE : null;
         const applySdMedia = bootMedia?.sdImage ? (await import('bw-board/machine-media.js')).applyMedia : null;
+        // Only a hosted cc65 build's source map needs the 6502 source machine.
+        const m6502Source = bootMedia?.romDebugInfo && targetOpts.rom
+            ? await import('./m6502-source-machine.js') : null;
         if (!checkMediaLaunch()) return null;
 
         const result = await createDebugTarget('eater6502', targetOpts);
@@ -3530,7 +3537,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         // Code's hosted cc65 build carries a source map for exactly this ROM,
         // which the default map ends at $FFFF.
-        if (bootMedia?.romDebugInfo && targetOpts.rom) {
+        if (bootMedia?.romDebugInfo && targetOpts.rom && m6502Source) {
+            const {createM6502SourceMachine, m6502RomImageText} = m6502Source;
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
                 debugImageText: m6502RomImageText(targetOpts.rom, targetOpts.romAt ?? 0x10000 - targetOpts.rom.length),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, '6502', () => createM6502SourceMachine(target));
@@ -3686,10 +3694,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             import('bw-board/machine-media.js'),
             import('bw-board/zx-z80file.js')
         ]) : [];
+        // Only a hosted SDCC/ACK build's source map needs a Z80 source machine.
+        const z80Source = bootMedia?.romDebugInfo ? await Promise.all([
+            import('./z80-source-machine.js'),
+            bootMedia.romDebugInfo.producer === 'ack-hol0'
+                ? import('./ack-cpm-source-machine.js') : null
+        ]).then(([z80, ackCpm]) => ({...z80, ...ackCpm})) : null;
         if (!checkMediaLaunch()) return null;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             !wiredBoard && (spectrum || declaredMachine) ?
                 {board: null, why: spectrum ? 'virtual Spectrum' : 'library machine map'} : designerBoard();
+        const wiringError = wiredCircuitError(wiredBoard, 'Z80');
+        if (wiringError) throw wiringError;
         if (wiredBoard && (db.board !== wiredBoard || !(declaredMachine || machineConfig))) {
             throw new Error('The Z80 circuit changed before boot.');
         }
@@ -3753,12 +3769,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const sourceImage = targetOpts.rom ? {bytes: targetOpts.rom, origin: targetOpts.romAt ?? 0}
             : spectrum ? {bytes: spectrum.entries?.[spectrum.kind === 'zx128' ? 'rom0' : 'rom'], origin: 0}
             : cpmProgram ? {bytes: cpmProgram, origin: 0x100} : null;
-        if (bootMedia?.romDebugInfo && sourceImage?.bytes) {
+        if (bootMedia?.romDebugInfo && sourceImage?.bytes && z80Source) {
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
-                debugImageText: z80RomImageText(sourceImage.bytes, sourceImage.origin),
+                debugImageText: z80Source.z80RomImageText(sourceImage.bytes, sourceImage.origin),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () =>
                 // ACK's 8080 runtime helpers do not return like calls; its map says so.
-                (bootMedia.romDebugInfo.producer === 'ack-hol0' ? createAckCpmSourceMachine : createZ80SourceMachine)(target));
+                (bootMedia.romDebugInfo.producer === 'ack-hol0' ? z80Source.createAckCpmSourceMachine
+                    : z80Source.createZ80SourceMachine)(target));
         }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
             const drive = {
@@ -3825,10 +3842,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             label = prog.label;
         }
         setStatus('attaching', S('boot.riscv', {label}));
+        // Only a hosted GCC build's source map needs the RISC-V source machine.
+        const riscvSource = bootMedia?.riscvImage && bootMedia.riscvDebugInfo
+            ? await import('./riscv-source-machine.js') : null;
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
         // Code's hosted GCC build carries a source map for exactly this image.
-        if (bootMedia?.riscvImage && bootMedia.riscvDebugInfo) {
+        if (riscvSource) {
+            const {createRiscvSourceMachine, riscvImageText} = riscvSource;
             installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, 'riscv', () => createRiscvSourceMachine(target));
         }
@@ -3883,6 +3904,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // serial listener, which wireMachineBench registers — terminalOutput
         // must already be there, or the terminal opens blank.
         const linuxConsole = createLinuxConsole({target: result.target, adapter: result.adapter || result});
+        disposeTerminal = linuxConsole.dispose;
         terminalOutput = linuxConsole.output;
         wireMachineBench(result, createDebugSession);
         runner.sendSerial = guardGuestInput(data => linuxConsole.send(data));
@@ -4167,6 +4189,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const db = virtualHardware || floppyBoot ? {board: null, why: 'virtual PC'} : designerBoard();
         const wiredBoard = bootMedia?.wired8086Board;
+        const wiringError = wiredCircuitError(wiredBoard, '8086');
+        if (wiringError) throw wiringError;
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 8086 circuit changed before boot.');
         if (typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board && !wiredBoard) {
@@ -5247,6 +5271,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
                 session.start();
                 if (runBoardUnavailable()) return circuitMutationRefusal();
+                if (speed !== 1) session.setSpeed(speed);
                 if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;
@@ -5409,7 +5434,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             setStatus('idle');
         },
 
-        setSpeed(x) { if (session) session.setSpeed(x); },
+        setSpeed(value) {
+            if (!Number.isFinite(value) || value < 0 || speed === value) return;
+            speed = value;
+            if (session) session.setSpeed(speed);
+        },
 
         /**
          * Is this block a place the program can be stopped at?

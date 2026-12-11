@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, waitForProjectRead, waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, waitForProjectRead, waitForArcadeImport, waitForBlocksLoaded, clickToBlocks} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Visible Pixel publication → persistent resource picker → editable Blocks → playback/export.
  * VM/Blockly access observes only. MakeCode interchange proves behaviour, not rich timeline/UUID retention.
@@ -84,7 +84,7 @@ const snapshot=async (label,{bundleVersion=5,documentVersion=4,frameCount=3}={})
 };
 const apply=async()=>{
     const prior=await page.evaluate(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
-    await page.getByRole('button',{name:/To blocks/}).first().click();
+    await clickToBlocks(page);
     await page.waitForFunction(id=>{
         const vm=window.__brickwrightStore.getState().scratchGui.vm;
         const button=document.querySelector('button[title^="Compile this"]');
@@ -400,7 +400,7 @@ try{
             {name:'invalid-animation-source',target:'arcade'}));
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({
             name:'invalid-animation-source.hex',mimeType:'application/octet-stream',buffer:malformed});
-        await page.getByText('Could not read invalid-animation-source.hex: MakeCode dependency translation: Animation companion JSON is malformed',{exact:true}).waitFor({state:'visible'});
+        await waitForArcadeImport(page,/^Could not read invalid-animation-source\.hex: MakeCode dependency translation: Animation companion JSON is malformed$/,{timeout:15000});
         assert.deepEqual(await page.evaluate(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.targets.map(target=>target.id)),priorIds);
         assert.equal(await editor().innerText(),priorCode);assert.deepEqual(await resource(),priorResources);
         report.journey.push('malformed companion file import names the error and preserves the loaded VM, Code and published resources');

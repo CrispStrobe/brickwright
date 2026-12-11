@@ -73,6 +73,9 @@ export function joystickState (set) {
     };
 }
 
+// "Joystick" is the same word in English and German.
+const JOYSTICK_LABEL = 'Joystick';
+
 /** An on-screen stick: four directions and fire, held while pressed. */
 export function JoystickPad ({state, german}) {
     const pad = (dir, label, title) => <button key={dir} type="button" style={{...key, padding: '2px 6px'}}
@@ -84,7 +87,7 @@ export function JoystickPad ({state, german}) {
         }}
         onPointerUp={() => state.release(`pad-${dir}`)} onPointerCancel={() => state.release(`pad-${dir}`)}
         onLostPointerCapture={() => state.release(`pad-${dir}`)}>{label}</button>;
-    return <span role="group" aria-label="Joystick" style={{display: 'inline-flex', gap: 3}}>
+    return <span role="group" aria-label={JOYSTICK_LABEL} style={{display: 'inline-flex', gap: 3}}>
         {pad('left', '◀', german ? 'Links' : 'Left')}
         {pad('up', '▲', german ? 'Hoch' : 'Up')}
         {pad('down', '▼', german ? 'Runter' : 'Down')}
@@ -182,7 +185,8 @@ export default function ScreenFace ({title, help, locale, mode = 'play', frames,
         {footer}
         {showRow ? <div style={{display: 'flex', alignItems: 'center', gap: 6,
             padding: '4px 8px', background: '#111827', flexShrink: 0, flexWrap: 'wrap'}}>
-            {(keys || []).map(item => <button key={item.label} type="button" style={key} title={item.title}
+            {(keys || []).map(item => <button key={item.label} type="button" style={key}
+                title={german ? item.titleDe || item.title : item.title}
                 onPointerDown={event => event.preventDefault()} onClick={() => tap(item)}>{item.label}</button>)}
             {joy && <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 'auto'}}>
                 <button type="button" data-testid="bw-joystick-toggle" aria-pressed={joyOn}

@@ -54,3 +54,23 @@ test('legacy XT navigation retains its original unprefixed make and break', () =
         assert.equal(pcSet1Bytes(code, false, false), null, code);
     }
 });
+
+test('non-key names and values cannot fall through to inherited object properties', () => {
+    for (const code of ['constructor', 'toString', '__proto__', ['KeyA'], null]) {
+        assert.equal(pcSet1Make(code), null);
+        assert.equal(pcSet1Bytes(code), null);
+        assert.equal(pcSet1Bytes(code, false), null);
+    }
+});
+
+for (const [code, make, release] of [
+    ['IntlBackslash', [0x56], [0xd6]],
+    ['PrintScreen', [0xe0, 0x2a, 0xe0, 0x37], [0xe0, 0xb7, 0xe0, 0xaa]],
+    ['Pause', [0xe1, 0x1d, 0x45, 0xe1, 0x9d, 0xc5], []]
+]) {
+    test(`the enhanced keyboard sends the IBM set-1 sequence for ${code}`, () => {
+        assert.deepEqual(pcSet1Bytes(code), make);
+        assert.deepEqual(pcSet1Bytes(code, false), release);
+        assert.equal(pcSet1Bytes(code, true, false), null);
+    });
+}

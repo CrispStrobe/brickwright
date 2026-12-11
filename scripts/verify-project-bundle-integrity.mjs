@@ -145,11 +145,13 @@ try {
     // refusal written only into the Code tab's status strip lands where the
     // learner has just stopped looking — the text was present and HIDDEN, which
     // is a silent refusal wearing a notice. The app-level alert has to carry it.
-    await page.getByText(/saved by a newer version of Brickwright/)
+    // Since the compatibility preflight (lib/bw-project-load.js) a refused sidecar
+    // refuses the whole file, so the alert says the project could not open.
+    await page.getByText(/could not open this project\. Its workspace data was saved by a newer version/)
         .waitFor({state: 'visible', timeout: 15000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const futureInfo = await openCodeInfo(page);
-    await futureInfo.getByText(/Brickwright state v7 was not applied: preserved-not-applied/).waitFor({timeout: 15000});
+    await futureInfo.getByText(/Brickwright project state v7 was not applied: preserved-not-applied/).waitFor({timeout: 15000});
     await page.keyboard.press('Escape');
     const afterFuture = await projectKeys(page);
     if (JSON.stringify(afterFuture) !== JSON.stringify(beforeRefusal)) {
@@ -162,11 +164,11 @@ try {
         throw new Error(`future sidecar partially replaced known project state: ${JSON.stringify(evidence)}`);
     }
     await openProject(page, invalidPath);
-    await page.getByText(/Brickwright data could not be read/)
+    await page.getByText(/could not open this project because its workspace data could not be read/)
         .waitFor({state: 'visible', timeout: 15000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const invalidInfo = await openCodeInfo(page);
-    await invalidInfo.getByText(/Brickwright state was not applied: invalid JSON/).waitFor({timeout: 15000});
+    await invalidInfo.getByText(/Brickwright project state was not applied: invalid JSON/).waitFor({timeout: 15000});
     await page.keyboard.press('Escape');
     const afterInvalid = await projectKeys(page);
     if (JSON.stringify(afterInvalid) !== JSON.stringify(beforeRefusal)) {
@@ -205,7 +207,7 @@ try {
     // source gate cannot see this — the text was correct, the LIFETIME was wrong — so it is
     // asserted here, on the rendered page, immediately before the screenshot that first showed it.
     const staleRefusal = await page
-        .getByText(/Brickwright data could not be read|saved by a newer version of Brickwright|Browser storage refused/)
+        .getByText(/could not open this project|Browser storage refused/)
         .count();
     if (staleRefusal !== 0) {
         throw new Error(`a refusal notice survived a successful load: ${staleRefusal} still shown`);

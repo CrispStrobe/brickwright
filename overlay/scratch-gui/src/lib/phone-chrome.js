@@ -50,8 +50,21 @@ const ATTR = 'data-bw-touch';
 export const MENU_H = 44;
 /** Tab strip height on a touch screen, in CSS pixels. */
 export const TABS_H = 44;
-/** Distance from the right edge, clearing the menu bar's right-hand item. */
-export const TABS_RIGHT = 60;
+/**
+ * Where the right-pane toggle sits in the menu row: just left of the chrome
+ * toggle (44px wide at right: 8px, compact-chrome.css), with a 4px gap.
+ */
+export const PANE_TOGGLE_RIGHT = 56;
+/**
+ * The right-pane toggle keeps its 32px desktop size (the touch floor, see
+ * touch-targets.js): every pixel it takes comes out of the tab strip's width.
+ */
+export const PANE_TOGGLE_SIZE = 32;
+/**
+ * Distance from the right edge, clearing the menu bar's right-hand items: the
+ * chrome toggle and, left of it, the right-pane toggle (plus a 4px gap).
+ */
+export const TABS_RIGHT = PANE_TOGGLE_RIGHT + PANE_TOGGLE_SIZE + 4;
 /**
  * Floor for the editor column, in CSS pixels — upstream's own flex-basis.
  * It is a FLOOR and not a fixed width: the point is to let that column shrink
@@ -135,6 +148,25 @@ html[${ATTR}] body.bw-compact-chrome [role="tablist"] {
     max-width: var(--bw-tab-available, calc(100% - 64px));
     height: ${TABS_H}px;
     min-height: ${TABS_H}px;
+}
+/* THE RIGHT-PANE TOGGLE FOLLOWS THE TABS INTO THE MENU ROW. gui.jsx pins it to
+   the editor's top-right corner, which on a desktop is the end of the tab row
+   (the tab list leaves 36px for it). Once the tabs move up here, that corner is
+   the editor's own toolbar, and the toggle sat on top of "More Blocks controls"
+   on Blocks and "Maximize editor" on Code — covered at their centres, so
+   untappable on a phone. Fixed for the same clipping reason as the tab strip,
+   at the strip's z-index, in the slot between the tabs and the chrome toggle.
+   Compact chrome is excluded: there the tab strip keeps a padded row above the
+   editor (below), which the toggle sits in without covering anything.
+   !important because gui.jsx positions the toggle with an inline style. */
+html[${ATTR}] body:not(.bw-compact-chrome) [data-right-pane-toggle] {
+    position: fixed !important;
+    top: ${1 + (TABS_H - PANE_TOGGLE_SIZE) / 2}px !important;
+    right: ${PANE_TOGGLE_RIGHT}px !important;
+    width: ${PANE_TOGGLE_SIZE}px !important;
+    min-width: ${PANE_TOGGLE_SIZE}px !important;
+    height: ${PANE_TOGGLE_SIZE}px !important;
+    z-index: 492 !important;
 }
 /* Fixed compact tabs still need a row above the editor's actual controls. */
 html[${ATTR}] body.bw-compact-chrome [class*="gui_tabs"] {

@@ -79,3 +79,23 @@ test('an unsaved session is marked, and the next start offers its autosave', () 
     const safety = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-project-safety.js', import.meta.url), 'utf8');
     assert.match(safety, /offerRecovery\(store\)/);
 });
+
+test('autosave settings normalize fractions, infinity and values that would overflow the browser timer', () => {
+    store.clear();
+    assert.deepEqual(writeSettings({intervalSec: Infinity, keep: 3.75}), {enabled: true, intervalSec: 60, keep: 3});
+    assert.equal(writeSettings({intervalSec: 1e99}).intervalSec, 2147483);
+    store.set('bw-autosave-settings', 'null');
+    assert.equal(readSettings().intervalSec, 60);
+});
+
+test('dismissing the browser folder picker leaves its settings alone, while real errors propagate', async t => {
+    const saved = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    t.after(() => {
+        if (saved) Object.defineProperty(globalThis, 'window', saved);
+        else delete globalThis.window;
+    });
+    globalThis.window = {showDirectoryPicker: async () => { throw new DOMException('Dismissed', 'AbortError'); }};
+    assert.equal(await chooseFolder(), null);
+    globalThis.window.showDirectoryPicker = async () => { throw new DOMException('Blocked', 'SecurityError'); };
+    await assert.rejects(chooseFolder(), {name: 'SecurityError'});
+});

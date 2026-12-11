@@ -12,7 +12,8 @@ const cases=[
     ['snapgate complete example','snapgate','robotaddon4'],
     ['echo-bridge complete example','echo-bridge','robotaddon4'],
     ['resonance complete experiments','resonance-lab','robotaddon4'],
-    ['new model deliveries','cusp-lab,product-plotter,gimbal-lab,sky-courier','robotaddon4'],
+    ['new model deliveries, Cusp Lab and Product Plotter','cusp-lab,product-plotter','robotaddon4'],
+    ['new model deliveries, Gimbal Lab and Sky Courier','gimbal-lab,sky-courier','robotaddon4'],
     ['SineShuttle and Quartermaster complete examples','sine-shuttle,quartermaster','robotaddon5'],
     ['Watt Line and TwinTempo complete examples','watt-line,twin-tempo','robotaddon5'],
     ['root-bridge complete example','root-bridge','robotaddon6'],
@@ -34,7 +35,7 @@ test('the published addon gates remain unique with their exact commands and acce
         assert.deepEqual(commands,['npm run verify:sim-lab -- --part=examples --examples='+models],'Original unchanged oracle invocation: '+name);
         assigned.set(name,shard);
     }
-    assert.equal(assigned.size,11,'No omitted or duplicated published gate');
+    assert.equal(assigned.size,12,'No omitted or duplicated published gate');
 });
 test('additional addon shards use the existing Robot Lab scope predicate',()=>{
     for(const shard of ['robotaddon5','robotaddon6','robotaddon7','robotaddon8','robotaddon9','robotaddon10','robotaddon11','robotaddon12','robotaddon13','robotaddon14','robotaddon15','robotaddon16','robotaddon18','robotaddon19','robotaddon22','robotaddon24']){

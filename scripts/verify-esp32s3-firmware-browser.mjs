@@ -22,6 +22,7 @@
  */
 import assert from 'node:assert/strict';
 import {openCodeDebugger} from './lib-code-actions.mjs';
+import {readControllerSerial, selectRightPaneView} from './lib/right-pane-view.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -259,9 +260,9 @@ async function chooseFile (panel, file) {
         await panel.locator('[data-debug-no-image]').count() === 0);
 }
 
-async function serialText (panel) {
-    const consoleBox = panel.getByTestId('bw-serial-console');
-    return await consoleBox.count() ? (await consoleBox.textContent()) || '' : '';
+// Firmware UART output is shown in the Controller view's terminal.
+async function serialText () {
+    return readControllerSerial(page, {timeout});
 }
 
 async function run (panel) {
@@ -271,20 +272,19 @@ async function run (panel) {
 }
 
 async function capture (id, panel) {
-    const serial = await serialText(panel);
     await writeFile(join(artifacts, `${id}.txt`), await panel.innerText());
-    const consoleBox = panel.getByTestId('bw-serial-console');
+    const serial = await readControllerSerial(page, {timeout, returnTo: null});
+    const consoleBox = page.locator('[data-bw-stage-dock="controller"] [data-testid="bw-serial-console"]');
     if (await consoleBox.count()) await consoleBox.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await page.screenshot({path: join(artifacts, `${id}.png`), fullPage: false});
+    await selectRightPaneView(page, 'Debugger', {timeout});
     return serial;
 }
 
 async function awaitMarkers (panel, markers, previous = '') {
-    await page.waitForFunction(({needles, before}) => {
-        const text = document.querySelector('[data-testid="bw-serial-console"]')?.textContent || '';
-        return needles.every(marker => text.split(marker).length > before.split(marker).length);
-    }, {needles: markers, before: previous}, {timeout});
-    const serial = await serialText(panel);
+    const serial = await readControllerSerial(page, {timeout, arg: {needles: markers, before: previous},
+        predicate: (text, {needles, before}) =>
+            needles.every(marker => text.split(marker).length > before.split(marker).length)});
     const fresh = previous ? serial.slice(previous.length) : serial;
     let last = -1;
     for (const marker of markers) {
@@ -307,7 +307,7 @@ async function positive (panel, fw, journey) {
         markers: fw.markers, provenance: fw.provenance || null};
     journey.serialSha256 = sha256(first);
     await capture(`${fw.id}-first-boot`, panel);
-    const stop = panel.getByRole('button', {name: /^⏹\s*Stop$/});
+    const stop = panel.getByRole('button', {name: 'Stop', exact: true});
     await stop.click();
     await page.waitForFunction(() => document.querySelector('[data-debug-panel]')?.dataset.debugPhase === 'idle');
     const stopped = await serialText(panel);

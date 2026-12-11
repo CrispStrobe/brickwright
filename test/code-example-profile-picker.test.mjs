@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {codeExampleBasicProfile, codeExampleLanguages, codeExampleMachines, codeExampleSurfaces,
-    examplesForCode, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+    examplesForCode, groupCodeExamples, matchesCodeExampleScope, matchesCodeExampleSearch, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -201,4 +201,111 @@ test('both Spectrum targets have their own C lessons and exclude the stage BASIC
         assert.equal(matches(machine, 'basic').some(example => title(example) === 'A countdown'), false, machine);
     }
     assert.ok(matches('stage', 'basic').some(example => title(example) === 'A countdown'));
+});
+
+test('machine scopes honor normalized ids, verified benches and explicit retarget refusals', () => {
+    const variant = {language: 'pseudocode', authored: 'Arduino_Uno', devices: ['PICO', 'Arduino_Nano', 'attiny85'],
+        files: {program: 'code.bw', circuit: 'uno.json'}, benches: {pico: 'pico.json', attiny85: 'tiny.json'},
+        transformRefused: {'ATTINY85': 'No matching output pin'}};
+    assert.deepEqual(codeExampleMachines(variant), ['pico', 'arduino-uno']);
+    assert.ok(matchesCodeExampleScope(variant, {machine: ' ARDUINO_UNO '}));
+    assert.ok(!matchesCodeExampleScope(variant, {machine: 'arduino-nano'}));
+    assert.ok(!matchesCodeExampleScope(variant, {machine: 'ATTINY85'}));
+});
+
+test('an explicit machine choice cannot silently select another target, while unscoped loads prefer the authored machine', () => {
+    const example = {authored: 'PICO', devices: ['Arduino_Uno', 'PICO']};
+    assert.equal(resolveCodeExampleTarget(example, ' Arduino_Uno ', 'pico'), 'arduino-uno');
+    assert.equal(resolveCodeExampleTarget(example, 'stage', 'pico'), null);
+    assert.equal(resolveCodeExampleTarget(example, 'attiny85', 'pico'), null);
+    assert.equal(resolveCodeExampleTarget(example, null, null), 'pico');
+    assert.equal(resolveCodeExampleTarget(example, null, 'arduino-uno'), 'arduino-uno');
+});
+
+test('standalone Controller lessons are available in app without claiming Scratch graphics or a hardware machine', () => {
+    const example = {deviceOnly: true, files: {program: 'terminal.bw', controller: 'controller.json'}};
+    assert.ok(matchesCodeExampleScope(example, {machine: 'stage', language: 'pseudocode', tags: ['simulator']}));
+    assert.ok(!matchesCodeExampleScope(example, {machine: 'stage', tags: ['stage']}));
+    assert.ok(!matchesCodeExampleScope(example, {machine: 'pico'}));
+});
+
+test('a passive catalog drawing is discoverable under Circuit without being listed as executable Pseudocode', () => {
+    const example = {kind: 'circuit', files: {program: 'notes.bw', circuit: 'board.json'}};
+    assert.ok(matchesCodeExampleScope(example, {tags: ['circuit']}));
+    assert.ok(!matchesCodeExampleScope(example, {language: 'pseudocode'}));
+    assert.ok(!matchesCodeExampleScope(example, {machine: 'stage'}));
+});
+
+test('catalog grouping drops repeated copies while retaining different execution variants', () => {
+    const variants = groupCodeExamples([
+        {id: 'same', title: 'Print a value'}, {id: 'same', title: 'Print a value'},
+        {id: 'other', title: 'Print a value', runProfile: 'cpm'}
+    ], title);
+    assert.equal(variants.length, 1);
+    assert.deepEqual(variants[0].variants.map(example => example.id), ['same', 'other']);
+});
+
+test('catalog search accepts words across translated titles, machine ids, and toolchain labels', () => {
+    const fields = ['Fläche eines Rechtecks', 'Arduino_Uno', 'CrispBASIC (in app)', 'avr:basic'];
+    assert.equal(matchesCodeExampleSearch('flache UNO avr-basic', fields), true);
+    assert.equal(matchesCodeExampleSearch('rechtecks esp8266', fields), false);
+    assert.equal(matchesCodeExampleSearch('false', [false, null]), false);
+});
+
+test('stage aliases belong to in-app examples and never appear as physical destinations', () => {
+    const example = {id: 'stage-run', language: 'python', machines: ['scratch-stage'], source: 'print(42)'};
+    assert.deepEqual(codeExampleMachines(example), []);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'in-app', language: 'python', tags: ['stage']}), true);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'arduino-uno', language: 'python'}), false);
+    assert.equal(resolveCodeExampleTarget(example, 'scratch-stage', 'arduino-uno'), null);
+    assert.equal(matchesCodeExampleScope({...example, kind: 'stage', machines: ['arduino-uno']},
+        {machine: 'stage', language: 'python'}), false);
+});
+
+test('one example with malformed optional metadata cannot take down filtering for valid routes', () => {
+    const example = {id: 'older', language: 'c', machines: {}, devices: ['pico', null, 23], surfaces: false};
+    assert.deepEqual(codeExampleMachines(example), ['pico']);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'pico', language: 'c'}), true);
+});
+
+test('distinct run profiles and physical destinations survive a reused catalogue ID', () => {
+    const a = {id: 'same', title: 'Print', language: 'c', machine: 'z80', runProfile: 'cpm', routes: ['ack:cpm', 'wasm']};
+    const b = {...a, runProfile: 'rom'};
+    const c = {...a, machine: 'pico'};
+    const d = {...a, routes: ['wasm', 'ack:cpm']};
+    assert.deepEqual(groupCodeExamples([a, b, c, d], title)[0].variants, [a, b, c]);
+});
+
+test('a metadata-only Python item does not promise a source conversion to a different editor', () => {
+    const example = {id: 'file-ref', language: 'python', machine: 'microbit', files: {program: 'file.py'}};
+    assert.equal(matchesCodeExampleScope(example, {machine: 'microbit', language: 'python'}), true);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'microbit', language: 'micropython'}), false);
+});
+
+test('declared Scratch and physical variants share a lesson without switching an in-app editor to hardware', () => {
+    const example = {id: 'portable', machines: ['scratch-stage', 'pico'], language: 'python', source: 'print(42)'};
+    assert.deepEqual(codeExampleMachines(example), ['pico']);
+    assert.ok(matchesCodeExampleScope(example, {machine: 'stage', language: 'python'}));
+    assert.ok(matchesCodeExampleScope(example, {machine: 'pico', language: 'python'}));
+    assert.equal(resolveCodeExampleTarget(example, null, null), null);
+    assert.equal(resolveCodeExampleTarget(example, null, 'pico'), 'pico');
+    assert.equal(resolveCodeExampleTarget(example, 'stage', 'pico'), null);
+});
+
+test('Targets includes lessons for either selected surface while keeping the machine scope', () => {
+    const stage = {language: 'pseudocode', machine: 'stage', source: 'WHEN flag clicked:'};
+    const circuit = {language: 'pseudocode', machine: 'pico', files: {program: 'demo.bw', circuit: 'bench.json'}};
+    assert.ok(matchesCodeExampleScope(stage, {tags: ['stage', 'circuit']}));
+    assert.ok(matchesCodeExampleScope(circuit, {tags: ['stage', 'circuit']}));
+    assert.ok(!matchesCodeExampleScope(circuit, {tags: ['stage', 'robots']}));
+    assert.ok(!matchesCodeExampleScope(circuit, {machine: 'stage', tags: ['stage', 'circuit']}));
+});
+
+test('alternate source buffers and Controller layouts stay distinct even if the catalogue reuses an ID', () => {
+    const first = {id: 'demo', title: 'Print', language: 'python', machine: 'pico', source: 'print(1)'};
+    const second = {...first, source: 'print(2)'};
+    const third = {...first, files: {controller: 'first.json'}};
+    const fourth = {...first, files: {controller: 'second.json'}};
+    const [group] = groupCodeExamples([first, second, third, fourth, {...second}, {...third}], title);
+    assert.deepEqual(group.variants, [first, second, third, fourth]);
 });

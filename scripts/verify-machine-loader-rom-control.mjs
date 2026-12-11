@@ -109,6 +109,8 @@ async function open8086Machine (page, url) {
     const chooserPromise = page.waitForEvent('filechooser', {timeout: 30000});
     await page.getByText(/Open circuit/, {exact: false}).click();
     await (await chooserPromise).setFiles(fixture);
+    // The Machine Loader sits in the instruments panel, which starts collapsed.
+    await page.getByRole('button', {name: 'Expand instruments panel'}).click({timeout: 30000});
     await page.waitForFunction(() =>
         document.querySelector('[data-build-machine]') && !window.__bwMachineExtracted,
     null, {timeout: 30000});

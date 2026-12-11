@@ -12,7 +12,6 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { openCodeActions } from './lib-code-actions.mjs';
 
 const URL_ = process.env.PROOF_URL || 'https://crispstrobe.github.io/brickwright-lite/';
 const ARTIFACTS = path.resolve('artifacts/faceplate-matrix');
@@ -161,25 +160,20 @@ await page.mouse.up();
     await page.waitForFunction(() =>
         document.querySelector('[data-testid="bw-device-select"]:not([hidden])')?.value === 'microbit',
     { timeout: 10000 });
-    // The catalog toggle lives inside the Code tab's `...` actions menu since
-    // the UI consolidation (31c5a815). Open it, or the toggle is in the DOM and
-    // unreachable — which reads exactly like "the control is gone".
-    await openCodeActions(page);
-    const togglePresent = await page.locator('[data-testid="bw-catalog-toggle"]').count();
-    if (!togglePresent) {
-        const ids = await page.evaluate(() =>
-            [...new Set([...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')))].slice(0, 25));
-        fail('no catalog toggle after leaving controller view; visible testids: ' + JSON.stringify(ids));
-    }
-    await page.locator('[data-testid="bw-catalog-toggle"]:visible').click();
-    await page.locator('[data-testid="bw-catalog-search"]').fill('faceplate');
-    const item = page.locator('[data-testid="bw-catalog-item"]').first();
+    // Examples live in the Code tab's shared Examples menu (the separate
+    // catalog toggle in the actions menu is gone). Open it as a user does.
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const picker = page.getByTestId('bw-code-examples-picker');
+    await picker.locator('[data-catalog=ready]').waitFor({ timeout: 15000 })
+        .catch(() => fail('the Examples menu never finished loading its catalog'));
+    await picker.getByTestId('bw-catalog-search').fill('faceplate');
+    const item = picker.getByTestId('bw-catalog-item').first();
     await item.waitFor({ state: 'visible', timeout: 10000 })
         .catch(() => fail('mb05-faceplate-matrix not in the catalog (vendored examples stale?)'));
     const previousStageId = await page.evaluate(() =>
         window.__vm.runtime.getTargetForStage()?.id);
     // A plain row click on the title: the row's device chips wrap under it in the
-    // narrow actions menu, and a centre click would pick a chip's device instead.
+    // narrow Examples menu, and a centre click would pick a chip's device instead.
     await item.click({ position: { x: 12, y: 8 } });
     await page.waitForFunction(oldStageId => {
         const p = window.__vm.runtime.controllerPanel;

@@ -143,6 +143,12 @@ export default function MachineTerminal({session, title = session.title, isFullS
                         }} style={{display: 'flex', gap: 4, padding: '4px 8px', background: '#111827', flexShrink: 0}}>
                             <input type="text" data-testid="bw-serial-input" aria-label={session.inputLabel}
                                 value={line} onChange={event => setLine(event.target.value)} autoComplete="off" spellCheck={false}
+                                onKeyDown={event => {
+                                    if (event.key === 'Escape' && session.interrupt?.()) {
+                                        event.preventDefault();
+                                        event.stopPropagation();
+                                    }
+                                }}
                                 style={{flex: 1, minWidth: 0, font: '12px ui-monospace, Menlo, monospace', background: '#0b1016',
                                     color: '#e5e7eb', border: '1px solid #374151', borderRadius: 4, padding: '2px 6px'}} />
                             <button type="submit" data-testid="bw-serial-send" style={{background: '#1f2937', color: '#e5e7eb',

@@ -1,9 +1,9 @@
 import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE, machineScreenFace, placeClear,
     placeMachineScreen} from '../../lib/controller-machine-faces.js';
 import {createDisplayStore} from '../../lib/screen-session.js';
-import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
+import {createKim1PascalWorksheet, prepareKim1WorksheetTerminal} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
-import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
+import {attachVmDiagnostics, attachWindowDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
 import classNames from 'classnames';
 import omit from 'lodash.omit';
@@ -203,7 +203,8 @@ const SLOT_STYLE = {display: 'flex', flexDirection: 'column', flex: '1 1 auto', 
 const GUIComponent = props => {
     const codeFirst = props.paneLayout?.middle?.upper === 'code';
     const codeTabIndex = codeFirst ? 0 : CODE_TAB_INDEX;
-    React.useEffect(() => props.vm?.runtime && attachVmDiagnostics(props.vm.runtime), [props.vm]);
+    React.useEffect(() => attachVmDiagnostics(props.vm?.runtime), [props.vm]);
+    React.useEffect(() => attachWindowDiagnostics(), []);
     React.useEffect(() => { document.documentElement.dataset.bwColorMode = props.theme === 'dark' ? 'dark' : 'light'; }, [props.theme]);
     const [starterOpen, setStarterOpen] = React.useState(false);
     // RUNTIME: has the user switched the FPGA tab on (Settings ▸ FPGA lab)? It
@@ -231,7 +232,10 @@ const GUIComponent = props => {
     const [circuitCodeExample, setCircuitCodeExample] = React.useState(null);
     const currentCircuitCodeExample = React.useRef(null);
     React.useEffect(() => {
-        const open = ({detail}) => {
+        const open = event => {
+            const {detail} = event;
+            if (!detail?.example || typeof detail.onResult !== 'function') return;
+            event.preventDefault?.();
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
             const controller = new AbortController();
             let accepted = false;
@@ -1255,6 +1259,10 @@ const GUIComponent = props => {
                     startStandaloneTerminal(session);
                     focusMachineController();
                 }}
+                onRunPdp11={session => {
+                    startStandaloneTerminal(session);
+                    focusMachineController();
+                }}
                 onRunKim1Tty={session => {
                     startStandaloneTerminal(session);
                     focusMachineController();
@@ -1288,13 +1296,13 @@ const GUIComponent = props => {
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     props.onActivateTab(CODE_TAB_INDEX);
                 }}
-                onOpenKim1Code={loadMedia => {
+                onOpenKim1Code={(loadMedia, savedSource) => {
                     setStandaloneMachine(false);
                     const program = {
                         language: 'asm', machine: 'kim1', compilerTarget: 'kim1-cpm65',
-                        text: 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
+                        text: savedSource ?? 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
                         title: kim1T(props.intl.locale, 'cpmTitle'),
-                        run: async (source, {signal, isCurrent = () => true} = {}) => {
+                        run: async (source, {signal, isCurrent = () => true, publishTerminal} = {}) => {
                             const {createKim1CpmAsmTerminal} = await import('../../lib/bw-machines/kim1-cpm65-asm.js');
                             signal?.throwIfAborted();
                             if (!isCurrent()) return;
@@ -1302,12 +1310,9 @@ const GUIComponent = props => {
                             signal?.throwIfAborted();
                             if (!isCurrent()) return;
                             const session = await createKim1CpmAsmTerminal(media, source, props.intl.locale);
-                            if (signal?.aborted || !isCurrent()) {
-                                session.dispose();
-                                signal?.throwIfAborted();
-                                return;
-                            }
-                            startStandaloneTerminal(session);
+                            await prepareKim1WorksheetTerminal(session,
+                                terminal => startStandaloneTerminal(terminal, {autostart: false}),
+                                {signal, isCurrent, publishTerminal});
                         }
                     };
                     delete vm.runtime.bwLibraryMachineSelection;
@@ -1766,7 +1771,7 @@ const GUIComponent = props => {
                                     // as empty gap. Nudge it once the DOM has reflowed.
                                     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
                                 }}
-                                style={{position: 'absolute', zIndex: 20, right: 0, top: 6, width: 32, minWidth: 32, height: 32, padding: 0, border: '1px solid #94a3b8', borderRadius: 5, background: stagePaneVisible ? '#2563eb' : '#475569', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 22, lineHeight: 1}}
+                                style={{position: 'absolute', zIndex: 20, right: 0, top: 12, width: 32, minWidth: 32, height: 32, padding: 0, border: '1px solid #94a3b8', borderRadius: 5, background: stagePaneVisible ? '#2563eb' : '#475569', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 22, lineHeight: 1}}
                             >{stagePaneVisible ? '›' : '‹'}</button>
                             {backpackVisible ? (
                                 <Backpack host={backpackHost} />

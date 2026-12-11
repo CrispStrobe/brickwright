@@ -7,6 +7,7 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {exportedProject} from './sim-lab-integral-gate.mjs';
 import {openManualControls} from './sim-lab-manual-controls.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 
 const PRESETS = [
     {id: 'resonance-lab-slow', name: 'slow', speed: 5, minimumPeak: 1.5, maximumPeak: 5, minimumDuration: 17000},
@@ -212,7 +213,7 @@ export async function resonanceInteractions(page, opts) {
         });
     });
     // Discoverable entry through the actual gallery, then use the dropdown for comparisons.
-    await page.getByTestId('bw-sim-lab-examples').click();
+    await openSimLabExamples(page);
     const gallery = page.getByTestId('bw-sim-examples');
     await gallery.getByRole('searchbox').fill('resonance');
     const card = gallery.locator('[data-model="resonance-lab.ldr"]');

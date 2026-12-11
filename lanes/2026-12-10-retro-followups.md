@@ -113,3 +113,16 @@ chips bw-web e20f977, open-cpc-firmware 43cffa1, crispbasic a427a51, Pascual's f
   CPC SAVE "TRIP" / NEW / LOAD / LIST round trip through the browser store, `LOAD "NOPE"` gives
   "File not found"; C64 joystick as before; RUN/STOP+RESTORE now warm-starts on Pascual's KERNAL
   b77c22c (screen cleared, border back to light blue); bugzap p50 16.7 ms, no long tasks.
+
+## Merged with main (2026-12-11, after #2609)
+
+- Conflicts resolved hunk by hunk (gui.jsx imports, PositionedWidget `grid` + `face`, the serial input's
+  Escape → interrupt with the face styling, retro-chips' i18n errors with the emulated-time clock, the
+  importer's circuit-host fields with the in-app screen face, cpm8080 routing, the Acorn BBC runner inside
+  main's try/fail/ownsRun structure, labels).
+- Additive auto-merges that needed fixing: the test harness imported `isRetroProfile` twice (main's
+  placement kept); main's `code-native-profile-handoff` and `machine-library-launch` harnesses now include
+  the face-closing methods and map the Acorn runner import; `scripts/lib/crispbasic-editor-harness.mjs`
+  follows the output boundary (`!basicOnScreen`); the faces' titles moved into en/de tables for main's
+  i18n ratchet.
+- open-cpc-firmware re-vendored at 60f8923 (#13, maths rounding, fast GRA LINE).

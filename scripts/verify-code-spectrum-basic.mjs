@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
 import {isSpectrumBasicCompileResponse} from './lib/spectrum-basic-response.mjs';
+import {clickGreenFlag} from './lib/right-pane-view.mjs';
 import {FUNSCII} from 'bw-board/funscii-font.js';
 
 const url = process.argv[2];
@@ -61,11 +62,11 @@ try {
                 return mirror(options);
             };
         });
-        const run = machine === 'zx48' ? page.getByTestId('bw-basic-run-spectrum') :
-            page.getByTitle('Go', {exact: true});
+        const run = machine === 'zx48' ? () => page.getByTestId('bw-basic-run-spectrum').click() :
+            () => clickGreenFlag(page);
         const [response] = await Promise.all([
             page.waitForResponse(isSpectrumBasicCompileResponse),
-            run.click()
+            run()
         ]).catch(async error => {
             const status = await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status')
                 .catch(() => null);
@@ -97,7 +98,7 @@ try {
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
         await running.waitFor({state: 'detached'});
         await editor.fill(`PRINT "${restarted}"`);
-        await run.click();
+        await run();
         await waitForScreenText(page, restarted);
         await page.getByText('Controller', {exact: true}).filter({visible: true}).first().waitFor();
         assert.equal(await picker.inputValue(), machine);

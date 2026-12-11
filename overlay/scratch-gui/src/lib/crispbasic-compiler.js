@@ -11,6 +11,7 @@ import {withBasicLineMarkers, STATEMENT_STRIDE} from './basic-source-lines.js';
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
 export const CRISPBASIC_RISCV_PROFILE = 'crispbasic-riscv32';
+export const CRISPBASIC_CPM_PROFILE = 'crispbasic-cpm';
 export const crispBasicSpectrumProfile = device => device === 'zx48' || device === 'zx128' ?
     `crispbasic-spectrum-rom:${device}` : null;
 export const CRISPBASIC_SPECTRUM_TARGET = 'zx-spectrum-rom';
@@ -105,15 +106,18 @@ export function basicCompilerTarget (device) {
 }
 
 export async function prepareCompiledBasic ({source, device, filename = 'editor.bas',
-    loadCompiler = importCompiler, baseURL} = {}) {
+    loadCompiler = importCompiler, baseURL, signal} = {}) {
+    signal?.throwIfAborted();
     const target = basicCompilerTarget(device);
     const url = new URL('src/compiler/index.mjs', baseURL ||
         new URL('static/crispbasic-compiler/', globalThis.document?.baseURI || globalThis.location?.href)).href;
     let compiler;
     try { compiler = await loadCompiler(url); }
     catch (error) {
+        signal?.throwIfAborted();
         throw new Error(`The C99 BASIC compiler is unavailable. Rebuild the app or restore its locked assets with npm run package:crispbasic:compiler. ${error.message}`);
     }
+    signal?.throwIfAborted();
     if (typeof compiler.compileSource !== 'function') throw new Error('The staged BASIC compiler has no compileSource entrypoint.');
     const result = compiler.compileSource(source, {filename, target});
     const standard = crispBasicSourceTargets.find(route => route.id === target)?.compact ? 'C89' : 'C99';

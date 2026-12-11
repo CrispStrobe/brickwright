@@ -2,6 +2,7 @@
 // Copyright (c) 2026 CrispStrobe
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';import {resolve} from 'node:path';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 const ready=async(page,id)=>{
  const lesson=page.getByTestId('bw-sim-lesson');await lesson.waitFor();
  await page.waitForFunction(want=>document.querySelector('[data-testid="bw-sim-lesson"]')?.dataset.lesson===want,id);
@@ -32,7 +33,7 @@ export const lessonInteractions=async(page,{openSimLab,shotsDir})=>{
  page.on('request',r=>{if(r.url().includes('/sim-lab/lessons/'))requests.push(r.url());});
  await openSimLab(page,{program:null});assert.equal(requests.length,0,'lessons stay out of initial loading');
  const before=await page.evaluate(()=>window.__bwSimLab._pane.state.shipped);
- await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');
+ await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');
  await mechanismSearch(gallery,shotsDir,'en');
  await gallery.getByRole('searchbox').fill('pulse-percussion');
  await gallery.getByRole('button',{name:/^Read lesson:/}).click();await gallery.waitFor({state:'hidden'});
@@ -80,7 +81,7 @@ export const lessonInteractions=async(page,{openSimLab,shotsDir})=>{
 };
 export const germanLessonInteractions=async(page,{openSimLab,shotsDir})=>{
  await openSimLab(page,{program:null});
- await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');
+ await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');
  await mechanismSearch(gallery,shotsDir,'de');
  await gallery.getByRole('searchbox').fill('centrifugal-governor');
  await gallery.getByRole('button',{name:/^Lektion lesen:/}).click();await gallery.waitFor({state:'hidden'});

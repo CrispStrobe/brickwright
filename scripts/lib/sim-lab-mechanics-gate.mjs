@@ -8,6 +8,7 @@ import {installBrowserMechanicsRecorder} from './sim-lab-browser-recorder.mjs';
 import {judgeMechanicsRun} from './sim-lab-mechanics-judge.mjs';
 import JSZip from 'jszip';
 import {exportedProject} from './sim-lab-integral-gate.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 
 const DEFAULT_MACHINES = ['crank-rocker', 'parallel-lift', 'screw-crane', 'pivot-rover'];
 const PROGRAM_MACHINES = [...DEFAULT_MACHINES, 'crane'];
@@ -62,7 +63,7 @@ export const mechanicsInteractions = async (page, {openSimLab, shotsDir, timeout
     await openSimLab(page, {program: null});
     const results = {};
     for (const id of models) {
-        await page.getByTestId('bw-sim-lab-examples').click();
+        await openSimLabExamples(page);
         const gallery = page.getByTestId('bw-sim-examples');
         // Intake candidates remain explicitly experimental until qualification.
         // Exercise the real gallery control rather than altering the registry.

@@ -1,7 +1,7 @@
 {
   "_": "Written by scripts/sync-i8086-bios.mjs. Gated by test/i8086-bios-provenance.test.mjs. Do not hand-edit.",
   "rom": "i8086-bios.bin",
-  "sha256": "6f9f5463afa5c30ce25263c0430f741cbb0274e98b00c675ef04c9edfee0aa34",
+  "sha256": "996e0a1d14a9a96747b42dc0b1035544f596586a4f6e7ac77ea888a507412f4c",
   "bytes": 65536,
   "resetVector": "F000h:005Ah",
   "source": {
@@ -9,20 +9,20 @@
     "path": "rom/bios.asm",
     "vendoredAs": "i8086-bios.asm",
     "license": "MIT",
-    "sha256": "c9cbc1fb86c24d97d7f5c679c85b03df6024d62c33ae6931c2df3ce69fd02a35",
-    "sha": "639d9f0996351b0addb6ee5d7049ca7e8b7be957",
-    "date": "2026-10-19",
+    "sha256": "9b8af57c2f65b62f971a0f8c43d7d8e6fc5f8251d7677b00a4c6168e411cd6f8",
+    "sha": "a4e8d5677091695441579ad1ae23eba11f1640cd",
+    "date": "2026-12-10",
     "lastTouchedBy": {
-      "sha": "639d9f0996351b0addb6ee5d7049ca7e8b7be957",
-      "subject": "Restore base files omitted by sparse-index initialization",
-      "date": "2026-10-19"
+      "sha": "a7921f68fb21aeebd2a8cc8bee2b57b51d5ea77e",
+      "subject": "Translate Alt-letter shortcuts in the XT BIOS",
+      "date": "2026-12-05"
     }
   },
   "assembler": {
     "path": "node_modules/bw-board/src/i8086-asm.js",
     "sha256": "3270c33885fbb6524ceaa727a1600570fe974e0bb4bc3488d1ecda894fdb0841"
   },
-  "pinAtBuild": "d3143a8a27cbf2606a4c65054c5c3a529ac72321",
+  "pinAtBuild": "a4e8d5677091695441579ad1ae23eba11f1640cd",
   "ancestorOfPinAtBuild": true,
-  "behindPinBy": 1
+  "behindPinBy": 0
 }

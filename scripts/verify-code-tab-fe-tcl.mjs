@@ -19,6 +19,7 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 
 const URL = process.env.PROOF_URL || 'http://localhost:8617/';
 const ARTIFACTS = path.resolve('artifacts/code-tab-fe-tcl');
@@ -66,6 +67,12 @@ const check = (condition, message, detail = '') => {
 };
 const editorText = () => page.locator('.cm-content:visible').first().innerText();
 const tab = label => page.getByTestId('bw-lang-row').getByRole('button', {name: label, exact: true});
+// The row shows the active language and two others; the rest sit behind "+".
+const pressed = label => tab(label).and(page.locator('[aria-pressed="true"]'));
+const openTab = async label => {
+    await selectCodeLanguage(page, label);
+    await pressed(label).waitFor({timeout: 10000});
+};
 const idle = () => page.waitForFunction(() => {
     const b = document.querySelector('[data-testid="bw-code-action-row"] button');
     return b && !document.querySelector('[data-testid="bw-lang-row"] button[disabled]');
@@ -106,7 +113,7 @@ try {
     await page.goto(URL, {waitUntil: 'domcontentloaded', timeout: 60000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await tab('🧩 Pseudo').waitFor({timeout: 30000});
-    await tab('🧩 Pseudo').click();
+    await openTab('🧩 Pseudo');
     await page.locator('.cm-content:visible').first().waitFor({timeout: 30000});
 
     // fe and Tcl are offered on request: hidden until the ＋ is pressed.
@@ -114,17 +121,16 @@ try {
         'fe and Tcl tabs are hidden until asked for');
     // The "+" menu adds one language at a time and opens it; add both, then
     // go back to Pseudo for the first step.
-    for (const name of [/Tcl/, /fe/]) {
+    for (const [name, label] of [[/Tcl/, '○ Tcl'], [/fe/, 'λ fe']]) {
         await page.getByTestId('bw-lang-more').click();
         await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name}).click();
+        await pressed(label).waitFor({timeout: 10000});
     }
-    await tab('○ Tcl').waitFor({timeout: 10000});
-    await tab('λ fe').waitFor({timeout: 10000});
-    await tab('🧩 Pseudo').click();
+    await openTab('🧩 Pseudo');
 
     // 1. Pseudocode → Tcl → run.
     await typeInto(PSEUDO);
-    await tab('○ Tcl').click();
+    await openTab('○ Tcl');
     await page.waitForFunction(() => /puts \$total/.test(
         document.querySelector('.cm-content')?.innerText || ''), null, {timeout: 30000});
     const tcl = await editorText();
@@ -136,7 +142,7 @@ try {
     await shot('1-tcl');
 
     // 2. Tcl → fe (derived through pseudocode) → run.
-    await tab('λ fe').click();
+    await openTab('λ fe');
     await page.waitForFunction(() => /\(print total\)/.test(
         document.querySelector('.cm-content')?.innerText || ''), null, {timeout: 30000});
     const fe = await editorText();
@@ -148,7 +154,7 @@ try {
     await shot('2-fe');
 
     // 3. Hand-written Tcl → blocks → From blocks → fe → run.
-    await tab('○ Tcl').click();
+    await openTab('○ Tcl');
     await typeInto(HAND_TCL);
     const handOut = await runAndRead('tcl');
     check(JSON.stringify(handOut) === JSON.stringify(HAND_OUT), 'hand-written Tcl runs', JSON.stringify(handOut));
@@ -156,11 +162,11 @@ try {
     await idle();
     await page.getByRole('button', {name: 'From blocks ⇨', exact: true}).click();
     await idle();
-    await tab('🧩 Pseudo').click();
+    await openTab('🧩 Pseudo');
     const pseudo = await editorText();
     check(/REPEAT UNTIL/.test(pseudo) && /say "two"/.test(pseudo),
         'Tcl → blocks: the project read back as pseudocode', pseudo.replace(/\s+/g, ' ').slice(0, 200));
-    await tab('λ fe').click();
+    await openTab('λ fe');
     const fromBlocksFe = await editorText();
     check(/\(print "two"\)/.test(fromBlocksFe), 'From blocks fills the fe tab', fromBlocksFe.replace(/\s+/g, ' ').slice(0, 160));
     const roundOut = await runAndRead('fe');

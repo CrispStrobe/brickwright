@@ -214,7 +214,8 @@
     margin: 0;
 }
 :global(.bw-compact-file-menu [data-bw-menu-trigger]),
-:global(.bw-compact-file-menu > [data-testid="bw-global-history"]) {
+:global(.bw-compact-file-menu > [data-testid="bw-global-history"]),
+:global(.bw-compact-file-menu > [data-testid="bw-workspace-reload"]) {
     box-sizing: border-box;
     height: 100%;
     min-width: var(--bw-compact-control-height, 36px);
@@ -248,11 +249,15 @@
 :global(.bw-compact-file-menu) {--compact-menu-fg:#24364b;--compact-menu-bg:#fff;--compact-menu-border:#9cb2ce;}
 :global([data-cad-color-mode="dark"] .bw-compact-file-menu) {--compact-menu-fg:#edf3fa;--compact-menu-bg:#203447;--compact-menu-border:#526d83;}
 :global(body.bw-compact-chrome .bw-compact-file-menu [data-bw-menu-trigger]),
+:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-workspace-reload"]),
 :global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"]) {color:var(--compact-menu-fg)!important;background:var(--compact-menu-bg)!important;border:1px solid var(--compact-menu-border)!important;border-radius:6px;}
-:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"]) {min-width:32px;min-height:32px;}
-:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"] svg) {width:15px;height:15px;}
+:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"]),
+:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-workspace-reload"]) {min-width:32px;min-height:32px;}
+:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"] svg),
+:global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-workspace-reload"] svg) {width:15px;height:15px;}
 @media (pointer: coarse) {
-    :global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"]) {min-width:44px;min-height:44px;}
+    :global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-global-history"]),
+    :global(body.bw-compact-chrome .bw-compact-file-menu [data-testid="bw-workspace-reload"]) {min-width:44px;min-height:44px;}
 }
 :global(.bw-compact-file-menu [data-bw-menu-trigger] img) {filter:brightness(.35);}
 :global([data-cad-color-mode="dark"] .bw-compact-file-menu [data-bw-menu-trigger] img) {filter:none;}

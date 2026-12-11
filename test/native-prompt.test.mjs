@@ -252,10 +252,12 @@ const SITES = [
             assert.ok(method.includes('await this.makeCodeImportModule()'), 'the real lazy import gateway');
             const self = {
                 props: {vm: {runtime: {getTargetForStage: () => 'owned-stage'}}},
+                state: {buffers: {}},
                 L: {mcSharePrompt: 'Paste a MakeCode share link', mcShareLoading: 'loading',
                     mcFailed: url => { fetched = url; return 'failed'; }},
                 setState () {},
                 currentMakeCodeRequest: asMethod(methodSource(this.file, 'currentMakeCodeRequest', src), {}),
+                beginCodeFileRead: asMethod(methodSource(this.file, 'beginCodeFileRead', src), {}),
                 makeCodeImportModule: () => Promise.reject(new Error('offline'))
             };
             const open = asMethod(method, {promptAsync: helper.promptAsync});
@@ -298,17 +300,17 @@ const SITES = [
         expect: {ok: 0x1F2, cancel: null},
         async drive (helper, src, answers) {
             let pc = null;
-            const scope = {promptAsync: helper.promptAsync};
+            const scope = {promptAsync: helper.promptAsync, parseDebugHex: memoryView.parseDebugHex};
             const runner = {debugEditIdentity: () => runner, setPc (address) { pc = address; }};
             const self = {
-                props: {runner}, memoryViewMounted: true,
+                props: {runner}, memoryViewMounted: true, setState() {},
                 tx: key => ({setPc: 'Set PC'})[key] || key,
                 currentPc: () => 0x30,
                 askAddress: asMethod(methodSource(this.file, 'askAddress', src), scope),
                 promptCurrent: asMethod(methodSource(this.file, 'promptCurrent', src), {})
             };
             const click = asArrow(onClickSource(this.file, "this.askAddress(runner, this.tx('setPc'), this.currentPc()", src),
-                {runner}, self);
+                {runner, runToAddress: undefined}, self);
             const {asked} = await driveWith(() => click(), answers);
             if (asked.length) assert.deepEqual(asked[0], {message: 'Set PC (hex)', value: '0030'});
             return {asked, result: pc};
@@ -324,10 +326,10 @@ const SITES = [
         async drive (helper, src, answers) {
             const writes = [];
             const runner = {debugEditIdentity: () => runner, writeMem: (...args) => writes.push(args)};
-            const self = {props: {runner}, memoryViewMounted: true, forceUpdate () {},
+            const self = {props: {runner}, memoryViewMounted: true, setState() {},
                 promptCurrent: asMethod(methodSource(this.file, 'promptCurrent', src), {})};
             const edit = asMethod(methodSource(this.file, 'editRegister', src),
-                {promptAsync: helper.promptAsync, hex8, hex16});
+                {promptAsync: helper.promptAsync, hex8, hex16, parseDebugHex: memoryView.parseDebugHex});
             const {asked} = await driveWith(() => edit.call(self, 'A', 0x12, {space: 'sfr', addr: 0xE0}), answers);
             if (asked.length) assert.deepEqual(asked[0], {message: 'A', value: '12'});
             return {asked, result: writes};
@@ -352,7 +354,7 @@ const SITES = [
                 promptAsync: helper.promptAsync, hex8, runner,
                 address: value => memoryView.formatMemoryAddress(value, {explicit: false}),
                 memorySessionCurrent: memoryView.memorySessionCurrent,
-                memoryWritable: memoryView.memoryWritable, session,
+                memoryWritable: memoryView.memoryWritable, parseDebugHex: memoryView.parseDebugHex, session,
                 current: () => ({runner: self.props.runner, capabilities: self.props.ui.debugCapabilities,
                     spacesDeclared: true, mounted: true}),
                 writable: true, spec: {id: 'xram', label: 'XRAM', writable: true},

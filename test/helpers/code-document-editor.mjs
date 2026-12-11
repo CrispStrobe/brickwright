@@ -1,3 +1,5 @@
+import {isDrawingOnlyExample} from '../../overlay/scratch-gui/src/lib/example-bench.js';
+import {exampleControllerNames, installControllerLayout, retireExampleController} from '../../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Source-method fixtures use the production document implementation and the
@@ -6,12 +8,15 @@ import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui
 import {ACK_SOURCE_LANGUAGES, isAckSourceLanguage} from '../../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
+import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext}
+    from '../../overlay/scratch-gui/src/lib/code-problems.js';
 import {balancedFrom} from './js-scope.mjs';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
-    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, isSpectrumDevice
+    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, codeLanguageAvailable, isSpectrumDevice
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
+import {isRetroProfile} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {validateCrispBasicPseudocode, crispBasicModeError}
     from '../../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -34,7 +39,6 @@ import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line
 import {M68K_SERIAL_MACHINE} from '../../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
 import {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor}
     from '../../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
-import {isRetroProfile} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
 
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
 
@@ -52,6 +56,7 @@ const machineHookDefaults = {
     'closePicoBasicHardware': 'closePicoBasicHardware () {}',
     // No owned Code console attached.
     'disposeCodeRun': 'disposeCodeRun () {}',
+    'replaceCatalogExample': 'replaceCatalogExample () {}',
     // No CrispBASIC session attached.
     'disposeCrispBasic': 'async disposeCrispBasic () {}'
 };
@@ -61,7 +66,20 @@ const importerUrl = new URL('../../overlay/scratch-gui/src/components/tw-pseudoc
 const adapterSignatures = [
     'codeRuntimeFor (lang, target) {',
     'currentDevice () {',
+    'currentMakeCodeRequest (request) {',
+    'codeModeSupported (lang, device) {',
+    'beginCodeFileRead () {',
+    'readCodeFile (file, method, onLoad, onFailure) {',
+    'checkedSourceFileText (name, text) {',
+    'adoptSourceFile (name, lang, code) {',
+    'clearImportedCodeContext () {',
     'codeGenerationOptions (state = this.state) {',
+    'ideEditorIdentity () {',
+    'codeProblemContext (state = this.state) {',
+    'beginCodeProblems () {',
+    'codeProblemPatch (ticket, error, options, state = this.state) {',
+    'visibleCodeProblems () {',
+    'revealCodeProblem = problem => {',
     'codeDocumentSnapshot (state = this.state) {',
     'codeDocumentState (document) {',
     'authoredCodeState (lang, code, target = undefined) {',
@@ -89,6 +107,7 @@ const adapterSignatures = [
     'cancelLibraryProgramRun () {',
     'activeTrainer () {',
     'activeCodeMachine () {',
+    'applyBasicProfile (profile, retargeted = false) {',
     'selectedBasicProfile () {',
     'selectedPicoBasicMachine () {',
     'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {',
@@ -114,10 +133,13 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
-    const environment = {...documentApi, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
+    const environment = {...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext,
+        NO_CODE_PROBLEMS: Object.freeze([]),
+        isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
-        hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
+        hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable, isRetroProfile,
+        remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
@@ -126,8 +148,6 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         KIM1_BASIC_PROFILE, KIM1_PASCAL_TARGET, PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE, isSpectrumDevice,
-        // The CPC/C64 BASIC profiles that boot the chips cores (runBasic, setGenOpt).
-        isRetroProfile,
         // Logo's in-app EM profiles choose whether Logo runs on the DOS guest.
         LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};

@@ -2,17 +2,148 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {setTimeout as delay} from 'node:timers/promises';
-import {CompiledWasmError} from '../src/compiled-wasm.mjs';
+import {runInNewContext} from 'node:vm';
+import {CompiledWasmError, runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {CompiledWasmSession, createCompiledWasmSession, runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
-import {compiledSessionFixture, SESSION_BYTES} from './fixtures/compiled-wasm-session-fixtures.mjs';
+import {compiledSessionFixture, SESSION_BYTES, SESSION_WORKSPACE_FILE} from './fixtures/compiled-wasm-session-fixtures.mjs';
 
 test('worker returns actual WASI raw bytes and nonzero process exit unchanged', async () => {
-    const result = await runCompiledWasmInWorker(compiledSessionFixture('exit'));
+    const result = await runCompiledWasmInWorker(compiledSessionFixture('exit'), {workspace: {}});
     assert.equal(result.exitCode, 23);
     assert.deepEqual(result.stdout, SESSION_BYTES);
     assert.deepEqual(result.stderr, new Uint8Array());
     assert.deepEqual([...result.text].map(char => char.charCodeAt(0)), [...SESSION_BYTES]);
     assert.equal(result.memoryBytes, 65536);
+    assert.equal(Object.hasOwn(result, 'workspace'), false);
+});
+
+test('direct and worker deletion affects only the returned workspace', async () => {
+    const wasm = compiledSessionFixture('workspace-delete');
+    const workspace = {[SESSION_WORKSPACE_FILE]: Uint8Array.of(42), 'keep.bbc': Uint8Array.of(1)};
+    for (const run of [runCompiledWasm, runCompiledWasmInWorker]) {
+        const result = await run(wasm, {workspace});
+        assert.deepEqual(result.workspace, {'keep.bbc': Uint8Array.of(1)});
+        assert.deepEqual(workspace[SESSION_WORKSPACE_FILE], Uint8Array.of(42));
+        await assert.rejects(run(wasm, {workspace: result.workspace}), {code: 'wasm-trap'});
+    }
+});
+
+test('direct and worker workspaces accept Latin-1 paths and reject supplementary Unicode', async () => {
+    const application = compiledSessionFixture('workspace');
+    const name = 'caf\u00e9/\u00e9tude.bbc';
+    const bytes = Uint8Array.of(0, 0x80, 0xff);
+    const workspace = {[SESSION_WORKSPACE_FILE]: Uint8Array.of(0x80), [name]: bytes};
+    for (const [run, error] of [
+        [runCompiledWasm, {code: 'invalid-workspace'}],
+        [runCompiledWasmInWorker, {name: 'TypeError', message: /Latin-1/}]
+    ]) {
+        await assert.rejects(run(application, {workspace: {...workspace, 'notes-\u{1f4a1}.bbc': bytes}}), error);
+        const result = await run(application, {workspace});
+        assert.equal(result.exitCode, 0);
+        assert.deepEqual(result.workspace[name], bytes);
+    }
+});
+
+test('workspaces accept plain records and Uint8Array views from another JavaScript realm', async () => {
+    const application = compiledSessionFixture('workspace');
+    const workspace = runInNewContext('({[filename]: Uint8Array.of(0, 0x80, 0xa5, 0).subarray(1, 3)})',
+        {filename: SESSION_WORKSPACE_FILE});
+    const clamped = runInNewContext('new Uint8ClampedArray(1)');
+    const customRecord = runInNewContext('new (class { file = new Uint8Array(1) })');
+    for (const [run, error] of [
+        [runCompiledWasm, {code: 'invalid-workspace'}],
+        [runCompiledWasmInWorker, {name: 'TypeError'}]
+    ]) {
+        const result = await run(application, {workspace});
+        assert.deepEqual(result.workspace[SESSION_WORKSPACE_FILE], Uint8Array.of(0x80, 0xa5, 0xff));
+        await assert.rejects(run(application, {workspace: {'clamped.bbc': clamped}}), error);
+        await assert.rejects(run(application, {workspace: customRecord}), error);
+    }
+});
+
+test('workspace snapshots use the actual bytes and length of typed-array views', async () => {
+    const application = compiledSessionFixture('workspace');
+    const bytes = Uint8Array.of(0, 0x80, 0xa5, 0).subarray(1, 3);
+    bytes[Symbol.iterator] = function* () { yield 0; };
+    const oversized = new Uint8Array(16 * 1024 * 1024 + 1);
+    Object.defineProperty(oversized, 'byteLength', {value: 1});
+    for (const [run, error] of [
+        [runCompiledWasm, {code: 'invalid-workspace'}],
+        [runCompiledWasmInWorker, {name: 'RangeError'}]
+    ]) {
+        const result = await run(application, {workspace: {[SESSION_WORKSPACE_FILE]: bytes}});
+        assert.deepEqual(result.workspace[SESSION_WORKSPACE_FILE], Uint8Array.of(0x80, 0xa5, 0xff));
+        await assert.rejects(run(application, {workspace: {'large.bbc': oversized}}), error);
+    }
+});
+
+test('worker snapshots aliased workspace views and returns independent writable files', async () => {
+    const backing = Uint8Array.of(0, 0x80, 0xa5, 0);
+    const bytes = backing.subarray(1, 3);
+    const pending = runCompiledWasmInWorker(compiledSessionFixture('workspace'), {
+        workspace: {[SESSION_WORKSPACE_FILE]: bytes, 'copy.bbc': bytes}
+    });
+    backing.fill(13);
+    const result = await pending;
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.workspace[SESSION_WORKSPACE_FILE], Uint8Array.of(0x80, 0xa5, 0xff));
+    result.workspace[SESSION_WORKSPACE_FILE][0] = 9;
+    assert.deepEqual(result.workspace['copy.bbc'], Uint8Array.of(0x80, 0xa5));
+    assert.deepEqual(backing, Uint8Array.of(13, 13, 13, 13));
+});
+
+test('disposal during workspace snapshotting is terminal', async t => {
+    const session = createCompiledWasmSession();
+    t.after(() => session.dispose());
+    let disposed;
+    const workspace = {
+        get 'data.bbc'() {
+            disposed = session.dispose();
+            return new Uint8Array();
+        }
+    };
+    await assert.rejects(session.run(compiledSessionFixture('empty'), {workspace}), {code: 'disposed'});
+    await disposed;
+    assert.equal(session.state, 'disposed');
+});
+
+test('a run started during workspace snapshotting keeps ownership of the session', async t => {
+    const session = createCompiledWasmSession();
+    const controller = new AbortController();
+    let nested;
+    t.after(async () => {
+        controller.abort();
+        await nested?.catch(() => {});
+        await session.dispose();
+    });
+    const workspace = {
+        get 'data.bbc'() {
+            nested = session.run(compiledSessionFixture('loop'), {signal: controller.signal});
+            nested.catch(() => {});
+            return new Uint8Array();
+        }
+    };
+    await assert.rejects(session.run(compiledSessionFixture('empty'), {workspace}), {code: 'busy'});
+    assert.equal(session.state, 'running');
+    const cancelled = assert.rejects(nested, {code: 'cancelled'});
+    assert.equal(session.cancel(), true);
+    await cancelled;
+    assert.equal(session.state, 'idle');
+});
+
+test('worker admits only valid workspace results from successful workspace runs', async t => {
+    const workerURL = new URL('./fixtures/compiled-wasm-workspace-protocol.mjs', import.meta.url);
+    const session = new CompiledWasmSession({workerURL});
+    t.after(() => session.dispose());
+    const application = compiledSessionFixture('empty');
+    for (const probe of ['missing', 'bad-name', 'bad-data', 'too-large', 'failed']) {
+        await assert.rejects(session.run(application, {workspace: {}, env: {PROBE: probe}}),
+            {code: 'worker-protocol'}, probe);
+        assert.equal(session.state, 'idle');
+    }
+    await assert.rejects(session.run(application, {env: {PROBE: 'unexpected'}}), {code: 'worker-protocol'});
+    const result = await session.run(application, {workspace: {}, env: {PROBE: 'valid'}});
+    assert.deepEqual(result.workspace, {'file.bbc': Uint8Array.of(42)});
 });
 
 test('worker copies application views and binary input before any asynchronous boundary', async () => {

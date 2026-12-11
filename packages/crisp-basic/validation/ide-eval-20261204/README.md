@@ -97,6 +97,10 @@ in the reference's dynamic scoping.
    - `( )`;
    - unary `+` `-` `NOT`;
    - `TRUE`, `FALSE`, `PI`;
+   - pure builtin calls `ABS`, `INT`, `SGN`, `SIN`, `COS`, `TAN`, `SQR`,
+     `CHR$`, `ASC` and `LEN`;
+   - single elements of named numeric and string arrays, including expressions
+     in subscripts and multidimensional arrays;
    - scalar variables by name (`%` `%%` `#` `&` `$` suffixes);
    - `A%`..`Z%`, `@%`;
    - `@lib$` `@dir$` `@usr$` `@tmp$` `@cmd$` `@platform%`, read through the
@@ -121,8 +125,8 @@ status 1. The reasons are:
 
 | Form | Reason |
 |---|---|
-| Functions (`SIN`, `LEN`, `FN`, `USR`, `EVAL`, …) | this function is outside the EVAL subset |
-| Arrays and structures (known names) | arrays are outside the EVAL subset / structures are … |
+| Other functions (`RND`, `FN`, `USR`, `EVAL`, …) | this function is outside the EVAL subset |
+| Whole arrays and structure expressions | array values or structures are outside the EVAL subset |
 | Unknown names followed by `(` `{` `.` | arrays and structures are outside the EVAL subset |
 | `?` `!` `$` `|` `]` | indirection is outside the EVAL subset |
 | `a%!4` | infix indirection on a variable is outside the EVAL subset |
@@ -197,7 +201,7 @@ The `binary64` profile matches the WASM reference.
 ## Verification
 
 - **`tests/compiler-eval-core.test.mjs`** (in `npm run test:compiler`):
-  - replays the five recorded fixtures (`tests/compiler-eval-cases.mjs`)
+  - replays the recorded fixtures (`tests/compiler-eval-cases.mjs`)
     under UBSan in both profiles;
   - runs the tokeniser and operator fixtures under ASan+UBSan;
   - covers the 12 run-time refusals and the binary64 `@` refusal;

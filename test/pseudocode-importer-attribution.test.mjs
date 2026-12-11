@@ -149,7 +149,8 @@ for (const inline of [true, false]) {
             waitFor: async () => calls.push('row ready'),
             getByRole: (role, options) => {
                 roleMatches(role, options, 'button');
-                return {isVisible: async () => inline, click: async () => calls.push('tab')};
+                return {isVisible: async () => inline, click: async () => calls.push('tab'),
+                    or: other => ({first: () => ({waitFor: async () => calls.push('either visible')}), other})};
             },
             getByTestId: id => {
                 assert.equal(id, 'bw-lang-more');
@@ -160,7 +161,7 @@ for (const inline of [true, false]) {
             isVisible: async () => false,
             getByRole: (role, options) => {
                 roleMatches(role, options, 'menuitem');
-                return {click: async () => calls.push('menu item')};
+                return {isVisible: async () => true, click: async () => calls.push('menu item')};
             }
         };
         await selectCodeLanguage({getByTestId: id => {
@@ -168,7 +169,7 @@ for (const inline of [true, false]) {
             assert.equal(id, 'bw-lang-more-menu');
             return menu;
         }}, '🔩 ASM');
-        assert.deepEqual(calls, inline ? ['row ready', 'tab'] : ['row ready', 'open languages', 'menu item']);
+        assert.deepEqual(calls, inline ? ['row ready', 'tab'] : ['row ready', 'open languages', 'either visible', 'menu item']);
     });
 }
 
@@ -297,6 +298,12 @@ test('P21 rejects malformed sizes and unaccounted async assets', () => {
     const unaccounted = fixture();
     unaccounted.assets.push({name: 'chunks/extra.js', size: 6, chunks: [21]});
     assert.throws(() => attributePseudocodeImporter(unaccounted), /matched 0 assets/);
+    // A worker entry referenced from the group is listed under the referencing chunk too
+    // (run 48399075797); it is its own chunk's file, so the group neither owns nor lists it.
+    const referencedEntry = fixture();
+    referencedEntry.chunks.push({id: 94450, names: [], initial: false, files: ['chunks/94450.js']});
+    referencedEntry.assets.push({name: 'chunks/94450.js', size: 513412, chunks: [21, 94450]});
+    assert.deepEqual(attributePseudocodeImporter(referencedEntry).assets, attributePseudocodeImporter(fixture()).assets);
     const missingFile = fixture();
     missingFile.chunks[1].files.push('chunks/missing.js');
     assert.throws(() => attributePseudocodeImporter(missingFile), /matched 0 assets/);

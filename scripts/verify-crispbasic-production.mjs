@@ -642,12 +642,18 @@ WHEN flag clicked:
         const portable = page.getByTestId('bw-basic-portable-library');
         const connected = page.getByTestId('bw-crispbasic-connect-circuit');
         assert.equal(await portable.isChecked(), false, 'portable generation must be an explicit choice');
-        assert.equal(await connected.isChecked(), false);
+        // On a board the Circuit host drives, selectBrowserBasic picks that host's
+        // own profile (crispbasic-circuit, f82713cf4), which IS the connection:
+        // its checkbox shows checked and disabled. Otherwise it is opt-in. Only
+        // Run may acquire the actual board lease (checked below).
+        const hostProfile = await page.getByTestId('bw-basic-profile').inputValue() === 'crispbasic-circuit';
+        assert.equal(await connected.isChecked(), hostProfile, 'only the circuit-host profile brings a connection');
+        assert.equal(await connected.isDisabled(), hostProfile);
         const sourceBeforeChoice = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
         await portable.check();
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), sourceBeforeChoice,
             'a generator preference change must preserve the current source until explicit regeneration');
-        assert.equal(await connected.isChecked(), false, 'generation must not acquire a circuit connection');
+        assert.equal(await connected.isChecked(), hostProfile, 'generation must not acquire a circuit connection');
         await page.getByRole('button', {name: /From blocks/}).first().click();
         await page.waitForFunction(() => /PROCdigitalWrite\(13,1\)/.test(
             document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.innerText || ''));
@@ -658,7 +664,10 @@ WHEN flag clicked:
         assert.match(source, /FNdigitalRead\(2\)/);
         assert.match(source, /FNmillis/);
         assert.equal(evidence.requests.length, 0, 'generation must not fetch or start the interpreter');
-        await connected.check();
+        const idle = await boardState(page);
+        assert.equal(idle.owner, false, 'generation acquired Circuit before Run');
+        assert.equal(idle.lease, false, 'generation took the simulation clock before Run');
+        if (!hostProfile) await connected.check();
         await page.getByTestId('bw-basic-run').click();
         await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
         const before = await boardState(page);

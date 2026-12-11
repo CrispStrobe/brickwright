@@ -48,12 +48,67 @@ working Stop button merely from the new UI.
 Catalog-only and source-export rows remain explicit. Opening it does not fetch
 a toolchain or start a program.
 
+## Language tools: first IDE-03 provider
+
+Select **JavaScript**, the **in-app** target and either the classic or owned
+console profile. The source editor adds completion, symbol information,
+parameter help, an outline and local definition navigation. The first provider
+is scoped to the console; selecting a board, simulator driver or guest
+interpreter with the same language label does not advertise its APIs.
+
+| Action | Control |
+| --- | --- |
+| Complete a local name or a supported API member | Type a prefix, or press Ctrl+Space / choose Complete. Accepting a suggestion is one undoable edit. |
+| Read a declaration or API description | Hover over the name, or choose Symbol info with the cursor on it. |
+| Show the current call's parameters | Ctrl+Shift+Space / Parameters. Nested calls and commas inside literals do not advance the outer argument. |
+| Go to a local definition | F12 / Definition. The selected name is revealed without moving the debugger's execution marker. |
+| Open the document outline | Ctrl/Cmd+Shift+O / Outline. Activate a symbol with the mouse or keyboard. |
+
+The provider uses the already packaged JavaScript parser and a local API
+catalogue. It offers supported lexical declarations, functions and parameters;
+`console.log/error/warn/info/debug`, asynchronous `input`, replayed `prompt`
+and selected `Math` members. The owned console profile also offers
+`codeRun.version`, `spawn`, `input` and `sleep`. Local bindings shadow catalogue
+names. The descriptions preserve the runner's ownership rules: await input
+and sleep, and use the callback's task API inside spawned work.
+
+This is single-document lexical navigation. It does not infer arbitrary object
+types, track later assignments to declarations or catalogue APIs, resolve imports,
+or provide a general JavaScript type checker. Signatures describe declarations.
+Unsupported binding or scope forms withhold navigation instead of guessing an
+outer definition. Class constructs remain opaque; static import/export, direct
+`eval` and `with` withhold analysis of the document. Analysis is bounded to
+262,144 UTF-16 code units, 65,536 parsed
+nodes, depth 160 and 4,096 bindings; exceeding a limit withholds the analysis.
+Exceptionally large or deep documents retain ordinary editing.
+
+The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js)
+binds each operation to source identity, a monotonic edit revision, runtime,
+profile, environment and visibility. Results use validated UTF-16 offsets.
+Each operation owns its request sequence and cancellation signal. The
+[CodeMirror adapter](../overlay/scratch-gui/src/lib/codemirror-language-services.js)
+also checks the cursor and revalidates completion acceptance and navigation.
+Editing and undo, changing a profile, replacing a document or hiding the
+editor retire old results; identical text cannot resurrect a previous reply.
+Navigation preserves source, undo, Problems and execution markers. Completion
+is one ordinary undoable edit and follows the existing revision invalidation
+rules; neither action replaces the execution owner.
+
+Providers declare their supported operations and load on demand. The first
+provider uses packaged assets and needs no external language server. Its
+loaded assets work offline; availability on a fresh offline launch still
+depends on the application's packaging and cache. The reproducible component
+check is `node scripts/verify-code-language-service-browser.mjs`. It tests the
+shipping editor, parser and provider; assembled-app, deployment and device
+qualification remain separate.
+
 ## Shared architecture
 
 | Responsibility | Owner and contract |
 | --- | --- |
 | Authored program | [Code source document](../overlay/scratch-gui/src/lib/code-source-document.js) retains authored text, language, revision, runtime and target. Generated projections retain their source identity; switching editor languages does not authorize running a different program. |
 | Editor interactions | [CodeMirror](../overlay/scratch-gui/src/lib/codemirror-editor.jsx) owns selection, search, replacement, line navigation and execution-line presentation. [Editor state helpers](../overlay/scratch-gui/src/lib/code-editor-state.js) validate positions; invalid or stale locations clear rather than moving to another line. |
+| Language intelligence | The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js) owns snapshot and request validity. The [JavaScript console provider](../overlay/scratch-gui/src/lib/code-language-services/javascript.js) supplies bounded lexical symbols and packaged API metadata. It has no execution or debugger ownership. |
 | IDE controls | [Code IDE toolbar](../overlay/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx) presents commands, status, inspection and target details. The existing Run actions remain responsible for selecting and launching their routes. |
 | Shared debug state | [IDE session](../overlay/scratch-gui/src/lib/code-ide-session.js) provides one replaceable adapter per VM. Snapshots expose live phase, controls, supported step kinds, route and source identity. Generation checks reject commands and late inspection results from replaced sessions. |
 | Execution and teardown | The [DebugPanel adapter](../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js) delegates to the existing runner, including its scheduled `step(kind)` and panel-owned Stop. The [micro:bit pane](../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx) publishes its own runtime through the same contract. Host console workers retain their [execution-session owner](../overlay/scratch-gui/src/lib/code-execution-session.js). |

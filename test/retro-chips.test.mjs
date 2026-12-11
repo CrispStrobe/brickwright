@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 import {basicLines, c64ListingBytes, CPC_FILE_BLOCK, CPC_HOST_BLOCK, cpcFileBlock, cpcHostBlock, serveFileBlock, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
     storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
@@ -118,6 +119,28 @@ test('keys map to chips codes and CPC ROMs are validated and stored', () => {
     assert.deepEqual([back.os[0], back.basic[0], back.amsdos], [1, 2, null]);
 });
 
+test('a refused CPC upper ROM releases its buffer and machine', async () => {
+    const freed = [];
+    const destroyed = [];
+    const core = {
+        HEAPU8: new Uint8Array(8),
+        _malloc: () => 4,
+        _free: address => freed.push(address),
+        _bw_create: () => 1,
+        _bw_destroy: handle => destroyed.push(handle),
+        _bw_cpc_set_upper_rom: () => 0
+    };
+    await assert.rejects(createRetroSession({
+        profile: 'crispbasic-cpc',
+        source: '10 END',
+        roms: {upper: [{slot: 1, bytes: Uint8Array.of(42)}]},
+        core,
+        audio: false
+    }), {code: 'upperRom'});
+    assert.deepEqual(freed, [4]);
+    assert.deepEqual(destroyed, [1]);
+});
+
 test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
@@ -131,7 +154,7 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     for (let i = 0; i < 60; i++) ticks();
     // Read the mode 1 screen (RAM bank 3) back as text with the firmware's font.
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`);
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const readText = () => Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => {
         const rows = Array.from({length: 8}, (_, line) => {
@@ -172,7 +195,7 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
     for (const line of ['NEW', 'LOAD "HELLO"', 'LIST']) typeLine(line);
     for (let i = 0; i < 200; i++) ticks();
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`);
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
         const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
@@ -195,7 +218,8 @@ test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async (
         schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
     for (let i = 0; i < 80; i++) ticks();
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    // Evaluate the whole charset script rather than slicing its array out with a pattern.
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`, {});
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
         const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
@@ -373,7 +397,7 @@ test('CrispBASIC Compact CPC saves and loads a program through the firmware\'s f
         for (let i = 0; i < 150; i++) ticks();
     }
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`, {});
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
         const a = 0xC000 + line * 0x800 + row * 80 + col * 2;

@@ -2,6 +2,8 @@
 import {chromium} from 'playwright';
 import {copyFile, readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {sketchDialogClosed,traceSketchDialog} from './lib/sketch-dialog-trace.mjs';
+import {liftTouch} from './lib/touch-lift.mjs';
 const [url = 'http://127.0.0.1:8165/', input, output, pdfOutput] = process.argv.slice(2);
 const fixture = ['0','SECTION','2','HEADER','9','$ACADVER','1','AC1021','9','$INSUNITS','70',4,'0','ENDSEC',
  '0','SECTION','2','TABLES','0','TABLE','2','LAYER',
@@ -41,6 +43,7 @@ try {
  await closeParameters.tap();
  await cad.getByRole('button',{name:'Sketch',exact:true}).tap();
  const dialog=cad.getByRole('dialog',{name:'Sketch and extrusion'});
+ await traceSketchDialog(dialog);
  await dialog.getByText('Import DXF or DWG outline',{exact:true}).tap();
  await dialog.getByLabel('Choose DXF file').setInputFiles(input || {
   name:'Motor plate.dxf', mimeType:'application/dxf', buffer:Buffer.from(fixture)
@@ -77,7 +80,7 @@ try {
   },[dx,dy]);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[end]});
-  if(release)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  if(release)await liftTouch(cdp);
  };
  await moveTouch(vertex,4);
  assert.match(await loops.inputValue(),/44, 30/);
@@ -88,13 +91,17 @@ try {
  const rootCount=()=>page.evaluate(()=>window.__bwCad.editor.session.state.document.roots.length);
  assert.equal(await rootCount(),0);
  const create=dialog.getByRole('button',{name:'Create extrusion'});
+ // Apply closes the dialog only after the kernel accepts the draft; otherwise the
+ // dialog stays open with its reason in Sketch status (or ignores the press while
+ // a solve or drag is pending). Name that reason instead of a bare timeout.
+ const applied=()=>sketchDialogClosed(dialog,'Create');
  await loops.fill(original.replace('CIRCLE 10, 15, 2','CIRCLE 0, 15, 4'));
  assert.ok(await create.isDisabled());
  assert.match(await dialog.getByRole('status',{name:'Sketch status'}).innerText(),/separate holes/);
  const edited=original.replace('CIRCLE 10, 15, 2','CIRCLE 20 mm - spacing / 2, 15, 4').replace('CIRCLE 30, 15, 3','CIRCLE 20 mm + spacing / 2, 15, 3');
  await loops.fill(edited);
  await create.tap();
- await dialog.waitFor({state:'hidden'});
+ await applied();
  await page.evaluate(()=>window.__bwCad.editor.whenIdle());
  const profile=await page.evaluate(()=>Object.values(window.__bwCad.editor.session.state.document.sketches)[0].profile);
  assert.equal(profile.kind,'region');
@@ -158,11 +165,11 @@ try {
  const snapVertex=dialog.locator('[data-resize="vertex"][data-vertex="1"]');
  await moveTouch(snapVertex,-27.2,15.2,false);
  assert.equal(await dialog.locator('.sketch-snap-label').textContent(),'Intersection');
- await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await liftTouch(cdp);
  assert.equal(await dialog.getByLabel('Outline points X, Y (mm)').inputValue(),'0, 0\n12.5, 15\n30, 30\n0, 30');
  assert.equal(await rootCount(),0);
  await create.tap();
- await dialog.waitFor({state:'hidden'});
+ await applied();
  await page.evaluate(()=>window.__bwCad.editor.whenIdle());
  assert.equal(await rootCount(),1);
  await undo.tap();
@@ -174,7 +181,7 @@ try {
  assert.equal(await dialog.getByLabel('Outline points X, Y (mm)').inputValue(),'0, 0, 0.5\n40, 0\n30, 30\n0, 30');
  await cdp.detach();
  await create.tap();
- await dialog.waitFor({state:'hidden'});
+ await applied();
  await page.evaluate(()=>window.__bwCad.editor.whenIdle());
  const curve=await page.evaluate(()=>{
   const d=window.__bwCad.editor.session.state.document;

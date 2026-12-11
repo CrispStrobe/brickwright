@@ -11,6 +11,7 @@ import {isEmscriptenCommand, resolveToolCommand} from '../src/toolchain-command.
 import {extendedCompilerPlatform} from '../src/compiler/extended-platforms.mjs';
 import {buildExtendedCompiledC, listExtendedCompilerTargets, resolveExtendedCompilerTarget, verifyCompiledWasm} from '../src/compiler-extended-targets.mjs';
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
+import {copyWorkspace, workspaceTransport} from '../src/compiled-wasm-workspace.mjs';
 import {createCompiledWasmSession} from '../src/compiled-wasm-session.mjs';
 
 const wasmCompiler = process.env.WASI_CC || (process.env.WASI_SDK_PATH && path.join(process.env.WASI_SDK_PATH, 'bin', 'clang')) || process.env.EMCC || 'emcc';
@@ -65,7 +66,7 @@ test('Mega maps every admitted header pin to the correct hardware port, bit and 
     const mapping = platform.slice(platform.indexOf('static void cb_platform_pin('), platform.indexOf('static void cb_platform_putchar('));
     const ports = [...'ABCDEFGHJKL'];
     const prelude = '#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n' +
-        'static void cb_fail(const char *message) { fputs(message,stderr); exit(1); }\n' +
+        'static void cb_fail_literal(const char *message) { fputs(message,stderr); exit(1); }\n' +
         ports.map(letter => `static volatile uint8_t registers_${letter}[3];\n#define PORT${letter} registers_${letter}[2]\n`).join('');
     await writeFile(sourcePath, prelude + mapping + '\nint main(int argc, char **argv) {\n' +
         'if(argc>1) {cb_platform_pin(atoi(argv[1])); return 0;}\n' +
@@ -251,4 +252,64 @@ test('AVR companion artifacts cannot overwrite the generated source even with a 
     await writeFile(sourcePath, 'int main(void) { return 0; }\n');
     await assert.rejects(buildExtendedCompiledC({sourcePath, target: 'arduino-mega', output: path.join(directory, 'program.hex'), buildDirectory: directory}), /must not replace/);
     assert.equal(await readFile(sourcePath, 'utf8'), 'int main(void) { return 0; }\n');
+});
+
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(`managed ${target} files persist between isolated worker runs`, wasmOptions, async t => {
+        assert.equal(wasmAvailable, true, 'A WASI compiler is required');
+        const directory = await workspace(t), sourcePath = path.join(directory, 'files.c'), output = path.join(directory, 'files.wasm');
+        const source = `f%=OPENUP("docs/data.bin")
+IF f%=0 THEN f%=OPENOUT("docs/data.bin")
+PRINT ;EXT#f%
+IF EXT#f%=0 THEN BPUT#f%,65:BPUT#f%,66
+PTR#f%=1
+PRINT ;BGET#f%
+PTR#f%=3
+BPUT#f%,67
+CLOSE#f%
+PRINT ;OPENIN("../data.bin");":";OPENOUT("/absolute.bin")
+END
+`;
+        await writeFile(sourcePath, compileSource(source, {target, allowFileIO: true}).c);
+        await buildExtendedCompiledC({sourcePath, target, output, cc: wasmCompiler});
+        const application = await readFile(output);
+        await assert.rejects(runCompiledWasm(application), {code: 'missing-workspace'});
+        await assert.rejects(runCompiledWasm(application, {workspace: {'../data.bin': new Uint8Array()}}),
+            {code: 'invalid-workspace'});
+        const input = {};
+        const first = await runCompiledWasm(application, {workspace: input});
+        assert.equal(first.exitCode, 0, first.text);
+        assert.equal(first.text, '0\r\n66\r\n0:0\r\n');
+        assert.deepEqual(input, {});
+        assert.deepEqual(first.workspace, {'docs/data.bin': Uint8Array.of(65, 66, 0, 67)});
+        const session = createCompiledWasmSession({timeoutMs: 10000});
+        t.after(() => session.dispose());
+        const second = await session.run(application, {workspace: first.workspace});
+        assert.equal(second.exitCode, 0, second.text);
+        assert.equal(second.text, '4\r\n66\r\n0:0\r\n');
+        assert.deepEqual(second.workspace, first.workspace);
+    });
+}
+
+test('workspace capacity is available to file data across files', () => {
+    const mib = 1024 * 1024;
+    const initial = {'first.bin': new Uint8Array(6 * mib)};
+    const names = [Buffer.from('first.bin'), Buffer.from('second.bin')];
+    const {request, snapshot} = workspaceTransport(copyWorkspace(initial),
+        (pointer, length) => pointer < 2 ? names[pointer].subarray(0, length) : Uint8Array.of(42));
+    const first = request(0, 2, 0, names[0].length);
+    assert.ok(first > 0);
+    assert.equal(request(4, first, 7 * mib - 1, 0), 0);
+    assert.equal(request(3, first, 2, 1), 1);
+    const second = request(0, 1, 1, names[1].length);
+    assert.ok(second > 0);
+    assert.equal(request(4, second, 9 * mib - 1, 0), 0);
+    assert.equal(request(3, second, 2, 1), 1);
+    assert.equal(request(3, second, 2, 1), -1);
+    const files = snapshot();
+    assert.equal(files['first.bin'].length, 7 * mib);
+    assert.equal(files['second.bin'].length, 9 * mib);
+    assert.equal(files['first.bin'].at(-1), 42);
+    assert.equal(files['second.bin'].at(-1), 42);
+    assert.equal(initial['first.bin'].length, 6 * mib);
 });

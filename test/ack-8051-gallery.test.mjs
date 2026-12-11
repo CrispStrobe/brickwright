@@ -4,7 +4,7 @@ import test from 'node:test';
 import {ackActionPrefix, ackAvailableRoutes, ackFirmware, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {ACK_8052_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-8052.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import emu from '../overlay/scratch-gui/src/lib/emu8051/emu8051.js';
 import {createAck8052Bench} from '../overlay/scratch-gui/static/emu8052/bench.mjs';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -149,7 +149,7 @@ for (const [platform, languages] of Object.entries({
         test(`ACK ${language} gallery runs on ${machine} and exposes the correct profile`, async t => {
             const route = ackAvailableRoutes(language, machine).find(candidate => candidate.platform === platform);
             assert.ok(route);
-            const scope = target => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
+            const scope = target => galleryExamplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
                 matchesCodeExampleScope(example, {machine: target, language}));
             const board = scope(machine);
             const stage = scope('stage');

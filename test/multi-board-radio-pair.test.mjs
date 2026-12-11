@@ -201,12 +201,14 @@ test('a multi-board program is saved per board, never as one mixed program', () 
     for (const [action, twin, single] of [
         ['runInMakeCode', 'runBoardsInMakeCode', 'this.makeCodeSubject()'],
         ['downloadMakeCodeFirmware', 'downloadBoardsFirmware', 'this.makeCodeSubject()'],
-        ['exportMakeCode', 'exportBoardsMakeCode', 'creator.parse(source)']
+        ['exportMakeCode', 'exportBoardsMakeCode', 'new SB3Creator().parse(source)']
     ]) {
         const text = body(action);
         const handOff = text.search(new RegExp(`if \\(this\\.hasBoards\\(\\w+\\)\\) \\{ await this\\.${twin}\\(\\w+\\); return; \\}`));
         assert.notEqual(handOff, -1, `${action} does not hand off to ${twin}`);
-        assert.ok(handOff < text.indexOf(single), `${action} builds one program before checking for boards`);
+        const singleProgram = text.indexOf(single);
+        assert.notEqual(singleProgram, -1, `${action} single-board entry point`);
+        assert.ok(handOff < singleProgram, `${action} builds one program before checking for boards`);
     }
     // All boards are built before the first file is saved.
     const dl = src.slice(src.indexOf('    async downloadBoardsFirmware (source) {'));

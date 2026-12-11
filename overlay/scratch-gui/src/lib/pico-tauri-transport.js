@@ -10,8 +10,7 @@
 const invoke = (...args) => window.__TAURI__.core.invoke(...args);
 
 export const available = () =>
-    typeof window !== 'undefined' &&
-    !!(window.__TAURI__ && window.__TAURI__.core);
+    typeof window !== 'undefined' && typeof window.__TAURI__?.core?.invoke === 'function';
 
 /** @returns {Promise<string[]>} candidate serial ports (callout devices only) */
 export const listPorts = () => invoke('pico_serial_list');
@@ -49,14 +48,28 @@ export const openTransport = async (path, baud, {signal} = {}) => {
     signal?.throwIfAborted();
     const previous = serialAvailable;
     let release;
-    serialAvailable = new Promise(resolve => { release = resolve; });
+    const reservation = new Promise(resolve => { release = resolve; });
+    // A cancelled waiter may release its own reservation immediately, but the
+    // next waiter must still wait for the physical port's current owner.
+    serialAvailable = previous.then(() => reservation);
+    let onAbort;
     try {
-        await previous;
+        if (signal) {
+            await new Promise((resolve, reject) => {
+                onAbort = () => reject(signal.reason);
+                signal.addEventListener('abort', onAbort, {once: true});
+                previous.then(resolve);
+            });
+        } else {
+            await previous;
+        }
         signal?.throwIfAborted();
         await invoke('pico_serial_open', {path, baud});
     } catch (error) {
         release();
         throw error;
+    } finally {
+        if (onAbort) signal.removeEventListener('abort', onAbort);
     }
     const pending = new Set();
     let closing;

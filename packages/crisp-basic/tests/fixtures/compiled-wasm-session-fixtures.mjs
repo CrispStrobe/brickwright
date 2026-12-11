@@ -26,17 +26,18 @@ const call = index => [0x10, ...uint(index)];
 const funcType = (parameters, returns = []) => [0x60, ...vector(parameters), ...vector(returns)];
 
 export const SESSION_BYTES = Uint8Array.from([0, 0x41, 0x80, 0xff, 13, 10]);
+export const SESSION_WORKSPACE_FILE = 'docs/replay.bin';
 
 /** echo, fresh-memory, output, trap-after-output, exit, loop, empty,
- * output-loop, stream-sequence or long-output. */
+ * output-loop, stream-sequence, long-output, workspace or workspace-delete. */
 export function compiledSessionFixture(kind = 'output') {
     const imports = [];
     const types = [funcType([])];
-    const importFunction = (name, parameters, returns) => {
+    const importFunction = (name, parameters, returns, module = 'wasi_snapshot_preview1') => {
         const type = types.length;
         types.push(funcType(parameters, returns));
         const index = imports.length;
-        imports.push([...string('wasi_snapshot_preview1'), ...string(name), 0, ...uint(type)]);
+        imports.push([...string(module), ...string(name), 0, ...uint(type)]);
         return index;
     };
     const data = new Uint8Array(80);
@@ -44,7 +45,29 @@ export function compiledSessionFixture(kind = 'output') {
     view.setUint32(0, 64, true);
     let body = [];
     if (kind === 'loop') body = [0x03, 0x40, 0x0c, 0, 0x0b];
-    else if (kind !== 'empty') {
+    else if (kind === 'workspace-delete') {
+        const request = importFunction('request', [0x7f, 0x7f, 0x7f, 0x7f], [0x7f], 'crispbasic_file');
+        const name = encoder.encode(SESSION_WORKSPACE_FILE);
+        data.set(name);
+        body = [
+            ...constant(6), ...constant(0), ...constant(0), ...constant(name.length), ...call(request),
+            0x04, 0x40, 0x00, 0x0b // A failed deletion traps.
+        ];
+    } else if (kind === 'workspace') {
+        const request = importFunction('request', [0x7f, 0x7f, 0x7f, 0x7f], [0x7f], 'crispbasic_file');
+        const name = encoder.encode(SESSION_WORKSPACE_FILE);
+        data.set(name);
+        data[64] = 0xff;
+        const handle = [0x20, 0]; // local.get 0
+        body = [
+            // OPEN in update mode and keep its handle in local 0.
+            ...constant(0), ...constant(2), ...constant(0), ...constant(name.length), ...call(request), 0x21, 0,
+            // SEEK to the end, WRITE one byte and CLOSE.
+            ...constant(4), ...handle, ...constant(0), ...constant(2), ...call(request), 0x1a,
+            ...constant(3), ...handle, ...constant(64), ...constant(1), ...call(request), 0x1a,
+            ...constant(1), ...handle, ...constant(0), ...constant(0), ...call(request), 0x1a
+        ];
+    } else if (kind !== 'empty') {
         let read;
         if (kind === 'echo') read = importFunction('fd_read', [0x7f, 0x7f, 0x7f, 0x7f], [0x7f]);
         const write = importFunction('fd_write', [0x7f, 0x7f, 0x7f, 0x7f], [0x7f]);
@@ -74,7 +97,8 @@ export function compiledSessionFixture(kind = 'output') {
         }
     }
     if (kind === 'long-output') view.setUint32(4, 2 * 65536 - 64, true);
-    const functionBody = [0, ...body, 0x0b];
+    const locals = kind === 'workspace' ? [1, 1, 0x7f] : [0];
+    const functionBody = [...locals, ...body, 0x0b];
     return Uint8Array.from([
         0, 97, 115, 109, 1, 0, 0, 0,
         ...section(1, vector(types)),

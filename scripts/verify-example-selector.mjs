@@ -2,6 +2,7 @@
 /** Browser acceptance for the Code-tab examples picker and game gallery. */
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {loadAllCatalogRows} from './lib-code-actions.mjs';
 import games from '../overlay/scratch-gui/src/lib/sb3-creator-game-examples.js';
 
 const url = process.env.PROOF_URL || 'http://localhost:8617/';
@@ -13,6 +14,8 @@ try {
     await page.addInitScript(() => {
         localStorage.clear();
         localStorage.setItem('bw-starter-v1-complete', '1');
+        // Machine switches report completion in the diagnostic log.
+        localStorage.setItem('bw-diagnostic-capture', '1');
         sessionStorage.clear();
     });
     const device = page.getByTestId('bw-device-select');
@@ -30,8 +33,17 @@ try {
     const openExamples = async () => {
         await trigger.click();
         await picker.locator('[data-catalog=ready]').waitFor();
+        await picker.locator('[data-bundled-examples=ready]').waitFor();
     };
+    const lastSettledSwitch = () => page.evaluate(() => {
+        try {
+            const entries = JSON.parse(sessionStorage.getItem('bw-diagnostic-session-v1') || '[]');
+            return entries.filter(entry => entry.event === 'machine switch settled').at(-1) || null;
+        } catch { return null; }
+    });
     const selectDevice = async id => {
+        const previous = await device.inputValue();
+        const before = (await lastSettledSwitch())?.id ?? 0;
         await device.selectOption(id);
         const selector = '[data-testid="bw-device-select"]';
         const dialog = page.getByTestId('bw-code-target-dialog');
@@ -45,6 +57,19 @@ try {
             await dialog.getByRole('button', {name: 'Continue', exact: true}).click();
         }
         await page.waitForFunction(({selector, id}) => document.querySelector(selector)?.value === id, {selector, id});
+        // The selector shows the new machine before the switch finishes
+        // (project reload, then vm.stopAll). Starting the next switch earlier
+        // races the previous one, which a user waiting for the editor does not.
+        if (previous !== id) {
+            const settled = await page.waitForFunction(before => {
+                try {
+                    return JSON.parse(sessionStorage.getItem('bw-diagnostic-session-v1') || '[]').find(entry =>
+                        entry.id > before && entry.event === 'machine switch settled') || false;
+                } catch { return false; }
+            }, before, {timeout: 30000});
+            const outcome = (await settled.jsonValue()).fields?.outcome;
+            assert.equal(outcome, 'applied', `switching the Code machine from ${previous || 'Scratch stage'} to ${id} ended ${outcome}`);
+        }
     };
     const loadExample = async id => {
         await search.fill(id);
@@ -78,6 +103,8 @@ try {
 
     await openExamples();
     assert.equal((await bundledExampleRequests()).length, 1, 'opening Examples fetches one bundled-examples chunk');
+    // The picker renders rows in batches as it scrolls; reach the end first.
+    await loadAllCatalogRows(page, picker);
     const shown = new Set(await items.evaluateAll(rows => rows.map(row => row.title)));
     assert.deepEqual(Object.keys(games).filter(id => !shown.has(id)), [], 'all curated games are in the quick picker');
     assert.equal(shown.has('14-traffic-light'), false, 'the Scratch picker excludes the wired traffic light');

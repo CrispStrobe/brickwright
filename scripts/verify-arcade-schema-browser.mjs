@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
+import {waitForBlocksLoaded} from './lib-code-actions.mjs';
 const arg = name => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined;
 const out = path.resolve(arg('--out') || 'test-results/arcade-schema-browser/current.json');
 await fs.mkdir(path.dirname(out), {recursive: true});
@@ -67,7 +68,7 @@ try {
     };
     const apply = async () => {
         await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
-        await page.getByText('Blocks loaded.', {exact: true}).waitFor();
+        await waitForBlocksLoaded(page);
         await page.waitForFunction(() => {
             const vm = window.__brickwrightStore.getState().scratchGui.vm;
             return vm.extensionManager.isExtensionLoaded('arrays') && vm.extensionManager.isExtensionLoaded('arcade') &&

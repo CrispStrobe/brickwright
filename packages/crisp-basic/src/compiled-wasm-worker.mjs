@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Worker-owned command host. No source evaluation or runtime download occurs.
-import {runCompiledWasm, WASM_DEBUG_COMMANDS} from './compiled-wasm.mjs';
+import {runCompiledWasm} from './compiled-wasm.mjs';
+import {MAX_DEBUG_COMMAND_BYTES} from './debug-protocol.mjs';
 import {graphicsOperation} from './graphics-protocol.mjs';
 
 const isNode = typeof process !== 'undefined' && Boolean(process.versions?.node);
 const port = isNode ? (await import('node:worker_threads')).parentPort : null;
 let started = false;
 
-function send(message) {
-    if (port) port.postMessage(message);
-    else postMessage(message);
+function send(message, transfer) {
+    if (port) port.postMessage(message, transfer);
+    else postMessage(message, transfer);
 }
 
 function failure(error) {
@@ -67,18 +68,22 @@ function graphicsCallbacks(channel, envelope) {
 
 function debugCallbacks(channel, envelope) {
     if (channel === undefined) return {};
+    const header = Int32Array.BYTES_PER_ELEMENT;
     if (typeof SharedArrayBuffer !== 'function' || !(channel instanceof SharedArrayBuffer) ||
-        channel.byteLength !== Int32Array.BYTES_PER_ELEMENT)
+        channel.byteLength !== header + MAX_DEBUG_COMMAND_BYTES)
         throw new TypeError('Invalid compiled WASM debug reply channel');
-    const reply = new Int32Array(channel);
+    const reply = new Int32Array(channel, 0, 1);
+    const bytes = new Uint8Array(channel, header);
+    const decoder = new TextDecoder();
     let sequence = 0;
     return {onDebug(event) {
         Atomics.store(reply, 0, 0);
         send({...envelope, type: 'debug', sequence: ++sequence, event: JSON.stringify(event)});
         while (Atomics.load(reply, 0) === 0) Atomics.wait(reply, 0, 0);
-        const command = WASM_DEBUG_COMMANDS[Atomics.load(reply, 0) - 1];
-        if (!command) throw new Error('Debug host rejected the event');
-        return command;
+        const size = Atomics.load(reply, 0);
+        if (size < 1 || size > bytes.length) throw new Error('Debug host rejected the event');
+        const command = JSON.parse(decoder.decode(bytes.slice(0, size)));
+        return command.breakpoints ? command : command.command;
     }};
 }
 
@@ -99,7 +104,10 @@ async function execute(message) {
             ...message.options, ...streamingCallbacks(message.outputChannel, envelope),
             ...graphicsCallbacks(message.graphicsChannel, envelope), ...debugCallbacks(message.debugChannel, envelope)
         });
-        send({...envelope, type: 'result', result});
+        // The result workspace owns its byte arrays, so the parent can take
+        // them directly before this worker exits.
+        const transfer = Object.values(result.workspace ?? {}).map(bytes => bytes.buffer);
+        send({...envelope, type: 'result', result}, transfer);
     } catch (error) {
         send({...envelope, type: 'error', error: failure(error)});
     } finally {

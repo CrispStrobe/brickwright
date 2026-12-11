@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 import assert from 'node:assert/strict';
@@ -124,8 +124,22 @@ try {
     assert.ok(Math.abs(await rightWidth() - originalWidth) < 2);
     check('keyboard divider adjustment grows and shrinks the right pane');
     await openCodeInfo(page);
+    // Two operations each loaded blocks (bw-load-pseudocode converts on load,
+    // then "To blocks" ran again), and code-notices.js deliberately keeps a
+    // repeated completion as its own history entry (test/code-notices.test.mjs:
+    // "a later identical completion earns a fresh ID"). So each dismissal must
+    // remove exactly its own notice, and dismissing them all must leave none.
+    const loaded = () => page.getByText('Blocks loaded.', {exact: true}).count();
+    const loadedBefore = await loaded();
+    assert.ok(loadedBefore >= 1, 'the conversion published its status');
     await page.getByTestId('bw-dismiss-code-status').click();
-    assert.equal(await page.getByText('Blocks loaded.', {exact: true}).count(), 0);
+    assert.equal(await loaded(), loadedBefore - 1, 'dismissing removes exactly that notice');
+    while (await loaded() > 0 && await page.getByTestId('bw-dismiss-code-status').count()) {
+        const remaining = await loaded();
+        await page.getByTestId('bw-dismiss-code-status').click();
+        assert.equal(await loaded(), remaining - 1, 'each dismissal removes exactly one notice');
+    }
+    assert.equal(await loaded(), 0);
     await page.getByTestId('bw-dismiss-conversion-report').click();
     assert.equal(await page.getByTestId('bw-conversion-report').count(), 0);
     check('status and conversion report can both be dismissed');
@@ -169,7 +183,8 @@ try {
     check('lesson position supports keyboard movement and survives reopening');
     await page.getByRole('button', {name: 'Close lessons', exact: true}).click();
     await page.getByTestId('bw-device-select').selectOption('microbit');
-    await page.getByRole('button', {name: '🤖 micro:bit', exact: true}).click();
+    // The language row shows at most three tabs; MicroPython may sit behind +.
+    await selectCodeLanguage(page, '🤖 micro:bit');
     assert.equal(await page.getByTestId('bw-microbit-flash').innerText(), '▶ Run');
     assert.equal(await page.getByTestId('bw-microbit-download-hex').isVisible(), false);
     await openCodeMenu(page);

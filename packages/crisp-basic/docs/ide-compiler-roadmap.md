@@ -35,7 +35,7 @@ Every milestone below must preserve these rules:
   native linking, GUI execution and release delivery remain separate results.
 
 Use the existing test families, exact-source receipts and trusted integration policy.
-The [compiler working rules](../PLAN.md#working-rules) and [.github workflow contract](../.github/README.md) remain authoritative.
+The [compiler working rules](../PLAN.md#working-rules) and [CI workflow contract](ci.md) remain authoritative.
 
 ## Why the first diagnostics are late in the files
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, openCodeInfo, waitForProjectRead} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, openCodeInfo, waitForProjectRead, clickToBlocks} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Actual Pixel → Code → Blocks → SB3 journey. VM access observes only. */
 import assert from 'node:assert/strict';
@@ -82,11 +82,10 @@ const artworkShape = snapshot => snapshot.project.targets.map(target => ({
 }));
 const apply = async () => {
     const prior = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.editingTarget.id);
-    await page.getByRole('button', {name: /To blocks/}).first().click();
+    await clickToBlocks(page);
     await page.waitForFunction(id => {
         const vm = window.__brickwrightStore.getState().scratchGui.vm;
-        const button = document.querySelector('button[title^="Compile this"]');
-        return vm.editingTarget?.id !== id && button && !button.disabled;
+        return vm.editingTarget?.id !== id;
     }, prior, {timeout: 30000});
     await (await openCodeInfo(page)).getByTestId('bw-code-status').filter({hasText: /Blocks loaded/}).waitFor();
     await page.getByRole('button', {name: 'Close Code help'}).click();

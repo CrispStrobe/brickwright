@@ -51,10 +51,18 @@ export const addSerialFace = panel => addMachineFace(panel, 'serial', '');
 // session a face shows is bound by face id (one running session per id);
 // without one the face hides outside edit mode, like CHIP-8 and ACE KIM.
 export const CODE_SCREEN_FACE = 'code-screen';
+// Face titles by locale (machine names are the same in both).
+const FACE_TITLES = Object.freeze({
+    en: Object.freeze({[CODE_SCREEN_FACE]: 'Program screen', cpc: 'Amstrad CPC 6128', c64: 'Commodore 64',
+        zx: 'ZX Spectrum', pc: 'PC screen', tms9918: 'CP/M · TMS9918'}),
+    de: Object.freeze({[CODE_SCREEN_FACE]: 'Programmbildschirm', cpc: 'Amstrad CPC 6128', c64: 'Commodore 64',
+        zx: 'ZX Spectrum', pc: 'PC-Bildschirm', tms9918: 'CP/M · TMS9918'})
+});
+const faceTitles = face => ({label: FACE_TITLES.en[face], labelDe: FACE_TITLES.de[face]});
 export const SCREEN_FACES = Object.freeze({
-    [CODE_SCREEN_FACE]: Object.freeze({label: 'Program screen', labelDe: 'Programmbildschirm'}),
-    cpc: Object.freeze({label: 'Amstrad CPC 6128', labelDe: 'Amstrad CPC 6128'}),
-    c64: Object.freeze({label: 'Commodore 64', labelDe: 'Commodore 64'})
+    [CODE_SCREEN_FACE]: Object.freeze(faceTitles(CODE_SCREEN_FACE)),
+    cpc: Object.freeze(faceTitles('cpc')),
+    c64: Object.freeze(faceTitles('c64'))
 });
 export const SCREEN_WIDGET_HEIGHT = 360;
 export const isScreenFace = widget => widget.type === 'machine' &&
@@ -88,9 +96,9 @@ export const addScreenFace = (panel, face, label = screenFaceLabel(face)) => {
 // instead of taking over the panel. The face id picks title and aspect; the
 // widget stays the frame store (video-mirror.js, setVgaFrame).
 export const MACHINE_SCREEN_FACES = Object.freeze({
-    zx: Object.freeze({label: 'ZX Spectrum', labelDe: 'ZX Spectrum', aspect: 4 / 3}),
-    pc: Object.freeze({label: 'PC screen', labelDe: 'PC-Bildschirm', aspect: 4 / 3}),
-    tms9918: Object.freeze({label: 'CP/M · TMS9918', labelDe: 'CP/M · TMS9918', aspect: 4 / 3})
+    zx: Object.freeze({...faceTitles('zx'), aspect: 4 / 3}),
+    pc: Object.freeze({...faceTitles('pc'), aspect: 4 / 3}),
+    tms9918: Object.freeze({...faceTitles('tms9918'), aspect: 4 / 3})
 });
 export const machineScreenFaceLabel = (face, locale) => {
     const spec = MACHINE_SCREEN_FACES[face];

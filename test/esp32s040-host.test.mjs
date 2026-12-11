@@ -311,6 +311,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
+        const speed = 1;
         let releaseEsp32S040Target = null, sourceDebug = null, espSerialInput = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
         let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
@@ -950,7 +951,7 @@ test('the checked host source connects exact owner, input and live video and rel
     assert.match(circuitSource, /onEsp32S040Input=\{this\.state\.debugState\?\.onEsp32S040Input \|\| null\}/);
     assert.match(circuitSource, /video: s040\?\.video/);
     assert.match(circuitSource, /previousS040\.runner !== runner \|\| previousS040\.partId !== ownerId/);
-    assert.match(circuitSource, /handleRunnerGone \(\) \{\s*this\.releaseEsp32S040Input\(\)/);
+    assert.match(circuitSource, /handleRunnerGone \(replacementBoard = null\) \{\s*this\.releaseEsp32S040Input\(\)/);
     const unmount = circuitClass.body.body.find(node => node.key?.name === 'componentWillUnmount');
     const statements = unmount.body.body;
     const releaseIndex = statements.findIndex(node => node.type === 'ExpressionStatement' &&
@@ -961,7 +962,8 @@ test('the checked host source connects exact owner, input and live video and rel
     assert.ok(statements.slice(0, releaseIndex).every(node => {
         // Invalidating pending gallery loads (a superseded Microtronic example too) and unsubscribing the
         // RF failure watcher (a board change listener, circuit-rf-status.js) touch no runner either.
-        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();',
+        if (['this._codeExampleBench = null;', 'this.galleryArtworkRequest = null;',
+            'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();',
             'this._cancelMicrotronicExample?.();']
             .includes(generate(node, {comments: false}).code)) return true;
         const call = node.expression;
@@ -980,7 +982,7 @@ function mediaBootFixture ({video = false, i8086MediaIo = null} = {}) {
     const confirmation = Promise.withResolvers();
     const prompted = deferred();
     const prompts = [];
-    const board = {getParts: () => [{kind: 'i8086'}]};
+    const board = {nets: [], getNets () { return this.nets; }, getParts: () => [{kind: 'i8086'}]};
     const config = {};
     const window = {__bwMachineExtracted: {kind: 'i8086', config}};
     const methods = panelMethods.replace("import('../../lib/bw-debug/i8086-media-hardware.js')", 'loadHardware()');
@@ -1126,7 +1128,7 @@ for (const type of ['media', 'asm']) {
     }
 }
 
-for (const change of ['board replacement', 'CPU removal']) {
+for (const change of ['board replacement', 'CPU removal', 'netlist edit', 'new extracted map']) {
     test(`replaying a wired 8086 ROM refuses a ${change}`, async () => {
         const f = mediaBootFixture();
         const event = f.event();
@@ -1139,7 +1141,9 @@ for (const change of ['board replacement', 'CPU removal']) {
 
         const reopened = f.makePanel();
         if (change === 'board replacement') reopened.props.vm.runtime.circuitBoard = {...f.board};
-        else f.board.getParts = () => [];
+        else if (change === 'CPU removal') f.board.getParts = () => [];
+        else if (change === 'netlist edit') f.board.nets = [{}];
+        else f.window.__bwMachineExtracted = {kind: 'i8086', config: {}};
         await assert.rejects(reopened._onMediaLoad(event), /8086 circuit changed before boot/);
         assert.equal(f.prompts.length, 1);
         assert.equal(f.images.length, 1);
@@ -1289,7 +1293,7 @@ test('an 8086 boot stops using a Code route revoked while confirmation was open'
 for (const choice of ['wired', 'virtual']) {
     test(`replacing the board after opening 8086 confirmation respects a ${choice} boot choice`, async () => {
         const f = mediaBootFixture();
-        const pending = f.panel._onMediaLoad(f.event());
+        const pending = f.panel._onMediaLoad(f.event('old', 'i8086', {wired8086Board: f.board}));
         await f.prompted;
         f.panel.props.vm.runtime.circuitBoard = {...f.board};
         f.confirmation.resolve(choice === 'wired');
@@ -1300,7 +1304,22 @@ for (const choice of ['wired', 'virtual']) {
         } else {
             assert.deepEqual(f.events, ['start:old', 'resolve:old']);
             assert.equal(f.images[0].i8086Hardware, 'virtual');
+            assert.equal(f.images[0].wired8086Board, undefined);
         }
+    });
+}
+
+for (const change of ['netlist edit', 'new extracted map']) {
+    test(`an in-place 8086 ${change} during confirmation prevents the old wired boot`, async () => {
+        const f = mediaBootFixture();
+        const pending = f.panel._onMediaLoad(f.event());
+        await f.prompted;
+        if (change === 'netlist edit') f.board.nets = [{}];
+        else f.window.__bwMachineExtracted = {kind: 'i8086', config: {}};
+        f.confirmation.resolve(true);
+        await pending;
+        assert.deepEqual(f.events, ['reject:old:The 8086 circuit changed before boot.']);
+        assert.deepEqual(f.images, []);
     });
 }
 

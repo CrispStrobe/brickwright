@@ -203,7 +203,7 @@ test('sound tab boundary rejects a missing, eager or insignificant split', () =>
     assert.match(failures.join('\n'), /below 75 KiB/);
 
     const stats = fixture();
-    stats.assets[0].size = 4543936;
+    stats.assets[0].size = 5000641; // one byte over the P17 limit (owner decision 2026-12-09)
     stats.chunks.push({id: 40, names: ['sound-tab'], files: ['sound.js'], initial: true});
     stats.assets.push({name: 'sound.js', size: 76800, chunks: [40]});
     stats.modules.push({name: './src/containers/sound-tab.jsx', size: 154000, chunks: [40]});

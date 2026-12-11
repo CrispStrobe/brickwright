@@ -1,3 +1,5 @@
+import {TABS_RIGHT} from './phone-chrome.js';
+
 // Load tab measurement after mounting; keep layout bookkeeping out of initial JavaScript.
 class TabLabelFit {
     constructor (isCompact, tabList) {
@@ -60,7 +62,7 @@ class TabLabelFit {
                 return rect.width > 0 ? rect.right : 0;
             })) : 0;
             available = compact ? Math.min(window.innerWidth, list.parentElement.clientWidth) - 64 :
-                window.innerWidth - occupied - 72;
+                window.innerWidth - occupied - TABS_RIGHT - 12;
         }
         const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
         const tabs = Array.from(list.querySelectorAll('[role="tab"]'));

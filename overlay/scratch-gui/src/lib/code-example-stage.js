@@ -3,8 +3,9 @@
 import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
-import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
-import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
+import {CRISPBASIC_CIRCUIT_PROFILE} from './bw-matrix/code-languages.js';
+import {basicCompactLessons, basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {CRISPBASIC_CPM_PROFILE, crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
 
 const lessons = [
@@ -109,7 +110,9 @@ const numbered = source => source.split('\n').map((line, index) => `${(index + 1
 const stageScript = body => 'WHEN flag clicked:\n' + indent(body);
 const sprite = body => 'SPRITE Artist:\n' + indent(stageScript(body));
 const entry = ({id, title, description, circuitId}, language, source, machine = null, kind = 'stage', extra = {}) => ({
-    id: [language, machine, extra.profile, id].filter(Boolean).join('-'),
+    // Keep existing Circuit lesson IDs used by saved links and test fixtures.
+    id: [language, machine, extra.profile === CRISPBASIC_CIRCUIT_PROFILE ? 'crispbasic' : extra.profile, id]
+        .filter(Boolean).join('-'),
     title, ...(description ? {description} : {}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
 });
 
@@ -312,7 +315,7 @@ const circuitExample = (lesson, language, bench = lesson.id, repeat = false, pro
         crispLibCircuitRepeat: repeat,
         crispLibCircuitCustom: Boolean(program),
         machines: crispLibCircuitAvailability().targets,
-        ...(basic ? {profile: 'crispbasic', connectCircuit: true} : {})
+        ...(basic ? {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true} : {})
     });
 };
 
@@ -361,6 +364,10 @@ export const codeExampleStage = [
                 id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
                 routes: [`crispbasic-${target}`]
             }))),
+    ...basicCompactLessons('STC89C52RC').map(lesson => entry(lesson, 'basic', lesson.basic, 'stc89c52rc', 'simulator',
+        {profile: 'bbc-c89'})),
+    ...basicCompactLessons('CP/M').map(lesson => entry(lesson, 'basic', lesson.basic, 'z80', 'simulator',
+        {profile: CRISPBASIC_CPM_PROFILE})),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),
@@ -372,13 +379,13 @@ export const codeExampleStage = [
         'cpc6128', 'simulator', {id: `basic-cpcbasic-${example.id}`, profile: 'cpcbasic'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
-        {profile: 'crispbasic', connectCircuit: true})),
+        {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true})),
     ...crispLibLessons.flatMap(lesson => circuitLanguages.map(language => circuitExample(lesson, language))),
     ...circuitDiagnostics,
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),
         entry(example, 'python', example.python, 'pico', 'circuit'),
-        entry(example, 'basic', example.basic, 'pico', 'circuit', {profile: 'crispbasic', connectCircuit: true})
+        entry(example, 'basic', example.basic, 'pico', 'circuit', {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true})
     ])
 ];
 

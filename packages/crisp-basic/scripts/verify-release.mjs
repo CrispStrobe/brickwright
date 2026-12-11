@@ -20,6 +20,7 @@ const REQUIRED_TARBALL_ENTRIES = [
     'index.mjs',
     'browser.mjs',
     'bin/crispbasic.mjs',
+    'src/capabilities.mjs',
     'src/compiler/index.mjs'
 ];
 const FORBIDDEN_PATH_PARTS = new Set(['.build', '.git', 'node_modules']);

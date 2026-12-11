@@ -134,9 +134,11 @@ export class CrispBasicRunner {
             maxOutputBytes = positiveInteger(options.maxOutputBytes ?? this._options.maxOutputBytes, 'maxOutputBytes');
             if (options.signal !== undefined && !(options.signal instanceof AbortSignal)) throw new TypeError('signal must be an AbortSignal');
             if (this._options.circuit) {
-                const expectedBoard = this._options.circuit.runtime.circuitBoard;
-                circuit = {...this._options.circuit, expectedBoard, expectedParts: expectedBoard?.parts,
-                    expectedNets: expectedBoard?.getNets?.()};
+                const ownedCircuit = this._options.circuit;
+                const board = ownedCircuit.runtime.circuitBoard ?? null;
+                circuit = Object.hasOwn(ownedCircuit, 'expectedBoard') ? ownedCircuit : {
+                    ...ownedCircuit, expectedBoard: board, expectedParts: board?.parts, expectedNets: board?.getNets?.()
+                };
             }
         } catch (error) { return Promise.reject(error); }
         const active = {session: null, circuit: null, controller: new AbortController(),

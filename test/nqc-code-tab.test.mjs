@@ -59,7 +59,7 @@ test('NQC is one-way but editable, which the old rule could not express', () => 
     // that does not exist.
     assert.doesNotMatch(importer, /TWO_WAY = new Set\(\[[^\]]*'nqc'/,
         'nqc must NOT be in TWO_WAY — there is no NQC-to-blocks front end');
-    assert.match(importer, /const EDITABLE_ONE_WAY = \(lang, asmMode\) =>\s*\n\s*lang === 'nqc'/);
+    assert.match(importer, /const EDITABLE_ONE_WAY = \(lang, asmMode, authoredLanguage\) =>\s*\n\s*lang === 'nqc'/);
     // Every readOnly site must consult the new predicate, or one editor
     // instance stays read-only and the tab is typeable only sometimes.
     const readOnlySites = importer.match(/readOnly=\{!TWO_WAY\.has\(this\.state\.lang\) && !EDITABLE_ONE_WAY\(/g) || [];

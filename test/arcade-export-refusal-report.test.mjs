@@ -15,7 +15,12 @@ const test=(title,body)=>originalTest(title,async t=>{
 });
 const component=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',import.meta.url),'utf8');
 const method=signature=>balancedFrom(component,component.indexOf(signature)+signature.length,'{','}',signature);
-const context=()=>{const c={props:{vm:{}},state:{conversionReport:null},setState(patch){const update=typeof patch==='function'?patch(this.state):patch;if(update)Object.assign(this.state,update);}};
+const ownerMethods = [
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
+    "beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || '') {"
+].map(signature => codeEditorMethod(component, signature)).join('\n');
+const Owner = codeDocumentEditorClass(component, ownerMethods);
+const context=()=>{const c=Object.assign(new Owner(),{props:{vm:{}},state:{conversionReport:null},setState(patch){const update=typeof patch==='function'?patch(this.state):patch;if(update)Object.assign(this.state,update);}});
     for(const [name,args] of [['invalidateArcadeReport',''],['beginArcadeReport',''],['publishArcadeReport','request, out, operation, outcome']])
         c[name]=new Function(args,method(`${name} (${args})`).slice(1,-1));return c;};
 const exported=text=>{const imported=arcadeToPseudocode(text);assert.deepEqual(imported.unsupported,[]);const creator=new Creator();creator.parse(imported.code);
@@ -301,4 +306,26 @@ test('original source passthrough reports its unavailable observation branch wit
     assert.equal(downloads,1);assert.equal(c.state.status,'saved');assert.equal(c.state.busy,false);
     assert.deepEqual(c.state.conversionReport.observation,{schema:'arcade-clean-export-observation-v1',origin:'original-source-passthrough',captureStatus:'UNAVAILABLE_ORIGINAL_SOURCE_BRANCH'});
     assert.deepEqual(c.state.conversionReport.unsupported,[]);assert.match(c.state.conversionReport.outcome,/Recovered original/);
+});
+
+test('Arcade costume decode and canvas failures settle instead of leaving the export busy', async () => {
+    let source = method('async arcadeFromStage ()').slice(1, -1);
+    source = source.replace(/const \{assetLibraryRecords, withoutAssetLibraries\} = await import\('[^']+'\);/, '');
+    source = source.replace(/const \{projectJsonToArcade\} = await import\([\s\S]*?export-arcade\.js'\);/, '');
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    const run = new AsyncFunction('assetLibraryRecords', 'withoutAssetLibraries', 'projectJsonToArcade', 'Image', 'document', source);
+    const costume = {name: 'Damaged costume', assetId: 'damaged',
+        asset: {dataFormat: 'png', encodeDataURI: () => 'data:image/png;base64,AA=='}};
+    const vm = {toJSON: () => '{"targets":[]}', runtime: {targets: [
+        {isOriginal: true, sprite: {sounds: [], costumes: [costume]}}
+    ]}};
+    for (const decode of [false, true]) {
+        class Image {
+            set src (_) { queueMicrotask(() => decode ? this.onload() : this.onerror()); }
+        }
+        const document = {createElement: () => ({getContext: () => { throw new Error('Canvas failed'); }})};
+        await assert.rejects(run.call({props: {vm}}, () => [], project => project,
+            () => assert.fail('damaged asset reached the exporter'), Image, document),
+        decode ? /Could not render costume "Damaged costume": Canvas failed/ : /Could not decode costume "Damaged costume"/);
+    }
 });

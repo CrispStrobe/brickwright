@@ -95,3 +95,34 @@ test('a replaced console closes its legacy browser popup before it can load the 
     assert.equal(popup.location.href, '');
     assert.equal(closed, true);
 });
+
+test('legacy downloads stay owned until the browser has handed off the file', async t => {
+    let finishRead;
+    let done = false;
+    const popup = {location: {href: ''}, close: () => assert.fail('current popup closed')};
+    class DeferredFileReader {
+        readAsDataURL() {
+            finishRead = () => {
+                this.result = 'data:application/octet-stream;base64,Qn8=';
+                this.onloadend();
+            };
+        }
+    }
+    globals(t, {
+        window: {open: () => popup},
+        navigator: {},
+        HTMLAnchorElement: class {},
+        FileReader: DeferredFileReader
+    });
+    const saving = downloadBlob(name, file, {isCurrent: () => !done}).then(() => { done = true; });
+    await Promise.resolve();
+    assert.equal(done, false);
+    finishRead();
+    await saving;
+    assert.equal(popup.location.href, 'data:application/octet-stream;base64,Qn8=');
+});
+
+test('legacy fallback reports a blocked download window', async t => {
+    globals(t, {window: {open: () => null}, navigator: {}, HTMLAnchorElement: class {}});
+    await assert.rejects(downloadBlob(name, file), /blocked the download window/);
+});

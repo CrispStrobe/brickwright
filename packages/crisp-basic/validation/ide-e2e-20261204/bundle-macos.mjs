@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {chmod, copyFile, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
 import {basename, join, resolve} from 'node:path';
 import {validateSDLAssetPath} from '../../src/bundle-sdl.mjs';
-import {macOSArm64Debugger} from './sdl-debug-macos.mjs';
+import {arm64DesktopDebugger} from './sdl-debug-arm64.mjs';
 import {runMacOSSigningTool} from '../../src/sdl-macos-signing.mjs';
 
 const [buildPath, runtimePath, launcherOption, outputPath, only] = process.argv.slice(2);
@@ -18,7 +18,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const output = resolve(outputPath);
 const build = JSON.parse(await readFile(join(buildPath, 'build.json')));
 const runtime = JSON.parse(await readFile(join(runtimePath, 'runtime.json')));
-const architecture = process.arch;
+const architecture = build.arch;
 const machoArchitecture = architecture === 'x64' ? 'x86_64' : 'arm64';
 const inProcess = build.mode === 'in-process';
 
@@ -30,7 +30,7 @@ function deploymentMinimum(file) {
     const [major, minor, patch = 0] = minimum.split('.').map(Number);
     return {minimum, order: major * 65536 + minor * 256 + patch};
 }
-if (build.platform !== 'darwin' || build.arch !== architecture || runtime.target !== 'macos-' + architecture ||
+if (build.platform !== 'darwin' || !['arm64', 'x64'].includes(architecture) || runtime.target !== 'macos-' + architecture ||
     runtime.upstreamCommit !== build.commit || !runtime.ideResources || !runtime.referenceFonts)
     throw new Error('Use matching macOS IDE builds and a runtime staged with both reference fonts and IDE resources');
 if (inProcess) {
@@ -60,7 +60,9 @@ for (const [name, label] of [['SDLIDE', 'CrispBASIC SDLIDE'], ['touchide', 'Cris
     const entry = build.programs.find(entry => basename(entry.path, '.bbc') === name);
     if (entry?.status !== 0) throw new Error('Missing successful native build of ' + name);
     const contrast = entry.sourceAdjustments?.includes('explicit SDLIDE menu text colours') ?? false;
-    const title = inProcess ? label + ' In Process' : contrast ? label + ' Contrast' : label;
+    const title = !inProcess && contrast ? label + ' Contrast' : label;
+    const editorLabel = label.slice('CrispBASIC '.length);
+    const credit = `${editorLabel} by R. T. Russell. Compiled and packaged by CrispBASIC.`;
     const destination = join(output, title + '.app');
     if (existing.has(basename(destination))) throw new Error('App already exists: ' + destination);
     const scratch = await mkdtemp(join(output, '.ide-preview-'));
@@ -82,6 +84,8 @@ for (const [name, label] of [['SDLIDE', 'CrispBASIC SDLIDE'], ['touchide', 'Cris
         }
         await Promise.all([
             copyFile(join(root, 'LICENSE'), join(resources, 'CrispBASIC-LICENSE.txt')),
+            copyFile(join(root, 'THIRD-PARTY-NOTICES.md'), join(resources, 'THIRD-PARTY-NOTICES.md')),
+            writeFile(join(resources, 'About.txt'), `${title}\n${credit}\n`),
             copyFile(join(import.meta.dirname, 'fixtures/hello.bbc.bin'), join(resources, 'hello.bbc')),
             cp(runtimePath, join(resources, 'runtime'), {recursive: true})
         ]);
@@ -97,7 +101,7 @@ for (const [name, label] of [['SDLIDE', 'CrispBASIC SDLIDE'], ['touchide', 'Cris
         }
         if (inProcess && name === 'SDLIDE' && architecture === 'arm64') {
             const debuggerModule = join(resources, 'runtime/lib/sdldebug.bbc');
-            const modified = macOSArm64Debugger(await readFile(debuggerModule));
+            const modified = arm64DesktopDebugger(await readFile(debuggerModule), {macOS: true});
             await writeFile(debuggerModule, modified);
             const receipt = {...runtime, files: runtime.files.map(file => file.path === 'lib/sdldebug.bbc' ?
                 {...file, bytes: modified.length, sha256: digest(modified)} : file),
@@ -120,7 +124,7 @@ for (const [name, label] of [['SDLIDE', 'CrispBASIC SDLIDE'], ['touchide', 'Cris
             await Promise.all([
                 copyFile(node, embeddedNode),
                 copyFile(join(nodePath, 'LICENSE'), join(resources, 'Node-LICENSE.txt')),
-                copyFile(join(import.meta.dirname, 'launch-macos.mjs'), join(driver, 'launch.mjs')),
+                copyFile(join(import.meta.dirname, 'launch-compiled-ide.mjs'), join(driver, 'launch.mjs')),
                 copyFile(join(root, 'sdl/upstream.lock.json'), join(driver, 'sdl/upstream.lock.json')),
                 cp(join(root, 'src'), join(driver, 'src'), {recursive: true}),
                 cp(join(root, 'scripts'), join(driver, 'scripts'), {recursive: true})
@@ -138,6 +142,8 @@ for (const [name, label] of [['SDLIDE', 'CrispBASIC SDLIDE'], ['touchide', 'Cris
             '<key>CFBundleIdentifier</key><string>org.crispbasic.ide.preview.' + name.toLowerCase() +
             (inProcess ? '.inprocess' : contrast ? '.contrast' : '') + '</string>' +
             '<key>CFBundleName</key><string>' + title + '</string>' +
+            '<key>CFBundleDisplayName</key><string>' + title + '</string>' +
+            '<key>NSHumanReadableCopyright</key><string>' + credit + '</string>' +
             '<key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string>' +
             '<key>CFBundleShortVersionString</key><string>1.0</string><key>LSUIElement</key><true/>' +
             '<key>LSMinimumSystemVersion</key><string>' + minimumMacOS + '</string>' +

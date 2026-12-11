@@ -146,7 +146,7 @@ const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
 const HISTORICAL_X86_V8_CUI = '1bc233c9297e03abb9b7eb603e045b4e92b0bb40';
 const CURRENT_X86_CUI = 'a5860b9cf6cb0e7f652130ce987d51dc42651b8b';
 // CURRENT_X86_CUI retains the F9 epoch meaning; only these F10 values are live.
-const LIVE_X86_CUI = 'f4f8b3153983cb9817caacd7a87ed943e3a8b2c5';
+const LIVE_X86_CUI = 'afc665ee5e17651ca8e7b8097b2f42b147cb55b5';
 // The CUI the consumed, whole-file-sealed F10 controllers were shipped at. Like
 // HISTORICAL_X86_F10_SB3, it stays in their exact F10 map field after the live
 // pin moves on (to LIVE_X86_CUI); no other position may carry it.
@@ -160,7 +160,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = '0e0d2a5f693110217790be0a94f1619b3c8a3d52';
+const LIVE_X86_SB3 = '980de9f9f704fb4e4dacbe6dfde6413da099c477';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";
@@ -281,6 +281,25 @@ const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
         sha256: '7fefc5441fae0dddf91ccb2177e99fe77e8ec01fe7c054f89d5a7601816ce971',
         repo: 'sb3-creator',
         fields: [/"generator":\s*\{\s*"repository":\s*"CrispStrobe\/sb3-creator",\s*"head":\s*"([0-9a-f]{40})"/g]
+    },
+    // Build provenance of the open retro ROMs: each crispbasic-built binary names the
+    // commit it was built from (2026-12-09, C64/CPC lane). That is a build input of a
+    // checked-in binary, not the vendored crispbasic pin, and moving it on a pin bump
+    // would misstate where the bytes came from. Rebuilding a ROM re-binds these hashes.
+    'overlay/scratch-gui/static/c64-open/manifest.json': {
+        sha256: 'e88f4278553b03023d93d8f246b8b269554329fce67bfeeed831d2cb7aaee5cf',
+        repo: 'crispbasic',
+        fields: [
+            /"compact-c64\.prg":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
+    },
+    'overlay/scratch-gui/static/cpc-open/manifest.json': {
+        sha256: '31e999ebfe19974175bb39abb5b2d2601bac0c9eef5859a8bf931674afcbb110',
+        repo: 'crispbasic',
+        fields: [
+            /"crispbasic-cpc\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"crispbasic-cpc-asm\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot0\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot1\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
     },
     'docs/receipts/crispbasic-live-pin-source-20261129.json': {
         sha256: 'e859d58bcd714d97ca68d7ff36ca459b9b52f3b7068ff196b8100e6a3ed80d7f',

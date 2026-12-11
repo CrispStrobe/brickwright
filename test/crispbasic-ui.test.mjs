@@ -13,6 +13,7 @@ import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scra
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
@@ -101,6 +102,7 @@ function fixture({loadGate = null, disposeGate = null, runFailure = null, dispos
         emit: event => emit(event), get created() { return created; }, get runnerOptions() { return runnerOptions; }};
 }
 const view = (output, inputMethod = null) => ({type: 'view', output, rawOutput: output, inputMethod, runId: 1});
+const emptyCircuit = runtime => ({runtime, expectedBoard: null, expectedParts: undefined, expectedNets: undefined});
 
 test('BBC Run sends the exact edited source and filename to the interactive WASM adapter', async () => {
     const f = fixture();
@@ -123,7 +125,7 @@ test('BBC Run sends the exact edited source and filename to the interactive WASM
 test('Connect Circuit passes the actual runtime only when explicitly enabled', async () => {
     const f = fixture(); f.editor.state.basicConnectCircuit = true;
     const pending = f.editor.runBasic(); await f.entered.promise;
-    assert.deepEqual(f.runnerOptions.circuit, {runtime: f.editor.props.vm.runtime});
+    assert.deepEqual(f.runnerOptions.circuit, emptyCircuit(f.editor.props.vm.runtime));
     f.completion.resolve(done); await pending;
 });
 
@@ -134,7 +136,7 @@ test('Connect CAD motors requests the shared clock only with Circuit access enab
         f.editor.state.basicConnectCad = true;
         const pending = f.editor.runBasic();await f.entered.promise;
         assert.deepEqual(f.runnerOptions.circuit,
-            connectCircuit ? {runtime: f.editor.props.vm.runtime, cad: true} : undefined);
+            connectCircuit ? {...emptyCircuit(f.editor.props.vm.runtime), cad: true} : undefined);
         f.completion.resolve(done);await pending;
     }
 });
@@ -247,7 +249,7 @@ for (const device of ['arduino-uno', 'pico']) {
         const pending = f.editor.runBasic(); await f.entered.promise;
         assert.equal(f.created, 1);
         assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
-        assert.deepEqual(f.runnerOptions.circuit, {runtime: f.editor.props.vm.runtime, cad: true});
+        assert.deepEqual(f.runnerOptions.circuit, {...emptyCircuit(f.editor.props.vm.runtime), cad: true});
         f.completion.resolve(done); await pending;
         assert.equal(f.editor.state.codeDocument, document);
         assert.equal(f.editor.state.codeDocument.target, device);
@@ -286,6 +288,38 @@ test('editing BASIC preserves standalone and machine-hidden authored drafts', ()
     assert.equal(f.editor.state.buffers.asm, 'retained assembly');
     assert.equal(f.editor.state.buffers.nqc, 'retained NQC');
     assert.equal(f.editor.state.buffers['pico-stefan'], '10 PRINT "retained Stefan"');
+});
+
+test('Run on the Circuit profile connects the board even with an old disabled Circuit preference', async () => {
+    const {editor} = fixture();
+    Object.assign(editor.state, {libraryTarget: 'esp8266', basicProfile: CRISPBASIC_CIRCUIT_PROFILE,
+        basicConnectCircuit: false});
+    const calls = [];
+    editor.runCrispBasic = (...args) => calls.push(args);
+    assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CIRCUIT_PROFILE);
+    await editor.runBasic();
+    assert.deepEqual(calls, [[editor.state.buffers.basic, null, true]]);
+});
+
+test('the Circuit profile captures its board and controller before the runtime import finishes', async () => {
+    const loadGate = deferred();
+    const f = fixture({loadGate});
+    Object.assign(f.editor.state, {libraryTarget: 'arduino-uno', basicProfile: CRISPBASIC_CIRCUIT_PROFILE});
+    const parts = [], nets = [], original = {parts, getNets: () => nets};
+    const runtime = f.editor.props.vm.runtime;
+    runtime.circuitBoard = original;
+    const pending = f.editor.runBasic();
+    runtime.circuitBoard = {parts: [], getNets: () => []};
+    loadGate.resolve();
+    await f.entered.promise;
+    const {expectedBoard, expectedParts, expectedNets, expectedController} = f.runnerOptions.circuit;
+    assert.equal(expectedBoard, original);
+    assert.equal(expectedParts, parts);
+    assert.equal(expectedNets, nets);
+    assert.equal(expectedController.device, 'arduino-uno');
+    assert.deepEqual(expectedController.controllerKinds, ['arduino_uno']);
+    f.completion.resolve(done);
+    await pending;
 });
 
 test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {

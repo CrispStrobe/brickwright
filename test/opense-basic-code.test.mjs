@@ -13,13 +13,24 @@ import {libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-m
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {zxScreenText} from 'bw-board/zx-ula.js';
-import {openSeBasicExample} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
+import {openSeBasicExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import downloadBlob from '../overlay/scratch-gui/src/lib/download-blob.js';
 
 test('OpenSE BASIC is a standalone Spectrum 48K source profile with two download policy gates', () => {
     assert.equal(basicProfileFor('zx48', OPENSE_BASIC_PROFILE).standalone, true);
-    assert.equal(openSeBasicExample.profile, OPENSE_BASIC_PROFILE);
-    assert.deepEqual(openSeBasicExample.machines, ['zx48']);
+    assert.equal(new Set(openSeBasicExamples.map(lesson => lesson.id)).size, 12);
+    assert.equal(new Set(openSeBasicExamples.map(lesson => lesson.title.en)).size, 12);
+    for (const lesson of openSeBasicExamples) {
+        assert.equal(lesson.profile, OPENSE_BASIC_PROFILE);
+        assert.deepEqual(lesson.machines, ['zx48']);
+        assert.deepEqual(lesson.routes, [OPENSE_BASIC_PROFILE]);
+    }
+    const galleryFor = (machine, basicProfile) => examplesForCode.filter(lesson =>
+        matchesCodeExampleScope(lesson, {machine, language: 'basic', basicProfile}));
+    assert.deepEqual(galleryFor('zx48', OPENSE_BASIC_PROFILE).map(lesson => lesson.id).sort(),
+        openSeBasicExamples.map(lesson => lesson.id).sort());
+    assert.deepEqual(galleryFor('zx128', OPENSE_BASIC_PROFILE), []);
     for (const device of ['zx128', 'z80', null]) {
         assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === OPENSE_BASIC_PROFILE));
     }
@@ -115,10 +126,28 @@ test('the Code worker and published ROM run edited source through the shipping S
         await assert.rejects(compileOpenSeBasic('99999 PRINT 42\n'), {
             line: 1, message: /line no\. out of range/i
         });
+        const expectedByLesson = {
+            'sum-squares': ['SUMSQ=55', 'HALF=27.5'],
+            countdown: ['3', '2', '1', 'LIFTOFF'],
+            'even-odd': ['EVEN'],
+            temperatures: ['FAHRENHEIT=77'],
+            slice: ['SPEC', 'TRUM'],
+            mean: ['MEAN=14'],
+            swap: ['A=9 B=4'],
+            subroutine: ['DOUBLE=6', 'DOUBLE=14'],
+            fibonacci: ['NEXT=21'],
+            grid: ['+  +  +  +', 'GRID COMPLETE'],
+            plot: ['PIXEL=1'],
+            max: ['MAX=11']
+        };
+        const lessons = openSeBasicExamples.map(({id, source}) => [
+            source, expectedByLesson[id.replace('basic-opense-', '')]
+        ]);
+        const [sumOfSquares] = openSeBasicExamples;
         for (const [source, expected] of [
-            [openSeBasicExample.source, 'SUMSQ=55'],
-            [openSeBasicExample.source.replace('TO 5', 'TO 6'), 'SUMSQ=91'],
-            ['20 PRINT 42\n', '42']
+            ...lessons,
+            [sumOfSquares.source.replace('TO 5', 'TO 6'), ['SUMSQ=91']],
+            ['20 PRINT 42\n', ['42']]
         ]) {
             const tape = await compileOpenSeBasic(source);
             const {config, fetcher} = await readOpenSeMedia(item, [undefined, new File([tape], 'editor.tap')]);
@@ -129,8 +158,15 @@ test('the Code worker and published ROM run edited source through the shipping S
                 await runner.start({paused: true});
                 const target = window.__benchTarget;
                 assert.ok(target, 'the shipping runner attached the Spectrum');
+                // Auto-load waits for the tape reads, then the BASIC program
+                // can still be running when the debugger pauses.
+                target.run();
+                target.runFor(1_000_000_000);
+                target.halt();
                 const rows = zxScreenText(target.readMem('mem', 0, 0x10000));
-                assert.ok(rows.includes(expected), rows.join('\n'));
+                for (const line of expected) {
+                    assert.ok(rows.includes(line), `Expected "${line}" in Spectrum screen:\n${rows.join('\n')}`);
+                }
                 const frame = runner.video();
                 assert.deepEqual([frame.width, frame.height], [288, 224]);
             } finally {

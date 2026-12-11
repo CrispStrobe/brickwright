@@ -7,7 +7,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
-import {ACK_BASIC_PROFILE, codeProfileMatrixMachines, codeProfileLanguages}
+import {ACK_BASIC_PROFILE, CRISPBASIC_CIRCUIT_PROFILE, codeProfileMatrixMachines, codeProfileLanguages}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_FIRMWARE_ACTION}
     from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
@@ -97,6 +97,9 @@ try {
     await panel.waitFor({state: 'visible', timeout: 15000});
     const machineFilter = panel.getByTestId('bw-matrix-machine-filter');
     const languageFilter = panel.getByTestId('bw-matrix-language-filter');
+    const statusFilter = panel.getByTestId('bw-matrix-status-filter');
+    const search = panel.getByTestId('bw-matrix-search');
+    check('matrix focuses search on open', await search.evaluate(node => node === document.activeElement));
     const machines = codeProfileMatrixMachines();
     const languages = codeProfileLanguages.filter(language => language.id !== ACK_BASIC_PROFILE);
     check('matrix opens on the project machine', await machineFilter.inputValue() === 'pico');
@@ -113,11 +116,12 @@ try {
     await machineFilter.selectOption('microbit');
     await languageFilter.selectOption('basic');
     const basic = panel.getByTestId('bw-matrix-cell-basic-microbit');
-    check('micro:bit BASIC renders source export, simulator Run, and HEX build',
-        JSON.stringify(await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
-            [profile.dataset.profileId, profile.dataset.profileKind]))) ===
-            JSON.stringify([[MICROBIT_BASIC_SOURCE_PROFILE, 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'],
-                [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]));
+    const boardBasic = await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
+        [profile.dataset.profileId, profile.dataset.profileKind]));
+    check('micro:bit BASIC renders source export, circuit simulation, firmware Run, and HEX build',
+        JSON.stringify(boardBasic) === JSON.stringify([[MICROBIT_BASIC_SOURCE_PROFILE, 'export'],
+            [CRISPBASIC_CIRCUIT_PROFILE, 'simulator'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'],
+            [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]), JSON.stringify(boardBasic));
     await languageFilter.selectOption('python');
     const python = panel.getByTestId('bw-matrix-cell-python-microbit');
     check('micro:bit Python is a simulator route',
@@ -126,6 +130,7 @@ try {
 
     await machineFilter.selectOption('');
     await languageFilter.selectOption('');
+    await statusFilter.selectOption('all');
     const expected = machines.flatMap(machine => languages.map(language =>
         `bw-matrix-cell-${language.id}-${machine.id || 'stage'}`));
     const rendered = await panel.locator('[data-testid^="bw-matrix-cell-"]').evaluateAll(rows => rows.map(row => row.dataset.testid));
@@ -147,6 +152,61 @@ try {
         const build = response.ok() ? await response.json() : null;
         await writeFile(process.env.BW_CODE_PROFILE_INVENTORY, JSON.stringify({build, profiles}, null, 2) + '\n');
     }
+    await machineFilter.selectOption('stage');
+    await languageFilter.selectOption('basic');
+    await statusFilter.selectOption('output');
+    await search.fill('Wasm graphics');
+    const stageBasic = panel.getByTestId('bw-matrix-cell-basic-stage');
+    const wasmFiles = stageBasic.locator('[data-profile-id="crispbasic-wasm-file"]');
+    check('search and output filter isolate the Wasm application file',
+        (await stageBasic.locator('[data-profile-id]').count()) === 1 &&
+        (await wasmFiles.getAttribute('data-profile-runnable')) === 'false');
+    const downloading = page.waitForEvent('download');
+    await panel.getByTestId('bw-matrix-export').click();
+    const download = await downloading;
+    const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
+    check('download contains the displayed profile and selected filters', exported.schema === 1 &&
+        exported.filters.machine === 'stage' && exported.pairs.length === 1 &&
+        exported.pairs[0].profiles.length === 1 && exported.pairs[0].profiles[0].id === 'crispbasic-wasm-file');
+    await search.fill('definitely no matrix match');
+    check('zero results show a useful message and disable download', (await panel.getByTestId('bw-matrix-count').textContent())
+        .includes('No matching profiles') && await panel.getByTestId('bw-matrix-export').isDisabled());
+    await search.fill('');
+    await statusFilter.selectOption('run');
+    check('run filter removes application files and keeps in-app profiles',
+        (await wasmFiles.count()) === 0 && (await stageBasic.locator('[data-profile-kind="browser"]').count()) > 0);
+    const library = page.getByRole('dialog', {name: 'Examples library'});
+    await stageBasic.getByTestId('bw-matrix-examples').click();
+    await library.getByTestId('bw-catalog-search').fill('ack-basic-ack-in-app-cpm');
+    await library.getByTestId('bw-catalog-item').first().waitFor();
+    check('the BASIC matrix row also discovers ACK BASIC lessons', (await library.getByTestId('bw-catalog-item').count()) > 0);
+    await library.getByRole('button', {name: 'Close', exact: true}).click();
+    await library.waitFor({state: 'hidden'});
+    await machineFilter.selectOption('microbit');
+    await statusFilter.selectOption('profiles');
+    await basic.getByTestId('bw-matrix-examples').click();
+    await library.waitFor();
+    check('matrix opens Examples scoped to the selected pair',
+        await library.getByTestId('bw-catalog-machine-filter').inputValue() === 'microbit' &&
+        await library.getByTestId('bw-catalog-language-filter').inputValue() === 'basic');
+    await library.getByRole('button', {name: 'Close', exact: true}).click();
+    await library.waitFor({state: 'hidden'});
+    check('opening Examples leaves the editor machine alone', await device.inputValue() === 'pico');
+    await panel.getByTestId('bw-matrix-current').click();
+    check('follow-current immediately restores the project machine filter', await machineFilter.inputValue() === 'pico');
+
+    await page.getByTestId('bw-editor-maximize').click();
+    check('matrix remains visible when the editor is maximized', await panel.isVisible());
+    await search.focus();
+    await page.keyboard.press('Escape');
+    await panel.waitFor({state: 'detached'});
+    check('Escape closes the matrix and returns focus to Code actions',
+        await page.getByTestId('bw-code-actions-trigger').evaluate(node => node === document.activeElement));
+    await toggleMatrix();
+    await panel.waitFor();
+    check('the matrix can reopen in the maximized editor with the previous language filter',
+        await panel.isVisible() && await languageFilter.inputValue() === 'basic');
+    await page.getByTestId('bw-editor-maximize').click();
     await toggleMatrix();
     let gone = true;
     await panel.waitFor({state: 'detached', timeout: 5000}).catch(() => { gone = false; });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeInfo, selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -14,7 +14,11 @@ const pageErrors = [];
 const open = async () => {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1650, height: 1050}, serviceWorkers: 'block'});
     page.setDefaultTimeout(45000);
-    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        // Machine switches report completion in the diagnostic log.
+        localStorage.setItem('bw-diagnostic-capture', '1');
+    });
     await page.context().route('**/*', route => {
         const u = new URL(route.request().url());
         return ['http:', 'https:'].includes(u.protocol) && u.origin !== new URL(url).origin ? route.abort() : route.continue();
@@ -47,7 +51,8 @@ try {
     const page = await open();
     await code(page);
     await selectCodeLanguage(page, 'Pascal');
-    await page.getByTestId('bw-device-select').selectOption('eater6502');
+    // Choosing the engine before the machine switch settles cancels the switch.
+    await selectCodeMachine(page, 'eater6502');
     await page.getByTestId('bw-pascal-engine').selectOption('gpascal');
     await page.getByTestId('bw-code-examples-trigger').click();
     const picker = page.getByTestId('bw-code-examples-picker');

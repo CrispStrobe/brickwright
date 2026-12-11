@@ -20,6 +20,7 @@ import {
 } from './lib/i8086-performance.mjs';
 import {auditWebpackResourceWindow, summarizeWebpackOwnership} from './lib/webpack-ownership.mjs';
 import {measureUnpacedTarget} from './lib/i8086-unpaced-target.mjs';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 
 const url = process.env.PROOF_URL || process.env.BW_URL || 'http://localhost:8617/';
 const outDir = resolve(process.env.I8086_PERF_ARTIFACTS || 'artifacts/i8086-performance');
@@ -168,19 +169,19 @@ try {
             document.querySelector('[data-testid="bw-device-select"]')?.value === 'i8086',
         null, {timeout: assemblySetupTimeoutMs});
         await mark('i8086-selected');
-        // Device selection briefly marks the language row busy. A forced click
-        // on its disabled ASM button is silently discarded by the browser, so
-        // first wait for the actual production control to become enabled. The
-        // minimum-width row can overlap siblings visually; dispatching the
-        // click after that readiness check avoids charging layout quirks to a
-        // benchmark whose measured window has not started yet.
-        const asmTab = page.getByTestId('bw-lang-row').getByRole('button', {name: /ASM/});
-        await page.waitForFunction(() => [...document.querySelectorAll(
-            '[data-testid="bw-lang-row"] button'
-        )].some(button => /ASM/.test(button.textContent || '') && !button.disabled),
-        null, {timeout: assemblySetupTimeoutMs});
-        await asmTab.dispatchEvent('click');
-        await page.getByTestId('bw-asm-examples').waitFor({
+        // ASM is a secondary language for the 8086: the row shows Pseudo, C and BAS,
+        // and ASM is in the + menu. Device selection briefly marks the row busy, so
+        // wait for its + control to be enabled, then choose ASM as a learner does
+        // (selectCodeLanguage: the row if it is shown there, else the + menu). The
+        // measured window has not started yet.
+        await page.waitForFunction(() => {
+            const more = document.querySelector('[data-testid="bw-lang-row"] [data-testid="bw-lang-more"]');
+            return Boolean(more && !more.disabled);
+        }, null, {timeout: assemblySetupTimeoutMs});
+        await selectCodeLanguage(page, '🔩 ASM');
+        // ASM examples live in the shared Examples menu now; the ASM options row is
+        // the language's own ready signal.
+        await page.getByTestId('bw-asm-options-row').waitFor({
             state: 'visible', timeout: assemblySetupTimeoutMs
         });
         const dialect = page.getByTestId('bw-asm-dialect');
@@ -206,13 +207,23 @@ try {
         // production button and measure only the resulting machine pump.
         await page.getByTestId('bw-asm-assemble').click({force: true});
         await mark('assemble-clicked');
+        // An assembled 8086 program shows its CGA screen in the Controller pane
+        // (DebugPanel._showPcController moves the dock to 'controller'), so the
+        // DebugPanel that owns the runner stays mounted but is not placed in the
+        // document, on Code or on Circuit. Its DOM phase is therefore not
+        // observable; the production target and its paced pump are. Require both:
+        // the target reports running and the pump has published a sample while
+        // Circuit is still hidden.
         try {
-            await page.locator('[data-debug-panel][data-debug-phase="running"]')
-                .waitFor({state: 'attached', timeout: 30000});
+            await page.waitForFunction(() => window.__benchTarget?.state?.() === 'running' &&
+                (window.__BW_I8086_PERF__?.samples?.length || 0) > 0,
+            null, {timeout: 30000});
         } catch (cause) {
             const state = await page.evaluate(() => ({
                 codeStatus: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '',
-                debugPhase: document.querySelector('[data-debug-panel]')?.getAttribute('data-debug-phase') || '',
+                targetState: typeof window.__benchTarget?.state === 'function' ? window.__benchTarget.state() : null,
+                pumpSamples: window.__BW_I8086_PERF__?.samples?.length || 0,
+                debugDock: localStorage.getItem('bw-debug-dock'),
                 device: document.querySelector('[data-testid="bw-device-select"]')?.value || '',
                 assembleDisabled: document.querySelector('[data-testid="bw-asm-assemble"]')?.disabled ?? null,
                 visibleEditor: [...document.querySelectorAll('.cm-content')]
@@ -225,7 +236,10 @@ try {
         await mark('runner-running');
         await mark('circuit-open-request');
         await page.getByRole('tab', {name: /Circuit/}).click({force: true});
-        await page.locator('[data-debug-panel]').waitFor({state: 'visible', timeout: 30000}); // gate-shapes-allow: synchronization before the measured two-frame paint boundary below; this persistent panel must not disappear
+        // With the 8086 screen in the Controller pane, the first Circuit render
+        // is the designer's board (bw-circuit-ui loads only after this click), not
+        // the debugger. Its canvas stays mounted while the bench runs.
+        await page.locator('[data-designer-main] [data-canvas-svg]').first().waitFor({state: 'visible', timeout: 30000}); // gate-shapes-allow: synchronization before the measured two-frame paint boundary below; the designer canvas is persistent and the steady window re-checks the running target
         // The click promise ends after the event handler, not after React's
         // commit and paint. Two frames put the sample window on the far side
         // of the first visible Circuit render instead of quietly charging

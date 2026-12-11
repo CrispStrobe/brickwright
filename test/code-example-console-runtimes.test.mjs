@@ -117,9 +117,9 @@ for (const language of ['python', 'javascript']) {
             'from crisplib import date_valid as valid\nprint(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30))';
         assert.equal(normalize(await runWorker(runtime, dateExample)), '0 1 0');
         const isqrtExample = language === 'javascript' ?
-            'const root = crispLib.isqrt; console.log(root(-1), root(0), root(1), root(32760), root(32761), root(32767), root(32768));' :
-            'from crisplib import isqrt as root\nprint(root(-1), root(0), root(1), root(32760), root(32761), root(32767), root(32768))';
-        assert.equal(normalize(await runWorker(runtime, isqrtExample)), '-1 0 1 180 181 181 -1');
+            'const root = crispLib.isqrt; console.log(root(-1), root(0), root(1), root(32760), root(32761), root(32767), root(32768), root(4294967297), root(-4294967296));' :
+            'from crisplib import isqrt as root\nprint(root(-1), root(0), root(1), root(32760), root(32761), root(32767), root(32768), root(4294967297), root(-4294967296))';
+        assert.equal(normalize(await runWorker(runtime, isqrtExample)), '-1 0 1 180 181 181 -1 -1 -1');
         const gcdExample = language === 'javascript' ?
             'console.log(crispLib.gcd(84, 30), crispLib.gcd(0, 0), crispLib.gcd(4294967297, 1));' :
             'from crisplib import gcd\nprint(gcd(84, 30), gcd(0, 0), gcd(4294967297, 1))';

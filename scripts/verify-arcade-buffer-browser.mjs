@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, waitForProjectRead} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, waitForProjectRead, waitForBlocksLoaded} from './lib-code-actions.mjs';
 // Visible authoring and field edits only. VM/Blockly access observes; no injected programs or heap mutations.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -31,7 +31,7 @@ try {
     const before=await page.evaluate(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
     await page.getByRole('button',{name:'⇦ To blocks',exact:true}).click();
     await page.waitForFunction(before=>window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id!==before,before);
-    await page.getByText('Blocks loaded.',{exact:true}).waitFor();
+    await waitForBlocksLoaded(page);
     await page.waitForFunction(()=>typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arcade_bufferSetNumber==='function');
     await blocksTab();
   };

@@ -20,6 +20,7 @@ import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import emu from '../overlay/scratch-gui/src/lib/emu8051/emu8051.js';
 import {importPackageSource} from './helpers/package-source.mjs';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
 const distUrl = new URL('../overlay/scratch-gui/src/lib/sdcc-wasm/dist/', import.meta.url);
 const present = name => existsSync(fileURLToPath(new URL(name, distUrl)));
@@ -153,3 +154,46 @@ test('two statements on one BASIC line are two statement stops and one line stop
         assert.deepEqual([result.location.line, p.output()], [4, '1 3']);
     } finally { p.close(); }
 });
+
+const stc89Gallery = examplesForCode.filter(lesson =>
+    matchesCodeExampleScope(lesson, {language: 'basic', machine: 'stc89c52rc', basicProfile: 'bbc-c89'}));
+const stc89Output = {
+    'compact-greeting': 'HELLO, STC89C52RC',
+    'array-total': '42',
+    'signed-division': '-3,-1',
+    'loop-total': '15',
+    subroutine: '42',
+    threshold: 'WARM',
+    'counter-step': '8 6 4 2',
+    'double-to-limit': '48',
+    'repeat-until': '35',
+    'flag-mask': '4 0',
+    fibonacci: '0 1 1 2 3 5',
+    'large-integer': '80000'
+};
+
+test('the compiled BASIC profile offers twelve distinct STC89C52RC lessons', () => {
+    assert.equal(stc89Gallery.length, 12);
+    for (const locale of ['en', 'de']) assert.equal(new Set(stc89Gallery.map(lesson => lesson.title[locale])).size, 12);
+    for (const lesson of stc89Gallery) {
+        assert.equal(lesson.profile, 'bbc-c89');
+        assert.equal(matchesCodeExampleScope(lesson, {
+            language: 'basic', machine: 'stc89c52rc', basicProfile: 'source:stc89c52rc'
+        }), false);
+    }
+});
+
+for (const {id, source} of stc89Gallery) {
+    const name = id.replace('basic-stc89c52rc-bbc-c89-', '');
+    test(`STC89C52RC runs the compiled BASIC lesson ${name} and sends its result over UART`,
+        {skip, timeout: 120000}, async () => {
+            const expected = stc89Output[name];
+            assert.equal(typeof expected, 'string', id);
+            const p = await program(source);
+            try {
+                p.target.run();
+                p.target.runFor(250_000_000);
+                assert.equal(p.output(), expected);
+            } finally { p.close(); }
+        });
+}

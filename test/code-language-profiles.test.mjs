@@ -44,12 +44,15 @@ test('DEVICE UNO exposes the canonical Uno BASIC routes for new and existing doc
 test('micro:bit BASIC offers SDK source export and Python runs in its simulator', () => {
     const basicRoutes = codeLanguageRoutes('basic', 'microbit');
     assert.deepEqual(basicRoutes.map(({id, kind}) => [id, kind]),
-        [['source:microbit-v2', 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'], [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]);
-    assert.equal(basicRoutes[1].available, false, 'the Node fixture has no bundled LabWired browser runtime');
-    const firmware = basicRoutes[2];
+        [['source:microbit-v2', 'export'], ['crispbasic-circuit', 'simulator'],
+            [MICROBIT_BASIC_RUN_ACTION, 'simulator'], [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]);
+    const simulator = basicRoutes.find(route => route.id === MICROBIT_BASIC_RUN_ACTION);
+    assert.equal(simulator.available, false, 'the Node fixture has no bundled LabWired browser runtime');
+    const firmware = basicRoutes.find(route => route.id === MICROBIT_BASIC_FIRMWARE_ACTION);
     assert.equal(firmware.runnable, false);
     assert.equal(firmware.available, Boolean(process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT));
-    assert.equal(codeLanguageRoutes('basic', 'microbit', {remoteToolchains: false})[2].available, false);
+    assert.equal(codeLanguageRoutes('basic', 'microbit', {remoteToolchains: false})
+        .find(route => route.id === MICROBIT_BASIC_FIRMWARE_ACTION).available, false);
     assert.deepEqual(codeLanguageRoutes('python', 'microbit').map(({id, kind}) => [id, kind]),
         [['microbit-simulator', 'simulator']]);
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));

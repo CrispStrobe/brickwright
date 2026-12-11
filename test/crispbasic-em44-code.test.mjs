@@ -313,3 +313,23 @@ for (const {target, label, sourceTarget, extension, slot} of nativeProfiles) {
         });
     }
 }
+
+test('changing the selected BASIC console cancels the lazy compiler before ACK is invoked', async () => {
+    const started = Promise.withResolvers();
+    const ready = Promise.withResolvers();
+    const {pane} = editor('PRINT 42\n', {
+        prepareCompiledBasic: options => {
+            started.resolve(options);
+            return ready.promise;
+        },
+        compileAck: () => assert.fail('retired BASIC program reached ACK')
+    });
+    const run = pane.runCrispBasicConsole('em44');
+    const {signal} = await started.promise;
+    assert.equal(pane._libraryBuild.allowLanguageSwitch, true);
+    pane.setState({basicProfile: 'crispbasic-em22'});
+    assert.equal(signal.aborted, true);
+    ready.resolve({c: 'retired C'});
+    await run;
+    assert.equal(pane.state.busy, false);
+});

@@ -10,7 +10,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
-import {openCodeActions, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions, openCodeInfo, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {waitForArcadeStageFrame} from './lib/arcade-stage-frame.mjs';
 import {makeCodeProjectFile, readMakeCodeProjectText} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {svgToPixels} from '../overlay/scratch-gui/src/lib/bw-makecode/pixel-image.js';
@@ -56,7 +56,7 @@ const applyBlocks = async () => {
         return Boolean(next && next !== id);
     },
         prior, {timeout: 30000});
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+    await waitForBlocksLoaded(page);
     await page.waitForFunction(() => {
         const button = document.querySelector('button[title^="Compile this"]');
         return button && !button.disabled;

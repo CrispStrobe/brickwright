@@ -9,11 +9,13 @@ All standalone shell commands below and in the linked manuals are relative to th
 | I want to… | Read |
 | --- | --- |
 | Run, package, compile or debug a BASIC program | [Workflow recipes](workflows.md) |
+| Download SDLIDE or TouchIDE for macOS, Linux or Windows | [Desktop IDE downloads](../README.md#desktop-ide-downloads), [package and validation details](ide-build-status.md) |
+| Use CrispLib from the WASM interpreter or compiled BASIC | [Provider guide](workflows.md#use-crisplib-providers), [provider reference](../COMPILER.md#optional-crisplib-crc-16-library) |
 | Run a program or embed a native/worker session | [Getting started](../README.md#try-it), [CLI](../CLI.md), [native host](../native/README.md), [restricted WASM host](../wasm/README.md) |
 | Render captured graphics or compare architecture support | [Shared SDL graphics](../GRAPHICS.md), [platform support matrix](../PLATFORM-SUPPORT.md) |
 | Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
 | Step through a compiled native program and inspect scalars or array elements | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
-| Verify the source package before a release | [Package inventory and release gates](../.github/README.md#verify-the-source-package-before-a-release) |
+| Verify the source package before a release | [Package inventory and release gates](ci.md#verify-the-source-package-before-a-release) |
 | Package a graphical BASIC application | [Linux/macOS/Windows SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
 | Build the graphical runtime, stage/run unchanged SDLIDE or investigate whole-IDE compilation | [IDE build and compilation status](ide-build-status.md), [pinned resource inventory](../ide/resources.lock.json) |
 | Build a native desktop executable or assess release readiness | [C99 compilation](workflows.md#compile-to-c-and-native-code), [platform matrix](../PLATFORM-SUPPORT.md), [versioned delivery milestone](ack-em-roadmap.md#em44-and-desktop-delivery-milestone) |
@@ -39,7 +41,7 @@ The compiler's supported language, numeric profiles and diagnostic behavior are 
 - [Compatibility audit](../AUDITING.md): the complete tracked BASIC corpus and shared fixtures, the real interpreter oracles, and explicit compiler refusals.
 - [Validation records](../VALIDATION.md): historical runs, exact source identities and observed results.
 - [MCU execution evidence](../COMPILING-BOARDS.md): firmware vs reference output, cold boots, pins, timing and memory limitations.
-- [Repository CI and release workflow](../.github/README.md): baseline checks, opt-in qualification, immutable supplier adoption and release staging.
+- [Repository CI and release workflow](ci.md): baseline checks, opt-in qualification, immutable supplier adoption and release staging.
 - [ACK integration boundary](../ACK-INTEGRATION.md): existing compact C89/EM44 routes, separate dialects and planned rich-runtime adoption.
 - [ACK EM and shared toolchain roadmap](ack-em-roadmap.md): current pilot versus remaining SC01–SC08, EM01–EM06 and W64-1–W64-4 work, owners, prerequisites, completion evidence and negative controls; includes six-cell desktop delivery and selective platform follow-ons.
 - [Third-party notices](../THIRD-PARTY-NOTICES.md): upstream and toolchain provenance.

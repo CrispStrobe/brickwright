@@ -163,11 +163,11 @@ test('hidden Circuit replacement preserves the saved supply and live model ident
  const {BoardImpl}=await import('bw-board/board.js');
  const {inferNetlist,checkWiring}=await import('bw-board/infer-netlist.js');
  setEngine({BoardImpl,inferNetlist,checkWiring});
- const body=/this\._applyToLiveCircuit = data => \{([\s\S]*?)\n        \};/.exec(circuit);
+ const body=/this\._applyToLiveCircuit = \(data, parsedCircuit\) => \{([\s\S]*?)\n        \};/.exec(circuit);
  assert.ok(body,'test executes the actual hidden host replacement');
  const model=new Circuit(5),host={props:{vm:{runtime:{circuitModel:model}}},_Circuit:Circuit};
  const announcements=[],browser={dispatchEvent:event=>announcements.push(event.type)};
- const apply=new Function('data','window','CustomEvent',body[1]).bind(host);
+ const apply=new Function('data','window','CustomEvent','parsedCircuit',body[1]).bind(host);
  const load=data=>apply(data,browser,class {constructor(type){this.type=type;}});
  for(const vcc of [4.5,9,5]){
   const incoming=new Circuit(vcc),v=incoming.addPart('vcc',{},0,0),g=incoming.addPart('gnd',{},0,100),r=incoming.addPart('resistor',{ohms:1000},0,50);

@@ -105,7 +105,10 @@ const hostState = page => page.evaluate(() => {
         children: host.children.length,
         // The full DebugPanel, not the compact status strip: run control and
         // the speed dial are what "the debugger is here" means.
-        hasDebugger: /Speed|Tempo/.test(text) && /Run|Start/.test(text),
+        // The toolbar is icons (▶ named "Run" by aria-label, Speed a named
+        // select), so read the accessible names as well as the text.
+        hasDebugger: (/Speed|Tempo/.test(text) || !!host.querySelector('select[aria-label="Speed"], select[aria-label="Tempo"]')) &&
+            (/Run|Start/.test(text) || !!host.querySelector('button[aria-label="Run"], button[aria-label="Start"]')),
         // STRUCTURAL identity, not text: the squeezed-designer regression
         // passed the text check because the designer's instruments column
         // contains the panel's words. While coding, a debugger dock must
@@ -166,7 +169,8 @@ try {
     const codeEntry = page.getByTestId('bw-code-actions-menu').getByTestId('bw-open-circuit-debugger-menu');
     check('Code actions has one debugger entry point', await codeEntry.count() === 1);
     await codeEntry.click();
-    const freshRight = await waitFor(() => hostState(page), s => s.soloPane, 15000);
+    // The solo pane mounts before its panel paints: wait for content, not the shell.
+    const freshRight = await waitFor(() => hostState(page), s => s.soloPane && (s.noCodeHint || s.hasDebugger), 15000);
     check('Code entry reopens the hidden right pane',
         await page.evaluate(() => localStorage.getItem('bw-right-pane-hidden')) === '0');
     check('Code entry selects the existing right-docked debugger',
@@ -176,7 +180,7 @@ try {
         freshRight.soloPane && !freshRight.looksLikeDesigner,
         `soloPane=${freshRight.soloPane} designer=${freshRight.looksLikeDesigner} text="${freshRight.text}"`);
     check('no-pins coding: the shell says why it is empty', freshRight.noCodeHint || freshRight.hasDebugger,
-        `noCodeHint=${freshRight.noCodeHint}`);
+        `noCodeHint=${freshRight.noCodeHint} hasDebugger=${freshRight.hasDebugger}`);
     await setDock(page, 'top');
     await typeIntoEditor(page, 'DEVICE STC12C5A60S2\nCLOCK 11059200\nPIN led1 = P1.0 OUTPUT ACTIVE LOW\n\nWHEN flag clicked:\n  FOREVER:\n    toggle led1\n    wait 0.15 seconds\n');
     await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({force: true});
@@ -335,6 +339,8 @@ try {
     await bench.goto(url, {waitUntil: 'networkidle', timeout: 90000});
     await bench.waitForSelector('[role="tab"]', {timeout: 60000});
     await bench.locator('[role="tab"]', {hasText: 'Circuit'}).first().click();
+    // The Circuit catalogue opens from its Examples panel (2f0df808d), not with the tab.
+    await bench.getByTestId('bw-circuit-panel-examples').first().click({timeout: 30000});
     await bench.waitForTimeout(2500);
     try {
         await bench.locator('input[placeholder*="earch"], input[type="search"]').first()
@@ -349,6 +355,9 @@ try {
     await okBtn.waitFor({timeout: 5000});
     await okBtn.click();
     await bench.waitForTimeout(3000);
+    // Build Machine lives in the Instruments column, which opens collapsed.
+    const expandInstruments = bench.getByRole('button', {name: 'Expand instruments panel'}).first();
+    if (await expandInstruments.isVisible()) await expandInstruments.click();
     await bench.locator('button:visible', {hasText: 'Build Machine'}).first().click({timeout: 15000});
     await bench.waitForTimeout(2500);
     await bench.locator('[data-build-machine] button:visible', {hasText: 'BBC BASIC'}).first().click({timeout: 15000});
@@ -368,12 +377,21 @@ try {
     await bench.locator('[role="tab"]', {hasText: 'Blocks'}).first().click();
     await bench.waitForTimeout(2500);
     await setDock(bench, 'right');
-    const machineRight = await waitFor(() => hostState(bench),
-        s => s.hasDebugger && s.hasSerial && s.hasSerialInput, 45000);
+    // The booted machine's display took the right pane's Controller view; the
+    // learner brings the debugger back with the pane's own Debugger view.
+    await bench.locator('[class*="toggle-buttons_row"]').getByRole('button', {name: 'Debugger', exact: true}).click();
+    const machineRight = await waitFor(() => hostState(bench), s => s.hasDebugger, 45000);
     check('machine bench: dock "right" renders the full debugger', machineRight.hasDebugger,
         `children=${machineRight.children} text="${machineRight.text}"`);
-    check('machine bench: the serial console survives the dock move', machineRight.hasSerial);
-    check('machine bench: the console offers an input line', machineRight.hasSerialInput);
+    // The machine's serial terminal is the Controller view's, beside the
+    // debugger view in the same pane: switch to it as the learner does.
+    await bench.locator('[class*="toggle-buttons_row"]').getByRole('button', {name: 'Controller', exact: true}).click();
+    const terminal = await waitFor(() => bench.evaluate(() => {
+        const visible = id => [...document.querySelectorAll(`[data-testid="${id}"]`)].some(el => el.offsetParent);
+        return {hasSerial: visible('bw-serial-console'), hasSerialInput: visible('bw-serial-input')};
+    }), t => t.hasSerial && t.hasSerialInput, 45000);
+    check('machine bench: the serial console survives the dock move', terminal.hasSerial);
+    check('machine bench: the console offers an input line', terminal.hasSerialInput);
 
     // Talk to it. BBC BASIC echoes, so the line itself coming back is the
     // proof the bytes arrived; '4' is the proof it ran them.

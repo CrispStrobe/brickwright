@@ -10,7 +10,7 @@ import {sandboxWorld, SANDBOX_STORAGE_KEY} from './spike-arena/arena-sandbox.js'
 import {simLabRecord, SIM_LAB_STORAGE_KEY, SIM_LAB_LIMIT} from './bw-sim/model/sim-lab-persist.js';
 import {simLabSaveFailure, refuseSimLabSave, clearSimLabSaveFailure} from './bw-sim/model/sim-lab-save-state.js';
 import {capturePicoFlashProject, decodePicoFlashProject} from './bw-machines/pico-basic-flash.js';
-import {validateCodeDocumentRecord} from './code-source-document.js';
+import {validateCodeDocumentRecord} from './code-source-document-record.js';
 /**
  * Carry the Circuit, Code and Widgets tabs (and the SPIKE arena sandbox and the
  * Sim Lab model) inside the .sb3, in ONE format.

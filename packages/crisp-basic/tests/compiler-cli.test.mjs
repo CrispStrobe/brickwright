@@ -135,16 +135,16 @@ test('CLI file records require opt-in and emit without executing source or invok
     }
 });
 
-test('CLI file-I/O opt-in rejects WASM, cross targets and compact profiles before source access', async t => {
+test('CLI file-I/O opt-in rejects cross targets and compact profiles before source access', async t => {
     const dir = await workspace(t);
-    const options = ['wasm32-wasi', 'wasm32-brickwright', 'pico', 'uno', 'esp32', 'lx386']
+    const options = ['pico', 'uno', 'esp32', 'lx386']
         .map(target => ['--target', target]);
     options.push(['--numeric-profile', 'portable-integer']);
     for (const target of options) {
         const result = run(['missing.bas', '--allow-file-io', '--emit-c', ...target, '--json'], dir);
         assert.equal(result.status, 1, result.stderr || result.stdout);
         const receipt = JSON.parse(result.stdout);
-        assert.match(receipt.error.message, /--allow-file-io requires --target native with a C99 numeric profile/);
+        assert.match(receipt.error.message, /--allow-file-io requires native, wasm32-wasi or wasm32-brickwright with a C99 numeric profile/);
         assert.doesNotMatch(receipt.error.message, /ENOENT|toolchain/);
         assert.deepEqual(await readdir(dir), ['program.bas']);
     }
@@ -272,7 +272,7 @@ test('CLI native graphics opt-in emits an independent program and preserves defa
 
 test('CLI graphics opt-in rejects incompatible targets and discovery before reading source', async t => {
     const dir = await workspace(t);
-    const incompatible = ['wasm32-wasi', 'wasm32-brickwright', 'pico', 'uno', 'esp32', 'lx386']
+    const incompatible = ['pico', 'uno', 'esp32', 'lx386']
         .map(target => ['--target', target]);
     incompatible.push(['--numeric-profile', 'portable-integer']);
     for (const options of incompatible) {

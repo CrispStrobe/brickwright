@@ -9,7 +9,11 @@ const workflow = readFileSync(path.join(root, '.github/workflows/build.yml'), 'u
 
 test('the 8086 browser proof closes the local assembly, display, key and port journey', () => {
     for (const evidence of [
-        "selectOption('i8086')", "selectOption('keys')", "selectOption('pins')",
+        "selectOption('i8086')", "pickAsmExample('keys')", "pickAsmExample('pins')",
+        'bw-code-examples-trigger', '[data-testid="bw-catalog-item"][title="${id}"]',
+        // The held-VM-load check needs a real load producer: To blocks on
+        // emitter-written (liftable) assembly, proven liftable before use.
+        "getByRole('button', {name: '⇦ To blocks', exact: true})", 'emitI8086Asm', 'liftI8086Asm(asm)',
         'bw-asm-assemble', 'codeOperationStatus', 'in this browser', 'bw-machine-canvas', 'bw-serial-console',
         '/Z\\s+5A/', 'bw-ctl-bargraph-PC GPIO', 'bw-ctl-button-PC switch',
         'hostedCompilerRequests.length === 0'

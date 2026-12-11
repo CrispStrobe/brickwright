@@ -325,7 +325,14 @@ export const assertLazySoundTabBoundary = report => {
     // serialised open/close (#1092), which measures +1.3 KB). Main stood 480 bytes under the
     // old limit; the bridge must be installed before anything dials, so it stays initial.
     const nativeBleBridgeAllowance = 5 * 1024;
-    const limit = baselineInitialBytes - (75 * 1024) + robotLabAllowance + nativeBleBridgeAllowance;
+    // +512 KiB (owner decision 2026-12-09): main stood 4,902,647 bytes against 4,476,352 since
+    // 2026-11-24, with no single culprit. The largest first-load owners measured that day:
+    // scratch-vm 1.70 MB, scratch-l10n 555 KB, css-tree + mdn-data 573 KB (the upstream SVG
+    // sanitizer), the statically imported Circuit tab 243 KB of source. The limit is the
+    // measured size plus 2 % headroom (limit 5,000,640); trimming the first load is a separate lane.
+    const firstLoadGrowthAllowance = 512 * 1024;
+    const limit = baselineInitialBytes - (75 * 1024) + robotLabAllowance + nativeBleBridgeAllowance +
+        firstLoadGrowthAllowance;
     if (report.initial.bytes > limit) {
         failures.push(`P17 initial JavaScript ${report.initial.bytes} exceeds ${limit} bytes`);
     }

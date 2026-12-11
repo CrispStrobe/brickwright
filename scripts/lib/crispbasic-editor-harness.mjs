@@ -57,18 +57,19 @@ export function createCrispBasicEditorHarness(sourceText) {
     const diagnosticEnd = '                ) : null}';
     const terminal = extract(sourceText, '                {/* VDU terminal for BBC BASIC', diagnosticStart);
     const diagnostic = extract(sourceText, diagnosticStart, diagnosticEnd) + diagnosticEnd;
-    const textOutput = extract(sourceText, '                {this.state.output != null && !showBasicVdu ? (',
+    const textOutput = extract(sourceText, '                {this.state.output != null && !showBasicVdu && !basicOnScreen ? (',
         '                {this.state.codeRunLabel ? (');
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
     const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
+    const cpcDisplayBinding = extract(sourceText, '        const cpcFrameProfile = ', '        const showBasicVdu = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable,
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
@@ -86,10 +87,12 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
 import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
+import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '/test-gui/lib/code-problems.js';
+import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
-    retroCodeTarget}
+    retroCodeTarget, ACK_BASIC_PROFILE}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
@@ -98,6 +101,7 @@ import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
 const process = {env: {BW_ENABLE_CAD: false}};
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
+const NO_CODE_PROBLEMS = Object.freeze([]);
 ${locale}
 ${labels}
 
@@ -114,7 +118,8 @@ export default class CrispBasicEditorHarness extends React.Component {
             buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(language => [language, ''])),
                 basic: props.source || 'PRINT "CrispBASIC"\\n'},
             output: '', basicRawOutput: '', basicIsBbc: false, running: false,
-            crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null
+            crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null,
+            codeProblems: null
         };
     }
     componentDidMount() {
@@ -136,6 +141,7 @@ ${methods}
         ${guestBasicProfile}
         const codeDevice = this.codeDevice();
 ${browserBasic}
+${cpcDisplayBinding}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();

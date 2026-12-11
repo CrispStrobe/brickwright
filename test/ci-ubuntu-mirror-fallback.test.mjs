@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, writeFile, stat, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {preferUbuntuArchiveWithFallback, prepareUbuntuMirrorFallback} from '../scripts/prepare-ubuntu-mirror-fallback.mjs';
+import {preferUbuntuArchiveWithFallback, prepareUbuntuMirrorFallback, hasUbuntuArchiveSource, ubuntuArchiveSources,
+    ensureUbuntuArchiveSource} from '../scripts/prepare-ubuntu-mirror-fallback.mjs';
 import {parseJobs} from '../scripts/lib/workflow-gates.mjs';
 
 const azure = 'http://azure.archive.ubuntu.com/ubuntu/';
@@ -118,5 +119,68 @@ test('sealed x86 and Tauri consumers keep the original entry point', async () =>
         const workflow = await readFile(new URL(`../.github/workflows/${file}`, import.meta.url), 'utf8');
         assert.match(workflow, /scripts\/prepare-playwright-apt\.mjs/);
         assert.doesNotMatch(workflow, /scripts\/prepare-ubuntu-mirror-fallback\.mjs/);
+    }
+});
+
+test('a runner image with no Ubuntu archive source gets the official archive, and only then', async () => {
+    // Ubuntu 26.04 runners on 2026-12-09/10 listed only packages.microsoft.com, so
+    // playwright install-deps could not locate fonts-freefont-ttf and friends.
+    const microsoft = 'deb [arch=amd64,arm64,armhf] https://packages.microsoft.com/ubuntu/26.04/prod resolute main\n';
+    assert.equal(hasUbuntuArchiveSource([microsoft]), false);
+    assert.equal(hasUbuntuArchiveSource(['# deb https://archive.ubuntu.com/ubuntu/ resolute main\n']), false, 'a comment is not a source');
+    assert.equal(hasUbuntuArchiveSource(['deb https://evil.example/archive.ubuntu.com.mirror resolute main\n']), false, 'lookalike path');
+    assert.equal(hasUbuntuArchiveSource([mirrors]), true, 'the mirror list counts');
+    assert.equal(hasUbuntuArchiveSource(['URIs: http://azure.archive.ubuntu.com/ubuntu/\n']), true);
+    assert.equal(hasUbuntuArchiveSource(['deb http://ports.ubuntu.com/ubuntu-ports noble main\n']), true);
+
+    const amd = ubuntuArchiveSources({codename: 'resolute', arch: 'amd64'});
+    assert.match(amd, /^Types: deb\nURIs: https:\/\/archive\.ubuntu\.com\/ubuntu\/\nSuites: resolute resolute-updates resolute-backports\n/);
+    assert.match(amd, /URIs: https:\/\/security\.ubuntu\.com\/ubuntu\/\nSuites: resolute-security\n/);
+    assert.match(amd, /Signed-By: \/usr\/share\/keyrings\/ubuntu-archive-keyring\.gpg/);
+    assert.match(ubuntuArchiveSources({codename: 'resolute', arch: 'arm64'}), /URIs: https:\/\/ports\.ubuntu\.com\/ubuntu-ports\//);
+    assert.throws(() => ubuntuArchiveSources({codename: undefined, arch: 'amd64'}), /codename/);
+
+    const dir = await mkdtemp(path.join(tmpdir(), 'bw-apt-'));
+    try {
+        const list = path.join(dir, 'microsoft-prod.list'), target = path.join(dir, 'bw-ubuntu-archive.sources');
+        await writeFile(list, microsoft);
+        assert.equal(await ensureUbuntuArchiveSource([list, path.join(dir, 'absent')], {codename: 'resolute', arch: 'amd64', target}), target);
+        assert.equal(await readFile(target, 'utf8'), amd);
+        assert.equal(await ensureUbuntuArchiveSource([list, target], {codename: 'resolute', arch: 'amd64', target}), null, 'idempotent');
+        const configured = path.join(dir, 'ubuntu.sources'), other = path.join(dir, 'other.sources');
+        await writeFile(configured, 'URIs: http://azure.archive.ubuntu.com/ubuntu/\n');
+        assert.equal(await ensureUbuntuArchiveSource([list, configured], {codename: 'resolute', arch: 'amd64', target: other}), null);
+        await assert.rejects(stat(other), /ENOENT/);
+    } finally {
+        await rm(dir, {recursive: true, force: true});
+    }
+});
+
+test('only sources apt reads count: an unreferenced mirror list or apt targets without Ubuntu add the archive', async () => {
+    // light3/robotaddon4 of run 48467875076: a mirror list naming Ubuntu hosts, no source using it.
+    const dir = await mkdtemp(path.join(tmpdir(), 'bw-apt-'));
+    try {
+        const list = path.join(dir, 'microsoft-prod.list'), mirrorList = path.join(dir, 'apt-mirrors.txt');
+        await writeFile(list, 'deb [arch=amd64] https://packages.microsoft.com/ubuntu/26.04/prod resolute main\n');
+        await writeFile(mirrorList, mirrors);
+        const options = {codename: 'resolute', arch: 'amd64', mirrorList};
+        const first = path.join(dir, 'a.sources');
+        assert.equal(await ensureUbuntuArchiveSource([list], {...options, target: first}), first, 'mirror list alone is not a source');
+
+        const referenced = path.join(dir, 'ubuntu.sources'), second = path.join(dir, 'b.sources');
+        await writeFile(referenced, 'Types: deb\nURIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: resolute\n');
+        const lines = [];
+        assert.equal(await ensureUbuntuArchiveSource([list, referenced], {...options, target: second, log: line => lines.push(line)}), null);
+        assert.match(lines[0], /ubuntu\.sources: URIs: mirror\+file:/);
+        await assert.rejects(stat(second), /ENOENT/);
+
+        // apt's own target list is authoritative when available.
+        const third = path.join(dir, 'c.sources'), fourth = path.join(dir, 'd.sources');
+        assert.equal(await ensureUbuntuArchiveSource([], {...options, target: third,
+            aptTargets: 'https://packages.microsoft.com/ubuntu/26.04/prod/dists/resolute/main/binary-amd64/Packages\n'}), third);
+        assert.equal(await ensureUbuntuArchiveSource([], {...options, target: fourth,
+            aptTargets: 'http://azure.archive.ubuntu.com/ubuntu/dists/resolute/main/binary-amd64/Packages\n'}), null);
+    } finally {
+        await rm(dir, {recursive: true, force: true});
     }
 });

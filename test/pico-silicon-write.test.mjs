@@ -113,3 +113,28 @@ test('the WebSerial transport passes the chunked writes whole to the port', asyn
     await repl.execStart(PROGRAM);
     assert.equal(seenProgram(dev), PROGRAM, 'the WebSerial path truncated the program');
 });
+
+test('Pico Web Serial releases the writer if the reader cannot be acquired', () => {
+    let releases = 0;
+    const port = {
+        writable: {getWriter: () => ({releaseLock: () => { releases++; }})},
+        readable: {getReader: () => { throw new Error('Read stream is locked'); }}
+    };
+    assert.throws(() => webSerialTransport(port), /Read stream is locked/);
+    assert.equal(releases, 1);
+});
+
+test('Pico Web Serial closes the port once even if cancellation rejects after disconnect', async () => {
+    const calls = [];
+    const port = {
+        writable: {getWriter: () => ({releaseLock: () => calls.push('writer')})},
+        readable: {getReader: () => ({cancel: async () => { throw new Error('Disconnected'); },
+            releaseLock: () => calls.push('reader')})},
+        close: async () => calls.push('close')
+    };
+    const transport = webSerialTransport(port);
+    const pending = transport.close();
+    assert.equal(transport.close(), pending);
+    await pending;
+    assert.deepEqual(calls, ['writer', 'reader', 'close']);
+});

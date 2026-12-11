@@ -68,6 +68,15 @@
  * is pointing at it). Two questions, two signals; conflating them was the first
  * version of this file.
  *
+ * WHY THE SELECTOR IS WRAPPED IN `:where()`: a floor must only ever RAISE a
+ * minimum. Written plainly (`html[data-bw-touch] button`, specificity 0,2,1)
+ * the rule beat every single-class rule, so it LOWERED controls that already
+ * asked for more: the paint editor's labelled buttons declare 44x44 and
+ * rendered 34x32 on an iPad, and the same happened to any 36/40/44px control
+ * styled by a class. `:where()` has zero specificity, so a component that sets
+ * its own min-width/min-height keeps it, and everything that sets none (the
+ * inline-styled panes this rule exists for) still gets the floor.
+ *
  * A plain `@media (pointer: coarse)` rule in a stylesheet would in fact work
  * here — unlike a width query, which cannot, since the layout viewport is 1024
  * on every phone by construction. It stays in JS only because this app's CSS
@@ -115,6 +124,7 @@ export const wantsTouchTargets = match => {
  * @returns {string}
  */
 export const ruleFor = floor => `
+:where(
 html[${ATTR}] button,
 html[${ATTR}] select,
 html[${ATTR}] [role="button"],
@@ -125,7 +135,8 @@ html[${ATTR}] input[type="range"],
 html[${ATTR}] input[type="text"],
 html[${ATTR}] input[type="number"],
 html[${ATTR}] input:not([type]),
-html[${ATTR}] textarea {
+html[${ATTR}] textarea
+) {
     min-height: ${floor}px;
     min-width: ${floor}px;
 }

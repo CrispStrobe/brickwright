@@ -28,7 +28,7 @@ const clone = v => JSON.parse(JSON.stringify(v));
  *  share, so "a bad config is rejected the same everywhere" (design §2) is true
  *  of the store too. Returns the config to store. Throws on an invalid config. */
 function admit(config) {
-    const normalized = normalizeMachineConfig(config);
+    const normalized = clone(normalizeMachineConfig(config));
     if (!normalized.id) {
         // A store keys by id; minting here means `put` of a fresh config just
         // works, while `newMachineConfig` stays the explicit factory.
@@ -53,8 +53,20 @@ function envelope(configs) {
 /** Read machines out of either the export envelope or a bare array. */
 function machinesFrom(data) {
     if (Array.isArray(data)) return data;
-    if (data && Array.isArray(data.machines)) return data.machines;
+    if (data && Array.isArray(data.machines)) {
+        if (data.version !== undefined && data.version !== EXPORT_VERSION) {
+            throw new Error(`Unsupported machine library version: ${String(data.version)}`);
+        }
+        return data.machines;
+    }
     throw new Error('import expects an array of configs or an {machines:[…]} envelope');
+}
+
+const admitBatch = data => Array.from(machinesFrom(data), admit);
+
+function copyMachine(source, id, overrides) {
+    if (!source) throw new Error(`no machine ${JSON.stringify(id)} to duplicate`);
+    return admit({...source, title: `${source.title || 'machine'} (copy)`, ...overrides, id: null});
 }
 
 /**
@@ -93,14 +105,8 @@ export function createMemoryMachineStore(seed = []) {
         },
 
         async duplicate(id, overrides = {}) {
-            const source = map.get(id);
-            if (!source) throw new Error(`no machine ${JSON.stringify(id)} to duplicate`);
-            const copy = newMachineConfig({
-                ...clone(source),
-                id: null, // force a fresh id
-                title: `${source.title || 'machine'} (copy)`,
-                ...overrides
-            });
+            const copy = copyMachine(map.get(id), id, overrides);
+            if (map.has(copy.id)) throw new Error('Could not allocate a unique machine ID.');
             map.set(copy.id, copy);
             return clone(copy);
         },
@@ -112,7 +118,7 @@ export function createMemoryMachineStore(seed = []) {
         async import(data) {
             // Prepare the complete batch before replacing saved machines, as
             // the IndexedDB implementation does before its write transaction.
-            const incoming = Array.from(machinesFrom(data), admit);
+            const incoming = admitBatch(data);
             const imported = incoming.map(clone);
             for (const cfg of incoming) map.set(cfg.id, cfg);
             return imported;
@@ -160,32 +166,80 @@ export function createIndexedDbMachineStore(opts = {}) {
     let dbPromise = null;
     const openDb = () => {
         if (dbPromise) return dbPromise;
-        dbPromise = new Promise((resolve, reject) => {
-            const req = indexedDB.open(dbName, 1);
+        const opening = new Promise((resolve, reject) => {
+            // Open the existing schema, even if another tab has updated it.
+            // A new database starts at version 1 and creates the store below.
+            const req = indexedDB.open(dbName);
+            let abandoned = false;
+            const forget = () => {
+                if (dbPromise === opening) dbPromise = null;
+            };
+            req.onblocked = () => {
+                abandoned = true;
+                reject(new Error('Machine library is blocked. Close other Brickwright windows and retry.'));
+            };
             req.onupgradeneeded = () => {
+                if (abandoned) {
+                    req.transaction.abort();
+                    return;
+                }
                 const db = req.result;
                 if (!db.objectStoreNames.contains(storeName)) {
                     db.createObjectStore(storeName, {keyPath: 'id'});
                 }
             };
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
+            req.onsuccess = () => {
+                const db = req.result;
+                if (abandoned || !db.objectStoreNames.contains(storeName)) {
+                    db.close();
+                    if (!abandoned) reject(new Error(`Machine library is missing its ${storeName} store.`));
+                    return;
+                }
+                db.onversionchange = () => {
+                    db.close();
+                    forget();
+                };
+                db.onclose = forget;
+                resolve(db);
+            };
+            req.onerror = () => reject(req.error || new Error('Could not open the machine library.'));
         });
-        return dbPromise;
+        dbPromise = opening;
+        opening.catch(() => {
+            if (dbPromise === opening) dbPromise = null;
+        });
+        return opening;
     };
 
     const tx = async (mode, run) => {
         const db = await openDb();
         return new Promise((resolve, reject) => {
             const transaction = db.transaction(storeName, mode);
-            const store = transaction.objectStore(storeName);
             let result;
-            Promise.resolve(run(store)).then(v => {result = v;}, reject);
+            let failure;
+            const abort = error => {
+                failure = error;
+                try { transaction.abort(); } catch { reject(error); }
+            };
             transaction.oncomplete = () => resolve(result);
-            transaction.onerror = () => reject(transaction.error);
-            transaction.onabort = () => reject(transaction.error);
+            transaction.onabort = () => reject(failure || transaction.error || new Error('Machine library transaction aborted.'));
+            try {
+                Promise.resolve(run(transaction.objectStore(storeName))).then(value => {result = value;}, abort);
+            } catch (error) {
+                abort(error);
+            }
         });
     };
+
+    // Run a dependent read/write inside the request's success callback, where
+    // the transaction is still active, including in WebKit.
+    const readRecord = (store, id, apply) => new Promise((resolve, reject) => {
+        const request = store.get(id);
+        request.onsuccess = () => {
+            try { resolve(apply(request.result)); } catch (error) { reject(error); }
+        };
+        request.onerror = () => reject(request.error);
+    });
 
     const reqAsync = request => new Promise((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
@@ -211,21 +265,21 @@ export function createIndexedDbMachineStore(opts = {}) {
         },
 
         async remove(id) {
-            const existed = (await tx('readonly', store => reqAsync(store.get(id)))) != null;
-            await tx('readwrite', store => reqAsync(store.delete(id)));
-            return existed;
+            return tx('readwrite', store => readRecord(store, id, found => {
+                if (found == null) return false;
+                store.delete(id);
+                return true;
+            }));
         },
 
         async duplicate(id, overrides = {}) {
-            const source = await tx('readonly', store => reqAsync(store.get(id)));
-            if (!source) throw new Error(`no machine ${JSON.stringify(id)} to duplicate`);
-            const copy = newMachineConfig({
-                ...source, id: null,
-                title: `${source.title || 'machine'} (copy)`,
-                ...overrides
-            });
-            await tx('readwrite', store => reqAsync(store.put(copy)));
-            return copy;
+            // Take ownership of the supplied overrides before the first I/O.
+            const draft = clone(overrides);
+            return tx('readwrite', store => readRecord(store, id, source => {
+                const copy = copyMachine(source, id, draft);
+                store.add(copy);
+                return copy;
+            }));
         },
 
         async export() {
@@ -234,12 +288,12 @@ export function createIndexedDbMachineStore(opts = {}) {
         },
 
         async import(data) {
-            const incoming = machinesFrom(data).map(admit);
+            const incoming = admitBatch(data);
+            if (!incoming.length) return [];
             await tx('readwrite', store => {
                 for (const cfg of incoming) store.put(cfg);
-                return incoming.length;
             });
-            return incoming.map(clone);
+            return incoming;
         },
 
         async clear() {

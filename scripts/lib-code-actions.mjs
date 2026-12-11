@@ -71,8 +71,18 @@ export async function closeCodeActions (page, {timeout = 30000} = {}) {
     if (await menu.count() && await menu.evaluate(el => el.open)) await menu.locator('summary').click({timeout});
 }
 
-/** Select a visible Code language or find it in the + menu. */
-export async function selectCodeLanguage (page, label) {
+/**
+ * Select a visible Code language or find it in the + menu.
+ *
+ * The row shows the active language and two others; the rest are behind "+".
+ * Which languages are inline depends on the device, and a device or machine
+ * change re-renders the row asynchronously. A one-shot read right after
+ * `selectOption(device)` can therefore see the old row (the language absent)
+ * and then open a menu rendered for the new device (the language now inline,
+ * so absent from the menu as well). After opening "+", wait for the language
+ * in either place and use whichever the user would see.
+ */
+export async function selectCodeLanguage (page, label, {timeout = 30000} = {}) {
     const ackBasic = label === 'ACK BAS' || label === 'ACK BASIC';
     const name = ackBasic ? '📺 BAS' : label;
     const row = page.getByTestId('bw-lang-row');
@@ -82,8 +92,16 @@ export async function selectCodeLanguage (page, label) {
         await tab.click();
     } else {
         const menu = page.getByTestId('bw-lang-more-menu');
-        if (!(await menu.isVisible())) await row.getByTestId('bw-lang-more').click();
-        await menu.getByRole('menuitem', {name, exact: true}).click();
+        const more = row.getByTestId('bw-lang-more');
+        if (!(await menu.isVisible())) await more.click();
+        const item = menu.getByRole('menuitem', {name, exact: true});
+        await tab.or(item).first().waitFor({timeout});
+        if (await item.isVisible()) {
+            await item.click();
+        } else {
+            if (await menu.isVisible()) await more.click();
+            await tab.click();
+        }
     }
     if (ackBasic) {
         const profile = page.getByTestId('bw-basic-profile');
@@ -164,4 +182,79 @@ export async function dismissConversionReport (page, panel) {
     } finally {
         await snapshot.dispose();
     }
+}
+
+/**
+ * Press "To blocks". On a narrow Code pane (for example with the right pane
+ * open) the action row moves into the "More Code controls" menu; use the
+ * visible toolbar button when there is one, else the same action in the menu.
+ */
+export async function clickToBlocks (page, {timeout = 30000} = {}) {
+    const name = /To blocks|Zu Blöcken/i;
+    const inline = page.getByTestId('bw-code-action-row').getByRole('button', {name}).first();
+    if (await inline.isVisible().catch(() => false)) {
+        await inline.click({timeout});
+        return;
+    }
+    await openCodeActions(page, {timeout});
+    await page.getByTestId('bw-code-actions-menu').getByRole('button', {name}).first().click({timeout});
+}
+
+/**
+ * Scroll an example catalog (quick picker or full library) until every row is
+ * rendered. The catalog renders rows in batches and appends the next batch when
+ * its scroll-end sentinel nears the viewport, as a user's scrolling does; a
+ * probe that reads the rows right after opening sees only the first batch.
+ * The sentinel exists only while rows remain, so its absence means complete.
+ */
+export async function loadAllCatalogRows (page, scope, {timeout = 30000} = {}) {
+    const results = await scope.getByTestId('bw-catalog-results').elementHandle({timeout});
+    try {
+        await page.waitForFunction(element => {
+            element.scrollTop = element.scrollHeight;
+            return !element.querySelector(':scope > [aria-hidden="true"]:not([data-testid])');
+        }, results, {timeout});
+    } finally {
+        await results.dispose();
+    }
+}
+
+const DIAGNOSTIC_SESSION = 'bw-diagnostic-session-v1';
+
+/**
+ * Choose a Code machine and wait until the switch has finished. The device
+ * selector shows the new machine before the switch settles (project reload,
+ * then vm.stopAll); a profile, engine or example chosen in between races the
+ * switch, which then cancels and falls back to the previous machine.
+ *
+ * Completion is read from the diagnostic log, so the page must have
+ * `localStorage['bw-diagnostic-capture'] = '1'` before load. Without it, this
+ * waits only for the selector value. A switch that settles as anything but
+ * "applied" throws.
+ */
+export async function selectCodeMachine (page, id, {timeout = 30000} = {}) {
+    const select = page.getByTestId('bw-device-select');
+    if (await select.inputValue() === id) return;
+    const latest = () => page.evaluate(key => {
+        try {
+            const entries = JSON.parse(sessionStorage.getItem(key) || '[]');
+            return {capture: localStorage.getItem('bw-diagnostic-capture') === '1',
+                id: entries.filter(entry => entry.event === 'machine switch settled').at(-1)?.id ?? 0};
+        } catch { return {capture: false, id: 0}; }
+    }, DIAGNOSTIC_SESSION);
+    const before = await latest();
+    await select.selectOption(id);
+    if (!before.capture) {
+        await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value,
+            id, {timeout});
+        return;
+    }
+    const settled = await page.waitForFunction(({key, after}) => {
+        try {
+            return JSON.parse(sessionStorage.getItem(key) || '[]').find(entry =>
+                entry.id > after && entry.event === 'machine switch settled') || false;
+        } catch { return false; }
+    }, {key: DIAGNOSTIC_SESSION, after: before.id}, {timeout});
+    const outcome = (await settled.jsonValue()).fields?.outcome;
+    if (outcome !== 'applied') throw new Error(`Switching the Code machine to ${id || 'Scratch stage'} ended ${outcome}`);
 }

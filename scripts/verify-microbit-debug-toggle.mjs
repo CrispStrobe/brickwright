@@ -11,6 +11,7 @@
 // Serve packages/scratch-gui/build at PROOF_URL first (same contract as
 // the other verify-*.mjs gates).
 import { createRequire } from 'node:module';
+import { selectCodeLanguage } from './lib-code-actions.mjs';
 
 const requireUI = (() => {
     // playwright from wherever it is installed (lite root has it for the
@@ -116,7 +117,8 @@ blockCount > 0 ? pass(`pseudocode compiled to blocks (${blockCount} blocks in VM
 await page.locator('[data-testid="bw-device-select"]').selectOption({ value: 'microbit' })
     .catch(async () => { await page.locator('[data-testid="bw-device-select"]').selectOption({ label: /micro:bit/i }); });
 await page.waitForTimeout(400);
-await page.getByRole('button', { name: /micro:bit/i }).first().click();
+// The MicroPython view is '🤖 micro:bit' under the language row's "+".
+await selectCodeLanguage(page, '🤖 micro:bit');
 await page.waitForTimeout(800);
 await page.locator('[data-testid="bw-micropython-bar"]').waitFor({ timeout: 15000 });
 pass('MicroPython tab active, debug bar present');
@@ -211,7 +213,7 @@ let bpSet = false;
     await page.getByRole('tab', { name: /^Code$/ }).first().click()
         .catch(async () => { await page.getByText('Code', { exact: true }).first().click(); });
     await page.waitForTimeout(500);
-    await page.getByRole('button', { name: /micro:bit/i }).first().click();
+    await selectCodeLanguage(page, '🤖 micro:bit');
     await page.waitForTimeout(500);
 }
 

@@ -42,6 +42,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {clickToBlocks, selectCodeLanguage} from './lib-code-actions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages', 'scratch-gui', 'build');
@@ -170,7 +171,8 @@ try {
     // wait accepted the placeholder and the fallback filled a textarea the editor had replaced.
     await typeIntoEditor(page, PROGRAM);
     check('the Code editor mounted and holds the program', true);
-    await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({timeout: 8000});
+    // The action row folds into the ⋯ menu on short panes (shared helper).
+    await clickToBlocks(page);
     // To-blocks moves the app to the Blocks view (its status even says "Switch to
     // the Code tab"), and the device picker + language tabs live in the Code
     // view — so come back BEFORE reading them, or the dropdown is not in the DOM.
@@ -209,7 +211,9 @@ try {
     // Wait for ▶ Run Python to be visible AND enabled (it is disabled while a
     // run is in flight), then press it WITHOUT force — a forced click on a
     // not-yet-actionable button is exactly how the press silently missed.
-    const runBtn = page.locator('button').filter({hasText: 'Run Python'}).first();
+    // The control is the Code bar's icon button (bw-code-run): its visible
+    // text is "▶" and its accessible name says what it runs.
+    const runBtn = page.getByTestId('bw-code-run').and(page.getByRole('button', {name: /^Run Python/})).first();
     const runReady = await waitFor(
         async () => (await runBtn.isVisible().catch(() => false)) && (await runBtn.isEnabled().catch(() => false)),
         r => r === true, 30000);
@@ -339,25 +343,31 @@ try {
     // The first run left the language row on Python. Switch back before
     // replacing the source; otherwise pseudocode is typed into the generated
     // Python buffer and the second To-blocks conversion never happens.
-    await page.locator('[data-testid="bw-lang-row"] button').filter({hasText: 'Pseudo'}).first().click();
+    await selectCodeLanguage(page, '🧩 Pseudo');
     await typeIntoEditor(page, SECOND_PROGRAM);
-    await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({timeout: 8000});
+    // The action row folds into the ⋯ menu on short panes (shared helper).
+    await clickToBlocks(page);
     await page.locator('[role="tab"]', {hasText: 'Code'}).first().click();
-    await pyTab.click();
+    await selectCodeLanguage(page, '🐍 Py');
     const secondReady = await waitFor(
         async () => (await runBtn.isVisible().catch(() => false)) && (await runBtn.isEnabled().catch(() => false)),
         value => value === true, 30_000);
     check('the second ▶ Run is enabled without a page reload', secondReady === true);
     await runBtn.click();
+    // ▶ Run Python starts the source over the raw REPL of a fresh simulator
+    // epoch (pico-sim-run.js `live`), with no main.py install and so no reboot:
+    // the proof is the new epoch running the changed program, GP24 high on a
+    // board where the first program's GP25 is not.
     const second = await waitFor(() => page.evaluate(() => {
         const b = window.__vm && window.__vm.runtime && window.__vm.runtime.bwRunBoard;
         const d = window.__bwPicoSim;
         let gp24 = null;
-        try { gp24 = b && b.readPin('GP24'); } catch { gp24 = 'err'; }
-        return {gp24, phase: d && d.phase(), resets: d && d.resetGeneration ? d.resetGeneration() : -1};
-    }), value => value && value.phase === 'running' && value.resets >= 1 && value.gp24 === 1, 180_000);
-    check('a changed second program installs, reboots, and drives GP24 high',
-        !!(second && second.phase === 'running' && second.resets >= 1 && second.gp24 === 1),
+        let gp25 = null;
+        try { gp24 = b && b.readPin('GP24'); gp25 = b && b.readPin('GP25'); } catch { gp24 = 'err'; }
+        return {gp24, gp25, phase: d && d.phase(), resets: d && d.resetGeneration ? d.resetGeneration() : -1};
+    }), value => value && value.phase === 'running' && value.gp24 === 1 && value.gp25 !== 1, 180_000);
+    check('a changed second program runs in a fresh epoch and drives GP24 high (GP25 not)',
+        !!(second && second.phase === 'running' && second.gp24 === 1 && second.gp25 !== 1),
         JSON.stringify(second).slice(0, 200));
 
     await mkdir(dirname(shot), {recursive: true});

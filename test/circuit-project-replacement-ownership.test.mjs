@@ -15,7 +15,7 @@ import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import * as bundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 import * as autosave from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 import {runProjectOperation} from '../overlay/scratch-gui/src/lib/bw-project-operation.js';
-import {clearControllerPanel, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {inspectArtwork, applyArtwork} from '../overlay/scratch-gui/src/lib/bw-artwork-bundle.js';
 import {restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
 import {unpackLms, setActiveLms, clearActiveLms} from '../overlay/scratch-gui/src/lib/mindstorms-lms.js';
@@ -88,8 +88,8 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
     const constructor = scopeAfter(candidate, '    constructor (props) {\n');
     assert.ok(constructor.includes(adopt), 'the Circuit constructor captures its project ownership');
     new Function('getCircuitProjectGeneration', adopt).call(host, autosave.getCircuitProjectGeneration);
-    const apply = new Function('data', 'window', 'CustomEvent',
-        scopeAfter(candidate, 'this._applyToLiveCircuit = data => {').slice(1, -1));
+    const apply = new Function('data', 'window', 'CustomEvent', 'parsedCircuit',
+        scopeAfter(candidate, 'this._applyToLiveCircuit = (data, parsedCircuit) => {').slice(1, -1));
     host._applyToLiveCircuit = data => apply.call(host, data, browser, CustomEvent);
     const consume = new Function('event', 'localStorage', 'readCardiacWorkspaceActive',
         'setCardiacWorkspaceActive', 'getCircuitProjectGeneration',
@@ -133,7 +133,7 @@ function bindCircuitDebugger (f, {media, machine, runner}) {
     const callback = new Function('event', scopeAfter(debuggerSource, '_onCircuitReplaced = event => {').slice(1, -1));
     f.host.releaseEsp32S040Input = () => {};
     for (const method of ['handleRunnerGone', 'clearDesignerRunner']) {
-        f.host[method] = new Function(scopeAfter(source, `${method} () {`).slice(1, -1));
+        f.host[method] = new Function('replacementBoard = null', scopeAfter(source, `${method} (replacementBoard = null) {`).slice(1, -1));
     }
     const panel = {
         props: {vm: f.vm},
@@ -532,8 +532,8 @@ for (const opened of ['project', 'circuit file']) test(`an accepted ${opened} re
         `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(fetch, circuitGalleryExample, normalizeDeviceId);
     const start = source.indexOf('    async applyControllerLayout (');
     const end = source.indexOf('    /** Program-only starters', start);
-    const applyLayout = new Function('fetch', 'clearControllerPanel',
-        `return new class {${source.slice(start, end)}};`)(fetch, clearControllerPanel);
+    const applyLayout = new Function('fetch', 'clearControllerPanel', 'installControllerLayout',
+        `return new class {${source.slice(start, end)}};`)(fetch, clearControllerPanel, installControllerLayout);
     f.runtime.controllerPanel = new ControllerPanel();
     f.runtime.stc = {};
     f.host.selectKim1 = f.host.showControllerDock = f.host.readStc = () => {};

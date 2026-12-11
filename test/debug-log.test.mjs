@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import test from 'node:test';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {
-    attachVmDiagnostics, clearDiagnostics, diagnosticCaptureEnabled, diagnosticEntries, diagnosticErrorFields, formatDiagnosticEntry,
+    attachVmDiagnostics, attachWindowDiagnostics, clearDiagnostics, diagnosticCaptureEnabled, diagnosticEntries, diagnosticErrorFields, filterDiagnosticEntries, formatDiagnosticEntry,
     recordDiagnostic, setDiagnosticCapture, subscribeToDiagnostics
 } from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 
@@ -92,10 +93,10 @@ test('diagnostic stack traces retain frame names and omit messages and paths', (
 
 test('clipboard fallback selects the current log and ignores a closed dialog', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/menu-bar/debug-log.jsx', import.meta.url), 'utf8');
-    const createCopy = new Function('transcript', 'navigator', 'text', 'setStatus', 't',
+    const createCopy = new Function('transcript', 'navigator', 'text', 'setStatus', 't', 'copyRevision',
         `return async () => ${scopeAfter(source, 'const copy = async () =>')}`);
     const actions = [];
-    const textarea = {focus: () => actions.push('focus'), select: () => actions.push('select')};
+    const textarea = {value: 'filtered log', focus: () => actions.push('focus'), select: () => actions.push('select')};
     const transcript = {current: textarea};
     let finishWrite;
     let rejectWrite;
@@ -106,24 +107,193 @@ test('clipboard fallback selects the current log and ignores a closed dialog', a
             rejectWrite = reject;
         });
     }}};
-    const copy = createCopy(transcript, navigator, 'filtered log', status => actions.push(status), key => key);
+    const copy = createCopy(transcript, navigator, 'filtered log', status => actions.push(status), key => key, {current: 0});
 
     const active = copy();
     rejectWrite(new Error('clipboard denied'));
     await active;
-    assert.deepEqual(actions, ['focus', 'select', 'selected']);
+    assert.deepEqual(actions, ['', 'focus', 'select', 'selected']);
 
     actions.length = 0;
     const closing = copy();
     transcript.current = null;
     rejectWrite(new Error('clipboard denied'));
     await closing;
-    assert.deepEqual(actions, []);
+    assert.deepEqual(actions, ['']);
 
+    actions.length = 0;
     transcript.current = textarea;
     const reopening = copy();
     transcript.current = {...textarea};
     finishWrite();
     await reopening;
-    assert.deepEqual(actions, []);
+    assert.deepEqual(actions, ['']);
+
+    actions.length = 0;
+    transcript.current = textarea;
+    const updated = copy();
+    textarea.value = 'new visible log';
+    rejectWrite(new Error('clipboard denied'));
+    await updated;
+    assert.deepEqual(actions, ['']);
+});
+
+test('two GUI owners attach one VM listener and releases are idempotent', () => {
+    const vm = new EventEmitter();
+    const first = attachVmDiagnostics(vm);
+    const second = attachVmDiagnostics(vm);
+    try {
+        setDiagnosticCapture(true);
+        assert.equal(vm.listenerCount('PROJECT_START'), 1);
+        first();
+        first();
+        assert.equal(vm.listenerCount('PROJECT_START'), 1);
+        vm.emit('PROJECT_START');
+        assert.equal(diagnosticEntries().filter(row => row.event === 'start requested').length, 1);
+        second();
+        assert.equal(vm.listenerCount('PROJECT_START'), 0);
+        const missing = attachVmDiagnostics(null);
+        missing();
+    } finally { first(); second(); setDiagnosticCapture(false); clearDiagnostics(); }
+});
+
+test('recorded entries stay immutable and one burst refreshes a subscriber once', async () => {
+    setDiagnosticCapture(true);
+    await nextTurn();
+    let updates = 0;
+    const unsubscribe = subscribeToDiagnostics(() => updates++);
+    try {
+        const extra = Object.defineProperty({machine: 'pico', url: new URL('https://private.invalid')}, 'getter', {
+            get() { assert.fail('an arbitrary getter was evaluated'); }
+        });
+        recordDiagnostic('code\n', 'compiler ready\r\nfor use', extra, 'wrong severity');
+        recordDiagnostic('code', 'bench applied', {machine: 'pico'});
+        recordDiagnostic('code', 'route established');
+        const row = diagnosticEntries().find(entry => entry.event === 'compiler ready  for use');
+        assert.deepEqual(row.fields, {machine: 'pico'});
+        assert.equal(row.level, 'info');
+        assert.equal(formatDiagnosticEntry(row).split('\n').length, 1);
+        assert.throws(() => { row.fields.machine = 'fake'; }, TypeError);
+        assert.throws(() => { row.event = 'changed'; }, TypeError);
+        await nextTurn();
+        assert.equal(updates, 1);
+    } finally { unsubscribe(); setDiagnosticCapture(false); clearDiagnostics(); }
+});
+
+test('window failures record their types while capture is enabled and omit raw payloads', () => {
+    const host = new EventTarget();
+    const detach = attachWindowDiagnostics(host);
+    const another = attachWindowDiagnostics(host);
+    const send = (type, fields) => host.dispatchEvent(Object.assign(new Event(type), fields));
+    try {
+        send('error', {error: new Error('Private starter text')});
+        assert.deepEqual(diagnosticEntries(), []);
+        setDiagnosticCapture(true);
+        send('error', {error: new TypeError('Private source')});
+        send('unhandledrejection', {reason: {name: 'SECRET', stack: 'private@https://private.invalid:22'}});
+        send('webglcontextlost', {});
+        const events = diagnosticEntries();
+        assert.equal(events.filter(row => row.event === 'uncaught JavaScript error').length, 1);
+        assert.equal(events.find(row => row.event === 'uncaught JavaScript error').fields.error, 'TypeError');
+        assert.equal(events.find(row => row.event === 'unhandled promise rejection').fields.error, 'Error');
+        assert.ok(events.some(row => row.event === 'WebGL context lost'));
+        assert.doesNotMatch(events.map(formatDiagnosticEntry).join('\n'), /Private|SECRET|private[.]invalid/);
+        setDiagnosticCapture(false);
+        send('error', {error: new Error('Another')});
+        assert.equal(diagnosticEntries().length, events.length);
+    } finally { detach(); another(); setDiagnosticCapture(false); clearDiagnostics(); }
+});
+
+test('a same-session reload restores the bounded log and continues its sequence', async () => {
+    function storage() {
+        const entries = new Map();
+        return {
+            getItem: key => entries.get(key) ?? null,
+            setItem: (key, value) => entries.set(key, value),
+            removeItem: key => entries.delete(key)
+        };
+    }
+    const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const originalSession = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'localStorage', {configurable: true, value: storage()});
+    Object.defineProperty(globalThis, 'sessionStorage', {configurable: true, value: storage()});
+    try {
+        const file = new URL('../overlay/scratch-gui/src/lib/bw-diagnostic-log.js', import.meta.url);
+        const first = await import(`${file}?session=initial`);
+        first.setDiagnosticCapture(true);
+        const operation = first.recordDiagnostic('examples', 'bench ready', {machine: 'pico'});
+        await nextTurn();
+        const reopened = await import(`${file}?session=reload`);
+        assert.equal(reopened.diagnosticCaptureEnabled(), true);
+        assert.equal(reopened.diagnosticEntries().at(-1).id, operation);
+        assert.equal(reopened.recordDiagnostic('app', 'reopened'), operation + 1);
+        await nextTurn();
+        reopened.setDiagnosticCapture(false);
+        assert.equal(globalThis.sessionStorage.getItem('bw-diagnostic-session-v1'), null);
+        const disabled = await import(`${file}?session=disabled`);
+        assert.deepEqual(disabled.diagnosticEntries(), []);
+    } finally {
+        if (originalLocal) Object.defineProperty(globalThis, 'localStorage', originalLocal);
+        else delete globalThis.localStorage;
+        if (originalSession) Object.defineProperty(globalThis, 'sessionStorage', originalSession);
+        else delete globalThis.sessionStorage;
+    }
+});
+
+test('severity and separate search words can isolate an operation without exporting other records', () => {
+    setDiagnosticCapture(true);
+    try {
+        const wanted = recordDiagnostic('code', 'machine switch failed', {machine: 'pico'}, 'error');
+        recordDiagnostic('code', 'machine switch started', {machine: 'pico'});
+        recordDiagnostic('code', 'machine switch failed', {machine: 'z80'}, 'error');
+        const rows = filterDiagnosticEntries(diagnosticEntries(), {query: ' Pico SWITCH ', level: 'error'});
+        assert.deepEqual(rows.map(row => row.id), [wanted]);
+    } finally { setDiagnosticCapture(false); clearDiagnostics(); }
+});
+
+test('rapid native toggling skips obsolete registrations and a teardown failure cannot break capture', async () => {
+    const original = globalThis.window;
+    const callbacks = [];
+    globalThis.window = {__TAURI__: {event: {listen(_name, receive) {
+        callbacks.push(receive);
+        return () => { throw new Error('bridge closed'); };
+    }}}};
+    try {
+        setDiagnosticCapture(true);
+        setDiagnosticCapture(false);
+        setDiagnosticCapture(true);
+        await nextTurn();
+        assert.equal(callbacks.length, 1);
+        callbacks[0]();
+        callbacks[0]({payload: {message: 'registration began', level: 1}});
+        callbacks[0]({payload: {message: 'engine ready', level: 2}});
+        assert.deepEqual(diagnosticEntries().filter(row => row.area === 'native').map(row => row.level), ['trace', 'debug']);
+        assert.doesNotThrow(() => setDiagnosticCapture(false));
+        callbacks[0]({payload: {message: 'late event', level: 3}});
+        assert.equal(diagnosticEntries().at(-1).event, 'engine ready');
+    } finally {
+        setDiagnosticCapture(false);
+        clearDiagnostics();
+        if (original === undefined) delete globalThis.window;
+        else globalThis.window = original;
+    }
+});
+
+test('the example handoff logs one correlated outcome even if a receiver replies twice', async () => {
+    const host = new EventTarget();
+    host.addEventListener('navigate', event => {
+        event.preventDefault();
+        event.detail.onResult({ok: true});
+        event.detail.onResult({ok: false, error: 'private details'});
+    });
+    setDiagnosticCapture(true);
+    try {
+        const accepted = await requestExampleHandoff(host, 'navigate', {exampleId: 'resistor-led', device: 'pico'});
+        assert.deepEqual(accepted, {ok: true});
+        const [start, finish] = diagnosticEntries().filter(row => row.area === 'examples');
+        assert.equal(start.fields.example, 'resistor-led');
+        assert.equal(finish.fields.operation, start.id);
+        assert.equal(finish.fields.outcome, 'accepted');
+        assert.doesNotMatch(formatDiagnosticEntry(finish), /private details/);
+    } finally { setDiagnosticCapture(false); clearDiagnostics(); }
 });

@@ -2,8 +2,9 @@
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {saveDiskImage} from './disk-image-download.js';
-import {readPascalWorkspaceDisk} from './kim1-pascal-disk.js';
+import {readAsmWorkspaceDisk, readPascalWorkspaceDisk} from './kim1-pascal-disk.js';
 import {stageSourceDisk} from './cpm65-media/stage-source.mjs';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
 const corshamDevelopmentRevision = 'a497e3b36938e9e273fe95ad3ce61df5d0534522';
@@ -74,46 +75,89 @@ export const kim1PascalRecipe = profile => {
 };
 
 // Admit the exact disk and tape regardless of the ZIP compressor used locally.
-export const mayBeCompactKim1Pascal = (profile, file) =>
-    Boolean(profile?.pascalLocal && file?.size >= 4 &&
-        file.size <= profile.pascalLocal.maxArchiveBytes && file.size !== profile.hosted.size);
+const isCompactPascalSize = (profile, size) =>
+    Boolean(profile?.pascalLocal && Number.isSafeInteger(size) && size >= 4 &&
+        size <= profile.pascalLocal.maxArchiveBytes && size !== profile.hosted.size);
+
+export const mayBeCompactKim1Pascal = (profile, file) => isCompactPascalSize(profile, file?.size);
 
 export const canRunKim1PascalSample = (profile, file, downloadsAllowed) =>
     Boolean(profile?.pascalHosted && (file ? file.size === profile.size ||
-        mayBeCompactKim1Pascal(profile, file) : downloadsAllowed));
+        file.size === profile.pascalHosted.size || mayBeCompactKim1Pascal(profile, file) : downloadsAllowed));
+
+async function digestMedia (bytes, signal) {
+    try {
+        return await sha256Hex(bytes);
+    } finally {
+        signal?.throwIfAborted();
+    }
+}
+
+async function readMediaFile (file, size, locale, label, sizeError, signal) {
+    try {
+        return await readGuestFileBytes(file, size, kim1T(locale, label), signal);
+    } catch (cause) {
+        signal?.throwIfAborted();
+        const message = cause instanceof RangeError ?
+            kim1T(locale, sizeError) : kim1T(locale, 'cpmMediaRead', {media: kim1T(locale, label)});
+        throw new Error(message, {cause});
+    }
+}
 
 export async function readKim1CpmArchive (id, file, locale = 'en', signal) {
+    signal?.throwIfAborted();
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    const archive = [profile, profile?.hosted].find(entry => entry && file?.size === entry.size);
+    const size = file?.size;
+    const pins = [profile, profile?.hosted, profile?.pascalHosted].filter(entry => entry && size === entry.size);
+    const compact = isCompactPascalSize(profile, size);
+    if (!pins.length && !compact) throw new Error(kim1T(locale, 'cpmPinnedZip'));
+
+    const bytes = await readMediaFile(file, size, locale, 'cpmZip', 'cpmMediaLengths', signal);
     signal?.throwIfAborted();
-    if (!archive && !mayBeCompactKim1Pascal(profile, file)) throw new Error(kim1T(locale, 'cpmPinnedZip'));
-    const bytes = await file.arrayBuffer();
-    signal?.throwIfAborted();
-    if (archive) {
-        if (await sha256Hex(bytes) !== archive.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
-        return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize, {
-            pascal: Boolean(profile.pascalLocal) && archive === profile
-        });
+    if (pins.length) {
+        const hash = await digestMedia(bytes, signal);
+        const pin = pins.find(entry => hash === entry.sha256);
+        if (pin) {
+            return unpackKim1CpmArchive(profile, bytes, locale, pin.diskSize, {
+                pascal: pin === profile.pascalHosted || (Boolean(profile.pascalLocal) && pin === profile),
+                signal
+            });
+        }
+        // A repacked Pascal ZIP may happen to have the same size as the hosted one.
+        if (!compact || pins.some(entry => entry !== profile.pascalHosted)) {
+            throw new Error(kim1T(locale, 'cpmChecksum'));
+        }
     }
-    if (new DataView(bytes).getUint32(0, true) !== 0x04034b50) throw new Error(kim1T(locale, 'cpmPinnedZip'));
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (header.getUint32(0, true) !== 0x04034b50) {
+        throw new Error(kim1T(locale, pins.length ? 'cpmChecksum' : 'cpmPinnedZip'));
+    }
     return unpackKim1CpmArchive(profile, bytes, locale, profile.pascalLocal.diskSize, {compact: true, pascal: true, signal});
 }
 
-async function readSavedDisk (profile, file, locale) {
-    if (!profile || file.size !== (profile.rawDiskSize ?? profile.diskSize)) {
-        throw new Error(kim1T(locale, 'cpmDiskSize'));
-    }
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (await sha256Hex(bytes.subarray(0, profile.rawBootSize)) !== profile.rawBootSha256) {
+async function readSavedDisk (profile, file, locale, signal) {
+    signal?.throwIfAborted();
+    const size = profile && (profile.rawDiskSize ?? profile.diskSize);
+    if (!profile || file?.size !== size) throw new Error(kim1T(locale, 'cpmDiskSize'));
+    const bytes = await readMediaFile(file, size, locale, 'cpmSavedDisk', 'cpmDiskSize', signal);
+    signal?.throwIfAborted();
+    if (await digestMedia(bytes.subarray(0, profile.rawBootSize), signal) !== profile.rawBootSha256) {
         throw new Error(kim1T(locale, 'cpmDiskBootTrack'));
     }
     return bytes;
 }
 
+export async function readKim1AsmWorkspace (id, savedImage, locale = 'en', signal) {
+    const profile = kim1CpmProfiles.find(entry => entry.id === id);
+    const bytes = await readSavedDisk(profile, savedImage, locale, signal);
+    signal?.throwIfAborted();
+    return readAsmWorkspaceDisk(bytes, profile.diskKind, locale);
+}
+
 export async function readKim1PascalWorkspace (id, savedImage, locale = 'en', signal) {
     signal?.throwIfAborted();
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    const bytes = await readSavedDisk(profile, savedImage, locale);
+    const bytes = await readSavedDisk(profile, savedImage, locale, signal);
     signal?.throwIfAborted();
     return readPascalWorkspaceDisk(bytes, profile.diskKind, locale);
 }
@@ -121,7 +165,7 @@ export async function readKim1PascalWorkspace (id, savedImage, locale = 'en', si
 export async function loadKim1CpmMedia (id, file, locale = 'en', signal, savedImage) {
     signal?.throwIfAborted();
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    const savedDisk = savedImage && await readSavedDisk(profile, savedImage, locale);
+    const savedDisk = savedImage && await readSavedDisk(profile, savedImage, locale, signal);
     signal?.throwIfAborted();
     const media = file ? await readKim1CpmArchive(id, file, locale, signal) : await loadHostedDisk(profile, locale, signal);
     signal?.throwIfAborted();
@@ -148,58 +192,76 @@ async function loadHostedDisk (profile, locale, signal, {pascal = false} = {}) {
     return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize, {pascal, signal});
 }
 
-// The compact ZIP itself is user-supplied. Bound inflation before checking
-// the pinned hashes, even if a member's declared length is false.
+// Bound inflation by the expected size even when a ZIP member declares a different length.
 function readBoundedMember (entry, length, locale, signal) {
     const sizeError = () => new Error(kim1T(locale, 'cpmMediaLengths'));
-    if (!entry || entry.dir) throw sizeError();
     signal?.throwIfAborted();
+    if (!entry || entry.dir) throw sizeError();
     return new Promise((resolve, reject) => {
         const stream = entry.internalStream('uint8array');
         const bytes = new Uint8Array(length);
         let offset = 0;
-        const finish = (error) => {
+        let settled = false;
+        const finish = (settle, result) => {
+            if (settled) return;
+            settled = true;
             signal?.removeEventListener('abort', abort);
-            if (error) reject(error);
-            else resolve(bytes);
+            settle(result);
         };
-        const abort = () => {
+        const fail = error => {
+            if (settled) return;
+            finish(reject, error);
             stream.pause();
-            finish(signal.reason);
         };
+        const abort = () => fail(signal.reason);
         signal?.addEventListener('abort', abort, {once: true});
         stream.on('data', chunk => {
+            if (settled) return;
             if (offset + chunk.length > length) {
-                stream.pause();
-                finish(sizeError());
+                fail(sizeError());
                 return;
             }
             bytes.set(chunk, offset);
             offset += chunk.length;
-        }).on('error', finish).on('end', () => finish(offset === length ? null : sizeError()));
-        stream.resume();
+        }).on('error', fail).on('end', () => {
+            if (offset === length) finish(resolve, bytes);
+            else fail(sizeError());
+        });
+        if (signal?.aborted) abort();
+        else stream.resume();
     });
 }
 
-async function unpackKim1CpmArchive (profile, bytes, locale, diskSize = profile.diskSize, options = {}) {
+async function unpackKim1CpmArchive (profile, bytes, locale, diskSize = profile.diskSize, {compact, pascal, signal}) {
     const {default: JSZip} = await import('jszip');
-    const archive = await JSZip.loadAsync(bytes);
-    const {compact, pascal, signal} = options;
-    const tapeEntry = archive.file(profile.tape);
-    const diskEntry = archive.file(profile.disk);
-    let tape, disk;
-    if (compact) {
-        tape = await readBoundedMember(tapeEntry, profile.tapeSize, locale, signal);
-        if (await sha256Hex(tape) !== profile.pascalLocal.tapeHash) throw new Error(kim1T(locale, 'cpmChecksum'));
-        disk = await readBoundedMember(diskEntry, diskSize, locale, signal);
-        if (await sha256Hex(disk) !== profile.pascalLocal.diskHash) throw new Error(kim1T(locale, 'cpmChecksum'));
-    } else {
-        [tape, disk] = await Promise.all([tapeEntry?.async('uint8array'), diskEntry?.async('uint8array')]);
+    signal?.throwIfAborted();
+    let archive;
+    try {
+        archive = await JSZip.loadAsync(bytes);
+    } catch (cause) {
+        signal?.throwIfAborted();
+        throw new Error(kim1T(locale, 'cpmArchiveUnreadable'), {cause});
     }
-    if (tape?.length !== profile.tapeSize || disk?.length !== diskSize) {
-        throw new Error(kim1T(locale, 'cpmMediaLengths'));
+    signal?.throwIfAborted();
+
+    let program;
+    const tape = await readBoundedMember(archive.file(profile.tape), profile.tapeSize, locale, signal);
+    if (compact && await digestMedia(tape, signal) !== profile.pascalLocal.tapeHash) {
+        throw new Error(kim1T(locale, 'cpmChecksum'));
     }
-    return {profile, program: new TextDecoder('utf-8', {fatal: true}).decode(tape), disk, pascal: Boolean(pascal)};
+    signal?.throwIfAborted();
+    try {
+        program = new TextDecoder('utf-8', {fatal: true}).decode(tape);
+    } catch (cause) {
+        throw new Error(kim1T(locale, 'cpmTapeEncoding'), {cause});
+    }
+
+    const disk = await readBoundedMember(archive.file(profile.disk), diskSize, locale, signal);
+    if (compact && await digestMedia(disk, signal) !== profile.pascalLocal.diskHash) {
+        throw new Error(kim1T(locale, 'cpmChecksum'));
+    }
+    signal?.throwIfAborted();
+    return {profile, program, disk, pascal: Boolean(pascal)};
 }
 
 function mountedDiskImage (machine, drive) {

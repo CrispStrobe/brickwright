@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';import {resolve} from 'node:path';
 import {mechanicsInteractions,manualMechanicsInteractions} from './sim-lab-mechanics-gate.mjs';
 import {judgeOrbitMixer} from './sim-lab-orbit-mixer-judge.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 export const orbitMixerInteractions=async(page,opts)=>{
  await mechanicsInteractions(page,{...opts,models:['orbit-mixer'],simulatedMs:122000,speed:4,judge:judgeOrbitMixer});
  await manualMechanicsInteractions(page,{...opts,models:['orbit-mixer']});
@@ -15,7 +16,7 @@ export const orbitMixerInteractions=async(page,opts)=>{
 };
 export const orbitMixerLesson=async(page,opts,language)=>{
  if(language==='de'){
-  await opts.openSimLab(page,{program:null});await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill('orbit-mixer');await gallery.locator('[data-model="orbit-mixer.ldr"]').getByRole('button',{name:/Modell/}).click();await gallery.waitFor({state:'hidden'});
+  await opts.openSimLab(page,{program:null});await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill('orbit-mixer');await gallery.locator('[data-model="orbit-mixer.ldr"]').getByRole('button',{name:/Modell/}).click();await gallery.waitFor({state:'hidden'});
  }
  await page.getByTestId('bw-sim-lab-lesson').click();const lesson=page.getByTestId('bw-sim-lesson');await page.waitForFunction(()=>document.querySelector('[data-testid="bw-sim-lesson"]')?.dataset.lesson==='orbit-mixer');
  await lesson.getByRole('button',{name:language==='de'?'Erklärung zeigen':'Show explanation',exact:true}).click();assert.ok((await lesson.getByTestId('bw-sim-lesson-answer').textContent()).length>100);await lesson.screenshot({path:resolve(opts.shotsDir,'orbit-mixer-lesson-'+language+'.png')});await lesson.getByRole('button',{name:language==='de'?'Lektion schließen':'Close lesson',exact:true}).click();

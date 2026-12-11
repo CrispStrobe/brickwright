@@ -7725,12 +7725,6 @@
    "max": null,
    "readings": []
   },
-  "Browser gate \u2014 Robot Lab new model deliveries": {
-   "n": 0,
-   "p95": null,
-   "max": null,
-   "readings": []
-  },
   "Browser gate \u2014 Robot Lab circle-splitter complete example": {
    "n": 0,
    "p95": null,
@@ -7966,12 +7960,6 @@
    "readings": []
   },
   "Browser gate \u2014 CAD repairs": {
-   "n": 0,
-   "p95": null,
-   "max": null,
-   "readings": []
-  },
-  "Browser gate \u2014 CAD robot projects": {
    "n": 0,
    "p95": null,
    "max": null,
@@ -8362,6 +8350,36 @@
    "readings": []
   },
   "Browser gate \u2014 Controller example routing and Arcade output": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 CAD robot projects (1 of 3)": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 CAD robot projects (2 of 3)": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 CAD robot projects (3 of 3)": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 Robot Lab new model deliveries, Cusp Lab and Product Plotter": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
+  },
+  "Browser gate \u2014 Robot Lab new model deliveries, Gimbal Lab and Sky Courier": {
    "n": 0,
    "p95": null,
    "max": null,

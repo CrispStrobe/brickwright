@@ -72,7 +72,8 @@ before(async () => {
     assert.ok(ownerStart >= 0 && ownerEnd > ownerStart, 'Circuit clock-owner harness boundary changed');
     dynamic.set('/test/circuit-owner.js', `export function mountCircuitOwner(runtime) {
         const host = {props: {vm: {runtime}}, state: {}, setState(patch, ready) {
-            Object.assign(this.state, patch); ready?.();
+            Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch);
+            ready?.();
         }};
         (function () {${circuitSource.slice(ownerStart, ownerEnd)}}).call(host);
         window.addEventListener('bw-circuit-clock-owner', host._couplingHandler);
@@ -171,8 +172,8 @@ test('browser loads the engine on Run and executes actual generated BBC BASIC be
     const generated = creator.generateBASIC(creator.project, {profile: 'bbc', lineNumbers: false});
     assert.equal(generated.ok, true);
     const result = await runSource(page, generated.basic);
-    assert.equal(result.output, 'HELLO\r\nX\r\nX\r\nX\r\n');
-    assert.equal(result.diagnostic, null);
+    assert.equal(result.diagnostic, null, result.diagnostic?.message || result.status);
+    assert.equal(result.output, 'HELLO\r\nX\r\nX\r\nX\r\n', result.status);
     assert.ok(requests.some(url => url.endsWith('/workbench/static/crispbasic/browser.mjs')));
     assert.equal(await page.evaluate(() => crossOriginIsolated), false);
     assert.equal(await page.locator('[data-testid="bw-basic-run"]').isEnabled(), true);
@@ -202,7 +203,7 @@ test('Compile BASIC loads the locked compiler on demand and retains the authored
         'the compiler route must not load an interpreter');
 });
 
-test('Compile BASIC exposes a source refusal without replacing the authored listing', {timeout: 15000}, async t => {
+test('Compile BASIC exposes a separate Problem without replacing the authored listing or execution marker', {timeout: 15000}, async t => {
     const {page, requests} = await pageFor(t);
     // EVAL compiles since CrispBASIC 69ff5fe; a native call is still refused.
     const source = 'REM physical line one\nPRINT USR(0)\n';
@@ -211,12 +212,17 @@ test('Compile BASIC exposes a source refusal without replacing the authored list
     await page.waitForFunction(() => !crispBasicEditor.state.busy && Boolean(crispBasicEditor.state.basicDiagnostic));
     const result = await page.evaluate(() => ({lang: crispBasicEditor.state.lang,
         source: crispBasicEditor.activeCode(), diagnostic: crispBasicEditor.state.basicDiagnostic,
-        highlightedLine: crispBasicEditor.highlightedLine, c: crispBasicEditor.state.buffers.c}));
+        highlightedLine: crispBasicEditor.highlightedLine, c: crispBasicEditor.state.buffers.c,
+        problems: crispBasicEditor.visibleCodeProblems()}));
     assert.equal(result.lang, 'basic');
     assert.equal(result.source, source);
     assert.equal(result.c, '');
     assert.equal(result.diagnostic.line, 2);
-    assert.equal(result.highlightedLine, 2);
+    assert.equal(result.highlightedLine, null);
+    assert.equal(result.problems.length, 1);
+    assert.equal(result.problems[0].line, 2);
+    assert.equal(result.problems[0].from, source.indexOf('USR'));
+    assert.equal(result.problems[0].locationKind, 'point');
     assert.match(result.diagnostic.message, /native calls/);
     assert.equal(requests.some(url => url.includes('/static/crispbasic/')), false);
 });

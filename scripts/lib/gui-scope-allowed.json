@@ -27,6 +27,7 @@
       "test/bw-sim-chain.test.mjs",
       "test/bw-sim-direct-colours.test.mjs",
       "test/bw-sim-editor-v2.test.mjs",
+      "test/bw-sim-gpu-frame-queue.test.mjs",
       "test/bw-sim-instancing.test.mjs",
       "test/bw-sim-instructions.test.mjs",
       "test/bw-sim-model-bounds.test.mjs",
@@ -38,6 +39,7 @@
       "test/bw-sim-sarrus-lift.test.mjs",
       "test/bw-sim-scene3d.test.mjs",
       "test/bw-sim-surface-drawing.test.mjs",
+      "test/bw-sim-thumbnail-cache.test.mjs",
       "test/bw-sim-tube-layer.test.mjs",
       "test/bw-sim-world.test.mjs",
       "test/spike-arena-3d-pane.test.mjs",
@@ -47,10 +49,11 @@
   },
   "three/addons/controls/OrbitControls.js": {
     "tests": [
+      "test/bw-sim-camera-nav.test.mjs",
       "test/bw-sim-instructions.test.mjs",
       "test/spike-arena-3d-pane.test.mjs"
     ],
-    "why": "the pane test loads the real 3D view module (arena-view3d.js), which imports three's orbit control, and asserts its no-WebGL fallback"
+    "why": "the pane test loads the real 3D view module (arena-view3d.js), which imports three's orbit control, and asserts its no-WebGL fallback; the camera-navigation test loads the real camera module, which configures three's OrbitControls"
   },
   "jolt-physics/wasm-compat": {
     "tests": [
@@ -769,5 +772,42 @@
       "test/bw-sim-paired-door-program.test.mjs"
     ],
     "why": "SIMD-capable physical controls use the qualified optional single-thread Jolt variant through the same GUI dependency boundary; the explicitly listed baseline callers also exercise its supported variant"
+  },
+  "@codemirror/state": {
+    "tests": [
+      "test/codemirror-languages.test.mjs"
+    ],
+    "why": "the language-mode test creates real editor states and reconfigures their language compartment while preserving source and selection"
+  },
+  "@codemirror/language": {
+    "tests": [
+      "test/codemirror-languages.test.mjs"
+    ],
+    "why": "the owned stream modes and their tests execute the GUI's existing CodeMirror parser, including multiline and incremental tokenization"
+  },
+  "@lezer/highlight": {
+    "tests": [
+      "test/codemirror-languages.test.mjs"
+    ],
+    "why": "the language-mode test checks the actual syntax tags consumed by CodeMirror's existing Lezer highlighter"
+  },
+  "@codemirror/lang-cpp": {
+    "tests": [
+      "test/codemirror-languages.test.mjs"
+    ],
+    "why": "the language-mode test loads the existing deferred C and NQC grammar through the production language dispatcher"
+  },
+  "@codemirror/lang-python": {
+    "tests": [
+      "test/codemirror-languages.test.mjs"
+    ],
+    "why": "the language-mode test loads the existing deferred Python and MicroPython grammar through the production language dispatcher"
+  },
+  "@codemirror/lang-javascript": {
+    "tests": [
+      "test/code-language-javascript.test.mjs",
+      "test/codemirror-languages.test.mjs"
+    ],
+    "why": "the language-mode dispatcher and the IDE-03 provider tests execute the GUI's already packaged JavaScript parser for real syntax, lexical scopes and source ranges"
   }
 }

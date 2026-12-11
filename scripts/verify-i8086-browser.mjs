@@ -19,8 +19,27 @@ import {chromium} from 'playwright';
 import {selectRightPaneView} from './lib/right-pane-view.mjs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {isHostedCompilerRequest} from './lib/offline-compiler-policy.mjs';
+import {SOURCE} from '../test/helpers/bw-integrated.mjs';
+import {emitI8086Asm} from '../overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js';
+import liftI8086Asm from '../overlay/scratch-gui/src/lib/bw-asm/asm-8086-to-pseudocode.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Assembly the ▶ Run-on-8086 emitter writes for a small program: the only ASM
+// that "To blocks" lifts, and so the only ASM whose conversion loads a project.
+// Lowered here with the same owned modules the app bundles, and proven liftable
+// before the browser is asked to convert it.
+const liftableAsm = await (async () => {
+    const SB3Creator = (await import(join(SOURCE, 'src/lib/sb3-creator.js'))).default;
+    const source = 'DEVICE i8086\nGLOBAL counter\nWHEN flag clicked:\n  set counter to 0\n' +
+        '  REPEAT 3:\n    change counter by 1\n  say counter\n';
+    const creator = new SB3Creator();
+    creator.parse(source);
+    const out = emitI8086Asm(creator.project, {source});
+    const asm = typeof out === 'string' ? out : out.asm;
+    const lifted = liftI8086Asm(asm);
+    if (!lifted.ok) throw new Error(`emitted 8086 assembly no longer lifts: ${lifted.error?.message}`);
+    return asm;
+})();
 const build = join(root, 'packages', 'scratch-gui', 'build');
 const artifacts = resolve(process.env.I8086_BROWSER_ARTIFACTS || 'artifacts/i8086-browser');
 const types = {
@@ -170,9 +189,15 @@ try {
     await waitForCodeIdle();
     await selectCodeLanguage(page, '🔩 ASM');
 
-    const examples = page.getByTestId('bw-asm-examples');
-    await examples.waitFor({state: 'visible', timeout: 15000});
-    await examples.selectOption('keys');
+    // ASM examples live in the shared Examples menu (the ASM tab's own picker is
+    // gone); for the selected 8086 the catalog item's title is the example id.
+    const examples = page.getByTestId('bw-code-examples-trigger');
+    const pickAsmExample = async id => {
+        await examples.click();
+        await page.getByTestId('bw-code-examples-picker')
+            .locator(`[data-testid="bw-catalog-item"][title="${id}"]`).click({timeout: 15000});
+    };
+    await pickAsmExample('keys');
     await page.waitForFunction(() =>
         /A Program That Waits For You/.test(document.querySelector('.cm-content')?.textContent || ''),
     null, {timeout: 15000});
@@ -186,8 +211,10 @@ try {
 
     await page.getByRole('tab', {name: /Circuit/}).click();
 
+    // The Controller's machine surface shows the CGA screen with the DOS
+    // console beside it; the surface picker offers only Screen and Widgets.
     const surface = page.getByRole('combobox', {name: 'Controller surface'});
-    await surface.selectOption('terminal');
+    await surface.selectOption('screen');
     await page.waitForFunction(() => /Type something\. ESC quits\./.test(
         document.querySelector('[data-testid="bw-serial-console"]')?.textContent || ''),
     null, {timeout: 30000});
@@ -196,7 +223,6 @@ try {
     // Read the actual canvas. DOM text alone would stay green if the CGA face
     // stopped painting; requiring dark and foreground samples rejects both a
     // blank canvas and a one-colour fill.
-    await surface.selectOption('screen');
     await page.waitForFunction(() => {
         const canvas = document.querySelector('[data-testid="bw-machine-canvas"]');
         if (!canvas || !canvas.width || !canvas.height) return false;
@@ -216,7 +242,6 @@ try {
 
     await page.getByTestId('bw-machine-canvas').click();
     await page.keyboard.press('Shift+KeyZ');
-    await surface.selectOption('terminal');
     await page.waitForFunction(() => /Z\s+5A/.test(
         document.querySelector('[data-testid="bw-serial-console"]')?.textContent || ''),
     null, {timeout: 20000});
@@ -226,7 +251,7 @@ try {
     // Reusing this page also exercises replacement and runner teardown rather
     // than paying for (and hiding behind) a fresh app load.
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await examples.selectOption('pins');
+    await pickAsmExample('pins');
     await page.waitForFunction(() =>
         /An LED and a Switch on the 8255/.test(document.querySelector('.cm-content')?.textContent || ''),
     null, {timeout: 15000});
@@ -362,8 +387,21 @@ try {
     await device.selectOption('i8086');
     await waitForCodeIdle();
     await selectCodeLanguage(page, '🔩 ASM');
-    await examples.selectOption('keys');
-    await page.waitForFunction(() => /A Program That Waits For You/.test(
+    // THE LOAD PRODUCER. This check used to re-select i8086 and hold the VM
+    // load that retarget performed. setDevice is now a no-op for an unchanged
+    // device (pseudocode-importer.jsx, `from === (deviceId || null)`), and an
+    // ASM device switch loads no project, so that trigger produced nothing.
+    // The real ASM path that still reaches compile() -> vm.loadProject is the
+    // learner's "To blocks" button, offered on the 8086 (canLiftAsm) and
+    // lifting only assembly the ▶ emitter wrote. So the authored source here is
+    // that emitter's output for a small program, typed into the editor; the
+    // shipped hand-written examples are refused as foreign before any load.
+    const editor = page.locator('.cm-content:visible').first();
+    await editor.click();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(liftableAsm);
+    await page.waitForFunction(() => /Generated by Brickwright/.test(
         document.querySelector('.cm-content')?.textContent || ''), null, {timeout: 15000});
     // Hold only the return of the real completed VM load. The guest/archive is
     // not replaced: retargeting stays busy until this explicit gate is released.
@@ -405,14 +443,14 @@ try {
         vm.loadProject = wrapper;
     });
     try {
-        await device.selectOption('i8086');
+        await page.getByRole('button', {name: '⇦ To blocks', exact: true}).first().click();
         await page.waitForFunction(() => window.__bwAsmCompileProof?.held &&
             window.__bwAsmCompileProof.importer.state.busy, null, {timeout: 15000});
         record('ASM example picker is disabled while a real completed VM load awaits publication',
             await examples.isDisabled());
         await page.evaluate(async () => {
             const proof = window.__bwAsmCompileProof;
-            if (!proof.before || !/A Program That Waits For You/.test(proof.before)) {
+            if (!proof.before || !/Generated by Brickwright/.test(proof.before)) {
                 throw new Error('original authored ASM source missing');
             }
             proof.chosen = proof.importer._asmExamples().find(example => example.id === 'pins').source;
@@ -442,7 +480,7 @@ try {
                 proof.importer.state.status === proof.acceptedStatus;
         }));
     await page.evaluate(() => { delete window.__bwAsmCompileProof; });
-    await examples.selectOption('pins');
+    await pickAsmExample('pins');
     await page.waitForFunction(() => /An LED and a Switch on the 8255/.test(
         document.querySelector('.cm-content')?.textContent || ''), null, {timeout: 15000});
     await page.getByTestId('bw-asm-assemble').click();

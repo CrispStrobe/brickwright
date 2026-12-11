@@ -7,7 +7,7 @@ import {dirname, extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {isHostedCompilerRequest} from './lib/offline-compiler-policy.mjs';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {clickToBlocks, openCodeActions, openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
@@ -94,19 +94,21 @@ WHEN flag clicked:
   turn on led
   wait 0.02 seconds
   turn off led`);
-    await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({force: true});
+    await clickToBlocks(page);
     const blockCount = await waitFor(() => page.evaluate(() =>
         [...document.querySelectorAll('.blocklyDraggable')].filter(node => !node.closest('.blocklyFlyout')).length),
     count => count >= 3);
     record('the 8051 source became a real workspace', blockCount >= 3, `${blockCount} blocks`);
 
     await page.locator('[role="tab"]', {hasText: /^Code$/i}).first().click();
-    await page.locator('button', {hasText: /ASM/}).first().click();
+    await selectCodeLanguage(page, '🔩 ASM');
     const mode = page.locator('select').filter({has: page.locator('option[value="listing"]')}).first();
     await mode.selectOption('listing');
+    // The Code status is the editor's codeOperationStatus (also shown in Code
+    // help), not necessarily on-screen text.
     const first = await waitFor(() => page.evaluate(() => ({
         text: document.querySelector('.cm-content')?.textContent || '',
-        body: document.body.innerText
+        body: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''
     })), value => value.text.length > 1000 && /source mapping/i.test(value.body), 120000);
     // CodeMirror virtualizes the document, but the learner-facing Save action
     // exports the complete current listing. Validate that artifact rather than
@@ -134,7 +136,7 @@ WHEN flag clicked:
 
     // A non-empty listing alone could be a stale cache hit. Change the actual
     // program, rebuild the workspace, and require a different linked artifact.
-    await page.locator('button', {hasText: /Pseudo/}).first().click();
+    await selectCodeLanguage(page, '🧩 Pseudo');
     await editor.click();
     await page.keyboard.press('Control+a');
     await page.keyboard.press('Backspace');
@@ -147,14 +149,14 @@ WHEN flag clicked:
     toggle led
     wait 0.01 seconds
   turn off led`);
-    await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({force: true});
+    await clickToBlocks(page);
     const changedBlocks = await waitFor(() => page.evaluate(() =>
         [...document.querySelectorAll('.blocklyDraggable')].filter(node => !node.closest('.blocklyFlyout')).length),
     count => count > blockCount);
     record('the changed 8051 source rebuilt the workspace', changedBlocks > blockCount,
         `${blockCount} → ${changedBlocks} blocks`);
     await page.locator('[role="tab"]', {hasText: /^Code$/i}).first().click();
-    await page.locator('button', {hasText: /ASM/}).first().click();
+    await selectCodeLanguage(page, '🔩 ASM');
     // Synchronise on the STATUS LINE, not on the viewport: the tab says
     // "Compiling…" while the four WASM stages run and "N source mapping(s)"
     // when the new listing is in. Then compare the two downloaded artifacts —
@@ -183,8 +185,10 @@ WHEN flag clicked:
     await editor.click();
     await page.keyboard.insertText('MUST_NOT_ENTER_LISTING');
     const afterEdit = await editor.textContent();
+    // The representation notice lives in Code help (bw-representation-status).
+    const notice = await (await openCodeInfo(page)).getByTestId('bw-representation-status').innerText();
     record('the listing editor is read-only', afterEdit === beforeEdit &&
-        /Generated read-only listing/i.test(await page.locator('body').first().innerText()),
+        /Generated read-only listing/i.test(notice),
     `contenteditable=${await editor.getAttribute('contenteditable')}; text unchanged=${afterEdit === beforeEdit}`);
     record('the listing made no hosted compiler request', hosted.length === 0, `${hosted.length} blocked`);
     record('no uncaught page errors', errors.length === 0, errors.join(' | '));
