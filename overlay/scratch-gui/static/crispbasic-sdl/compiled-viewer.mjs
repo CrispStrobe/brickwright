@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {createCompiledWasmSession, createSDLStream} from '../crispbasic/browser.mjs';
+import {createCompiledWasmSession} from '../crispbasic/src/compiled-wasm-session.mjs';
+import {GRAPHICS_OPERATIONS} from '../crispbasic/src/graphics-protocol.mjs';
+import {createSDLStream} from '../crispbasic/src/sdl-stream.mjs';
 import {loadSdlPack} from './program.mjs';
 
 async function loadDisplayRuntime () {
@@ -21,13 +23,21 @@ async function loadDisplayRuntime () {
     };
 }
 
-export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onError}) {
+export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onError, starter = false}) {
     const abort = new AbortController();
     const start = document.createElement('button');
     start.type = 'button';
     start.textContent = 'Start';
     start.disabled = true;
     const canvas = document.createElement('canvas');
+    // SDL stops drawing when the application finishes. A later canvas
+    // readback (including a Controller snapshot) otherwise sees a cleared
+    // WebGL drawing buffer as soon as the compositor presents the last frame.
+    // Keep SDL's own context attributes and scope the override to this canvas.
+    const getContext = canvas.getContext.bind(canvas);
+    canvas.getContext = (type, options) => getContext(type, (type === 'webgl' || type === 'webgl2') ?
+        {...options, preserveDrawingBuffer: true} : options);
+    canvas.tabIndex = 0;
     canvas.width = 640;
     canvas.height = 512;
     canvas.setAttribute('aria-label', 'Compiled CrispBASIC display');
@@ -39,18 +49,34 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
         onReady();
         start.onclick = async () => {
             start.disabled = true;
+            start.hidden = true;
+            canvas.focus();
             onStatus('Starting compiled application…');
-            const worker = createCompiledWasmSession({timeoutMs: 30000});
+            // A lesson can wait at GET while a learner reads the screen.
+            // Keep the shorter default and output cap for imported files.
+            const worker = createCompiledWasmSession({timeoutMs: starter ? 600000 : 30000});
             try {
                 display = await createSDLStream({...runtime, canvas, signal: abort.signal});
+                if (abort.signal.aborted) return;
+                canvas.focus();
                 onStatus('Running compiled application.');
                 const result = await worker.run(application, {
                     signal: abort.signal,
+                    maxOutputBytes: starter ? 16 * 1024 * 1024 : 1024 * 1024,
                     onStdout: bytes => display.write(bytes),
                     onGraphics: (operation, args, context) => display.request(operation, args, context)
                 });
+                // A short WASI application can return as soon as its bytes enter
+                // the stream ring. An ordered POINT read waits for SDL to consume
+                // the last drawing commands before signalling end-of-stream.
+                if (display.bytesWritten && display.supportsOperation(GRAPHICS_OPERATIONS.POINT)) {
+                    await display.request(GRAPHICS_OPERATIONS.POINT, [0, 0], {signal: abort.signal});
+                }
                 await display.close();
-                if (!abort.signal.aborted) onFinish(`SDL finished (exit ${result.exitCode}).`);
+                if (!abort.signal.aborted) {
+                    const detail = new TextDecoder().decode(result.stderr.subarray(0, 2048)).trim();
+                    onFinish(detail || `SDL finished (exit ${result.exitCode}).`);
+                }
             } catch (error) {
                 if (!abort.signal.aborted) onError(error.message);
             } finally {

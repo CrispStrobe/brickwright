@@ -58,6 +58,241 @@ edit its owned source under `overlay/` and repeat the integration or overlay
 step that installs it. Use [the CLI guide](CLI.md) for terminal workflows and
 `npm link` if you want to invoke `brickwright` from outside the checkout.
 
+### Play an Electron Starter listing in Code
+
+Choose **BASIC → CrispBASIC (in app) → Electron examples…**. Choose a
+listing under **English** or **Deutsch**. Save any edits before accepting
+the replacement prompt. The program opens with its controls in the status
+line. The editable BASIC listing contains both languages. Switch between
+English (`lang%=0`) and German (`lang%=1`) at the top, then choose **Run**.
+In PIANO focus **Direct keys**, then press A, S and D.
+Escape returns keyboard control to the page. The regular input form also
+accepts a single character or a line. In the standalone browser profile
+a run can last ten minutes or emit 8 MiB of output. Circuit and Controller
+sessions retain their 60-second limit. The file-based INTRO tour requires
+the supplier’s launcher.
+
+For a separate display, select **CrispBASIC · SDL (Controller)** on the
+Stage. The same 18 bilingual activities are available in the picker. On
+a cross-origin isolated host, press **Start** in the Controller to enable
+SDL input and audio. Other hosts use the VDU preview. Learner slots are
+available in the in-app interpreter and on the Z80 bench. SDL starts fresh.
+For precompiled Controller editions see [the compiler guide](ELECTRON-COMPILERS.md).
+
+See the [machine and firmware checks](ELECTRON-PROFILES.md) for measured
+compatibility and PicoBB export, the [compiler report](ELECTRON-COMPILERS.md)
+for C99 and WebAssembly, and the [redraw measurements](ELECTRON-RENDER.md)
+for ISLAND and PLANETS.
+
+#### Continue a lesson
+
+Open **KEYBOARD**, **GREETER** or **RIVERGAME** from the Electron picker.
+Choose learner 1, 2 or 3 before pressing **Run**. Reopen the listing from the
+picker and choose the same number to continue, even after reloading or
+switching between English and German. Each number keeps separate results
+for each activity. These slots are shared on this browser and origin.
+Anyone sharing this browser can read or clear them.
+
+- In KEYBOARD, press **1**, type **xa** and quit with **Q**. The results
+  show one hit and one miss. Open **9 → S** to change the review intervals
+  and daily goal. **9 → H** shows practice history.
+- In GREETER enter a name and press Return. The visit count changes.
+  In RIVERGAME ask for a hint with **H**. Only numerical counters, settings
+  and practice dates enter the progress book. Neither names nor typed
+  exercises are included.
+- **Clear results** asks before removing one activity for one learner.
+  If browser storage is unavailable, results stay in the current editor
+  instance and a temporary-storage warning appears.
+- Edits and Circuit runs pause progress. The picker binds the exact
+  unmodified listing to its lesson. The BASIC file remains editable
+  and exported text contains no injected records. Use the picker again
+  after reopening a draft or project to enable the progress controls.
+
+`npm run integrate` stages the [offline interpreter](../services/crispbasic-browser/README.md)
+when there is no local WASM build. To exercise the Code controls with the
+packaged worker, run `node scripts/verify-crispbasic-browser.mjs` with the
+CrispBASIC browser test dependencies installed. The checks use a small
+React shell with the production controls. They include a Web Audio meter,
+a timed INKEY to INPUT transition and all 18 standalone activities in both
+languages.
+
+### Run Electron activities on BBC BASIC (Z80)
+
+In **Code**, choose **BAS → Z80 bench → BBC BASIC (Z80)**. Pick an
+English or German listing under **Electron examples…**, press **Run**
+and click **Direct keys**. The program receives Tab. Use Escape or
+Shift+Tab to leave the keyboard area. Stop ends the session and clears
+pending input and sound. The Z80 picker offers all 18 standalone activities
+plus **INTRO** in both languages. The in-app CrispBASIC picker keeps its 18
+standalone activities and the persistent learner slots described above.
+
+**Start with INTRO for a guided session.** At the welcome screen, press
+**G** for the cassette tour, **B** for the book tour or **Space** to browse.
+Press **L** on the welcome screen or a tour card to switch between English
+and German. In the menu, finish commands with **Return**. Type **L** to
+switch languages, **T** to set the shared clock, or a name or number to
+launch an activity. **Tab** opens the selected activity card.
+
+Try **3** for PIANO, play **A**, then press **Q**. INTRO marks the visit.
+Choose **19** for BYE to check the count. Quitting a tour activity opens
+the next card. At a text prompt, finish **Q** with **Return**. The editor
+keeps the INTRO listing during transitions. Choose a standalone listing
+directly in the picker to edit its program.
+
+Clock, language, visit flags and tour position travel between programs in
+one INTRO run. Starting a new run resets this menu state.
+
+#### Saved Z80 work
+
+Choose **Learner 1**, **2** or **3** before **Run**. A slot works in either
+language, both through INTRO and directly from the picker. Reopen the
+example from the picker after reloading the browser or opening a project.
+The slot belongs to this browser and origin. Anyone using the same browser
+can read or clear it. The project and editable BASIC listing contain no
+saved records. Editing the listing pauses access.
+
+Try **INTRO → Space → 3 → Return**, play **A S D**, then press **Q**.
+Type **L** and Return, then **3** and Return. The other language opens
+with three notes in the score. Reload, open PIANO directly in the same
+slot and press Return for playback. A different learner gets a separate score.
+
+| Activity | What the slot remembers |
+| --- | --- |
+| KEYBOARD | The 582 counters and settings, including key and finger statistics, review dates, daily goal and practice plan. Practice history uses local calendar days. Typed exercises stay out of storage. |
+| RIVERGAME | Results, hints, crossings and solved puzzles. A new visit starts a fresh crossing. |
+| GREETER | Teaching counters. **Remember GREETER names and replies in this browser** also enables the eight visitor pages, visits, voices, greetings and custom rules. |
+| MARSLANDER | Best score and the last 12 flight log entries, including contact readings, fuel, rewards and practice flags. Press **L**. Crash explanations follow the current language. |
+| BUGZAP | Last 24 attempts with bonuses, speed and results, plus the endless, ten-try, storm and relay records and the best relay’s timing marks. Press **L**. |
+| DODGEMS | Separate street and ring records, selected board and driving speed. A new game starts paused. Press **T** to switch boards. |
+| PATTERNS | Press **S** to save the first comparison. The bookmark and current drawing then both persist, including completed digit pairs, palette, geometry and construction step. Both reopen paused. Press **B** to swap them. |
+| SOLVER | Edited walls, endpoints, cursor, walk mode, position, pen, stamps, step count, last 512 undo actions and selected robot rule. Command text, running searches and robot execution stay in one visit. |
+| GOMOKU | Win, draw and loss totals, and which of the six tactics were solved. The board starts fresh. |
+| PIANO | Up to 96 notes and rests, tempo, layout, octave and note length. Playback starts on request. |
+| SKETCH | Up to 512 marks with undo, redo and clear recovery, cursor, step, pen, colour, width and mirror. |
+| TURTLE | Both 512-stroke pages, fractional positions, headings, ink, stamps, active page, target and both 32-command undo histories. Typed commands and named recipes remain local to one visit. |
+
+KEYBOARD, GREETER and RIVERGAME share their numeric progress with the
+in-app slots. The other records are Z80-specific. Use **Clear saved work**
+from one listing to reset that activity. The same button in INTRO clears
+all twelve for this learner, including shared counters. Both ask first.
+The visitor option starts unchecked whenever you select an example or
+change learners. Leave it off to work without opening or updating a saved
+visitor book. To remove one saved page, enable it before Run, select the
+visitor, then press **F** and **Y**. Unchecking alone leaves existing
+pages in storage.
+
+To try SOLVER, choose **2** for a blank board, then press **D**, **W**
+and **Space** to add a wall. Press **Return**, type `PAINT X;R 90;F 2`
+and press **Return** again. Stop and reopen the other language in the same
+slot. The turtle faces east at (3, 1) with two steps and an X stamp.
+Type `Z` and press **Return** to move back one step. A new search starts
+from the saved board. A robot needs a fresh **STEP** or **GO**.
+
+The [record adapter](../overlay/scratch-gui/src/lib/bw-basic/z80-checkpoint.js)
+uses private BDOS service 245. The generator binds the reviewed array
+endpoints before variable renaming. The adapter checks field types, lengths
+and value ranges and publishes a project only after its last group arrives.
+BASIC allocates visitor strings. The adapter copies Latin-1 characters
+into those buffers as data. A marker in pasted source cannot enable saving.
+Stop retains the last complete checkpoint. In KEYBOARD, finish the drill
+or use Tab to return to the menu before stopping. If storage is unavailable,
+a warning indicates that work is temporary for the current editor instance.
+
+#### Activity controls
+
+| Activity | Try it |
+| --- | --- |
+| KEYBOARD | Press **1**, type **xa** and wait a second. Press **Tab**, then **9** to see one hit, one miss and 50% accuracy. |
+| SOLVER | Press **8** for Weirs, then **N** for one step. **P** runs or pauses the search. The shortest path takes 68 steps. **C** clears the board for a 48-step route. |
+| MESSAGE | Press **Space**, **L**, **P** to inspect the first position, then **S** to stop. |
+| GREETER | Enter a name and press Return. Press **N** and enter it again to test recognition. |
+| RIVERGAME | Try **C 0 F C G 0 C** without spaces for a seven-crossing solution. |
+| CLOCK | Press Return for noon. Press **L**, type **0915** and press Return to check the first answer. |
+| BIORHYTHMS | Press Return to plot three sine waves on 29 February 2000. Right arrow advances to 1 March. |
+| SKETCH | Press Return to make a dot, **U** to undo and **Y** to redo. **H** opens a stained glass exercise. |
+| PATTERNS | Type **12** to start a new pattern, **S** to save it and **B** to compare designs. |
+| ISLAND | Press **2** for dusk, **W** for the wave lab or **S** for the sailing school. |
+| PLANETS | Press **2** to pause with the moon hidden behind the planet. Compare with **1** at the same tilt. |
+| PIANO | Play **A S**, press Return to replay, then **3** for the ear test. A is middle C on the studio layout. |
+| BYE | Press **L** for the farewell lab. Right arrow increases the repeat count. **S** steps once and **R** runs the loop. |
+| GOMOKU | Press **T D W E** to test a winning move, then Space to play it. Repeat **T** to explore the other five positions. |
+| DODGEMS | Try **J W J**, then **U** to rewind. **P** resumes driving. **T** opens the traffic lab. |
+| BUGZAP | Use **T 3** to predict a hit in 360 ms. Press Space to fire and **J** to step. |
+| MARSLANDER | **M** opens the landing lab. Change the tilt with **X**. Use **T** from flight for the tutor or **L** for the log. |
+| TURTLE | Type `SQUARE`, `GRID`, `F 3; R 90; F 5` and `FREE`, pressing Return after each. The grid target is (6,4). **Z** undoes the last command on the active page. |
+
+ISLAND caches the shoreline and PLANETS reuses computed paths. The
+[controlled traces](ELECTRON-RENDER.md) compare all display bytes and
+instruction counts. The BASIC clock still uses elapsed time during redraws.
+
+**Memory and speed.** The [TURTLE converter](../scripts/lib/electron-z80-turtle.mjs)
+stores each pair of plotted endpoints, ink and stamp in two 32-bit integers.
+It keeps the live pose and undo coordinates at full precision. Both pages
+keep 512 strokes and 32 undo commands each. At four bytes per integer and
+five per real, the affected array payloads fall from 34,072 to 12,076 bytes.
+Those sizes exclude array headers and unaffected storage. The 576 expanded
+operations per command are still available. The [board converter](../scripts/lib/electron-z80-music.mjs)
+uses a padded board and winning-square masks. The [motion converter](../scripts/lib/electron-z80-motion.mjs)
+reuses unchanged traffic forecasts and skips collision scans only where
+both ends of a flight step are clear of the terrain and boundaries.
+
+The picker and packager share the list in
+[`live-electron-activities.js`](../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js).
+The [converter](../scripts/lib/electron-z80.mjs) starts from the pinned
+bilingual BASIC sources, selects the language, compacts the listing and
+translates the supported drawing operations into VDU commands. It checks
+the expected source patterns for program-specific changes. Add a real
+interpreter test and a browser journey when enabling another activity.
+The [INTRO converter](../scripts/lib/electron-z80-intro.mjs) checks the
+order of all 19 choices before replacing the two disk CHAIN operations.
+Private BDOS service 246 transfers only the integer values S% through Z%.
+The editor resolves selections against packaged names, keeps a common
+clock origin and cancels outstanding loads when the run ends. Arbitrary
+file access and general CHAIN are outside this interface.
+
+The [Z80 adapter](../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js)
+supplies console input and elapsed milliseconds through the CP/M calls
+used by the bundled BBCBASIC.COM. Programs can use GET, INPUT, INKEY$
+and TIME. Recheck the prompt and input wait locations when replacing the
+interpreter. A long calculation such as SOLVER's full strategy comparison
+can take some time. The watchdog limits uninterrupted computation while
+allowing the user to pause at a prompt.
+
+**Sound in your own programs.** Try this in the same Z80 profile, with
+the browser tab unmuted.
+
+```basic
+10 FOR I%=0 TO 2
+20 SOUND 1,-8,53+I%*16,4
+30 NEXT
+40 PRINT "Press a key to silence the channel"
+50 K%=GET
+60 SOUND OFF
+```
+
+The [sound adapter](../overlay/scratch-gui/src/lib/bw-basic/z80-sound.js)
+translates uppercase SOUND, SOUND OFF and ENVELOPE in a temporary run copy.
+Use ordinary space-separated BASIC syntax. The COM evaluates the arguments
+and passes integers to BDOS service 247 via CALL 5. The packaged CrispBASIC
+scheduler handles four voices, queueing, flush, synchronisation and envelopes
+even without an audio device. Durations use 50 ms ticks. Channel 0 is noise.
+Channels 1–3 play pitched notes. The fifth note on a full channel waits for
+a free slot. END allows finite notes to finish. Stop cancels queued playback.
+Reserve the names PROCbwnote, PROCbwoff and PROCbwenvelope and leave four
+line numbers free at the end. The original COM and batch runner are unchanged.
+
+Run the interpreter tests from the repository root. For the browser
+checks, serve a production build on loopback and pass its URL to both
+scripts. They need Playwright and Chromium. On memory-constrained machines,
+set `BW_ELECTRON_SERIAL=1` to run one page at a time and release Chromium
+between activities.
+
+```sh
+node --test test/live-bbc-z80.test.mjs test/electron-z80*.test.mjs
+node scripts/verify-code-electron-z80.mjs http://127.0.0.1:8080/
+node scripts/verify-code-basic-stop.mjs http://127.0.0.1:8080/
+```
+
 ## Build or run the native app
 
 Stage and verify the in-app CrispBASIC interpreter before packaging a local

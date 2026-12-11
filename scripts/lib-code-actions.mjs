@@ -71,6 +71,25 @@ export async function closeCodeActions (page, {timeout = 30000} = {}) {
     if (await menu.count() && await menu.evaluate(el => el.open)) await menu.locator('summary').click({timeout});
 }
 
+// With one local Python runtime the selector is under More Code controls.
+// Switching machines can move it in either direction, including after Undo.
+export async function openPythonProfile (page) {
+    const row = page.getByTestId('bw-python-options-row');
+    const profile = page.getByTestId('bw-python-profile');
+    if (!await row.isVisible()) {
+        await openCodeActions(page);
+        const menu = page.getByTestId('bw-code-actions-menu');
+        const summary = menu.getByText('Python options', {exact: true});
+        await row.or(summary).first().waitFor();
+        if (!await row.isVisible() && !await menu.getByTestId('bw-python-options-menu').isVisible()) {
+            await summary.click();
+        }
+    }
+    if (await row.isVisible()) await closeCodeActions(page);
+    await profile.waitFor();
+    return profile;
+}
+
 /**
  * Select a visible Code language or find it in the + menu.
  *

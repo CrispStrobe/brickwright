@@ -78,6 +78,8 @@ import {
     summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
 import {basic6502Cpu} from '../../lib/basic-6502-profiles.js';
+import {liveActivities} from '../../lib/bw-basic/live-electron-activities.js';
+import {z80Book, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
@@ -182,6 +184,8 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
+import {loadElectronWasm} from '../../lib/bw-basic/electron-wasm.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createRetroSession, forgetCpcRoms, isRetroProfile, joystickPorts, loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms,
     loadOpenCpcRoms, RETRO_PROFILES, retroErrorMessage, storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
@@ -397,6 +401,33 @@ const L10N = {
         basicCrispReset: 'Reset', basicCrispResetDone: 'CrispBASIC reset.',
         basicCrispCompleted: code => code ? `Completed (exit ${code}).` : 'Completed.',
         basicCrispTimeout: 'CrispBASIC reached the 60-second run limit.',
+        basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
+        basicKeys: 'Direct keys · click here and type',
+        basicStarter: 'Electron examples…',
+        basicWasmStarterError: 'Could not verify the compiled edition. Try the regular BASIC example.',
+        basicZ80Budget: 'Z80 instruction limit reached. Check for an endless loop.',
+        basicZ80OutputLimit: 'Z80 output reached 8 MiB. Run again to start a new session.',
+        basicKeysFull: 'Keyboard buffer full. Wait a moment and try again.',
+        basicLearner: 'Learner',
+        basicProgressPaused: 'Progress paused for edits or Circuit',
+        basicProgressHere: 'Scores and settings stay in this browser.',
+        basicProgressTemporary: 'Storage unavailable. Temporary progress only.',
+        basicClearScores: 'Clear results',
+        basicClearWork: 'Clear saved work',
+        basicVisitors: 'Remember GREETER names and replies in this browser',
+        basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
+            `Clear all saved activities for learner ${slot}, including shared in-app progress and saved visitors?` :
+            `Clear ${name} work and results for learner ${slot}, including any shared progress or visitors?`,
+        basicWorkCount: (id, n) => ({intro: `${n} activities saved`, piano: `${n}/96 notes`, sketch: `${n}/512 marks`,
+            turtle: `${n} strokes`, gomoku: `${n}/6 solved`, greeter: `${n}/8 visitors`,
+            marslander: `${n} flights`, bugzap: `${n} attempts`, dodgems: `Best ${n}`, patterns: `${n}/160 groups`,
+            solver: `${n} steps`})[id],
+        basicConfirmClear: (name, slot) => `Clear ${name} results for learner ${slot}?`,
+        basicProgress: (id, v) => !v ? 'New' : id === 'keyboard' ? `Hits ${v[1]} · Misses ${v[2]}` :
+            id === 'rivergame' ? `Solved ${v[0]} · Hints ${v[6]}` : `Visits ${v[0]} · ${v[4]}/${v[5]} correct`,
+        basicStarterReplace: name => `Replace the current BASIC listing with ${name}? Save any edits you want to keep first.`,
+        basicStarterError: 'Unable to open the packaged Electron listing.',
+        basicKeysHelp: 'Use letters, arrows, Space and Enter. Esc or Shift+Tab releases the keyboard.',
         basicCrispOutputLimit: 'CrispBASIC reached the output limit.',
         basicCrispSimulationLimit: 'CrispBASIC reached a circuit simulation limit.',
         basicConnectCircuit: 'Connect Circuit',
@@ -411,7 +442,7 @@ const L10N = {
         basicInputLine: 'Program input', basicInputKey: 'One character (empty for Enter)',
         basicInputSend: 'Send', basicInputEnd: 'End input',
         basicInputKeyError: 'Enter one Latin-1 character, or leave the field empty for Enter.',
-        basicCrispScope: 'Text, input and basic VDU drawing. Connect Circuit enables digital pins and simulated time on the current circuit; Connect CAD motors also drives its connected mechanical joints. Physical hardware, files, graphics queries, sound and source debugging are unavailable. Runs stop after 60 seconds.',
+        basicCrispScope: 'Text, VDU drawing, timed keys and Web Audio. Run up to 10 minutes in the app or 60 seconds with Circuit or Controller. Connect Circuit enables simulated pins and time. Connect CAD motors drives the linked joints. Physical hardware, files, graphics queries and source debugging are unavailable.',
         basic8086Building: 'Compiling BASIC for the 8086 in this browser…',
         basicRealDosBuilding: 'Compiling BASIC and preparing a real MS-DOS 2.0 boot disk…',
         basicRealDosFailed: (m) => `Could not prepare the MS-DOS boot disk: ${m}`,
@@ -498,7 +529,7 @@ const L10N = {
         stWarn: w => `Loaded with warnings — ${w}`,
         foreverLoop: 'This project has a forever (game) loop, so it runs in the blocks — press the green flag to play it. For a text run, try an algorithmic example (quiz, operators, 2048, …).',
         cNote: 'C for the STC12 / 8051. Paste your own firmware and press ⇦ To blocks, or compile it to a .hex with stc-compiler.vercel.app. One 8051 gap to know: tone (set <buzzer> to N hz) has no STC12 driver yet — it compiles to a SILENT no-op on the 8051 (and on the Pico), with no error; only the Arduino/AVR build makes sound. On the 8086 the C compiles and runs locally (SmallerC + the in-browser assembler); drive the 8255’s pins with the port-I/O primitives bw_outb(port, value) and bw_inb(port) — cdecl, 16-bit args, caller cleans — the same ones the generated C uses. Keep scalar variables and parameters unsigned (word-wide), not unsigned char: reading a byte value makes SmallerC emit MOVZX, an 80386 instruction the 8086 assembler refuses.',
-        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. VDU rendering supports text and basic drawing; full graphics compatibility, graphics queries, files, sound and source debugging are unavailable in CrispBASIC. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
+        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. Use Direct keys for GET and timed INKEY. SOUND and ENVELOPE use Web Audio. MODE 1 and 9 show 32 text rows. Graphics support is partial. Graphics queries, files and source debugging remain unavailable. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
         asmNote: 'Write assembly or view the compiled listing. Source mode: write per-device assembly and assemble+run — the 6502/Z80/8086 benches boot the image directly. TWO ASSEMBLERS, and which one runs is always in the status line: 8086 assembly is built IN THIS BROWSER (no network, MASM syntax), while 8051/6502/Z80/AVR go to the hosted toolchain. Listing mode: generated read-only evidence, linked locally for bundled 8051 targets and explicitly hosted for unsupported targets. To blocks: 8086 assembly that ▶ Run on 8086 produced reads back; anything else is refused by name, with a count.',
         asmLifted: n => `${n} assembly statement(s) read back into the dialect`,
         asmLiftRefused: (why, n) => `Not read back: ${why}${n ? ` (${n} statement(s) before it were)` : ''}`,
@@ -828,6 +859,33 @@ const L10N = {
         basicCrispReset: 'Zurücksetzen', basicCrispResetDone: 'CrispBASIC zurückgesetzt.',
         basicCrispCompleted: code => code ? `Beendet (Exit ${code}).` : 'Beendet.',
         basicCrispTimeout: 'CrispBASIC hat die Laufzeitgrenze von 60 Sekunden erreicht.',
+        basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
+        basicKeys: 'Direkte Tasten · hier klicken und tippen',
+        basicStarter: 'Electron-Beispiele…',
+        basicWasmStarterError: 'Die kompilierte Version konnte nicht geprüft werden. Versuche das normale BASIC-Beispiel.',
+        basicZ80Budget: 'Z80-Befehlsgrenze erreicht. Prüfe das Programm auf Endlosschleifen.',
+        basicZ80OutputLimit: 'Die Z80-Ausgabe hat 8 MiB erreicht. Starte das Programm erneut.',
+        basicKeysFull: 'Tastaturpuffer voll. Warte kurz und versuche es erneut.',
+        basicLearner: 'Person',
+        basicProgressPaused: 'Bei Änderungen oder Schaltung pausiert',
+        basicProgressHere: 'Ergebnisse und Einstellungen bleiben in diesem Browser.',
+        basicProgressTemporary: 'Speichern gesperrt. Ergebnisse nur vorübergehend verfügbar.',
+        basicClearScores: 'Ergebnisse löschen',
+        basicClearWork: 'Gespeichertes löschen',
+        basicVisitors: 'GREETER-Namen und Antworten in diesem Browser speichern',
+        basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
+            `Alle gespeicherten Aktivitäten für Person ${slot} einschließlich geteilter Lernstände und Gäste löschen?` :
+            `${name} für Person ${slot} einschließlich gespeicherter Arbeit, geteilter Lernstände und Gäste löschen?`,
+        basicWorkCount: (id, n) => ({intro: `${n} Aktivitäten gespeichert`, piano: `${n}/96 Töne`, sketch: `${n}/512 Züge`,
+            turtle: `${n} Striche`, gomoku: `${n}/6 gelöst`, greeter: `${n}/8 Gäste`,
+            marslander: `${n} Flüge`, bugzap: `${n} Versuche`, dodgems: `Rekord ${n}`, patterns: `${n}/160 Gruppen`,
+            solver: `${n} Schritte`})[id],
+        basicConfirmClear: (name, slot) => `Ergebnisse für ${name} von Person ${slot} löschen?`,
+        basicProgress: (id, v) => !v ? 'Neu' : id === 'keyboard' ? `${v[1]} Treffer · ${v[2]} Fehler` :
+            id === 'rivergame' ? `Gelöst ${v[0]} · Tipps ${v[6]}` : `Besuche ${v[0]} · ${v[4]}/${v[5]} richtig`,
+        basicStarterReplace: name => `Aktuellen BASIC-Text durch ${name} ersetzen? Änderungen bitte zuvor speichern.`,
+        basicStarterError: 'Das mitgelieferte Electron-Beispiel konnte nicht geöffnet werden.',
+        basicKeysHelp: 'Buchstaben, Pfeiltasten, Leertaste und Eingabetaste verwenden. Esc oder Umschalt+Tab gibt die Tastatur frei.',
         basicCrispOutputLimit: 'CrispBASIC hat die Ausgabegrenze erreicht.',
         basicCrispSimulationLimit: 'CrispBASIC hat eine Grenze der Schaltungssimulation erreicht.',
         basicConnectCircuit: 'Schaltung verbinden',
@@ -842,7 +900,7 @@ const L10N = {
         basicInputLine: 'Programmeingabe', basicInputKey: 'Ein Zeichen (leer für Eingabetaste)',
         basicInputSend: 'Senden', basicInputEnd: 'Eingabe beenden',
         basicInputKeyError: 'Ein Latin-1-Zeichen eingeben oder das Feld für die Eingabetaste leer lassen.',
-        basicCrispScope: 'Text, Eingabe und einfache VDU-Zeichnungen. Schaltung verbinden aktiviert digitale Pins und simulierte Zeit; CAD-Motoren verbinden treibt zusätzlich die verbundenen mechanischen Gelenke an. Physische Hardware, Dateien, Grafikabfragen, Ton und Quelltext-Debugging sind nicht verfügbar. Läufe enden nach 60 Sekunden.',
+        basicCrispScope: 'Text, VDU-Grafik, Tasteneingabe mit Zeitlimit und Web Audio. Laufzeit bis zu 10 Minuten in der App oder 60 Sekunden mit Schaltung oder Controller. „Schaltung verbinden“ aktiviert simulierte Pins und Zeit. „CAD-Motoren verbinden“ bewegt verknüpfte Gelenke. Physische Hardware, Dateien, Grafikabfragen und Quelltext-Debugging sind nicht verfügbar.',
         basic8086Building: 'Übersetze BASIC für den 8086 in diesem Browser…',
         basicRealDosBuilding: 'Übersetze BASIC und bereite eine echte MS-DOS-2.0-Bootdiskette vor…',
         basicRealDosFailed: (m) => `Die MS-DOS-Bootdiskette konnte nicht vorbereitet werden: ${m}`,
@@ -929,7 +987,7 @@ const L10N = {
         stWarn: w => `Mit Warnungen geladen — ${w}`,
         foreverLoop: 'Dieses Projekt hat eine Endlosschleife (Spiel), es läuft daher in den Blöcken — klicke die grüne Flagge zum Spielen. Für einen Text-Lauf nimm ein algorithmisches Beispiel (Quiz, Operatoren, 2048, …).',
         cNote: 'C für den STC12 / 8051. Eigene Firmware einfügen und „⇦ Zu Blöcken” drücken, oder auf stc-compiler.vercel.app zu .hex kompilieren. Eine 8051-Lücke: tone (set <buzzer> to N hz) hat noch keinen STC12-Treiber — es kompiliert auf dem 8051 (und dem Pico) zu einem STILLEN No-op, ohne Fehler; nur der Arduino/AVR-Build erzeugt Ton. Auf dem 8086 wird das C lokal kompiliert und ausgeführt (SmallerC + der In-Browser-Assembler); die Pins des 8255 werden mit den Port-I/O-Primitiven bw_outb(port, value) und bw_inb(port) angesteuert — cdecl, 16-Bit-Argumente, der Aufrufer räumt auf — dieselben, die das erzeugte C nutzt. Skalare Variablen und Parameter unsigned (wortbreit) halten, nicht unsigned char: das Lesen eines Byte-Werts lässt SmallerC MOVZX erzeugen, eine 80386-Instruktion, die der 8086-Assembler ablehnt.',
-        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Die VDU-Anzeige unterstützt Text und einfache Zeichnungen. Vollständige Grafikkompatibilität, Grafikabfragen, Dateien, Ton und Quelltext-Debugging sind in CrispBASIC nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
+        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Für GET und INKEY mit Zeitlimit „Direkte Tasten“ nutzen. SOUND und ENVELOPE verwenden Web Audio. MODE 1 und 9 zeigen 32 Textzeilen. Die Grafikunterstützung ist teilweise umgesetzt. Grafikabfragen, Dateien und Quelltext-Debugging sind weiterhin nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
         asmNote: 'Assembler schreiben oder kompiliertes Listing ansehen. Source-Modus: gerätespezifischen Assembler schreiben und assemblieren+ausführen — die 6502-/Z80-/8086-Werkbänke booten das Image direkt. ZWEI ASSEMBLER, und welcher lief, steht immer in der Statuszeile: 8086-Assembler wird IN DIESEM BROWSER gebaut (ohne Netz, MASM-Syntax), 8051/6502/Z80/AVR gehen an den gehosteten Dienst. Listing-Modus: erzeugter, schreibgeschützter Beleg, für gebündelte 8051-Ziele lokal gelinkt und für nicht unterstützte Ziele ausdrücklich gehostet. Zu Blöcken: 8086-Assembler, den ▶ Auf 8086 ausführen erzeugt hat, wird zurückgelesen; alles andere wird namentlich und gezählt abgelehnt.',
         asmLifted: n => `${n} Assembler-Anweisung(en) in den Dialekt zurückgelesen`,
         asmLiftRefused: (why, n) => `Nicht zurückgelesen: ${why}${n ? ` (${n} Anweisung(en) davor schon)` : ''}`,
@@ -1614,7 +1672,7 @@ class PseudocodeImporter extends React.Component {
             basicFilename: 'editor.bas', basicOutputRunId: 0,
             basicWarnings: [], basicGenerationFailed: false,
             basicInputMethod: null, basicInputValue: '', basicInputError: '', basicDiagnostic: null,
-            crispBasicActive: false, basicResetting: false,
+            crispBasicActive: false, basicResetting: false, basicDirectKeys: false,
             uploads: [], status: '', conversionReport: null, busy: false, showInfo: false, showMatrix: false,
             codeNotices: [], codeNoticeId: 0,
             showArt: false, output: null, running: false, picoSimRunning: false,
@@ -5257,7 +5315,7 @@ class PseudocodeImporter extends React.Component {
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         if (this._libraryProgramRun && text !== this.activeCode()) this.cancelLibraryProgramRun();
-        if (this.state.lang === 'cowgol' && this._crispSdlRun?.source !== undefined &&
+        if ((this.state.lang === 'cowgol' || this.state.lang === 'basic') && this._crispSdlRun?.source !== undefined &&
             this._crispSdlRun.source !== text) this.disposeCodeRun();
         this.invalidateArcadeReport();
         // A standalone BASIC profile edits its own draft beside the authored
@@ -8758,13 +8816,15 @@ ${pseudo}`;
         this._codeSession = null;
         this._retroBasicRun = null;
         retro?.controller?.abort();
+        this._z80Sound?.stop();
+        this._z80Sound = null;
         if (retro?.frame != null) cancelAnimationFrame(retro.frame);
         display?.close();
         if (retro) this.closeBbcZ80Screen();
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
-            ...(retro && {status: ''})
+            ...(retro && {status: '', basicDirectKeys: false, basicInputError: ''})
         });
     }
 
@@ -10752,6 +10812,7 @@ ${document.code}` : document.code;
         const ownsOutcome = () => !this._unmounted && this._crispBasicEpoch === epoch;
         this.setState(s => ({output: '', running: true, status: this.L.basicCrispLoading,
             basicRawOutput: '', basicIsBbc: true, crispBasicActive: true, basicOnScreen: Boolean(onScreen && display),
+            basicDirectKeys: false,
             basicOutputRunId: s.basicOutputRunId + 1, basicDiagnostic: null,
             basicInputMethod: null, basicInputValue: '', basicInputError: ''}));
         this.setHighlightedLine(null);
@@ -10777,7 +10838,24 @@ ${document.code}` : document.code;
         try {
             const {createCrispBasicRunner} = await this.loadCrispBasicRunner();
             if (!owns() || run.cancelled) return;
-            run.runner = createCrispBasicRunner({...(circuit ? {circuit} : {}), onEvent: event => {
+            // A filename or REM hook alone never authorizes access. Keep
+            // the displayed, exported and diagnostic source free of counters.
+            const lesson = this._starterLesson;
+            let printer;
+            let executable = code;
+            if (lesson && !display && !useCircuit && lesson.source === code &&
+                lesson.filename === run.filename && this.electronLessonActive()) {
+                const {id, api} = lesson;
+                const slot = this.state.basicLearner || '1';
+                const book = this._starterBook;
+                executable = api.learningSource(code, id, book.read(id, slot));
+                printer = api.receiveProgress(id, values => {
+                    if (!owns() || run.cancelled || this._starterLesson !== lesson) return;
+                    book.write(id, slot, values);
+                    this.setState({basicResults: values});
+                });
+            }
+            run.runner = createCrispBasicRunner({...(printer ? {printer} : {}), ...(circuit ? {circuit} : {}), onEvent: event => {
                 if (!owns() || run.cancelled) return;
                 if (event.type === 'state' && (event.state === 'loading' || event.state === 'running')) {
                     this.setState(() => ownsOutcome() && !run.cancelled ? {
@@ -10793,10 +10871,15 @@ ${document.code}` : document.code;
                 // while Stop, Reset, a newer run and unmount revoke stale work.
                 this.setState(() => ownsOutcome() && !run.cancelled ? {
                     output: event.output, basicRawOutput: event.rawOutput,
-                    basicInputMethod: event.inputMethod
+                    basicInputMethod: event.inputMethod,
+                    // Keep the focused target mounted between key requests.
+                    // INPUT returns to the ordinary line editor.
+                    ...(event.inputMethod ? {basicDirectKeys: event.inputMethod === 'key'} : {})
                 } : null);
             }});
-            result = await run.runner.run(code, {filename: run.filename, interactive: true, timeoutMs: 60000});
+            // Leave board leases and controller sessions on the shorter limit.
+            result = await run.runner.run(executable, {filename: run.filename, interactive: true,
+                ...(useCircuit || display ? {timeoutMs: 60000} : {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024})});
         } catch (error) {
             failure = error;
         } finally {
@@ -10813,7 +10896,8 @@ ${document.code}` : document.code;
                 if (!failure && result) {
                     if (result.status === 'completed') status = this.L.basicCrispCompleted(result.exitCode);
                     else if (result.status === 'cancelled') status = this.L.basicCrispStopped;
-                    else if (result.status === 'timeout') status = this.L.basicCrispTimeout;
+                    else if (result.status === 'timeout') status = useCircuit || display ?
+                        this.L.basicCrispTimeout : this.L.basicActivityTimeout;
                     else if (result.status === 'output-limit') status = this.L.basicCrispOutputLimit;
                     else if (result.status === 'simulation-limit') status = this.L.basicCrispSimulationLimit;
                 }
@@ -10921,7 +11005,7 @@ ${document.code}` : document.code;
         }
     }
 
-    mountCompiledWasmApplication (application, {name, mode, source}) {
+    mountCompiledWasmApplication (application, {name, mode, source, starter = false}) {
         this.disposeCodeRun();
         const run = {active: true, source};
         const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
@@ -10932,7 +11016,7 @@ ${document.code}` : document.code;
         const vdu = mode === 'graphics';
         const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
         const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
-        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish}) :
+        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, starter}) :
             mountCompiledWasiDisplay(application, {vdu, cowgol: mode === 'console', onStatus, onFinish});
         this._crispSdlRun = run;
         this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
@@ -11098,8 +11182,14 @@ ${document.code}` : document.code;
     }
 
     runCrispBasicSdl (code) {
-        this.disposeCodeRun();
         try {
+            if (this.compiledElectronActive()) {
+                const {application, filename} = this._starterWasm;
+                return this.mountCompiledWasmApplication(application, {
+                    name: filename.replace(/\.bas$/, '.wasm'), mode: 'graphics', source: code, starter: true
+                });
+            }
+            this.disposeCodeRun();
             if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');
@@ -11194,6 +11284,160 @@ ${document.code}` : document.code;
         await run?.runner?.dispose();
     }
 
+    electronLessonActive () {
+        const lesson = this._starterLesson;
+        if (!lesson || this.state.basicFilename !== lesson.filename || this.state.lang !== 'basic' ||
+            this.state.basicConnectCircuit || this.academyOwnsDocument() || this.activeCode() !== lesson.source) return false;
+        const profile = this.selectedBasicProfile()?.id;
+        return lesson.z80 ? profile === 'bbc' && this.codeDevice() === 'z80' :
+            profile === 'crispbasic' && !this.codeDevice();
+    }
+
+    electronResults (slot) {
+        const {id, z80} = this._starterLesson;
+        return z80 ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot);
+    }
+
+    electronProgress () {
+        const {id, z80} = this._starterLesson;
+        const data = this.state.basicResults;
+        if (!z80 || !data) return this.L.basicProgress(id, data);
+        if (data.count !== undefined) return this.L.basicWorkCount(id, data.count);
+        const label = this.L.basicProgress(id, data.scores);
+        return data.visitors === undefined ? label : label + ' · ' + this.L.basicWorkCount(id, data.visitors);
+    }
+
+    selectElectronLearner (slot, clear = false) {
+        if (!/^[123]$/.test(slot) || this.state.running || this.state.busy ||
+            this.state.basicResetting || !this.electronLessonActive()) return;
+        const {id, z80} = this._starterLesson;
+        if (clear) {
+            const prompt = z80 ? this.L.basicClearWorkPrompt : this.L.basicConfirmClear;
+            if (!window.confirm(prompt(id.toUpperCase(), slot))) return;
+            if (z80) this._z80Book.clear(id, slot);
+            else this._starterBook.write(id, slot, null);
+        }
+        this.setState({basicLearner: slot, basicRememberVisitors: false, basicResults: this.electronResults(slot)});
+    }
+
+    electronStarterIds () {
+        if (this.state.lang !== 'basic' || this.academyOwnsDocument()) return [];
+        const profile = this.selectedBasicProfile();
+        if (!profile || profile === this.state.libraryProgram?.basicProfile) return [];
+        if (profile.id === 'bbc' && this.codeDevice() === 'z80') return liveActivities;
+        if (!['crispbasic', 'crispbasic-sdl'].includes(profile.id) || this.codeDevice()) return [];
+        return ['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock',
+            'gomoku', 'message', 'patterns', 'marslander', 'bugzap', 'island',
+            'planets', 'bye', 'greeter', 'rivergame', 'turtle', 'solver'];
+    }
+
+    loadElectronLearning (url) {
+        return import(/* webpackIgnore: true */ url);
+    }
+
+    compiledElectronAvailable () {
+        return globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function' &&
+            typeof DecompressionStream === 'function' && Boolean(globalThis.crypto?.subtle);
+    }
+
+    compiledElectronActive () {
+        const selected = this._starterWasm;
+        return Boolean(selected && this.selectedBasicProfile()?.id === 'crispbasic-sdl' &&
+            this.state.basicFilename === selected.filename && this.activeCode() === selected.source &&
+            this.compiledElectronAvailable());
+    }
+
+    async loadElectronStarter (value) {
+        const match = /^(wasm-)?(en|de)-([a-z]+)$/.exec(value);
+        if (!match) return;
+        const [, compiled, language, id] = match;
+        if (compiled && (this.selectedBasicProfile()?.id !== 'crispbasic-sdl' ||
+            !this.compiledElectronAvailable())) return;
+        const request = this._starterRequest = {};
+        const route = this._codeRunRoute;
+        const profile = this.selectedBasicProfile()?.id;
+        const z80 = profile === 'bbc';
+        const current = this.activeCode();
+        const documentAtStart = this.state.codeDocument;
+        const available = () => !this._unmounted && this._starterRequest === request &&
+            !this.state.busy && !this.state.running && !this.state.basicResetting &&
+            this._codeRunRoute === route && this.selectedBasicProfile()?.id === profile &&
+            this.electronStarterIds().includes(id) &&
+            this.state.codeDocument === documentAtStart && this.activeCode() === current;
+        if (!available()) return;
+        const activity = id + '-' + language + '.bas';
+        const filename = z80 ? (language === 'de' ? 'de-' : '') + id + '.bas' : activity;
+        try {
+            const folder = new URL('static/crispbasic/electron/', document.baseURI);
+            const learningURL = new URL('learning.mjs', folder).href;
+            const [listing, help, api] = await Promise.all([
+                compiled ? loadElectronWasm(electronCatalogue.editions.find(entry => entry.source === activity)) :
+                    fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
+                fetch(new URL('controls.json', folder)),
+                (z80 ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
+                    this.loadElectronLearning(learningURL) : null
+            ]);
+            if ((!compiled && !listing.ok) || !help.ok) throw new Error('Missing Electron listing');
+            const [source, hints] = await Promise.all([compiled ? listing.source : listing.text(), help.json()]);
+            const controls = hints[activity];
+            // Some static servers return their HTML shell for a missing path.
+            const valid = z80 ? /^\d+ REM BW-LIVE$/m.test(source) && this.z80BasicNumberingIssue(source) === null :
+                /^PROCmain$/m.test(source);
+            if (!valid || typeof controls !== 'string') throw new Error('Invalid listing');
+            if (!available()) return;
+            if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
+            if (api && !this._starterBook) this._starterBook = api.progressBook(() => window.localStorage);
+            if (api && z80 && !this._z80Book) this._z80Book = z80Book(() => window.localStorage, this._starterBook);
+            this._starterWasm = compiled ? listing : null;
+            this._starterLesson = api ? {id, filename, source, api, z80} : null;
+            const slot = this.state.basicLearner || '1';
+            if (z80) {
+                // A device selected via the library can still have a targetless
+                // document. Pin the Z80 on this edit so reopening it keeps BBCZ80.
+                const edited = editCodeDocument(this.codeDocumentSnapshot(), {
+                    lang: 'basic', code: source, target: 'z80', runtime: null,
+                    generationOptions: {...this.codeGenerationOptions(), basicProfile: 'bbc', basicLineNumbers: true}
+                });
+                this.setState({...this.withRetainedDrafts(this.codeDocumentState(edited), this.state, 'basic', 'z80'),
+                    authoredSources: {...this.state.authoredSources, basic: source},
+                    basicWarnings: [], basicGenerationFailed: false});
+            } else this.setActiveCode(source);
+            this.setState({basicFilename: filename, basicDiagnostic: null, status: controls,
+                basicLearner: slot, basicRememberVisitors: false,
+                basicResults: this._starterLesson ? this.electronResults(slot) : null,
+                basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
+        } catch (error) {
+            if (available()) this.setState({status: compiled ? this.L.basicWasmStarterError : this.L.basicStarterError});
+        }
+    }
+
+    directBasicKey (event) {
+        const z80 = this._retroBasicRun?.z80;
+        const run = this._crispBasicRun;
+        if ((!z80 && (!run?.runner || run.cancelled)) || !this.state.basicDirectKeys ||
+            event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent?.isComposing ||
+            (event.key === 'Tab' && event.shiftKey)) return;
+        const codes = {ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139,
+            Enter: 13, Tab: 9, Backspace: 8, Delete: 127};
+        const code = codes[event.key] ?? (event.key.length === 1 ? event.key.charCodeAt(0) : 0);
+        if (event.key !== 'Escape' && (!Number.isInteger(code) || !code || code > 255)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Escape') {
+            event.currentTarget.blur();
+            return;
+        }
+        try {
+            if (z80) {
+                if (!z80.feedKey(code)) this.setState({basicInputError: this.L.basicKeysFull});
+                else if (this.state.basicInputError) this.setState({basicInputError: ''});
+            } else {
+                run.runner.writeInput(String.fromCharCode(code));
+                this.setState({basicInputValue: '', basicInputError: ''});
+            }
+        } catch (error) { this.setState({basicInputError: error.message}); }
+    }
+
     sendCrispBasicInput (event) {
         if (event) event.preventDefault();
         const run = this._crispBasicRun;
@@ -11214,7 +11458,7 @@ ${document.code}` : document.code;
         if (!run || !run.runner || run.cancelled) return;
         try {
             run.runner.endInput();
-            this.setState({basicInputMethod: null, basicInputValue: '', basicInputError: ''});
+            this.setState({basicDirectKeys: false, basicInputMethod: null, basicInputValue: '', basicInputError: ''});
         } catch (error) { this.setState({basicInputError: error.message}); }
     }
 
@@ -11341,6 +11585,7 @@ ${document.code}` : document.code;
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
         return Boolean(profile?.browser ||
+            (state.basicProfile === 'crispbasic' && state.basicPortableLibrary) ||
             (profile?.id === 'bbc' && !this.codeDevice() && state.basicEngine === 'crispbasic'));
     }
 
@@ -12164,22 +12409,30 @@ ${document.code}` : document.code;
         const controller = new AbortController();
         const {signal} = controller;
         const matchesSource = () => this.activeCode() === code;
+        this._z80Sound?.stop();
+        this._z80Sound = null;
         const request = this._retroBasicRun = {controller, matchesSource, frame: null};
         const ownsRun = () => !this._unmounted && this._retroBasicRun === request;
         const fail = error => {
             if (!ownsRun()) return;
             this._retroBasicRun = null;
-            this.setState({output: `Error: ${error.message}`, running: false, status: ''});
+            this._z80Sound?.stop();
+            this._z80Sound = null;
+            this.setState({output: `Error: ${error.message}`, running: false, status: '',
+                basicDirectKeys: false, basicInputError: '', basicRawOutput: ''});
         };
         this.setState(s => ({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, basicInputMethod: null,
-            basicOutputRunId: s.basicOutputRunId + 1}));
+            basicDirectKeys: false, basicInputError: '', basicOutputRunId: s.basicOutputRunId + 1}));
         this.closeBbcZ80Screen();
         try {
             const isBbc = profile === 'bbc';
-            let runner;
+            // Electron Starter Z80 lessons keep the CP/M runner and its learner
+            // records; any other BBC listing runs the Acorn (Tube) build below.
+            const acorn = isBbc && !(this._starterLesson?.z80 && this.electronLessonActive());
             let display = null;
-            if (isBbc) {
+            let acornRunner = null;
+            if (acorn) {
                 // The Acorn (Tube) build of BBC BASIC (Z80) over a MOS shim: MODE,
                 // GCOL, PLOT, CIRCLE, SOUND, … become VDU bytes and MOS calls
                 // instead of the CP/M build's "Sorry". Its screen is the Controller's
@@ -12198,38 +12451,103 @@ ${document.code}` : document.code;
                         keyDown: key => live.keyDown(key), keyUp: key => live.keyUp(key)}}) || null;
                 this._bbcZ80Screen = display;
                 if (display) this.setState({basicOnScreen: true});
-                runner = live.start(runSource, display ? {maxSteps: Infinity, interactive: true} :
+                acornRunner = live.start(runSource, display ? {maxSteps: Infinity, interactive: true} :
                     {maxSteps: 200_000_000, inputs: []});
-            } else {
-                const {BasicMachineRunner: Runner} = await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js');
+            }
+            const Runner = acorn ? null : isBbc ?
+                (await import(/* webpackChunkName: "bw-board" */ '../../lib/bw-basic/live-bbc-z80.js')).LiveBbcZ80Runner :
+                (await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js')).BasicMachineRunner;
+            if (!ownsRun()) return;
+            let bytes = null;
+            if (!acorn) {
+                const filename = isBbc ? 'bbcbasic.com' : 'basic.rom';
+                const res = await fetch(isBbc ? 'static/roms/bbcbasic.com' : 'static/roms/basic.rom', {signal});
                 if (!ownsRun()) return;
-                const res = await fetch('static/roms/basic.rom', {signal});
+                if (!res.ok) throw new Error(`Failed to load ${filename}`);
+                bytes = new Uint8Array(await res.arrayBuffer());
                 if (!ownsRun()) return;
-                if (!res.ok) throw new Error('Failed to load basic.rom');
-                const bytes = new Uint8Array(await res.arrayBuffer());
-                if (!ownsRun()) return;
-                runner = new Runner({rom: bytes}).start(code, {maxMs: 30000, inputs: []});
+            }
+            // A marker in a pasted or edited program never grants access to a
+            // learner slot. Only the picker and its fixed INTRO catalogue do.
+            const lesson = this._starterLesson;
+            const slot = this.state.basicLearner || '1';
+            const current = () => ownsRun() && this._starterLesson === lesson && matchesSource() &&
+                this.state.basicLearner === slot && this.electronLessonActive();
+            const remember = Boolean(this.state.basicRememberVisitors);
+            const startZ80 = (source, activity) => {
+                const id = activity?.id || lesson?.id;
+                const learner = lesson?.z80 && current() && recordsActivity(id) && id !== 'intro' ?
+                    {book: this._z80Book, slot, id, current, remember,
+                        changed: () => this.setState({basicResults: this.electronResults(slot)})} : null;
+                return new Runner({com: bytes, audio: true}).start(source,
+                    {maxSteps: 200_000_000, activity, epoch: activity?.epoch, learner});
+            };
+            let runner = acornRunner || (isBbc ? startZ80(runSource) :
+                new Runner({rom: bytes}).start(code, {maxMs: 30000, inputs: []}));
+            if (isBbc && !acorn) {
+                request.z80 = runner;
+                this._z80Sound = runner.sound;
             }
             this.setState({status: '', basicIsBbc: isBbc});
             const pumpSlice = isBbc ? 500_000 : 50;
-            const tick = () => {
+            const collection = isBbc && runner.activity ? new Map([[runner.activity.language + '-intro', runSource]]) : null;
+            let transfers = 0;
+            const tick = async () => {
                 request.frame = null;
                 if (!ownsRun()) return;
                 try {
                     const result = runner.pump(pumpSlice);
-                    const basicRawOutput = isBbc ? runner.rawOutput : '';
+                    // The CP/M loader echoes the entire listing. Only feed the
+                    // program's byte stream to the VDU, including partial commands.
+                    const basicRawOutput = acorn ? runner.rawOutput : isBbc ? result.output : '';
                     display?.update({output: runner.programRaw, inputMethod: runner.inputMethod});
+                    if (collection && result.done && result.reason === 'ok' && runner.next) {
+                        // Only packaged menu choices can yield a filename. Keep the
+                        // editor's INTRO buffer and Direct keys focus across programs.
+                        if (++transfers > 4) throw new Error('Too many automatic program changes');
+                        const next = runner.next;
+                        const key = next.language + '-' + next.id;
+                        if (!collection.has(key)) {
+                            const response = await fetch('static/crispbasic/electron-z80/' + next.filename, {signal});
+                            if (!response.ok) throw new Error('Failed to load ' + next.filename);
+                            collection.set(key, await response.text());
+                        }
+                        if (!ownsRun()) return;
+                        runner = request.z80 = startZ80(collection.get(key), next);
+                        this._z80Sound = runner.sound;
+                        this.setState(s => ({basicOutputRunId: s.basicOutputRunId + 1, basicRawOutput: '',
+                            output: '…', basicInputError: '', status: next.filename}));
+                        if (ownsRun()) request.frame = requestAnimationFrame(tick);
+                        return;
+                    }
                     if (!result.done) {
-                        this.setState({output: result.output || '…', basicRawOutput});
+                        if (result.waiting) transfers = 0;
+                        if (collection && result.phase !== 'running' && this.state.basicDirectKeys) {
+                            request.frame = requestAnimationFrame(tick);
+                            return;
+                        }
+                        const basicDirectKeys = isBbc && !acorn && result.phase === 'running';
+                        const output = result.output || '…';
+                        // Timed waits still need a pump, but no repeated React paints.
+                        // Avoid showing only the clear-screen or the top of a
+                        // long redraw. Still paint progress during long searches.
+                        if ((!result.live || result.waiting || !request.lastPaint ||
+                            performance.now() - request.lastPaint >= 300) &&
+                            (this.state.output !== output || this.state.basicDirectKeys !== basicDirectKeys)) {
+                            request.lastPaint = performance.now();
+                            this.setState({output, basicRawOutput, basicDirectKeys});
+                        }
                         if (ownsRun()) request.frame = requestAnimationFrame(tick);
                         return;
                     }
                     this._retroBasicRun = null;
                     let suffix = '';
-                    if (result.reason === 'budget') suffix = '\n' + this.L.basicBudget(isBbc ? 0 : 30000);
+                    if (result.reason === 'budget') suffix = '\n' + (isBbc ? this.L.basicZ80Budget : this.L.basicBudget(30000));
+                    else if (result.reason === 'output-limit') suffix = '\n' + this.L.basicZ80OutputLimit;
                     else if (result.reason === 'input-exhausted') suffix = '\n' + this.L.basicInputExhausted;
                     else if (result.reason === 'no-ready-prompt') suffix = '\n' + this.L.basicNoPrompt;
-                    this.setState({output: (result.output + suffix).trim() || '(no output)', running: false, basicRawOutput});
+                    this.setState({output: (result.output + suffix).trim() || '(no output)', running: false, basicRawOutput,
+                        basicDirectKeys: false, basicInputError: '', status: isBbc ? suffix.trim() : ''});
                 } catch (error) {
                     fail(error);
                 }
@@ -14497,6 +14815,9 @@ ${document.code}` : document.code;
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'
+        ) : basicProfile?.id === 'bbc' ? local(
+            'Run starts BBC BASIC on the Z80. Click Direct keys for INPUT and GET. The Electron examples use VDU graphics and a live clock. Choose a learner before Run to continue saved activities.',
+            'Ausführen startet BBC BASIC auf dem Z80. Klicke für INPUT und GET auf „Direkte Tasten“. Die Electron-Beispiele nutzen VDU-Grafik und eine laufende Uhr. Wähle vor dem Start eine Person, um Gespeichertes fortzusetzen.'
         ) : standalone?.id === 'cpcbasic' ? local(
             'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
             'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
@@ -14510,8 +14831,8 @@ ${document.code}` : document.code;
             `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
             `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
         ) : standalone?.id === 'crispbasic-sdl' ? local(
-            'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
-            'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
+            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Hosts without isolation show a VDU preview.',
+            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. Ohne Isolation gibt es eine VDU-Vorschau.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -15594,7 +15915,9 @@ ${document.code}` : document.code;
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
-                                {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
+                                {basicRunProfile.id === 'crispbasic-sdl' && this.compiledElectronActive() ?
+                                    (german ? '▶ Wasm ausführen' : '▶ Run Wasm') :
+                                    picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
                                         basicRunProfile.circuitHost ? (german ? '▶ In der Schaltung ausführen' : '▶ Run in Circuit') :
@@ -16321,6 +16644,7 @@ ${document.code}` : document.code;
                 </option>}
             </>;
         };
+        const starterIds = this.electronStarterIds();
         const selectedBasicId = ackBasicActive ? ACK_BASIC_PROFILE : basicProfile?.id;
         const basicProfileOnMachine = profile => profile.id === ACK_BASIC_PROFILE ?
             ackBasicAvailable(codeDevice, profileEnvironment) : basicProfileCompatible(profile, codeDevice);
@@ -16360,6 +16684,58 @@ ${document.code}` : document.code;
                         <span aria-hidden="true">⇄</span><span data-basic-option-label>{this.L.basicPortableLibrary}</span>
                     </label>
                 ) : null}
+                {starterIds.length > 0 &&
+                    <select aria-label={this.L.basicStarter} title={this.L.basicStarter} value=""
+                        data-testid="bw-crispbasic-electron" style={{maxWidth: '15em'}}
+                        disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                        onChange={event => this.loadElectronStarter(event.target.value)}>
+                        <option value="" disabled>{this.L.basicStarter}</option>
+                        {(german ? ['de', 'en'] : ['en', 'de']).map(language =>
+                            <optgroup key={language} label={language === 'de' ? 'Deutsch' : 'English'}>
+                                {starterIds.map(id =>
+                                    <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
+                            </optgroup>)}
+                        {basicProfile?.id === 'crispbasic-sdl' && (german ? ['de', 'en'] : ['en', 'de']).map(language =>
+                            <optgroup key={'wasm-' + language} disabled={!this.compiledElectronAvailable()}
+                                label={'Wasm · ' + (language === 'de' ? 'Deutsch' : 'English')}>
+                                {starterIds.map(id =>
+                                    <option key={id} value={'wasm-' + language + '-' + id}>{id.toUpperCase()} · Wasm</option>)}
+                            </optgroup>)}
+                    </select>}
+                {starterIds.length > 0 && basicProfile?.id === 'crispbasic-sdl' && this._starterWasm &&
+                    this._starterWasm.filename === this.state.basicFilename &&
+                    <span data-testid="bw-electron-execution">
+                        {this.compiledElectronActive() ? (german ? 'Wasm · offline' : 'Offline Wasm') :
+                            (german ? 'Bearbeitet · SDL-Interpreter' : 'Edited · SDL interpreter')}
+                    </span>}
+                {starterIds.length > 0 && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
+                        basicProfile?.id === (this._starterLesson.z80 ? 'bbc' : 'crispbasic') &&
+                        (this.electronLessonActive() ? <>
+                            <select data-testid="bw-electron-learner" aria-label={this.L.basicLearner}
+                                value={this.state.basicLearner} title={this.L.basicProgressHere}
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                onChange={event => this.selectElectronLearner(event.target.value)}>
+                                {[1, 2, 3].map(n => <option key={n} value={n}>{this.L.basicLearner} {n}</option>)}
+                            </select>
+                            <span data-testid="bw-electron-results" title={this.L.basicProgressHere}>
+                                {this.electronProgress()}
+                                {!(this._starterLesson.z80 ? this._z80Book : this._starterBook).persistent &&
+                                    ' · ' + this.L.basicProgressTemporary}
+                            </span>
+                            {this._starterLesson.z80 && ['intro', 'greeter'].includes(this._starterLesson.id) &&
+                                <label data-basic-toggle title={this.L.basicVisitors}>
+                                    <input type="checkbox" data-testid="bw-electron-visitors"
+                                        checked={Boolean(this.state.basicRememberVisitors)}
+                                        disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                        onChange={e => this.setState({basicRememberVisitors: e.target.checked})} />
+                                    <span data-basic-option-label>{this.L.basicVisitors}</span>
+                                </label>}
+                            {this.state.basicResults && <button type="button" data-testid="bw-electron-clear"
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                onClick={() => this.selectElectronLearner(this.state.basicLearner, true)}>
+                                {this._starterLesson.z80 ? this.L.basicClearWork : this.L.basicClearScores}
+                            </button>}
+                        </> : <span data-testid="bw-electron-paused">{this.L.basicProgressPaused}</span>)}
                 {this.usesCrispBasicInterpreter(basicProfile) && <>
                     <label data-basic-toggle title={this.L.basicConnectCircuit}>
                         <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(basicProfile?.circuitHost || this.state.basicConnectCircuit)}
@@ -17173,6 +17549,19 @@ ${document.code}` : document.code;
                     <React.Suspense fallback={null}>
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
+                ) : null}
+                {(this.state.crispBasicActive || this._retroBasicRun?.z80) && this.state.basicDirectKeys ? (
+                    <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8}}>
+                        <button type="button" data-testid="bw-crispbasic-direct-keys"
+                            onClick={event => event.currentTarget.focus()}
+                            onKeyDown={event => this.directBasicKey(event)}
+                            style={{padding: '6px 10px', cursor: 'pointer'}}>
+                            {this.L.basicKeys}
+                        </button>
+                        <span style={{fontSize: 12}}>{this.L.basicKeysHelp}</span>
+                        {this._retroBasicRun?.z80 && this.state.basicInputError &&
+                            <span role="alert" style={{color: '#b91c1c'}}>{this.state.basicInputError}</span>}
+                    </div>
                 ) : null}
                 {this.state.crispBasicActive && this.state.basicInputMethod && !basicOnScreen ? (
                     <form onSubmit={event => this.sendCrispBasicInput(event)}

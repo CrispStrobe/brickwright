@@ -161,6 +161,9 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
         const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
         let circuitSignal;
         const views = [];
+        const benchWindow = new EventTarget();
+        let focuses = 0;
+        benchWindow.addEventListener('bw-focus-example-canvas', () => { focuses++; });
         const Editor = codeDocumentEditorClass(source, exampleMethods, {
             pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
             setCircuitView: view => views.push(view),
@@ -169,7 +172,7 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
                 circuitSignal = signal;
                 return pause.promise;
             },
-            window: {dispatchEvent () {}}
+            window: benchWindow
         });
         const editor = new Editor();
         const applied = [], titles = [];
@@ -204,6 +207,7 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
         const data = JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url)));
         pause.resolve({ok: true, json: async () => data});
         await selection;
+        assert.equal(focuses, outcome === 'install' ? 1 : 0);
         if (outcome !== 'install') {
             assert.deepEqual(applied, gallerySuperseded ? [data] : []);
             assert.deepEqual(titles, []);

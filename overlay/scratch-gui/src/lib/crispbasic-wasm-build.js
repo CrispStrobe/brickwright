@@ -99,8 +99,11 @@ const validate = async (bytes, target, assembler, debug) => {
         imports.filter(item => item.module === 'crispbasic_debug' && item.name === name).length === 1)) {
         throw new Error('The compiler did not return a mixed BASIC debug module.');
     }
+    // Only the compiled graphics request function is provided by the SDL
+    // display. The ABI, signature and memory are validated by the worker.
     const foreign = imports.find(item =>
-        assembler ? !electronImport(item, debug) : !ALLOWED_IMPORTS[target].has(item.module));
+        assembler ? !electronImport(item, debug) : !ALLOWED_IMPORTS[target].has(item.module) &&
+            !(item.module === 'crispbasic_graphics' && item.name === 'request' && item.kind === 'function'));
     if (foreign) {
         throw new Error(target === 'wasm32-wasi' && foreign.module === 'crispbasic' ?
             'The compiler returned a Brickwright GPIO module for the WASI target.' :

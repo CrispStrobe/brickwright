@@ -551,6 +551,10 @@ jobs:
         env:
           BW_BASIC_6502_ARTIFACTS: artifacts/crispbasic-production/6502
         run: node scripts/verify-code-basic-6502.mjs 2>&1 | tee artifacts/crispbasic-production/6502.log
+      - name: Play packaged Electron Wasm from the Code picker and stop a pending GET
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 3
+        run: node scripts/verify-electron-wasm.mjs --built
       - name: Drive the Code editor routes with the qualified WASM payload
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 8

@@ -68,6 +68,7 @@ function startSession (id) {
                 const {mountCompiledSdl} = await import('./compiled-viewer.mjs');
                 if (!active) return;
                 compiled = mountCompiledSdl(data.application, {
+                    starter: data.starter === true,
                     onReady: () => {
                         status.hidden = true;
                         report('status', 'Press Start in Controller Widgets.');

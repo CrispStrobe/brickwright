@@ -8,6 +8,7 @@ import {createCrispBasicPackage, packageCrispBasic, CRISPBASIC_SOURCE_FILES} fro
 import {verifyCrispBasicProductionAssets} from '../scripts/verify-crispbasic-production-assets.mjs';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -29,6 +30,14 @@ async function fixture(t) {
     const destination = join(directory, 'static/crispbasic');
     const sources = new Set([...WASM_LOCAL_INPUTS, ...CRISPBASIC_SOURCE_FILES, 'package.json',
         'LICENSE', 'THIRD-PARTY-NOTICES.md']);
+    const starter = 'examples/electron-starter';
+    const {programs} = await readJSON(join(root, 'packages/crisp-basic', starter, 'manifest.json'));
+    sources.add(starter + '/manifest.json');
+    sources.add(starter + '/web/learning.mjs');
+    sources.add(starter + '/de/activities.json');
+    for (const {id} of programs) {
+        sources.add(starter + '/' + id + '.bas');
+    }
     for (const source of sources) {
         await write(packageRoot, source, await readFile(join(root, 'packages/crisp-basic', source)));
     }
@@ -300,4 +309,37 @@ test('production qualification refuses a stale build identity and a page without
         await assert.rejects(verifyCrispBasicProductionAssets(options),
             /Non-local production script|Unsafe production script|Expected the webpack production GUI entry/);
     }
+});
+
+test('clean web builds include the pinned interpreter, its audio modules and matching notices', async () => {
+    const {files, manifest} = await createCrispBasicPackage(undefined, {bundled: true});
+    for (const name of ['src/web-audio-sound.mjs', 'src/bbc-sound.mjs', 'src/wasm-worker.mjs',
+        'licenses/BBCSDL-LICENSE.txt', 'licenses/EMSCRIPTEN-LICENSE.txt']) {
+        assert.ok(manifest.files[name], name);
+    }
+    const listings = [...files.keys()].filter(name => name.startsWith('electron/') && name.endsWith('.bas'));
+    const help = JSON.parse(files.get('electron/controls.json'));
+    assert.equal(listings.length, 36);
+    assert.deepEqual(files.get('electron/learning.mjs'),
+        await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/web/learning.mjs')));
+    assert.ok(!listings.some(path => path.includes('/intro-')));
+    assert.deepEqual(Object.keys(help).sort(), [...listings.map(path => basename(path)), 'intro-en.bas', 'intro-de.bas'].sort());
+    const piano = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8');
+    for (const language of ['en', 'de']) {
+        const source = files.get('electron/piano-' + language + '.bas').toString('utf8');
+        assert.equal(source, starterSource(piano, 'piano', language));
+        assert.match(source, /Rücktaste löscht/);
+    }
+    const record = JSON.parse(files.get('wasm/build.json'));
+    assert.equal(record.compilerCommand.executable, 'emcc');
+    assert.equal(record.moduleSha256, manifest.files['wasm/crispbasic.mjs'].sha256);
+    assert.equal(record.wasmSha256, manifest.files['wasm/crispbasic.wasm'].sha256);
+    const mod = await WebAssembly.compile(files.get('wasm/crispbasic.wasm'));
+    assert.ok(WebAssembly.Module.exports(mod).some(entry => entry.name === 'crisp_run'));
+});
+
+test('the bundled interpreter cannot mask an edited local C host', async t => {
+    const options = await fixture(t);
+    await write(options.packageRoot, 'wasm/crispbasic.c', 'stale host');
+    await assert.rejects(packageCrispBasic({...options, bundled: true}), /SHA-256 mismatch: wasm\/crispbasic.c/);
 });

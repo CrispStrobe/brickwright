@@ -44,12 +44,13 @@ export class CrispBasicOutput {
         this.rawOutput = '';
         this.output = '';
     }
-    append (bytes) {
+    append (bytes, printer) {
         this.rawOutput += vduLatin1(bytes);
         let text = '';
         for (const byte of bytes) {
             for (const event of this.decoder.push(byte)) {
-                if (event.type === 'char') text += event.char;
+                if (event.type === 'vdu' && event.code === 1) printer?.(event.params[0]);
+                else if (event.type === 'char') text += event.char;
                 else if (event.type === 'newline') text += '\n';
                 else if (event.type === 'cr') text += '\r';
             }
@@ -75,14 +76,15 @@ const loadBrowserRuntime = async url => import(/* webpackIgnore: true */ url);
  * and import.meta.url out of webpack's legacy GUI graph. loadRuntime/baseURL
  * are trusted embedding configuration; neither is taken from BASIC source. */
 export class CrispBasicRunner {
-    constructor ({onEvent, assetBaseURL, loadRuntime = loadBrowserRuntime,
+    constructor ({onEvent, printer, assetBaseURL, loadRuntime = loadBrowserRuntime,
         timeoutMs = DEFAULT_TIMEOUT_MS, maxOutputBytes = DEFAULT_OUTPUT_BYTES, circuit} = {}) {
         if (onEvent !== undefined && typeof onEvent !== 'function') throw new TypeError('onEvent must be a function');
         if (typeof loadRuntime !== 'function') throw new TypeError('loadRuntime must be a function');
         if (circuit !== undefined && (!circuit || typeof circuit !== 'object' || !circuit.runtime)) {
             throw new TypeError('circuit must supply the active GUI runtime');
         }
-        this._options = {onEvent, assetBaseURL, loadRuntime, circuit,
+        if (printer !== undefined && typeof printer !== 'function') throw new TypeError('printer must be a function');
+        this._options = {onEvent, printer, assetBaseURL, loadRuntime, circuit,
             timeoutMs: positiveInteger(timeoutMs, 'timeoutMs'),
             maxOutputBytes: positiveInteger(maxOutputBytes, 'maxOutputBytes')};
         this._state = 'idle';
@@ -192,7 +194,7 @@ export class CrispBasicRunner {
                     const onEvent = event => {
                         if (active !== this._active || active.reason || active.finished) return;
                         if (event.type === 'output') {
-                            this._output.append(event.bytes);
+                            this._output.append(event.bytes, this._options.printer);
                             this._view();
                         } else if (event.type === 'input') {
                             this._inputMethod = event.method;

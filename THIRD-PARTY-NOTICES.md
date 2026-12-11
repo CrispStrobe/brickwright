@@ -2070,8 +2070,10 @@ in `firmware/bbc-video-6502/main.s`. Copyright (c) 2026, Christian Ströbele
 
 ## CrispBASIC restricted WASM runtime — BSD-3-Clause / zlib
 
-Builds prepared with `npm run build:crispbasic` also ship the restricted
-CrispBASIC browser interpreter under `static/crispbasic/`. Its C interpreter
+Integrated GUI builds ship the restricted CrispBASIC browser interpreter
+under `static/crispbasic/`. The offline build in `services/crispbasic-browser/`
+and local builds from `npm run build:crispbasic` use the same inputs and
+licence checks. The C interpreter
 comes from **BBCSDL**, copyright (c) 2021 Richard T. Russell, under the
 **zlib licence**, pinned to commit `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f` of
 https://github.com/rtrussell/BBCSDL. CrispBASIC's host, worker and session code

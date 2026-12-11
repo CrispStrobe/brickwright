@@ -5,6 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
+import {z80Book, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
+import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
@@ -43,7 +46,7 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError, isRetroProfile});
+    {liveActivities, z80Book, recordsActivity, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError, isRetroProfile});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -87,7 +90,7 @@ function fixture({loadGate = null, disposeGate = null, runFailure = null, dispos
         L: {basicCrispLoading: 'loading', basicCrispRunning: 'running', basicCrispError: 'error',
             basicZ80Numbering: line => `Z80 needs valid increasing numbered statements at editor line ${line}; regenerate or use CrispBASIC`,
             basicCrispCompleted: code => `completed:${code}`, basicCrispStopped: 'stopped',
-            basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
+            basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicActivityTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
             basicCrispSimulationLimit: 'simulation-limit',
             basicCrispResetDone: 'reset', basicInputKeyError: 'one Latin-1 character'},
         setState(update) { const patch = typeof update === 'function' ? update(this.state) : update;
@@ -109,7 +112,7 @@ test('BBC Run sends the exact edited source and filename to the interactive WASM
     const source = '100 REM retained filename and physical lines\n\n200 PRINT "é"\n';
     f.editor.state.buffers.basic = source;
     const pending = f.editor.runBasic(); await f.entered.promise;
-    assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
+    assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 600000, maxOutputBytes: 8388608}]);
     assert.equal(f.editor.state.running, true);
     assert.equal(f.runnerOptions.circuit, undefined, 'Circuit access remains opt-in');
     f.emit({...view('é\n'), rawOutput: '\x16\x01é\r\n'});
@@ -323,6 +326,103 @@ test('the Circuit profile captures its board and controller before the runtime i
     assert.deepEqual(expectedController.controllerKinds, ['arduino_uno']);
     f.completion.resolve(done);
     await pending;
+});
+
+test('Electron selection uses the running profile and never overwrites a retargeted or edited listing', async () => {
+    const requests = [];
+    const gate = deferred();
+    const source = '1 REM SPDX-License-Identifier: BSD-3-Clause\n2 REM BW-LIVE\n3 END\n';
+    const hints = {'keyboard-de.bas': '9 Statistik', 'solver-en.bas': 'P run'};
+    let delayed = false, body = source, confirm = true;
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, z80Book, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
+        window: {confirm: () => confirm},
+        fetch: async url => {
+            requests.push(url.pathname);
+            if (delayed) await gate.promise;
+            return {ok: true, json: async () => hints, text: async () => body};
+        }
+    });
+    const {editor} = fixture();
+    Object.setPrototypeOf(editor, Picker.prototype);
+    editor.loadElectronLearning = async () => learning;
+    Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
+    assert.equal(editor.electronStarterIds().length, 18);
+    Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
+    assert.deepEqual(editor.electronStarterIds(), liveActivities);
+    await editor.loadElectronStarter('en-missing');
+    assert.deepEqual(requests, []);
+    await editor.loadElectronStarter('de-keyboard');
+    assert.deepEqual(requests, ['/ide/static/crispbasic/electron-z80/de-keyboard.bas',
+        '/ide/static/crispbasic/electron/controls.json']);
+    assert.equal(editor.activeCode(), source);
+    assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
+    assert.equal(editor.state.status, '9 Statistik');
+    assert.equal(editor.state.basicLineNumbers, true);
+    assert.equal(editor.state.codeDocument.target, 'z80');
+    assert.equal(editor.state.codeDocument.generationOptions.basicProfile, 'bbc');
+    assert.equal(editor.selectedBasicProfile().id, 'bbc');
+    assert.ok(editor.electronLessonActive());
+    assert.equal(editor._starterLesson.z80, true);
+    assert.equal(editor._z80Book.persistent, false);
+    editor.selectElectronLearner('3');
+    assert.equal(editor.state.basicLearner, '3');
+    for (const invalid of ['<!doctype html>', '10 PRINT 42', '2 REM BW-LIVE\n1 END']) {
+        body = invalid;
+        await editor.loadElectronStarter('en-solver');
+        assert.equal(editor.state.status, 'invalid');
+        assert.equal(editor.activeCode(), source);
+    }
+    body = source + '4 REM alternate\n';
+    confirm = false;
+    await editor.loadElectronStarter('en-solver');
+    assert.equal(editor.activeCode(), source);
+    assert.equal(requests.at(-2), '/ide/static/crispbasic/electron-z80/solver.bas');
+    confirm = true;
+    delayed = true;
+    const obsolete = editor.loadElectronStarter('en-solver');
+    Object.assign(editor.state, {libraryTarget: 'eater6502', basicProfile: 'ms'});
+    assert.deepEqual(editor.electronStarterIds(), []);
+    gate.resolve();
+    await obsolete;
+    assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
+    assert.equal(editor.activeCode(), source);
+    Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc'});
+    const edited = editor.loadElectronStarter('en-solver');
+    editor.setActiveCode('10 PRINT 123');
+    await edited;
+    assert.equal(editor.activeCode(), '10 PRINT 123');
+    editor.academyOwnsDocument = () => true;
+    assert.deepEqual(editor.electronStarterIds(), []);
+});
+
+test('SDL Controller picker opens both readable editions without inheriting an in-app learner slot', async () => {
+    const source = 'REM SPDX-License-Identifier: BSD-3-Clause\nlang%=1\nPROCmain\nEND\n';
+    const requests = [];
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, z80Book, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
+        window: {confirm: () => true},
+        fetch: async url => {
+            requests.push(url.pathname);
+            return {ok: true, json: async () => ({'keyboard-de.bas': '9 Statistik', 'keyboard-en.bas': '9 Progress'}),
+                text: async () => url.pathname.includes('-en.') ? source.replace('lang%=1', 'lang%=0') : source};
+        }
+    });
+    const {editor} = fixture();
+    Object.setPrototypeOf(editor, Picker.prototype);
+    Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
+    Object.assign(editor.state, {basicProfile: 'crispbasic-sdl', basicEngine: 'crispbasic-sdl'});
+    assert.equal(editor.selectedBasicProfile()?.id, 'crispbasic-sdl');
+    assert.equal(editor.electronStarterIds().length, 18);
+    assert.ok(!editor.electronStarterIds().includes('intro'));
+    for (const lang of ['en', 'de']) {
+        await editor.loadElectronStarter(lang + '-keyboard');
+        assert.equal(requests.at(-2), '/ide/static/crispbasic/electron/keyboard-' + lang + '.bas');
+        assert.equal(editor.state.basicFilename, 'keyboard-' + lang + '.bas');
+        assert.equal(editor.selectedBasicProfile()?.id, 'crispbasic-sdl');
+        assert.equal(editor.activeCode(), lang === 'de' ? source : source.replace('lang%=1', 'lang%=0'));
+        assert.equal(editor._starterLesson, null);
+    }
 });
 
 test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {
@@ -682,10 +782,11 @@ function terminal(output, resetKey = 1) {
     const operations = [];
     const paints = [];
     const ctx = Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill',
-        'save', 'rect', 'clip', 'restore', 'ellipse', 'drawImage'].map(key => [key, (...args) => {
+        'save', 'rect', 'clip', 'restore', 'arc', 'ellipse', 'drawImage'].map(key => [key, (...args) => {
         operations.push([key, ...args]);
         if (key === 'fillRect' || key === 'fillText') paints.push([key, ctx.fillStyle, ...args]);
     }]));
+    ctx.getImageData = (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)});
     const component = new Terminal({output, resetKey});
     component._canvasRef.current = {width: 320, height: 256, getContext: () => ctx};
     component.componentDidMount();
@@ -1091,4 +1192,83 @@ test('the SDL Code profile streams VDU to Controller without acquiring Circuit',
         if (previousIsolation) Object.defineProperty(globalThis, 'crossOriginIsolated', previousIsolation);
         else delete globalThis.crossOriginIsolated;
     }
+});
+
+test('MODE 1 and 9 paint the last cell, preserve split RGB and isolate each run', () => {
+    for (const mode of [1, 9]) {
+        const t = terminal(vdu(22, mode, 19, 12, 16, 9));
+        const canvas = t.component._canvasRef.current;
+        assert.deepEqual([canvas.width, canvas.height], [640, 512]);
+        t.update(t.component.props.output + vdu(20, 255, 17, 12, 31, 39, 31) + 'ü');
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'ü', 626, 509]);
+        assert.deepEqual(t.component.state.unsupported, []);
+        t.update(t.component.props.output + 'Z');
+        assert.match(t.component.state.unsupported[0], /40x32/);
+        t.update('Y', 2);
+        assert.deepEqual([canvas.width, canvas.height], [320, 256]);
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#ffffff', 'Y', 2, 13]);
+    }
+});
+
+test('MODE 9 draws circles, ellipses and transparent VDU 5 text at the graphics cursor', () => {
+    const t = terminal(vdu(22, 9, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0) +
+        plot(4, 100, 100) + plot(153, 20, 0) +
+        plot(4, 100, 100) + plot(4, 160, 100) + plot(197, 160, 120) + vdu(5) + 'B' + vdu(4) + 'C');
+    assert.deepEqual(t.operations.find(op => op[0] === 'arc').slice(1, 4), [50, 461, 10]);
+    assert.deepEqual(t.operations.find(op => op[0] === 'ellipse').slice(1, 5), [50, 461, 30, 10]);
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText'),
+        [['fillText', 'B', 82, 464], ['fillText', 'C', 2, 13]]);
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
+test('PLOT 77 and 133 respect both boundaries and exclude diagonal-only contacts', () => {
+    const t = terminal(vdu(22, 9));
+    t.ctx.getImageData = (x, y, w, h) => {
+        const data = new Uint8ClampedArray(w * h * 4).fill(255);
+        for (const i of [10, 11, w + 11, 2 * w + 12]) data.fill(0, 4 * i, 4 * i + 3);
+        return {data};
+    };
+    t.update(t.component.props.output + plot(77, 20, 1022) + plot(133, 20, 1022));
+    assert.deepEqual(t.operations.slice(-3), [
+        ['fillRect', 10, 0, 2, 1], ['fillRect', 10, 0, 2, 1], ['fillRect', 11, 1, 1, 1]
+    ]);
+});
+
+test('typing in direct mode cannot consume shortcuts or send to an INPUT line or stopped worker', async () => {
+    const f = fixture();
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    const key = (value, extra) => {
+        let captured = false;
+        f.editor.directBasicKey({key: value, ...extra, preventDefault() { captured = true; }, stopPropagation() {}});
+        return captured;
+    };
+    f.emit(view('>', 'key'));
+    assert.equal(key('Tab', {shiftKey: true}), false);
+    assert.equal(key('a', {metaKey: true}), false);
+    assert.equal(key('s', {ctrlKey: true}), false);
+    assert.equal(key('x', {nativeEvent: {isComposing: true}}), false);
+    assert.equal(key('€'), false);
+    for (const value of ['ä', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Tab', 'Backspace', 'Delete', ' ']) {
+        assert.equal(key(value), true);
+    }
+    f.emit(view('name?', 'line'));
+    assert.equal(key('x'), false);
+    f.emit(view('>', 'key'));
+    f.editor.stopCrispBasic();
+    assert.equal(key('q'), false);
+    await pending;
+    assert.deepEqual(f.calls.filter(call => call[0] === 'input').map(call => call[1].charCodeAt(0)),
+        [228, 136, 137, 138, 139, 9, 8, 127, 32]);
+});
+
+test('opening an old portable listing alone cannot grant Circuit access', async () => {
+    const f = fixture();
+    Object.assign(f.editor.state, {libraryTarget: 'arduino-uno', basicPortableLibrary: true,
+        basicProfile: 'crispbasic', basicConnectCircuit: false});
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    assert.equal(f.runnerOptions.circuit, undefined);
+    f.completion.resolve(done);
+    await pending;
 });
