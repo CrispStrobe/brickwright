@@ -135,6 +135,30 @@ try {
     await machine('c64-basic', 'c64', '10 PRINT "HELLO FROM THE C64 ";\n20 GOTO 10', 'print 6*7', '42', ['RUN/STOP']);
     await machine('crispbasic-cpc', 'cpc', '10 MODE 1\n20 PRINT "HELLO FROM THE CPC ";\n30 GOTO 20', 'PRINT 6*7', '42', ['ESC', 'ESC']);
 
+    // Compact CPC files: SAVE, NEW, LOAD, LIST through the Open CPC firmware's
+    // file doorbell (&B580), kept in this browser's file store.
+    {
+        await device.selectOption('cpc6128');
+        await profile.selectOption('compact-cpc');
+        await typeIntoEditor(page, '10 PRINT "ROUND TRIP"');
+        await run.click();
+        const widget = dock.getByTestId('bw-screen-face-cpc');
+        await widget.waitFor();
+        await page.waitForTimeout(2500);
+        await widget.getByTestId('bw-screen-face-canvas').click();
+        for (const line of ['SAVE "TRIP"', 'NEW', 'LOAD "TRIP"', 'LIST', 'LOAD "NOPE"']) {
+            await page.keyboard.type(line, {delay: 80});
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(2000);
+        }
+        const stored = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('bw-crispbasic-cpc-files-v1') || '{}')));
+        report['compact cpc files after SAVE'] = stored;
+        assert.ok(stored.some(name => name.startsWith('TRIP')), `SAVE reached the browser's file store: ${stored}`);
+        await widget.screenshot({path: `${shots}/compact-cpc-files.png`});
+        await stop.click({timeout: 10000}).catch(() => {});
+        await page.waitForTimeout(500);
+    }
+
     // C64 joystick and RESTORE: the loop paints the border with the port-2 bits, so
     // the stick shows on the frame; RUN/STOP+RESTORE then stops it through the NMI.
     {

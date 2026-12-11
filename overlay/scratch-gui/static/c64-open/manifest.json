@@ -4,14 +4,14 @@
   "vendored_by": "scripts/vendor-retro-machines.mjs",
   "kernal.bin": {
     "source": "https://github.com/CrispStrobe/Pascuals-BASIC",
-    "commit": "494e00c6c18f4e37b9b1a0a1163a2114f66ae553",
+    "commit": "b77c22c82825bcd9ffe1c833c055dfab79c584a9",
     "path": "bin/kernal_c64.bin",
     "license": "MIT",
     "upstream": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC (changes listed in NOTICE-Pascuals-BASIC)"
   },
   "basic.bin": {
     "source": "https://github.com/CrispStrobe/Pascuals-BASIC",
-    "commit": "494e00c6c18f4e37b9b1a0a1163a2114f66ae553",
+    "commit": "b77c22c82825bcd9ffe1c833c055dfab79c584a9",
     "path": "bin/basic_c64.bin",
     "license": "MIT (Microsoft BASIC-M6502)",
     "upstream": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC (changes listed in NOTICE-Pascuals-BASIC)"
@@ -24,18 +24,18 @@
   },
   "compact-c64.prg": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "cccdacb23226369d5290440a1334f60a26528e4c",
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
     "build": "sh compact/hal/c64/build.sh (llvm-mos SDK)",
     "path": "compact/build/c64/cbasic.prg",
     "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter); llvm-mos runtime: Apache-2.0 WITH LLVM-exception"
   },
   "sha256": {
-    "kernal.bin": "f98079ac69d70cedbe5cdab844de550d61ec3fb7f2cc6e965383f38592c2403d",
-    "basic.bin": "1c2aedba4fc06fdf0d94824e6fccf3861564159976cdd7dc715132ff7efdb814",
+    "kernal.bin": "fd80c7e5e8783c06a8ee9a9287148ca53b3f97e870cbacdb952ebe77f2ee6ce9",
+    "basic.bin": "727f07d4a57249421205eda4579984dc1d90438629a77c428bb178572e2131a1",
     "chargen.bin": "45e489ca0e845739a3d0a6b2a1aceae4b2011b0c9bad8993b0489ef510b50a38",
     "compact-c64.prg": "0a20d6f642f694b77451f0ceac817f334b9aebd098619f6bd6d8d1c8203c7a4f",
     "LICENSE-Pascuals-BASIC": "51fd03770723656523a3fe7e3fdaa403b6a7912009c7af671201b80fa80c185e",
-    "NOTICE-Pascuals-BASIC": "18dd5803a3357f1cb9f9ab76a6ae09cd135f9e5055c5310b6ee63b98e69cec6a",
+    "NOTICE-Pascuals-BASIC": "bf182a9f5711b083e6bb2e287006762dad3bf65499aa08dc288e5032d4727b2f",
     "LICENSE-Microsoft-BASIC": "561ee3b30fa5ad0b65e542e85212960769eb9b26d68dca285b739486fa2ce10a",
     "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af"
   }

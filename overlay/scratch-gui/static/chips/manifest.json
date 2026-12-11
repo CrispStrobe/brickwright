@@ -6,7 +6,7 @@
     "commit": "7ef8776f637a6424ac615da64de6b968b06de791",
     "license": "Zlib"
   },
-  "build_date": "2026-12-10T13:32:41+00:00",
+  "build_date": "2026-12-10T18:55:57+00:00",
   "emcc_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "files": {
     "bw-chips.mjs": {
@@ -14,28 +14,36 @@
       "size": 13121
     },
     "bw-chips.wasm": {
-      "sha256": "ef48f0e02a4796efbc77297fe7775ea0629f2df59812dcd784df5e9b28f11872",
-      "size": 172257
+      "sha256": "cdb4a81d764ff15c45d8f16d5daed2793849192ab225249632a2ec02d16457e9",
+      "size": 175521
     },
     "LICENSE": {
       "sha256": "0c692ece632a8ec6d2a566c9234fdabda655644e6abc70027da9ff7c35e48634",
       "size": 893
     },
     "NOTICE": {
-      "sha256": "8e1943a34fbdcdfd276321dab286b791179a0ad2e03081e7475d94549a232051",
-      "size": 3700
+      "sha256": "d42667bcfe1a77a2c77434590d3424b2e92105f0782d087490bf38d4ea817290",
+      "size": 5651
     }
   },
   "local_patches": [
     "systems/cpc.h: upper ROM slots 0..15 (cpc_set_upper_rom)",
     "systems/cpc.h: PPI port A reads &FF when the PSG bus is inactive",
     "chips/z80.h: Q latch for SCF/CCF X/Y, repeating block-instruction flags (SingleStepTests z80 v1 1604/1604)",
-    "chips/m6502.h: SHA/SHX/SHY/TAS base-address high byte and page-cross address corruption (SingleStepTests 6502 v1)"
+    "chips/m6502.h: SHA/SHX/SHY/TAS base-address high byte and page-cross address corruption (SingleStepTests 6502 v1)",
+    "chips/m6581.h: cycle-exact oscillator/noise/envelope model: OSC3/ENV3 read-back, power-on oscillator and noise LFSR state, noise output bits, LFSR write-back and TEST-bit fill, floating DAC on waveform 0, ring-mod/hard-sync fixes, pulse comparator delay, 6581 sawtooth MSB pull-down, envelope pipeline delays and ADSR delay bug, POTX/POTY, bus value on reads (VICE testprogs SID)",
+    "chips/m6526.h: time-of-day clock with alarm, latch, stop/start and AM/PM flip; serial port (SDR, CNT/SP pins, ICR bit 3 timing) (VICE testprogs CIA/tod, CIA/shiftregister)",
+    "systems/c64.h: 50 Hz CIA TOD pin input; light pen input from CIA-1 port B bit 4",
+    "chips/m6569.h: light pen (LP pin, $D013/$D014 latch, ILP interrupt, 6569 frame re-arm) (VICE testprogs VICII/lp-trigger, lplatency, split-tests/lightpen); sprite collision registers/interrupts become visible one tick after the pixels are decoded (VICII/spritecollisions/*-cycle)",
+    "chips/m6502.h: ANE magic constant $EF ($EE after a RDY stall), LXA $EE, overridable (VICE testprogs CPU/ane, CPU/lax); SHA/SHX/SHY/TAS drop the '& (H+1)' when RDY halted the CPU before the second-last cycle (CPU/sha, shs, shxy)",
+    "chips/z80.h: NMOS LD A,I / LD A,R P/V=0 when an interrupt is accepted right after (Arnold z80tests/cpu)",
+    "chips/mc6845.h: UM6845R status register light pen flag (Arnold crtc/type1ctrl)",
+    "systems/cpc.h: PPI port A floats &FF unless the PSG drives it (read mode, chip selected) (Arnold ppi, psg)"
   ],
   "source": {
     "repo": "https://github.com/CrispStrobe/chips",
     "branch": "bw-web",
-    "commit": "839d70137a9c36728c41099e26378eedaa5bc8e4",
+    "commit": "e20f97763f051aa1118a87d9a4f8d597a650bcd8",
     "build": "web/build.sh"
   }
 }

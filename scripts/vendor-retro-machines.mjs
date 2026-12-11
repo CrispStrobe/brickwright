@@ -134,6 +134,7 @@ function vendorCpc () {
         license: 'BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter)', slot});
     const files = {
         'cpc-firmware.rom': path.join(fw.dir, 'build/cpc-firmware.rom'),
+        'cpc-ext.rom': path.join(fw.dir, 'build/cpc-ext.rom'),
         'crispbasic-cpc.rom': path.join(cb.dir, 'rom/cpc/build/crispbasic-cpc.rom'),
         'crispbasic-cpc-asm.rom': path.join(cb.dir, 'rom/cpc/build/crispbasic-cpc-asm.rom'),
         'compact-cpc-slot0.rom': path.join(cb.dir, 'compact/build/cpc-fw/slot0.rom'),
@@ -150,14 +151,21 @@ function vendorCpc () {
     const layout = readFileSync(path.join(cb.dir, 'rom/cpc/src/layout.inc'), 'utf8');
     const hostBlock = /^host_blk\s*=\s*0x([0-9A-Fa-f]{4})/m.exec(layout)?.[1];
     if (!hostBlock) throw new Error('host_blk not found in rom/cpc/src/layout.inc');
+    // The firmware's own file doorbell (cassette/AMSDOS entries), served the same way.
+    const cassette = readFileSync(path.join(fw.dir, 'src/cassette.s'), 'utf8');
+    const fileBlock = /^FH_BLK\s*=\s*0x([0-9A-Fa-f]{4})/m.exec(cassette)?.[1];
+    if (!fileBlock) throw new Error('FH_BLK not found in src/cassette.s');
     ship('cpc-open', files, {
         name: 'cpc-open',
         description: 'An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ' +
-            'ROM), CrispBASIC CPC (upper ROM slot 0, interpreter; slot 1, BBC MOS layer and inline assembler, ' +
+            'ROM) with its extension ROM (upper slot 7), CrispBASIC CPC (upper ROM slot 0, interpreter; slot 1, BBC MOS layer and inline assembler, ' +
             'both required) and CrispBASIC Compact CPC (upper ROM slots 0, 1 and 2, all required).',
         vendored_by: 'scripts/vendor-retro-machines.mjs',
         'cpc-firmware.rom': {source: fw.url, commit: fw.commit, build: './build.sh', path: 'build/cpc-firmware.rom',
-            license: 'BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)'},
+            license: 'BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)', file_block: `0x${fileBlock.toUpperCase()}`},
+        'cpc-ext.rom': {source: fw.url, commit: fw.commit, build: './build.sh', path: 'build/cpc-ext.rom',
+            license: 'BSD-3-Clause', slot: 7,
+            note: 'extension ROM (maths pack, screen pack, key expansions), started by KL ROM WALK'},
         'crispbasic-cpc.rom': {source: cb.url, commit: cb.commit, build: 'rom/cpc/build.sh',
             license: 'BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause', slot: 0,
             host_block: `0x${hostBlock.toUpperCase()}`},

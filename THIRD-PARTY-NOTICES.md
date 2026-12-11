@@ -3152,7 +3152,8 @@ Amstrad CPC ROMs are not shipped; users load their own.
 The "CrispBASIC CPC (open ROMs)" profile runs a CPC 6128 without Amstrad or
 Locomotive Software code. The lower ROM is
 [Open CPC firmware](https://github.com/CrispStrobe/open-cpc-firmware)
-(BSD-3-Clause; its font uses Spleen 5x8, BSD-2-Clause). The BASIC ROM is
+(BSD-3-Clause; its font uses Spleen 5x8, BSD-2-Clause), with its BSD-3-Clause
+extension ROM (maths pack, screen pack, key expansions) in upper slot 7. The BASIC ROM is
 CrispBASIC CPC from [CrispStrobe/crispbasic](https://github.com/CrispStrobe/crispbasic)
 (`rom/cpc`): the generic interpreter of R.T. Russell's
 [BBCZ80](https://github.com/rtrussell/BBCZ80) (zlib licence; converted and

@@ -6,12 +6,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
-import {basicLines, c64ListingBytes, CPC_HOST_BLOCK, cpcHostBlock, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
+import {basicLines, c64ListingBytes, CPC_FILE_BLOCK, CPC_HOST_BLOCK, cpcFileBlock, cpcHostBlock, serveFileBlock, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
     storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
 const statics = new URL('../overlay/scratch-gui/static/', import.meta.url);
 const bytes = async path => new Uint8Array(await readFile(new URL(path, statics)));
+const cpcManifest = async () => JSON.parse(await readFile(new URL('cpc-open/manifest.json', statics), 'utf8'));
+// The firmware's extension ROM (upper slot 7) and its file doorbell, as the loaders set them.
+const cpcExtras = async () => ({fileBlock: cpcFileBlock(await cpcManifest()),
+    ext: {slot: 7, bytes: await bytes('cpc-open/cpc-ext.rom')}});
 
 test('the shipped chips core and open C64 ROMs match their manifests', async () => {
     for (const dir of ['chips', 'c64-open', 'cpc-open']) {
@@ -118,8 +122,8 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}],
-        hostBlock: cpcHostBlock(JSON.parse(await readFile(new URL('cpc-open/manifest.json', statics), 'utf8')))};
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, (await cpcExtras()).ext],
+        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock: (await cpcExtras()).fileBlock};
     let ticks = null;
     const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core, audio: false,
         source: '5 DIM C% 9:P%=C%:[OPT 0:LD A,7:LD (&9000),A:RET:]:CALL C%:PRINT "ASM";?&9000\n10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 X=COS(RAD(0)):MOVE 0,0:DRAW 639,100',
@@ -152,8 +156,8 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}],
-        hostBlock: cpcHostBlock(JSON.parse(await readFile(new URL('cpc-open/manifest.json', statics), 'utf8')))};
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, (await cpcExtras()).ext],
+        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock: (await cpcExtras()).fileBlock};
     const map = new Map();
     const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
     let ticks = null;
@@ -183,7 +187,8 @@ test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async (
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
         amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
-            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}]};
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}, (await cpcExtras()).ext],
+        fileBlock: (await cpcExtras()).fileBlock};
     let ticks = null;
     const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
         source: '10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 PLOT 0,0:DRAW 639,100',
@@ -263,10 +268,12 @@ test('the CPC joystick reaches JOY(0) in CrispBASIC Compact', async () => {
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
         amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
-            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}]};
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}, (await cpcExtras()).ext],
+        fileBlock: (await cpcExtras()).fileBlock};
     let ticks = null;
     const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
-        source: '10 POKE &9000,JOY(0):GOTO 10',
+        // MEMORY first: Compact's MEMORY guard refuses POKEs into its own workspace ("Memory full")
+        source: '5 MEMORY &8FFF\n10 POKE &9000,JOY(0):GOTO 10',
         schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
     for (let i = 0; i < 40; i++) ticks();
     assert.deepEqual(session.joystickPorts, [1]);
@@ -299,4 +306,81 @@ test('the CPC file doorbell address follows the vendored ROM\'s RAM map', () => 
     assert.equal(cpcHostBlock({'crispbasic-cpc.rom': {host_block: '0xAE90'}}), 0xAE90);
     assert.equal(cpcHostBlock(null), CPC_HOST_BLOCK);
     assert.equal(CPC_HOST_BLOCK, 0xAE90, 'the 6128 memory map (HIMEM &AB7F)');
+});
+
+test('the file doorbell serves LOAD, SAVE, CAT, READ and WRITE as the firmware\'s reference host does', () => {
+    const mem = new Uint8Array(0x10000);
+    const rd = a => mem[a & 0xFFFF];
+    const wr = (a, v) => { mem[a & 0xFFFF] = v & 255; };
+    const map = new Map();
+    const files = {get: n => map.get(n) ?? null, set: (n, d) => map.set(n, d), names: () => [...map.keys()].sort()};
+    const B = CPC_FILE_BLOCK;
+    const request = (op, name, addr, len, off = 0, flags = 0) => {
+        [...`"${name}"`, '\r'].forEach((c, i) => wr(0x9000 + i, c.charCodeAt(0)));
+        wr(B, op); wr(B + 1, 0xFE);
+        wr(B + 2, 0x00); wr(B + 3, 0x90);
+        wr(B + 4, addr & 255); wr(B + 5, addr >> 8); wr(B + 6, len & 255); wr(B + 7, len >> 8);
+        wr(B + 10, off & 255); wr(B + 11, off >> 8); wr(B + 14, flags);
+        const status = serveFileBlock(B, rd, wr, files);
+        assert.equal(rd(B + 1), status);
+        return {status, result: rd(B + 8) | rd(B + 9) << 8, size: rd(B + 12) | rd(B + 13) << 8};
+    };
+    assert.equal(request(1, 'missing', 0x4000, 100).status, 1, 'a missing file is status 1 (AMSDOS "not found")');
+    assert.equal(request(4, 'missing', 0x4000, 100).status, 1);
+    mem.set([1, 2, 3, 4, 5, 6], 0x5000);
+    assert.equal(request(2, 'data.bin', 0x5000, 6).status, 0);
+    assert.deepEqual([...map.get('DATA.BIN')], [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(request(1, 'data.bin', 0x6000, 6), {status: 0, result: 6, size: 0});
+    assert.deepEqual([...mem.subarray(0x6000, 0x6006)], [1, 2, 3, 4, 5, 6]);
+    assert.equal(request(1, 'data.bin', 0x6000, 5).status, 2, 'too long for the buffer');
+    assert.deepEqual(request(4, 'data.bin', 0x7000, 4, 4), {status: 0, result: 2, size: 6}, 'READ at an offset');
+    assert.deepEqual([...mem.subarray(0x7000, 0x7002)], [5, 6]);
+    mem.set([9, 9], 0x5100);
+    assert.deepEqual(request(5, 'data.bin', 0x5100, 2, 5), {status: 0, result: 2, size: 6});
+    assert.deepEqual([...map.get('DATA.BIN')], [1, 2, 3, 4, 5, 9, 9], 'WRITE at an offset extends the file');
+    assert.equal(request(5, 'data.bin', 0x5100, 2, 0, 1).status, 0);
+    assert.deepEqual([...map.get('DATA.BIN')], [9, 9], 'flag bit 0 starts from an empty file');
+    assert.equal(request(3, '', 0x8000, 64).status, 0);
+    assert.equal(String.fromCharCode(...mem.subarray(0x8000, 0x8008)), 'DATA.BIN');
+    assert.equal(mem[0x8008], 13);
+    assert.equal(request(9, 'x', 0, 0).status, 3, 'an unknown op fails');
+    assert.equal(CPC_FILE_BLOCK, 0xB580);
+    assert.equal(cpcFileBlock({'cpc-firmware.rom': {file_block: '0xB580'}}), 0xB580);
+});
+
+test('CrispBASIC Compact CPC saves and loads a program through the firmware\'s file doorbell', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const extras = await cpcExtras();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}, extras.ext], fileBlock: extras.fileBlock};
+    const map = new Map();
+    const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'compact-cpc', roms, core, files, audio: false,
+        source: '10 PRINT "ROUND TRIP"',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    const typeLine = line => { for (const key of [...line, 'Enter']) { session.keyDown(key); session.keyUp(key); } };
+    for (let i = 0; i < 40; i++) ticks();
+    typeLine('SAVE "TRIP"');
+    for (let i = 0; i < 200; i++) ticks();
+    const saved = [...map.keys()].find(name => name.startsWith('TRIP'));
+    assert.ok(saved, `SAVE reached the host: ${[...map.keys()]}`);
+    assert.match(new TextDecoder().decode(map.get(saved)), /10 PRINT "ROUND TRIP"/);
+    for (const line of ['NEW', 'LOAD "TRIP"', 'LIST']) {
+        typeLine(line);
+        for (let i = 0; i < 150; i++) ticks();
+    }
+    const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
+    const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
+        const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
+        return (session.screen(a) & 0xF0) | (session.screen(a + 1) >> 4);
+    }).join(',')) ?? '?').join('').trimEnd()).join('\n');
+    assert.equal(text.match(/10 PRINT "ROUND TRIP"/g)?.length >= 2, true, `typed, then listed after LOAD:\n${text}`);
+    typeLine('LOAD "NOPE"');
+    for (let i = 0; i < 150; i++) ticks();
+    session.stop();
 });

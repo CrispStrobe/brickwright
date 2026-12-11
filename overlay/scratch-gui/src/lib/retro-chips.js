@@ -293,43 +293,123 @@ export function c64TypedLine (line) {
     return bytes;
 }
 
+async function cpcOpenManifest (baseURI) {
+    try {
+        const response = await fetch(new URL('static/cpc-open/manifest.json', baseURI));
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+// The Open CPC firmware's extension ROM (maths pack, screen pack, key
+// expansions) sits in upper slot 7, where a 6128 has AMSDOS; a foreground
+// program starts it with KL ROM WALK.
+const CPC_EXT_SLOT = 7;
+
 /**
  * CrispBASIC Compact (clean-room C89 interpreter) on the Open CPC firmware:
  * three upper ROMs, all required (slot 0 is the BASIC ROM, slots 1 and 2
- * hold the cold code and the machine keywords with the common code).
+ * hold the cold code and the machine keywords with the common code), plus the
+ * firmware's extension ROM in slot 7.
  */
 export async function loadCompactCpcRoms (baseURI = globalThis.document?.baseURI) {
-    const [os, slot0, slot1, slot2] = await Promise.all(['cpc-firmware.rom', 'compact-cpc-slot0.rom',
-        'compact-cpc-slot1.rom', 'compact-cpc-slot2.rom'].map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
-    return {os, basic: slot0, amsdos: null, upper: [{slot: 1, bytes: slot1}, {slot: 2, bytes: slot2}]};
+    const [os, slot0, slot1, slot2, ext, manifest] = await Promise.all([...['cpc-firmware.rom', 'compact-cpc-slot0.rom',
+        'compact-cpc-slot1.rom', 'compact-cpc-slot2.rom', 'cpc-ext.rom'].map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)),
+    cpcOpenManifest(baseURI)]);
+    return {os, basic: slot0, amsdos: null, fileBlock: cpcFileBlock(manifest),
+        upper: [{slot: 1, bytes: slot1}, {slot: 2, bytes: slot2}, {slot: CPC_EXT_SLOT, bytes: ext}]};
 }
 
 /**
  * The open CPC set: Open CPC firmware as the lower ROM and CrispBASIC CPC
  * (BBCZ80 interpreter + CPC layer) as the BASIC ROM in slot 0. Slot 1 holds
  * the BBC MOS layer (VDU driver, OSBYTE, OSWORD, OSCLI) and the inline
- * assembler; the interpreter calls into it, so it is required.
+ * assembler; the interpreter calls into it, so it is required. Slot 7 holds
+ * the firmware's extension ROM.
  */
 export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
-    const [os, basic, mos] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom', 'crispbasic-cpc-asm.rom']
-        .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
-    let manifest = null;
-    try {
-        const response = await fetch(new URL('static/cpc-open/manifest.json', baseURI));
-        if (response.ok) manifest = await response.json();
-    } catch { /* the default map */ }
-    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: mos}], hostBlock: cpcHostBlock(manifest)};
+    const [os, basic, mos, ext, manifest] = await Promise.all([...['cpc-firmware.rom', 'crispbasic-cpc.rom',
+        'crispbasic-cpc-asm.rom', 'cpc-ext.rom'].map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)),
+    cpcOpenManifest(baseURI)]);
+    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: mos}, {slot: CPC_EXT_SLOT, bytes: ext}],
+        hostBlock: cpcHostBlock(manifest), fileBlock: cpcFileBlock(manifest)};
 }
+
+const manifestAddress = (value, fallback) => {
+    const address = typeof value === 'string' ? parseInt(value, 16) : value;
+    return Number.isInteger(address) && address > 0 && address < 0x10000 ? address : fallback;
+};
 
 // CrispBASIC CPC's file doorbell: a request block with status &FE (pending),
 // served between frames. Its address follows the ROM's RAM map: &AE90 since
-// the 6128 memory map (crispbasic #157, HIMEM &AB7F), &B790 before. The
-// vendoring script records the shipped ROM's address in cpc-open/manifest.json.
+// the 6128 memory map (HIMEM &AB7F), &B790 before. The vendoring script
+// records the shipped ROM's address in cpc-open/manifest.json.
 export const CPC_HOST_BLOCK = 0xAE90;
-export function cpcHostBlock (manifest) {
-    const value = manifest?.['crispbasic-cpc.rom']?.host_block;
-    const address = typeof value === 'string' ? parseInt(value, 16) : value;
-    return Number.isInteger(address) && address > 0 && address < 0x10000 ? address : CPC_HOST_BLOCK;
+export const cpcHostBlock = manifest => manifestAddress(manifest?.['crispbasic-cpc.rom']?.host_block, CPC_HOST_BLOCK);
+
+// The Open CPC firmware's own doorbell (cassette/AMSDOS file entries, src/cassette.s FH_BLK).
+export const CPC_FILE_BLOCK = 0xB580;
+export const cpcFileBlock = manifest => manifestAddress(manifest?.['cpc-firmware.rom']?.file_block, CPC_FILE_BLOCK);
+
+/**
+ * Serve one file request block (the Open CPC firmware's test/hostfiles.mjs
+ * protocol, which CrispBASIC CPC's block shares):
+ *   +0 op  +1 status (&FE pending)  +2 name pointer (CR-terminated)
+ *   +4 address  +6 length  +8 result  +10 offset  +12 file size  +14 flags (bit 0: empty first)
+ * Ops: 1 LOAD, 2 SAVE, 3 CAT, 4 READ at an offset, 5 WRITE at an offset.
+ * Status: 0 done, 1 not found, 2 too long, 3 failed.
+ */
+export function serveFileBlock (block, rd, wr, files) {
+    const w = a => rd(a) | rd(a + 1) << 8;
+    const put16 = (a, v) => { wr(a, v & 255); wr(a + 1, (v >> 8) & 255); };
+    const op = rd(block);
+    const ptr = w(block + 2), addr = w(block + 4), len = w(block + 6), off = w(block + 10);
+    let name = '';
+    for (let i = 0; i < 64 && rd(ptr + i) !== 13; i++) name += String.fromCharCode(rd(ptr + i));
+    name = name.trim().replace(/^"|"$/g, '').toUpperCase();
+    let status = 3;
+    let result = 0;
+    try {
+        const data = name ? files.get(name) : null;
+        if (op === 1) {
+            status = !data ? 1 : data.length > len ? 2 : 0;
+            if (status === 0) {
+                data.forEach((b, i) => wr(addr + i, b));
+                result = data.length;
+            }
+        } else if (op === 2 && name) {
+            files.set(name, Uint8Array.from({length: len}, (_, i) => rd(addr + i)));
+            status = 0;
+        } else if (op === 3) {
+            const text = files.names().join('  ').slice(0, Math.max(0, len - 1));
+            [...text].forEach((ch, i) => wr(addr + i, ch.charCodeAt(0)));
+            wr(addr + text.length, 13);
+            status = 0;
+        } else if (op === 4) {
+            if (!data) status = 1;
+            else {
+                const part = data.subarray(Math.min(off, data.length), Math.min(off + len, data.length));
+                part.forEach((b, i) => wr(addr + i, b));
+                result = part.length;
+                put16(block + 12, Math.min(data.length, 0xFFFF));
+                status = 0;
+            }
+        } else if (op === 5 && name) {
+            const old = rd(block + 14) & 1 ? new Uint8Array(0) : (data || new Uint8Array(0));
+            const out = new Uint8Array(Math.max(old.length, off + len));
+            out.set(old);
+            for (let i = 0; i < len; i++) out[off + i] = rd(addr + i);
+            files.set(name, out);
+            result = len;
+            status = 0;
+        }
+    } catch {
+        status = 3;
+    }
+    put16(block + 8, result);
+    wr(block + 1, status);
+    return status;
 }
 
 // Files for CrispBASIC CPC, kept in this browser: name -> bytes.
@@ -476,7 +556,7 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
  * Returns {stop, keyDown, keyUp, promise}.
  */
 export async function createRetroSession ({profile, source, roms, onFrame, onStatus = () => {},
-    files = profile === 'crispbasic-cpc' ? cpcFileStore() : null, audio = true,
+    files = profile === 'crispbasic-cpc' || profile === 'compact-cpc' ? cpcFileStore() : null, audio = true,
     core: coreModule, now = null, schedule = fn => setInterval(fn, FRAME_US / 1000),
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
@@ -551,45 +631,22 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         onFrame?.({width, height, pixels: new Uint8ClampedArray(M.HEAPU8.slice(ptr, ptr + width * height * 4)),
             aspect: c64 ? width / height : width / (height * 2)});
     };
-    // CrispBASIC CPC's file doorbell (see cpcHostBlock), served between frames from `files`.
-    const HOST_BLOCK = roms.hostBlock ?? CPC_HOST_BLOCK;
+    // File doorbells served between frames from `files`: CrispBASIC CPC's
+    // (see cpcHostBlock) and the Open CPC firmware's cassette/AMSDOS entries
+    // (see cpcFileBlock). Both use the same block layout (serveFileBlock).
     const rd = a => M._bw_mem_read(handle, a);
     const wr = (a, v) => M._bw_mem_write(handle, a, v);
-    const serveHost = () => {
-        const op = rd(HOST_BLOCK);
-        const ptr = rd(HOST_BLOCK + 2) | rd(HOST_BLOCK + 3) << 8;
-        const addr = rd(HOST_BLOCK + 4) | rd(HOST_BLOCK + 5) << 8;
-        const len = rd(HOST_BLOCK + 6) | rd(HOST_BLOCK + 7) << 8;
-        let name = '';
-        for (let i = 0; i < 64 && rd(ptr + i) !== 13; i++) name += String.fromCharCode(rd(ptr + i));
-        name = name.trim().replace(/^"|"$/g, '').toUpperCase();
-        let status = 3;
-        try {
-            if (op === 1) {
-                const data = name && files.get(name);
-                status = !data ? 1 : data.length > len ? 2 : 0;
-                if (status === 0) data.forEach((b, i) => wr(addr + i, b));
-            } else if (op === 2 && name) {
-                files.set(name, Uint8Array.from({length: len}, (_, i) => rd(addr + i)));
-                status = 0;
-            } else if (op === 3) {
-                const text = files.names().join('  ').slice(0, Math.max(0, len - 1));
-                [...text].forEach((ch, i) => wr(addr + i, ch.charCodeAt(0)));
-                wr(addr + text.length, 13);
-                status = 0;
-            }
-        } catch {
-            status = 3;
-        }
-        wr(HOST_BLOCK + 1, status);
-    };
+    const fileBlocks = c64 || !spec.open ? [] : [
+        ...(roms.basic && profile === 'crispbasic-cpc' ? [roms.hostBlock ?? CPC_HOST_BLOCK] : []),
+        roms.fileBlock ?? CPC_FILE_BLOCK
+    ];
     const speaker = audio ? createAudioOut(44100) : null;
     const run = frames => {
         for (let i = 0; i < frames; i++) {
             pumpKeys();
             M._bw_exec(handle, FRAME_US);
             frameNo++;
-            if (files && rd(HOST_BLOCK + 1) === 0xFE) serveHost();
+            if (files) for (const block of fileBlocks) if (rd(block + 1) === 0xFE) serveFileBlock(block, rd, wr, files);
         }
         if (speaker) {
             const count = M._bw_audio_count(handle);

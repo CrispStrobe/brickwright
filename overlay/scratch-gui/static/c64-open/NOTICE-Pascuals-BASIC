@@ -44,3 +44,111 @@ Changes in this fork
   * tests/test_bw_fixes.mjs + tests/chips_c64.mjs: tests for the above and a
     small BASIC regression set, run on the floooh/chips C64 core (see the
     header of test_bw_fixes.mjs for the environment it needs).
+
+2026-12-10
+  * tests/conformance/: a differential conformance harness. Each scenario
+    calls a documented KERNAL jump-table entry, BASIC entry point or RAM
+    vector from a small machine-code stub (or types a BASIC line) on the
+    original Commodore ROMs and on these ROMs, both on the floooh/chips C64
+    core, and compares only the outputs the Programmer's Reference Guide or
+    Mapping the C64 document for it. The original ROMs are read at run time
+    from C64_REAL_ROMS and never stored; the harness and its report
+    (docs/CONFORMANCE.md, `node tests/conformance/run.mjs --report`) hold
+    observed behaviour only, no ROM content.
+  * KERNAL fixes for the divergences it found, all from documented
+    behaviour (no Commodore code or disassembly used):
+    - RUN/STOP+RESTORE and BRK warm start: IOINIT and CINT after RESTOR
+      (screen cleared, colours and character set back to the defaults),
+      then BASIC through its warm-start vector ($A002).
+    - STOP ($FFE1) returns Z=1 when RUN/STOP is down, after CLRCHN, instead
+      of jumping into BASIC; UDTIM stores keyboard row 7 in $91 (STKEY),
+      which STOP reads. BASIC's own check (KBSTOP) prints BREAK.
+    - IOINIT: SID volume 0; the jiffy timer is $4025 on PAL and $4295 on
+      NTSC ($02A6); CINT sets it again after measuring the video standard,
+      and sets the keyboard buffer size ($0289) to 10.
+    - RAMTAS sets the screen page ($0288) to 4.
+    - $032E (USRCMD) defaults to $FE66.
+    - OPEN keeps SA OR $60 in the secondary-address table ($026D) and sends
+      nothing on the serial bus when there is no file name; CHKIN/CHKOUT
+      report error 5 (device not present), CHKOUT on the keyboard error 7.
+    - UNLSN/UNTLK set ST bit 7 when no device answers ATN.
+    - LOAD/SAVE on a serial device without a file name: error 8.
+    - Tape LOAD: RUN/STOP while waiting for PLAY returns C=1, A=0; BASIC
+      prints BREAK for I/O error 0.
+    - CHROUT: DEL pulls the rest of the row left (it only blanked the
+      character); the quote-mode flag $D4 toggles between 0 and 1;
+      CHR$(8)/CHR$(9) lock/unlock SHIFT+C= ($0291 bit 7).
+    (src/kernal.s; src/translate.py: ISCNTC -> KBSTOP)
+  * LOAD from direct mode sets the start of variables (45/46) to the end of
+    what it loaded, relinks and clears the variable pointers with any
+    secondary address, not only with 0. LOAD"X",8,1 left 45/46 at $0803, so
+    the first variables of a BASIC program loaded that way (VICE's autostart
+    types LOAD"*",8,1) overwrote its own lines. A LOAD with a non-zero
+    secondary address inside a program still leaves the pointers alone.
+    Upstream issue #1. (src/kernal.s: BLOAD)
+  * Upstream issue #2 ($DC00 after STOP) is fixed by the STOP rewrite
+    above (STOP reads $91 and no longer writes CIA1 port A);
+    tests/test_bw_fixes.mjs now checks it with the issue's own program.
+  * ID blocks at fixed offsets so emulators can recognise every release:
+    "PBAS" + version + NUL at $BFF0 (offset $1FF0 of basic_c64.bin) and
+    "PKRN" + version + NUL at $E1C0 (offset $01C0 of kernal_c64.bin). The
+    version is PB_VERSION in src/version.s; README, "Identifying the ROM".
+    To make room, BASIC's FACAY/INIADR moved from the end of $A000-$BFFF to
+    the end of its $E000 tail, and LASTWR's 100-byte temporary stack (only
+    used by the RAM build of the source) was dropped. Upstream issue #4.
+    (src/version.s, src/rom.s, src/translate.py, src/kernal.s: KROMID, build.sh)
+  * Graphics characters typed inside quotes are stored as on the C64. The
+    line reader mapped screen codes $60-$7F to PETSCII $E0-$FF instead of
+    $A0-$BF (the codes C=+key gives), and reads pi (screen code $5E) back as
+    $FF; CHROUT prints $FF as pi. The screen editor dropped keys $DB-$FF
+    (C=+*, SHIFT+- ...). The keyboard tables gain C=+* ($DF), C=+- ($DC)
+    and the SHIFT graphics of + - @ * pound and the up arrow ($DB, $DD,
+    $BA, $C0, $A9, pi $DE). (src/kernal.s: KSC2P, KCHRIN, KSCROUT,
+    KEYTABS, KEYTABC)
+  * BASIC RAM vectors $0300-$030B (IERROR, IMAIN, ICRNCH, IQPLOP, IGONE,
+    IEVAL): BASIC now enters the error handler, the main loop, the
+    tokeniser, LIST's token printer, statement execution and term
+    evaluation through JMP (vector), and INIT sets them, so programs can
+    wedge and chain them. Their power-on values point at this ROM's own
+    routines, not at the C64 addresses ($E38B, $A483, ...), which hold other
+    code here. To make room, the PI/2, 2*PI and 1/4 constants moved to the
+    end of BASIC's $E000 tail. (src/translate.py)
+  * Eight of the documented BASIC maths entry points answer at their C64
+    addresses: AYINT $B1BF, GIVAYF $B391, FADD $B867, FMULT $BA28, FDIV
+    $BB0F, MOVFM $BBA2, MOVMF $BBD4 and FCOMP $BC5B hold a JMP to this
+    ROM's routine (BFIX in src/translate.py; the code before it jumps over
+    when it would run into it). FSUB, QINT, INT, LINPRT and FOUT do not fit.
+    To make room, nine 5-byte floating-point constants used only by address
+    (FONE, FHALF, SQRHLF, SQRTWO, NEGHLF, LOG2, LOGEB2, NZMIL, NZ0999) and
+    N32768 moved out of $A000-$BFFF into free gaps (end of the $E000 tail,
+    after the KERNAL ID, and three KERNAL pads); the IRQ's local @ack
+    became KIRQACK because a constant now sits before it.
+    (src/translate.py, src/kernal.s)
+  * Remaining conformance gaps closed (docs/CONFORMANCE.md, 84/84 on the
+    widened harness; the previous ROMs score 59/84 on it):
+    - FSUB $B850, QINT $BC9B, INT $BCCC, LINPRT $BDCD and FOUT $BDDD, and
+      the commonly called STROUT $AB1E, FRMNUM $AD8A, CHKCOM $AEFD, GETBYT
+      $B79E, GETADR $B7F7, CONUPK $BA8C, MOVFA $BBFC and MOVAF $BC0C, hold
+      a JMP at their C64 addresses (BFIX; the list is now placed last,
+      over the final text of basic_cbm.s).
+    - The power-on values of $0300-$030B and $031A-$0333, and $A000/$A002,
+      are the documented ones; $E37B, $E38B, $E394, $F13E, $F157, $F1CA,
+      $F20E, $F250, $F291, $F333, $F34A, $F4A5, $F5ED and $F6ED hold a JMP
+      to this ROM's routine, and CLALL itself sits at $F32F and falls into
+      $F333 (FIJA ... "entrada documentada" in src/kernal.s).
+    - IERROR gets the C64 error number in X (10-27; 1-9 KERNAL; $80+ =
+      READY): ERROR converts before the vector (ERRNV), $E38B back (ERRCV).
+    - KERNAL I/O errors (OPEN, CHKIN, CHKOUT, LOAD, SAVE) restore the
+      default channels before returning, as the C64 does (KERRX).
+    Room, both ROMs being full: KERNAL code compacted (the file-name send
+    loop shared by OPEN/LOAD/SAVE, UNLSN/UNTLK one body, a table for the
+    editor's control codes, LOAD/VERIFY one entry, branches instead of JMP
+    where the flags are known, the editor's cursor-key paths merged, ...)
+    and the BASIC tables SINCON, LOGCN2, EXPCON and the "?EXTRA IGNORED"
+    text moved into the room freed there; TRYAGN and the RND constants fill
+    the gaps around the LINPRT/FOUT jumps. The ADDPRC=0 table "expcon" (an
+    "ife" in lower case the flattener did not handle) is no longer
+    assembled. tests/conformance/ gains scenarios for the documented
+    default targets, the start vectors, IERROR numbering, the channels
+    after an I/O error, VERIFY and the routines above.
+    (src/kernal.s, src/translate.py, tests/conformance/)

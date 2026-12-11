@@ -95,3 +95,17 @@ the private asmz80-corpus `cpc/`:
 None of the 101 assembles to different bytes. The rest need assembler features (include/read, macros,
 repeat, IXH/IXL, `out (c),0`, backwards ORG). No UI uses the `z80-asm` route yet: the Code/ASM tab
 still sends Z80 to the hosted sdasz80.
+
+## Re-vendored 2026-12-11 (6128 RAM map landed)
+
+chips bw-web e20f977, open-cpc-firmware 43cffa1, crispbasic a427a51, Pascual's fork b77c22c.
+
+- CrispBASIC CPC's doorbell is &AE90 (manifest `host_block`), HIMEM &AB7F.
+- The firmware's own file doorbell at &B580 (`file_block`, from `src/cassette.s` FH_BLK) is served for
+  both open CPC profiles with ops 1-5 (LOAD, SAVE, CAT, READ/WRITE at an offset, result and size fields;
+  status 1 for a missing file), matching the firmware's `test/hostfiles.mjs`
+  (`serveFileBlock` in retro-chips.js). Compact CPC's SAVE/LOAD/CAT now reach the browser's file store
+  (shared with CrispBASIC CPC).
+- `cpc-ext.rom` (maths pack, screen pack, key expansions) is upper ROM 7 in both open CPC loaders.
+- Compact's MEMORY guard refuses POKEs into its workspace ("Memory full in 10" for `POKE &9000`);
+  programs that POKE high memory need `MEMORY` first, as the JOY(0) test now does.
