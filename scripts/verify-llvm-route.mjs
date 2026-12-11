@@ -110,6 +110,22 @@ try {
             .includes(text), expected, {timeout: 120000});
     };
     await runFor('main() returned 42');
+    const check = page.getByTestId('bw-llvm-check');
+    await setSource('extern int later(void); int main(void) { return later(); }');
+    await check.click();
+    await page.waitForFunction(() => /Syntax check passed/.test(
+        document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''));
+    await setSource('/* é 😀 */ int main(void) { return 42 }');
+    await check.click();
+    const syntax = page.getByTestId('bw-code-problem-link').first();
+    await syntax.waitFor();
+    assert.match(await syntax.innerText(), /expected ';'/);
+    await syntax.click();
+    await setSource('static int scale(int x) { return 7 * x; }\nint main(void) { return sca');
+    await page.keyboard.press('Control+Space');
+    await page.locator('.cm-tooltip-autocomplete .cm-completionLabel').filter({hasText: /^scale$/}).first().waitFor();
+    await page.keyboard.press('Escape');
+    console.log('LLVM-13 syntax-only, located error and Clang completion: PASS');
     await setSource(source(8));
     await runFor('main() returned 48');
 
