@@ -627,6 +627,7 @@ jobs:
           set -euo pipefail
           packages/crisp-basic/.build/emsdk/emsdk install 3.1.64
           packages/crisp-basic/.build/emsdk/emsdk activate 3.1.64
+          node --test test/basic-6502-offline.test.mjs
           node scripts/verify-code-basic-6502.mjs 2>&1 | tee artifacts/crispbasic-production/compiled-electron.log
       - name: Retain production qualification evidence
         if: always()

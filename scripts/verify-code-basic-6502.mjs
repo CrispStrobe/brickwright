@@ -53,6 +53,21 @@ const disconnect = async page => {
     await page.context().setOffline(true);
     assert.equal(await page.evaluate(() => navigator.onLine), false);
 };
+async function reloadOffline (page) {
+    const offline = await page.reload();
+    assert.ok(offline.ok() && offline.fromServiceWorker());
+    // A new renderer may report navigator.onLine=true after a service worker
+    // navigation. Prove that even an uncached request cannot reach the origin.
+    assert.equal(server.listening, false);
+    assert.equal(await page.evaluate(async () => {
+        try {
+            await fetch('/offline-probe-' + crypto.randomUUID(), {cache: 'no-store'});
+            return true; // Even an HTTP 404 would mean a reachable server.
+        } catch (error) { if (error.name !== 'TypeError') throw error; }
+        return false;
+    }), false, 'unexpected response from the stopped origin');
+}
+
 const browser = await chromium.launch({
     headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage']
@@ -621,7 +636,7 @@ async function mixedTrace (page, target) {
     await read.click();
     await button(page, 'array-cell').filter({hasText: 'score%(1) = 53'}).waitFor();
     // A real .sb3 can be opened locally without recompiling the listing.
-    // Only an explicit restore may reach the service.
+    // This profile already holds the matching build for explicit restore.
     await button(page, 'checkpoint').click();
     await button(page, 'saved').waitFor();
     await button(page, 'stop').click();
@@ -641,6 +656,7 @@ async function mixedTrace (page, target) {
     assert.equal(serviceRequests.length, count);
     await button(page, 'restore').click();
     await activeLine(page, 'pitch%=USR', 'restored', 12);
+    assert.equal(serviceRequests.length, count, 'reopened project should reuse the local build');
     assert.match(await button(page, 'variables').innerText(), /A% = 53/);
     await button(page, 'forget').click();
     await button(page, 'saved').waitFor({state: 'detached'});
@@ -764,8 +780,22 @@ async function traceExperiment (page, target, lang, trial) {
     await check(step, 'patch');
     assert.equal((await source(page)).split('\n')[line(instruction) - 1], instruction.split('#')[0] + '#' + replacement);
     await button(page, 'checkpoint').click();
-    await button(page, 'saved').waitFor();
+    await button(page, 'saved').filter({hasText: 'Build saved in this browser'}).waitFor();
     await button(page, 'stop').click();
+    let project, bytes;
+    if (trial.name === 'terrain') {
+        project = {name: 'terrain-' + target + '.sb3', id: 'electron6502', source: await source(page)};
+        bytes = await saveProject(page, project, code => {
+            assert.equal(code.electronCheckpoint.backend, target);
+            assert.equal(JSON.parse(code.electronCheckpoint.history).rows.at(-1)[1], 'patch');
+            for (const key of ['bytes', 'compiler', 'local', 'sha256', 'binding']) {
+                assert.ok(!Object.hasOwn(code.electronCheckpoint, key));
+            }
+        });
+    }
+    const count = serviceRequests.length;
+    await page.context().setOffline(true);
+    assert.equal(await page.evaluate(() => navigator.onLine), false);
     await button(page, 'restore').click();
     await check(step, 'restored');
     assert.ok((await button(page, 'registers').innerText()).includes(step));
@@ -781,6 +811,8 @@ async function traceExperiment (page, target, lang, trial) {
     await button(page, 'continue').click();
     await check(result, 'breakpoint');
     await compare(edited);
+    assert.equal(serviceRequests.length, count, 'offline replay must not request a build');
+    await page.context().setOffline(false);
     await screenshot(page, trial.name + '-end-' + target);
     for (const token of [call, result]) {
         await moveCursor(page, token);
@@ -788,9 +820,10 @@ async function traceExperiment (page, target, lang, trial) {
     }
     await page.locator('.cm-bw-breakpoint').waitFor({state: 'detached'});
     await button(page, 'stop').click();
+    console.log('PASS ' + target + ' · ' + trial.name + ' · ' + lang + ' · ' + expected + ' vs ' + edited + ' after offline checkpoint replay');
+    if (bytes) return {bytes, project, target, step, store, watch, edited, line};
     await button(page, 'forget').click();
     await button(page, 'saved').waitFor({state: 'detached'});
-    console.log('PASS ' + target + ' · ' + trial.name + ' · ' + lang + ' · ' + expected + ' vs ' + edited + ' after checkpoint replay');
 }
 
 async function compiledCollection (page) {
@@ -836,7 +869,7 @@ async function offlineCollection (page, {bytes, record}) {
     await page.keyboard.press('Escape');
     await picker.waitFor({state: 'hidden'});
     await disconnect(page);
-    assert.ok((await page.reload()).fromServiceWorker());
+    await reloadOffline(page);
     await openProject(page, bytes, songProject);
     await openProgress(page);
     assert.equal(await button(page, 'save-work').count(), 0);
@@ -870,26 +903,59 @@ async function compiledBrowser () {
         response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     };
     server.prependListener('request', isolated);
-    page = await newPage();
-    await enter(page);
-    assert.ok(await page.evaluate(() => crossOriginIsolated));
     const {createCrispBasicWasmServer} = await import('../services/crispbasic-wasm/server.mjs');
-    const compiler = createCrispBasicWasmServer({origins: [new URL(page.url()).origin]});
-    await new Promise((resolve, reject) => compiler.once('error', reject).listen(Number(endpoint.port), endpoint.hostname, resolve));
-    let collection;
-    try {
-        await select(page, 'electron6502');
-        for (const target of targets) await mixedTrace(page, target);
-        for (const [i, target] of targets.entries()) {
-            for (const trial of experiments) await traceExperiment(page, target, i ? 'de' : 'en', trial);
+    // Separate the debugger runs from the full workshop tour. Each has its
+    // own browser context, so neither inherits the other's project or cache.
+    const withCompiler = async (warm, run) => {
+        page = await newPage();
+        await enter(page, warm);
+        assert.ok(await page.evaluate(() => crossOriginIsolated));
+        const compiler = createCrispBasicWasmServer({origins: [new URL(page.url()).origin]});
+        await new Promise((resolve, reject) => compiler.once('error', reject).listen(Number(endpoint.port), endpoint.hostname, resolve));
+        let result;
+        try {
+            await select(page, 'electron6502');
+            result = await run(page);
+            assert.ok(serviceRequests.length > 0 && serviceRequests.every(url => url === compiledURL), serviceRequests);
+            serviceRequests.length = 0;
+        } finally {
+            await new Promise(resolve => compiler.close(resolve));
         }
-        collection = await compiledCollection(page);
-        assert.ok(serviceRequests.length > 0 && serviceRequests.every(url => url === compiledURL), serviceRequests);
-        serviceRequests.length = 0;
-    } finally {
-        await new Promise(resolve => compiler.close(resolve));
+        assert.equal(compiler.listening, false);
+        await disconnect(page);
+        return result;
+    };
+    const projects = await withCompiler(true, async editorPage => {
+        const savedProjects = [];
+        for (const target of targets) await mixedTrace(editorPage, target);
+        for (const [i, target] of targets.entries()) {
+            for (const trial of experiments) {
+                const saved = await traceExperiment(editorPage, target, i ? 'de' : 'en', trial);
+                if (saved) savedProjects.push(saved);
+            }
+        }
+        return savedProjects;
+    });
+    await reloadOffline(page);
+    assert.ok(await page.evaluate(() => crossOriginIsolated && typeof SharedArrayBuffer === 'function'),
+        'compiled restore needs an isolated document from the offline cache');
+    assert.equal(projects.length, targets.length);
+    for (const {project, bytes, target, step, store, watch, edited, line} of projects) {
+        await openProject(page, bytes, project);
+        await button(page, 'backend').selectOption(target);
+        await button(page, 'restore').click();
+        await activeLine(page, step, 'restored', line(step));
+        await button(page, 'watches').fill(watch);
+        await button(page, 'continue').click();
+        await activeLine(page, store, 'write', line(store));
+        assert.equal(await button(page, 'ram').locator('.watched.written').innerText(),
+            (edited & 255).toString(16).toUpperCase().padStart(2, '0'));
+        await button(page, 'stop').click();
+        console.log('PASS ' + target + ' · edited terrain .sb3 after reload with both servers stopped');
     }
-    await disconnect(page);
+    assert.deepEqual(serviceRequests, []);
+    await page.close();
+    const collection = await withCompiler(false, compiledCollection);
     await page.close();
     page = await newPage('de-DE');
     await germanControls(page, collection.record);
@@ -929,18 +995,7 @@ async function offlineBrowser () {
     await enter(page, true);
     const song = await gallery(page);
     await select(page, 'crispbasic');
-    const offline = await page.reload();
-    assert.ok(offline.ok() && offline.fromServiceWorker());
-    // A new renderer may report navigator.onLine=true after a service worker
-    // navigation. Prove that even an uncached request cannot reach the origin.
-    assert.equal(server.listening, false);
-    assert.equal(await page.evaluate(async () => {
-        try {
-            await fetch('/offline-probe-' + crypto.randomUUID(), {cache: 'no-store'});
-            return true; // Even an HTTP 404 would mean a reachable server.
-        } catch (error) { if (error.name !== 'TypeError') throw error; }
-        return false;
-    }), false, 'unexpected response from the stopped origin');
+    await reloadOffline(page);
     await restoreProject(page, saved, nmosProject);
     await screenshot(page, 'reopened');
     await restoreProject(page, cmosSaved, cmosProject);

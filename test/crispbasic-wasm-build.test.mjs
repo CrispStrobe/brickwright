@@ -54,6 +54,7 @@ test('CrispBASIC toolchain contract and artifact validation over HTTP', {timeout
     assert.equal(preflight.headers.get('access-control-allow-origin'), origin);
     assert.match(preflight.headers.get('access-control-expose-headers'), /X-Wasm-Assembler/);
     assert.match(preflight.headers.get('access-control-expose-headers'), /X-Wasm-Debug/);
+    assert.match(preflight.headers.get('access-control-expose-headers'), /X-CrispBASIC-Revision/);
     assert.equal((await post({source, target}, {Origin: 'https://unrelated.example'})).status, 403);
     assert.equal((await post({source, target, flags: []})).status, 400);
     assert.equal((await post({source, target, assembler: 'z80'})).status, 400);

@@ -189,7 +189,7 @@ import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile,
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
 import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../../lib/basic-electron-starter-state.js';
-import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
+import {buildCrispBasicWasm, forgetCrispBasicCheckpoint, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
     CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {createP5CodeSession} from '../../lib/bw-lang/pascal-p5.js';
@@ -11870,15 +11870,19 @@ ${document.code}` : document.code;
             selected !== (saved.record.backend ?? 'source'))) return;
         // Publish a checkpoint only if autosave actually accepts it. If storage
         // is full, keep the previous record and the error raised by autosave.
-        const storeCheckpoint = (next, current) => {
+        const storeCheckpoint = (next, current) => new Promise(resolve => {
             this.setState(() => current() ? {savedElectron: next, status: ''} : null, () => {
-                if (current() && this.state.savedElectron === next && !this.writeAutosave()) {
-                    this.setState(state => state.savedElectron === next ? {savedElectron: saved || null} : null);
-                }
+                if (!current() || this.state.savedElectron !== next) return resolve(false);
+                if (this.writeAutosave()) return resolve(true);
+                this.setState(state => state.savedElectron === next ? {savedElectron: saved || null} : null);
+                resolve(false);
             });
-        };
+        });
         if (command === 'forget') {
-            storeCheckpoint(null, () => !this._unmounted && this.activeCode() === source);
+            const removed = await storeCheckpoint(null, () => !this._unmounted && this.activeCode() === source);
+            if (removed && saved?.record.backend) {
+                await forgetCrispBasicCheckpoint(saved.record.backend, saved.record.history);
+            }
             return;
         }
         if (command === 'checkpoint') {
@@ -11898,7 +11902,16 @@ ${document.code}` : document.code;
                 if (document.code !== source || document.lang !== 'basic' ||
                     document.generationOptions.basicProfile !== 'electron6502') throw new Error('Save the active Electron listing first.');
                 serializeCodeDocument({...document, electronCheckpoint: record});
-                storeCheckpoint({source, record}, current);
+                const next = {source, record};
+                if (await storeCheckpoint(next, current) && compiled) {
+                    // Keep this hint out of the serialized project. Only this
+                    // browser knows whether a matching build was stored here.
+                    let local = false;
+                    try { local = Boolean(await run.saveForCheckpoint?.(record.history)); }
+                    catch { /* The recording remains usable with the compiler. */ }
+                    this.setState(state => current() && state.savedElectron === next ?
+                        {savedElectron: {...next, local}} : null);
+                }
             } catch (error) {
                 if (current()) this.setState({status: error.message});
             } finally {
@@ -11947,7 +11960,14 @@ ${document.code}` : document.code;
                 const listing = run.starter?.source ?? source;
                 const starterData = run.starter?.starterData;
                 const session = compiled ?
-                    runtime.createCompiledElectronSession(listing, {target: selected, build: buildCrispBasicWasm, debug: true, starterData}) :
+                    runtime.createCompiledElectronSession(listing, {target: selected, debug: true, starterData,
+                        build: async (original, target, options) => {
+                            const artifact = await buildCrispBasicWasm(original, target, {
+                                ...options, ...(restoring && {checkpoint: saved.record.history})
+                            });
+                            run.saveForCheckpoint = artifact.saveForCheckpoint;
+                            return artifact;
+                        }}) :
                     await runtime.createAssemblySession(listing, {input: run.live ? '' : input, assembler: cpu.assembler, starterData,
                         ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
                         ...(live && starterVisits !== undefined && {starterVisits})});
@@ -16916,6 +16936,7 @@ ${document.code}` : document.code;
                             starterState={this._electronStarterState} savedStarter={this.state.savedStarter}
                             onStarter={inlineCpu.machine === 'electron' && !academyReadOnly ?
                                 (action, visits, file) => this.starterProgress(action, visits, file) : undefined}
+                            localCheckpoint={this.state.savedElectron?.local}
                             checkpoint={this.state.savedElectron?.source === this.activeCode() ?
                                 this.state.savedElectron.record : null}
                             onWorkshop={async lesson => {
