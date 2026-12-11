@@ -6501,6 +6501,17 @@ export function compileSource(source, options = {}) {
         linkContext = null;
     }
 }
+// The refusal names the construct, why the route cannot run it and where it
+// does run, instead of a bare "file:line:col: interactive graphics" message.
+function graphicsRefusal(token, target) {
+    const word = typeof token?.value === 'string' && /^[A-Za-z*]/.test(token.value) ? token.value.toUpperCase().replace(/\($/, '') : 'this statement';
+    const what = /^(INKEY|GET)/.test(word) ? 'reads the keyboard while the program runs' :
+        /^(SOUND|ENVELOPE)/.test(word) ? 'plays sound' : 'uses the graphics screen or window';
+    const route = target === 'native' ? 'the native C99 target without allowNativeGraphics' : `the ${target} target`;
+    return `${word} ${what}; interactive graphics require a WASM application or an opted-in native C99 application ` +
+        `and a graphics host, and ${route} compiles to a text console. Compile for wasm32-wasi or wasm32-brickwright, ` +
+        'opt in with allowNativeGraphics on native, or run the source in the BBCSDL interpreter (crispbasic bundle)';
+}
 function compileLinkedSource(
     source,
     {
@@ -6545,8 +6556,7 @@ function compileLinkedSource(
             memoryRefusal: memoryRefusalFor(target, numericProfile),
             sysRefusal: sysRefusalFor(target, numericProfile, false), chainRefusal: chainRefusalFor(target, false)});
         if (parsed.parser.graphicsToken)
-            parsed.parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
-                parsed.parser.graphicsToken, 'unsupported-graphics-target');
+            parsed.parser.error(graphicsRefusal(parsed.parser.graphicsToken, target), parsed.parser.graphicsToken, 'unsupported-graphics-target');
         return generateCompactC({...parsed, target, numericProfile});
     }
     if (isCompactTarget(target)) throw new TypeError(`${target} requires the explicitly bounded portable-integer numeric profile`);
@@ -6569,8 +6579,7 @@ function compileLinkedSource(
     if (parser.timeStringToken && target !== 'native')
         parser.error('TIME$ requires a hosted native target with a wall clock', parser.timeStringToken, 'unsupported-syntax');
     if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
-        parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
-            parser.graphicsToken, 'unsupported-graphics-target');
+        parser.error(graphicsRefusal(parser.graphicsToken, target), parser.graphicsToken, 'unsupported-graphics-target');
     if (debug && target === 'wasm32-wasi' && parser.graphicsToken)
         parser.error('the WASI debugger does not support interactive graphics', parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile, {debug}),

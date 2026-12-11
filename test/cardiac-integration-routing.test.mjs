@@ -3,7 +3,7 @@
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, addChip8Face} from
+import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, addChip8Face, isMicrobitSimFace} from
     '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -447,7 +447,7 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, isMicrobitSimFace};
     const visibleWidgets = new Function(...Object.keys(helpers),
         `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(...Object.values(helpers));
 
@@ -460,8 +460,10 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
     const hidden = visibleWidgets.call(context);
     assert.deepEqual(hidden.widgets.map(widget => widget.id), [button.id]);
     assert.equal(hidden.cardiacWidget, undefined);
+    // Edit mode does not reveal it either (42ca7a807): a face shows only
+    // while its machine is active.
     panel.setMode('edit');
-    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [cardiac.id, button.id]);
+    assert.deepEqual(visibleWidgets.call(context).widgets, [button]);
     panel.setMode('play');
 
     context.props.cardiacWidgetSlot = {partId: 'cardiac'};
@@ -475,7 +477,7 @@ test('the Controller hides a stopped CHIP-8 face so switching machines leaves no
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, isMicrobitSimFace};
     const visibleWidgets = new Function(...Object.keys(helpers),
         `return function () { ${renderSetup}\n return {widgets}; }`)(...Object.values(helpers));
     const panel = new ControllerPanel();
@@ -485,7 +487,7 @@ test('the Controller hides a stopped CHIP-8 face so switching machines leaves no
     panel.setMode('play');
     assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [button.id]);
     panel.setMode('edit');
-    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
+    assert.deepEqual(visibleWidgets.call(context).widgets, [button], 'edit mode does not reveal it (42ca7a807)');
     panel.setMode('play');
     context.props.chip8Session = {};
     assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);

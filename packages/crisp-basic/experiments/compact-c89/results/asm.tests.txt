@@ -1,0 +1,24 @@
+ok   build/asm: arith-precedence
+ok   build/asm: float-format
+ok   build/asm: float-exact-int
+ok   build/asm: compare-logic
+ok   build/asm: transcendental
+ok   build/asm: int-abs-sgn
+ok   build/asm: strings
+ok   build/asm: print-separators
+ok   build/asm: for-step
+ok   build/asm: nested-for
+ok   build/asm: goto-gosub
+ok   build/asm: if-then-else
+ok   build/asm: arrays
+ok   build/asm: errors
+ok   build/asm: list
+ok   build/asm: string-gc
+ok   build/asm: string-gc-big
+ok   build/asm: input
+ok   build/asm: new-and-vars
+ok   build/asm: fib-recursion-gosub
+ok   build/asm: primes
+ok   build/asm: sieve
+ok   build/asm: for-skip
+23/23 passed

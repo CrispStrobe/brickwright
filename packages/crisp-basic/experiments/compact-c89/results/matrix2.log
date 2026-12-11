@@ -1,0 +1,5 @@
+asm tests: 23/23 passed
+asm done
+asm-size tests: 23/23 passed
+asm-size done
+cc0: build failed

@@ -76,7 +76,13 @@
     "stage:sdl-fonts": "node scripts/stage-sdl-fonts.mjs",
     "test:ide:stage-native": "node --test tests/ide-resources-native.test.mjs",
     "bundle:ide": "node scripts/bundle-ide.mjs",
-    "test:ide:bundle-native": "node --test tests/ide-bundle-native.test.mjs tests/ide-bundle-integrity.test.mjs"
+    "test:ide:bundle-native": "node --test tests/ide-bundle-native.test.mjs tests/ide-bundle-integrity.test.mjs",
+    "test:cpc-rom": "node --test rom/cpc/test/cpc-rom.test.mjs",
+    "test:compact": "sh compact/hal/host/build.sh && node compact/tests/run-tests.mjs host",
+    "test:compact-z80": "sh compact/tests/run-z80.sh",
+    "bench:compact-z80": "node compact/bench/run-bench.mjs compact/build/cpc-banked",
+    "test:compact-c64": "sh compact/hal/host/build.sh && sh compact/hal/c64/build.sh && node compact/tests/run-c64.mjs && node compact/tests/c64-keywords.mjs",
+    "bench:compact-c64": "node compact/bench/run-bench-c64.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

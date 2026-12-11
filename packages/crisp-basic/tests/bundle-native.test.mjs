@@ -91,8 +91,11 @@ test('bundled runtime reports malformed overlay and runtime errors separately fr
     assert.match(result.stderr.toString(), /line 200: deliberate/);
     const corrupt = await readFile(artifact.path);
     corrupt.writeUInt32LE(0xffffffff, corrupt.length - 24);
-    await writeFile(artifact.path, corrupt); await chmod(artifact.path, 0o755);
-    const rejected = execute(artifact.path);
+    // A fresh path: Linux can still refuse to open the just-executed image
+    // for writing (ETXTBSY) for a moment after the child exits.
+    const corruptPath = join(directory, 'error-corrupt');
+    await writeFile(corruptPath, corrupt); await chmod(corruptPath, 0o755);
+    const rejected = execute(corruptPath);
     assert.equal(rejected.status, 1);
     assert.equal(rejected.stdout.length, 0);
     assert.match(rejected.stderr.toString(), /invalid embedded program/);

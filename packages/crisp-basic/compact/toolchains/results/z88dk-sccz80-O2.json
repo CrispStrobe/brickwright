@@ -1,0 +1,26 @@
+{
+ "name": "z88dk-sccz80-O2",
+ "label": "z88dk 2.5 sccz80, -O2 (workaround try; not run: the FOR bug remains)",
+ "cpu": "z80",
+ "order": 7,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 4824,
+   "fpio": 2399,
+   "fmath": 1899,
+   "fconsts": 210,
+   "strs": 2347,
+   "expr": 2999,
+   "stmt": 2721,
+   "prog": 339,
+   "token": 3621,
+   "repl": 1168,
+   "out": 160,
+   "machine": 1498,
+   "hal_cpc": 171
+  },
+  "total": 25688
+ }
+}

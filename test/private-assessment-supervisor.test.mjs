@@ -10,6 +10,9 @@ import {createHash} from 'node:crypto';
 // Exact system interpreter: it must expose pidfd_open and pidfd_send_signal.
 // The workspace's default Python is deliberately not used.
 const python = '/usr/bin/python3';
+// pidfd_open, pidfd_send_signal and PR_SET_CHILD_SUBREAPER are Linux kernel
+// interfaces; the supervisor refuses without them, so elsewhere there is nothing to run.
+const linuxOnly = process.platform !== 'linux' && 'the supervisor requires Linux pidfd and subreaper support';
 const supervisor = fileURLToPath(new URL('../scripts/private-assessment/supervise.py', import.meta.url));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'private-supervisor-'));
 let serial = 0;
@@ -41,7 +44,7 @@ function terminal(run) {
 // Retain this finite tree under the caller's owned TMPDIR for independent DATA
 // review, including every original failure/stdout/stderr/receipt. No paths are printed.
 
-test('original exit, exact private stdout/stderr and clean child environment survive supervision', () => {
+test('original exit, exact private stdout/stderr and clean child environment survive supervision', {skip: linuxOnly}, () => {
     const actual = run('import os\nos.write(1,b"original\\x00bytes")\nos.write(2,b"original stderr")\nassert set(os.environ)<=set(["PATH","LANG","LC_ALL","TZ","HOME","TMPDIR"])\nraise SystemExit(7)');
     terminal(actual);
     assert.equal(actual.child.status, 1);
@@ -70,7 +73,7 @@ os.replace(replacement,os.path.join(os.environ['TMPDIR'],'..','stdout.bin'))`);
     assert(replaced.result.outputs.some(row => row.name === captured.retainedName && row.sha256 === captured.sha256));
 });
 
-test('double-fork, setsid and a late adopted child drain after the original parent exits', () => {
+test('double-fork, setsid and a late adopted child drain after the original parent exits', {skip: linuxOnly}, () => {
     const actual = run(`import os,time
 if os.fork(): os._exit(0)
 os.setsid()
@@ -88,7 +91,7 @@ os._exit(0)`);
     assert(actual.result.receipts.every(row => row.exitCode === 0));
 });
 
-test('waited-grandchild CPU remains in one disjoint parent receipt rather than being counted twice', () => {
+test('waited-grandchild CPU remains in one disjoint parent receipt rather than being counted twice', {skip: linuxOnly}, () => {
     const actual = run(`import os,time
 pid=os.fork()
 if pid==0:
@@ -106,7 +109,7 @@ os.write(1,('waited:'+str(usage.ru_utime+usage.ru_stime)+'\\n').encode())`);
     assert(Math.abs(actual.result.cpu.reapedSeconds - actual.result.receipts[0].userSeconds - actual.result.receipts[0].systemSeconds) < 1e-8);
 });
 
-test('lowered cumulative CPU terminates genuine detached busy children and preserves original receipts', () => {
+test('lowered cumulative CPU terminates genuine detached busy children and preserves original receipts', {skip: linuxOnly}, () => {
     const actual = run(`import os,time
 os.write(1,b'busy-started\\n')
 for n in range(2):
@@ -124,7 +127,7 @@ while True: time.sleep(.01)`, {cpuSeconds: .3, termSeconds: 1, killSeconds: 1.2,
     assert(actual.result.signals.every(row => Number.isInteger(row.starttime) && row.starttime > 0));
 });
 
-test('wall TERM and ignored-TERM KILL preserve original termination status and leave no survivors', () => {
+test('wall TERM and ignored-TERM KILL preserve original termination status and leave no survivors', {skip: linuxOnly}, () => {
     const cooperative = run(`import signal,time,os
 signal.signal(signal.SIGTERM,lambda *_:exit(0))
 os.write(1,b'ready\\n')
@@ -153,7 +156,7 @@ while True:time.sleep(.01)`, {termSeconds: .3, killSeconds: .55, terminalSeconds
     assert.equal(unicode.result.root.signal, os.constants.signals.SIGTERM);
 });
 
-test('real inherited file limit and aggregate output checks fail without truncating originals', () => {
+test('real inherited file limit and aggregate output checks fail without truncating originals', {skip: linuxOnly}, () => {
     const leaf = run(`import os,signal
 signal.signal(signal.SIGXFSZ,signal.SIG_DFL)
 while True:os.write(1,b'x'*4096)`, {fileBytes: 8192});
@@ -174,7 +177,7 @@ for n in range(2):
     assert(partial.every(value => value === 122), 'Any prefix written before termination remains original, never replaced or truncated by collector');
 });
 
-test('symlink output collection refuses and invalid or raised specs execute no child', () => {
+test('symlink output collection refuses and invalid or raised specs execute no child', {skip: linuxOnly}, () => {
     const linked = run(`import os
 os.symlink('/etc/passwd',os.path.join(os.environ['TMPDIR'],'link'))`);
     terminal(linked);

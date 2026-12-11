@@ -1,0 +1,55 @@
+{
+ "name": "sdcc-z80-size",
+ "label": "SDCC 4.5, --max-allocs-per-node 100000 (size = speed)",
+ "cpu": "z80",
+ "order": 0,
+ "baseline": true,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "expr": 2424,
+   "fconsts": 210,
+   "fmath": 1472,
+   "fp": 3817,
+   "fpio": 2505,
+   "hal_cpc": 69,
+   "machine": 847,
+   "out": 98,
+   "prog": 240,
+   "repl": 843,
+   "stmt": 2125,
+   "strs": 1594,
+   "token": 2900
+  },
+  "total": 19869
+ },
+ "machine": "cpc",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 6236716,
+  "BM2": 18060160,
+  "BM3": 75712160,
+  "BM4": 78381380,
+  "BM5": 81749380,
+  "BM6": 116168212,
+  "BM7": 158636212,
+  "BM8": 38430140
+ },
+ "cpuHz": 4000000
+}

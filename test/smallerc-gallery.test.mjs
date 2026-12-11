@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, rm, symlink} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, sep} from 'node:path';
 import test from 'node:test';
@@ -22,7 +23,9 @@ async function runExample (source) {
     const built = await requestCBuild({source, device: 'i8086'});
     assert.deepEqual([built.route, built.target, built.profile, built.format, built.slotId, built.org],
         ['local', 'i8086', 'dos', 'com', 'com', 0x100]);
-    const bench = await createI8086DosBench({bytes: built.bytes, format: built.format, variant: '80186'});
+    // The build names the CPU its code needs; the Code tab hands it to the bench as dosVariant.
+    assert.equal(built.variant, '80186');
+    const bench = await createI8086DosBench({bytes: built.bytes, format: built.format, variant: built.variant});
     for (let step = 0; step < 100_000 && !bench.terminated; ++step) bench.step();
     assert.equal(bench.terminated, true);
     assert.equal(bench.exitCode, 0);
@@ -69,4 +72,19 @@ test('all twelve SmallerC gallery entries build offline and run on the 8086 DOS 
             }
         });
     }
+});
+
+test('the Code tab hands the compiled program\'s CPU to the DOS bench', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const run = source.slice(source.indexOf('out = await requestCBuild({source, device});'));
+    // Up to the end of runCOn8086, not a fixed window.
+    assert.match(run.slice(0, run.indexOf('\n    }\n')), /\.\.\.\(out\.variant && \{dosVariant: out\.variant\}\)/);
+    // The image travels as bw-asm-rom-ready, whose handler rebuilds the media
+    // detail field by field: the variant must survive that copy (it did not,
+    // and every SmallerC lesson booted an 8086 that refused opcode FE).
+    const panel = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
+    const handoff = panel.slice(panel.indexOf("slotId: slotId || 'rom', bytes: rom,"));
+    // Within the media detail this handler builds (it ends at `}});`).
+    assert.match(handoff.slice(0, handoff.indexOf('}});')), /dosVariant: e\.detail\.dosVariant/);
+    assert.match(panel, /const \{dosArgs, dosFiles, dosVariant,/);
 });

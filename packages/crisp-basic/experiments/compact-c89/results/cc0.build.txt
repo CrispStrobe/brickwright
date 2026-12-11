@@ -1,0 +1,48 @@
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+src/strs.c:87: warning 196: pointer target lost const qualifier
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+src/expr.c:90: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+at 1: warning 296: non-default sdcccall specified, but default stdlib or crt0
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "divunsigned".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "__mulsint2slong".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "modunsigned".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "memmove".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "setjmp".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "mul".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "_memcmp".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "_modulong".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "_divulong".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "_memset".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "modsigned".
+?ASlink-Warning-Conflicting sdcc options:
+   "-mz80 sdcccall(0)" in module "fp" and
+   "-mz80 sdcccall(1)" in module "divsigned".

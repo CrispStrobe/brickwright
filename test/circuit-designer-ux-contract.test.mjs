@@ -357,7 +357,22 @@ test('SIM starts the same MCU program path as Green Flag', () => {
         run.call({props: {vm: overrides.noVm ? null : vm}, _coupledBoard: overrides.coupled,
             state: {stc: {pins: ['P1.0']}, circuitData: {}, machineBooted: false, ...overrides},
             handleProjectStart: () => calls.push('project-start')});
-        assert.deepEqual(calls, expected, name);
+        // With a VM and no coupled board, SIM first offers the run to the Code
+        // editor (bw-run-active-code, 9009fdab3); unclaimed, it continues.
+        const offered = !overrides.noVm && !overrides.coupled;
+        assert.deepEqual(calls, offered ? ['bw-run-active-code', ...expected] : expected, name);
+    }
+    {
+        // An editor that claims the run (cancels the event) owns it: nothing else starts.
+        const calls = [];
+        const run = new Function('stcDrives', 'normalizeDeviceId', 'window', 'CustomEvent',
+            `return function () ${body};`)(stcDrives, normalizeDeviceId,
+            {dispatchEvent: event => { calls.push(event.type); return event.type !== 'bw-run-active-code'; }}, Event);
+        const vm = {runtime: {bwDeviceId: 'stc15w408as'},
+            start: () => calls.push('start'), greenFlag: () => calls.push('vm-green-flag')};
+        run.call({props: {vm}, state: {stc: {pins: ['P1.0']}, circuitData: {}, machineBooted: false},
+            handleProjectStart: () => calls.push('project-start')});
+        assert.deepEqual(calls, ['bw-run-active-code'], 'claimed by the Code editor');
     }
     // SAME BLOCK, not the same LINE. The old assertion pinned the exact
     // one-line spelling, so inserting any statement into the block -- which the

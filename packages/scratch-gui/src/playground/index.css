@@ -6,9 +6,8 @@ body,
     height: 100%;
     margin: 0;
 
-    /* Setting min height/width makes the UI scroll below those sizes */
-    min-width: 1024px;
-    min-height: 640px; /* Min height to fit sprite/backdrop button */
+    min-width: 0;
+    min-height: 0;
 }
 
 /* @todo: move globally? Safe / side FX, for blocks particularly? */

@@ -9,6 +9,19 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+- Compiler refusals for interactive graphics on text-console targets now name
+  the construct (`INKEY$ reads the keyboard while the program runs`, `SOUND
+  plays sound`, `MOVE uses the graphics screen or window`), the refused route,
+  and the routes that run it, instead of only the generic host sentence. The
+  error code, line and column are unchanged.
+- Add [CrispBASIC Compact](compact/README.md), a portable C89 BASIC
+  interpreter with a small HAL, a host CLI and a Z80 build for the Amstrad
+  CPC as one image or as two 16 KiB ROMs, with a regression suite that runs
+  on both (`npm run test:compact`, `npm run test:compact-z80`).
+- CrispBASIC Compact runs on the Open CPC firmware (`cpc-fw` build: two
+  upper ROMs on the firmware jumpblock, common code in RAM below `&B800`)
+  and gains `MODE`, `INK`, `BORDER`, `PEN`, `PAPER`, `LOCATE`, `PLOT`,
+  `DRAW`, `MOVE`, `SOUND`, `TIME` and `INKEY$` behind optional HAL hooks.
 - Add physical-line and BASIC-line breakpoints to the
   [compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger).
 - Let compiled WASM programs delete closed files in their

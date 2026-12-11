@@ -78,10 +78,12 @@ const pickLocale = () => { try { return /^de/i.test(navigator.language) ? 'de' :
  * The sensors this pane offers a control for, in display order.
  *
  * DELIBERATELY a subset. The simulator's `setValue` accepts fifteen ids, but
- * `buttonA`/`buttonB`/`pinLogo`/`pin0..2` already have controls drawn inside
- * the iframe — a second, desynchronised set of them in the parent would be
- * worse than none. What is left is exactly the set with NO in-iframe control,
- * which is the set a learner could not vary at all.
+ * `buttonA`/`buttonB`/`pinLogo` already have controls drawn inside the iframe —
+ * a second, desynchronised set of them in the parent would be worse than none.
+ * What is left is exactly the set with NO in-iframe control, which is the set
+ * a learner could not vary at all. That includes `pin0..2`: this bundle builds
+ * them as `TouchPin("pin0", null, …)`, with no element, so a lesson that reads
+ * "pin P0 touched" had no way to be touched.
  *
  * The RANGES, UNITS and DEFAULTS are not listed here on purpose: they arrive
  * in the simulator's own `ready` message, where each sensor is a serialised
@@ -94,14 +96,14 @@ const pickLocale = () => { try { return /^de/i.test(navigator.language) ? 'de' :
 const SENSOR_IDS = [
     'temperature', 'lightLevel', 'soundLevel',
     'accelerometerX', 'accelerometerY', 'accelerometerZ',
-    'compassHeading', 'gesture'
+    'compassHeading', 'gesture', 'pin0', 'pin1', 'pin2'
 ];
 
 /** Short labels; the raw ids are long and the strip is narrow. */
 const SENSOR_LABELS = {
     temperature: 'temp', lightLevel: 'light', soundLevel: 'sound',
     accelerometerX: 'accel X', accelerometerY: 'accel Y', accelerometerZ: 'accel Z',
-    compassHeading: 'heading', gesture: 'gesture'
+    compassHeading: 'heading', gesture: 'gesture', pin0: 'P0 touch', pin1: 'P1 touch', pin2: 'P2 touch'
 };
 
 /**
@@ -203,9 +205,21 @@ class MicrobitSimPane extends React.Component {
         let pending = null;
         try { pending = window.__bwMicrobitPendingFlash || null; } catch { /* noop */ }
         if (pending) this._handleFlash(pending);
+        if (this.props.controllerSerial) {
+            this._serialListeners = new Set();
+            this._removeControllerSerial = window.bwMirrorMachineTerminal?.({
+                title: 'Serial', simulator: true,
+                subscribe: listener => {
+                    this._serialListeners.add(listener);
+                    listener(this.state.serial);
+                    return () => this._serialListeners.delete(listener);
+                }
+            }, false);
+        }
     }
 
     componentWillUnmount () {
+        this._removeControllerSerial?.();
         this._unmounted = true;
         this._activeFlash = null;
         this._releaseIdeDebug();
@@ -222,8 +236,11 @@ class MicrobitSimPane extends React.Component {
         this._dbg.stop();
     }
 
-    componentDidUpdate (previous) {
+    componentDidUpdate (previous, previousState) {
         if (previous.vm !== this.props.vm) this._stop();
+        if (previousState.serial !== this.state.serial) {
+            for (const listener of this._serialListeners || []) listener(this.state.serial);
+        }
     }
 
     _onFlashEvent (e) { this._handleFlash((e && e.detail) || {}); }
@@ -897,7 +914,7 @@ class MicrobitSimPane extends React.Component {
                     </div>
                 )}
                 {/* Serial terminal */}
-                <div style={{
+                {!this.props.controllerSerial && <div style={{
                     flex: '1 1 0', minHeight: 96, overflow: 'auto',
                     padding: '6px 8px', background: '#1e293b', color: '#e2e8f0',
                     fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace',
@@ -906,14 +923,15 @@ class MicrobitSimPane extends React.Component {
                 }}
                     data-testid="bw-microbit-serial">
                     {this.state.serial || t.serialPlaceholder}
-                </div>
+                </div>}
             </div>
         );
     }
 }
 
 MicrobitSimPane.propTypes = {
-    vm: PropTypes.shape({runtime: PropTypes.object})
+    vm: PropTypes.shape({runtime: PropTypes.object}),
+    controllerSerial: PropTypes.bool
 };
 
 export default connect(state => ({

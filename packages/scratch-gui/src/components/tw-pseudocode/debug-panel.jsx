@@ -29,6 +29,7 @@ import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
 import {captureMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
+import {recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {runTaliRecovery} from '../../lib/bw-machines/tali-recovery.js';
 import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {add6502ControllerDevices} from '../../lib/bw-debug/6502-controller-devices.js';
@@ -696,13 +697,18 @@ class DebugPanel extends React.Component {
             declaredScreen.config?.floppyExportFile === 'LAB.DB' && typeof runner.keyIn === 'function') {
             const runtime = this.props.vm?.runtime;
             if (runtime) {
-                const session = this._sqliteSession = {runtime, source: null, run: async (source, isCurrent) => {
-                    await runLiveSqlite(runner, source, {
-                        isCurrent: () => runtime.bwSqliteSession === session &&
-                            this.props.vm?.runtime === runtime && this._runnerPromise === owner && isCurrent()
-                    });
-                    if (runtime.bwSqliteSession === session && isCurrent()) session.source = source;
-                }};
+                const session = this._sqliteSession = {runtime, source: null,
+                    // Stop, a new example or another machine leaves this object
+                    // behind; the Code tab must then boot a fresh machine.
+                    alive: () => runtime.bwSqliteSession === session && this._runnerPromise === owner &&
+                        runner.state()?.phase === 'running',
+                    run: async (source, isCurrent) => {
+                        await runLiveSqlite(runner, source, {
+                            isCurrent: () => runtime.bwSqliteSession === session &&
+                                this.props.vm?.runtime === runtime && this._runnerPromise === owner && isCurrent()
+                        });
+                        if (runtime.bwSqliteSession === session && isCurrent()) session.source = source;
+                    }};
                 runtime.bwSqliteSession = session;
                 if (captureFloppy) captureFloppy = () => {
                     const image = runner.captureFloppy();
@@ -833,7 +839,7 @@ class DebugPanel extends React.Component {
                 // A hosted GCC build's source map (pseudocode-importer runCOnRiscv).
                 riscvDebugInfo: e.detail?.debugInfo || null, sourceBreakpoints: e.detail?.sourceBreakpoints || null,
                 keepCircuitView: e.detail?.keepCircuitView,
-                ...(startPaused && {startPaused})
+                startPaused: startPaused || e.detail?.startPaused === true
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -854,6 +860,9 @@ class DebugPanel extends React.Component {
             // the image because they are a property of the PROGRAM, not of
             // the board the user happened to draw.
             chips: chips || null,
+            // The CPU the compiler targeted: SmallerC emits 80186 code
+            // (opcode FE forms, PUSH imm), which the default 8086 core refuses.
+            ...(e.detail?.dosVariant ? {dosVariant: e.detail.dosVariant} : {}),
             // A native ROM may require a fixed RAM/ROM/peripheral map. Carry
             // it through the ASM event so an older extracted circuit cannot
             // move the image or its console to different addresses.
@@ -1233,6 +1242,11 @@ class DebugPanel extends React.Component {
      * by name with its clear button, exactly as a picked .hex file would be —
      * clearing it returns the panel to debugging the blocks.
      */
+    /** A run that never starts says why in the diagnostic log, not only 'Stopped'. */
+    _recordBootRefusal (event, fields) {
+        recordDiagnostic('debug', event, fields, 'warn');
+    }
+
     async _runSketch (detail) {
         const {firmware, kind, labwiredChip, asmBlink} = detail || {};
         const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
@@ -1252,6 +1266,15 @@ class DebugPanel extends React.Component {
                 this._stopGeneration === stopGeneration && bootCompletion?.isCurrent?.() !== false && this._ownsCodeMedia(detail),
             cancel: () => {
                 if (!cancelled) {
+                    // A firmware that never starts must say why in the diagnostic log:
+                    // otherwise the machine only reads 'Stopped'.
+                    this._recordBootRefusal?.('firmware boot cancelled', {
+                        firmware: firmware?.name || null, kind: kind || null,
+                        replaced: this._mediaBoot !== boot, vmChanged: this.props?.vm !== vm,
+                        stopped: this._stopGeneration !== stopGeneration,
+                        completionStale: bootCompletion?.isCurrent?.() === false,
+                        foreignMedia: !this._ownsCodeMedia(detail)
+                    });
                     cancelled = true;
                     bootCompletion?.cancel?.();
                 }
@@ -1592,6 +1615,10 @@ class DebugPanel extends React.Component {
             if (!paused && !restart && this.state.ui.phase === 'paused') runner.resume();
             else {
                 const started = await this._startRunner(runner, paused ? {paused: true} : undefined);
+                if (started?.accepted === false && started.code !== 'pending') {
+                    this._recordBootRefusal?.('machine start refused', {code: started.code || null,
+                        reason: started.reason || null, kind: this.state.kind || null});
+                }
                 if (!ownsStart() || started?.accepted === false) return false;
                 if (this.state.kind === 'labwired') this.mirrorRunnerDisplay(runner);
                 else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
@@ -1698,7 +1725,7 @@ class DebugPanel extends React.Component {
         const focusRequested = focusOnOpen && !keepFirmwareView;
         if ((!focusRequested && this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
             typeof window.bwMirrorMachineTerminal !== 'function' ||
-            !['ready', 'running', 'paused', 'stepping'].includes(ui.phase)) return;
+            !['ready', 'running', 'paused', 'stepping', 'exited'].includes(ui.phase)) return;
         const raw = runner.terminal;
         const captureFilesystem = runner.captureXv6Filesystem;
         const writable = typeof runner.sendSerial === 'function';
@@ -1757,13 +1784,14 @@ class DebugPanel extends React.Component {
                 return () => sink.delete(listener);
             }
         };
-        const focus = focusRequested || (!keepFirmwareView && preferController &&
-            (Boolean(raw) || this._userFirmware?.focusController ||
+        const canFocusOutput = !keepFirmwareView && preferController;
+        let focused = focusRequested || (canFocusOutput &&
+            (Boolean(raw) || Boolean(text.trim()) || this._userFirmware?.focusController ||
             ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
             pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia)));
         this._guestTerminal?.close();
         const route = enabled => {
-            if (enabled && !release) release = window.bwMirrorMachineTerminal(session, focus);
+            if (enabled && !release) release = window.bwMirrorMachineTerminal(session, focused);
             if (!enabled && release) {
                 release();
                 release = null;
@@ -1781,6 +1809,10 @@ class DebugPanel extends React.Component {
             if (next === text) return;
             text = next;
             for (const listener of sink) listener(text);
+            if (canFocusOutput && !focused && release && text.trim()) {
+                focused = true;
+                this._showPcController();
+            }
         }};
         route(!runner.console6502Source || this.state.consoleDestination === 'controller');
     }

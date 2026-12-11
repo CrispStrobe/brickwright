@@ -391,7 +391,9 @@ export const ALL_ASM_EXAMPLES = [
     ...STC.map(e => ({...e, target: 'stc12c5a60s2'})),
     ...EATER6502.map(e => ({...e, target: 'eater6502'})),
     ...Z80.map(e => ({...e, target: 'z80'})),
-    ...SPECTRUM.map(e => ({...e, target: 'z80'})),
+    // `spectrum` marks programs that need the Spectrum's ULA: the Code library
+    // must not offer them on the bare Z80 bench, where they show nothing.
+    ...SPECTRUM.map(e => ({...e, target: 'z80', spectrum: true})),
     ...AVR.map(e => ({...e, target: 'atmega328p'})),
     ...I8086_ALL.map(e => ({...e, target: 'i8086'})),
     ...RISCV.map(e => ({...e, target: 'riscv32'}))
@@ -561,7 +563,7 @@ void loop() {}
     },
     {
         id: 'ino-class', label: 'A class: two blinkers, no delay()', labelDe: 'Eine Klasse: zwei Blinker ohne delay()',
-        serial: false,
+        serial: false, outputLed: 'd3',
         source: `// A class with its own state, and millis() instead of delay(),
 // so two LEDs blink at different rates at the same time.
 class Blinker {

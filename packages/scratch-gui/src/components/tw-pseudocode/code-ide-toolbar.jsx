@@ -8,7 +8,7 @@ const LABELS = {
         pause: 'Pause', continue: 'Continue', stop: 'Stop', step: 'Step',
         over: 'Step over', out: 'Step out', inspect: 'Inspect', details: 'Targets',
         attach: 'Control this machine', advanced: 'Open debugger',
-        ready: 'Ready', running: 'Running', stepping: 'Stepping', paused: 'Paused',
+        ready: 'Ready', exited: 'Program exited', running: 'Running', stepping: 'Stepping', paused: 'Paused',
         idle: 'Stopped', building: 'Building', attaching: 'Loading', error: 'Error',
         line: 'Line', column: 'Column', block: 'Block', insn: 'Instruction', cycle: 'Cycle',
         granularity: 'Step size', noSession: 'Run a simulator program to use its debug controls here.',
@@ -43,7 +43,7 @@ const LABELS = {
         pause: 'Pause', continue: 'Weiter', stop: 'Stopp', step: 'Schritt',
         over: 'Überspringen', out: 'Herausspringen', inspect: 'Inspizieren', details: 'Ziele',
         attach: 'Diese Maschine steuern', advanced: 'Debugger öffnen',
-        ready: 'Bereit', running: 'Läuft', stepping: 'Einzelschritt', paused: 'Angehalten',
+        ready: 'Bereit', exited: 'Programm beendet', running: 'Läuft', stepping: 'Einzelschritt', paused: 'Angehalten',
         idle: 'Gestoppt', building: 'Wird gebaut', attaching: 'Wird geladen', error: 'Fehler',
         line: 'Zeile', column: 'Spalte', block: 'Block', insn: 'Befehl', cycle: 'Takt',
         granularity: 'Schrittweite', noSession: 'Ein Simulatorprogramm starten, um es hier zu debuggen.',
@@ -177,6 +177,7 @@ const STYLE = `
     .bw-code-ide-row {display:flex; align-items:center; flex-wrap:wrap; gap:2px; padding:2px 0}
     .bw-code-ide select {font:inherit; border:1px solid currentColor; border-radius:4px; background:transparent; color:inherit; height:26px; padding:0 4px}
     .bw-code-ide-status {margin-left:auto; padding-left:6px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+    .bw-code-ide-pc {display:inline-block; margin-inline-start:6px; padding:1px 5px; border:1px solid currentColor; border-radius:4px}
     .bw-code-ide-alert {padding:2px 4px; font-size:11px; color:#e74c3c}
     .bw-code-ide-details {padding:3px 0; border-top:1px solid rgba(127,140,141,.4)}
     .bw-code-ide-details summary {cursor:pointer; padding:3px 0}
@@ -282,6 +283,8 @@ export default function CodeIdeDebugControls ({locale, snapshot, connected, canA
             steps.includes('line') ? (snapshot.source ? t.line : t.noSourceMap) :
             steps.length ? `${t.granularity}: ${steps.map(kind => t[kind]).join(', ')}` : t.noSource)
         : canAttach ? t.otherSession : '';
+    const pc = connected && /^PC=\$[0-9a-f]+$/i.test(snapshot.message) ? snapshot.message.slice(3) : '';
+    const statusDetail = [help, pc && `PC ${pc}`, stopText].filter(Boolean).join(' · ');
     const stepLabel = selectedStep ? `${t.step} · ${t[selectedStep]}` : t.step;
     return <section className="bw-code-ide" data-testid="bw-code-ide"
         data-debug-connected={connected || undefined} data-debug-phase={connected ? snapshot.phase : undefined}
@@ -308,13 +311,14 @@ export default function CodeIdeDebugControls ({locale, snapshot, connected, canA
                 value={selectedStep} onChange={event => onStepKind(event.target.value)}>
                 {steps.map(kind => <option key={kind} value={kind}>{t[kind]}</option>)}
             </select> : null}
-            <span className="bw-code-ide-status" role="status" data-testid="bw-code-ide-state" title={help || undefined}>
+            <span className="bw-code-ide-status" role="status" data-testid="bw-code-ide-state" title={statusDetail || undefined}>
                 {activeLabel}{connected ? ` · ${t[snapshot.phase] || snapshot.phase}` : ''}
                 {stopText ? <span data-testid="bw-code-ide-stop-reason" data-stop-id={snapshot.stopId ?? undefined}> · {stopText}</span> : null}
+                {pc && snapshot.phase === 'paused' ? <code className="bw-code-ide-pc">PC {pc}</code> : null}
             </span>
         </div>
         {error ? <div role="alert" className="bw-code-ide-alert">{error}</div> : null}
-        {connected && snapshot.message ? <div className="bw-code-ide-alert" style={{color: 'inherit'}}>{snapshot.message}</div> : null}
+        {connected && snapshot.message && !pc ? <div className="bw-code-ide-alert" style={{color: 'inherit'}}>{snapshot.message}</div> : null}
         {generated ? <figure data-testid="bw-code-ide-generated-stop" style={{margin: 0, fontSize: 11}}>
             <figcaption>{t.generatedStop}: Ln {snapshot.line}
                 {snapshot.stopReason ? ` · ${t.reasons[snapshot.stopReason] || snapshot.stopReason}` : ''}

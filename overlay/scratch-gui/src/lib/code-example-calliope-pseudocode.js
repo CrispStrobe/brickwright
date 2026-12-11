@@ -72,9 +72,9 @@ WHEN flag clicked:
     set pin P0 to 0
     plot x 2 y 2 off
     wait 0.25 seconds`],
-    ['pin-monitor', 'Mirror P0 on the middle LED', `WHEN flag clicked:
+    ['pin-monitor', 'Light the middle LED while P0 is touched', `WHEN flag clicked:
   FOREVER:
-    IF pin P0 digital = 1 THEN:
+    IF pin P0 touched THEN:
       plot x 2 y 2 on
     ELSE:
       plot x 2 y 2 off

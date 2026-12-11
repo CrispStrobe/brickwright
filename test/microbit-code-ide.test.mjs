@@ -252,7 +252,7 @@ test('changing VM stops the old iframe and releases only its own session', t => 
     const nextHandle = nextBridge.register({target: 'pico',
         read: () => ({phase: 'running', attached: true}), execute: () => true});
     f.pane.props = {vm: nextVm};
-    f.pane.componentDidUpdate(previous);
+    f.pane.componentDidUpdate(previous, {...f.pane.state});
     assert.equal(f.sent.at(-1).message.kind, 'stop');
     assert.equal(f.bridge.read().attached, false);
     assert.equal(nextHandle.isCurrent(), true);
