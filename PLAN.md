@@ -7,6 +7,7 @@
 - [x] **Debug compiled BASIC and 6502 together.** Both Wasm targets support F9 source breakpoints, F10 statement steps, F11 CPU steps, scalar and indexed array reads, operand edits and rewind across USR. [Walk through PIANO](docs/BBC-BASIC-6502.md#trace-a-piano-note-in-compiled-basic).
 - [x] **ASM-11e learner records.** [Starter progress](docs/BBC-BASIC-6502.md#save-completed-starter-work) carries PIANO, TURTLE, SKETCH, PATTERNS, KEYBOARD and eleven more activity records. Save a separate project copy or transfer a versioned JSON file. Restore does not execute a listing.
 - [x] **Qualify transfers locally.** All 152 listing and target combinations passed both ordinary and debug builds. Chromium completed all 19 Expanded activities across both targets and recovered their shared project offline.
+- [x] **Preserve the offline editor during project restore.** A missing optional chunk can no longer trigger cache deletion on a worker-controlled page without evidence of a new build. Chromium verified a second offline reload after the origin closed.
 - [ ] **Qualify the hosted editor.** Verify the deployed compiler accepts mixed debug requests, cancellation and project replay from the isolated editor. Keep the [original Electron RAM and timing work](docs/CODE-IDE-ROADMAP.md#ide-08--runtime-expansion) separate.
 
 ## Shared Code IDE across languages and targets — 2026-12-01

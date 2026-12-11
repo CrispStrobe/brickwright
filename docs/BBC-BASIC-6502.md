@@ -469,6 +469,13 @@ editor and use **File → Load from your computer** to open the `.sb3`. Return t
 the active source, profile and any selected recording. A second browser
 needs the editor and modules cached separately.
 
+An optional panel may still be unavailable if it was never opened online.
+A missing chunk on a worker-controlled page now checks the live editor
+version before clearing any cache. An unreachable origin leaves the
+cached editor and its service worker in place, even when Chromium
+reports an online connection. The panel itself can still require a
+connection to finish loading.
+
 ## Scope and checks
 
 All four profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
@@ -495,6 +502,8 @@ The last command expects a built GUI with the staged CrispBASIC assets.
 ```sh
 node --test --import ./scripts/lib/register-gui-scope.mjs test/basic-6502-*.test.mjs test/code-language-bbc6502.test.mjs
 node scripts/verify-code-language-service-browser.mjs
+node --test test/stale-build-recovery.test.mjs
+node scripts/verify-offline-chunk-recovery.mjs packages/scratch-gui/build
 node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 ```
 
