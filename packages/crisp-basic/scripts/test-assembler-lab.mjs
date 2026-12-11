@@ -7,6 +7,8 @@ import './test-assembler-electron-audio.mjs';
 import './test-assembler-electron-live.mjs';
 import './test-assembler-electron-checkpoint.mjs';
 import './test-assembler-electron-starter.mjs';
+import './test-assembler-marslander.mjs';
+import './test-assembler-comparisons.mjs';
 
 test('single file lab runs and debugs edited programs without a network', {timeout: 60000}, async t => {
     const browser = await chromium.launch({executablePath: process.env.CRISP_BASIC_CHROMIUM || undefined});

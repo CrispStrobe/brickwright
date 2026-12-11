@@ -13,6 +13,33 @@ play live. At the stop, step through the arithmetic, change a single
 immediate operand, apply the edit, clear the watch and continue.
 A watch left in place can trigger several times as the program redraws.
 
+## Compare BASIC and 6502
+
+Run `npm run package:assembler:comparisons` and open
+`.build/CrispBASIC-6502-Comparisons.html` offline. The top menu switches
+between the three expanded activities in English and German. Each notes
+button opens instructions in either language.
+
+| Activity | Play live | Trace | Watched result after editing |
+| --- | --- | --- | --- |
+| [DODGEMS](DRIVER.md) | C, then 1, 2 or 3. Record up to 24 steps and replay with P. | Trace steering | `&74` holds cell 63 instead of 101. |
+| [BIORHYTHMS](WAVE.md) | Return, F, then P. Compare three periods with 1–3. | Trace plot | `&74` holds pixel row 136 instead of 128. |
+| [MARSLANDER](#marslander-final-approach) | F, then 1 or 2. | Trace descent | The word at `&74` changes from 1212 to 1206. |
+| [MARSLANDER terrain](TERRAIN.md) | F, T, then 1, 2 or 3. | Trace terrain | The word at `&80` changes from 544 to 552. |
+
+A trace starts with a fresh machine and the current draft. Choose
+**Step into**, then **Find** to select the operand. Type the number
+suggested in the notes and choose **Apply edit**. Save the checkpoint
+with **Save state**, then use **Open** and **Restore state** in a new page.
+**Resume live** stops at the guest store. The RAM column updates before
+the BASIC readback. Resume again to compare, then use **Clear trace stops**
+to keep playing. A reset retains source edits. Reload the file for the
+original listings.
+
+The standalone lab uses the source interpreter. The [compiled tests](../../tests/assembler-comparisons-wasm.test.mjs)
+build the same three listings with debug hooks and restore each edit
+in a fresh worker on both WebAssembly targets.
+
 ## Four experiments to try
 
 | Activity | Live experiment | What to inspect |
@@ -27,6 +54,15 @@ also reopen each of these four programs while paused inside `USR`,
 reverse one step, apply an edit and complete the suspended operation.
 
 ## MARSLANDER final approach
+
+Run `npm run package:assembler:marslander` with the development dependencies
+installed. Open `.build/CrispBASIC-MARSLANDER.html` directly in a browser.
+**Flight notes** explains the controls in English and German. **Trace descent**
+starts the offline interpreter with F and N, breaks on the call, watches
+`&74` and breaks again as BASIC compares the results. The live bar reads
+the two guest bytes even before BASIC copies them back into `cpuDown%`.
+You can use the same controls in the ordinary lab by selecting an expanded
+MARSLANDER program.
 
 Open **MARSLANDER · Expanded** or **MARSLANDER · Erweitert · DE** and press
 **F**. The main flight pauses. You have 8 m of height, a downward speed of

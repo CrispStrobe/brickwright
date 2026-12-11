@@ -11,6 +11,7 @@
 <header>
     <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>Assembly Lab</span></div>
     <div class="spacer"></div>
+    <select id="labs" aria-label="Comparison labs" hidden></select>
     <label id="profile">Profile
         <select id="assembler" aria-label="Processor" title="Switch profile and return to its most recent program">
             <option value="nmos6502">NMOS 6502</option>
@@ -20,6 +21,7 @@
         </select>
         <span id="ramSize">64 KiB</span>
     </label>
+    <button id="flightNotes">Flight notes · DE / EN</button>
     <button id="help">Quick guide</button>
 </header>
 <nav aria-label="Debug controls">
@@ -36,9 +38,14 @@
     <button id="stop" title="Terminate the worker (Esc)" disabled>■ Stop</button>
     <div class="spacer"></div>
     <button id="tour" title="Break before USR and watch the store to &amp;201F">Trace multiply</button>
+    <button id="terrainTour" hidden>Trace terrain</button>
+    <button id="clearTrace" hidden title="Remove the two trace breakpoints and the write watch">Clear trace stops</button>
     <button id="reset" title="Clear all stops and start with fresh memory">Reset</button>
 </nav>
 <div class="status" role="status"><b id="badge">Ready</b><span id="status"></span><span class="spacer"></span><span id="stats"></span></div>
+<div id="speeds" hidden>
+<span id="ftick"></span><span>BASIC · <span id="fvar"></span> &nbsp;<strong id="fbas"></strong></span><span>6502 · RAM &nbsp;<strong id="fcpu"></strong></span><span id="fbytes"></span>
+<button id="editJump" hidden title="Select the editable number in the listing"></button></div>
 <main>
     <section id="source">
         <div class="heading">
@@ -133,6 +140,172 @@
     Use Input for ordinary typed text.</p>
     <div id="keyList"></div>
     <p><button id="release">Release all</button> <span id="held"></span></p>
+</dialog>
+<dialog id="flightDialog" aria-label="Flight notes">
+    <form method="dialog"><button>Close · Schließen</button></form><button id="langToggle">DE / EN</button>
+    <div id="enDriver" hidden>
+        <h1>Can two cars collide between steps?</h1>
+        <p>Choose <strong>Play live</strong> and press <strong>C</strong>. The two panels replay the same
+            journey. BASIC checks the roads by coordinates. The 6502 looks up which exits are open in each cell.</p>
+        <p>Use <strong>W A S D</strong> to steer and move. If the turn is blocked, it stays queued.
+            <strong>N</strong> advances one step with that request. Record up to 24 steps.
+            <strong>P</strong> replays, <strong>R</strong> clears, <strong>C</strong> returns to the game and
+            <strong>Q</strong> quits. Try these recordings.</p>
+        <table><tr><th>Key</th><th>Route</th><th>Step</th><th>Contact</th></tr>
+            <tr><td>1</td><td>DNN</td><td>3</td><td>Same cell</td></tr>
+            <tr><td>2</td><td>WSDNN</td><td>5</td><td>Swap</td></tr>
+            <tr><td>3</td><td>WNDNNNNNNN</td><td>10</td><td>Clear</td></tr></table>
+        <h2>Reverse the first turn</h2>
+        <ol><li>Choose <strong>Trace steering</strong>. At <code>CALL driver%</code>, BASIC has moved north
+            to cell 101. The CPU still holds 82. One row spans 19 cells.</li>
+            <li>Choose <strong>Step into</strong>, then <strong>Find EOR #&amp;00</strong>. Replace the selected
+            number with <code>&amp;02</code> and choose <strong>Apply edit</strong>.</li>
+            <li>Choose <strong>Resume live</strong> to catch the write to <code>&amp;74</code>.
+            The car moved south to 63. Resume again to compare both cells in BASIC.</li></ol>
+        <p class="small">Try Save state after applying the edit. Open the JSON file and choose Restore state.
+            The next write is still ahead of you. In a new trace the code keeps your edits.</p>
+    </div>
+    <div id="deDriver" lang="de" hidden>
+        <h1>Können zwei Autos zwischen zwei Zügen zusammenstoßen?</h1>
+        <p>Wähle <strong>Play live</strong> und drücke <strong>C</strong>. Links prüft BASIC die Straßen anhand
+            der Koordinaten. Rechts liest der 6502 die Ausfahrten jedes Feldes aus einer Tabelle.</p>
+        <p>Mit <strong>W A S D</strong> lenkst du und fährst ein Feld weiter. Ist der Weg versperrt,
+            merkt sich der Fahrer deinen Wunsch. <strong>N</strong> fährt damit weiter. Du kannst bis zu
+            24 Züge aufnehmen. <strong>P</strong> wiederholt die Fahrt, <strong>R</strong> löscht sie.
+            Mit <strong>C</strong> geht es zurück zum Spiel, mit <strong>Q</strong> zum Ende.</p>
+        <table><tr><th>Taste</th><th>Route</th><th>Zug</th><th>Ergebnis</th></tr>
+            <tr><td>1</td><td>DNN</td><td>3</td><td>Gleiches Feld</td></tr>
+            <tr><td>2</td><td>WSDNN</td><td>5</td><td>Platztausch</td></tr>
+            <tr><td>3</td><td>WNDNNNNNNN</td><td>10</td><td>Frei</td></tr></table>
+        <h2>Lenke in die Gegenrichtung</h2>
+        <ol><li>Wähle <strong>Trace steering</strong>. Bei <code>CALL driver%</code> ist BASIC schon
+            ein Feld nach Norden gefahren, von 82 auf 101. Jede Reihe hat 19 Felder.</li>
+            <li>Klicke auf <strong>Step into</strong> und <strong>Zum Befehl EOR #&amp;00</strong>.
+            Ersetze die markierte Zahl durch <code>&amp;02</code> und wähle <strong>Apply edit</strong>.</li>
+            <li>Mit <strong>Resume live</strong> hältst du beim Schreiben nach <code>&amp;74</code>.
+            Der 6502 fährt nach Süden auf Feld 63. Klicke erneut, um beide Werte in BASIC zu vergleichen.</li></ol>
+        <p class="small">Mit Save state kannst du den Stand nach der Änderung sichern. Öffne die JSON-Datei mit
+            Open und wähle Restore state. Der Schreibzugriff steht noch bevor. Auch beim Neustart bleibt die Änderung erhalten.</p>
+    </div>
+    <div id="enWave" hidden>
+        <h1>How close is a table to a sine curve?</h1>
+        <p>Choose <strong>Play live</strong>. Press <strong>Return</strong> for the sample dates, then
+            <strong>F</strong>. BASIC draws a line using SIN. The 6502 reflects a 65-entry quarter wave and
+            writes dots straight into video RAM. Each point advances the phase by six hours.</p>
+        <p><strong>N</strong> adds one dot. <strong>P</strong> completes a period.
+            Choose <strong>1–3</strong> for 23, 28 or 33 days, <strong>D</strong> to start at the calendar cursor
+            or day zero, <strong>R</strong> to clear, <strong>F</strong> to return and <strong>Q</strong> to quit.</p>
+        <table><tr><th>Days from phase zero</th><th>Points</th><th>Different rows</th><th>Max error</th></tr>
+            <tr><td>23</td><td>93</td><td>14</td><td>1 px</td></tr>
+            <tr><td>28</td><td>113</td><td>12</td><td>1 px</td></tr>
+            <tr><td>33</td><td>133</td><td>25</td><td>1 px</td></tr></table>
+        <h2>Shift the dots by eight pixels</h2>
+        <ol><li>Choose <strong>Trace plot</strong>. BASIC has computed row 128 for point zero.</li>
+            <li>Choose <strong>Step into</strong> and <strong>Find ADC #128</strong>. Type <code>136</code>
+            and choose <strong>Apply edit</strong>.</li>
+            <li>Choose <strong>Resume live</strong>. At <code>&amp;74</code> the new byte is <code>&amp;88</code>.
+            Resume again to compare the two heights before BASIC computes the error.</li></ol>
+        <p class="small">BASIC returns to its first height. Rounding the phase step can leave the last
+            6502 dot one pixel away from the first. Heights count pixels from the bottom.
+            These periodic functions illustrate arithmetic. They have no predictive meaning.</p>
+    </div>
+    <div id="deWave" lang="de" hidden>
+        <h1>Wie genau trifft eine Tabelle die Sinuskurve?</h1>
+        <p>Wähle <strong>Play live</strong>, drücke für die Beispieldaten <strong>Enter</strong> und dann
+            <strong>F</strong>. BASIC zeichnet mit SIN eine Linie. Der 6502 spiegelt eine Viertelwelle
+            aus 65 Tabellenwerten und schreibt Punkte direkt in den Bildspeicher. Jeder Schritt entspricht sechs Stunden.</p>
+        <p><strong>N</strong> zeichnet einen Punkt, <strong>P</strong> den Rest der Periode.
+            <strong>1–3</strong> wählen 23, 28 oder 33 Tage. <strong>D</strong> wechselt zwischen dem gewählten
+            Kalendertag und Tag null. <strong>R</strong> löscht die Kurve, <strong>F</strong> führt zurück,
+            <strong>Q</strong> beendet das Programm.</p>
+        <table><tr><th>Tage ab Phase null</th><th>Punkte</th><th>Abweichend</th><th>Max. Fehler</th></tr>
+            <tr><td>23</td><td>93</td><td>14</td><td>1 px</td></tr>
+            <tr><td>28</td><td>113</td><td>12</td><td>1 px</td></tr>
+            <tr><td>33</td><td>133</td><td>25</td><td>1 px</td></tr></table>
+        <h2>Verschiebe die Punkte um acht Pixel</h2>
+        <ol><li>Wähle <strong>Trace plot</strong>. Für Punkt null hat BASIC bereits die Höhe 128 berechnet.</li>
+            <li>Wähle <strong>Step into</strong> und <strong>Zum Befehl ADC #128</strong>. Gib <code>136</code>
+            ein und wähle <strong>Apply edit</strong>.</li>
+            <li>Mit <strong>Resume live</strong> siehst du, wie der 6502 <code>&amp;88</code> nach <code>&amp;74</code>
+            schreibt. Klicke erneut und vergleiche die Höhen, bevor BASIC die Abweichung berechnet.</li></ol>
+        <p class="small">BASIC erreicht wieder die Anfangshöhe. Durch die gerundete Schrittweite kann
+            der letzte 6502-Punkt um ein Pixel abweichen. Die Höhe zählt vom unteren Bildrand an.
+            Die Wellen dienen als Rechenbeispiel. Sie haben keine Vorhersagekraft.</p>
+    </div>
+    <div id="enFlight">
+        <h1>Can five burns save the lander?</h1>
+        <p>You are 8 m above the pad, falling at 48 m/s. You must touch down below 50 m/s. Choose <strong>Play
+            live</strong>, then press <strong>F</strong>. Use <strong>N</strong> to coast for 20 ms or
+            <strong>B</strong> to burn fuel for one tick. Each column works out the flight independently.</p>
+        <p>Press <strong>1</strong> to coast all the way or <strong>2</strong> to keep thrusting until the tank
+            is empty. <strong>R</strong> resets the approach, <strong>F</strong> returns to free flight and
+            <strong>Q</strong> quits.</p>
+        <table><tr><th>Run</th><th>Ticks</th><th>Speed</th><th>Result</th></tr>
+            <tr><td>1 · Coast</td><td>8</td><td>51.84 m/s</td><td>Crash</td></tr>
+            <tr><td>2 · Burn</td><td>9</td><td>45.12 m/s</td><td>Landed</td></tr>
+        </table>
+        <h2>Change gravity in the 6502 column</h2>
+        <ol>
+            <li>Choose <strong>Trace descent</strong> to start a fresh run. The program stops at <code>CALL
+                flight%</code>. BASIC has updated its speed to 1212. The 6502 still has 1200.</li>
+            <li>Choose <strong>Step into</strong>. Under <code>STA &amp;7A</code>, change <code>ADC #12</code>
+                to <code>ADC #6</code> in the editor and choose <strong>Apply edit</strong>.</li>
+            <li>Choose <strong>Resume live</strong>. The watch stops at <code>&amp;74</code> as the CPU stores
+                <code>&amp;B6</code>. Resume again to see both speeds in BASIC. Divide 1212 and 1206 by 25 to
+                get 48.48 and 48.24 m/s.</li>
+        </ol>
+        <h2>Can you brake sideways before the slope?</h2>
+        <p>From <strong>F</strong> press <strong>T</strong>. Use <strong>A/D</strong> to tilt in 30° steps,
+            <strong>0</strong> to level, <strong>N</strong> to coast and <strong>B</strong> to burn.
+            Try <strong>1</strong> to coast, <strong>2</strong> to brake left and level, or <strong>3</strong>
+            to thrust right. Only 2 lands on the pad. Press T again to return.</p>
+        <p>Choose <strong>Trace terrain</strong>, <strong>Step into</strong>, then <strong>Find ADC #&amp;00</strong>.
+            Type <code>&amp;08</code> and choose <strong>Apply edit</strong>. Resume twice. The first burn
+            gives a sideways velocity of 544 in BASIC and 552 on the CPU. The edited flight in 2 ends outside
+            the pad at 3.496 m. Choose <strong>Clear trace stops</strong> to run through without pausing.</p>
+        <p class="small">The comparison holds the ship level over the pad. In the original listing, coasting
+            takes 42 BASIC statement events or 211 guest instructions (584 modelled cycles). The burn takes 58
+            events or 298 instructions (796 modelled cycles). These counts exclude input, drawing and data
+            transfer. They do not measure physical hardware speed.</p>
+    </div>
+    <div id="deFlight" lang="de" hidden>
+        <h1>Reicht der Treibstoff für die Landung?</h1>
+        <p>Du bist 8 m über dem Landeplatz und sinkst mit 48 m/s. Beim Aufsetzen musst du unter 50 m/s bleiben.
+            Wähle <strong>Play live</strong> und drücke <strong>F</strong>. Mit <strong>N</strong> lässt du das
+            Schiff 20 ms lang fallen, mit <strong>B</strong> zündest du das Triebwerk für einen Takt. Beide
+            Spalten berechnen den Anflug unabhängig voneinander.</p>
+        <p>Drücke <strong>1</strong> für den freien Fall oder <strong>2</strong> für Schub bis zum leeren Tank.
+            <strong>R</strong> setzt den Anflug zurück. Mit <strong>F</strong> kehrst du ins Spiel zurück.
+            <strong>Q</strong> beendet das Programm.</p>
+        <table><tr><th>Versuch</th><th>Takte</th><th>Sinken</th><th>Ergebnis</th></tr>
+            <tr><td>1 · Freier Fall</td><td>8</td><td>51,84 m/s</td><td>Absturz</td></tr>
+            <tr><td>2 · Schub</td><td>9</td><td>45,12 m/s</td><td>Gelandet</td></tr>
+        </table>
+        <h2>Ändere die Schwerkraft in der 6502-Spalte</h2>
+        <ol>
+            <li>Wähle <strong>Trace descent</strong>. Der neue Anflug stoppt bei <code>CALL flight%</code>.
+                BASIC hat die Geschwindigkeit schon auf 1212 erhöht. Beim 6502 steht noch 1200.</li>
+            <li>Wähle <strong>Step into</strong>. Ändere unter <code>STA &amp;7A</code> im Quelltext <code>ADC
+                #12</code> zu <code>ADC #6</code> und klicke auf <strong>Apply edit</strong>.</li>
+            <li>Mit <strong>Resume live</strong> läuft das Programm weiter, bis der Prozessor
+                <code>&amp;B6</code> an die Adresse <code>&amp;74</code> schreibt. Klicke noch einmal auf
+                <strong>Resume live</strong>. Teile in BASIC beide Werte durch 25. Aus 1212 und 1206 werden
+                48,48 und 48,24 m/s.</li>
+        </ol>
+        <h2>Reicht die seitliche Bremsung?</h2>
+        <p>Drücke nach <strong>F</strong> die Taste <strong>T</strong>. <strong>A/D</strong> dreht in Schritten
+            von 30°, <strong>0</strong> richtet das Schiff waagerecht aus. Mit <strong>N</strong> gleitest du,
+            mit <strong>B</strong> gibst du Schub. Probiere <strong>1</strong> für freien Fall, <strong>2</strong>
+            zum Bremsen nach links oder <strong>3</strong> für Schub nach rechts. Nur 2 gelingt. T führt zurück.</p>
+        <p>Wähle <strong>Trace terrain</strong>, <strong>Step into</strong> und <strong>Zum Befehl ADC #&amp;00</strong>.
+            Gib <code>&amp;08</code> ein und wähle <strong>Apply edit</strong>. Nach zweimal Resume live siehst
+            du 544 und 552 als Werte für die Drift. Mit der Änderung verfehlt 2 die Plattform bei 3,496 m.
+            Mit <strong>Clear trace stops</strong> läuft das Programm ohne Pause.</p>
+        <p class="small">Das Schiff bleibt waagerecht über dem Landeplatz. Im unveränderten Programm braucht der
+            freie Fall 42 BASIC-Anweisungen bzw. 211 emulierte CPU-Befehle (584 modellierte Takte). Mit Schub
+            sind es 58 bzw. 298 (796 Takte). Die Zählung lässt Eingaben, Grafik und Datentransfer aus. Daraus
+            lässt sich keine Geschwindigkeit auf echter Hardware ableiten.</p>
+    </div>
 </dialog>
 <dialog id="guide">
     <form method="dialog"><button>Close</button></form>

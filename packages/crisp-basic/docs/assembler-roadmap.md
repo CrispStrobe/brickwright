@@ -300,6 +300,16 @@ combinations across the four mixed-language profiles.
   This route accepts static units. No C or Pascal calling convention or
   physical board test is implied.
 
+### Classroom comparisons on 11 December 2026
+
+The [expanded lab](../examples/assembler/ELECTRON-EXPANDED.md#compare-basic-and-6502)
+now compares recorded [street driving](../examples/assembler/DRIVER.md),
+[fixed-point pixel plotting](../examples/assembler/WAVE.md) and a
+[two-axis final approach](../examples/assembler/TERRAIN.md) alongside the
+original vertical descent. All four exercises use guest RAM for the CPU
+result. The measurement tables separate guest instruction counts and
+modelled cycles from elapsed time on real hardware.
+
 ### Remaining integration
 
 | ID | Scope | Definition of done |

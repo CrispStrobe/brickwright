@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Self-contained, editable mixed listings. Keep the upstream BASIC and
 // both in-program languages. Nothing here runs in the guest at run time.
+import {terrainCode, terrainComparison} from './electron-terrain.mjs';
+import {driverCode, driverComparison} from './electron-driver.mjs';
+import {waveCode, waveComparison} from './electron-wave.mjs';
 import {expandedSources} from './electron-expanded-source.mjs';
 
 // Each USR sees an input in A and writes input and result to &72 / &73.
@@ -21,8 +24,8 @@ const labs = {
         'A S D spielen, Leer für Pause, Enter zum Hören, 3 zum Üben. ADC #48 hebt C4 um eine Oktave.',
         '=53+(octave%-4)*48+4*index%', 'A%=53+(octave%-4)*48+4*index%\n=USR(extra%) AND 255'],
     marslander: ['EX Q', 'CLC\nADC #7',
-        'E starts an expedition. Z/X rotate. F compares the final approach. Watch &7A, press N or B, try ADC #6 for ADC #12.',
-        'E startet die Tour. Z/X drehen. F vergleicht den Anflug. Beobachte &7A, drücke N oder B, teste ADC #6 statt ADC #12.',
+        'E starts an expedition. Z/X rotate. F compares the descent. T inside F adds tilt and terrain. Try ADC #6 for ADC #12.',
+        'E startet die Tour. Z/X drehen. F vergleicht den Anflug. T in F ergänzt Neigung und Gelände. Teste ADC #6 statt ADC #12.',
         'IF key$="a" OR key$="A" OR key$="y"', 'A%=0:turnSize%=USR(extra%) AND 255\nIF key$="a" OR key$="A" OR key$="y"'],
     keyboard: ['1xas\t9Q', 'TXA\nEOR &72\nEOR #0',
         'Press 1 and copy asdf. X holds the expected character. Zero means a match. Try EOR #32 for opposite case.',
@@ -30,12 +33,12 @@ const labs = {
         'keyboardWrong%=(key$<>MID$(typingTarget$,typingGood%+1,1))',
         'A%=ASC(key$):X%=ASC(MID$(typingTarget$,typingGood%+1,1))\nkeyboardWrong%=((USR(extra%) AND 255)<>0)'],
     dodgems: ['WNTJIQ', 'EOR #0\nAND #3',
-        'W queues north, N steps, T switches tracks while paused, L compares. EOR #2 reverses street steering.',
-        'W wählt Norden, N geht weiter, T wechselt in Pause die Strecke, L vergleicht. EOR #2 kehrt die Lenkung um.',
+        'W queues north. C opens the driver lab. Try W, then P to replay. Watch &74 for the new cell.',
+        'W wählt Norden. C öffnet den Fahrtest. W fährt, P wiederholt. In &74 steht das neue Feld.',
         'OR code%=138 want%=3', 'OR code%=138 want%=3\nIF INSTR("WASDXZwasdxz:/",key$) OR (code%>=136 AND code%<=139) THEN A%=want%:want%=USR(extra%) AND 255'],
     biorhythms: ['28/02/2024\n01/03/2024\n1NZQ', 'ASL A\nASL A\nCLC\nADC &72\nADC #18',
-        'Enter two dates. 1–3 select waves. The CPU computes 5 × wave + 18 days. Edit the offset.',
-        'Zwei Daten eingeben. 1–3 wählen Wellen. Die CPU berechnet 5 × Welle + 18 Tage. Ändere den Summanden.',
+        'Return selects sample dates. F compares plots. Try 1–3, then N or P. Watch &74 for the pixel row.',
+        'Enter wählt Beispieldaten. F vergleicht die Kurven. Teste 1–3, dann N oder P. In &74 steht die Pixelzeile.',
         'period%=18+wave%*5', 'A%=wave%:period%=USR(extra%) AND 255'],
     gomoku: ['1D Q', 'EOR #0\nAND #31',
         'Choose 1, move right with D, press Space. EOR #1 swaps adjacent columns. Inspect the checked move.',
@@ -337,12 +340,36 @@ function palette(id, source) {
     });
 }
 
-export const expandedWorkshops = ['en', 'de'].flatMap(lang => Object.entries(labs).map(([id, [input, routine, en, de, from, to]]) => {
-    const german = lang === 'de';
-    const listing = palette(id, adapt(id, change(expandedSources[id], from, to)));
+const experiments = {
+    dodgems: [driverCode, driverComparison],
+    biorhythms: [waveCode, waveComparison],
+    marslander: [terrainCode, terrainComparison]
+};
+
+function buildListing(id, lang, experiment) {
+    const [, routine, , , from, to] = labs[id];
+    let listing = adapt(id, change(expandedSources[id], from, to));
+    const code = id === 'marslander' ? [flightCode] : [];
+    if (experiment) {
+        const [assembly, extend] = experiment;
+        code.push(assembly);
+        listing = extend(listing, change);
+    }
     const body = ['DIM extra% 31', 'P%=extra%', '[OPT 2', 'STA &72', routine, 'STA &73', 'RTS', ']',
-        ...(id === 'marslander' ? [flightCode] : []), 'PROCmain', 'END'].join('\n');
-    const source = change(change(listing, 'lang%=0', german ? 'lang%=1' : 'lang%=0'), 'PROCmain\nEND', body);
+        ...code, 'PROCmain', 'END'].join('\n');
+    const local = change(palette(id, listing), 'lang%=0', lang === 'de' ? 'lang%=1' : 'lang%=0');
+    return change(local, 'PROCmain\nEND', body);
+}
+
+// For explicit project restores only. Recreate the pre-comparison listing
+// from the same inputs, retaining its line numbers and assembly addresses.
+export function previousExpandedSource(id, lang) {
+    if (Object.hasOwn(experiments, id) && ['en', 'de'].includes(lang)) return buildListing(id, lang);
+}
+
+export const expandedWorkshops = ['en', 'de'].flatMap(lang => Object.entries(labs).map(([id, [input, , en, de]]) => {
+    const german = lang === 'de';
+    const source = buildListing(id, lang, experiments[id]);
     const hint = german ? 'Beobachte &72 und &73. ' + de : 'Watch &72 and &73. ' + en;
     const title = id.toUpperCase() + (german ? ' · Erweitert · DE' : ' · Expanded');
     return {id, lang, title, input, hint, source};
