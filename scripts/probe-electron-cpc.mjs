@@ -17,11 +17,15 @@ const tokeniser = new URL('../overlay/scratch-gui/static/roms/bbcbasic.com', imp
 export async function checkEdition (runtime, com, edition, captures) {
     const {id, language, input} = edition;
     const key = language + id;
-    const anchor = asciiText(edition.anchor);
+    // ISLAND also prints "2 Abend" in its instructions. Verify the
+    // selected palette and fixed mode in the actual status row.
+    const anchor = id === 'island' ?
+        (language === 'de' ? 'Abend' : 'Dusk') + String.fromCharCode(31, 19, 0) +
+            (language === 'de' ? 'Fest' : 'Fixed') : asciiText(edition.anchor);
     const data = cpcRecords(com, cpcListing(edition));
     const m = await cpcMachine(runtime, new Map([
         ['BOOT', cpcRecords(com, cpcBoot(key))], [key.toUpperCase(), data]
-    ]));
+    ]), {trackInput: true});
     try {
         m.run(190);
         assert.deepEqual(m.loads, ['BOOT', key.toUpperCase()]);
@@ -30,7 +34,13 @@ export async function checkEdition (runtime, com, edition, captures) {
         const split = input.lastIndexOf('Q');
         m.type(input.slice(0, split));
         assert.ok(m.run(18000, text => text.includes(anchor)), 'Missing response: ' + anchor);
-        m.run(10);
+        // A heading can precede hundreds of graphics operations. Wait for
+        // the program to ask for another key, then allow two display scans.
+        const after = m.text().indexOf(anchor) + anchor.length;
+        const response = m.report().frames;
+        assert.ok(m.inputAt() >= after || m.run(12000, () => m.inputAt() >= after), 'No input after ' + anchor);
+        const redrawFrames = m.report().frames - response;
+        m.run(2);
         const pixels = m.screen();
         assert.notEqual(digest(pixels), before, 'Unchanged CPC screen');
         assert.ok(new Set(pixels).size > 4, 'No drawn screen');
@@ -40,9 +50,12 @@ export async function checkEdition (runtime, com, edition, captures) {
         if (['intro', 'piano'].includes(id)) assert.ok(report.audioSpan > 0.01, 'Missing AY waveform');
         m.type(input.slice(split));
         assert.ok(m.run(12000, text => text.endsWith('\r\n>')), 'Missing final prompt');
+        // The direct-mode command may be echoed or read without echo.
+        // Only accept a complete answer following this prompt.
+        const prompt = m.text().length;
         m.type('PRINT 6*7\r');
-        assert.ok(m.run(160, text => /\r\n *42\r\n>$/.test(text)), 'BASIC prompt did not answer');
-        return {id, language, tokenBytes: data.length, anchor, screenSHA256: digest(pixels), ...m.report()};
+        assert.ok(m.run(160, text => /(?:^|\r\n) *42\r\n>$/.test(text.slice(prompt))), 'BASIC prompt did not answer');
+        return {id, language, tokenBytes: data.length, anchor, redrawFrames, screenSHA256: digest(pixels), ...m.report()};
     } finally {
         m.stop();
     }

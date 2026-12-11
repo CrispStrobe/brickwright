@@ -42,9 +42,14 @@ export async function cpcRuntime (root = process.env.CPC_RUNTIME_ROOT) {
 
 // Record the bytes sent to BBC OSWRCH, the real screen RAM and the AY
 // output. The running machine still reads the ordinary CPC key matrix.
-export async function cpcMachine ({core, roms, createRetroSession}, programs) {
+export async function cpcMachine ({core, roms, createRetroSession}, programs, {trackInput = false} = {}) {
     const observed = Object.create(core);
     const loads = [];
+    // On the pinned 6128 ROM pair the gate at &AD00 selects a MOS entry
+    // by HL. Watching the gate lets a screen probe see the next keyboard
+    // request as well as the text, even if both occur within one slice.
+    const breakpoint = trackInput ? 0xad00 : 0xc006;
+    let inputAt = -1;
     let handle, tick, frames = 0, output = '', peak = 0, maxFree = 0, minGap = Infinity;
     const rd = address => core._bw_mem_read(handle, address);
     const word = address => rd(address) | (rd(address + 1) << 8);
@@ -67,11 +72,16 @@ export async function cpcMachine ({core, roms, createRetroSession}, programs) {
         let left = us;
         for (let attempt = 0; attempt < 4096; attempt++) {
             core._bw_exec(h, left);
+            programs.poll?.(core, h);
             if (loads.length < 2) return;
             sample();
             if (!core._bw_stopped(h)) return;
-            assert.equal(core._bw_cpu_op_pc(h), 0xc006);
-            output += String.fromCharCode((core._bw_cpu_reg(h, 2) >> 8) & 255);
+            assert.equal(core._bw_cpu_op_pc(h), breakpoint);
+            const entry = trackInput ? core._bw_cpu_reg(h, 5) : 0xc006;
+            const a = (core._bw_cpu_reg(h, 2) >> 8) & 255;
+            if (entry === 0xc006) output += String.fromCharCode(a);
+            // OSRDCH, OSLINE or OSBYTE 129 (INKEY).
+            if (entry === 0xc009 || entry === 0xc00c || (entry === 0xc00f && a === 129)) inputAt = output.length;
             if (output.length > 500000) throw new Error('CPC output limit');
             left = us - ((rd(0xb104) - start) & 255) * 3333;
             if (left <= 0) return;
@@ -94,7 +104,7 @@ export async function cpcMachine ({core, roms, createRetroSession}, programs) {
     };
     const files = {get (name) {
         loads.push(name);
-        if (loads.length === 2) core._bw_set_breakpoint(handle, 0xc006);
+        if (loads.length === 2) core._bw_set_breakpoint(handle, breakpoint);
         return programs.get(name);
     }};
     const session = await createRetroSession({profile: 'crispbasic-cpc', source: '10 CHAIN "BOOT"', files, roms,
@@ -130,6 +140,7 @@ export async function cpcMachine ({core, roms, createRetroSession}, programs) {
             return {width, height, pixels: core.HEAPU8.slice(first, first + width * height * 4)};
         },
         text: () => output,
+        inputAt: () => inputAt,
         report: () => ({frames, minGap, peakHeapEnd: maxFree, audioSpan: Number(peak.toFixed(4))})
     };
 }

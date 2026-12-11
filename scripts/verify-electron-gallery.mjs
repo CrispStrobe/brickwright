@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict';
 import {readFile, mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {openCodeAfterProjectLoad, selectCodeLanguage} from './lib-code-actions.mjs';
 import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import {basicIIEditions, exportBasicII} from '../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii.js';
+import {decodeProjectTape} from '../overlay/scratch-gui/src/lib/bw-basic/electron-tape.js';
 import {modernExamples, tapeExamples} from '../overlay/scratch-gui/src/lib/code-example-electron.js';
 
 const url = new URL(process.argv[2]);
@@ -102,15 +104,17 @@ try {
             assert.deepEqual(requests.slice(start), ['/static/crispbasic/electron-cpc/intro-' + locale + '.bas']);
             assert.ok(await get('cpc-fast').isChecked());
             assert.equal(await get('electron-learner').count(), 0);
+            assert.equal(await get('electron-files').count(), 0);
             const editor = get('code-editor').locator('.cm-content');
             const listing = await readFile(new URL('static/crispbasic/electron-cpc/intro-' + locale + '.bas', folder), 'utf8');
-            // An edited CHAIN target must reach SKETCH when we select PIANO.
-            // On return the same edited menu must resolve that target again.
-            const edited = listing.replace('e$(2)="piano"', 'e$(2)="sketch"');
+            // Swap two CHAIN targets. Both edits must survive repeated returns.
+            const edited = listing.replace('e$(2)="piano"', 'e$(2)="sketch"')
+                .replace('e$(1)="sketch"', 'e$(1)="piano"');
             assert.notEqual(edited, listing);
             await editor.click();
             await page.keyboard.press('ControlOrMeta+a');
             await page.keyboard.insertText(edited);
+            await page.evaluate(monitorAudio);
             await get('basic-run').click();
             const canvas = page.locator('[data-retro-screen="crispbasic-cpc"]');
             const see = async id => {
@@ -127,13 +131,79 @@ try {
                 await canvas.press('q');
                 await see('intro');
             }
-            assert.equal(requests.slice(start).filter(name => name.includes('/electron-cpc/')).length, 38);
+            await canvas.press('2');
+            await canvas.press('Enter');
+            await see('piano');
+            // Listen to the real CPC speaker. Accelerated AY output stays muted.
+            assert.ok(await page.evaluate(() => window.meters.length > 0 && window.peak() === 0));
             await get('cpc-fast').uncheck();
-            await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
-            await get('basic-run').and(page.locator(':enabled')).waitFor();
-            console.log(locale, 'CPC editor changes survived two CHAIN returns');
+            await canvas.press('a');
+            await page.waitForFunction(() => window.peak() > 0.005);
+            await get('cpc-fast').check();
+            await canvas.press('q');
+            await see('intro');
+            await page.waitForFunction(() => window.peak() === 0);
+            const cpcListings = requests.slice(start).filter(name => name.includes('/electron-cpc/'));
+            assert.equal(cpcListings.length, 38);
+            assert.equal(new Set(cpcListings).size, 38);
+            const idle = get('basic-run').and(page.locator(':enabled'));
+            const stopCpc = async () => {
+                await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
+                await idle.waitFor();
+            };
+            await stopCpc();
+            console.log(locale, 'CPC editor changes survived three CHAIN returns, PIANO sound and mute passed');
+            // Continue one score across the two real interpreters. Inspect
+            // bytes downloaded by the learner dialog, without seeding storage.
+            const slot = get('electron-learner');
+            const results = get('electron-results');
+            const piano = locale + '-piano';
+            const cpcPiano = () => chooseLesson(page, piano, {full: true, profile: 'crispbasic-cpc', edition: 'cpc'});
+            const score = async notes => {
+                await get('electron-files').click();
+                await get('tape-piano').click();
+                await get('electron-dialog').filter({hasText: 'score.uef'}).waitFor();
+                const [file] = await Promise.all([page.waitForEvent('download'), get('electron-export').click()]);
+                assert.equal(file.suggestedFilename(), 'score.uef');
+                const decoded = await decodeProjectTape(await readFile(await file.path()));
+                assert.equal(decoded.name, 'piano');
+                assert.deepEqual(decoded.value['pianoScore%'], notes);
+                await file.delete();
+            };
+            const playCpc = async (keys, count) => {
+                assert.equal(await slot.inputValue(), '2');
+                await get('basic-run').click();
+                await see('piano');
+                assert.ok(await slot.isDisabled());
+                assert.equal(await get('electron-files').count(), 0);
+                for (const key of keys + 'q') await canvas.press(key);
+                await results.filter({hasText: count + '/96'}).waitFor();
+                await stopCpc();
+            };
+            await cpcPiano();
+            await slot.selectOption('2');
+            await playCpc('as', 2);
+            await score([321, 323]);
+            await slot.selectOption('1');
+            await results.filter({hasText: locale === 'de' ? 'Neu' : 'New'}).waitFor();
+            await slot.selectOption('2');
+            await editor.click();
+            await page.keyboard.press('ControlOrMeta+a');
+            await page.keyboard.insertText('1 PRINT 42\n');
+            await get('electron-paused').waitFor();
+            assert.equal(await get('electron-files').count(), 0);
             await chooseLesson(page, locale + '-piano', {full: true, profile: 'bbc', edition: 'z80'});
-            await get('electron-learner').waitFor();
+            await results.filter({hasText: '2/96'}).waitFor();
+            await get('basic-run').click();
+            await get('crispbasic-direct-keys').click();
+            await page.keyboard.press('d');
+            await page.keyboard.press('q');
+            await idle.waitFor();
+            await results.filter({hasText: '3/96'}).waitFor();
+            await cpcPiano();
+            await playCpc('f', 4);
+            await score([321, 323, 325, 326]);
+            console.log(locale, 'PIANO learner 2 · CPC → Z80 → CPC → UEF · isolated slot and paused edits passed');
             await chooseLesson(page, locale + '-sketch', {full: true, profile: 'crispbasic', edition: 'full'});
             await page.setViewportSize({width: 540, height: 800});
             await get('code-examples-trigger').click();

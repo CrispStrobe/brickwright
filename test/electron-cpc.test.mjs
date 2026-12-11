@@ -78,6 +78,9 @@ test('CPC matrix arrows select PIANO, Q returns to the marked menu, L changes la
         send(['ArrowDown'], 'PIANO     Tab');
         send('\r', 'P I A N O');
         send('A', 'Note C4   Pitch 53');
+        send(['Home'], 'P I A N O     Electron');
+        send('C', '2/96');
+        assert.ok(m.run(1600, text => text.split('Note C4   Pitch 53').length === 3));
         send('Q', 'visited');
         send('L\r', 'besucht');
         send('Q\r', '\r\n>');
@@ -154,7 +157,14 @@ for (const language of ['en', 'de']) test(language + ' CPC guided cassette and b
                 loads.push((language + id).toUpperCase());
                 assert.deepEqual(m.loads, loads);
                 m.run(190);
-                send(input.slice(0, quit), asciiText(anchor));
+                // The cassette opens PIANO on its wide layout. In the
+                // book, GREETER asks about mood and a custom greeting
+                // and RIVERGAME boards, predicts and crosses in stages.
+                const guided = {piano: 'C', greeter: '0Alex\r\r', rivergame: 'C   '};
+                // BYE rotates its suggestions by visit count. After 13
+                // visits N advances from CLOCK to SKETCH.
+                const response = id === 'bye' ? (de ? 'SKETCH: Aendere =16' : 'SKETCH: change =16') : asciiText(anchor);
+                send(guided[id] ?? input.slice(0, quit), response);
                 m.run(10);
                 send(input.slice(quit), i + 1 < ids.length ? card : marker);
                 loads.push(intro);
