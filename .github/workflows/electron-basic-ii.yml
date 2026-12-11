@@ -13,6 +13,10 @@ on:
       - 'scripts/probe-electron-motion-6502.mjs'
       - 'scripts/lib/electron-motion-6502.mjs'
       - 'test/electron-motion-6502.test.mjs'
+      - 'scripts/probe-electron-6502-sessions.mjs'
+      - 'test/electron-6502-sessions.test.mjs'
+      - 'scripts/probe-electron-historical.mjs'
+      - 'test/electron-historical.test.mjs'
       - 'test/electron-roms.test.mjs'
       - 'scripts/probe-electron-projects.mjs'
       - 'test/electron-wave-6502.test.mjs'
@@ -47,7 +51,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the storage inventory, branches and bilingual listings without ROM images
-        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs test/electron-projects.test.mjs test/electron-wave-6502.test.mjs test/electron-motion-6502.test.mjs test/electron-roms.test.mjs test/electron-tape.test.mjs test/electron-basic-ii-gallery.test.mjs
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs test/electron-projects.test.mjs test/electron-wave-6502.test.mjs test/electron-motion-6502.test.mjs test/electron-6502-sessions.test.mjs test/electron-historical.test.mjs test/electron-roms.test.mjs test/electron-tape.test.mjs test/electron-basic-ii-gallery.test.mjs
       - name: Reproduce the exported source files in a fresh directory
         run: |
           node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"

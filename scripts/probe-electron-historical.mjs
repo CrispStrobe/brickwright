@@ -1,0 +1,267 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+// The supplier records describe the English Introductory Cassette. All
+// BASIC II code run here comes from Brickwright's independent editions.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile, writeFile} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
+import {runPrompts} from './probe-electron-memory.mjs';
+
+const sha = data => createHash('sha256').update(data).digest('hex');
+const json = async path => JSON.parse(await readFile(path, 'utf8'));
+
+// Project three reports from CrispBASIC 986aa687 onto the trials used in
+// this comparison. Pin the input events together with their observations.
+export async function observations (supplier) {
+    const rows = [];
+    const hashes = {};
+    const groups = ['lab-20261210', 'followup-20261210/driving', 'followup-20261210/flights'];
+    for (const group of groups) {
+        const dir = join(supplier, 'validation', 'electron-starter-' + group);
+        const [cases, frames] = await Promise.all([json(join(dir, 'cases.json')), json(join(dir, 'frames.json'))]);
+        assert.equal(frames.emulator, '31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107');
+        assert.equal(frames.image, 'f935988b2c30a87c6bb57d5e35f2e4bd71d816a3986e78c89fdaeebeef1cccf6');
+        for (const trial of cases) {
+            const [id, , ...events] = trial;
+            if (!/^(hunt-|board-two$|b[56]-|coast-\d|range-|burn-|ten-)/.test(id)) continue;
+            rows.push(trial);
+            let index = 0;
+            for (const event of events) {
+                if (event !== '!') continue;
+                const name = id + '-' + (++index);
+                hashes[name] = frames.hashes[name];
+            }
+        }
+    }
+    assert.equal(sha(JSON.stringify({rows, hashes})), '8ab2bd3e435ee1e20a861a6b56dc820b0c473d32a44fab3d31631a56f745d4ce',
+        'Expected the 51 input sequences and 104 screen digests from the pinned English cassette reports');
+    return {rows, hashes};
+}
+
+export async function compareFrames (hashes, directory) {
+    for (const [name, digest] of Object.entries(hashes)) {
+        const pixels = await readFile(join(directory, name + '.rgba'));
+        assert.equal(pixels.length, 640 * 512 * 4, name);
+        assert.equal(sha(pixels), digest, name);
+    }
+}
+
+export function displayGroups (hashes) {
+    // A matching frame only establishes what was visible at the checkpoint.
+    const count = names => new Set(names.map(name => {
+        assert.ok(hashes[name], name);
+        return hashes[name];
+    })).size;
+    const hunt = [1, 2, 3].map(i => count(['hunt-correct-' + i, 'hunt-error-' + i]));
+    const burn = [[16, 16], [17, 27], [28, 38], [39, 49]].map(([lo, hi]) =>
+        count(Array.from({length: hi - lo + 1}, (_, i) => 'burn-' + (lo + i) + '-1')));
+    assert.deepEqual(hunt, [1, 2, 1]);
+    assert.equal(count(['board-two-6', 'board-two-7', 'board-two-8']), 1);
+    assert.equal(count(['board-two-9', 'board-two-10']), 1);
+    assert.equal(count(['board-two-8', 'board-two-9', 'board-two-12']), 3);
+    // Compare matched offsets after releasing Space, including the
+    // two different sample indices at 412 callbacks.
+    const drive = [[5, 1], [6, 2], [7, 3], [8, 5]].map(([coast, pulse]) =>
+        count(['b6-coast-' + coast, 'b6-pulse-' + pulse]));
+    assert.deepEqual(drive, [1, 2, 2, 2]);
+    assert.deepEqual(burn, [1, 2, 1, 1]);
+    return {checkpoints: Object.keys(hashes).length, distinct: new Set(Object.values(hashes)).size,
+        huntDistinctByCheckpoint: hunt, burnDistinctByBand: burn};
+}
+
+const expect = (screen, label) => assert.ok(screen.includes(label), 'Missing ' + label + ' in ' + screen.slice(-900));
+const target = (screen, de) => {
+    const match = screen.match(de ? /Suche +([A-Z0-9])\n/ : /Find +([A-Z0-9])\n/);
+    assert.ok(match, 'Expected a visible hunt target');
+    return match[1];
+};
+
+export function* keyboard (de) {
+    const first = target(yield '5', de);
+    const miss = first === 'W' ? 'E' : 'W';
+    const feedback = yield miss;
+    expect(feedback, miss + (de ? ' getippt. Versuche ' : ' typed. Try ') + first);
+    assert.equal(target(yield ' ', de), first);
+    const corrected = yield first;
+    expect(corrected, de ? 'Richtig 1/12   Fehler 1' : 'Correct 1/12   Errors 1');
+    const second = target(yield ' ', de);
+    assert.notEqual(second, first);
+    const next = yield second;
+    expect(next, de ? 'Richtig 2/12   Fehler 1' : 'Correct 2/12   Errors 1');
+    const times = screen => {
+        const match = screen.match(de ? /Zuletzt (\d+\.\d\d)s +Mittel (\d+\.\d\d)s/ :
+            /Last (\d+\.\d\d)s +Average (\d+\.\d\d)s/);
+        assert.ok(match, 'Expected both search times');
+        return match.slice(1).map(s => Math.round(Number(s) * 100));
+    };
+    const [a, average1] = times(corrected);
+    const [b, average2] = times(next);
+    assert.equal(average1, a);
+    assert.equal(average2, Math.round((a + b) / 2));
+    const key = first.toLowerCase();
+    for (const hits of [2, 3]) {
+        yield '\t';
+        const progress = yield '9';
+        expect(progress, de ? 'Treffer ' + hits + '   Fehler 1' : 'Hits ' + hits + '   Misses 1');
+        // TAB(x,9) writes the first progress row. Match key, hit and
+        // miss counts, measured time and review count on that same row.
+        const row = progress.replace(/\x1f.\t/g, ' ').replace(/\n\r/g, '');
+        assert.match(row, new RegExp(' ' + key + ' ' + (hits - 1) + ' 1 [0-9.]+s ' + (5 - hits)));
+        if (hits === 2) {
+            expect(yield '\r', (de ? 'Schwerpunkt ' : 'Focus on ') + key);
+            expect(yield key, de ? 'Richtig 1/16   Fehler 0' : 'Correct 1/16   Errors 0');
+        }
+    }
+    yield 'Q';
+    return {first, miss, second, review: [3, 2]};
+}
+
+// Same steering inputs as the supplier's tests/electron-starter-courier.test.mjs.
+// Here every speed change, turn and jump goes through the interactive loop.
+export const rings = [...Array(3).fill('KioiOKKOioiOO'), ...Array(4).fill('KIIOIoIOIIoio'), 'KiOOIOiOIOOio'];
+export const ringKeys = rings.map(route => [...route].map(turn => {
+    const direction = turn.toUpperCase();
+    return (turn === direction ? '5' : '4') + direction + 'J';
+}).join(''));
+export function* dodgems (de) {
+    const scores = [];
+    const read = (screen, board) => {
+        const dots = screen.match(de ? /REST (\d+)  TEMPO/ : /DOTS (\d+)  SPEED/);
+        assert.ok(dots, 'Expected a road display');
+        const left = Number(dots[1]);
+        assert.ok(left >= 1 && left <= 139);
+        const points = 140 * (board - 1) + 139 - left;
+        expect(screen, de ? `PUNKTE ${points}  REKORD ${points}  RUNDE ${board}\n` :
+            `SCORE ${points}  BEST ${points}  BOARD ${board}\n`);
+        expect(screen, de ? 'Turnier  ' : 'Campaign ');
+        const rivals = de ? ['FOLGEN', 'JAGD', 'ABFANGEN'] : ['TAIL', 'CHASE', 'INTERCEPT'];
+        expect(screen, rivals[board === 1 ? 0 : board < 4 ? 1 : 2]);
+        expect(screen, de ? 'PAUSE    P' : 'PAUSED    P');
+        return points;
+    };
+    let board = 1;
+    let points = read(yield 'T', board);
+    assert.equal(points, 0);
+    for (const route of rings) {
+        for (const [i, turn] of [...route].entries()) {
+            const direction = turn.toUpperCase();
+            assert.equal(read(yield turn === direction ? '5' : '4', board), points);
+            assert.equal(read(yield direction, board), points);
+            if (i === route.length - 1) board++;
+            const after = read(yield 'J', board);
+            assert.ok(after >= points);
+            points = after;
+        }
+        assert.equal(points, (board - 1) * 140);
+        scores.push(points);
+    }
+    yield 'Q';
+    return {board, scores};
+}
+
+export function* marslander (de) {
+    // Change one variable at a time in the simulator, including the tank cap.
+    let lab = yield 'M';
+    for (const kept of [0, 10, 20, 30]) {
+        if (kept) lab = yield 'F';
+        expect(lab, (de ? 'Tank bei Kontakt ' : 'Fuel at contact ') + (100 - kept));
+        expect(lab, (de ? 'Angebot 30   Getankt ' : 'Fuel offered 30   Kept ') + kept);
+        expect(lab, (de ? 'Verfallen ' : 'Overflow ') + (30 - kept) + '   Tank 100/100');
+    }
+    expect(yield '2', de ? 'Sicher. Kein Auftrag, kein Tanken.' : 'Safe. No delivery or fuel here.');
+    lab = yield '1';
+    for (let i = -4; i <= 9; i++) {
+        const down = Math.abs(i) * 5;
+        expect(lab, (de ? 'Ab ' : 'Down ') + down + '  Drift 0');
+        const points = 5000 - 100 * down;
+        expect(lab, (de ? 'Punkte ' : 'Points ') + points + ' + 0 = ' + points);
+        lab = yield String.fromCharCode(i < 0 ? 139 : 138);
+    }
+    expect(lab, de ? 'Absturz!' : 'Crash!');
+    yield 'M';
+    expect(yield 'L', de ? 'Noch keine Eintraege.' : 'No flights recorded yet.');
+    yield 'L';
+
+    // Stay inside PROCmain through three practice flights. A fresh RUN
+    // or a prompt-level call changes the live storage and misses failures.
+    const awards = [3192, 2838, 753];
+    const totals = [3192, 6030, 6783];
+    let flight = yield 'T';
+    for (const [i, award] of awards.entries()) {
+        const label = (de ? 'Lieferung +' : 'Delivery +') + award + '.';
+        for (let n = 0; n < 300 && !flight.includes(label); n++) flight = yield null;
+        expect(flight, label);
+        expect(flight, de ? `PUNKTE ${totals[i]}  REKORD 0` : `SCORE ${totals[i]}  BEST 0`);
+    }
+    for (const i of [2, 1, 0]) {
+        const entry = yield i === 2 ? 'L' : String.fromCharCode(136);
+        expect(entry, (i + 1) + '/3');
+        expect(entry, de ? 'Geliefert' : 'Delivered');
+        expect(entry, (de ? 'Punkte +' : 'Points +') + awards[i]);
+        expect(entry, (de ? 'Gesamt ' : 'Total ') + totals[i]);
+        expect(entry, de ? 'Angebot 30 ' : 'Offered 30 ');
+        expect(entry, (de ? 'Tank ' : 'Fuel ') + ['71.4 + 28.6', '67.2 + 30', '65.2 + 30'][i]);
+    }
+    yield 'Q';
+    return {awards, totals};
+}
+
+const activities = {keyboard, marslander, dodgems};
+export async function runEdition (checkout, id, language, sourceLines) {
+    const name = (language === 'de' ? 'de-' : '') + id;
+    const path = new URL('../examples/electron-basic-ii/' + name + '.bas', import.meta.url);
+    const lines = sourceLines ?? (await readFile(path, 'utf8')).trimEnd().split(/\r?\n/);
+    const journey = activities[id](language === 'de');
+    let previous = 0;
+    let keys = 0;
+    let minimumFreeAtKey = Infinity;
+    function* commands () {
+        yield 'MODE 6';
+        for (const line of lines) assert.equal((yield line).output, '>', line);
+        const {output} = yield 'RUN';
+        assert.doesNotMatch(output.slice(-160), / at line \d+/);
+        assert.match(output, />$/);
+        const result = journey.next(output.slice(previous));
+        assert.ok(result.done, name + ' exited before the last key');
+        return {name, keys, minimumFreeAtKey, ...result.value};
+    }
+    return runPrompts(checkout, commands(), ({output, timed, stack, free}) => {
+        const step = journey.next(output.slice(previous));
+        assert.ok(!step.done, name + ' requested an extra key');
+        previous = output.length;
+        assert.ok(stack > free);
+        minimumFreeAtKey = Math.min(minimumFreeAtKey, stack - free);
+        if (step.value === null) {
+            assert.ok(timed, 'Expected a timed poll during practice');
+            return 0;
+        }
+        keys++;
+        return step.value.charCodeAt(0);
+    });
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    const {values: {supplier, cases, frames, elkjs}} = parseArgs({options: {
+        supplier: {type: 'string'}, cases: {type: 'string'}, frames: {type: 'string'}, elkjs: {type: 'string'}
+    }});
+    if (!supplier && (!elkjs || cases || frames)) {
+        throw Error('Use --supplier <crispbasic> [--cases <new file>] [--frames <directory>] or --elkjs <checkout>');
+    }
+    if (supplier) {
+        const {rows, hashes} = await observations(supplier);
+        if (cases) await writeFile(cases, JSON.stringify(rows) + '\n', {flag: 'wx'});
+        if (frames) await compareFrames(hashes, frames);
+        console.log(JSON.stringify({englishCassette: frames ? 'replayed frames checked' : 'supplier records only',
+            trials: rows.length, ...displayGroups(hashes)}));
+    }
+    if (elkjs) {
+        for (const id of Object.keys(activities)) {
+            for (const language of ['en', 'de']) {
+                console.log(JSON.stringify({brickwright: await runEdition(elkjs, id, language)}));
+            }
+        }
+    }
+}

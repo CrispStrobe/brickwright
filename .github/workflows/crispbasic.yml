@@ -58,6 +58,13 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/**'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'test/electron-pico.test.mjs'
+      - 'test/electron-pico-uart.test.mjs'
+      - 'scripts/lib/electron-cpc*'
+      - 'scripts/lib/electron-profile-cpc.mjs'
+      - 'scripts/lib/electron-z80*.mjs'
+      - 'scripts/probe-electron-cpc.mjs'
+      - 'scripts/package-electron-cpc.mjs'
+      - 'test/electron-cpc.test.mjs'
       - 'test/electron-gallery.test.mjs'
       - 'scripts/electron-gallery.mjs'
       - 'scripts/lib/electron-gallery-journey.mjs'
@@ -183,6 +190,13 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/**'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'test/electron-pico.test.mjs'
+      - 'test/electron-pico-uart.test.mjs'
+      - 'scripts/lib/electron-cpc*'
+      - 'scripts/lib/electron-profile-cpc.mjs'
+      - 'scripts/lib/electron-z80*.mjs'
+      - 'scripts/probe-electron-cpc.mjs'
+      - 'scripts/package-electron-cpc.mjs'
+      - 'test/electron-cpc.test.mjs'
       - 'test/electron-gallery.test.mjs'
       - 'scripts/electron-gallery.mjs'
       - 'scripts/lib/electron-gallery-journey.mjs'
@@ -285,9 +299,47 @@ jobs:
           echo "$sha  $file" | sha256sum --check
           echo "PICOBB_UF2=$file" >> "$GITHUB_ENV"
       - name: Check 38 PicoBB editions and 12 bilingual LittleFS round trips
-        run: node --expose-gc --test test/electron-pico.test.mjs
+        run: node --expose-gc --test --test-concurrency=1 test/electron-pico.test.mjs test/electron-pico-uart.test.mjs
       - name: Play and transfer PIANO in both PicoBB editor profiles in Chromium
         run: node scripts/verify-electron-pico.mjs
+
+  electron-cpc:
+    name: Electron Starter on the open CPC 6128
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the locked BBCZ80 runner
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Get only the pinned open CPC runtime from the retro integration
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: 79c5e0dce6084e05d259682ab23596a24560ccd4
+          path: cpc-runtime
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /overlay/scratch-gui/static/chips/
+            /overlay/scratch-gui/static/cpc-open/
+            /overlay/scratch-gui/src/lib/retro-chips.js
+      - name: Run the bank, keyboard, bilingual menu and 38 firmware checks
+        env:
+          CPC_RUNTIME_ROOT: ${{ github.workspace }}/cpc-runtime
+        run: |
+          node --test test/electron-cpc.test.mjs
+          node scripts/probe-electron-cpc.mjs
+      - name: Package and play the offline CPC page in Chromium
+        env:
+          CPC_RUNTIME_ROOT: ${{ github.workspace }}/cpc-runtime
+        run: |
+          ./node_modules/.bin/playwright install --with-deps chromium
+          node scripts/package-electron-cpc.mjs --out "$RUNNER_TEMP/CrispBASIC-CPC.html"
+          node scripts/lib/electron-cpc-page.check.mjs "$RUNNER_TEMP/CrispBASIC-CPC.html"
 
   compiler:
     if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}

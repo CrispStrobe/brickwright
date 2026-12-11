@@ -94,8 +94,8 @@ test('Package pins every BASIC II listing and each gallery variant exports its o
             if (kind === 'tour') {
                 for (const visit of visits) expected.push(visit.tapeName, 'intro');
                 assert.equal(sha256(bytes), language === 'de' ?
-                    '4a0e8f1ae1a417e28f2333c5f4be37f96cbdb6c565fdc0326c4c1d70d99c06b6' :
-                    'fd103c55e559fac43d627d2b2f6822bf1819372fe066d28be6397f8ad7fda7e4');
+                    '0bcaa25737b25c2feda3dd6f04dd6e02b75c5c97d38335e1572b825b95941429' :
+                    '5fa17be08cb6b728b80bc1d670f02c8956f7d101b26a68f9e28fab35b2ef71d2');
             }
             assert.deepEqual(records.map(r => r.name), expected.map(name => name.toUpperCase()));
             assert.deepEqual(records[0].program, tokenizeBasicII(source, entry.mode));

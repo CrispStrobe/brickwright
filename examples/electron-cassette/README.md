@@ -163,8 +163,8 @@ keys and recorded 14 sound calls. The last INTRO showed 18 visits.
 
 | Tour | UEF bytes | Loads | Smallest gap at a key request |
 | --- | ---: | ---: | --- |
-| `tour.uef` | 388,077 | 37 | 639 bytes in INTRO |
-| `de-tour.uef` | 389,176 | 37 | 595 bytes in MARSLANDER |
+| `tour.uef` | 387,718 | 37 | 639 bytes in INTRO |
+| `de-tour.uef` | 388,770 | 37 | 606 bytes in INTRO |
 
 Use `--language en` or `--language de` to build one tour. The ROM-backed
 test separately swaps individual tapes mid-session. The standalone

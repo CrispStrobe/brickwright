@@ -45,10 +45,10 @@ async function runner () {
             onSave: (name, bytes) => tapes.push(dataTape(name, bytes))});
         // Stop at a blocking line input, GET, or the next BASIC prompt.
         // Allow one lesson per batch and limit time even for failed input.
-        async function play (keys, done = true) {
+        async function play (keys, done = true, maxSlices = 500) {
             for (const key of keys) assert.ok(session.feedKey(key.charCodeAt(0)));
             let state;
-            for (let slice = 0; slice < 500; slice++) {
+            for (let slice = 0; slice < maxSlices; slice++) {
                 state = session.pump(200000);
                 if (state.pending) await state.pending;
                 if (state.done || state.waiting) break;
@@ -174,4 +174,51 @@ test('Integrated Electron with local OS and BASIC II ROMs', {skip: !process.env.
             }
         });
     }
+});
+
+// Exercise the exact accelerated visit/project text through the editor's
+// normal edit path. INTRO and all other companions retain their production
+// pins. The external tour replay covers the combined experimental cassette.
+test('Integrated Electron runs edited 6502 trial listings', {skip: !process.env.ELECTRON_ROMS}, async t => {
+    const [{activities, trafficProject, trialDeck}, {ringKeys}, start, editions] = await Promise.all([
+        import('../scripts/probe-electron-6502-sessions.mjs'),
+        import('../scripts/probe-electron-historical.mjs'), runner(), ports()
+    ]);
+    const listing = item => () => item.lines.join('\n') + '\n';
+    for (const language of ['en', 'de']) {
+        const {visits} = trialDeck(editions, language);
+        const selected = visits.filter(v => activities.includes(v.edition.id));
+        assert.equal(selected.length, 3);
+        for (const visit of selected) {
+            await t.test(language + ' ' + visit.edition.id + ' returns to pinned INTRO', async () => {
+                const {play, loads} = await start(visit.edition.id, language, 'visit', {edit: listing(visit)});
+                const screen = await play(visit.edition.input + 'Q');
+                checkActions(screen, visit.edition);
+                assert.ok(screen.includes(language === 'de' ? '* besucht 1/18' : '* visited 1/18'));
+                assert.equal(loads.length, 2);
+                assert.equal(loads[1], 'INTRO');
+            });
+        }
+    }
+    await t.test('Board nine BEST survives accelerated DE → accelerated EN → gallery DE', async () => {
+        let previous;
+        let data;
+        for (const [language, trial] of [['de', true], ['en', true], ['de', false]]) {
+            const id = 'dodgems';
+            const edit = trial ? listing(trafficProject(editions.find(e => e.id === id && e.language === language))) :
+                undefined;
+            const {play, tapes} = await start(id, language, 'project', {edit, data});
+            // Paused DODGEMS polls INKEY, so queue the entire route and
+            // budget a lesson for each board, plus the lab and file menu.
+            const route = data ? '' : 'T' + ringKeys.join('') + 'HHLJFL';
+            const screen = await play(route + fileKeys(id, Boolean(data)), true, data ? 500 : 5000);
+            assert.ok(screen.includes(language === 'de' ? 'Fertig' : 'Done'));
+            assert.equal(tapes.length, 1);
+            const decoded = await decodeProjectTape(tapes[0]);
+            assert.equal(decoded.value['best%'], 1120);
+            if (previous) assert.deepEqual(tapes[0], previous);
+            previous = tapes[0];
+            data = decoded.data;
+        }
+    });
 });

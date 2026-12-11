@@ -54,3 +54,12 @@ export function compact (lines) {
         return text.replace(n, starts.get(Number(n)));
     }));
 }
+
+// Outside string literals only. Leave numbered branches intact by default
+// so subsequent source transformations can still locate their targets.
+export function tightenKeywords (part, branches = false) {
+    const tight = part.replace(/(AND|OR|NOT|IF|(?<!GO)TO|MOD|DIV|PRINT|GCOL|ELSE|VDU|UNTIL) /g, '$1')
+        .replace(/(?<=[0-9)%$]) (?=AND|OR|ELSE|TO|MOD|DIV)/g, '');
+    return branches ? tight.replace(/(THEN|GOTO|COLOUR) /g, '$1')
+        .replace(/(?<=[0-9)%$]) (?=THEN|GOTO)/g, '') : tight;
+}

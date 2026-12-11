@@ -18,27 +18,15 @@ See [profiles and limits](docs/ELECTRON-PROFILES.md) and
 independent of each runtime. A new collection supplies labels, variant
 IDs, compatibility and a loader. File exchange belongs to the activity.
 
-### Next hardware and historical checks
+### Electron ports and longer sessions · 11 December 2026
 
-- **6502**. The [motion trials](docs/ELECTRON-MOTION-6502.md) shortened
-  the MARSLANDER first delivery by 11.9% and two DODGEMS comparisons by
-  25.2% against the gallery. Keep these and the
-  [BIORHYTHMS trial](docs/ELECTRON-WAVE-6502.md) separate until the
-  longest combined sessions, the DODGEMS project tape and both tours
-  pass in both languages. Compare ending state, display, score, sound,
-  tokenized bytes and minimum workspace with the current BASIC editions.
-  DODGEMS spent 489 additional bytes of workspace in the comparison test.
-- **Physical PicoBB**. Implement the optional
-  [companion terminal](docs/ELECTRON-PROFILES.md#physical-pico-limits).
-  Check real key input, redraws, note timing and disconnects on a board.
-- **CPC**. Add a BBC VDU, key and SOUND adapter, then repeat the
-  [38 firmware measurements](docs/ELECTRON-PROFILES.md#cpc-measurements)
-  including the peak workspace of TURTLE and SOLVER. Keep this edition
-  out of the gallery until screen, input and sound tests pass.
-- **Historical workflows**. Record repeatable input sequences and
-  observable transitions for KEYBOARD remediation, DODGEMS progression
-  and MARSLANDER rewards. Keep original-program observations separate
-  from tests of the new BASIC II editions.
+| Work | Local result | Next check |
+| --- | --- | --- |
+| [CPC 6128](docs/ELECTRON-CPC.md) | 38/38 adapted editions responded and returned to a working prompt on the pinned open runtime from #2647. The offline HTML plays PIANO, returns to INTRO and switches languages. | Integrate that runtime before gallery admission. Check label placement, full drawings, long KEYBOARD and SOLVER sessions and both tours. |
+| [PicoBB terminal](docs/ELECTRON-PICO-UART.md) | Optional Web Serial action uses the computer for graphics, keys and sound. The pinned firmware in rp2040js ran edited INTRO → PIANO → visited INTRO. | On a physical board check both languages, key latency, redraws, note spacing and disconnect recovery. Keep learner files disabled on this route. |
+| [BIORHYTHMS](docs/ELECTRON-WAVE-6502.md) | The 6502 wide plot used about 37% fewer frames. Both visitors passed date correction, help and calendar limits. | Keep the 6502 tapes separate and repeat the long checks in the integrated machine before switching the gallery. |
+| [MARSLANDER and DODGEMS](docs/ELECTRON-MOTION-6502.md) | The 6502 trials saved 11.7% on first delivery and 25.2% on two rival comparisons. Both 37-file tours reached 18/18. The [integrated runner](docs/ELECTRON-ROM-RUNNER.md#accelerated-visitors) restored the 1,120-point German record in English and the regular German edition. | Run combined tours with regenerated gallery pins and repeat on physical media. Review the 321-byte sampled gap on the German flight trial. |
+| [Historical comparisons](docs/ELECTRON-HISTORICAL.md) | Compared archived English evidence with new EN/DE BASIC II runs for typing correction, board progression and landing rewards. The regular MARSLANDER listings now complete the lab and all three deliveries within 32 KiB. | Revisit the original programs for unresolved scoring and timing questions. Keep historical evidence separate from the new activities. |
 
 ## Code route regressions and coverage
 

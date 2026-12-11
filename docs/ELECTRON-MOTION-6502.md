@@ -2,9 +2,9 @@
 
 The [standalone probe](../scripts/probe-electron-motion-6502.mjs) generates
 four additional BASIC II listings and UEF tapes, in English and German.
-Each runs in MODE 4 with 32 KiB. The gallery, project tapes and visits
-still use the checked-in editions. Only the BASIC source and the program
-tape are exported.
+Each runs in MODE 4 with 32 KiB. The gallery retains the BASIC editions.
+The [separate trial pack](#longer-sessions-and-tours) includes both visitor
+tapes, the DODGEMS project and the BIORHYTHMS plotter in each language.
 
 ```sh
 node --test test/electron-motion-6502.test.mjs
@@ -89,22 +89,97 @@ for 6,783 points, switches to a survey and reopens the log in one session.
 
 | Edition | First delivery, frames | Longest batch, frames | Program bytes | Free bytes |
 | --- | ---: | ---: | ---: | ---: |
-| Gallery | 5,988 / 5,999 | 171 / 171 | 16,022 / 16,084 | 468 / 420 |
+| Gallery | 5,980 / 5,986 | 170 / 171 | 15,710 / 15,772 | 780 / 732 |
 | Packed control | 5,786 / 5,792 | 165 / 165 | 15,196 / 15,258 | 1,401 / 1,353 |
 | 6502 | 5,278 / 5,285 | 166 / 166 | 15,764 / 15,826 | 724 / 676 |
 | 6502 from tape | 5,345 / 5,353 | 167 / 168 | 15,764 / 15,826 | 724 / 676 |
 
 The clearance routine saved 508 / 507 frames against the packed control,
 about 8.8%. The longest batch took one frame more than the control.
-Together with the shorter integer names and tighter spacing, it saved
-about 11.9% against the current listings and increased the smallest
-sampled free gap by 256 bytes. Startup took 82 frames in both languages,
-up from 77 / 78.
+The current gallery saves 312 bytes by removing optional spaces. Against
+that baseline, the 6502 trial saved 702 / 701 frames (11.7%) and used
+56 more bytes of workspace. Startup took 82 frames in both languages,
+up from 78.
 
-## Before a gallery change
+## Longer sessions and tours
 
-Measure full sessions that combine help, rewind or logging, practice and
-campaign modes. Recheck the data cassette edition of DODGEMS and the two
-visitor variants of each activity, then rerun both complete tours and
-refresh the affected source pins. These measurements cover emulation
-only. Real cassette loading and physical timing remain untested.
+The [generator](../scripts/probe-electron-6502-sessions.mjs) writes
+English and German listings and tapes into a new directory. It uses
+the same tokenizer and UEF writer as the browser. No firmware is needed
+to build the media. For the replay tests, use the same local emulator
+checkout as the standalone tests above.
+
+```sh
+node scripts/probe-electron-6502-sessions.mjs --out trial-tapes
+node --test test/electron-6502-sessions.test.mjs
+ELKJS=/path/to/elkjs node --test test/electron-6502-sessions.test.mjs
+```
+
+- Mount `tour.uef` or `de-tour.uef` at the beginning of the tape.
+  In MODE 6 use `LOAD""`, then `RUN`. Press **G** and follow the cards.
+  Each tape contains INTRO and 18 pairs of an activity followed by INTRO.
+- For a single activity, mount the corresponding two-file tape from
+  `visit/`. For the data tape commands, use `project/dodgems.uef` or
+  `project/de-dodgems.uef` and [follow the save instructions](ELECTRON-PROJECTS.md).
+  Keep the program tape separate from the BEST data tape.
+
+INTRO stores the language, visit count, selected row, tour position,
+clock and return marker in static integer slots. The flight trial borrows
+`K% R% S% T% U% V% W% Z%` and the traffic trial uses `K%` for a label.
+The visitors save these slots with `LOCAL` at the beginning of `PROCmain`.
+On return BASIC restores them before the visitor updates the menu state.
+
+The [session tests](../test/electron-6502-sessions.test.mjs) load each
+changed visitor directly from UEF and compare the ordinary and accelerated
+programs. They check the loaded bytes against each listing, then compare
+hashes of the entire display memory and VDU output at each key, command
+responses and sound requests. Values below give English / German bytes.
+The last two columns show the smallest gap between the heap and stack
+sampled during these longer comparisons.
+
+| Visitor | Gallery bytes | Trial bytes | Gallery free | Trial free |
+| --- | ---: | ---: | ---: | ---: |
+| BIORHYTHMS | 7,247 / 7,282 | 6,995 / 7,030 | 444 / 389 | 589 / 534 |
+| MARSLANDER | 15,774 / 15,836 | 15,853 / 15,915 | 579 / 525 | 507 / 453 |
+| DODGEMS | 13,449 / 13,514 | 13,692 / 13,757 | 1,937 / 1,877 | 1,436 / 1,376 |
+
+- [BIORHYTHMS](ELECTRON-WAVE-6502.md#date-correction-and-help) corrects
+  an invalid leap day, opens help, follows the three periods, jumps to
+  the end of the calendar and re-enters the first day of year 1.
+- MARSLANDER opens the guide and landing lab, completes all three legs,
+  browses older and newer log entries and switches to a survey. To keep
+  comparable physics, this test uses fixed batches after **Q** and
+  excludes the optional final redraw as in the standalone probe.
+  A second check stays inside the running visitor with the saved INTRO
+  registers still on the stack. The lab, three automatic deliveries
+  and log review recorded 3,192, 2,838 and 753 points. The smallest
+  sampled gaps were 372 / 321 bytes.
+- DODGEMS combines the driving guide, a six-point junction, a rewind,
+  two rival comparisons, ring practice and the return to campaign mode.
+
+The first DODGEMS trial project ran out of room in the traffic lab
+after completing eight boards in German. Applying the existing project
+symbol packer after adding the cassette commands and assembler labels
+reclaimed 459 program bytes in both languages. The final listings use
+14,163 / 14,231 bytes. The regression clears eight boards, opens help
+and the traffic lab on board nine, then saves the 1,120-point record.
+German save and English reload left at least 847 and 1,150 bytes free
+respectively at key requests.
+
+For a shorter check, use **H H J U L V J F L T 4** on the street course,
+then **! S**. After the confirmation, press Space and
+**Q**. The 16-byte BEST file preserves speed 4, rings 0 and streets 6.
+It round-tripped byte for byte from accelerated English to accelerated
+German and back, then through the regular German project and back to
+accelerated English. This cycle left at least 920 bytes free at key requests.
+
+The trial tours are 387,786 / 388,885 bytes. Each completed all 37
+loads and 223 key requests and showed 18/18 before quitting. The tests
+also enter the six changed visitors into the ROM independently and compare
+their complete two-file tapes against the browser writer. The ROM receives
+the generated bytes through the simulated cassette.
+
+The standard gallery retains the existing BASIC algorithms. A production
+switch would require regenerating the source pins and checking the new
+bytes in the integrated runner. Physical timing and real tape loading
+remain untested.

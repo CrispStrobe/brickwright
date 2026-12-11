@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Optional Acorn Electron trials. Consume only the reviewed standalone MODE 4 listings.
+// Optional Acorn Electron trials. Begin with the reviewed MODE 4 listings.
 import assert from 'node:assert/strict';
+import {tightenKeywords} from './electron-basic-ii-compact.mjs';
 
 // BASIC II collects each argument of CALL as an address and type in page six.
 // A one-byte RTS lets us ask the interpreter where the four five-byte reals
@@ -54,10 +55,9 @@ const aliases = new Map('ac aa ad ix ab at ak ao au ap aq ar as bb aw az ae ba b
 // Remove spaces after keywords and between unambiguous delimiters and
 // keywords. Use the same pass for the control, preserving string literals.
 function pack (line, flight) {
-    return line.split(/("[^"]*")/).map((part, i) => i % 2 ? part : part
-        .replace(/[a-z]+%/g, name => flight && aliases.has(name) ? aliases.get(name) : name)
-        .replace(/(THEN|GOTO|AND|OR|NOT|IF|TO|MOD|DIV|PRINT|GCOL|ELSE|VDU|UNTIL) /g, '$1')
-        .replace(/(?<=[0-9)%$]) (?=THEN|AND|OR|GOTO|ELSE|TO|MOD|DIV)/g, '')).join('');
+    return line.split(/("[^"]*")/).map((part, i) => i % 2 ? part : tightenKeywords(
+        part.replace(/[a-z]+%/g, name => flight && aliases.has(name) ? aliases.get(name) : name), true
+    )).join('');
 }
 
 export function motionEdition (edition, control = false) {

@@ -2,8 +2,9 @@
 
 The [standalone probe](../scripts/probe-electron-wave-6502.mjs) generates
 two additional BASIC II listings and program tapes on request. The gallery,
-guided tours, and checked-in example files still use their existing
-plotter. The trial uses the same 32 KiB Acorn Electron configuration
+packaged tours and checked-in examples retain their current plotter.
+There are also [optional visitor and tour tapes](ELECTRON-MOTION-6502.md#longer-sessions-and-tours).
+The trial uses the same 32 KiB Acorn Electron configuration
 and [pinned ElkJS checkout](ELECTRON-MEMORY.md#reproduction).
 
 ```sh
@@ -38,15 +39,15 @@ Physical hardware timing remains unverified.
 | Program | First plot, frames | ±30 days, frames | Tokenized bytes | Smallest free gap at a key, bytes |
 | --- | ---: | ---: | ---: | ---: |
 | Existing BASIC | 774 / 773 | 961 / 959 | 7,182 / 7,217 | 615 / 586 |
-| Packed BASIC, original drawing loop | 745 / 745 | 931 / 931 | 6,623 / 6,658 | 1,174 / 1,145 |
-| Packed BASIC with the 6502 routine | 589 / 588 | 608 / 607 | 7,197 / 7,232 | 493 / 464 |
-| Same 6502 edition loaded through the tape ROM | 603 / 603 | 624 / 623 | 7,197 / 7,232 | 493 / 464 |
+| Packed BASIC, original drawing loop | 742 / 741 | 928 / 926 | 6,355 / 6,390 | 1,442 / 1,413 |
+| Packed BASIC with the 6502 routine | 585 / 584 | 605 / 604 | 6,930 / 6,965 | 760 / 731 |
+| Same 6502 edition loaded through the tape ROM | 600 / 598 | 620 / 619 | 6,930 / 6,965 | 760 / 731 |
 
-The packed BASIC control isolates the effect of joining short statements.
-Against that control, replacing the drawing loop saved 156–157 frames on
-the first plot and 323–324 on the wide view. The new routine occupies
-more memory. Compared with the current gallery listing, the measured gap
-decreased by 122 bytes in both languages.
+The packed BASIC control joins short statements and removes optional
+keyword spaces. Replacing its drawing loop saved 157 frames on the first
+plot and 323 / 322 on the wide view. Compared with the current gallery
+listing, the trial uses 252 fewer program bytes and leaves 145 more
+bytes free at the tightest sampled key request in either language.
 
 The probe compares the complete VDU output and the 20,480 bytes of MODE 1
 display memory at each of eight key requests. It also compares VDU output
@@ -56,6 +57,18 @@ program requests a key. Deeper execution paths could use more memory.
 
 The optional tests also compare browser tokenization against the ROM tape
 and exercise 45 invalid date responses followed by 25 blank responses
-in both languages. Before changing the gallery, repeat the long-session
-checks with the reduced workspace, refresh source pins and replay both
-complete tours.
+in both languages.
+
+## Date correction and help
+
+The first 6502 visitor could draw the sample but hit `No room` during
+the first crossing calculation after an invalid date. The new spacing
+pass saves 267 bytes in both accelerated listings, including their
+visitor variants. To reproduce the longer check, load the trial visitor
+directly. Enter `29/02/1900`, then press Return at the correction prompt.
+Open **H**, return with Space and use **Z 1 N 2 N 3 N 0 Z**. Jump with
+**J** to `31/12/9999`, try Right and Return, then choose **R**. Enter
+`01/01/0001` for both dates. Finish with **Z Q**. Both languages matched
+the gallery visitor at all 17 key requests, including the two calendar
+limits. See the [combined checks](ELECTRON-MOTION-6502.md#longer-sessions-and-tours)
+for the measured workspace.

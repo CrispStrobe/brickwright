@@ -191,7 +191,7 @@ z=-(t%?4):l=t%?5:bq=t%!6:dp=t%!10:aa=0:PROCbp`
 // variable names a second time at run time. Give the larger editions
 // short symbols, keeping strings, DATA, comments and BASIC tokens intact.
 // The 120-character command parser keeps several copies on its stack.
-function shortSymbols (lines) {
+export function shortSymbols (lines) {
     const symbols = /"[^"]*"|(?:FN|PROC)[a-z]+|[a-z][a-z0-9]*[%$]/g;
     const counts = new Map();
     for (const line of lines) {

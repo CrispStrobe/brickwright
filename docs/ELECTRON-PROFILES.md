@@ -42,7 +42,9 @@ applications separately.
 | [Acorn Electron · BASIC II ports](ELECTRON-MEMORY.md#eighteen-standalone-ports) | Adapted MODE 1, 4, 5 and 6 listings | 36 standalone responses, prompt returns and tape round trips in ElkJS. Two [37-file tours](ELECTRON-MEMORY.md#intro-and-sequential-tours) completed. | Some redraws take seconds. Physical cassette timing remains untested. |
 | Pico · `pico-bbcbasic` and `pico-crispbasic` · gallery | Numbered ASCII with the PicoBB terminal adapter | 38 actions with VDU graphics and prompt returns, plus 12 activities with shared learner records. | Exit with Q to save. The simulator supplies the display and speaker. |
 | Pico · same profiles · plain UART | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | The default console omits graphics and SOUND. |
-| CPC · `crispbasic-cpc` | Numbered single-language | All 38 fail on the shipped ROM. The separate translated experiment below gets farther. | BBC graphics commands need a different CPC ROM or a dedicated adapter. |
+| [PicoBB · companion terminal](ELECTRON-PICO-UART.md) | Adapted UART run copy | The pinned firmware on rp2040js returned from PIANO to an edited INTRO with the visit marked. | Web Serial and a host computer. No learner transfer. Physical check pending. |
+| CPC · `crispbasic-cpc` · current branch | Numbered single-language | All 38 original slim inputs fail on the shipped ROM. | See the earlier diagnostic below. |
+| [CPC 6128 · offline trial](ELECTRON-CPC.md) | Converted single-language BBCZ80, BOOT and bank 4 | All 38 actions, changed screens and working prompts on the pinned runtime from #2647. PIANO visit and sound in Chromium. | Four inks and 25 rows. No learner transfer. Separate from the gallery. |
 | Stage · `cpcbasic` | Numbered single-language | The actual Locomotive BASIC worker rejects all 38 at `2 PROCmain`. | A shorter listing still needs a dialect port. |
 | `compact-cpc`, `compact-c64`, `c64-basic` | Six-line entry fixture | All three ROMs report a syntax error at `2 PROCmain`. | Only this shared construct was executed. |
 | `cpc6128-basic` with user ROMs | Numbered single-language ASCII | No listing passed the current 64-character editor limit. | No user ROMs were used. |
@@ -135,26 +137,14 @@ Only the selected, unedited simulation run enables those hooks.
 
 ### Physical Pico limits
 
-This is a simulator accessory for the Starter command subset. The physical
-UART command still sends the original editor listing to the stock console.
-It cannot provide these graphics or this audio. Speed depends on the host,
-especially on repeated full-screen redraws. The browser test exercises the
-editor controls and terminal in a focused React shell. The firmware tests
-cover one localized action in each edition and check actual drawing records.
-For each of the twelve activities with saved records they also transfer
-an English save to a fresh German machine through a JSON file. These
-checks leave other branches and precise game timing unverified.
-
-The proposed optional setup uses the computer connected to the physical
-Pico as the screen, keyboard and speaker. Keep the plain console as the
-default. A companion terminal could use the existing 115200 baud UART0
-connection and retain raw bytes until each 24-byte drawing or sound
-record has been processed. Decoding the stream as text first would damage
-the binary fields. Reuse the simulator's VDU operations and sound player,
-and send cursor keys as VT100 sequences only after the RUN echo. Disable
-file services during this first hardware test. On a partial record,
-disconnect or Stop, discard pending input and silence the player.
-This configuration has not been implemented on hardware.
+The [optional Web Serial terminal](ELECTRON-PICO-UART.md) uses the
+computer as the Pico's display, keyboard and speaker. Choose the
+graphics and audio action in the Code editor for a marked Electron
+workshop. The action replaces the current listing in board RAM. The
+plain console remains available. Only the simulator supports learner
+records. The terminal protocol and interpreter have been exercised with
+the pinned firmware in rp2040js. Physical key response, audio latency
+and disconnect recovery still need a board and a USB-to-UART adapter.
 
 ## Try the plain Pico console editions
 
@@ -187,6 +177,11 @@ of their screen remain invisible.
 
 ## CPC measurements
 
+The [new CPC trial](ELECTRON-CPC.md) covers all 38 editions with the
+open ROM set from #2647. The following earlier results describe the
+ROMs still shipped on this branch and explain why changing only the
+BASIC source was insufficient.
+
 The [CPC probe](../scripts/lib/electron-profile-cpc.mjs) boots the
 [shipped firmware and both CrispBASIC ROMs](../overlay/scratch-gui/static/cpc-open/manifest.json)
 on the chips CPC 6128. It lets BBCBASIC.COM tokenise numbered source, checks
@@ -210,9 +205,9 @@ It omits INTRO because its Z80 menu depends on a private CP/M call.
 These are traces at the firmware's `TXT OUTPUT` entry before it draws
 characters. The pinned ROM can send BBC VDU operands as text to the CPC
 screen. Even the six completed traces provide **no visual qualification**.
-Check a newer BBC VDU implementation and remeasure RAM before enabling this
-profile. In particular, the Z80 bench's TURTLE packing alone does not solve
-the CPC memory limit.
+The new trial uses the BBC VDU implementation from #2647 and moves
+large arrays into expansion bank 4. The separate report lists token
+sizes and sampled free space for every edition.
 
 ## Reproduce
 

@@ -8,7 +8,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {compact} from './lib/electron-basic-ii-compact.mjs';
+import {compact, tightenKeywords} from './lib/electron-basic-ii-compact.mjs';
 import {ports} from './probe-electron-basic-ii.mjs';
 import {basicTape} from './lib/electron-basic-ii-tape.mjs';
 import {runPrompts} from './probe-electron-memory.mjs';
@@ -42,6 +42,14 @@ NEXT
 IF P%>code%+128 STOP
 ENDPROC`;
 
+// A date correction followed by H needs more stack than a plot alone.
+// Remove optional keyword spaces in both controls and trials, leaving
+// strings (including packed sine samples) and assembler lines intact.
+function pack (lines) {
+    return compact(lines).map(line => line.split(/("[^"]*")/).map((part, i) =>
+        i % 2 ? part : tightenKeywords(part, true)).join(''));
+}
+
 export function waveEdition (edition) {
     assert.equal(edition.id, 'biorhythms');
     const lines = edition.lines.map(line => line.replace(/^\d+/, ''));
@@ -61,7 +69,7 @@ export function waveEdition (edition) {
     // Keep all branch targets valid until compact() renumbers the lines.
     lines.splice(at + 3, plot.length, ...plot);
     lines[4] += ':PROCsetup';
-    const result = compact(lines).concat(setup.split('\n')).map((line, i) => i + 1 + line);
+    const result = pack(lines).concat(setup.split('\n')).map((line, i) => i + 1 + line);
     return {...edition, lines: result};
 }
 
@@ -108,7 +116,7 @@ export async function benchmark (checkout, base) {
     // Control for the existing BASIC line packer independently. This
     // comparison isolates the effect of replacing the per-day loop.
     const packed = await journey(checkout, {...base,
-        lines: compact(base.lines.map(line => line.replace(/^\d+/, ''))).map((line, i) => i + 1 + line)});
+        lines: pack(base.lines.map(line => line.replace(/^\d+/, ''))).map((line, i) => i + 1 + line)});
     const after = await journey(checkout, edition);
     const tape = basicTape(base.id, after.tokenized);
     const replay = await journey(checkout, edition, tape);

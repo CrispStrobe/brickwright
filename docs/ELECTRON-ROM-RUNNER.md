@@ -103,3 +103,20 @@ The browser check uses the file picker, screen, keyboard, Web Audio, data
 download and upload, Stop and Forget. Hosted checks run the synthetic
 fixtures without firmware. The [external experiment](ELECTRON-MEMORY.md)
 remains independently reproducible.
+
+## Accelerated visitors
+
+The session test also opens the [6502 trial listings](ELECTRON-MOTION-6502.md#longer-sessions-and-tours)
+through the normal edited-source path. Both languages of BIORHYTHMS,
+MARSLANDER and DODGEMS produced their expected responses and returned to
+the packaged INTRO with one visit marked. The German trial project cleared
+eight boards, opened the traffic lab and saved a BEST record of 1,120.
+The English trial and then the standard German project loaded and saved
+that same UEF byte for byte. These checks use the supported local ROMs.
+
+To repeat one visit in the editor, open the corresponding BASIC II visit
+in Examples. Replace its listing with the contents of the matching file
+under `visit/` in the trial pack and run it. Use the same language for
+the selection and listing. Quitting the activity loads the usual INTRO.
+Launching the full tour from the shared gallery still loads the regular
+companions. The combined trial tour was tested separately in ElkJS.

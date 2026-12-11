@@ -11742,6 +11742,9 @@ ${document.code}` : document.code;
             terminal: ['Pico UART', 'Pico-UART'],
             download: ['Download Pico BASIC UF2', 'Pico-BASIC-UF2 herunterladen'],
             send: ['Replace Pico listing and run…', 'Programm auf Pico ersetzen und ausführen…'],
+            companion: ['Replace Pico listing and run with graphics and audio…',
+                'Programm auf Pico ersetzen und mit Grafik und Ton ausführen…'],
+            live: ['Pico UART · Click Direct keys · No learner saves', 'Pico-UART · Direkte Tasten anklicken · Kein Speichern'],
             disconnect: ['Disconnect Pico UART', 'Pico-UART trennen'],
             reset: ['Reset the Pico now. Keep the USB-to-UART adapter connected.', 'Pico jetzt zurücksetzen. Den USB-UART-Adapter verbunden lassen.'],
             sent: ['Listing sent to Pico UART. Use Controller for input and output.', 'Programm an Pico-UART gesendet. Ein- und Ausgabe erfolgen im Controller.'],
@@ -11866,6 +11869,63 @@ ${document.code}` : document.code;
                     job.sending = false;
                     this.setState({busy: false});
                 }
+            }
+        }
+    }
+
+    async runPicoCompanion (profile) {
+        const source = this.activeCode();
+        if (this.state.busy || this.state.running || this._unmounted || this._retroBasicRun ||
+            this._picoBasicHardware || this._picoBasicClosing || profile?.media !== 'picobb-rp2040' ||
+            this.selectedBasicProfile()?.id !== profile.id || !picoEdition(source)) return;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const request = this._retroBasicRun = {controller, matchesSource: () => this.activeCode() === source};
+        const current = () => !this._unmounted && this._retroBasicRun === request && request.matchesSource();
+        const mediaChanged = () => { if (current()) this.disposeCodeRun(); };
+        window.addEventListener('bw-machine-media-load', mediaChanged);
+        this._z80Sound?.stop();
+        this._z80Sound = null;
+        this.setState({running: true, actionsOpen: false, status: '', basicRawOutput: '', output: null,
+            basicDirectKeys: false, basicInputError: '', basicIsBbc: true, basicDiagnostic: null, crispBasicActive: false});
+        let pending;
+        let status = '';
+        try {
+            // Keep requestPort in the click gesture. No implicit reuse of a
+            // console port or automatic access when opening a gallery card.
+            const port = await navigator.serial.requestPort();
+            if (!current()) return;
+            const {PicoUart} = await import('../../lib/bw-basic/pico-uart.js');
+            if (!current()) return;
+            let previous;
+            const update = terminal => {
+                if (!current()) return;
+                const fresh = previous !== terminal;
+                if (fresh) this._z80Sound = terminal.sound;
+                previous = terminal;
+                const running = terminal.phase === 'running';
+                const output = running ? (terminal.output || '…') :
+                    terminal.phase === 'boot' ? this.picoBasicHardwareText('reset') :
+                        'PicoBB · ' + terminal.activity.id.toUpperCase() + ' · UART ' + terminal.sent + '/' + terminal.commands.length;
+                const basicDirectKeys = running && !terminal.finished;
+                if (!fresh && this.state.output === output && this.state.basicDirectKeys === basicDirectKeys) return;
+                this.setState(s => ({output, basicDirectKeys, basicRawOutput: terminal.output,
+                    basicOutputRunId: s.basicOutputRunId + (fresh ? 1 : 0), basicInputError: '',
+                    status: basicDirectKeys ? this.picoBasicHardwareText('live') : ''}));
+            };
+            request.live = new PicoUart({port, profile, signal, update, audio: true,
+                load: (id, language, token) => this.loadPicoEdition(id, language, token)});
+            pending = request.live.run(source);
+            this._picoBasicClosing = pending.catch(() => {});
+            await pending;
+        } catch (error) {
+            if (error.name !== 'NotFoundError') status = String(error.message || error);
+        } finally {
+            window.removeEventListener('bw-machine-media-load', mediaChanged);
+            if (pending) this._picoBasicClosing = null;
+            if (current()) {
+                this._retroBasicRun = null;
+                this.setState({status, running: false, basicDirectKeys: false, basicInputError: ''});
             }
         }
     }
@@ -14954,6 +15014,9 @@ ${document.code}` : document.code;
                 ) : null}
                     {note && <div style={{whiteSpace: 'pre-wrap'}} data-code-language-note={lang}>{note}</div>}
                     {picoHardwareHelp && <div>{picoHardwareHelp}</div>}
+                    {basicProfile?.media === 'picobb-rp2040' && navigator.serial && picoEdition(this.activeCode()) &&
+                        <div>{local('For the Electron workshops, disconnect the plain UART first. In Actions, choose the graphics and audio option, reset when prompted, then click Direct keys. Learner files stay off. Stop closes the serial port.',
+                            'Für die Electron-Workshops zuerst die normale UART-Verbindung trennen. Unter Aktionen die Option mit Grafik und Ton wählen, bei Aufforderung zurücksetzen und auf Direkte Tasten klicken. Lerndateien bleiben deaktiviert. Stopp trennt die Verbindung.')}</div>}
                     {sections?.length > 0 && <details><summary>{this.L.reference}</summary>
                         {sections.map(([heading, items]) => <div key={heading}>
                             <strong>{this.L.h[heading] || heading}</strong>
@@ -15556,13 +15619,20 @@ ${document.code}` : document.code;
                                 {this.picoBasicHardwareText('download')}
                             </button>
                             {(navigator.serial || window.__TAURI__?.core) && <button type="button"
-                                data-testid="bw-pico-basic-hardware-send" disabled={this.state.busy || !this.activeCode().trim()}
+                                data-testid="bw-pico-basic-hardware-send" disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
                                 onClick={() => {
                                     this.setState({actionsOpen: false});
                                     this.sendPicoBasicToHardware(picoBasicHardware);
                                 }}>
                                 {this.picoBasicHardwareText('send')}
                             </button>}
+                            {navigator.serial && picoBasicHardware.media === 'picobb-rp2040' && picoEdition(this.activeCode()) &&
+                                <button type="button" data-testid="bw-pico-basic-companion"
+                                    disabled={this.state.busy || this.state.running || this.state.picoBasicConnected || basicRunDisabled}
+                                    title={this.picoBasicHardwareText('live')}
+                                    onClick={() => this.runPicoCompanion(picoBasicHardware)}>
+                                    {this.picoBasicHardwareText('companion')}
+                                </button>}
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
@@ -16617,8 +16687,8 @@ ${document.code}` : document.code;
                     </button>}
                 {showEdition && basicProfile?.media === 'picobb-rp2040' && picoEdition(this.activeCode()) &&
                     <span data-testid="bw-electron-pico">
-                        {german ? 'PicoBB · Grafik und Ton im Simulator · Direkte Tasten anklicken' :
-                            'PicoBB · Graphics and audio in simulation · Click Direct keys'}
+                        {german ? 'PicoBB · Grafik und Ton · Direkte Tasten anklicken' :
+                            'PicoBB · Graphics and audio · Click Direct keys'}
                     </span>}
                 {showEdition && basicProfile?.id === 'crispbasic-sdl' && this._starterWasm &&
                     this._starterWasm.filename === this.state.basicFilename &&
