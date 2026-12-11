@@ -1,5 +1,16 @@
 # Brickwright improvement plan
 
+## Main green and production deploy — handoff 2026-12-11
+
+Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
+the programme stands and scopes the remaining work as tasks T1–T11 with a
+definition of done. In short: #2609, #2664 and bw-board #866 are landed. The
+only deploy blocker is the LM741 gate in `browser (light2)`, fixed by the
+bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
+new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
+device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
+owner decision on required status checks (T11).
+
 ## Shared Code IDE across languages and targets — 2026-12-01
 
 Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),
