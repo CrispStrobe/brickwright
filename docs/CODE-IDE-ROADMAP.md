@@ -173,6 +173,15 @@ instruction stepping, immediate edits, rewind and explicit checkpoint
 restore on both targets. Opening a project runs no program and initiates
 no build. A compiled restore requires choosing its matching target.
 
+ASM-11e now separates [completed Starter work](BBC-BASIC-6502.md#save-completed-starter-work)
+from the live input journal. The editor prepares line-preserving transfer
+hooks and supplies each expanded listing with its own local record.
+All 76 listing scripts completed in the interpreter and all 152 target
+combinations generated C. The new transfer path still needs real compiled
+runs and rendered browser checks. Reopen a project in a fresh editor,
+load its progress, switch language and backend, edit one activity and
+verify that a failed import or full storage leaves the previous save intact.
+
 The next debugger check is the optimized editor against a configured
 service. Exercise a stopped build, project load, restored audio and a fresh
 run on a different backend. Follow with WASI BASIC breakpoints, variable

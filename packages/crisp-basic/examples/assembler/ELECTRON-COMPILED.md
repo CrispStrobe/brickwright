@@ -177,6 +177,27 @@ For BASIC statement stepping and variable inspection in Code, choose
 the source interpreter. The low-level WASI debugger callback remains
 available separately.
 
+## Local Starter data
+
+Pass an optional `starterData` Int32Array to a live Electron source or
+compiled session. A fresh worker takes a copy. On this route only, a
+BASIC word read from `!&FC00` consumes one signed input word. A word
+write appends to an independent output stream. Both directions are
+limited to 16,384 words. Reading past the end or exceeding the output
+limit stops the run. Normal byte accesses, 6502 instructions, the ULA
+and the memory inspector keep their existing behaviour.
+
+The snapshot's `electron.starter` contains the input checksum, consumed
+word count (`index`) and a copy of `output`. Supply the same original input
+on checkpoint restore. Replay compares the entire frame, including the
+checksum of words still unread. The checkpoint journal does not duplicate
+the input array. The host keeps its own validated record alongside it.
+
+This is a host teaching extension. No physical Electron device or extra
+guest RAM is implied. Brickwright passes the same fixed BASIC transfer
+operations to the compiler with or without a saved drawing. It sends the
+drawing to the local worker only.
+
 ## Qualification
 
 Run `npm run test:assembler:wasm` for both compiled targets. The

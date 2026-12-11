@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // A fresh dedicated worker owns each compiled WASM application invocation.
+import {copyStarterData} from './assembler/electron-checkpoint.mjs';
 import {copyWorkspace, validateWorkspace} from './compiled-wasm-workspace.mjs';
 import {CompiledWasmError, normalizeWasmDebugReply, validateWasmDebugEvent} from './compiled-wasm.mjs';
 import {MAX_ELECTRON_REPLY_BYTES, electronReply} from './compiled-wasm-electron.mjs';
@@ -47,6 +48,7 @@ function copyOptions(options) {
     // structuredClone preserves shared backing stores. Copy admitted byte
     // input explicitly so even a SharedArrayBuffer view is a finite snapshot.
     const {workspace, ...values} = options;
+    if (values.starterData !== undefined) values.starterData = copyStarterData(values.starterData);
     const snapshot = values.input instanceof Uint8Array ? {...values, input: Uint8Array.from(values.input)} : values;
     const files = workspace === undefined ? undefined : copyWorkspace(workspace);
     try {

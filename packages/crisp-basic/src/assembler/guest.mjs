@@ -114,6 +114,7 @@ export function createGuestRuntime({startCPU, instruction, mos, machine, retainI
     }
     function load(base, offset, width) {
         const p = scalar(base + offset, width);
+        if (p === 0xfc00 && width === 4 && machine?.starter) return machine.starter.read();
         if (machine && p + width > 0x8000) {
             let result = 0;
             for (let i = 0; i < width; i++) result |= machine.read(p + i) << (i * 8);
@@ -123,6 +124,7 @@ export function createGuestRuntime({startCPU, instruction, mos, machine, retainI
     }
     function store(base, offset, width, value) {
         const p = scalar(base + offset, width);
+        if (p === 0xfc00 && width === 4 && machine?.starter) return machine.starter.write(value);
         if (machine && p + width > 0x3000) {
             for (let i = 0; i < width; i++) machine.write(p + i, (value >>> (i * 8)) & 255);
         } else if (width === 1) memory[p] = value;

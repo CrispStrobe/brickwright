@@ -387,3 +387,33 @@ test('compiled debugger cancels a pending build and a non-yielding BASIC loop', 
     const loop = createCompiledElectronSession(source, {target, timeoutMs: 300, build: () => ({bytes, target})});
     await assert.rejects(loop.resume(), {code: 'timeout'});
 });
+
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(target + ' · live Starter words survive an input pause, rebuild and replay', async t => {
+        const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
+        const source = 'DIM c% 3:P%=c%\n[OPT 2:RTS]\nCALL c%\na%=!&FC00:!&FC00=a%:k%=GET:!&FC00=!&FC00+k%';
+        const bytes = await build(t, source, target);
+        const open = value => {
+            const starterData = Int32Array.of(-7, value);
+            const worker = createCompiledElectronSession(source, {target, starterData, build: async listing => {
+                assert.equal(listing, source);
+                return {target, bytes};
+            }});
+            starterData.fill(0);
+            t.after(() => worker.stop());
+            return worker;
+        };
+        const worker = open(88);
+        const pause = await worker.resume();
+        assert.equal(pause.reason, 'input');
+        assert.deepEqual(pause.electron.starter.output, Int32Array.of(-7));
+        const {checkpoint} = await worker.resume('checkpoint');
+        worker.stop();
+        await assert.rejects(open(89).resume('restore', {checkpoint}), /diverged/);
+        const restored = open(88);
+        assert.equal((await restored.resume('restore', {checkpoint})).reason, 'restored');
+        const frame = await restored.resume('continue', {input: 'A'});
+        assert.equal(frame.reason, 'end');
+        assert.deepEqual(frame.electron.starter.output, Int32Array.of(-7, 153));
+    });
+}

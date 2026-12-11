@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// The Starter programs normally share S% through Z% across CHAIN. Each
-// debugger run owns a fresh machine, so seed just the documented integers
-// in the execution copy. Never resolve a file name or rewrite an editor draft.
+import {activities, validActivity, encodeActivity, decodeActivity, linkActivity} from './basic-electron-starter-transfer.js';
+
 const prefix = 'basic-electron6502-starter-';
 const menu = ['clock', 'sketch', 'piano', 'marslander', 'keyboard', 'dodgems', 'biorhythms', 'gomoku',
     'message', 'patterns', 'bugzap', 'island', 'planets', 'greeter', 'rivergame', 'turtle', 'solver', 'intro', 'bye'];
@@ -10,7 +9,9 @@ const dayCs = 8640000;
 const integer = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 
 export const validStarterState = state => state === undefined || Boolean(state && typeof state === 'object' &&
-    !Array.isArray(state) && Object.keys(state).length === (Object.hasOwn(state, 'dodgems') ? 4 : 3) &&
+    !Array.isArray(state) && Object.keys(state).every(key =>
+        ['clockCs', 'tour', 'selection', 'dodgems'].includes(key) ||
+        (Object.hasOwn(activities, key) && validActivity(activities[key], state[key]))) &&
     (!Object.hasOwn(state, 'dodgems') || (Array.isArray(state.dodgems) && state.dodgems.length === 2 &&
         integer(state.dodgems[0], 0, 0x7fffffff) && integer(state.dodgems[1], 0, 0x7fffffff))) &&
     ['clockCs', 'tour', 'selection'].every(key => Object.hasOwn(state, key)) &&
@@ -39,7 +40,7 @@ const saveClock = '!&7C=(X%*100+TIME-W%) MOD 8640000+1';
 const seedClock = cs => cs === null ? '' : ':V%=&434C4B:X%=' + Math.floor(cs / 100) + ':W%=' + -(cs % 100);
 const identity = source => source;
 
-export function prepareStarter (lessons, source, {visits = 0, state, compiled = false, id} = {}) {
+export function prepareStarter (lessons, source, {visits = 0, state, compiled = false, id, legacy = false} = {}) {
     if (!integer(visits, 0, 131071) || !validStarterState(state)) throw new Error('Invalid Electron Starter progress');
     const row = lessons?.find(item => item.id.startsWith(prefix) &&
         (id === undefined ? item.source === source : item.id === id && matches(item.source, source)));
@@ -48,12 +49,14 @@ export function prepareStarter (lessons, source, {visits = 0, state, compiled = 
 
     const [name, language, edition] = row.id.slice(prefix.length).split('-');
     const expanded = edition === 'expanded';
+    const activity = expanded && !legacy && activities[name];
+    const starterData = activity ? encodeActivity(activity, state?.[name]) : undefined;
     const clockCs = state?.clockCs ?? null;
     const returning = Boolean(visits || state);
     const records = state && Object.hasOwn(state, 'dodgems') ? [...state.dodgems] : null;
     const seed = 'Z%=&454C53:S%=' + visits;
     // Keep every physical line in place for breakpoints, mappings and edits.
-    function adapt (text) {
+    function prepare (text) {
         if (name === 'bye' && visits) return text.replace('\nPROCmain\n', '\n' + seed + ':PROCmain\n');
         if (!expanded) {
             // Teaching INTRO has BYE at index 17. A zero means quit.
@@ -96,6 +99,11 @@ export function prepareStarter (lessons, source, {visits = 0, state, compiled = 
             .replace('auf dem Zifferblatt oder digital.', 'Zeit seit dem Start vergangen ist.');
     }
 
+    function adapt (text) {
+        const listing = prepare(text);
+        return activity ? linkActivity(activity, listing) : listing;
+    }
+
     function finish (snapshot) {
         if (snapshot.reason !== 'end') return state;
         const {memory, electron} = snapshot;
@@ -110,7 +118,8 @@ export function prepareStarter (lessons, source, {visits = 0, state, compiled = 
                     'lang%': expanded ? Number(memory[0x79] === 1) : Number(language === 'de')};
             }
             if (!expanded) return state;
-            if (!launch) return undefined;
+            // Q ends the guided tour. Only an explicit reset should erase a drawing.
+            if (!launch) return state && {...state, tour: 0};
             tour = memory[0x7a];
         }
         if (!expanded) return state;
@@ -121,12 +130,24 @@ export function prepareStarter (lessons, source, {visits = 0, state, compiled = 
             const value = view.getUint32(0x7c, true);
             if (value) clock = value - 1;
         }
-        const next = {clockCs: clock, tour, selection};
+        const next = {...state, clockCs: clock, tour, selection};
+        if (activity) next[name] = decodeActivity(activity, electron.starter, starterData.length);
         if (name === 'dodgems') {
             const scores = [view.getUint32(0x80, true), view.getUint32(0x84, true)];
             next.dodgems = memory[0x88] ? scores.reverse() : scores;
         } else if (records) next.dodgems = records;
-        return validStarterState(next) ? next : undefined;
+        if (!validStarterState(next)) throw new Error('Invalid Electron Starter progress');
+        return next;
     }
-    return {source: adapt(source), adapt, finish, id: row.id};
+    return {source: adapt(source), adapt, finish, id: row.id, starterData};
+}
+
+export const validStarterFile = record => Boolean(record && Object.keys(record).length === 3 &&
+    record.format === 'electron-starter-1' && integer(record.visits, 0, 131071) &&
+    record.state !== undefined && validStarterState(record.state));
+
+export function starterFile (state, visits) {
+    const record = {format: 'electron-starter-1', visits, state};
+    if (!validStarterFile(record)) throw new Error('Invalid Electron Starter progress');
+    return record;
 }

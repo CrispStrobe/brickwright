@@ -394,7 +394,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
             'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
             'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace',
-            'assembler', 'machine', 'keys', 'onElectronStop', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
+            'assembler', 'machine', 'keys', 'starterData', 'onElectronStop', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
         const {assembler, onAssembly, onGuestStep, onGuestCall, maxGuestInstructions, onElectronStop} = options;
         if (assembler !== undefined && (typeof assembler !== 'string' || !Object.hasOwn(guestModules, assembler)))
@@ -403,7 +403,9 @@ export async function runCompiledWasm(wasm, options = {}) {
             fail('invalid-options', 'Expected a guest callback');
         if (maxGuestInstructions !== undefined) integer(maxGuestInstructions, 1, 1000000, 'maxGuestInstructions');
         let electron;
-        try { electron = assemblyMachine(assembler, options.machine, options.keys); }
+        if (options.starterData !== undefined && (!onElectronStop || options.machine !== 'electron'))
+            fail('invalid-options', 'Starter data requires a live Electron');
+        try { electron = assemblyMachine(assembler, options.machine, options.keys, options.starterData); }
         catch (error) { fail('invalid-options', errorText(error)); }
         if (electron && options.onGraphics !== undefined)
             fail('invalid-options', 'Electron provides its own graphics host');

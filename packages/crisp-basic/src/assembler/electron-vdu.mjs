@@ -2,13 +2,33 @@
 // The board supplies a bus and logical pixels. This module is the text
 // and graphics subset of our ROM-free MOS for that bus.
 import {createElectron, electronAddress} from './bw-board/electron.js';
+import {checksum, copyStarterData} from './electron-checkpoint.mjs';
 import {BbcSoundScheduler} from '../bbc-sound.mjs';
 
-export function assemblyMachine(assembler, machine, keys) {
+export function assemblyMachine(assembler, machine, keys, starterData) {
     if (machine === undefined && keys === undefined) return;
     if (assembler !== 'nmos6502' || machine !== 'electron')
         throw new TypeError('Expected the Electron machine with nmos6502');
     const board = createElectron({keys});
+    // Optional teaching extension for BASIC word transfers only. Byte reads,
+    // CPU instructions and debugger memory snapshots still see the real bus.
+    if (starterData !== undefined) {
+        const words = copyStarterData(starterData);
+        const output = [], inputCheck = checksum(words);
+        let index = 0;
+        board.starter = {
+            read() {
+                if (index >= words.length) throw new RangeError('Electron Starter input exhausted');
+                return words[index++];
+            },
+            write(value) {
+                if (output.length >= 16384) throw new RangeError('Electron Starter output exceeds 16384 words');
+                output.push(value);
+                return 0;
+            },
+            snapshot: () => ({inputCheck, index, output: Int32Array.from(output)})
+        };
+    }
     // Keep BASIC's queue on the same 2 MHz clock as the ULA, independent
     // of wall time, TIME assignments and the presence of an audio device.
     const notes = [], snapshot = board.snapshot;
@@ -23,6 +43,7 @@ export function assemblyMachine(assembler, machine, keys) {
     board.music = music;
     board.snapshot = () => {
         const frame = snapshot();
+        if (board.starter) frame.starter = board.starter.snapshot();
         frame.sound.notes = notes.map(record => record.envelope ?
             {...record, envelope: record.envelope.slice()} : {...record});
         return frame;

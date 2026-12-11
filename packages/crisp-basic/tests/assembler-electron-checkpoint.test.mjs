@@ -102,3 +102,38 @@ CALL c%`);
     assert.equal((await poll.resume('continue', {keys: [-66]})).reason, 'end');
     assert.equal((await worker.resume('continue', {input: 'Q'})).canCheckpoint, false);
 });
+
+test('a live Starter port belongs to one worker and replays only with the matching input', async t => {
+    const source = 'a%=!&FC00:!&FC00=a%:k%=GET:!&FC00=!&FC00+k%';
+    const starterData = Int32Array.of(-7, 88);
+    const worker = await session(t, source, {starterData});
+    starterData.fill(0);
+    const frame = await worker.resume();
+    assert.equal(frame.reason, 'input');
+    assert.deepEqual(frame.electron.starter.output, Int32Array.of(-7));
+    frame.electron.starter.output[0] = 99;
+    const {checkpoint} = await worker.resume('checkpoint');
+    const wrong = await session(t, source, {starterData: Int32Array.of(-7, 89)});
+    await assert.rejects(wrong.resume('restore', {checkpoint}), /diverged/);
+    const copy = await session(t, source, {starterData: Int32Array.of(-7, 88)});
+    assert.equal((await copy.resume('restore', {checkpoint})).reason, 'restored');
+    const stop = await copy.resume('continue', {input: 'A'});
+    assert.equal(stop.reason, 'end');
+    assert.deepEqual(stop.electron.starter.output, Int32Array.of(-7, 153));
+    assert.equal(stop.electron.starter.index, 2);
+});
+
+test('Starter transfers reject malformed, exhausted and oversized buffers', async t => {
+    for (const starterData of [null, [0], new Uint32Array(2), new Int32Array(16385)])
+        await assert.rejects(session(t, 'END', {starterData}), /Starter/);
+    await assert.rejects(createAssemblySession('END', {machine: 'electron', starterData: Int32Array.of(1)}), /Starter/);
+    const empty = await session(t, 'a%=!&FC00', {starterData: new Int32Array()});
+    await assert.rejects(empty.resume(), /exhausted/);
+    const full = await session(t, 'FOR i%=0 TO 16384:!&FC00=i%:NEXT', {starterData: new Int32Array()});
+    await assert.rejects(async () => {
+        let stop;
+        do { stop = await full.resume(); } while (stop.reason === 'slice');
+    }, /exceeds 16384/);
+    const ordinary = await session(t, 'a%=!&FC00:!&FC00=2');
+    assert.equal((await ordinary.resume()).electron.starter, undefined);
+});

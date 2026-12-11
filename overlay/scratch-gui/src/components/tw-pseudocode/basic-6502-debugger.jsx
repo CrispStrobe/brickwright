@@ -19,6 +19,11 @@ const LABELS = {
         sendTab: 'Send Tab', checkpoint: 'Save checkpoint', saved: 'Checkpoint in project', restore: 'Restore checkpoint', forget: 'Remove checkpoint',
         restored: 'Restored', expired: 'History limit reached',
         saveHint: 'Include this paused run and its typed input in the project. Use File to download it.',
+        work: 'Starter progress', saveWork: 'Save in project', openWork: 'Load from project',
+        removeWork: 'Remove from project', exportWork: 'Export JSON', importWork: 'Import JSON',
+        resetWork: 'Clear session', invalidWork: 'Could not transfer Starter progress.',
+        replaceWork: 'Replace your current Starter progress?', deleteWork: 'Remove the saved Starter progress from this project?',
+        workHint: 'Quit an expanded activity to keep your work here. Saves include drawings, music, messages and results. Paused checkpoints are separate.',
         playHint: 'Play from the keyboard. The Input box is for Run only.',
         focus: 'Click the display to play. Use Pause to inspect the machine.',
         patch: 'Operand updated', rejected: 'Edit refused', apply: 'Apply', operand: 'Edit operand', value: 'New byte',
@@ -49,6 +54,11 @@ const LABELS = {
         open: 'Öffnen und spielen', live: 'Live spielen', pause: 'Pause', paused: 'Pausiert', back: 'Schritt zurück', waiting: 'Wartet auf eine Taste',
         sendTab: 'Tab senden', checkpoint: 'Stand sichern', saved: 'Stand im Projekt', restore: 'Stand laden', forget: 'Stand entfernen',
         restored: 'Wiederhergestellt', expired: 'Verlaufslimit erreicht',
+        work: 'Starter-Fortschritt', saveWork: 'Im Projekt sichern', openWork: 'Aus Projekt laden',
+        removeWork: 'Aus Projekt entfernen', exportWork: 'JSON exportieren', importWork: 'JSON importieren',
+        resetWork: 'Sitzung leeren', invalidWork: 'Starter-Fortschritt konnte nicht übertragen werden.',
+        replaceWork: 'Aktuellen Starter-Fortschritt ersetzen?', deleteWork: 'Gespeicherten Starter-Fortschritt aus dem Projekt entfernen?',
+        workHint: 'Beende eine erweiterte Übung, um deine Arbeit hier zu behalten. Gespeichert werden Bilder, Musik, Nachrichten und Ergebnisse. Pausenstände sind separat.',
         saveHint: 'Speichert die Pause und alle Eingaben im Projekt. Über Datei kannst du das Projekt herunterladen.',
         playHint: 'Mit der Tastatur spielen. Das Eingabefeld gilt nur für Start.',
         focus: 'Zum Spielen ins Bild klicken. Mit Pause kannst du den Rechner untersuchen.',
@@ -454,7 +464,7 @@ const OperandEditor = ({source, snapshot, onApply, t}) => {
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint, compilerAvailable,
-        onWorkshop, onResume, onStop, onLine, onBackendChange}, ref
+        onWorkshop, onResume, onStop, onLine, onBackendChange, starterState, savedStarter, onStarter}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const electron = machine === 'electron';
@@ -476,6 +486,24 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const [silent, setSilent] = React.useState(false);
     const [liveStop, setLiveStop] = React.useState(null);
     const player = React.useRef(null), visits = React.useRef(0);
+    const starterInput = React.useRef(null);
+    const [transferError, setTransferError] = React.useState(false);
+    const [reading, setReading] = React.useState(false);
+    const transfer = async (action, file) => {
+        if (reading || busy || playing || paused) return;
+        if (action === 'remove' && !window.confirm(t.deleteWork)) return;
+        if (starterState && ['reset', 'load', 'import'].includes(action) && !window.confirm(t.replaceWork)) return;
+        setTransferError(false);
+        setReading(true);
+        try {
+            const mask = await onStarter(action, visits.current, file);
+            if (Number.isInteger(mask)) visits.current = mask;
+        } catch (error) {
+            setTransferError(true);
+        } finally {
+            setReading(false);
+        }
+    };
     React.useEffect(() => () => {
         player.current?.pause();
         player.current = null;
@@ -603,6 +631,36 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             {(!addresses || !watches) && <div role="alert">{t.badAddress} {t.addressHint}</div>}
             </>}
         </div>
+        {electron && !playing && !paused && onStarter && source && (starterState || savedStarter ||
+            lessons?.some(row => row.source === source && row.id.startsWith('basic-electron6502-starter-') &&
+                row.id.endsWith('-expanded'))) && <details data-testid="bw-6502-progress">
+            <summary>{t.work}</summary>
+            <span className="backend-note">{t.workHint}</span>
+            <div className="row">
+                {starterState && <>
+                    <button type="button" data-testid="bw-6502-save-work" disabled={busy || reading}
+                        onClick={() => transfer('save')}>{t.saveWork}</button>
+                    <button type="button" data-testid="bw-6502-export-work" disabled={busy || reading}
+                        onClick={() => transfer('export')}>{t.exportWork}</button>
+                </>}
+                <button type="button" data-testid="bw-6502-import-work" disabled={busy || reading}
+                    onClick={() => starterInput.current.click()}>{t.importWork}</button>
+                <input type="file" hidden ref={starterInput} accept=".json,application/json" onChange={event => {
+                    const file = event.target.files[0];
+                    event.target.value = '';
+                    if (file) transfer('import', file);
+                }} />
+                {savedStarter && <>
+                    <button type="button" data-testid="bw-6502-load-work" disabled={busy || reading}
+                        onClick={() => transfer('load')}>{t.openWork}</button>
+                    <button type="button" data-testid="bw-6502-remove-work" disabled={busy || reading}
+                        onClick={() => transfer('remove')}>{t.removeWork}</button>
+                </>}
+                {starterState && <button type="button" data-testid="bw-6502-reset-work" disabled={busy || reading}
+                    onClick={() => transfer('reset')}>{t.resetWork}</button>}
+                {transferError && <span role="alert">{t.invalidWork}</span>}
+            </div>
+        </details>}
         {electron && !playing && (unavailable || compiled) &&
             <span className="backend-note" data-testid="bw-6502-backend-note">{unavailable || t.compiled}</span>}
         {playing ? <LiveScreen player={player.current} frame={liveStop?.electron} waiting={liveStop?.reason === 'input'} t={t} /> : <>
@@ -658,6 +716,9 @@ Basic6502Debugger.propTypes = {
     source: PropTypes.string,
     lessons: PropTypes.array,
     checkpoint: PropTypes.object,
+    starterState: PropTypes.object,
+    savedStarter: PropTypes.object,
+    onStarter: PropTypes.func,
     onWorkshop: PropTypes.func,
     exampleInput: PropTypes.shape({value: PropTypes.string.isRequired}),
     onResume: PropTypes.func.isRequired,

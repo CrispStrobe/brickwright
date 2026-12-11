@@ -238,7 +238,9 @@ and require an isolated page with shared memory. The panel explains a missing
 requirement before sending any source. Each new compiled run and explicit
 compiled restore sends a BASIC listing to that service. For Starter lessons
 the execution copy can include numeric clock, visit, tour and score values.
-Keys and checkpoint histories stay local during execution. **Stop** cancels
+The new activity records travel to the local worker separately. Music,
+drawings, typing statistics, closing text, keys and checkpoint histories
+stay local during execution. **Stop** cancels
 an outstanding build or worker. Source edits remain in the editor after a
 build failure.
 
@@ -301,10 +303,55 @@ activities, including a change of execution backend or language.
 The handoff applies to the bundled gallery listings. It uses a prepared
 copy with the same line numbers, leaving the editor text intact.
 Expanded INTRO writes the selected menu, language and tour to `&78–&7A`.
-The clock uses `&7C–&7F`, and DODGEMS uses `&80–&88`. Ending expanded
-INTRO without a selection clears this progress. A saved checkpoint carries
-the initial values used by that run. Other achievements, compositions,
-drawings and typing history remain local to the activity.
+The clock uses `&7C–&7F`, and DODGEMS uses `&80–&88`. Quitting INTRO
+ends a guided tour and retains completed work. A saved checkpoint also
+carries the starting records needed to reproduce that run.
+
+### Save completed Starter work
+
+Choose an **Expanded** example and **Play live**. Leave with the
+activity's own quit command, usually **Q**. In TURTLE press **Q**, then
+**Return**. A stop, cancellation or failed program leaves the last
+completed record intact. Use **Save checkpoint** for an unfinished run.
+
+Open **Starter progress** (**Starter-Fortschritt**) below the controls.
+
+- **Save in project** takes a snapshot of the collection and the visit
+  count. With the Electron profile active, choose **File → Save to your
+  computer**. On reopening the `.sb3`, choose **Load from project**, then
+  play the expanded listing you want. This works without a checkpoint.
+  Save again to replace that snapshot after further changes.
+- **Export JSON** downloads `Electron-Starter.json`. **Import JSON**
+  replaces the session after validation. An import never selects a
+  compiler, runs a program or overwrites the project copy.
+- **Clear session** clears live progress and visits. **Remove from project**
+  discards the saved copy. A paused checkpoint has its own **Remove
+  checkpoint** control. Old downloads are independent copies.
+
+| Activity | What comes back |
+| --- | --- |
+| PIANO | Up to 96 events with rests, durations, tempo, cursor, selection, undo and ear practice |
+| TURTLE | Both drawings, pose, ink and pen, targets, stamps, command definitions and undo |
+| SKETCH | Strokes, drawing tools, redo and the picture retained for undo after clearing |
+| PATTERNS | Current recipe, step, unfinished digit and bookmarked recipe, including phase |
+| KEYBOARD | Single-day practice totals, finger chart, course, layout and review plan |
+| BUGZAP, MARSLANDER, GOMOKU | Records, flight and attempt logs, results and solved tactics |
+| SOLVER, RIVERGAME | Maze, robot rule, puzzle settings and progress |
+| MESSAGE, ISLAND, PLANETS | Tape tasks, sailing and wave settings, orbit model |
+| GREETER, BIORHYTHMS, BYE | Aggregate counts, graph settings, closing message and undo |
+
+GREETER names, dates entered in BIORHYTHMS and custom typing lines
+are excluded from these records. Drawings and messages can still be
+personal. Checkpoints include typed input. Review both before sharing.
+The independent JSON reader accepts up to 256 KiB. Source, saved progress
+and a checkpoint share the 512 KiB Code budget in a project.
+
+The worker's optional `!&FC00` word stream is a teaching extension.
+The host validates the record before transfer. Each activity reads only
+its own fields after initialization. The editor commits the returned
+record only after a normal exit. Freehand TURTLE coordinates are rounded
+to one millionth of a unit. This is separate from physical Electron
+memory, tape files and the standalone Assembly Lab.
 
 **Held keys** stay latched during play. Physical keys also update the
 Electron matrix, including several held at once. A quick tap reaches at

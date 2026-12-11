@@ -75,10 +75,26 @@ exported source. The Electron teaching font includes Latin-1 German letters.
   INTRO. The Brickwright Code panel connects these workers using the
   selected activity, language, visit count, clock, guided tour position
   and the street and ring records in DODGEMS.
-- Other learner records belong to the running activity. A saved machine
-  checkpoint includes recorded input, which can contain names or text.
-  There is no automatic cross-day storage of the typing charts or
-  automatic transfer of learner files.
+
+## Continuing in Brickwright
+
+Finish an expanded activity with its own quit command. Return through
+INTRO or open its other language from the gallery. The host restores
+that activity's record after its variables and arrays are ready.
+
+- PIANO keeps the score and undo copy, including rests and note lengths.
+- TURTLE keeps both drawings, pen positions, undo histories and named
+  shapes. SKETCH retains gestures, tools and redo.
+- PATTERNS retains the live design and its bookmark. KEYBOARD retains
+  single-day practice totals, layout and review intervals.
+- Other records include flight and driving results, tactics, maze edits,
+  puzzle progress, model settings and the editable closing message.
+
+Brickwright owns the activity schemas. The [live worker port](ELECTRON-COMPILED.md#local-starter-data)
+carries one activity at a time. The standalone lab continues to run
+listings independently. A paused checkpoint can include names and
+other typed text even when the activity record omits them. Review a
+project before sharing it.
 
 Run `node --test tests/assembler-electron-expanded.test.mjs` for all
 38 scripted and live paths, INTRO selection and representative edits.

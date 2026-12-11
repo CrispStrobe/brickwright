@@ -1,26 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {examplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {workshopTarget} from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
-import {prepareStarter, validStarterState} from '../overlay/scratch-gui/src/lib/basic-electron-starter-state.js';
-import {createAssemblyInterpreter} from '../packages/crisp-basic/src/assembler/interpreter.mjs';
+import {lessons, lesson, run, compiled} from './helpers/electron-starter.mjs';
+import {prepareStarter, starterFile, validStarterFile, validStarterState} from '../overlay/scratch-gui/src/lib/basic-electron-starter-state.js';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 
-const prefix = 'basic-electron6502-starter-';
-const lessons = examplesForCode.filter(row => row.id.startsWith(prefix));
-const lesson = name => lessons.find(row => row.id === prefix + name);
 const options = {machine: 'electron', assembler: 'nmos6502'};
-const run = (name, input, seed, elapsedCs = 0) => {
-    const {source} = lesson(name);
-    const starter = prepareStarter(lessons, source, seed);
-    const machine = createAssemblyInterpreter(starter.source, {...options, live: true});
-    machine.feed({input, elapsedCs});
-    for (const event of machine.events) assert.notEqual(event.kind, 'input', name);
-    const stop = {reason: 'end', live: true, ...machine.snapshot()};
-    const state = starter.finish(stop);
-    return {state, stop, next: workshopTarget(lessons, source, stop)};
-};
 
 test('only original Starter entries can seed a session, using bounded integers on existing lines', () => {
     assert.equal(lessons.length, 76);
@@ -61,7 +46,7 @@ test('expanded clock runs through midnight in another workshop, retaining fracti
     assert.equal(reset.state.clockCs, 4320500);
     const quit = run('intro-de-expanded', 'Q\n', {...reset, visits: 5});
     assert.equal(quit.next, null);
-    assert.equal(quit.state, undefined);
+    assert.deepEqual(quit.state, {...reset.state, tour: 0});
 });
 
 test('cassette and book tours resume at the next card and activate guided lessons', () => {
@@ -120,26 +105,30 @@ test('restoring an edited source checkpoint reuses the same clock and immediate 
     assert.deepEqual(restored.finish(stop), state);
 });
 
+test('project records stay outside the compiled text, preserve legacy listings and reject stale output', () => {
+    const item = lesson('bye-en-expanded');
+    const old = prepareStarter(lessons, item.source, {legacy: true});
+    assert.equal(old.source, item.source);
+    assert.equal(old.starterData, undefined);
+    const saved = run('bye-en-expanded', 'LEGrüße:END\n3Q');
+    const file = starterFile(saved.state, 7);
+    const listing = prepareStarter(lessons, item.source, {state: file.state, compiled: true});
+    assert.equal(listing.source, prepareStarter(lessons, item.source, {compiled: true}).source);
+    assert.doesNotMatch(listing.source, /Grüße:END/);
+    assert.ok(validStarterFile(JSON.parse(JSON.stringify(file))));
+    for (const change of [{visits: 131072}, {format: 'other'}, {extra: false}, {state: null}])
+        assert.equal(validStarterFile({...file, ...change}), false);
+    const stale = {...saved.stop, electron: {...saved.stop.electron, starter: {index: 0, output: Int32Array.of(7)}}};
+    assert.throws(() => listing.finish(stale), /transfer/);
+    assert.equal(listing.finish({reason: 'input'}), file.state);
+    const edited = prepareStarter(lessons, item.source + 'REM draft', {state: file.state});
+    assert.equal(edited.starterData, undefined);
+});
+
 test('real WASI and Brickwright modules exchange menu choices, clock and visits with the gallery', {
     skip: !process.env.WASI_SDK_PATH && !process.env.WASI_CC && !process.env.EMCC,
     timeout: 120000
 }, async () => {
-    const {buildCrispBasicWasm} = await import('../services/crispbasic-wasm/server.mjs');
-    const {runCompiledWasmInWorker} = await import('../packages/crisp-basic/src/compiled-wasm-session.mjs');
-    async function compiled (name, input, target, seed) {
-        const {source} = lesson(name);
-        const starter = prepareStarter(lessons, source, {...seed, compiled: true});
-        const bytes = await buildCrispBasicWasm({source: starter.source, target, assembler: options.assembler});
-        const stop = await runCompiledWasmInWorker(bytes, {...options, input, timeoutMs: 15000,
-            onElectronStop: frame => {
-                if (frame.reason === 'input') throw new Error('Incomplete input for ' + name);
-                return {};
-            }});
-        assert.equal(stop.exitCode, 0);
-        Object.assign(stop, {live: true, reason: 'end'});
-        const state = starter.finish(stop);
-        return {state, stop, next: workshopTarget(lessons, source, stop)};
-    }
     const intro = await compiled('intro-en-expanded', 'L T\n12:05:04\n1\n', 'wasm32-wasi');
     assert.equal(intro.next, lesson('clock-de-expanded'));
     assert.equal(intro.state.clockCs, 4350400);

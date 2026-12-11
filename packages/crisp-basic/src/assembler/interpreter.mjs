@@ -148,7 +148,7 @@ function builtin({name, hex: hexadecimal}, [a, b, c]) {
  * The returned iterator owns all live state. Snapshots contain copies only.
  */
 export function createAssemblyInterpreter(source, {
-    assembler = 'nmos6502', machine, keys: heldKeys, input = '', live = false, starterVisits, onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
+    assembler = 'nmos6502', machine, keys: heldKeys, input = '', live = false, starterVisits, starterData, onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
     maxStatements = ASSEMBLY_LIMITS.defaultStatements
 } = {}) {
     for (const [name, n] of Object.entries({maxInstructions, maxStatements})) {
@@ -161,7 +161,9 @@ export function createAssemblyInterpreter(source, {
         throw new RangeError('Expected Latin-1 input of at most 65536 bytes');
 
     if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
-    const electron = assemblyMachine(assembler, machine, heldKeys);
+    if (starterData !== undefined && (!live || machine !== 'electron'))
+        throw new TypeError('Starter data requires a live Electron');
+    const electron = assemblyMachine(assembler, machine, heldKeys, starterData);
     if (typeof live !== 'boolean' || (live && !electron)) throw new TypeError('Live input requires Electron');
     const monitor = live && observeElectron(electron);
     const patches = new Map();

@@ -187,7 +187,7 @@ import {createRetroSession, forgetCpcRoms, isRetroProfile, loadCompactC64Roms, l
     RETRO_PROFILES, retroErrorMessage, storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
-import {prepareStarter, validStarterState} from '../../lib/basic-electron-starter-state.js';
+import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../../lib/basic-electron-starter-state.js';
 import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
     CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
@@ -2718,6 +2718,8 @@ class PseudocodeImporter extends React.Component {
         const restored = this.restoreCodeBuffer(state, {lang: 'basic', code: document.code, profile});
         // Merely opening a project never replays its program. The panel offers
         // an explicit Restore only on this source, in a fresh isolated worker.
+        if (restored.basicProfile === 'electron6502' && document.electronStarter &&
+            validStarterFile(document.electronStarter)) restored.savedStarter = document.electronStarter;
         const saved = document.electronCheckpoint;
         if (restored.basicProfile === 'electron6502' && saved && typeof saved.history === 'string') {
             const numbers = (xs, min, max, count) => Array.isArray(xs) && xs.length <= count &&
@@ -2728,7 +2730,7 @@ class PseudocodeImporter extends React.Component {
                 [undefined, 'wasm32-wasi', 'wasm32-brickwright'].includes(saved.backend) &&
                 (saved.starter === undefined || (typeof saved.starter?.id === 'string' &&
                     saved.starter.id.length < 100 && numbers([saved.starter.visits], 0, 131071, 1) &&
-                    validStarterState(saved.starter.state)))) {
+                    [undefined, 1].includes(saved.starter.version) && validStarterState(saved.starter.state)))) {
                 restored.savedElectron = {source: document.code, record: saved};
             }
         }
@@ -3400,8 +3402,11 @@ class PseudocodeImporter extends React.Component {
             const checkpoint = this.state.savedElectron;
             const attach = checkpoint && saved.lang === 'basic' && saved.generationOptions.basicProfile === 'electron6502' &&
                 saved.code === checkpoint.source && this.state.basicProfile === 'electron6502';
-            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(attach ?
-                {...saved, electronCheckpoint: checkpoint.record} : saved));
+            const keep = this.state.savedStarter && saved.lang === 'basic' && this.state.basicProfile === 'electron6502' &&
+                saved.generationOptions.basicProfile === 'electron6502';
+            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument({...saved,
+                ...(attach && {electronCheckpoint: checkpoint.record}),
+                ...(keep && {electronStarter: this.state.savedStarter})}));
             this._codeSaveError = null;
             return true;
         } catch (error) {
@@ -5123,9 +5128,10 @@ class PseudocodeImporter extends React.Component {
 
     codeDocumentState (document) {
         // Keep input history out of projections, conversions and ordinary edits.
-        if (document.electronCheckpoint !== undefined) {
+        if (document.electronCheckpoint !== undefined || document.electronStarter !== undefined) {
             document = {...document};
             delete document.electronCheckpoint;
+            delete document.electronStarter;
         }
         if (document.selectedLang === 'pascal' && !pascalRunProfile(document, document.target)) {
             // Old projects carried the device but stored the ACK action in the
@@ -5155,7 +5161,7 @@ class PseudocodeImporter extends React.Component {
             (options.basicMode === 'crispbasic' || !document.target);
         const basicProfile = legacyBrowser ? 'crispbasic' : options.basicProfile || 'crispbasic';
         const portable = options.basicMode === 'crispbasic' && (basicProfile === 'crispbasic' || basicProfile === 'crispbasic-circuit');
-        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)), savedElectron: null,
+        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)), savedElectron: null, savedStarter: null,
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
             basicProfile, basicEngine: basicProfile === 'bbc' ? 'z80' : 'crispbasic',
             basicLineNumbers: options.basicLineNumbers !== false, basicPortableLibrary: portable,
@@ -11725,6 +11731,42 @@ ${document.code}` : document.code;
         });
     }
 
+    async starterProgress (action, visits, file) {
+        // Reading a file is asynchronous. Never replace a later activity,
+        // a different project, a paused run or an unsaved replacement.
+        const project = this._electronProject, live = this._electronStarterState;
+        const saved = this.state.savedStarter, source = this.activeCode();
+        const current = () => !this._unmounted && this.props.isVisible !== false && !this._assemblyRun &&
+            this._electronProject === project && this.state.basicProfile === 'electron6502' &&
+            this.state.lang === 'basic' && this.activeCode() === source && this._electronStarterState === live;
+        if (!current()) return;
+        if (action === 'export') {
+            const record = starterFile(live, visits);
+            await downloadBlob('Electron-Starter.json', new Blob([JSON.stringify(record)], {type: 'application/json'}),
+                {isCurrent: current});
+            return;
+        }
+        if (action === 'import' || action === 'load' || action === 'reset') {
+            let next = saved;
+            if (action === 'import') {
+                if (file.size > 256 * 1024) throw new Error('Invalid Starter file size');
+                next = JSON.parse(await file.text());
+            }
+            if (action !== 'reset' && !validStarterFile(next)) throw new Error('Invalid Starter file');
+            if (!current() || this.state.savedStarter !== saved) return;
+            this._electronStarterState = action === 'reset' ? undefined : next.state;
+            this.setState({status: '', assemblySnapshot: null});
+            return action === 'reset' ? 0 : next.visits;
+        }
+        if (action !== 'save' && action !== 'remove') return;
+        const next = action === 'save' ? starterFile(live, visits) : null;
+        this.setState(() => current() && this.state.savedStarter === saved ? {savedStarter: next, status: ''} : null, () => {
+            if (current() && this.state.savedStarter === next && !this.writeAutosave()) {
+                this.setState(state => state.savedStarter === next ? {savedStarter: saved} : null);
+            }
+        });
+    }
+
     async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend} = {}) {
         if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
             this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram || this.codeDevice()) return;
@@ -11807,7 +11849,7 @@ ${document.code}` : document.code;
                 const url = new URL(compiled ? 'static/crispbasic/src/assembler/compiled-session.mjs' :
                     'static/crispbasic/src/assembler/session.mjs', document.baseURI);
                 const [runtime] = await Promise.all([import(/* webpackIgnore: true */ url.href),
-                    restoring && !this.state.codeExampleLibrary && this.loadCodeExampleLibrary()]);
+                    (restoring || this._electronStarterState) && !this.state.codeExampleLibrary && this.loadCodeExampleLibrary()]);
                 if (!current()) return;
                 // Only built-in lessons get a handoff. The prepared listing never
                 // replaces the learner's draft. Old checkpoints used plain source.
@@ -11815,13 +11857,16 @@ ${document.code}` : document.code;
                     const seed = restoring ? saved.record.starter :
                         {visits: starterVisits ?? 0, state: this._electronStarterState};
                     run.starter = prepareStarter(this.state.codeExampleLibrary?.examplesForCode, source,
-                        {id: seed.id, visits: seed.visits, state: seed.state, compiled});
-                    if (run.starter.id) run.seed = {id: run.starter.id, visits: seed.visits, state: seed.state};
+                        {id: seed.id, visits: seed.visits, state: seed.state, compiled,
+                            legacy: restoring && seed.version === undefined});
+                    if (run.starter.id) run.seed = restoring ? seed :
+                        {version: 1, id: run.starter.id, visits: seed.visits, state: seed.state};
                 }
                 const listing = run.starter?.source ?? source;
+                const starterData = run.starter?.starterData;
                 const session = compiled ?
-                    runtime.createCompiledElectronSession(listing, {target: selected, build: buildCrispBasicWasm}) :
-                    await runtime.createAssemblySession(listing, {input: run.live ? '' : input, assembler: cpu.assembler,
+                    runtime.createCompiledElectronSession(listing, {target: selected, build: buildCrispBasicWasm, starterData}) :
+                    await runtime.createAssemblySession(listing, {input: run.live ? '' : input, assembler: cpu.assembler, starterData,
                         ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
                         ...(live && starterVisits !== undefined && {starterVisits})});
                 if (!current()) return session.stop();
@@ -16719,6 +16764,9 @@ ${document.code}` : document.code;
                             source={inlineCpu.machine === 'electron' && !academyReadOnly ? this.activeCode() : undefined}
                             compilerAvailable={inlineCpu.machine === 'electron' && crispBasicWasmBuildAvailable()}
                             lessons={this.state.codeExampleLibrary?.examplesForCode}
+                            starterState={this._electronStarterState} savedStarter={this.state.savedStarter}
+                            onStarter={inlineCpu.machine === 'electron' && !academyReadOnly ?
+                                (action, visits, file) => this.starterProgress(action, visits, file) : undefined}
                             checkpoint={this.state.savedElectron?.source === this.activeCode() ?
                                 this.state.savedElectron.record : null}
                             onWorkshop={async lesson => {

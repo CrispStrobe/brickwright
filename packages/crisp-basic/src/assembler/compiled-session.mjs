@@ -4,7 +4,7 @@
 // Only the host supplies a compiler and worker. Projects contain neither.
 import {createCompiledWasmSession} from '../compiled-wasm-session.mjs';
 import {electronReply} from '../compiled-wasm-electron.mjs';
-import {checksum, historyLimit} from './electron-checkpoint.mjs';
+import {checksum, copyStarterData, historyLimit} from './electron-checkpoint.mjs';
 
 const requireValid = ok => {
     if (!ok) throw new Error('Invalid or incompatible compiled Electron checkpoint');
@@ -60,12 +60,12 @@ function decode(text, source, target) {
 
 // A worker can wait a long time for its user. Bound each active request,
 // including a whole replay, independently of time spent at the controls.
-function launch(bytes) {
+function launch(bytes, starterData) {
     const session = createCompiledWasmSession({timeoutMs: 0x7fffffff});
     let send, pending, text = '';
     const receive = () => new Promise((resolve, reject) => { pending = {resolve, reject}; });
     const entry = receive();
-    session.run(bytes, {assembler: 'nmos6502', machine: 'electron',
+    session.run(bytes, {assembler: 'nmos6502', machine: 'electron', starterData,
         onStdout(chunk) {
             for (let i = 0; i < chunk.length; i += 8192)
                 text += String.fromCharCode(...chunk.subarray(i, i + 8192));
@@ -88,10 +88,11 @@ function launch(bytes) {
     }};
 }
 
-export function createCompiledElectronSession(source, {target, build, timeoutMs = 30000} = {}) {
+export function createCompiledElectronSession(source, {target, build, starterData, timeoutMs = 30000} = {}) {
     if (!['wasm32-wasi', 'wasm32-brickwright'].includes(target) || typeof build !== 'function' ||
         typeof source !== 'string' || source.length > 65536 || !Number.isInteger(timeoutMs) ||
         timeoutMs < 1 || timeoutMs > 0x7fffffff) throw new TypeError('Invalid compiled Electron session options');
+    starterData = copyStarterData(starterData);
     const controller = new AbortController();
     const {signal} = controller;
     let current = source, bytes, worker, frame, busy = false, rows = [], size = 0;
@@ -118,7 +119,7 @@ export function createCompiledElectronSession(source, {target, build, timeoutMs 
             bytes = Uint8Array.from(artifact.bytes);
         }
         worker?.cancel();
-        worker = launch(bytes);
+        worker = launch(bytes, starterData);
         frame = await worker.entry;
         requireValid(frame.reason === 'entry');
     }

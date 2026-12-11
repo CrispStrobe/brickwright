@@ -110,6 +110,7 @@ function advance({command, lines, addresses, watches, keys, input, elapsedCs, so
 const fingerprint = () => machineCheck(machine, event, lastStep, instructions, cycles, position);
 function restore(text, expected) {
     const saved = loadCheckpoint(text, expected);
+    saved.origin.options.starterData = origin.options.starterData;
     ({journal, bytes, origin} = saved);
     reset();
     for (const record of journal) {

@@ -282,6 +282,10 @@ combinations across the four mixed-language profiles.
   explicit restore. A separate archive test restores the paused program
   from a project after clearing storage. Expanded INTRO shares emulated
   time, guided tour position, visits and DODGEMS records in Code.
+  The [local word port](../examples/assembler/ELECTRON-COMPILED.md#local-starter-data)
+  carries validated records for the 16 other expanded activities. The
+  interpreter and both code generators have exercised the transfer hooks.
+  Compiled execution of these additional hooks needs separate qualification.
   The standalone Assembly Lab still runs the source interpreter.
 - **ASM-09b, NMOS 6502 and W65C02.** The [object writer and linker](../examples/assembler/STATIC-6502.md)
   reject dynamic operands and emit relocatable ACK objects. All 151 and
@@ -296,7 +300,7 @@ combinations across the four mixed-language profiles.
 | ID | Scope | Definition of done |
 | --- | --- | --- |
 | ASM-11d | Timing | Extend the calibration to display-end requests, indexed instructions and measured IRQ latency. |
-| ASM-11e | Transfers | Retain additional achievements and learner creations. Verify independent file transfer and resets across languages. |
+| ASM-11e | Transfers | Run the new records through both compiled workers, project reload, independent file exchange and reset across languages. |
 | ASM-11c | Compiled UI | Qualify the full optimized editor with the deployed service. Add WASI BASIC statement stops and variable inspection alongside CPU replay. |
 | ASM-09b | Further targets | Add a qualified static unit for another processor and test its own object relocations, entry convention, error paths and memory costs. |
 

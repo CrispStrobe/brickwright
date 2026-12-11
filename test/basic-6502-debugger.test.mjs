@@ -558,3 +558,36 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.equal(find('restore').props.disabled, false);
     });
 }
+
+test('progress controls load visits, distinguish clearing from removing a project copy and hide during play', async t => {
+    const {update, find, requests, click} = mount(t);
+    const calls = [];
+    const source = 'piano', bye = 'bye';
+    const lessons = [source, bye].map(name => ({id: 'basic-electron6502-starter-' + name + '-en-expanded', source: name}));
+    update({machine: 'electron', source, lessons, locale: 'de', savedStarter: {visits: 6},
+        onStarter: (action, visits) => {
+            calls.push([action, visits]);
+            if (action === 'load') return 6;
+        }});
+    assert.equal(text(find('load-work')), 'Aus Projekt laden');
+    await act(async () => { await find('load-work').props.onClick(); });
+    update({starterState: {selection: 2}, source: bye});
+    await act(async () => { await find('save-work').props.onClick(); });
+    await act(async () => { await find('export-work').props.onClick(); });
+    assert.deepEqual(calls, [['load', 0], ['save', 6], ['export', 6]]);
+    const prev = globalThis.window;
+    try {
+        globalThis.window = {confirm: () => false};
+        click('remove-work');
+        click('reset-work');
+        assert.equal(calls.length, 3);
+    } finally {
+        if (prev === undefined) delete globalThis.window;
+        else globalThis.window = prev;
+    }
+    assert.deepEqual(requests, []);
+    update({busy: true});
+    assert.equal(find('save-work').props.disabled, true);
+    update({machine: undefined});
+    assert.throws(() => find('progress'));
+});

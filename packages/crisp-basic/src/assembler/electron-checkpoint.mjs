@@ -4,6 +4,14 @@
 // Check both the journal and the observed machine, never install supplied RAM
 // or import a worker URL from the file.
 export const historyLimit = {events: 250000, requests: 8192, chars: 1048576};
+// The optional live Starter port is separate from RAM and the key queue.
+// Replay gets the same validated input from the caller, never from the journal.
+export function copyStarterData(words, live = true) {
+    if (words === undefined) return;
+    if (!live || !(words instanceof Int32Array) || words.length > 16384)
+        throw new TypeError('Expected at most 16384 live Electron Starter words');
+    return Int32Array.from(words);
+}
 const valid = condition => {
     if (!condition) throw Object.assign(new Error('Invalid or incompatible Electron checkpoint'),
         {code: 'checkpoint-invalid'});

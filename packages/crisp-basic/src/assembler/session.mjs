@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Select this profile explicitly. The BBCSDL worker's policy is independent.
+import {copyStarterData} from './electron-checkpoint.mjs';
+
 function stops(values, min) {
     if (!Array.isArray(values) || values.length > 1024 ||
         !Array.from(values).every(v => Number.isInteger(v) && v >= min && v <= 65535))
@@ -8,7 +10,7 @@ function stops(values, min) {
 }
 
 export async function createAssemblySession(source, {
-    assembler = 'nmos6502', machine, keys, input = '', live = false, starterVisits, maxInstructions, maxStatements, timeoutMs = 10000, workerURL
+    assembler = 'nmos6502', machine, keys, input = '', live = false, starterVisits, starterData, maxInstructions, maxStatements, timeoutMs = 10000, workerURL
 } = {}) {
     if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
     if (machine !== undefined && (machine !== 'electron' || assembler !== 'nmos6502'))
@@ -24,6 +26,7 @@ export async function createAssemblySession(source, {
         return [...values];
     }
     const initialKeys = held(keys);
+    starterData = copyStarterData(starterData, live);
     if ([source, input].some(value => typeof value !== 'string' || value.length > 65536))
         throw new TypeError('Expected source and input strings up to 64 KiB each');
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 0x7fffffff)
@@ -37,7 +40,7 @@ export async function createAssemblySession(source, {
     const worker = node ? new (await import('node:worker_threads')).Worker(url, {execArgv: []}) :
         new Worker(url, {type: String(url).startsWith('blob:') ? 'classic' : 'module'});
     let pending, closed, timer;
-    let start = {source, options: {assembler, machine, live, starterVisits, keys: initialKeys, input, maxInstructions, maxStatements}};
+    let start = {source, options: {assembler, machine, live, starterVisits, starterData, keys: initialKeys, input, maxInstructions, maxStatements}};
 
     function finish(error) {
         if (closed) return;
