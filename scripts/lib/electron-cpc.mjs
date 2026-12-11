@@ -2,6 +2,7 @@
 // Source editions for the open CPC 6128 and CrispBASIC CPC's BBC MOS ROM.
 // Let BBC BASIC handle the menu, the calculations and the drawing commands.
 import {asciiText} from '../probe-electron-profiles.mjs';
+import {clockDisplay} from './electron-cpc-clock.mjs';
 import {compactKeyboard, keyboardDisplay} from './electron-cpc-keyboard.mjs';
 import {cpcWorkListing} from './electron-cpc-work.mjs';
 import {liveListing} from './electron-z80.mjs';
@@ -414,6 +415,7 @@ export function cpcListing ({readable, id, language}) {
     const keys = adapted.split('\n').map(line => line.split(/("(?:[^"]|"")*")/g)
         .map((part, i) => i % 2 ? part : part.replace(/\b(?:GET\$|INKEY\$\(\d+\))/g, 'FNzk$($&)')).join(''));
     let result = banked(keys, id);
+    if (id === 'clock') result = clockDisplay(result);
     if (id === 'keyboard') result = compactKeyboard(keyboardSpace(keyboardDisplay(result)));
     if (id === 'solver') result = solver(result);
     if (id === 'sketch') result.push('DEF FNzi(zi%)', 'IF zi%=0 THEN =0', '=1+(zi%-1) MOD 3');

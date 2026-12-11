@@ -109,7 +109,8 @@ test('38 CPC listings fit the fixed text rows and initial literal labels', () =>
             }
         }
     }
-    assert.equal(groups, 206);
+    // CLOCK updates the digital time in a separate procedure per language.
+    assert.equal(groups, 208);
     assert.equal(positions, 1678);
 });
 

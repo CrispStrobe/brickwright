@@ -113,6 +113,7 @@ program with the specified ROM layout.
 
 | Activity | Extra 32-bit words | Contents |
 | --- | ---: | --- |
+| CLOCK | 4,096 | [Dial without hands or time digits](ELECTRON-CPC-LAYOUT.md#clock-and-the-midnight-exercise) |
 | SKETCH | 4,096 | 512 marks with eight fields each |
 | TURTLE | 3,275 | Both 512-segment pages and working arrays |
 | SOLVER | 2,443 | Board data, moves and search workspace |
@@ -155,7 +156,7 @@ boundaries. A deeper call between samples could leave less space.
 | PIANO | A | 12,508 / 12,549 | 11,766 / 11,746 |
 | DODGEMS | J | 17,826 / 17,884 | 1,889 / 1,831 |
 | BIORHYTHMS | Enter | 7,397 / 7,432 | 18,266 / 18,221 |
-| CLOCK | Enter | 6,541 / 6,582 | 19,403 / 19,353 |
+| CLOCK | Enter | 7,052 / 7,093 | 18,834 / 18,792 |
 | GOMOKU | T | 13,857 / 13,865 | 3,692 / 3,682 |
 | MESSAGE | Space | 4,243 / 4,287 | 22,025 / 21,995 |
 | PATTERNS | 1 2 S | 9,842 / 9,880 | 15,552 / 15,495 |

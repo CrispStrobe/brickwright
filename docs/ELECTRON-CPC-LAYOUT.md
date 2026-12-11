@@ -8,12 +8,12 @@ The adapter groups fixed text locations by procedure and screen clear. It projec
 
 | Static check over 38 listings | Previous | Current |
 | --- | ---: | ---: |
-| Drawing groups with fixed text | 206 | 206 |
+| Drawing groups with fixed text | 206 | 208 |
 | Distinct row placements across those groups | 1,676 | 1,678 |
 | Pairs of different BBC rows mapping to one CPC row within a group | 152 | 0 |
 | Initial literal labels extending beyond column 39 | 2 | 0 |
 
-The checks include fixed row arguments to ISLAND's text procedure and GOMOKU's side labels. The two additional placements come from the GOMOKU column headings, now at a fixed height in both languages. Alternate branches can print at the same position. The counts measure potential collisions, including branches that may be mutually exclusive.
+The checks include fixed row arguments to ISLAND's text procedure and GOMOKU's side labels. The two extra groups come from updating the CLOCK time separately in English and German. The two additional placements come from the GOMOKU column headings, now at a fixed height in both languages. Alternate branches can print at the same position. The counts measure potential collisions, including branches that may be mutually exclusive.
 
 INTRO's cassette list uses a loop, so the fixed-position count omits its
 fourteen entries. A distinct check verifies physical rows 2–9 and 11–16,
@@ -150,3 +150,27 @@ node scripts/probe-electron-cpc-sessions.mjs
 ```
 
 Review the sampled free gap, slice count and rendered screens alongside the fixed-row and record-size checks. When testing annotations, draw a glyph, start a search, switch back to the walker and check that the drawing survives.
+
+## CLOCK and the midnight exercise
+
+Open CLOCK and set the three fields to **23**, **59** and **45**. Press
+Enter after each value. Use the combined view (3). Watch for **00:00:01**,
+**00:00:11** and **00:00:21**. These are the three times recorded in
+the [English cassette study](ELECTRON-HISTORICAL.md#six-additional-controls).
+
+Both CPC editions originally showed 23:59:53, 00:00:01, 00:00:09,
+00:00:17 and 00:00:25 after the initial display. Recomputing the dial,
+including the 60 ticks, took about eight emulated seconds on each update.
+[The CPC adapter](../scripts/lib/electron-cpc-clock.mjs) now draws the dial
+once. It stores a copy without hands or time digits in the 16 KiB of bank 4.
+A short Z80 routine in the BOOT scratch area restores the display a chunk
+at a time. Each chunk returns to the normal memory map before enabling
+interrupts. The BASIC program keeps the time, calculates the angles and
+draws the hands. The lab and large-digit view use their own redraws.
+
+[The firmware test](../test/electron-cpc-clock.test.mjs) observed every
+second from 23:59:55 through 00:00:21 in both languages. At 00:00:11 all
+16,384 display bytes matched a new session drawing that time from scratch.
+The test switches to digits, hands and the lab, comes back, resets to noon
+and quits to BASIC. The first full dial and resets still take about eight
+emulated seconds. These observations cover the open 6128 firmware.

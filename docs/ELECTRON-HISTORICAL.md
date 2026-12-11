@@ -258,6 +258,24 @@ covers the first three checkpoints only. The remaining rows use the
 and selected CPC actions. A matching screen cannot establish identical
 sound, input timing or internal state.
 
+## Additional CPC exercises
+
+In both languages we opened each activity from INTRO using its name,
+then returned to the menu. The English cassette supplied points of
+comparison. The steps below describe the open CPC editions.
+
+| Activity | Steps and observations |
+| --- | --- |
+| CLOCK | Set 23:59:45. The [cached dial](ELECTRON-CPC-LAYOUT.md#clock-and-the-midnight-exercise) showed each recorded post-midnight time on the 6128. |
+| MESSAGE | Space lists PATTERNS, MARSLANDER, BUGZAP, ISLAND and PLANETS. B goes back to the end of side A. |
+| BYE | Four presses of N cycle through all four programming suggestions. Space plays the farewell and another Space returns to INTRO. |
+| PLANETS | Press 2 for the far side. At 15°, 20° and 25° the moon is hidden. With the third Up press at 30° it becomes partly visible. Select 1 at the same tilt to bring the moon in front. H opens help and H resumes. |
+| ISLAND | Choose 2 and wait for fixed dusk. B changes the boat from off to on. T turns on the wind while the boat remains visible. |
+
+The additional interactive checks used the packaged CPC listings. The
+automated CLOCK test starts directly in the standalone activity. None
+of these runs measures historical motor timing or physical input latency.
+
 ## Reproduce
 
 Use Node 22 or later. The default test reads the fourteen JSON files from the paired reports
