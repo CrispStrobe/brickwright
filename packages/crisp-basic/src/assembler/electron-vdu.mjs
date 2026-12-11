@@ -2,12 +2,32 @@
 // The board supplies a bus and logical pixels. This module is the text
 // and graphics subset of our ROM-free MOS for that bus.
 import {createElectron, electronAddress} from './bw-board/electron.js';
+import {BbcSoundScheduler} from '../bbc-sound.mjs';
 
 export function assemblyMachine(assembler, machine, keys) {
     if (machine === undefined && keys === undefined) return;
     if (assembler !== 'nmos6502' || machine !== 'electron')
         throw new TypeError('Expected the Electron machine with nmos6502');
-    return createElectron({keys});
+    const board = createElectron({keys});
+    // Keep BASIC's queue on the same 2 MHz clock as the ULA, independent
+    // of wall time, TIME assignments and the presence of an audio device.
+    const notes = [], snapshot = board.snapshot;
+    let sequence = 0;
+    const music = new BbcSoundScheduler({
+        now: () => board.cycles / 2000,
+        emit(record) {
+            if (notes.length === 256) notes.shift();
+            notes.push({...record, id: ++sequence});
+        }
+    });
+    board.music = music;
+    board.snapshot = () => {
+        const frame = snapshot();
+        frame.sound.notes = notes.map(record => record.envelope ?
+            {...record, envelope: record.envelope.slice()} : {...record});
+        return frame;
+    };
+    return board;
 }
 
 // Original 5×7 designs, in ASCII order. Each pair is one row, centred
@@ -161,7 +181,7 @@ export function electronVDU(board) {
                 break;
             case 19:
                 if (b > 15) throw new RangeError('Expected physical colour 0–15');
-                board.setColour(a & mask, b & 7);
+                board.setColour(a & mask, b);
                 break;
             case 20: board.resetPalette(); colours(); break;
             case 22: board.setMode(a); reset(); break;

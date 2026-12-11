@@ -25,9 +25,91 @@ X and Y hold the column and row returned by OSBYTE 134. The stores at
 The ordinary standalone build still starts at Multiply. Choose
 **Acorn Electron** in its profile menu or append `#electron` to the URL.
 In a matching Brickwright build, choose **Code → Scratch stage → BAS →
-Acorn Electron · BBC BASIC + 6502** and select an example. The standalone
-lab has seven additional workshops. Their editable listings can be
-imported into Brickwright with the same machine selected.
+Acorn Electron · BBC BASIC + 6502 → Examples**. Choose a hardware lesson
+or one of the English and German Starter programs.
+
+## Play live, pause and change a note
+
+Run `npm run package:assembler -- --live` after `npm ci`. Open
+`.build/CrispBASIC-Electron-Live.html` in a browser. Choose **Play live**
+and press A. The preloaded watch on &72 pauses PIANO at its first CPU
+store. Choose **Step into** for CLC. Try **Step back** to reconstruct
+the preceding state, or change `ADC #0` to `ADC #48` and choose
+**Apply edit**. Clear the watch and choose **Resume live**. The note
+that was waiting for USR now plays one octave higher. BASIC displays
+148 for the pitch. Q ends the performance. **Save .bas** keeps your edits.
+
+The [workshop guide](ELECTRON-WORKSHOPS.md) covers all 18 activities
+and INTRO in English and German. Choose INTRO, select Play live, press
+Space and enter a number followed by Return. Ending an activity returns
+to the menu. BYE counts the 17 distinct activities visited on this page.
+Each program starts with its own RAM. The 17 earlier activities and
+INTRO use the teaching sources on this branch. BYE comes from an
+adaptation of the expanded Starter collection. This verifies the mixed
+lessons and their documented journeys. It does not establish parity
+with every feature of the expanded tape or compatibility with a 32 KiB ROM.
+
+- **Run** and **Trace 6502** use the sample Input field and deterministic
+  instruction costs. **Play live** starts with an empty character queue.
+  Click the video display to focus it. **Expand** also accepts keys.
+  Both displays track physical switches independently of typed bytes.
+  The on-screen switches stay latched until toggled or reset.
+- **Pause** stops scheduling frames and silences audio. Use **Step into**,
+  **Next BASIC** and **Step back** to inspect the current run. Only a
+  literal immediate byte on a line containing a single assembled instruction
+  can be patched. Every edited line must still match the code in RAM.
+  A refused edit leaves memory and the call stack intact. Use **Discard edit**
+  to restore the running source, or **Stop** to start again with wider changes.
+- **History** groups direct stores and plotted pixels by 256-byte video
+  page. Choose a page to inspect memory. Bulk clears and scroll copies
+  are excluded. The timeline keeps the latest 128 ULA writes, status
+  latches, IRQ entries and RTIs, stamped with device ticks.
+- **Mute** silences audio without stopping the machine. The live player
+  follows the ULA tone divider and a separate single BASIC sound channel.
+  `SOUND 1` queues up to four notes and `SOUND 17` flushes before playing.
+  Rests, duration, `ENVELOPE` and `SOUND OFF` are supported. Each event
+  stream retains 256 records. Long playback gaps seek to the last two
+  seconds. Indefinite envelopes hold after 60 seconds of automation.
+  The two streams do not reproduce analogue mixing or exact oscillator phase.
+
+### Drive a live worker
+
+```js
+import {createAssemblySession} from './src/assembler/session.mjs';
+
+const session = await createAssemblySession('k$=GET$:PRINT k$', {
+    machine: 'electron', live: true
+});
+try {
+    const wait = await session.resume(); // reason === 'input'
+    const done = await session.resume('continue', {input: 'A', keys: [-1, -66], elapsedCs: 2});
+    console.log(wait.event.mode, done.variables['k$']);
+} finally {
+    session.stop();
+}
+```
+
+Each live request supplies elapsed centiseconds, an optional replacement
+list of held keys and new Latin-1 characters. An empty timed poll waits
+for the declared delay. Negative INKEY checks the matrix immediately.
+GET, GET$, INKEY$, INPUT, OSRDCH, OSBYTE 129 and OSWORD 0 keep the
+suspended caller. OSWORD waits for the whole line before echoing.
+WAIT advances without consuming input. The host can poll again on
+`input` and `slice`. A slice yields after at most 2,000 BASIC or CPU
+events and the next host request renews its instruction allowance.
+A scripted run retains its absolute limits. The live text log rolls at
+64 KiB. Pending input is capped at 64 KiB.
+
+For an in-place edit, use `session.resume('patch', {source})`. Check
+for `patch` or `rejected` and its message. A normal resume continues
+that very machine. Only explicit `session.resume('back')` replays from
+the start, using the same recorded inputs, clock increments, key sets
+and patches. Check `canBack` first. Back skips idle waits, cannot cross
+the last accepted edit or END, and is disabled after 250,000 execution
+events, 8,192 requests or 1,048,576 recorded input and source characters.
+Forward execution continues without history. Stop and restart for a fresh
+history. Reverse execution and interactive input currently use the
+source interpreter. Compiled WASM retains the finite-input route.
 
 ## Six hardware experiments
 
@@ -39,31 +121,6 @@ imported into Brickwright with the same machine selected.
 | [Keys](electron/keys.bas) | &0070 | Hold Shift and A. BASIC reads −1 twice. Release A at the watch. The two OSBYTE results are 255 and 0. |
 | [Tone](electron/tone.bas) | &FE07 | Inspect the counter at &FE06 and preview the tone. Changing 70 to 141 halves the frequency. |
 | [Interrupt](electron/irq.bas) | &0072 | Follow the PLA and RTI back to the interrupted loop. IRQ entry begins at 12,802 ticks. The final RTS completes at 12,844. |
-
-## Seven mixed Starter activities
-
-[The packaging helper](electron-starter.mjs) inserts a small routine into
-each selected [CrispBASIC Starter](../electron-starter/) listing. The result
-is editable, self-contained BASIC. The original files remain usable on
-other machines. Each workshop supplies finite **Input**. Change it before
-running. End with Q, followed by Return for TURTLE. The debugger samples
-held switches separately at each resume. Choose **Trace 6502** to stop
-on a write to &72.
-
-| Activity | What BASIC and the CPU share |
-| --- | --- |
-| PATTERNS | After ten drawing batches, OSWRCH reassigns one logical colour without changing any line addresses. |
-| SKETCH | The pen position selects an eight-row stamp in video RAM. |
-| CLOCK | USR doubles the seconds value for a progress line under the clock face. |
-| TURTLE | A square drawn by four commands ends at a stamp. The line count goes to zero page. |
-| GREETER | The subroutine follows a CALL descriptor and converts the first ASCII lowercase letter of a name to uppercase. |
-| SOLVER | Move the start point and see the column reflected in the bottom margin. |
-| PLANETS | A short indexed loop adds a row of stars after the orbital drawing. |
-
-Only these workflows with the supplied inputs are qualified. Games,
-the tape launcher, persistent learner state and other Starter paths need
-separate checks. The input field is a scripted stream, so long-running
-polling loops with no exit key can reach the statement or output limit.
 
 ## API and memory
 
@@ -103,7 +160,9 @@ try {
   6 at &6000. MODE 7 is unavailable. In modes 3 and 6 each group of eight
   scan lines has two additional blank lines. ULA writes can change the
   display mode without resetting the MOS text layout. Use MODE to change
-  both together. Only the first phase of flashing colours is rendered.
+  both together. Live MOS palette
+  changes flash in complementary pairs every 25 fields. Scripted execution
+  retains the first phase. A raw palette or control write ends MOS flashing.
 - See the [portable service table](MOS.md). On Electron, OSBYTE 129
   with Y=&FF and a negative key code in X returns X=Y=255 for a held
   key and zeroes otherwise. OSBYTE 150 reads &FE00+X into Y, and 151
@@ -117,7 +176,7 @@ try {
 
 ## Timing and limits
 
-The board advances one nominal tick per retired CPU cycle. Empty timed
+Scripted runs advance one nominal tick per retired CPU cycle. Empty timed
 input advances it by 20,000 ticks per centisecond. The source interpreter's
 TIME and MOS clocks share that counter. BASIC execution has no additional
 charge. CPU cycles shown by the debugger exclude explicit input waits.
@@ -126,11 +185,13 @@ IRQ vector uses &204/5. The handler must be in executable DIM memory,
 acknowledge the event and preserve any registers it uses. Interrupt
 entry counts toward the instruction limit.
 
-The sound inspector records counter writes and mode changes. Preview
-plays a short square wave after a user gesture. The frequency for the
-tested counter values is 31,250 divided by the counter plus one. There
-is no BBC BASIC SOUND queue, ROM boot, bus contention, cassette subsystem,
-real-time key polling, raster history or physical timing guarantee.
+Live execution adds RAM wait states and display fetch stalls to
+the device clock. The CPU counter still shows raw instruction cycles.
+See the [timing comparison](../../qualification/assembler-electron/README.md)
+for all seven modes and the timer handler. The browser supplies elapsed
+time in centiseconds, capped at ten per sample. This is a teaching
+clock. There is no ROM boot, tape drive or guarantee of physical timing.
+The sound inspector retains the short oscillator preview for scripted runs.
 
 For the independent reference experiment, see the supplier's
 `docs/ELECTRON.md` at the revision in
@@ -138,7 +199,7 @@ For the independent reference experiment, see the supplier's
 of third-party application content or emulator code are shipped in the lab.
 
 ```sh
-node --test tests/assembler-electron.test.mjs
+node --test tests/assembler-electron{,-live,-audio}.test.mjs
 WASI_CC=/path/to/wasi-sdk/bin/clang npm run test:assembler:wasm
 CRISP_BASIC_CHROMIUM=/path/to/chromium WASI_CC=/path/to/wasi-sdk/bin/clang npm run test:assembler:browser
 ```

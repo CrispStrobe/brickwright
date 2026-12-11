@@ -6,6 +6,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
+import starterLessons from '../overlay/scratch-gui/src/lib/code-example-electron.generated.js';
 import lessons, {electronLessons, w65c02Lessons, z80Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 import {p5BuildServer} from './lib/p5-build-server.mjs';
@@ -167,6 +168,8 @@ async function gallery (page) {
         pixels: ['Cursor', 5, 2, 'Byte', 255], colour: [], keys: ['BASIC', 0, 0, 'MOS', 0, 0],
         tone: ['Hz', '440.140845'], irq: ['IRQ', 1], strings: []
     });
+    await runGallery(page, 'electron6502', starterLessons, Object.fromEntries(starterLessons.map(row => [row.id, []])));
+    await playStarter(page);
     await select(page, 'bbc6502');
     await button(page, 'electron').waitFor({state: 'detached'});
     await button(page, 'step').waitFor();
@@ -186,7 +189,11 @@ async function runGallery (page, cpu, rows, expected) {
         if (lesson.id === 'line') assert.equal(await button(page, 'input').inputValue(), 'Ada\n');
         await Promise.all([execution(page), run(page)]);
         await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
-        if (lesson.id === 'strings') {
+        if (lesson.id.startsWith('starter-')) {
+            assert.equal(await button(page, 'input').inputValue(), lesson.assemblyInput);
+            await button(page, 'electron-canvas').waitFor();
+            assert.match(await button(page, 'status').textContent(), /[1-9]\d* instructions/);
+        } else if (lesson.id === 'strings') {
             assert.equal(await output(page).count(), 0);
             assert.deepEqual(await samplePixels(page, 156, 131, 8), Array(8).fill(7));
             await screenshot(page, 'electron-strings');
@@ -207,6 +214,57 @@ async function runGallery (page, cpu, rows, expected) {
         }
         console.log('PASS offline ' + cpu + ' · ' + lesson.title.en);
     }
+}
+
+async function playStarter (page) {
+    const ready = () => button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
+    const stop = reason => page.locator('[data-testid="bw-6502-status"][data-reason="' + reason + '"]').waitFor();
+    const picker = page.getByTestId('bw-code-examples-picker');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await picker.getByRole('button', {name: 'Starter · INTRO · DE', exact: true}).click();
+    await picker.waitFor({state: 'hidden'});
+    await button(page, 'live').click();
+    await ready();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('3');
+    await page.keyboard.press('Enter');
+    const launch = button(page, 'next-workshop').filter({hasText: 'PIANO · DE'});
+    const [worker] = await Promise.all([execution(page), launch.click()]);
+    await ready();
+    await button(page, 'pause').click();
+    await stop('paused');
+    await button(page, 'watches').fill('&72');
+    await button(page, 'continue').click();
+    await ready();
+    await page.keyboard.press('a');
+    await stop('write');
+    assert.match(await button(page, 'variables').innerText(), /note% = 0/);
+    await button(page, 'step').click();
+    await stop('cpu');
+    await button(page, 'back').click();
+    await stop('back');
+    await button(page, 'step').click();
+    await stop('cpu');
+    assert.match(await button(page, 'registers').innerText(), /CLC/);
+    await button(page, 'byte').fill('48');
+    await button(page, 'apply').click();
+    await stop('patch');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"] .cm-content')
+        .cmTile.root.view.state.doc.toString().includes('ADC #48'));
+    await button(page, 'step').click();
+    await stop('cpu');
+    assert.match(await button(page, 'registers').innerText(), /ADC #&30/);
+    await button(page, 'history').locator('summary').click();
+    await button(page, 'heat').locator('button').first().click();
+    assert.equal(await button(page, 'ram').locator('input').inputValue(), '&3000');
+    await button(page, 'watches').fill('');
+    await button(page, 'continue').click();
+    await ready();
+    await screenshot(page, 'electron-piano-live');
+    await Promise.all([worker.waitForEvent('close'), page.keyboard.press('q')]);
+    await stop('end');
+    await button(page, 'variables').filter({hasText: 'playPitch% = 148'}).waitFor();
+    console.log('PASS INTRO opens PIANO in German, pause, watch, step back, edit, resume and end');
 }
 
 async function saveProject (page, project) {

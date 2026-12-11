@@ -131,8 +131,9 @@ Look in **Problems** for a rejected NMOS instruction such as `STZ`.
 | **F10** | At the next BASIC operation, subject to any intervening stop. |
 
 Separate multiple addresses with commas or spaces. **Stop** or **Shift+F5** ends
-the worker. An edit, profile change or closing the Code tab also ends the current
-session. Continuing a paused run preserves the BASIC expression, registers, stack
+the worker. Typing in the source editor, changing profiles or closing the Code tab
+also ends the current session. To change one live Electron instruction while paused,
+use **Edit operand** in the debugger. Continuing a paused run preserves the BASIC expression, registers, stack
 and RAM. Each run has a private 64 KiB address space. The Electron maps RAM in the lower 32 KiB.
 
 ## Draw pixels on an Acorn Electron
@@ -181,15 +182,84 @@ keys. Projects save the code and profile. Set the keys again after loading.
 
 The Electron profile executes mixed source without a ROM. Keep `DIM`
 blocks in `&2000`–`&2FFF`. Screen memory starts at `&3000` in modes 0–2.
-The debugger redraws at stops and on completion. The text transcript
+**Run** redraws at stops and on completion. The text transcript
 tracks MOS text cells and the display shows pixels from RAM. In the ULA
 register area the memory inspector records the last mapped writes.
 A CPU read can return a different value, such as the interrupt status at
 `&FE00`. Timer events use the model's guest clock. The IRQ example routes
 the interrupt directly through the address stored at `&0204`–`&0205`.
 The tone button plays a 400 ms square wave at the currently enabled pitch.
-The model omits ROM execution time, display contention and continuous
-audio playback. This profile does not boot cassette images.
+The profile does not boot cassette images or charge for ROM execution.
+
+### Play, inspect and change a note
+
+In **Examples**, search for **Starter · PIANO · EN** or **Starter · PIANO · DE**.
+Each listing includes BASIC, editable assembly and the text for the selected
+language. **Run** takes the scripted input in the debugger. For PIANO it
+supplies A and exits with Q. **Play live** ignores the script and uses the keyboard.
+
+1. Choose **Play live**. The display receives keyboard focus. Play A W S E D F
+   T G Y H U J K. If focus moves, click the picture to play again.
+2. Press **Pause**. Under **Variables**, look for `playPitch%`. Enter `&72`
+   in **On write**, choose **Continue** and play A. The 6502 stops on
+   `STA &72` with the original pitch 100, hexadecimal `64`. BASIC is waiting
+   inside `USR(extra%)`.
+3. **Step into** executes `CLC`. Try **Step back**, then **Step into** again.
+   In **Edit operand**, select `ADC #0`, enter `48` and click **Apply**.
+   The debugger changes both the assembled byte and the editor draft.
+4. **Step into** now adds 48. A holds hexadecimal `94`, decimal 148. Clear
+   **On write** and choose **Continue**. The note sounds an octave higher.
+   Pause to inspect `playPitch% = 148` or play more notes and press Q to end.
+   Save the project to keep the revised source.
+
+**Edit operand** accepts a literal byte on a single assembled instruction
+line. Enter decimal 0–255 or hexadecimal `&00`–`&FF` without the `#`.
+An edit has no effect on instructions that already retired. The worker
+checks the current bytes before applying a change. A refused edit leaves
+the paused program available. **Step back** reconstructs a prior step
+from a bounded recording of guest input. It cannot cross an accepted edit,
+the end of the program or the recording limit.
+
+### Explore the Starter collection
+
+Choose **Starter · INTRO · EN** or **Starter · INTRO · DE**, then **Play live**.
+Press Space, enter a number and press Return. **Open and play** loads the
+selected listing in the same language. Program 3 is PIANO and program 18
+is BYE. At the end of an activity, **Open and play** leads back to INTRO.
+Each program starts its own worker. The menu links require an unchanged
+listing from the gallery so edits stay in the editor. BYE counts each of the
+17 activities opened live from this panel once, across both languages.
+Switching profile or unmounting the debugger clears that count.
+
+**Held keys** stay latched during play. Physical keys also update the
+Electron matrix, including several held at once. A quick tap reaches at
+least one worker update. The text stream for `GET`, `GET$` and timed
+`INKEY` is independent of the matrix. Tab leaves the game display and
+window blur pauses playback. A normal pause, breakpoint or stop silences
+the audio. Continuous sound uses the Electron ULA and BASIC sound records.
+
+After a live stop, expand **ULA and IRQ history** in the RAM pane to see
+recent register writes, interrupt requests and handler entries. Each square
+in the heat map counts recorded writes to one 256-byte page of display RAM,
+from `&3000` through `&7FFF`. Select a square to inspect its bytes. A stronger
+colour indicates more writes. The history uses device ticks, including the
+model's estimated RAM and video wait times. The register panel shows CPU
+instruction cycles separately. See the [supplier notes](../packages/crisp-basic/examples/assembler/ELECTRON.md)
+for timing and hardware limits.
+
+The gallery contains the mixed-language teaching editions. The 38 finite
+input paths cover one scripted journey per listing. The focused live tests
+exercise input, the INTRO menu, PIANO edits and the BYE counter. They do
+not establish every path in all activities or parity with a physical Electron.
+
+Regenerate the gallery after changing the pinned Starter sources, then run
+the debugger and editor checks.
+
+```sh
+node scripts/sync-electron-workshops.mjs
+node scripts/sync-electron-workshops.mjs --check
+node --test test/basic-6502-debugger.test.mjs test/basic-6502-profile.test.mjs
+```
 
 ## Trace a Z80 register exchange
 
@@ -251,8 +321,11 @@ Unsuffixed numbers use double precision. A `%` variable holds a signed
 32-bit integer and an `&` variable holds a byte. A real `CALL` argument
 uses five bytes in the selected processor's format.
 The worker allows 100,000 BASIC statements
-per run, 100,000 instructions per guest call and one million instructions across
-the session. Source, input and output each have a 64 KiB limit. A browser can
+per scripted run, 100,000 instructions per guest call and one million instructions across
+the session. Live Electron execution yields to the editor after at most
+2,000 BASIC or CPU events. Pending input and the rolling text log each
+hold up to 64 KiB. Live input and reverse execution use the source
+interpreter. The compiled WebAssembly route takes scripted input. A browser can
 run edited code without a compiler service. The normal CrispBASIC, BBCSDL,
 SDL web, Eater and Z80 routes retain their separate capabilities. The two 6502 CPUs encode
 151 and 212 documented forms respectively. BRK, WAI and STP need machine
@@ -271,6 +344,6 @@ node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 The browser check closes the HTTP server as well as putting Chromium offline.
 It checks registers, RAM, cancellation, recovery and the rendered canvas
 before and after a store. It downloads one edited project per profile,
-runs all 45 lesson combinations and reloads the app in an independently
+runs all 83 lesson combinations, edits PIANO during playback and reloads the app in an independently
 warmed browser context before importing all four saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep the screenshots and edited projects.

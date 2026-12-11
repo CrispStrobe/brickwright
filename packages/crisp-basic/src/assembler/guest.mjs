@@ -102,7 +102,7 @@ export function createGuestRuntime({startCPU, instruction, mos, machine, retainI
         }
         return p >= start ? allocations[lo] : undefined;
     }
-    let top = start;
+    let top = start, activeCPU;
 
     function alloc(last) {
         if (!Number.isInteger(last) || last < 0 || last >= end - top)
@@ -123,7 +123,7 @@ export function createGuestRuntime({startCPU, instruction, mos, machine, retainI
     }
     function store(base, offset, width, value) {
         const p = scalar(base + offset, width);
-        if (machine && p + width > 0x8000) {
+        if (machine && p + width > 0x3000) {
             for (let i = 0; i < width; i++) machine.write(p + i, (value >>> (i * 8)) & 255);
         } else if (width === 1) memory[p] = value;
         else view.setInt32(p, value, true);
@@ -156,7 +156,8 @@ export function createGuestRuntime({startCPU, instruction, mos, machine, retainI
     }
     function startCall(pc, registers, line) {
         if ((pc < start || pc >= top) && !mos?.services.has(pc)) throw new RangeError('Guest entry outside DIM arena at line ' + line);
-        return startCPU({...registers, memory, machine, pc, maxInstructions, executable: allocations, services: mos?.services});
+        return startCPU({...registers, memory, machine, pc, maxInstructions, executable: allocations,
+            cooperative: !!mos?.beforeService, services: mos?.services});
     }
     function mapped(step, line) {
         const row = source.get(step.before.pc);
@@ -177,13 +178,38 @@ export function createGuestRuntime({startCPU, instruction, mos, machine, retainI
     // The compiled host keeps its synchronous fast path.
     function* beginCall(pc, registers, line) {
         const cpu = startCall(pc, registers, line);
+        activeCPU = cpu;
         for (;;) {
+            if (mos?.beforeService) {
+                const here = cpu.snapshot();
+                if (mos.services.has(here.pc) && !(machine.irq && !(here.p & 4)))
+                    yield* mos.beforeService(here);
+            }
             const step = cpu.step(), done = step.after.done;
+            if (done) activeCPU = undefined;
             yield mapped(step, line);
             if (done) return finish(cpu.snapshot(), pc, line);
         }
     }
-    return {alloc, load, store, emit, call, beginCall, copyMemory() {
+    // The caller validates source syntax. Verify every target against the
+    // actual emitted bytes before changing even the first operand.
+    function patchImmediates(changes) {
+        const pending = [];
+        for (const {line, id, before, value} of changes) {
+            const matches = [...source.values()].filter(row => row.line === line);
+            if (matches.length !== 1) throw new Error('Expected one assembled instruction on line ' + line);
+            const [row] = matches;
+            if (row.id !== id || row.bytes.length !== 2 || row.bytes[1] !== before ||
+                !row.bytes.every((byte, i) => memory[row.dest + i] === byte))
+                throw new Error('Assembly has changed in memory on line ' + line);
+            pending.push({row, value});
+        }
+        for (const {row, value} of pending) {
+            row.bytes[1] = memory[row.dest + 1] = value;
+            onAssembly?.({...row, bytes: row.bytes.slice()});
+        }
+    }
+    return {alloc, load, store, emit, call, beginCall, patchImmediates, renew: () => activeCPU?.renew?.(), copyMemory() {
         const copy = memory.slice();
         // Inspect bus reads except in the ULA page, where we retain the last write.
         if (machine) for (let p = 0x8000; p < 65536; p++) {

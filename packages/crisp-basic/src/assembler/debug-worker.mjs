@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// One live BASIC continuation and CPU per worker. No shared memory or replay.
+// Normal execution resumes the suspended generator. Only explicit reverse
+// steps reconstruct a previous continuation from its bounded input journal.
 import {createAssemblyInterpreter} from './interpreter.mjs';
 
 const port = typeof process !== 'undefined' && process.versions?.node
@@ -19,31 +20,98 @@ function onAssembly(row) {
     listing.set(row.dest, row);
 }
 
-function advance({command, lines, addresses, watches}) {
-    const physical = new Set(lines), pcs = new Set(addresses), writes = new Set(watches);
-    for (;;) {
-        const {done, value: event} = machine.events.next();
-        if (done) return {reason: 'end', event: null};
-        if (event.kind === 'basic') {
-            if (physical.has(event.line)) return {reason: 'breakpoint', event};
-            if (command !== 'continue') return {reason: 'basic', event};
-        } else {
-            lastStep = event.step;
-            if (++instructions > 1000000)
-                throw Object.assign(new Error('Session exceeded one million CPU instructions'),
-                    {code: 'session-limit', line: lastStep.line});
-            cycles += lastStep.after.cycles - lastStep.before.cycles;
-            if (lastStep.writes.some(w => writes.has(w.address))) return {reason: 'write', event};
-            if (pcs.has(lastStep.before.pc)) return {reason: 'address', event};
-            if (command === 'step') return {reason: 'cpu', event};
+let origin, live, event, position, floor = 0, journal = [], bytes = 0;
+function reset() {
+    listing.clear();
+    lastStep = event = null;
+    position = instructions = cycles = 0;
+    truncated = false;
+    machine = createAssemblyInterpreter(origin.source, {...origin.options, onAssembly});
+}
+
+function tick() {
+    const next = machine.events.next();
+    event = next.done ? null : next.value;
+    if (!event || event.kind === 'input') return;
+    position++;
+    if (event.kind === 'cpu') {
+        lastStep = event.step;
+        if (++instructions > 1000000 && !live)
+            throw Object.assign(new Error('Session exceeded one million CPU instructions'),
+                {code: 'session-limit', line: lastStep.line});
+        cycles += lastStep.after.cycles - lastStep.before.cycles;
+    }
+}
+
+function remember(record, size) {
+    if (!journal) return;
+    if (journal.length >= 8192 || (bytes += size) > 1048576 || position > 250000) journal = null;
+    else journal.push(record);
+}
+const previous = () => position - Number(event?.kind !== 'input');
+const canBack = () => !!(live && journal && previous() > floor);
+function back() {
+    if (!canBack()) return {reason: 'rejected', message: 'No earlier step in the current history'};
+    const target = previous();
+    reset();
+    for (let i = 0; i < journal.length; i++) {
+        const record = journal[i];
+        if (record.source !== undefined) { machine.patch(record.source); continue; }
+        machine.feed(record.feed);
+        for (let n = 1; n <= record.count; n++) {
+            tick();
+            if (position === target) {
+                record.count = n;
+                journal.length = i + 1;
+                bytes = journal.reduce((total, r) => total + (r.source?.length ?? r.feed.input.length), 0);
+                return {reason: 'back'};
+            }
         }
+    }
+    throw new Error('Live execution history diverged');
+}
+function advance({command, lines, addresses, watches, keys, input, elapsedCs, source}) {
+    if (command === 'back') return back();
+    if (command === 'patch') {
+        try { machine.patch(source); }
+        catch (error) { return {reason: 'rejected', message: error.message}; }
+        // Do not cross the point where the editor's source changed.
+        floor = position;
+        remember({source}, source.length);
+        return {reason: 'patch'};
+    }
+    const physical = new Set(lines), pcs = new Set(addresses), writes = new Set(watches);
+    const record = {feed: {keys, input, elapsedCs}, count: 0};
+    if (live) machine.feed(record.feed);
+    else if (keys !== undefined) machine.setKeys(keys);
+    try {
+        for (;;) {
+            tick();
+            record.count++;
+            if (!event) return {reason: 'end'};
+            if (event.kind === 'input') return {reason: 'input'};
+            if (event.kind === 'basic') {
+                if (physical.has(event.line)) return {reason: 'breakpoint'};
+                if (command !== 'continue') return {reason: 'basic'};
+            } else {
+                if (lastStep.writes.some(w => writes.has(w.address))) return {reason: 'write'};
+                if (pcs.has(lastStep.before.pc)) return {reason: 'address'};
+                if (command === 'step') return {reason: 'cpu'};
+            }
+            if (live && record.count >= 2000) return {reason: 'slice'};
+        }
+    } finally {
+        if (live) remember(record, input.length);
     }
 }
 
 function receive({start, ...request}) {
     try {
-        if (start) machine = createAssemblyInterpreter(start.source, {...start.options, onAssembly});
-        if (request.keys !== undefined) machine.setKeys(request.keys);
+        if (start) {
+            origin = start;
+            live = start.options.live;
+            reset();
+        }
         const stop = advance(request);
         const state = machine.snapshot();
         const rows = Array.from(listing.values()).sort((a, b) => a.dest - b.dest);
@@ -52,7 +120,7 @@ function receive({start, ...request}) {
         }
         const transfers = [state.memory.buffer];
         if (state.electron) transfers.push(state.electron.pixels.buffer);
-        send({...stop, ...state, listing: rows, truncated, instructions, cycles, lastStep}, transfers);
+        send({...stop, event, ...(live && {canBack: canBack()}), ...state, listing: rows, truncated, instructions, cycles, lastStep}, transfers);
     } catch (error) {
         const {line, column, basicLine, code, pc} = error;
         send({error: {message: String(error.message ?? error).slice(0, 4096), line, column, basicLine, code, pc}});

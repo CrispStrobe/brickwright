@@ -4,6 +4,8 @@ import {assemblyContext, scanAssembly, instructionHelp} from '../../../src/assem
 import {disasmZ80} from '../../../src/assembler/bw-board/z80-disasm.js';
 import {disasm6502} from '../../../src/assembler/bw-board/w65c02-disasm.js';
 import {NMOS6502_FORMS, W65C02_FORMS} from '../../../src/assembler/bw-board/m6502-asm.js';
+import {createElectronAudio} from '../../../src/assembler/electron-audio.mjs';
+import {electronKey} from '../../../src/assembler/electron-keys.mjs';
 import {electronPanel} from './electron.mjs';
 
 const opcodes = forms => new Set(Object.values(forms).flatMap(row => Object.values(row)));
@@ -101,8 +103,144 @@ function status(label, message = '', style = '') {
     el('badge').className = style;
     text('status', message);
 }
+const audio = createElectronAudio();
+const physical = new Map(), taps = new Set();
+const starterIds = 'CLOCK SKETCH PIANO MARSLANDER KEYBOARD DODGEMS BIORHYTHMS GOMOKU MESSAGE PATTERNS BUGZAP ISLAND PLANETS GREETER RIVERGAME TURTLE SOLVER'.split(' ');
+let visits = 0;
+let live = false, playing = false, typed = '', clock = 0, frameTimer, runningSource, muted = false, launcher;
+const changed = () => live && run && editor.value !== runningSource;
+function release() { physical.clear(); taps.clear(); }
+function pause() {
+    clearTimeout(frameTimer);
+    playing = false;
+    audio.stop();
+    release();
+    document.body.classList.remove('playing');
+    if (!busy && live && run) {
+        status('Paused', 'Step through the program or edit a 6502 immediate operand.', 'paused');
+        renderState();
+    }
+}
+function play() {
+    if (playing) return pause();
+    if (busy || changed()) return;
+    if (!live) {
+        clearRun();
+        live = true;
+        runningSource = editor.value;
+    }
+    playing = true;
+    clock = performance.now();
+    document.body.classList.add('playing');
+    el('display').focus({preventScroll: true});
+    if (!muted && !audio.start(state?.electron)) {
+        muted = true;
+        el('mute').title = 'Audio is unavailable in this browser';
+    }
+    resume('continue');
+}
+function feed() {
+    const now = performance.now();
+    const delta = playing ? Math.min(10, Math.floor((now - clock) / 10)) : 0;
+    clock = now - (now - clock) % 10;
+    const input = typed;
+    typed = '';
+    const keys = [...new Set([...video.keys(), ...physical.values(), ...taps])];
+    taps.clear();
+    return {elapsedCs: delta, input, keys};
+}
+for (const id of ['display', 'largeDisplay']) {
+    const canvas = el(id);
+    canvas.addEventListener('keydown', e => {
+        if (!playing || e.key === 'Tab') return;
+        const key = electronKey(e);
+        if (!key) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (key.code !== undefined) {
+            physical.set(e.code || e.key, key.code);
+            taps.add(key.code);
+        }
+        if (typed.length < 1024) typed += key.input;
+    });
+    canvas.addEventListener('blur', release);
+}
+window.addEventListener('keyup', e => physical.delete(e.code || e.key));
+window.addEventListener('blur', () => { if (playing) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
+el('largeScreen').addEventListener('close', () => { if (playing) el('display').focus(); });
+el('live').onclick = play;
+el('back').onclick = () => resume('back');
+el('patch').onclick = () => resume('patch');
+el('revert').onclick = () => {
+    editor.value = runningSource;
+    renderEditor();
+    renderState();
+    status('Paused', 'Restored the source of the suspended program.', 'paused');
+};
+el('mute').onclick = () => {
+    muted = !muted;
+    if (muted) audio.stop();
+    else if (playing) muted = !audio.start(state.electron);
+    buttons();
+    if (playing) el('display').focus();
+};
+el('history').onclick = () => {
+    if (playing) pause();
+    const {cycles, stalls, frame, heat, history, status, flashPhase} = state.electron;
+    text('timing', 'Field ' + frame + ' · ' + cycles + ' ticks · ' + stalls + ' RAM wait ticks · flash ' +
+        (flashPhase ? '2' : '1') + ' · ULA &' + hex(status));
+    el('heat').replaceChildren(...Array.from(heat, (count, i) => {
+        const page = 0x30 + i;
+        const b = button(hex(page), address(page << 8) + ' · ' + count + ' writes', () => {
+            el('monitor').close();
+            go(page << 8);
+            video.inspect(page << 8);
+        });
+        b.className = count >= 1024 ? 'hot' : count >= 64 ? 'warm' : count ? 'touched' : '';
+        return b;
+    }));
+    text('events', history.slice().reverse().map(row => String(row.cycles).padStart(10) + '  ' +
+        row.kind.padEnd(6) + (row.kind === 'ULA' ? address(row.address) + ' ← &' + hex(row.value) :
+            (row.pc === undefined ? '' : address(row.pc) + '  ') + 'status &' + hex(row.status))).join('\n') ||
+        'No register writes or interrupt events yet.');
+    el('monitor').showModal();
+};
+function followLauncher() {
+    if (!workshop(selected)) return false;
+    const title = lessons[selected][0], de = title.endsWith(' · DE');
+    const id = state.variables['starter$'];
+    const child = typeof id === 'string' && id !== 'intro' && /^([a-z]+)$/.test(id) ?
+        lessons.findIndex(([name], i) => workshop(i) && name === id.toUpperCase() + (de ? ' · DE' : '')) : -1;
+    const next = title.startsWith('INTRO') ? child : launcher;
+    if (!(next >= starterLesson && next < librarySize)) return false;
+    const from = selected;
+    load(next);
+    play();
+    if (title.startsWith('INTRO')) launcher = from;
+    return true;
+}
+
 function buttons() {
-    for (const id of ['run','step','next','tour']) el(id).disabled = busy;
+    for (const id of ['run','step','next','tour']) el(id).disabled = busy || playing || !!changed();
+    el('live').hidden = !electron();
+    el('live').disabled = !playing && (busy || !!changed());
+    el('live').setAttribute('aria-pressed', String(playing));
+    text('live', playing ? 'Ⅱ Pause' : live && run ? '▷ Resume live' : '▷ Play live');
+    el('run').hidden = live && !!run;
+    el('back').hidden = !live || !run;
+    el('back').disabled = playing || busy || !!changed() || !state?.canBack;
+    el('history').hidden = !state?.electron?.heat;
+    el('patch').hidden = el('revert').hidden = !changed();
+    el('patch').disabled = el('revert').disabled = busy;
+    el('mute').hidden = !live;
+    el('tone').hidden = playing;
+    el('inputButton').hidden = live;
+    text('mute', muted ? 'Unmute' : 'Mute');
+    el('mute').setAttribute('aria-pressed', String(muted));
+    editor.readOnly = playing || (live && busy);
+    input.readOnly = live && !!run;
+    document.body.classList.toggle('interactive', live);
     text('run', run ? '▷ Continue' : '▷ Run');
     el('stop').disabled = !run && !busy;
     el('tour').hidden = ![0, z80Lesson, electronLesson].includes(selected) && !workshop(selected);
@@ -449,6 +587,10 @@ function showOutput() {
 el('stream').onclick = () => { raw = !raw; showOutput(); };
 
 function clearRun(clearStops = false) {
+    live = false;
+    pause();
+    typed = '';
+    launcher = undefined;
     raw = false;
     generation++;
     traceExchange = false;
@@ -470,24 +612,29 @@ function clearRun(clearStops = false) {
 async function resume(command) {
     if (busy) return;
     const a = readAddress(watch);
-    if (watch.value && a === null) {
+    if (watch.value && a === null && command !== 'patch' && command !== 'back') {
+        if (playing) pause();
         status('Check address', 'Use one to four hexadecimal digits for the watch.', 'error');
         watch.focus();
         return;
     }
     const request = ++generation;
     video.silence();
-    const keys = electron() ? {keys: video.keys()} : {};
+    const keys = command === 'patch' ? {source: editor.value} : command === 'back' ? {} :
+        live ? feed() : electron() ? {keys: video.keys()} : {};
     busy = true;
     buttons();
     suggestions.hidden = true;
-    status('Running', 'Esc stops execution.');
+    if (!playing || !state) status('Running', playing ? 'Starting live input…' : 'Esc stops execution.');
     try {
         if (!run) {
-            const session = await createAssemblySession(editor.value, {workerURL, input: input.value, assembler,
+            const activity = live && workshop(selected) && lessons[selected][0].split(' · ')[0];
+            const session = await createAssemblySession(editor.value, {workerURL, live, input: live ? '' : input.value, assembler,
+                ...(activity === 'BYE' && {starterVisits: visits}),
                 ...(electron() ? {machine: 'electron', ...keys} : {})});
             if (generation !== request) { session.stop(); return; }
             run = session;
+            if (starterIds.includes(activity)) visits |= 1 << starterIds.indexOf(activity);
         }
         const snapshot = await run.resume(command, {lines: [...lines], addresses: [...addresses], watches: a === null ? [] : [a], ...keys});
         if (generation !== request) return;
@@ -498,11 +645,34 @@ async function resume(command) {
             if (exchange) addresses.add(exchange.dest);
         }
         const {event, reason} = state;
-        const line = event?.kind === 'basic' ? event.line : event?.step.source?.line;
+        const line = event?.line ?? event?.step?.source?.line;
+        if (playing && (reason === 'input' || reason === 'slice')) {
+            if (!muted) audio.update(state.electron);
+            status('Live', (event.mode === 'line' ? 'Type a line and press Return.' : 'Keyboard active on the display.') +
+                ' Pause to inspect or edit.');
+            frameTimer = setTimeout(() => resume('continue'), 18);
+            return;
+        }
+        if (playing && reason === 'end') {
+            if (!muted) audio.finish(state.electron);
+            if (followLauncher()) return;
+            playing = false;
+            release();
+            document.body.classList.remove('playing');
+        } else if (playing) pause();
+        if (reason === 'rejected') return status('Edit refused', state.message, 'error');
+        if (reason === 'patch') {
+            runningSource = editor.value;
+            highlight(line);
+            return status('Paused', 'Applied to the current machine. Resume to execute the changed code.', 'paused');
+        }
         highlight(line);
         if (reason === 'end') {
             run = null;
+            live = false;
             status('Finished', 'Program complete. Run again to start with fresh RAM.');
+        } else if (event.kind === 'input') {
+            status('Paused', 'Waiting on line ' + line + '. Resume live for keyboard input or time.', 'paused');
         } else if (event.kind === 'basic') {
             status('Paused', 'BASIC line ' + line + (reason === 'breakpoint' ? ' · breakpoint' : '') +
                 (event.basicLine && event.basicLine !== line ? ' · BASIC ' + event.basicLine : '') +
@@ -526,7 +696,7 @@ async function resume(command) {
         }
     }
 }
-el('run').onclick = () => resume('continue');
+el('run').onclick = () => live && run ? play() : resume('continue');
 el('step').onclick = () => resume('step');
 el('next').onclick = () => resume('basic');
 el('stop').onclick = () => { clearRun(); status('Stopped', 'The next run starts with fresh RAM.'); };
@@ -557,6 +727,13 @@ el('inputButton').onclick = () => {
 };
 editor.oninput = () => {
     suggestions.hidden = true;
+    if (live && run) {
+        renderEditor();
+        buttons();
+        status('Paused', changed() ? 'Apply literal operand changes or discard them. Stop to restart with other edits.' :
+            'Ready to resume.', 'paused');
+        return;
+    }
     clearRun();
     renderEditor();
     for (const n of lines) if (n > scan.rows.length) lines.delete(n);
@@ -645,7 +822,12 @@ window.onbeforeunload = e => {
         e.returnValue = '';
     }
 };
-if (ELECTRON_FIRST || location.hash === '#electron') cpuMenu.value = 'electron';
+const openPiano = LIVE_FIRST || location.hash === '#piano';
+if (openPiano || ELECTRON_FIRST || location.hash === '#electron') cpuMenu.value = 'electron';
 chooseCpu();
-if (electron()) el('tour').click();
+if (openPiano) {
+    load(lessons.findIndex(([name]) => name === 'PIANO'));
+    watch.value = '0072';
+    status('Ready', 'Choose Play live and press A. Step into CLC, change ADC #0 to ADC #48 and apply the edit.');
+} else if (electron()) el('tour').click();
 else resume('continue');

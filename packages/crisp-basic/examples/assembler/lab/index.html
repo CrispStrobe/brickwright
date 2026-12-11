@@ -23,9 +23,13 @@
     <button id="help">Quick guide</button>
 </header>
 <nav aria-label="Debug controls">
+    <button id="live" class="primary" hidden title="Use the keyboard and hear sound. Ignores scripted Input.">▷ Play live</button>
     <button id="run" class="primary" title="Run from the start, or continue after a stop (F5)">▷ Run</button>
     <button id="step" title="One BASIC statement or one CPU instruction (F11)">Step into</button>
     <button id="next" title="Continue to the next BASIC statement (F10)">Next BASIC</button>
+    <button id="back" hidden title="Reconstruct the previous BASIC or CPU step">Step back</button>
+    <button id="patch" hidden title="Apply changed immediate operands without restarting">Apply edit</button>
+    <button id="revert" hidden title="Restore the source running in the worker">Discard edit</button>
     <button id="stop" title="Terminate the worker (Esc)" disabled>■ Stop</button>
     <div class="spacer"></div>
     <button id="tour" title="Break before USR and watch the store to &amp;201F">Trace multiply</button>
@@ -74,10 +78,11 @@
         <section id="video" hidden>
             <div class="heading">
                 <h2>Video RAM</h2><span id="mode"></span><span class="spacer"></span>
+                <button id="history" hidden>History</button>
                 <button id="expand" disabled>Expand</button>
             </div>
             <div class="monitor">
-                <canvas id="display" width="640" height="256" aria-label="Electron video RAM" title="Click a pixel to inspect its byte"></canvas>
+                <canvas id="display" tabindex="0" width="640" height="256" aria-label="Electron video RAM" title="Click a pixel to inspect its byte"></canvas>
                 <div class="loupe">
                     <canvas id="zoom" width="120" height="120" aria-label="Eight by eight magnified pixels"></canvas>
                     <button id="byte" title="Watch this byte in memory" disabled>Watch byte</button>
@@ -87,7 +92,7 @@
             <div class="foot">
                 <div id="quickKeys" role="group" aria-label="Hold keys on the next step or run"></div>
                 <button id="allKeys">Keys</button>
-                <span class="spacer"></span><button id="tone" disabled>♪ Off</button>
+                <span class="spacer"></span><button id="mute" hidden aria-pressed="false">Mute</button><button id="tone" disabled>♪ Off</button>
             </div>
         </section>
         <section id="machine">
@@ -106,8 +111,17 @@
 <dialog id="largeScreen" aria-labelledby="largeTitle">
     <form method="dialog"><button>Close</button></form>
     <h1 id="largeTitle">Electron video RAM</h1>
-    <canvas id="largeDisplay" aria-label="Expanded Electron video RAM"></canvas>
+    <canvas id="largeDisplay" tabindex="0" aria-label="Expanded Electron video RAM"></canvas>
     <p>Click a pixel to inspect its byte in the debugger.</p>
+</dialog>
+<dialog id="monitor" aria-labelledby="monitorTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="monitorTitle">Video RAM and interrupts</h1>
+    <p id="timing"></p>
+    <div id="heat" aria-label="Video writes by 256-byte page"></div>
+    <p>Brighter pages received more stores and plotted pixels. Select a page to inspect it. Bulk clears and scroll copies are excluded.</p>
+    <h2>Register writes and IRQs</h2>
+    <pre id="events"></pre>
 </dialog>
 <dialog id="keyboard" aria-labelledby="keysTitle">
     <form method="dialog"><button>Close</button></form>
@@ -119,6 +133,19 @@
 </dialog>
 <dialog id="guide">
     <form method="dialog"><button>Close</button></form>
+    <h1>Play a note and change its pitch</h1>
+    <ol>
+        <li>Choose <strong>Acorn Electron → PIANO</strong>. Set Watch write to <code>72</code>.
+        Choose <strong>Play live</strong> and press A on your keyboard. The display accepts keystrokes while focused.
+        Click the display to give it focus again. Use <strong>Pause</strong> to inspect a running activity.</li>
+        <li>At the write, inspect A and the BASIC variables. Step into CLC and try <strong>Step back</strong>.
+        Replace <code>ADC #0</code> with <code>ADC #48</code> and select <strong>Apply edit</strong>.
+        Only literal byte operands on single-instruction lines can change in place.</li>
+        <li>Clear the watch. <strong>Resume live</strong> plays the note one octave higher. Try S, D and F.
+        Q exits. <strong>History</strong> shows the video pages touched and the latest register and interrupt events.</li>
+    </ol>
+    <p>Play live uses the keyboard and ignores sample Input. Run uses the scripted Input field.
+    Select INTRO to launch another activity in the same language. Leave the activity to return to INTRO.</p>
     <h1>Light up the Electron display</h1>
     <ol>
         <li>Select <strong>Acorn Electron</strong>, open <strong>Pixels</strong> and choose <strong>Trace pixels</strong>.
@@ -188,7 +215,7 @@
     The Z80 increments the last byte once. Try 5.25. BBCZ80 stores exact integers differently, so use a fraction for this exercise.</p>
     <h2>Controls</h2>
     <p>Line numbers pause before BASIC statements. Addresses in the listing pause after that instruction. A watch pauses after a CPU write. Clear its field to remove it. Click the right side of a listing row to go to its source. An asterisk means the bytes have changed.</p>
-    <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends the current run.</p>
+    <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends a scripted run. Pause a live run to change its immediate operands.</p>
     <h2>Offline source profile</h2>
     <p>A private worker interprets the supported BASIC subset. The three portable processors have 64 KiB RAM each.
     Use arithmetic, loops, arrays, DEF FN, procedures and the included lessons. The portable BBC MOS subset runs on both 6502 profiles. Physical devices, file commands and native code are unavailable. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>

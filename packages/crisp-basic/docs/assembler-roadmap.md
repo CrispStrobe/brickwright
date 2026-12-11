@@ -230,12 +230,29 @@ and an edited AA survives an offline project round trip. The assembled
 editor ran 45 lesson/profile combinations. The local webpack check used
 separate asset and code passes without minification or module concatenation.
 
-### Next integration
+### Interactive Electron, 11 December 2026
+
+**ASM-11c** is implemented for the source interpreter. The
+[live lab](../examples/assembler/ELECTRON.md) keeps the same machine
+through a keyboard wait, watch, step, operand edit and resume. Only an
+explicit reverse step reconstructs state. The [worker checks](../tests/assembler-electron-live.test.mjs)
+include polling for a chord beyond 100,000 instructions and atomic
+refusal of stale edits. Offline Chromium exercises PIANO and checks
+the waveform of timed ULA tones, rests, envelopes and cancellation.
+
+**ASM-11d** has one [calibration fixture](../qualification/assembler-electron/README.md).
+Seven modes matched 126 sampled write totals. All seven interrupt handlers
+acknowledged the injected clock on row 100. Display-end and physical
+latency remain open. **ASM-11e** covers [38 teaching listings](../examples/assembler/ELECTRON-WORKSHOPS.md)
+and 36 live launches and returns in a browser. It uses the 17 activities
+and INTRO from this branch plus BYE from the expanded edition. Full
+expanded-edition parity and persistent restoration remain open.
+
+### Remaining integration
 
 | ID | Scope | Definition of done |
 | --- | --- | --- |
-| ASM-11c | Live input and audio | Suspend a BASIC key poll, update simultaneous keys while running, resume at a deterministic tick and replay the same trace. Verify tone duration, cancellation, mute and a PIANO exercise. |
-| ASM-11d | Timing | Compare a timer-driven graphics fixture against an independent bus trace. Document contention, display-end timing and IRQ latency separately. |
+| ASM-11d | Timing | Extend the calibration to display-end requests, indexed instructions and measured IRQ latency. |
 | ASM-11e | Starter | Qualify the remaining activities and launcher from a specified Starter revision with edited assembler, meaningful interaction and offline restoration. Verify input, display and audio for each applicable route. |
 
 ASM-09b, 10 and 12 retain their independent acceptance criteria.

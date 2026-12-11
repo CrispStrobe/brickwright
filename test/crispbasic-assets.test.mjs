@@ -87,6 +87,23 @@ test('a relocated Electron worker renders a held-key scan and a watched screen w
     assert.equal(end.variables['k%'], -1);
 });
 
+test('a relocated live Electron resumes GET with sound and a display memory write', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    for (const feature of ['audio', 'keys', 'monitor']) {
+        assert.ok(manifest.files[`src/assembler/electron-${feature}.mjs`]);
+    }
+    const {createAssemblySession} = await import(pathToFileURL(join(options.destination, 'src/assembler/session.mjs')).href);
+    const source = 'MODE 0:k%=GET:SOUND 1,-12,k%,4:?&3000=k%';
+    const session = await createAssemblySession(source, {machine: 'electron', live: true});
+    t.after(() => session.stop());
+    assert.equal((await session.resume('continue')).reason, 'input');
+    const end = await session.resume('continue', {input: 'A'});
+    assert.equal(end.memory[0x3000], 65);
+    assert.equal(end.electron.heat[0], 1);
+    assert.equal(end.electron.sound.notes[0].pitch, 65);
+});
+
 test('relocated guest workers expose MOS text readback and the packaged compiler emits the Z80 ABI', async t => {
     const options = await fixture(t);
     const manifest = await packageCrispBasic(options);

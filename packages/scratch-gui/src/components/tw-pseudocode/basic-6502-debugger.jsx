@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import React from 'react';
 import PropTypes from 'prop-types';
+import {createLiveDisplay, literalOperands, visitWorkshop, workshopTarget} from '../../lib/basic-electron-live.js';
 import {inspectPixel, paintDisplay, paintDetail} from '../../lib/basic-electron-video.js';
 
 const LABELS = {
@@ -10,6 +11,12 @@ const LABELS = {
         cursor: 'Cursor', calls: 'MOS calls',
         keys: 'Held keys', release: 'Release all', space: 'Space', enter: 'Return', shift: 'Shift',
         pick: 'Select a pixel with a click or the arrow keys', detail: 'Detail', blank: 'Blank line',
+        open: 'Open and play', live: 'Play live', pause: 'Pause', paused: 'Paused', back: 'Step back', waiting: 'Waiting for a key',
+        playHint: 'Play from the keyboard. The Input box is for Run only.',
+        focus: 'Click the display to play. Use Pause to inspect BASIC and the 6502.',
+        patch: 'Operand updated', rejected: 'Edit refused', apply: 'Apply', operand: 'Edit operand', value: 'New byte',
+        heat: 'Video writes per 256-byte page', history: 'ULA and IRQ history', stalls: 'wait ticks', flash: 'Flash phase',
+        patchHint: 'Change one immediate byte in RAM and in the editor. Execution stays paused.',
         preview: 'Play tone', noAudio: 'Audio is unavailable.', base: 'Base',
         addressHint: 'Hex addresses separated by spaces or commas, e.g. &2000 &201F',
         badAddress: 'Use up to 1024 addresses with 1–4 hex digits each.',
@@ -28,6 +35,12 @@ const LABELS = {
         cursor: 'Cursor', calls: 'MOS-Aufrufe',
         keys: 'Gedrückt', release: 'Alle lösen', space: 'Leertaste', enter: 'Eingabe', shift: 'Umschalt',
         pick: 'Pixel per Klick oder Pfeiltasten auswählen', detail: 'Ausschnitt', blank: 'Leerzeile',
+        open: 'Öffnen und spielen', live: 'Live spielen', pause: 'Pause', paused: 'Pausiert', back: 'Schritt zurück', waiting: 'Wartet auf eine Taste',
+        playHint: 'Mit der Tastatur spielen. Das Eingabefeld gilt nur für Start.',
+        focus: 'Zum Spielen ins Bild klicken. Mit Pause kannst du BASIC und den 6502 untersuchen.',
+        patch: 'Operand geändert', rejected: 'Änderung abgelehnt', apply: 'Übernehmen', operand: 'Operand ändern', value: 'Neuer Bytewert',
+        heat: 'Bildschirmspeicher · Zugriffe je 256 Byte', history: 'ULA und IRQ im Verlauf', stalls: 'Wartetakte', flash: 'Blinkphase',
+        patchHint: 'Ein Byte im RAM und im Editor ändern. Das Programm bleibt angehalten.',
         preview: 'Ton abspielen', noAudio: 'Audio ist nicht verfügbar.', base: 'Basis',
         addressHint: 'Hex-Adressen mit Leerzeichen oder Komma trennen, z. B. &2000 &201F',
         badAddress: 'Bis zu 1024 Adressen mit je 1–4 Hex-Ziffern eingeben.',
@@ -77,6 +90,16 @@ const STYLE = `
     .bw-6502 .electron canvas {display:block; background:black; border-radius:2px; image-rendering:pixelated;
         box-shadow:0 0 0 1px #808080; width:160px; height:60px; margin:4px 0}
     .bw-6502 .electron .display {height:120px; cursor:crosshair; margin:0}
+    .bw-6502.live {max-height:min(50vh,430px)}
+    .bw-6502.live .bar {position:sticky; top:0; z-index:1; background:Canvas; color:CanvasText}
+    .bw-6502 .play {padding:6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+    .bw-6502 .play canvas {background:black; width:min(100%,400px,43vh); aspect-ratio:4/3; image-rendering:pixelated}
+    .bw-6502 .play canvas:focus {outline:3px solid #4c97ff; outline-offset:1px}
+    .bw-6502 .play div {flex:1 1 14ch}
+    .bw-6502 summary {cursor:pointer}
+    .bw-6502 .heat {display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); gap:2px; margin-top:5px}
+    .bw-6502 .heat button {padding:0; min-height:13px; border-radius:1px}
+    .bw-6502 .patch select {font:inherit; max-width:100%}
     .bw-6502 .watched {box-shadow:inset 0 -2px #e87925}
 `;
 
@@ -88,6 +111,30 @@ const parseList = value => {
     if (!value.trim()) return [];
     const numbers = value.trim().split(/\s*,\s*|\s+/).map(parseAddress);
     return numbers.length > 1024 || numbers.includes(null) ? null : [...new Set(numbers)];
+};
+
+const DeviceHistory = ({frame, t, go}) => {
+    const peak = Math.log1p(Math.max(1, ...frame.heat));
+    return <details data-testid="bw-6502-history">
+        <summary>{t.history} · {frame.history.length}</summary>
+        <code>{frame.cycles} · {frame.stalls} {t.stalls} · {t.flash} {frame.flashPhase}</code>
+        <div className="scroll">
+            {frame.history.slice().reverse().map((row, i) => <div key={i}><code>
+                {row.cycles} {row.kind}
+                {row.address !== undefined && ` ${address(row.address)} ← ${hex(row.value)}`}
+                {row.pc !== undefined && ` PC ${address(row.pc)}`}
+                {row.status !== undefined && ` &FE00 = ${hex(row.status)}`}
+            </code></div>)}
+        </div>
+        <strong>{t.heat}</strong>
+        <div className="heat" data-testid="bw-6502-heat">
+            {Array.from(frame.heat, (hits, i) => {
+                const start = address(0x3000 + i * 256), title = `${start} · ${hits}`;
+                return <button key={i} type="button" aria-label={title} title={title} onClick={() => go(start)}
+                    style={{backgroundColor: `rgba(8,117,103,${Math.log1p(hits) / peak})`}} />;
+            })}
+        </div>
+    </details>;
 };
 
 const Ram = ({snapshot, watches, t, z80}) => {
@@ -137,6 +184,7 @@ const Ram = ({snapshot, watches, t, z80}) => {
                     </code>;
                 })}
             </div>}
+        {snapshot.electron?.heat && <DeviceHistory frame={snapshot.electron} t={t} go={go} />}
     </div>;
 };
 
@@ -336,8 +384,57 @@ const ElectronDisplay = ({snapshot, t}) => {
     </div>;
 };
 
+const LiveScreen = ({frame, player, waiting, t}) => {
+    const canvas = React.useRef(null);
+    React.useLayoutEffect(() => {
+        canvas.current?.focus();
+        const away = () => player.pause();
+        globalThis.window?.addEventListener('blur', away);
+        return () => globalThis.window?.removeEventListener('blur', away);
+    }, [player]);
+    React.useLayoutEffect(() => {
+        if (frame && canvas.current) paintDisplay(canvas.current, frame);
+    }, [frame]);
+    return <div className="play">
+        <canvas ref={canvas} width={frame?.width || 320} height={frame?.height || 256} tabIndex={0}
+            aria-label={t.focus} data-testid="bw-6502-live-screen"
+            onKeyDown={event => player.key(event, true)} onKeyUp={event => player.key(event, false)}
+            onBlur={player.release} />
+        <div>
+            <strong data-testid="bw-6502-live-state">{waiting ? t.waiting : t.running}</strong>
+            <p>{t.focus}</p>
+            {frame && <code>{t.keys} {frame.keys.join(', ') || '–'}</code>}
+        </div>
+    </div>;
+};
+
+const OperandEditor = ({source, snapshot, onApply, t}) => {
+    const operands = literalOperands(source, snapshot.listing);
+    const [index, setIndex] = React.useState(0);
+    const [edit, setEdit] = React.useState(null);
+    if (!operands.length) return null;
+    const selected = operands[index] || operands[0];
+    const value = edit ?? selected.value;
+    const valid = /^(?:&[a-f0-9]{1,2}|\d{1,3})$/i.test(value) && Number(value.replace('&', '0x')) < 256;
+    return <div className="row pane patch" title={t.patchHint}>
+        <label>{t.operand} <select data-testid="bw-6502-operand" value={selected.line} onChange={e => {
+            setIndex(e.target.selectedIndex);
+            setEdit(null);
+        }}>
+            {operands.map(field => <option key={field.line} value={field.line}>
+                {t.line} {field.line} · {field.opcode} #{field.value}
+            </option>)}
+        </select></label>
+        <label>#<input aria-label={t.value} data-testid="bw-6502-byte" value={value} aria-invalid={!valid}
+            maxLength={3} onChange={e => setEdit(e.target.value)} /></label>
+        <button type="button" data-testid="bw-6502-apply" disabled={!valid || value === selected.value}
+            onClick={() => onApply(selected.replace(value))}>{t.apply}</button>
+    </div>;
+};
+
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, exampleInput, onResume, onStop, onLine}, ref
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons,
+        onWorkshop, onResume, onStop, onLine}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const electron = machine === 'electron';
@@ -347,6 +444,17 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const [input, setInput] = React.useState('');
     const [showInput, setShowInput] = React.useState(false);
     const [inspect, setInspect] = React.useState(true);
+    const [playing, setPlaying] = React.useState(false);
+    const [silent, setSilent] = React.useState(false);
+    const [liveStop, setLiveStop] = React.useState(null);
+    const player = React.useRef(null), visits = React.useRef(0);
+    React.useEffect(() => () => {
+        player.current?.pause();
+        player.current = null;
+    }, []);
+    React.useEffect(() => {
+        if (!snapshot && !busy && !playing) player.current?.pause();
+    }, [snapshot, busy, playing]);
     // A new gallery selection seeds this panel once. Editing and resuming
     // the current program must leave the learner's keyboard buffer intact.
     React.useEffect(() => {
@@ -365,10 +473,33 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const cpu = last?.after;
     const event = snapshot?.event;
     const line = event?.kind === 'basic' ? event.line : event?.step?.source?.line;
-    const reason = busy ? 'running' : snapshot?.reason || 'ready';
-    const resume = command => {
-        if (!busy && addresses && watches) return onResume(command, {addresses, watches, input,
-            ...(electron && {keys})});
+    const next = electron && onWorkshop && workshopTarget(lessons, source, snapshot);
+    const livePause = electron && paused && snapshot.live;
+    const reason = busy ? 'running' : ['input', 'slice'].includes(snapshot?.reason) ? 'paused' : snapshot?.reason || 'ready';
+    const resume = (command, patch) => {
+        if (busy || playing || !addresses || !watches) return;
+        const options = {addresses, watches, input, ...(electron && {keys})};
+        if (command === 'live' || (livePause && command === 'continue')) {
+            if (!electron || (paused && !livePause)) return;
+            if (!player.current) player.current = createLiveDisplay(setLiveStop);
+            const active = player.current;
+            if (!livePause) {
+                const {visited, starterVisits} = visitWorkshop(lessons, source, visits.current);
+                visits.current = visited;
+                if (starterVisits !== undefined) options.starterVisits = starterVisits;
+            }
+            setLiveStop(livePause ? snapshot : null);
+            setSilent(!active.start(livePause ? snapshot.electron : undefined, keys));
+            setPlaying(true);
+            setInspect(true);
+            return Promise.resolve(onResume('live', {...options, player: active})).finally(() => {
+                if (player.current === active) {
+                    setPlaying(false);
+                    setLiveStop(null);
+                }
+            });
+        }
+        return onResume(command, {...options, ...(patch && {patch})});
     };
     React.useImperativeHandle(ref, () => ({resume}));
     const toggle = dest => setPC((addresses.includes(dest) ? addresses.filter(a => a !== dest) :
@@ -376,15 +507,27 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const command = (id, name, key) => <button type="button" data-testid={`bw-6502-${id}`}
         className={id === 'continue' ? 'run' : ''} disabled={busy || !addresses || !watches}
         title={`${name} (${key})`} onClick={() => resume(id)}>{name}</button>;
-    return <section className="bw-6502" data-testid="bw-6502-debugger" aria-label={t.panel(cpuLabel)}>
+    return <section className={playing ? 'bw-6502 live' : 'bw-6502'} data-testid="bw-6502-debugger" aria-label={t.panel(cpuLabel)}>
         <style>{STYLE}</style>
         <div className="row bar">
             <strong>{cpuLabel}</strong>
-            {command('continue', paused ? t.resume : t.run, 'F5')}
-            {command('step', t.step, 'F11')}
-            {command('basic', t.basic, 'F10')}
+            {playing ? <button type="button" className="run" data-testid="bw-6502-pause"
+                onClick={() => player.current.pause()}>{t.pause}</button> : <>
+                {next && <button type="button" className="run" data-testid="bw-6502-next-workshop"
+                    disabled={busy} onClick={() => onWorkshop(next)}>{t.open} · {next.title.en}</button>}
+                {command('continue', paused ? t.resume : t.run, 'F5')}
+                {electron && !paused && <button type="button" data-testid="bw-6502-live" title={t.playHint}
+                    disabled={busy || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
+                {command('step', t.step, 'F11')}
+                {command('basic', t.basic, 'F10')}
+                {livePause && <button type="button" data-testid="bw-6502-back"
+                    disabled={busy || !snapshot.canBack || !addresses || !watches}
+                    onClick={() => resume('back')}>{t.back}</button>}
+            </>}
             <button type="button" data-testid="bw-6502-stop" disabled={!busy && !paused}
                 title={`${t.stop} (Shift+F5)`} onClick={onStop}>{t.stop}</button>
+            {playing && silent && <span role="alert">{t.noAudio}</span>}
+            {!playing && <>
             <label title={t.addressHint}>{t.addresses} <input data-testid="bw-6502-addresses" value={pcText}
                 aria-invalid={!addresses} disabled={busy} onChange={e => setPC(e.target.value)} placeholder="&2000" /></label>
             <label title={t.addressHint}>{t.watches} <input data-testid="bw-6502-watches" value={watchText}
@@ -395,12 +538,15 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 placeholder={t.inputHint} rows={2} maxLength={65536} disabled={Boolean(busy || paused)}
                 value={input} onChange={e => setInput(e.target.value)} />}
             {(!addresses || !watches) && <div role="alert">{t.badAddress} {t.addressHint}</div>}
+            </>}
         </div>
+        {playing ? <LiveScreen player={player.current} frame={liveStop?.electron} waiting={liveStop?.reason === 'input'} t={t} /> : <>
         {electron && <ElectronKeys keys={keys} onChange={setKeys} busy={busy} t={t} />}
         {snapshot && <div className="row status">
             <span role="status" data-testid="bw-6502-status" data-reason={reason} data-line={line}>
                 <strong>{reason === 'basic' ? 'BASIC' : t[reason]}</strong>
                 {line ? ` · ${t.line} ${line}` : event?.kind === 'cpu' && ` · ${last.service || t.unmapped}`}
+                {reason === 'rejected' && <span role="alert"> {snapshot.message}</span>}
                 {reason === 'write' && last.writes.map(w => ` · ${address(w.address)} ← ${hex(w.value)}`)}
                 {` · ${snapshot.instructions} ${t.instructions} · ${snapshot.cycles} ${z80 ? 'T' : t.cycles}`}
             </span>
@@ -424,11 +570,14 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 <code>{screen.width}×{screen.height} · {t.cursor} ({screen.x}, {screen.y}) · {t.calls} {screen.calls}</code>
             </div>}
             {electron && snapshot.electron && <ElectronDisplay snapshot={snapshot} t={t} />}
+            {livePause && !busy && source && <OperandEditor source={source} snapshot={snapshot}
+                t={t} onApply={edited => resume('patch', edited)} />}
             <div className="panes">
                 <Listing snapshot={snapshot} addresses={addresses} toggle={toggle} onLine={onLine} t={t} />
                 <Ram snapshot={snapshot} watches={watches} t={t} z80={z80} />
                 <Variables snapshot={snapshot} t={t} />
             </div>
+        </>}
         </>}
     </section>;
 });
@@ -439,6 +588,9 @@ Basic6502Debugger.propTypes = {
     locale: PropTypes.string,
     cpuLabel: PropTypes.string,
     machine: PropTypes.string,
+    source: PropTypes.string,
+    lessons: PropTypes.array,
+    onWorkshop: PropTypes.func,
     exampleInput: PropTypes.shape({value: PropTypes.string.isRequired}),
     onResume: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,

@@ -1,18 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {electronAddress, electronSpan} from '../../../src/assembler/bw-board/electron.js';
 
-// Acorn Electron User Guide, BASIC keywords, INKEY, p. 159.
-// Latch selected switches between debugger commands. Browser keystrokes
-// remain available for editing the program and supplying buffered input.
-const switches = [
-    ['Shift', -1], ['A', -66], ['Space', -99], ['Ctrl', -2], ['Return', -74], ['Escape', -113],
-    ['Delete', -90], ['Copy', -106], ['Caps', -65], ['←', -26], ['↑', -58], ['↓', -42], ['→', -122],
-    ['B', -101], ['C', -83], ['D', -51], ['E', -35], ['F', -68], ['G', -84], ['H', -85], ['I', -38],
-    ['J', -70], ['K', -71], ['L', -87], ['M', -102], ['N', -86], ['O', -55], ['P', -56], ['Q', -17],
-    ['R', -52], ['S', -82], ['T', -36], ['U', -54], ['V', -100], ['W', -34], ['X', -67], ['Y', -69], ['Z', -98],
-    ['1', -49], ['2', -50], ['3', -18], ['4', -19], ['5', -20], ['6', -53], ['7', -37], ['8', -22], ['9', -39],
-    ['0', -40], ['-', -24], [';', -88], [':', -73], [',', -103], ['.', -104], ['/', -105]
-];
+import {switches} from '../../../src/assembler/electron-keys.mjs';
 const el = id => document.getElementById(id);
 const hex = (n, length) => '&' + n.toString(16).toUpperCase().padStart(length, '0');
 
@@ -137,6 +126,7 @@ export function electronPanel(watchByte) {
         large.getContext('2d').drawImage(display, 0, 0);
         el('largeTitle').textContent = el('mode').textContent;
         el('largeScreen').showModal();
+        large.focus();
     };
     function render(active, state, watch) {
         silence();
@@ -158,6 +148,7 @@ export function electronPanel(watchByte) {
             return;
         }
         draw(display, frame);
+        if (el('largeScreen').open) draw(large, frame);
         el('mode').textContent = 'Mode ' + frame.mode + ' · ' + frame.width + '×' + frame.height;
         // Follow a just-retired store even if another address is being watched.
         // At a BASIC stop, keep the last inspected byte in view.

@@ -165,7 +165,7 @@ SOFTWARE.
 
 The [guest modules](src/assembler/bw-board) are unmodified files from
 [bw-board](https://github.com/CrispStrobe/bw-board) at commit
-`100549c2c9f37f9739faf24b9e15afb33341fbf4`.
+`02f1caed17172e2cb2cd365e937b678ab408aa06`.
 See the accompanying [MIT license](src/assembler/bw-board/LICENSE).
 This snapshot is independent of the portable GPIO catalog pin. It contains
 no machine ROM or reference software. Redistribute the MIT notice when

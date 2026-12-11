@@ -85,13 +85,14 @@ function textScreen(video) {
     };
 }
 
-export function createBBCMos({readKey, output, electron}) {
+export function createBBCMos({readKey, output, electron, pendingInput}) {
     const video = electron && electronVDU(electron);
     const screen = textScreen(video), queue = [], services = new Map();
     let escaped = false, cycles = 0, waits = 0, calls = 0;
     const clocks = [0, 0];
     const ticks = cpu => electron ? Math.floor(electron.cycles / 20000) : Math.floor((cycles + cpu.cycles) / 20000) + waits;
     function wait(n) {
+        if (pendingInput) return; // Live waits have already advanced the shared clock.
         if (electron) electron.advance(n * 20000);
         else waits += n;
     }
@@ -118,6 +119,22 @@ export function createBBCMos({readKey, output, electron}) {
         const k = readKey();
         if (k === 27) escaped = true;
         return k;
+    }
+    // Suspend *before* a synchronous service. A resumed OSWORD therefore
+    // never echoes a partial line twice or rewrites the JSR return frame.
+    function* waitInput(delay, line = false) {
+        if (!pendingInput || delay <= 0 || delay > 32767) return;
+        const deadline = delay === undefined ? Infinity : electron.cycles + delay * 20000;
+        while (!escaped && !(line ? queue.some(k => k === 13 || k === 27) : queue.length) &&
+            !pendingInput(line) && electron.cycles < deadline) {
+            yield {kind: 'input', mode: line ? 'line' : delay === undefined ? 'key' : 'poll',
+                remainingCs: delay === undefined ? null : Math.ceil((deadline - electron.cycles) / 20000)};
+        }
+    }
+    function* beforeService({pc, a, x, y}) {
+        if (pc === 0xffe0) yield* waitInput();
+        if (pc === 0xfff1 && a === 0) yield* waitInput(undefined, true);
+        if (pc === 0xfff4 && a === 129 && y < 128) yield* waitInput(word(x, y));
     }
     function requiredKey() {
         const k = key();
@@ -224,9 +241,22 @@ export function createBBCMos({readKey, output, electron}) {
     });
     // BASIC expressions and the compiled graphics import see the very
     // same keyboard, cursor and logical pixels as MOS and machine code.
-    function graphics(operation, [a, b]) {
+    function graphics(operation, args) {
         if (!electron) unsupported('graphics operation', operation);
+        const [a, b] = args;
         switch (operation) {
+            case ops.ENVELOPE: electron.music.envelope(args); return [];
+            case ops.SOUND_OFF: electron.music.off(); return [];
+            case ops.SOUND: {
+                if (a !== 1 && a !== 17) unsupported('Electron SOUND channel', a);
+                const delay = electron.music.waitForSlot(a);
+                if (!Number.isFinite(delay)) unsupported('SOUND queue blocked by indefinite note on channel', a);
+                // The note clock consumes ticks strictly in the past. Move
+                // one board cycle past the slot boundary, never spin on it.
+                if (delay) electron.advance(Math.ceil(delay * 2000) + 1);
+                if (!electron.music.sound(...args)) unsupported('SOUND queue full on channel', a);
+                return [];
+            }
             case ops.POS: return [screen.position().x];
             case ops.VPOS: return [screen.position().y];
             case ops.POINT: return [video.point(a, b)];
@@ -242,7 +272,7 @@ export function createBBCMos({readKey, output, electron}) {
             default: unsupported('graphics operation', operation);
         }
     }
-    return {services, graphics, observe: screen.observe, position: screen.position, advance(n) { cycles += n; },
+    return {services, graphics, ...(pendingInput && {waitInput, beforeService}), observe: screen.observe, position: screen.position, advance(n) { cycles += n; },
         time: () => clocks[0] + ticks({cycles: 0}),
         setTime(n) { clocks[0] = (n >>> 0) - ticks({cycles: 0}); },
         snapshot: () => calls || electron ? {...screen.snapshot(), calls} : undefined};

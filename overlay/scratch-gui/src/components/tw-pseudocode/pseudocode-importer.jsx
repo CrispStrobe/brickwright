@@ -2594,7 +2594,10 @@ class PseudocodeImporter extends React.Component {
         if ((this._assemblyRun || this.state.assemblySnapshot) &&
             (this.props.isVisible === false || prevProps.vm !== this.props.vm ||
                 prevState.lang !== this.state.lang || prevState.basicProfile !== this.state.basicProfile ||
-                prevState.buffers !== this.state.buffers || prevState.codeDocument !== this.state.codeDocument)) {
+                prevState.codeDocument !== this.state.codeDocument ||
+                // Only the exact draft object installed after a verified live
+                // patch may inherit this worker. Edits and reloads still stop it.
+                (prevState.buffers !== this.state.buffers && this.state.buffers !== this._assemblyRun?.patchedDraft))) {
             this.stopBasic6502();
         }
         // Route selection can change after render. Retire that old batch in
@@ -11676,6 +11679,7 @@ ${document.code}` : document.code;
     stopBasic6502 () {
         const run = this._assemblyRun;
         this._assemblyRun = null;
+        run?.player?.pause();
         run?.session?.stop();
         if (!this._unmounted) this.setState(() => this._assemblyRun ? null : {
             assemblySnapshot: null, ideHighlightedLine: null, ideHighlightIdentity: null,
@@ -11684,7 +11688,7 @@ ${document.code}` : document.code;
         });
     }
 
-    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys} = {}) {
+    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits} = {}) {
         if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
             this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram || this.codeDevice()) return;
         const profile = this.selectedBasicProfile();
@@ -11693,10 +11697,12 @@ ${document.code}` : document.code;
         const source = this.activeCode();
         if (!source.trim()) return this.setState({status: this.L.basicEmpty});
         let run = this._assemblyRun;
-        if (run?.pending) return;
+        const live = command === 'live';
+        if (run?.pending || (live && (cpu.machine !== 'electron' || !player || (run && !run.live))) ||
+            (['patch', 'back'].includes(command) && !run?.live)) return;
         if (!run) {
             this.disposeCodeRun();
-            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems()};
+            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems(), live};
             this._assemblyRun = run;
             recordDiagnostic('code', 'BASIC execution resolved', {profile: profile.id,
                 machine: 'scratch-stage', execution: 'worker'});
@@ -11706,6 +11712,7 @@ ${document.code}` : document.code;
         const current = () => !this._unmounted && this._assemblyRun === run &&
             this.props.isVisible !== false && this.ideEditorIdentity() === run.identity;
         run.pending = true;
+        if (live) run.player = player;
         this.setState({running: true, codeSessionRunning: true, codeRunLabel: cpu.label,
             status: '', basicIsBbc: false, basicRawOutput: '', basicDiagnostic: null, codeProblems: null,
             ...(!run.session && {assemblySnapshot: null, output: null})});
@@ -11714,14 +11721,20 @@ ${document.code}` : document.code;
                 const url = new URL('static/crispbasic/src/assembler/session.mjs', document.baseURI);
                 const {createAssemblySession} = await import(/* webpackIgnore: true */ url.href);
                 if (!current()) return;
-                const session = await createAssemblySession(source, {input, assembler: cpu.assembler,
-                    ...(cpu.machine && {machine: cpu.machine})});
+                const session = await createAssemblySession(source, {input: live ? '' : input, assembler: cpu.assembler,
+                    ...(cpu.machine && {machine: cpu.machine}), ...(live && {live: true}),
+                    ...(live && starterVisits !== undefined && {starterVisits})});
                 if (!current()) return session.stop();
                 run.session = session;
             }
-            const stop = await run.session.resume(command, {lines: this.state.assemblyBreakpoints || [], addresses, watches,
-                ...(cpu.machine === 'electron' && {keys: keys || []})});
+            const stops = {lines: this.state.assemblyBreakpoints || [], addresses, watches};
+            // The panel paints transient frames locally. Only a real stop or
+            // an explicit pause needs to rerender the whole Code workspace.
+            const stop = live ? await player.play(run.session, stops, current) :
+                await run.session.resume(command, {...stops, ...(cpu.machine === 'electron' && {keys: keys || []}),
+                    ...(command === 'patch' && {source: patch})});
             if (!current()) return;
+            if (run.live) stop.live = true;
             const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
             // Keep raw bytes in the snapshot. When the cursor moves via VDU,
             // show text cells instead of embedding command bytes in the output.
@@ -11733,7 +11746,7 @@ ${document.code}` : document.code;
                     String.fromCharCode(...cells.subarray(row * width, (row + 1) * width)).trimEnd()
                 ).join('\n').trimEnd();
             } else if (screen) output = text.replace(/\r\n|\n\r/g, '\n');
-            this.setState(() => current() ? {
+            const publish = () => this.setState(() => current() ? {
                 running: false, codeSessionRunning: false, codeRunLabel: '',
                 assemblySnapshot: stop, output: output || null,
                 ideHighlightedLine: line || null, ideHighlightIdentity: run.identity
@@ -11741,8 +11754,20 @@ ${document.code}` : document.code;
                 run.pending = false;
                 if (current() && stop.reason === 'end') this._assemblyRun = null;
             });
+            if (command === 'patch' && stop.reason === 'patch') {
+                const buffers = {...this.state.buffers, [profile.id]: patch};
+                run.patchedDraft = buffers;
+                this.setState(() => current() ? {buffers} : null, () => {
+                    delete run.patchedDraft;
+                    if (this._assemblyRun !== run || this._unmounted || this.state.buffers !== buffers) return;
+                    run.identity = this.ideEditorIdentity();
+                    run.ticket = this.beginCodeProblems();
+                    publish();
+                });
+            } else publish();
         } catch (error) {
             if (!current()) return;
+            run.player?.pause();
             run.session?.stop();
             this.setState(state => current() ? {
                 running: false, codeSessionRunning: false, codeRunLabel: '', assemblySnapshot: null,
@@ -16583,6 +16608,13 @@ ${document.code}` : document.code;
                 {inlineCpu &&
                     <React.Suspense fallback={null}>
                         <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
+                            source={inlineCpu.machine === 'electron' && !academyReadOnly ? this.activeCode() : undefined}
+                            lessons={this.state.codeExampleLibrary?.examplesForCode}
+                            onWorkshop={async lesson => {
+                                if (await this.chooseCodeExample(lesson, 'stage') && this.activeCode() === lesson.source) {
+                                    this.commandBasic6502('live');
+                                }
+                            }}
                             exampleInput={this.state.assemblyExampleInput?.profile === standaloneProfile.id ?
                                 this.state.assemblyExampleInput : null}
                             ref={panel => { this._assemblyPanel = panel; }}

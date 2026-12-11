@@ -7,7 +7,9 @@ import {assemblyMachine} from './electron-vdu.mjs';
 import {createBBCMos} from './mos.mjs';
 import {createZ80Call} from './bw-board/z80-guest.js';
 import {encodeZ80, Z80_FORMS} from './bw-board/z80-asm.js';
-import {data} from './format.mjs';
+import {data, instructionId} from './format.mjs';
+import {GRAPHICS_OPERATIONS as ops} from '../graphics-protocol.mjs';
+import {observeElectron} from './electron-monitor.mjs';
 import {prepareCall, CALL_TABLE} from './arguments.mjs';
 
 export const ASSEMBLY_LIMITS = Object.freeze({
@@ -146,7 +148,7 @@ function builtin({name, hex: hexadecimal}, [a, b, c]) {
  * The returned iterator owns all live state. Snapshots contain copies only.
  */
 export function createAssemblyInterpreter(source, {
-    assembler = 'nmos6502', machine, keys: heldKeys, input = '', onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
+    assembler = 'nmos6502', machine, keys: heldKeys, input = '', live = false, starterVisits, onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
     maxStatements = ASSEMBLY_LIMITS.defaultStatements
 } = {}) {
     for (const [name, n] of Object.entries({maxInstructions, maxStatements})) {
@@ -160,12 +162,17 @@ export function createAssemblyInterpreter(source, {
 
     if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
     const electron = assemblyMachine(assembler, machine, heldKeys);
+    if (typeof live !== 'boolean' || (live && !electron)) throw new TypeError('Live input requires Electron');
+    const monitor = live && observeElectron(electron);
+    const patches = new Map();
     const z80 = assembler === 'z80';
     const {main, prepared, parser} = parseCompilerSource(source, {assembler});
     const options = {trace: true, maxInstructions, onAssembly};
-    const keys = input.replace(/\r\n?|\n/g, '\r');
+    let keys = input.replace(/\r\n?|\n/g, '\r');
     let cursor = 0;
-    const mos = z80 ? undefined : createBBCMos({electron, output: write, readKey: () =>
+    const mos = z80 ? undefined : createBBCMos({electron, output: write,
+        pendingInput: live && (line => line ? keys.indexOf('\r', cursor) >= 0 || keys.indexOf('\x1b', cursor) >= 0 :
+            cursor < keys.length), readKey: () =>
         cursor < keys.length ? keys.charCodeAt(cursor++) : undefined});
     const guest = z80 ? createGuestRuntime({...options, startCPU: createZ80Call,
         instruction: (form, pc, opt, values) => encodeZ80({...form, pc, values})}) :
@@ -173,20 +180,64 @@ export function createAssemblyInterpreter(source, {
     const numbers = new Map(prepared.lines.map(row => [row.line, row.basicLine]));
     const procedures = new Map(parser.definitions.map(def => [def.name, def]));
     const variables = new Map(), phases = new Map(), arrays = new Map();
+    if (starterVisits !== undefined) {
+        if (!live || !Number.isInteger(starterVisits) || starterVisits < 0 || starterVisits >= 2 ** 17)
+            throw new TypeError('Invalid live Starter visit mask');
+        variables.set('Z%', 0x454c53);
+        variables.set('S%', starterVisits);
+    }
     let arrayCells = 0;
     let text = '', column = 0, opt = 3, deferred = false, depth = 0;
     let location = {line: 1, basicLine: 1, column: 1};
     const end = Symbol('END'), returned = Symbol('return');
     const frames = [];
 
+    const statementBudget = maxStatements;
+    function feed({input = '', elapsedCs = 0, keys: held} = {}) {
+        if (typeof input !== 'string' || /[^\x00-\xff]/.test(input) ||
+            keys.length - cursor + input.length > ASSEMBLY_LIMITS.input)
+            throw new RangeError('Expected at most 64 KiB of queued Latin-1 input');
+        if (!Number.isInteger(elapsedCs) || elapsedCs < 0 || elapsedCs > 32767)
+            throw new RangeError('Expected 0 to 32767 elapsed centiseconds');
+        if (held !== undefined) electron.setKeys(held);
+        if (input) {
+            keys = keys.slice(cursor) + input.replace(/\r\n?|\n/g, '\r');
+            cursor = 0;
+        }
+        electron.advance(elapsedCs * 20000);
+        maxStatements = statementBudget;
+        guest.renew();
+    }
+    // Never execute edited BASIC on a suspended call stack. Accept only a
+    // literal operand on an otherwise identical standalone immediate line.
+    function patch(next) {
+        if (typeof next !== 'string' || next.length > ASSEMBLY_LIMITS.source) fail('Invalid patch source');
+        const previous = source.split('\n'), lines = next.split('\n'), changes = [];
+        if (lines.length !== previous.length) fail('Keep the original lines when patching');
+        const literal = /^(\s*(?:\d+\s*)?(?:\.\w+\s+)?([A-Z]{3})\s*#\s*)(&[0-9a-fA-F]+|[0-9]+)(\s*(?:;.*)?)$/;
+        const byte = s => Number(s.replace('&', '0x'));
+        for (let i = 0; i < lines.length; i++) {
+            if (lines[i] === previous[i]) continue;
+            const a = previous[i].match(literal), b = lines[i].match(literal);
+            if (!a || !b || a[1] !== b[1] || a[4] !== b[4] || byte(b[3]) > 255)
+                fail('Only change a #0 to #255 or #&00 to #&FF literal on its own instruction line (line ' + (i + 1) + ')');
+            changes.push({line: i + 1, id: instructionId({mnemonic: a[2], mode: 'imm'}),
+                before: byte(a[3]), value: byte(b[3])});
+        }
+        if (!changes.length) fail('No immediate operand has changed');
+        guest.patchImmediates(changes);
+        for (const change of changes) patches.set(change.line, change.value);
+        source = next;
+    }
     function point({line, basicLine = numbers.get(line), column = 1}) {
         location = {line, basicLine, column};
         if (--maxStatements < 0) fail('BASIC statement limit reached', 'asm-statement-limit');
         return {kind: 'basic', ...location};
     }
     function write(s) {
-        if (text.length + s.length > ASSEMBLY_LIMITS.output) fail('Output limit reached', 'asm-output-limit');
+        if (!live && text.length + s.length > ASSEMBLY_LIMITS.output) fail('Output limit reached', 'asm-output-limit');
         text += s;
+        if (text.length > ASSEMBLY_LIMITS.output) text = text.slice(-ASSEMBLY_LIMITS.output);
         mos?.observe(s);
         for (const ch of s) {
             if (ch === '\r') column = 0;
@@ -287,7 +338,11 @@ export function createAssemblyInterpreter(source, {
                 finish?.();
                 return next.value;
             }
-            yield {kind: 'cpu', step: next.value};
+            if (next.value.kind === 'input') yield {...next.value, ...location};
+            else {
+                if (live) monitor.retire(next.value);
+                yield {kind: 'cpu', step: next.value};
+            }
         }
     }
     function* address(e, operand) {
@@ -359,6 +414,8 @@ export function createAssemblyInterpreter(source, {
                 if (!electron) unsupported(e.name);
                 const args = [];
                 for (const arg of e.args) args.push(integer(yield* expr(arg, operand)));
+                if (live && (e.operation === ops.GET || e.operation === ops.INKEY))
+                    for (const wait of mos.waitInput(args[0])) yield {...wait, ...location};
                 const [n] = mos.graphics(e.operation, args);
                 return e.name.endsWith('$') ? (n < 0 ? '' : String.fromCharCode(n)) : n;
             }
@@ -410,6 +467,7 @@ export function createAssemblyInterpreter(source, {
                 v.push(!(opt & 2) && fields[i] === 'e' ? (pc + t.z80.size) & 65535 : deferred ? 0 : n);
             }
         } else v = value ? yield* expr(value, true) : 0;
+        if (patches.has(t.line)) v = patches.get(t.line);
         // A forward branch does not defer an already-known zero-page operand.
         const valueDeferred = deferred;
         const target = branchTarget ? integer(yield* expr(branchTarget, true)) : undefined;
@@ -468,10 +526,27 @@ export function createAssemblyInterpreter(source, {
                 const name = scalar(item.variable);
                 if (s.lineMode && !name.endsWith('$')) unsupported('Numeric INPUT LINE');
                 if (item.question) write('? ');
-                if (cursor >= keys.length) fail('End of input');
-                const end = keys.indexOf('\r', cursor);
-                let line = keys.slice(cursor, end < 0 ? keys.length : end);
-                cursor += line.length + (end >= 0 ? 1 : 0);
+                let line = '';
+                if (live) {
+                    for (;;) {
+                        if (cursor >= keys.length) { yield {kind: 'input', mode: 'line', ...location}; continue; }
+                        const c = keys.charCodeAt(cursor++);
+                        if (c === 13) break;
+                        if (c === 127 || c === 8 || c === 21) {
+                            const n = c === 21 ? line.length : Math.min(line.length, 1);
+                            write('\x7f'.repeat(n));
+                            line = line.slice(0, line.length - n);
+                        } else if (c >= 32 && line.length < 255) {
+                            line += String.fromCharCode(c);
+                            write(String.fromCharCode(c));
+                        }
+                    }
+                } else {
+                    if (cursor >= keys.length) fail('End of input');
+                    const end = keys.indexOf('\r', cursor);
+                    line = keys.slice(cursor, end < 0 ? keys.length : end);
+                    cursor += line.length + (end >= 0 ? 1 : 0);
+                }
                 if (line.length > 255) fail('Input line exceeds 255 bytes');
                 if (!s.lineMode) {
                     line = line.replace(/^ +/, '');
@@ -600,6 +675,30 @@ export function createAssemblyInterpreter(source, {
                 continue;
             }
             switch (s.kind) {
+                case 'graphics-command': {
+                    if (!electron) unsupported(s.t.value);
+                    const args = [];
+                    for (const arg of s.args) args.push(integer(yield* expr(arg)));
+                    if (s.operation === ops.WAIT) {
+                        const delay = Math.max(0, args[0]);
+                        if (delay > 32767) fail('Expected WAIT up to 32767 centiseconds');
+                        const until = electron.cycles + delay * 20000;
+                        if (!live) electron.advance(delay * 20000);
+                        while (electron.cycles < until) yield {kind: 'input', mode: 'wait',
+                            remainingCs: Math.ceil((until - electron.cycles) / 20000), ...location};
+                    } else {
+                        if (live && s.operation === ops.SOUND && args[0] === 1) {
+                            const delay = electron.music.waitForSlot(1);
+                            if (Number.isFinite(delay) && delay > 0) {
+                                const until = electron.cycles + Math.ceil(delay * 2000) + 1;
+                                while (electron.cycles < until) yield {kind: 'input', mode: 'wait',
+                                    remainingCs: Math.ceil((until - electron.cycles) / 20000), ...location};
+                            }
+                        }
+                        mos.graphics(s.operation, args);
+                    }
+                    break;
+                }
                 case 'end': throw end;
                 case 'return':
                     if (!frames.length) unsupported('Return outside a procedure or function');
@@ -709,12 +808,13 @@ export function createAssemblyInterpreter(source, {
     }
     return {
         events: run(),
+        ...(live && {feed, patch}),
         ...(electron && {setKeys: values => electron.setKeys(values)}),
         snapshot: () => ({
             variables: Object.fromEntries(variables),
             arrays: Object.fromEntries(Array.from(arrays, ([name, {bounds, values}]) =>
                 [name, {bounds: bounds.slice(), values: values.slice()}])),
-            ...(electron && {electron: electron.snapshot()}),
+            ...(electron && {electron: live ? monitor.snapshot() : electron.snapshot()}),
             memory: guest.copyMemory(), text, ...(mos && {screen: mos.snapshot()})
         })
     };

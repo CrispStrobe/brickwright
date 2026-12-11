@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import * as live from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
 import * as video from '../overlay/scratch-gui/src/lib/basic-electron-video.js';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 
@@ -20,7 +21,8 @@ const code = gui('@babel/core').transformSync(readFileSync(new URL(
 }).code;
 const module = {exports: {}};
 new Function('require', 'module', 'exports', code)(
-    name => name === '../../lib/basic-electron-video.js' ? video : gui(name), module, module.exports);
+    name => name === '../../lib/basic-electron-video.js' ? video :
+        name === '../../lib/basic-electron-live.js' ? live : gui(name), module, module.exports);
 const Panel = module.exports.default;
 const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
 
@@ -226,9 +228,10 @@ test('a gallery input stays editable until Run and the MOS read shows a service 
     change('watches', '0710');
     click('continue');
     assert.equal(requests[0][1].input, 'Grace\n');
-    const session = await createAssemblySession(source, {input: requests[0][1].input});
+    const [command, {input, ...stops}] = requests[0];
+    const session = await createAssemblySession(source, {input});
     t.after(() => session.stop());
-    const snapshot = await session.resume(...requests[0]);
+    const snapshot = await session.resume(command, stops);
     update({snapshot, locale: 'de'});
     assert.equal(find('input').props.disabled, true);
     assert.equal(find('input').props.value, 'Grace\n');
@@ -330,4 +333,71 @@ test('a ULA watch exposes a 400 ms tone preview only after an explicit click, an
     assert.deepEqual(calls, ['open', 'resume', ['square', 31250 / 71, 3], ['stop', 3.4]]);
     update({snapshot: null});
     assert.equal(calls.at(-1), 'close');
+});
+
+test('Live captures short taps and overlapping switches without trapping Tab, and releases on blur', async () => {
+    const requests = [], calls = [];
+    const sink = {
+        start: () => true, update: () => calls.push('tick'), stop: () => calls.push('mute'),
+        finish: () => calls.push('drain')
+    };
+    const player = live.createLiveDisplay(() => {
+        if (requests.length === 1) player.release();
+    }, sink);
+    const event = (key, code) => ({key, code, preventDefault () { this.prevented = true; }, stopPropagation () {}});
+    player.start(undefined, [-99]);
+    const tab = event('Tab', 'Tab');
+    player.key(tab, true);
+    assert.equal(tab.prevented, undefined);
+    player.key(event('Shift', 'ShiftLeft'), true);
+    player.key({...event('A'), nativeEvent: event('A', 'KeyA')}, true);
+    player.key({...event('a'), nativeEvent: event('a', 'KeyA')}, false);
+    player.key(event('S', 'KeyS'), true);
+    const mock = {resume: async (command, options) => {
+        requests.push(options);
+        assert.equal(command, 'continue');
+        return {reason: requests.length === 1 ? 'input' : 'end'};
+    }};
+    await player.play(mock, {watches: [0x72]}, () => true);
+    assert.deepEqual(requests[0].keys, [-99, -1, -82, -66]);
+    assert.equal(requests[0].input, 'AS');
+    assert.deepEqual(requests[1].keys, [-99]);
+    assert.equal(requests[1].input, '');
+    assert.deepEqual(calls, ['tick', 'drain']);
+    player.start(undefined, []);
+    await assert.rejects(player.play({resume: async () => { throw new Error('worker error'); }}, {}, () => true),
+        /worker error/);
+    assert.equal(calls.at(-1), 'mute');
+});
+
+test('a paused live panel offers valid one-byte edits and links the video heatmap to RAM', async t => {
+    const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/electron/pixels.bas',
+        import.meta.url), 'utf8').replace(/\r?\n/g, '\r\n');
+    const session = await createAssemblySession(source, {machine: 'electron', live: true});
+    t.after(() => session.stop());
+    const snapshot = await session.resume('continue', {watches: [0x3000]});
+    const {update, find, click, change, requests} = mount(t);
+    update({source, snapshot: {...snapshot, live: true}, machine: 'electron', cpuLabel: 'Acorn Electron'});
+    assert.equal(find('back').props.disabled, false);
+    const options = find('operand').findAllByType('option');
+    const slot = options.findIndex(node => text(node).includes('LDA #&FF'));
+    assert.ok(slot >= 0);
+    act(() => find('operand').props.onChange({target: {selectedIndex: slot}}));
+    change('byte', '256');
+    assert.equal(find('apply').props.disabled, true);
+    change('byte', '&AA');
+    click('apply');
+    assert.equal(requests[0][0], 'patch');
+    assert.equal(requests[0][1].patch, source.replace('#&FF', '#&AA'));
+    const pages = find('heat').findAllByType('button');
+    assert.equal(pages.length, 80);
+    assert.match(pages[0].props.title, /^&3000 · [1-9]/);
+    act(() => pages[2].props.onClick());
+    assert.equal(find('ram').findByType('input').props.value, '&3200');
+    const patch = await session.resume('patch', {source: requests[0][1].patch});
+    assert.equal(patch.reason, 'patch');
+    assert.equal(patch.memory[0x200a], 0xaa);
+    update({snapshot: {...patch, live: true}, source: requests[0][1].patch, locale: 'de'});
+    assert.equal(find('back').props.disabled, true);
+    assert.match(text(find('status')), /Operand geändert/);
 });

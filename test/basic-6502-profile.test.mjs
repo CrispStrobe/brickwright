@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {createLiveDisplay, visitWorkshop, workshopTarget} from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
+import {withAssembly, starterWorkshops, byeSource} from '../packages/crisp-basic/examples/assembler/electron-starter.mjs';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 import {basicProfileFor, basicProfileCompatible, codeLanguageRoutes}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -72,7 +74,7 @@ const importer = readFileSync(new URL(
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async runBasic () {', 'commandBasic6502 (command) {', 'stopBasic6502 () {',
-    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys} = {}) {",
+    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits} = {}) {",
     'stopCodeRun () {', 'disposeCodeRun () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n')
     .replace('import(/* webpackIgnore: true */ url.href)', 'loadWorkerModule(url)');
@@ -441,14 +443,17 @@ const electronExamples = examplesForCode.filter(item => item.profile === electro
 const electronResults = {pixels: 'Cursor 5 2 Byte 255', colour: '', keys: 'BASIC 0 0 MOS 0 0',
     tone: 'Hz 440.140845', irq: 'IRQ 1', strings: ''};
 
-test('Electron has a separate in-app route and six editable bilingual examples', () => {
+test('Electron has a separate in-app route, six hardware examples and both editions of the Starter collection', () => {
     const offline = {remoteImages: false, remoteToolchains: false};
     const entry = codeIdeRouteSummary('basic', null, offline).routes.find(row => row.id === electron.id);
     assert.ok(entry.available);
     assert.equal(entry.output.format, 'Acorn Electron · BBC BASIC + 6502');
     assert.deepEqual(electron.inlineCpu, {assembler: 'nmos6502', label: 'Acorn Electron', machine: 'electron'});
     for (const device of ['eater6502', 'z80', 'pico']) assert.ok(!basicProfileCompatible(electron, device));
-    assert.deepEqual(electronExamples.map(row => row.id), Object.keys(electronResults).map(id => 'basic-electron6502-' + id));
+    assert.deepEqual(electronExamples.map(row => row.id), [
+        ...Object.keys(electronResults).map(id => 'basic-electron6502-' + id),
+        ...starterWorkshops.map(({id, lang}) => `basic-electron6502-starter-${id}-${lang}`)
+    ]);
     assert.equal(electron.starter, electronExamples[0].source);
     for (const item of electronExamples) {
         assert.equal(matchesCodeExampleScope(item, {...scope, basicProfile: electron.id}), true);
@@ -545,4 +550,157 @@ test('the importer updates held keys at a watchpoint without restarting the proc
     await editor.resumeBasic6502('continue', {keys: [-1]});
     assert.equal(normalized(editor.state.output), 'BASIC -1 -1 MOS 255 0');
     assert.deepEqual(editor.state.assemblySnapshot.electron.keys, [-1]);
+});
+
+const starter = (id, lang) => electronExamples.find(row => row.id === `basic-electron6502-starter-${id}-${lang}`);
+
+for (const lang of ['en', 'de']) {
+    test('the ' + lang + ' Starter picker sources and finite input match the pinned workshops', async () => {
+        const rows = starterWorkshops.filter(row => row.lang === lang);
+        assert.equal(rows.length, 19);
+        for (const {id, input} of rows) {
+            const example = starter(id, lang);
+            const path = new URL('../packages/crisp-basic/examples/electron-starter/' + id + '.bas', import.meta.url);
+            assert.equal(example.source, withAssembly(id, id === 'bye' ? byeSource : readFileSync(path, 'utf8'), lang).trimEnd() + '\n');
+            assert.equal(example.assemblyInput, input);
+            const editor = fixture();
+            try {
+                await editor.applyBasicProfile(electron);
+                editor.setActiveCode(example.source);
+                await editor.resumeBasic6502('continue', {input: example.assemblyInput});
+                const stop = editor.state.assemblySnapshot;
+                assert.equal(stop?.reason, 'end', id + ' ' + editor.state.status);
+                assert.ok(stop.instructions > 0 && stop.electron.pixels.length > 0, id);
+                assert.equal(workshopTarget(electronExamples, example.source, stop), null);
+                if (id === 'intro') {
+                    assert.equal(stop.variables['starter$'], 'piano');
+                    assert.equal(workshopTarget(electronExamples, example.source, {...stop, live: true}), starter('piano', lang));
+                }
+            } finally {
+                editor.stopBasic6502();
+            }
+        }
+    });
+}
+
+const stroke = (key, code = 'Key' + key.toUpperCase()) => ({key, code, preventDefault () {}, stopPropagation () {}});
+const tap = (player, key) => {
+    player.key(stroke(key), true);
+    player.key(stroke(key), false);
+};
+
+test('live PIANO steps into USR, rewinds, patches the suspended CPU, plays a higher note and reopens the edited draft',
+    {timeout: 15000}, async t => {
+        const editor = fixture(), source = starter('piano', 'de').source;
+        const notes = [];
+        let frames = 0;
+        const player = createLiveDisplay(stop => {
+            if (++frames > 30) return player.pause();
+            if (stop.reason === 'input') tap(player, stop.instructions ? 'q' : 'a');
+        }, {start: () => true, stop () {}, finish () {}, update: frame => {
+            for (const note of frame.sound.notes || []) if (note.action === 'note') notes.push(note.pitch);
+        }});
+        t.after(() => editor.stopBasic6502());
+        await editor.applyBasicProfile(electron);
+        editor.setActiveCode(source);
+        const current = () => editor.state.assemblySnapshot;
+        player.start(undefined, []);
+        await editor.resumeBasic6502('live', {input: 'Q', watches: [0x72], player});
+        const session = editor._assemblyRun.session;
+        assert.equal(current().reason, 'write');
+        assert.equal(current().memory[0x72], 100);
+        assert.equal(current().variables['note%'], 0);
+        assert.equal(current().instructions, 1);
+        await editor.commandBasic6502('step');
+        assert.equal(current().lastStep.text, 'CLC');
+        assert.equal(current().canBack, true);
+        await editor.commandBasic6502('back');
+        assert.equal(current().instructions, 1);
+        await editor.commandBasic6502('step');
+        await editor.resumeBasic6502('patch', {patch: source.replace('ADC #0', 'ADC #256')});
+        assert.equal(current().reason, 'rejected');
+        assert.equal(editor.activeCode(), source);
+        const edit = source.replace('ADC #0', 'ADC #48');
+        await editor.resumeBasic6502('patch', {patch: edit});
+        assert.equal(current().reason, 'patch');
+        assert.equal(current().canBack, false);
+        assert.equal(editor.activeCode(), edit);
+        assert.equal(editor.state.ideHighlightIdentity, editor.ideEditorIdentity());
+        assert.equal(editor._assemblyRun.session, session);
+        await editor.commandBasic6502('step');
+        assert.equal(current().lastStep.after.a, 148);
+        player.start(current().electron, []);
+        await editor.resumeBasic6502('live', {player});
+        assert.equal(current().reason, 'end');
+        assert.equal(current().memory[0x73], 148);
+        assert.ok(notes.includes(148));
+        assert.equal(editor._assemblyRun, null);
+        const document = readCodeDocument(JSON.parse(serializeCodeDocument(editor.codeDocumentSnapshot())));
+        const reopened = fixture(), restored = reopened.codeDocumentState(document);
+        reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, document)});
+        assert.equal(reopened.activeCode(), edit);
+        assert.equal(reopened.state.basicProfile, 'electron6502');
+        assert.equal(workshopTarget(electronExamples, edit, current()), null);
+    });
+
+test('live INTRO opens only an unmodified, known workshop in the same language', async t => {
+    const editor = fixture(), intro = starter('intro', 'de'), piano = starter('piano', 'de');
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(electron);
+    editor.setActiveCode(intro.source);
+    const player = createLiveDisplay(() => player.pause());
+    player.start(undefined, []);
+    tap(player, ' ');
+    tap(player, '3');
+    tap(player, 'Enter');
+    await editor.resumeBasic6502('live', {player});
+    const stop = editor.state.assemblySnapshot;
+    assert.equal(stop.reason, 'end');
+    assert.equal(workshopTarget(electronExamples, intro.source, stop), piano);
+    assert.equal(workshopTarget(electronExamples, intro.source + '\n', stop), null);
+    const invalid = {...stop, variables: {'starter$': '../other'}};
+    assert.equal(workshopTarget(electronExamples, intro.source, invalid), null);
+    assert.equal(workshopTarget(electronExamples, piano.source, stop), intro);
+});
+
+test('an explicit live pause leaves GET pending and Stop cancels an idle worker', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(electron);
+    editor.setActiveCode('n%=17\na$=GET$\nEND');
+    const player = createLiveDisplay(() => player.pause());
+    player.start(undefined, []);
+    await editor.resumeBasic6502('live', {player});
+    assert.equal(editor.state.assemblySnapshot.reason, 'input');
+    assert.equal(editor.state.assemblySnapshot.variables['n%'], 17);
+    const session = editor._assemblyRun.session;
+    player.start(editor.state.assemblySnapshot.electron, []);
+    const pending = editor.resumeBasic6502('live', {player});
+    editor.stopBasic6502();
+    await pending;
+    await assert.rejects(session.resume(), /stopped/);
+    assert.equal(editor.state.assemblySnapshot, null);
+    assert.equal(editor.state.running, false);
+});
+
+test('BYE receives one visit per activity across both languages, only in a live gallery session', async t => {
+    const visit = (id, lang, mask) => visitWorkshop(electronExamples, starter(id, lang).source, mask);
+    const piano = visit('piano', 'de', 0);
+    assert.deepEqual(piano, {visited: 4});
+    assert.deepEqual(visit('piano', 'en', piano.visited), piano);
+    const solver = visit('solver', 'en', piano.visited);
+    assert.deepEqual(solver, {visited: 65540});
+    const bye = visit('bye', 'de', solver.visited);
+    assert.deepEqual(bye, {visited: 65540, starterVisits: 65540});
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(electron);
+    editor.setActiveCode(starter('bye', 'de').source);
+    const player = createLiveDisplay(() => player.pause());
+    player.start(undefined, []);
+    await editor.resumeBasic6502('live', {player, starterVisits: bye.starterVisits});
+    const stop = editor.state.assemblySnapshot;
+    assert.equal(stop.reason, 'input');
+    assert.equal(stop.variables['visits%'], 2);
+    assert.equal(stop.variables['S%'], bye.visited);
 });

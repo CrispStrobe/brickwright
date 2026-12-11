@@ -8,11 +8,14 @@ function stops(values, min) {
 }
 
 export async function createAssemblySession(source, {
-    assembler = 'nmos6502', machine, keys, input = '', maxInstructions, maxStatements, timeoutMs = 10000, workerURL
+    assembler = 'nmos6502', machine, keys, input = '', live = false, starterVisits, maxInstructions, maxStatements, timeoutMs = 10000, workerURL
 } = {}) {
     if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
     if (machine !== undefined && (machine !== 'electron' || assembler !== 'nmos6502'))
         throw new TypeError('Expected the Electron machine with nmos6502');
+    if (typeof live !== 'boolean' || live && !machine) throw new TypeError('Live input requires Electron');
+    if (starterVisits !== undefined && (!live || !Number.isInteger(starterVisits) ||
+        starterVisits < 0 || starterVisits >= 2 ** 17)) throw new TypeError('Invalid live Starter visit mask');
     function held(values) {
         if (values === undefined) return undefined;
         if (!machine || !Array.isArray(values) || values.length > 128 ||
@@ -34,7 +37,7 @@ export async function createAssemblySession(source, {
     const worker = node ? new (await import('node:worker_threads')).Worker(url, {execArgv: []}) :
         new Worker(url, {type: String(url).startsWith('blob:') ? 'classic' : 'module'});
     let pending, closed, timer;
-    let start = {source, options: {assembler, machine, keys: initialKeys, input, maxInstructions, maxStatements}};
+    let start = {source, options: {assembler, machine, live, starterVisits, keys: initialKeys, input, maxInstructions, maxStatements}};
 
     function finish(error) {
         if (closed) return;
@@ -62,11 +65,18 @@ export async function createAssemblySession(source, {
         worker.onmessageerror = () => finish(new Error('Invalid assembly worker message'));
     }
     return {
-        async resume(command = 'continue', {lines = [], addresses = [], watches = [], keys} = {}) {
+        async resume(command = 'continue', {lines = [], addresses = [], watches = [], keys, input = '', elapsedCs = 0, source} = {}) {
             if (closed) throw closed;
             if (pending) throw new Error('Assembly worker already running');
-            if (!['step', 'basic', 'continue'].includes(command)) throw new Error('Unknown assembly command');
-            const request = {start, command, keys: held(keys), lines: stops(lines, 1),
+            if (!['step', 'basic', 'continue'].includes(command) && !(live && ['back', 'patch'].includes(command)))
+                throw new Error('Unknown assembly command');
+            if (!live) input = ''; // Scripted callers may reuse their initial options on resume.
+            if (typeof input !== 'string' || input.length > 65536 || /[^\x00-\xff]/.test(input) ||
+                !Number.isInteger(elapsedCs) || elapsedCs < 0 || elapsedCs > 32767)
+                throw new RangeError('Invalid live input or elapsed centiseconds');
+            if (command === 'patch' && (typeof source !== 'string' || source.length > 65536))
+                throw new TypeError('Expected BASIC patch source up to 64 KiB');
+            const request = {start, command, input, elapsedCs, ...(command === 'patch' && {source}), keys: held(keys), lines: stops(lines, 1),
                 addresses: stops(addresses, 0), watches: stops(watches, 0)};
             start = null;
             return new Promise((resolve, reject) => {

@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createAssemblyInterpreter} from '../src/assembler/interpreter.mjs';
 import {createAssemblySession} from '../src/assembler/session.mjs';
-import {starterWorkshops, withAssembly} from '../examples/assembler/electron-starter.mjs';
+import {menuIds, workshopChecks} from './helpers/assembler-workshops.mjs';
+import {byeSource, starterWorkshops, withAssembly} from '../examples/assembler/electron-starter.mjs';
 
 const options = {machine: 'electron'};
 const read = name => readFile(new URL('../examples/' + name + '.bas', import.meta.url), 'utf8');
+const starter = id => id === 'bye' ? byeSource : read('electron-starter/' + id);
 const lesson = name => read('assembler/electron/' + name);
 function run(source, extra, visit) {
     const vm = createAssemblyInterpreter(source, {...options, ...extra});
@@ -122,24 +124,195 @@ test('Electron reserves video even in MODE 6 and leaves the original profiles al
     assert.equal(original.electron, undefined);
 });
 
-for (const {id, input} of starterWorkshops) {
-    test('Electron Starter mixed workshop · ' + id, async () => {
-        const source = withAssembly(id, await read('electron-starter/' + id));
+test('the workshop menu covers every Starter in this branch twice, with distinct English and German listings', async () => {
+    const titles = new Set(starterWorkshops.map(row => row.title));
+    const ids = Object.keys(workshopChecks);
+    assert.equal(titles.size, 2 * ids.length);
+    const manifest = JSON.parse(await readFile(new URL('../examples/electron-starter/manifest.json', import.meta.url)));
+    assert.deepEqual([...ids].sort(), [...manifest.programs.map(row => row.id), 'bye'].sort());
+    for (const lang of ['en', 'de']) {
+        const rows = starterWorkshops.filter(row => row.lang === lang);
+        assert.deepEqual(rows.map(row => row.id), ids);
+        assert.ok(rows.every(row => row.hint.includes('&72') || row.hint.includes('&0072')));
+    }
+    const piano = await read('electron-starter/piano');
+    assert.throws(() => withAssembly('piano', piano, 'fr'), /language/);
+    assert.throws(() => withAssembly('piano', piano.replace('PROCmain', 'PROCother')), /changed/);
+});
+
+for (const {id, input, lang, title} of starterWorkshops) {
+    test('Electron Starter mixed workshop · ' + title, async () => {
+        const source = withAssembly(id, await starter(id), lang);
+        const [byte, en, de] = workshopChecks[id];
         let count = 0;
-        const {memory, electron, text, variables} = run(source, {input}, step => {
+        const {memory, electron, screen, variables, arrays} = run(source, {input}, step => {
             count += step.writes.filter(w => w.address === 0x72).length;
         });
         assert.equal(count, 1);
-        assert.equal(memory[0x72], {patterns: 2, sketch: 208, turtle: 4, clock: 35, greeter: 97, solver: 3, planets: 5}[id]);
+        assert.equal(memory[0x72], byte);
+        assert.ok(String.fromCharCode(...screen.cells).includes(lang === 'de' ? de : en));
         assert.ok(electron.pixels.some(Boolean));
         if (id === 'patterns') {
             assert.equal(variables['patternGroups%'], 160);
             assert.equal(electron.palette[1], 2);
         }
-        if (id === 'greeter') assert.match(text, /Make way for Ada!/);
+        if (id === 'piano') assert.deepEqual([memory[0x73], variables['playPitch%']], [100, 100]);
+        if (id === 'keyboard') assert.equal(variables['typingErrors%'], 1);
+        if (id === 'biorhythms') assert.equal(variables['bar%'], 2);
+        if (id === 'island') assert.equal(variables['bar%'], 160);
+        if (id === 'rivergame') assert.deepEqual([variables['riverMoves%'], variables['riverStatus%']], [7, 3]);
+        if (id === 'bugzap') assert.equal(variables.bolty, 156);
+        if (id === 'dodgems') assert.equal(variables['want%'], 1);
+        if (id === 'marslander') assert.equal(variables.angle, 7);
+        if (id === 'gomoku') {
+            assert.equal(variables['packed%'], 0x56);
+            assert.equal(variables['moves%'], 2);
+            assert.equal(arrays['board%'].values[6 * 11 + 5], 1);
+            assert.ok(arrays['board%'].values.includes(2));
+        }
+        if (id === 'bye') {
+            assert.equal(variables['byeWords$'], 'Hello!');
+            assert.equal(variables['byeInk%'], 3);
+            assert.equal(String.fromCharCode(...screen.cells).split('Hello!').length, 4);
+        }
+        if (id === 'intro') assert.equal(variables['starter$'], 'piano');
         if (id === 'clock') assert.equal(variables['marker%'], 70);
         if (id === 'sketch' || id === 'turtle') assert.equal(memory[variables['stampAt%']], 102);
         if (id === 'planets') assert.equal(memory[0x3026], 136);
         if (id === 'solver') assert.equal(memory[0x7d83], 255);
     });
 }
+
+// Run the same journeys again with an initially empty keyboard. No key
+// exists until the program is actually waiting for it.
+for (const lang of ['en', 'de']) {
+    test('each ' + lang + ' workshop waits for its player and consumes one live character at a time', async () => {
+        for (const {id, input} of starterWorkshops.filter(w => w.lang === lang)) {
+            const source = withAssembly(id, await starter(id), lang);
+            const vm = createAssemblyInterpreter(source, {...options, live: true});
+            let index = 0, writes = 0;
+            for (const event of vm.events) {
+                if (event.kind === 'input' && event.mode === 'wait') {
+                    // A full SOUND queue consumes guest time, no key.
+                    assert.ok(event.remainingCs > 0 && event.remainingCs < 100);
+                    vm.feed({elapsedCs: event.remainingCs});
+                } else if (event.kind === 'input') {
+                    assert.ok(index < input.length, id + ' requested unexpected input on line ' + event.line);
+                    vm.feed({input: input[index++], elapsedCs: 1});
+                }
+                if (event.step?.writes.some(w => w.address === 0x72)) writes++;
+            }
+            assert.equal(index, input.length, id);
+            assert.equal(writes, 1, id);
+            const result = vm.snapshot();
+            assert.equal(result.memory[0x72], workshopChecks[id][0], id);
+            assert.ok(result.electron.pixels.some(Boolean), id);
+            assert.ok(result.electron.cycles >= index * 20000, id);
+        }
+    });
+
+    test('INTRO ' + lang + ' maps validated numbers to the matching local edition and supports cancel', async () => {
+        const source = withAssembly('intro', await read('electron-starter/intro'), lang);
+        for (const [i, id] of menuIds.entries()) {
+            const state = run(source, {input: ' ' + (i + 1) + '\n'});
+            assert.equal(state.variables['starter$'], id);
+            assert.ok(starterWorkshops.some(w => w.lang === lang && w.id === id));
+            assert.equal(state.memory[0x72], i + 1);
+        }
+        for (const input of ['Q', ' D\nQ', ' 0\n19\nno\nN\nQ\n']) {
+            const state = run(source, {input});
+            assert.equal(state.variables['starter$'], '');
+            assert.equal(state.memory[0x72], 0);
+        }
+    });
+}
+
+test('CLOCK can end before its time is set', async () => {
+    const clock = withAssembly('clock', await read('electron-starter/clock'));
+    for (const input of ['Q\n', '10\nQ\n', '10\n20\nQ\n']) {
+        assert.equal(run(clock, {input}).variables['marker%'], 0);
+    }
+});
+
+async function liveWorkshop(t, name, lang = 'en') {
+    const source = withAssembly(name, await starter(name), lang);
+    const session = await createAssemblySession(source, {...options, live: true});
+    t.after(() => session.stop());
+    async function play(input = '', elapsedCs = 0, watches = []) {
+        let state = await session.resume('continue', {input, elapsedCs, watches});
+        for (let i = 0; state.reason === 'slice' && i < 100; i++)
+            state = await session.resume('continue', {watches});
+        assert.notEqual(state.reason, 'slice', name + ' failed to reach an input or debugger stop');
+        return state;
+    }
+    assert.equal((await play()).reason, 'input');
+    return {session, play, source};
+}
+
+test('PIANO plays the same key before and after an in-place octave edit, preserving the suspended note', async t => {
+    const {session, play, source} = await liveWorkshop(t, 'piano', 'de');
+    const first = await play('a', 1);
+    assert.equal(first.variables['playPitch%'], 100);
+    const stop = await play('a', 30, [0x72]);
+    assert.equal(stop.reason, 'write');
+    assert.equal(stop.variables['note%'], 0);
+    assert.equal(stop.memory[0x72], 100);
+    assert.equal((await session.resume('step')).lastStep.text, 'CLC');
+    const patched = await session.resume('patch', {source: source.replace('ADC #0', 'ADC #48')});
+    assert.equal(patched.reason, 'patch', patched.message);
+    const resumed = await play();
+    assert.equal(resumed.memory[0x73], 148);
+    assert.equal(resumed.variables['playPitch%'], 148);
+    assert.deepEqual(resumed.electron.sound.notes.map(n => n.pitch), [100, 148]);
+    assert.ok(String.fromCharCode(...resumed.screen.cells).includes('Tonhoehe 148'));
+    const high = await play('k', 30);
+    assert.equal(high.memory[0x73], 196);
+    const end = await play('q', 1);
+    assert.equal(end.reason, 'end');
+    assert.equal(end.electron.sound.notes.at(-1).action, 'off');
+});
+
+test('the live games progress, restart in place and finish via Q', async t => {
+    const lander = await liveWorkshop(t, 'marslander');
+    await lander.play('DW', 12);
+    const flight = (await lander.play('', 4)).variables;
+    assert.ok(flight.fuel < 100 && flight.angle === 7);
+    const reset = (await lander.play('R', 1)).variables;
+    assert.deepEqual([reset.fuel, reset.angle], [100, 0]);
+
+    const bug = await liveWorkshop(t, 'bugzap', 'de');
+    const fired = await bug.play('D ', 1);
+    assert.equal(fired.variables.bolty, 156);
+    assert.equal(fired.electron.sound.notes.at(-1).pitch, 176);
+    assert.ok((await bug.play('', 12)).variables.bolty > 156);
+    assert.equal((await bug.play('R', 1)).variables['shot%'], 0);
+
+    const car = await liveWorkshop(t, 'dodgems');
+    const first = await car.play('W', 14);
+    assert.equal(first.variables['score%'], 10);
+    assert.equal(first.electron.sound.notes.at(-1).pitch, 140);
+    assert.equal((await car.play('', 14)).variables['py%'], 2);
+    assert.equal((await car.play('R', 1)).variables['score%'], 0);
+
+    const game = await liveWorkshop(t, 'gomoku', 'de');
+    assert.equal((await game.play('D ', 1)).variables['moves%'], 2);
+    assert.equal((await game.play('R', 1)).variables['moves%'], 0);
+    for (const {play} of [lander, bug, car, game]) assert.equal((await play('Q')).reason, 'end');
+});
+
+test('BYE counts distinct activity bits and supports an editable bilingual finale with undo and redo', () => {
+    const source = withAssembly('bye', byeSource, 'de');
+    // Set three activity bits plus one above the range. INTRO and BYE
+    // should never contribute to the visit total.
+    const recap = run('Z%=&454C53:S%=&30009\n' + source, {input: 'Q'});
+    assert.match(recap.text, /Programme besucht +3 \/ 17/);
+    const custom = run(source.replace('ADC #0', 'ADC #48'), {input: 'LEHallo\n2\x89\x8bUU\n!'});
+    assert.deepEqual([custom.variables['byeWords$'], custom.variables['byeCount%'], custom.variables['byeInk%']],
+        ['Hallo', 4, 2]);
+    assert.deepEqual([custom.memory[0x72], custom.memory[0x73]], [85, 133]);
+    assert.equal(String.fromCharCode(...custom.screen.cells).split('Hallo').length, 5);
+    assert.deepEqual(custom.electron.sound.notes.map(n => n.pitch), [133, 133, 133, 133]);
+    const simple = run(source, {input: ' !'});
+    assert.match(simple.text, /Bis zum naechsten Mal!/);
+    assert.deepEqual(simple.electron.sound.notes.map(n => n.pitch), [81, 69, 53]);
+});

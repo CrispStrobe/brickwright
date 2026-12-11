@@ -20,7 +20,10 @@ BASIC programs.
   [offline editor and debugger](examples/assembler/README.md#offline-6502-lab)
   for editable NMOS 6502, W65C02 and [Z80](examples/assembler/Z80.md) programs.
   Use `npm run package:assembler -- --electron` to start the
-  [Electron lab](examples/assembler/ELECTRON.md) at a live video RAM write.
+  [Electron lab](examples/assembler/ELECTRON.md) at a video RAM write. To play PIANO, pause
+  inside USR and transpose a note without restarting, build
+  `npm run package:assembler -- --live` and open
+  [the live workshops](examples/assembler/ELECTRON-WORKSHOPS.md).
 - **Edit and debug** in [native builds of SDLIDE and TouchIDE](docs/ide-build-status.md).
   CrispBASIC also provides a [source debugger](docs/debug-protocol.md) for
   independently compiled code.

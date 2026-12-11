@@ -24,6 +24,7 @@ export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
     'src/bbc-sound.mjs', 'src/web-audio-sound.mjs',
     'src/assembler/session.mjs', 'src/assembler/debug-worker.mjs', 'src/assembler/interpreter.mjs',
     'src/assembler/electron-vdu.mjs', 'src/assembler/bw-board/electron.js',
+    'src/assembler/electron-audio.mjs', 'src/assembler/electron-keys.mjs', 'src/assembler/electron-monitor.mjs',
     'src/assembler/arguments.mjs', 'src/assembler/mos.mjs', 'src/assembler/guest.mjs', 'src/assembler/bw-board/nmos6502-guest.js',
     'src/assembler/bw-board/nmos6502.js', 'src/assembler/bw-board/w65c02.js', 'src/assembler/bw-board/w65c02-disasm.js',
     'src/assembler/bw-board/z80.js', 'src/assembler/bw-board/z80-guest.js', 'src/assembler/bw-board/z80-disasm.js',
