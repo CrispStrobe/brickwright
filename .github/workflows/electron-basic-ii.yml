@@ -1,0 +1,48 @@
+name: Electron BASIC II listings
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/electron-basic-ii.yml'
+      - 'examples/electron-basic-ii/**'
+      - 'examples/electron-cassette/**'
+      - 'overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js'
+      - 'scripts/probe-electron-projects.mjs'
+      - 'test/electron-projects.test.mjs'
+      - 'scripts/probe-electron-cassette.mjs'
+      - 'test/electron-cassette.test.mjs'
+      - 'scripts/lib/electron-basic-ii*.mjs'
+      - 'scripts/probe-electron-basic-ii.mjs'
+      - 'scripts/probe-electron-memory.mjs'
+      - 'scripts/probe-electron-profiles.mjs'
+      - 'packages/crisp-basic/examples/electron-starter/**'
+      - 'packages/crisp-basic/scripts/electron-starter-*.mjs'
+      - 'test/electron-memory.test.mjs'
+      - 'test/electron-gomoku.test.mjs'
+      - 'test/electron-drawing.test.mjs'
+      - 'test/electron-keyboard.test.mjs'
+      - 'test/electron-projection.test.mjs'
+      - 'test/electron-solver.test.mjs'
+permissions:
+  contents: read
+jobs:
+  listings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check the storage inventory, branches and bilingual listings without ROM images
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs test/electron-projects.test.mjs
+      - name: Reproduce the exported source files in a fresh directory
+        run: |
+          node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"
+          diff -ru --exclude=README.md examples/electron-basic-ii "$RUNNER_TEMP/basic-ii"
+          node scripts/probe-electron-projects.mjs --out "$RUNNER_TEMP/projects"
+          node scripts/probe-electron-cassette.mjs --out "$RUNNER_TEMP/menu"
+          for name in intro de-intro; do
+            diff -u "examples/electron-cassette/$name.bas" "$RUNNER_TEMP/menu/$name.bas"
+          done
