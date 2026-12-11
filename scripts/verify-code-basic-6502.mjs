@@ -26,6 +26,8 @@ const [multiply, parameters, flag, z80Multiply, z80Table] = await Promise.all([
 const [pixels, keys] = await Promise.all([supplier('pixels', 'electron'), supplier('keys', 'electron')]);
 const electronProject = {name: 'electron-pixels.sb3', id: 'electron6502',
     source: pixels.replace('#&FF', '#&AA'), result: ['Cursor', 5, 2, 'Byte', 170]};
+const pianoLesson = starterLessons.find(row => row.id === 'starter-piano-en-expanded');
+const pianoProject = {name: 'starter-piano.sb3', id: 'electron6502', source: pianoLesson.source + '\n'};
 const ordinary = 'PRINT "ordinary"\nEND\n';
 const edited = multiply.replace('base%=7', 'base%=30');
 const originalResult = [42, 70, 0, 54, 90, 0];
@@ -170,20 +172,31 @@ async function gallery (page) {
     });
     await runGallery(page, 'electron6502', starterLessons, Object.fromEntries(starterLessons.map(row => [row.id, []])));
     await playStarter(page);
+    await pickLesson(page, pianoLesson.title.en);
+    // PIANO packs C4, a rest and D4 into three score slots.
+    const song = await saveSong(page, ['a', 'Space', 's'], [321, 320, 323], pianoProject);
     await select(page, 'bbc6502');
     await button(page, 'electron').waitFor({state: 'detached'});
     await button(page, 'step').waitFor();
     await button(page, 'registers').waitFor({state: 'detached'});
+    return song;
+}
+
+async function pickLesson (page, title) {
+    const picker = page.getByTestId('bw-code-examples-picker');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    // Only the first batch is mounted on open. Playwright cannot scroll an
+    // unmounted button into view, so use the same search field as learners.
+    const choice = picker.getByRole('button', {name: title, exact: true});
+    if (!await choice.count()) await picker.getByTestId('bw-catalog-search').fill(title);
+    await choice.click();
+    await picker.waitFor({state: 'hidden'});
 }
 
 async function runGallery (page, cpu, rows, expected) {
-    const picker = page.getByTestId('bw-code-examples-picker');
-    const trigger = page.getByTestId('bw-code-examples-trigger');
     assert.deepEqual(rows.map(row => row.id).sort(), Object.keys(expected).sort());
     for (const lesson of rows) {
-        await trigger.click();
-        await picker.getByRole('button', {name: lesson.title.en, exact: true}).click();
-        await picker.waitFor({state: 'hidden'});
+        await pickLesson(page, lesson.title.en);
         assert.equal(await profile(page).inputValue(), cpu);
         assert.equal(await source(page), lesson.source + '\n');
         if (lesson.id === 'line') assert.equal(await button(page, 'input').inputValue(), 'Ada\n');
@@ -219,10 +232,7 @@ async function runGallery (page, cpu, rows, expected) {
 async function playStarter (page) {
     const ready = () => button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
     const stop = reason => page.locator('[data-testid="bw-6502-status"][data-reason="' + reason + '"]').waitFor();
-    const picker = page.getByTestId('bw-code-examples-picker');
-    await page.getByTestId('bw-code-examples-trigger').click();
-    await picker.getByRole('button', {name: 'Starter · INTRO · DE', exact: true}).click();
-    await picker.waitFor({state: 'hidden'});
+    await pickLesson(page, 'Starter · INTRO · DE');
     await button(page, 'live').click();
     await ready();
     await page.keyboard.press('Space');
@@ -275,7 +285,25 @@ async function playStarter (page) {
     console.log('PASS INTRO opens PIANO in German, pause, watch, step back, edit, save, restore, resume and end');
 }
 
-async function saveProject (page, project) {
+async function saveSong (page, keys, notes, project) {
+    const [worker] = await Promise.all([execution(page), button(page, 'live').click()]);
+    await button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
+    for (const key of keys) await page.keyboard.press(key);
+    await Promise.all([worker.waitForEvent('close'), page.keyboard.press('q')]);
+    await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
+    await button(page, 'progress').locator('summary').click();
+    await button(page, 'save-work').click();
+    await page.waitForFunction(n => JSON.parse(localStorage.getItem('bw-code-autosave'))?.electronStarter
+        ?.state.piano['pianoTotal%'] === n, notes.length);
+    return saveProject(page, project, code => {
+        assert.equal(code.electronCheckpoint, undefined);
+        const song = code.electronStarter.state.piano;
+        assert.equal(song['pianoTotal%'], notes.length);
+        assert.deepEqual(song['pianoScore%'].slice(0, notes.length), notes);
+    });
+}
+
+async function saveProject (page, project, check) {
     await page.getByText('File', {exact: true}).click();
     const [file] = await Promise.all([page.waitForEvent('download'),
         page.getByText('Save to your computer', {exact: true}).click()]);
@@ -286,11 +314,12 @@ async function saveProject (page, project) {
     assert.equal(state.code.lang, 'basic');
     assert.equal(state.code.code, project.source);
     assert.equal(state.code.generationOptions.basicProfile, project.id);
+    if (check) check(state.code);
     if (artifacts) await file.saveAs(path.join(artifacts, project.name));
     return bytes;
 }
 
-async function restoreProject (page, buffer, project) {
+async function openProject (page, buffer, project) {
     await page.getByText('File', {exact: true}).click();
     await page.getByText('Load from your computer', {exact: true}).click();
     await page.locator('body > input[type="file"][accept*=".sb3"]').setInputFiles({
@@ -300,6 +329,10 @@ async function restoreProject (page, buffer, project) {
     await page.waitForFunction(({id, source}) => document.querySelector('[data-testid="bw-basic-profile"]')?.value === id &&
         document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root.view.state.doc.toString() === source, project);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+}
+
+async function restoreProject (page, buffer, project) {
+    await openProject(page, buffer, project);
     await Promise.all([execution(page), run(page)]);
     if (project.id === 'electron6502') {
         await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
@@ -567,7 +600,7 @@ try {
     // Warm the unedited demo and gallery, disconnect, reload and reopen the archive.
     page = await newPage();
     await enter(page, true);
-    await gallery(page);
+    const song = await gallery(page);
     await select(page, 'crispbasic');
     const offline = await page.reload();
     assert.ok(offline.ok() && offline.fromServiceWorker());
@@ -590,6 +623,13 @@ try {
     await screenshot(page, 'z80-reopened');
     await restoreProject(page, electronSaved, electronProject);
     await screenshot(page, 'electron-reopened');
+    await openProject(page, song, pianoProject);
+    await button(page, 'progress').locator('summary').click();
+    assert.equal(await button(page, 'save-work').count(), 0);
+    await button(page, 'load-work').click();
+    await button(page, 'save-work').waitFor();
+    await saveSong(page, ['d'], [321, 320, 323, 325], {...pianoProject, name: 'starter-piano-edited.sb3'});
+    console.log('PASS offline Expanded PIANO .sb3 preserves two notes and a rest, then accepts a fourth entry');
     assert.deepEqual(serviceRequests, []);
     assert.deepEqual(errors, []);
     console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0), W65C02 (0 0), Z80 (63) and Electron (&AA)');
