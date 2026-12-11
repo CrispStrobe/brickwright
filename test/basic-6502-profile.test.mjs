@@ -849,6 +849,25 @@ test('a completed song and drawing cross a project archive without recording the
     assert.deepEqual(editor._electronStarterState, work.state);
     await editor.starterProgress('save', 32772);
     assert.equal(editor.state.savedStarter.visits, 32772);
+    // Exercise the draft replacement used by both the picker and Open and play.
+    const saved = editor.state.savedStarter;
+    const original = editor.codeDocumentSnapshot();
+    const select = id => {
+        const source = lesson(id).source;
+        const next = editor.codeDocumentState({...original, code: source});
+        const patch = editor.withRetainedDrafts(next, editor.state, 'basic', null);
+        editor.setState({...patch, buffers: {...patch.buffers, electron6502: source}});
+        assert.equal(editor.activeCode(), source);
+        assert.equal(editor.state.savedStarter, saved);
+        assert.equal(editor.state.savedElectron, null);
+    };
+    select('intro-en-expanded');
+    select('piano-de-expanded');
+    assert.equal(editor.writeAutosave(), true);
+    const otherProject = editor.codeDocumentState(original);
+    assert.equal(otherProject.savedStarter, null);
+    assert.equal(editor.withRetainedDrafts({...otherProject, basicProfile: 'bbc6502'},
+        editor.state, 'basic', null).savedStarter, null);
     const base = new JSZip();
     base.file('project.json', JSON.stringify({targets: [], meta: {semver: '3.0.0'}}));
     const file = await attachBrickwrightState(new Blob([await base.generateAsync({type: 'uint8array'})]));

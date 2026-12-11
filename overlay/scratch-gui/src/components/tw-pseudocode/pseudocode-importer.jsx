@@ -2706,8 +2706,14 @@ class PseudocodeImporter extends React.Component {
         const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) =>
             key !== own && (value || (value === '' && basicProfileFor(null, key)?.inlineCpu)) &&
             !next.codeDocument?.projections[key]?.options?.inAppDraft));
-        return {...next, buffers: {...next.buffers, ...keep,
+        const patch = {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
+        // INTRO and the gallery replace a listing within this project. Keep
+        // the latest collection snapshot, but retire its source-bound CPU stop.
+        // Opening a different project uses codeDocumentState directly.
+        if (lang === 'basic' && state.lang === 'basic' && state.basicProfile === 'electron6502' &&
+            next.basicProfile === 'electron6502' && !patch.savedStarter) delete patch.savedStarter;
+        return patch;
     }
 
     /** A restored document whose generation options name a standalone BASIC profile. */

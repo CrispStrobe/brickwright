@@ -27,7 +27,9 @@ const [pixels, keys] = await Promise.all([supplier('pixels', 'electron'), suppli
 const electronProject = {name: 'electron-pixels.sb3', id: 'electron6502',
     source: pixels.replace('#&FF', '#&AA'), result: ['Cursor', 5, 2, 'Byte', 170]};
 const pianoLesson = starterLessons.find(row => row.id === 'starter-piano-en-expanded');
-const pianoProject = {name: 'starter-piano.sb3', id: 'electron6502', source: pianoLesson.source + '\n'};
+const introLesson = starterLessons.find(row => row.id === 'starter-intro-de-expanded');
+const songProject = {name: 'starter-intro.sb3', id: 'electron6502', source: introLesson.source + '\n'};
+const editedSongProject = {name: 'starter-piano-edited.sb3', id: 'electron6502', source: pianoLesson.source + '\n'};
 const ordinary = 'PRINT "ordinary"\nEND\n';
 const edited = multiply.replace('base%=7', 'base%=30');
 const originalResult = [42, 70, 0, 54, 90, 0];
@@ -174,7 +176,7 @@ async function gallery (page) {
     await playStarter(page);
     await pickLesson(page, pianoLesson.title.en);
     // PIANO packs C4, a rest and D4 into three score slots.
-    const song = await saveSong(page, ['a', 'Space', 's'], [321, 320, 323], pianoProject);
+    const song = await saveSong(page, ['a', 'Space', 's'], [321, 320, 323], songProject);
     await select(page, 'bbc6502');
     await button(page, 'electron').waitFor({state: 'detached'});
     await button(page, 'step').waitFor();
@@ -295,6 +297,12 @@ async function saveSong (page, keys, notes, project) {
     await button(page, 'save-work').click();
     await page.waitForFunction(n => JSON.parse(localStorage.getItem('bw-code-autosave'))?.electronStarter
         ?.state.piano['pianoTotal%'] === n, notes.length);
+    if (project === songProject) {
+        // The collection belongs to the project even when its active listing changes.
+        await pickLesson(page, introLesson.title.en);
+        await button(page, 'load-work').waitFor({state: 'attached'});
+        assert.equal(await source(page), project.source);
+    }
     return saveProject(page, project, code => {
         assert.equal(code.electronCheckpoint, undefined);
         const song = code.electronStarter.state.piano;
@@ -623,12 +631,14 @@ try {
     await screenshot(page, 'z80-reopened');
     await restoreProject(page, electronSaved, electronProject);
     await screenshot(page, 'electron-reopened');
-    await openProject(page, song, pianoProject);
+    await openProject(page, song, songProject);
     await button(page, 'progress').locator('summary').click();
     assert.equal(await button(page, 'save-work').count(), 0);
     await button(page, 'load-work').click();
     await button(page, 'save-work').waitFor();
-    await saveSong(page, ['d'], [321, 320, 323, 325], {...pianoProject, name: 'starter-piano-edited.sb3'});
+    await pickLesson(page, pianoLesson.title.en);
+    await button(page, 'load-work').waitFor({state: 'attached'});
+    await saveSong(page, ['d'], [321, 320, 323, 325], editedSongProject);
     console.log('PASS offline Expanded PIANO .sb3 preserves two notes and a rest, then accepts a fourth entry');
     assert.deepEqual(serviceRequests, []);
     assert.deepEqual(errors, []);
