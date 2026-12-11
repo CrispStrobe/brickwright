@@ -42,8 +42,12 @@ const identity = source => source;
 
 export function prepareStarter (lessons, source, {visits = 0, state, compiled = false, id, legacy = false} = {}) {
     if (!integer(visits, 0, 131071) || !validStarterState(state)) throw new Error('Invalid Electron Starter progress');
+    // Project checkpoints store the physical lines and guest addresses.
+    // Accept the exact previous template only for a matching explicit ID.
+    // Ordinary gallery launches always start from the current listing.
     const row = lessons?.find(item => item.id.startsWith(prefix) &&
-        (id === undefined ? item.source === source : item.id === id && matches(item.source, source)));
+        (id === undefined ? item.source === source : item.id === id &&
+            (matches(item.source, source) || (item.previousSource && matches(item.previousSource, source)))));
     if (id !== undefined && !row) throw new Error('The Electron Starter checkpoint does not match this listing.');
     if (!row) return {source, adapt: identity, finish: () => state};
 

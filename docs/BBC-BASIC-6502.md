@@ -536,6 +536,30 @@ to 1212. The 6502 value `cpuDown%` is still 1200.
    48.24 m/s. The [experiment notes](../packages/crisp-basic/examples/assembler/ELECTRON-EXPANDED.md#marslander-final-approach)
    explain the units and how to count work on each side.
 
+## Three more editable comparisons
+
+Select the **Expanded** edition in English or German. In live play use
+the keys in the second column. In the compiled debugger, type the complete
+sequence in **Input**. The BIORHYTHMS sequence starts with an empty line
+to choose the sample dates.
+
+| Experiment | Play live | Debug input | F9 breakpoint | Edit after F11 | On write | BASIC and 6502 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [DODGEMS](../packages/crisp-basic/examples/assembler/DRIVER.md) | C, then 1–3. WASD records a drive, P repeats it. | `CWQ` | `CALL driver%` | `EOR #&00` to `EOR #&02` | `&74` | Cells 101 and 63 |
+| [BIORHYTHMS](../packages/crisp-basic/examples/assembler/WAVE.md) | Return, F, then P for one period. | Return then `FNQ` | `CALL wavePlot%` | `ADC #128` to `ADC #136` | `&74` | Rows 128 and 136 |
+| [MARSLANDER terrain](../packages/crisp-basic/examples/assembler/TERRAIN.md) | F, T, then 2 to brake and level out. | `FTAABQ` | `CALL terrain%` | `ADC #&00` to `ADC #&08` | `&80` | Sideways speeds 544 and 552 in units of 1/25 m/s |
+
+Apply the edit and save the checkpoint. Stop and restore it. Continue to
+the watched write, clear the watch, then stop at the first comparison
+after the call. The variables are `driveCell%` and `cpuCell%`, `waveBasic%`
+and `waveCpu%`, or `slopeVx%` and `chipVx%`. The side-by-side displays
+read the two sets of values independently.
+
+Projects saved with the previous six gallery listings can restore the
+old code at the original line numbers. Only explicit checkpoint restores
+recognise those templates. The picker opens the current edition.
+The same check for permitted immediate byte edits applies to both versions.
+
 ## Check the compiled Electron route
 
 With the integrated GUI dependencies installed, set `WASI_SDK_PATH` to
@@ -562,7 +586,7 @@ NODE_ENV=production npm --prefix packages/scratch-gui run build
 BW_ELECTRON_BROWSER=1 node scripts/verify-code-basic-6502.mjs
 ```
 
-The browser replays the MARSLANDER edit on both compiled targets, runs all 19 English Expanded
+The browser replays all four edits on both compiled targets, runs all 19 English Expanded
 activities across alternating targets and reloads the combined project
 offline in a separate warmed browser. The offline run uses the interpreter.
 Compiled checkpoint restoration still needs a matching compiler. These

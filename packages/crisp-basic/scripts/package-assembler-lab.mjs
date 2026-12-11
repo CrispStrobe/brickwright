@@ -17,6 +17,8 @@ async function bundle(file, define = {}) {
     });
     return outputFiles[0].text;
 }
+const comparisons = process.argv.includes('--comparisons');
+const descent = process.argv.includes('--marslander');
 const expandedFirst = process.argv.includes('--expanded');
 const liveFirst = expandedFirst || process.argv.includes('--live');
 const electronFirst = liveFirst || process.argv.includes('--electron');
@@ -42,10 +44,16 @@ const script = await bundle(lab + 'main.mjs', {
     FLAG: JSON.stringify(flag), Z80_MULTIPLY: JSON.stringify(z80Multiply), Z80_TABLE: JSON.stringify(z80Table),
     MOS: JSON.stringify(mos), MOS_LINE: JSON.stringify(line), REAL: JSON.stringify(real), Z80_REAL: JSON.stringify(z80Real),
     ELECTRON: JSON.stringify(Object.fromEntries(electron)), ELECTRON_FIRST: JSON.stringify(electronFirst),
+    LAB_START: JSON.stringify(comparisons ? 'dodgems' : descent ? 'marslander' : ''),
     EXPANDED_FIRST: JSON.stringify(expandedFirst), LIVE_FIRST: JSON.stringify(liveFirst), STARTER_WORKSHOPS: JSON.stringify(workshops),
     NOTICES: JSON.stringify('CrispBASIC\n\n' + copyright + '\n\nbw-board\n\n' + supplier)
 });
-const output = join(root, expandedFirst ? '.build/CrispBASIC-Electron-Expanded.html' : liveFirst ? '.build/CrispBASIC-Electron-Live.html' : electronFirst ? '.build/CrispBASIC-Assembly-Lab-Electron.html' : '.build/CrispBASIC-6502-Lab.html');
+const output = join(root, '.build', comparisons ? 'CrispBASIC-6502-Comparisons.html' : descent ? 'CrispBASIC-MARSLANDER.html' :
+    expandedFirst ? 'CrispBASIC-Electron-Expanded.html' : liveFirst ? 'CrispBASIC-Electron-Live.html' :
+        electronFirst ? 'CrispBASIC-Assembly-Lab-Electron.html' : 'CrispBASIC-6502-Lab.html');
 await mkdir(dirname(output), {recursive: true});
-await writeFile(output, html.replace('/*CSS*/', () => css).replace('/*JS*/', () => script.replace(/<\/script/gi, '<\\/script')));
+const page = comparisons ? html.replace('CrispBASIC · Assembly Lab', 'CrispBASIC · 6502 Comparisons')
+    .replace('<span>Assembly Lab</span>', '<span>6502 Labs</span>') : descent ? html.replace('CrispBASIC · Assembly Lab', 'CrispBASIC · MARSLANDER')
+    .replace('<span>Assembly Lab</span>', '<span>MARSLANDER</span>') : html;
+await writeFile(output, page.replace('/*CSS*/', () => css).replace('/*JS*/', () => script.replace(/<\/script/gi, '<\\/script')));
 console.log(output);

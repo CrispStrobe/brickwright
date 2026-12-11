@@ -371,7 +371,9 @@ export const codeExampleStage = [
     ...basicCompactLessons('CP/M').map(lesson => entry(lesson, 'basic', lesson.basic, 'z80', 'simulator',
         {profile: CRISPBASIC_CPM_PROFILE})),
     ...basic6502Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbc6502'})),
-    ...[...electronLessons, ...starterLessons].map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'electron6502'})),
+    ...[...electronLessons, ...starterLessons].map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {
+        profile: 'electron6502', ...(lesson.previousSource && {previousSource: lesson.previousSource})
+    })),
     ...w65c02Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbcw65c02'})),
     ...z80Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbcz80asm'})),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',

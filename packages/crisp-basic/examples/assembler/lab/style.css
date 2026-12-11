@@ -256,3 +256,38 @@ body.interactive #input {display:none}
     body.electron #video .heading button {padding:4px}
     #monitor {padding:12px}
 }
+
+/* The comparisons use actual guest RAM, including intermediate writes. */
+#flightNotes {color:var(--mint);border-color:#3a6f71}
+#flightDialog h1 {font-size:1.55rem;letter-spacing:-.03em;margin:18px 0 0}
+#flightDialog h2 {margin-top:16px;font-size:16px}
+#flightDialog ol {padding-left:22px}
+#flightDialog .small {font-size:.91rem;color:var(--low);border-top:1px solid var(--edge);padding-top:14px}
+#flightDialog table {width:100%;border-collapse:collapse}
+#flightDialog td,#flightDialog th {text-align:right;font-variant-numeric:tabular-nums;
+    padding:7px 5px;border-bottom:1px solid var(--edge)}
+#flightDialog tr>:first-child {text-align:left}
+#flightDialog th {color:var(--mint);font-weight:600}
+#speeds:not([hidden]) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    gap:6px 16px;background:#162633;border:1px solid #2d4657;border-radius:8px;padding:9px 14px;
+    margin:0 0 10px;font:13px var(--mono);color:var(--low);font-variant-numeric:tabular-nums}
+#ftick {font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--fg)}
+#speeds strong {font-size:15px;color:var(--mint);white-space:nowrap}
+#speeds .different {color:var(--gold)}
+#fbytes {white-space:pre;color:var(--blue)}
+@media(max-width:920px) {
+    #speeds:not([hidden]) {display:grid;grid-template-columns:auto auto}
+    #fbytes {grid-column:1;grid-row:2}
+    header:has(#flightNotes:not([hidden])) {flex-wrap:wrap;gap:6px;padding:8px 0}
+}
+@media(max-width:625px) {
+    #speeds:not([hidden]) {grid-template-columns:auto}
+    #fbytes {grid-row:4}
+}
+#labs {color:var(--mint);font-size:13px;max-width:100%}
+#terrainTour {color:var(--mint);background:#102e31}
+#editJump {padding:3px 7px;color:var(--gold);font-size:12px}
+header:has(#labs:not([hidden])) {flex-wrap:wrap;padding-block:8px}
+@media(max-width:920px) {
+    #editJump {grid-column:1/-1}
+}
