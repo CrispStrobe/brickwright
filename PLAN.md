@@ -149,6 +149,15 @@ separate Electron dropdown and packaged-IDE qualification. All editions
 must use Code → BAS → Examples Gallery; preserve the full-featured/high-
 resolution sources and add machine-specific variants without downgrading
 them. Implementation remains open; use exact-head green CI for merging.
+## LLVM compiler packages in WebAssembly — 2026-12-10
+
+The [LLVM/WASM roadmap](docs/LLVM-WASM-ROADMAP.md) scopes LLVM-00–14 with owners,
+dependencies and executable acceptance checks. Start with one proposed supplier
+repository, `CrispStrobe/CrispLLVM`, consuming pinned upstream sources; create
+compiler forks only for demonstrated maintenance needs. The first milestone is
+a source-built Clang/LLD worker, measured offline packaging and one qualified
+Brickwright C route. Native targets, generated-C consumers and IDE services each
+have separate gates. This is planned work; no LLVM package or route is admitted.
 
 ## Shared Code IDE across languages and targets — 2026-12-01
 

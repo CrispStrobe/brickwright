@@ -18,6 +18,14 @@ bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
 new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
 device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
 owner decision on required status checks (T11).
+## LLVM/WASM compiler programme — 2026-12-10
+
+See the [executable LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for the proposed
+`CrispLLVM` supplier repository, source-pin/fork decisions and LLVM-00–14.
+Deliver a reproducible browser compiler and one offline Code route first;
+qualify ARM, AVR, RISC-V, MOS, Z80 and Xtensa profiles independently. Existing
+compact compilers remain available. Package admission, generated-C semantics,
+language intelligence and source debugging each retain explicit acceptance.
 
 ## ZX Spectrum Controller keyboard — 2026-12-06
 
