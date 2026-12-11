@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {tokenizeBasicII} from '../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-tokenize.js';
 import {ports} from '../scripts/probe-electron-basic-ii.mjs';
 import {deck} from '../scripts/probe-electron-cassette.mjs';
-import {compareFrames, displayGroups, keyboard, observations, rings, runEdition}
+import {compareFrames, displayGroups, keyboard, observations, rings, runEdition, workflowObservations}
     from '../scripts/probe-electron-historical.mjs';
 
 test('Standalone and visitor MARSLANDER retain the combined flight workspace in both languages', async () => {
@@ -84,6 +84,14 @@ test('The bundled English event logs match their pinned reports and aligned cont
     ]) {
         assert.throws(() => displayGroups({...hashes, [key]: hashes[substitute]}), assert.AssertionError);
     }
+});
+
+test('The 33 original workflows align with 15 later checkpoints across 11 activities', async () => {
+    const root = process.env.ELECTRON_OBSERVATIONS || fileURLToPath(new URL('../packages/crisp-basic/', import.meta.url));
+    const {hashes} = await observations(root);
+    assert.deepEqual(await workflowObservations(root, hashes),
+        {trials: 33, checkpoints: 123, distinct: 110, alignments: 15, combinedDistinct: 276});
+    await assert.rejects(workflowObservations(root, {...hashes, 'design-34-5': hashes['design-34-1']}), /patterns-3/);
 });
 
 for (const id of ['keyboard', 'dodgems', 'marslander']) {

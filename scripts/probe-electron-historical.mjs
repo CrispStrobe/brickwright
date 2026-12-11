@@ -54,6 +54,44 @@ export async function observations (supplier) {
     return {rows, hashes};
 }
 
+// The first report keeps 33 input sequences in its observer rather than
+// cases.json. Pin the driver as text and inspect only the recorded hashes.
+// Never import or execute a supplied observer to collect an inventory.
+export async function workflowObservations (supplier, previous) {
+    const root = join(supplier, 'validation', 'electron-starter-workflows-20261210');
+    const [driver, frames] = await Promise.all(['observe.cjs', 'frames.json'].map(async file =>
+        (await readFile(join(root, file), 'utf8')).replaceAll('\r\n', '\n')));
+    assert.equal(sha(driver), 'd748144273cd95f950473fab7f2a98f0569a47e4d38c5406e5e5c9605bd516a1');
+    assert.equal(sha(frames), '92a11021b2b4c338fe55b0549c345a0d273f8e4322c3f5cf16613fbd313c5a9e');
+    const {hashes} = JSON.parse(frames);
+    const counts = new Map();
+    for (const [key, digest] of Object.entries(hashes)) {
+        const [, name, index] = key.match(/^([a-z0-9-]+)-(\d+)$/);
+        assert.equal(Number(index), (counts.get(name) || 0) + 1);
+        assert.match(digest, /^[0-9a-f]{64}$/);
+        assert.ok(!Object.hasOwn(previous, key));
+        counts.set(name, Number(index));
+    }
+    // Match checkpoints across the two reports. Sampling the same screen
+    // at a different step is common when a lesson has multiple entry paths.
+    const alignments = [
+        ['intro-1', 'intro-clock-1'], ['intro-2', 'load-motor-1'], ['intro-3', 'load-motor-2'],
+        ['intro-4', 'load-motor-3'], ['keyboard-3', 'hunt-error-1'], ['greeter-2', 'greeter-return-1'],
+        ['rivergame-2', 'river-first-1'], ['sketch-1', 'sketch-fill-1'], ['sketch-2', 'sketch-fill-2'],
+        ['solver-2', 'book-solver-2'], ['turtle-1', 'book-checks-1'], ['patterns-3', 'design-34-5'],
+        ['drive-fast-1', 'board-two-1'], ['player-first-1', 'block-eleven-1'], ['fire-20-1', 'pulse-width-1-1']
+    ];
+    for (const [a, b] of alignments) assert.equal(hashes[a], previous[b], a + ' and ' + b);
+    for (const name of ['message', 'island', 'planets', 'bye']) {
+        assert.notEqual(hashes[name + '-1'], hashes[name + '-2']);
+    }
+    assert.equal(hashes['bye-2'], hashes['bye-3']);
+    assert.equal(new Set([1, 2, 3].map(i => hashes['biorhythms-' + i])).size, 3);
+    return {trials: counts.size, checkpoints: Object.keys(hashes).length,
+        distinct: new Set(Object.values(hashes)).size, alignments: alignments.length,
+        combinedDistinct: new Set([...Object.values(previous), ...Object.values(hashes)]).size};
+}
+
 // Repeat the supplier's SKETCH crop measurement only on a local replay.
 // The cursor interrupts the horizontal line between x=311 and x=316.
 function greenSamples (pixels) {
@@ -327,7 +365,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         if (cases) await writeFile(cases, JSON.stringify(rows) + '\n', {flag: 'wx'});
         if (frames) await compareFrames(hashes, frames);
         console.log(JSON.stringify({englishCassette: frames ? 'replayed frames checked' : 'supplier records only',
-            trials: rows.length, ...displayGroups(hashes)}));
+            trials: rows.length, ...displayGroups(hashes),
+            additionalWorkflowReport: await workflowObservations(supplier, hashes)}));
     }
     if (elkjs) {
         for (const id of Object.keys(activities)) {

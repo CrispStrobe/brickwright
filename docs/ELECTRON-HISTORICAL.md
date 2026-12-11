@@ -1,4 +1,4 @@
-# Comparing fourteen Electron Starter activities
+# Comparing all nineteen Electron Starter entries
 
 | Question | Archived English cassette | Brickwright BASIC II, English and German |
 | --- | --- | --- |
@@ -226,19 +226,53 @@ supply the following screen readings. The right column uses the
 | INTRO | Manual and automatic loading agree on seven aligned displays, including the opening of KEYBOARD. Manual loading adds two prompts. | The bilingual tours retain a visit marker as each program returns to the menu. No tape motor timing is inferred. |
 | CLOCK | The three distinct digital displays read 0:00:01, 0:00:11 and 0:00:21 after a start at 23:59:45. | A blank hour selects noon. The earlier BASIC II check leaves this midnight sequence open. |
 
+## Nineteen cassette entries
+
+The [earlier workflow report](../packages/crisp-basic/validation/electron-starter-workflows-20261210/README.md#repeat-the-historical-observations-separately)
+adds 33 input sequences and 123 checkpoints at all 19 tape positions.
+The combined inventory has **109 trials, 403 checkpoints and 276 distinct
+displays**. The probe checks the input driver as text, verifies its
+separate display digest file and aligns 15 checkpoints across 11 activities.
+For example, the third KEYBOARD screen matches the opening target of the
+later error trial. The third PATTERNS screen matches the fifth checkpoint
+after entering 34. Only the separate local replay runs the historical driver.
+
+| Additional entry | Archived English observation | What to try in Brickwright |
+| --- | --- | --- |
+| BIORHYTHMS | Three distinct displays after entering the start, reference and Space. The report reads 2,952 days. | Enter the six fields below, plot the waves and inspect one period. |
+| MESSAGE | Two different displays. The guide describes turning the cassette over without rewinding. | Press Space to list the five demonstrations on side B. Press B to turn back. |
+| ISLAND | The two fully loaded displays differ across 3,000 callbacks. | Choose 2 and look for dusk. Test wind and boat controls separately. |
+| PLANETS | The two displays differ across 138 callbacks. The supplier saw a moving object. | Choose 2 to inspect when the moon is hidden. |
+| BYE | The second and third displays match across another Space press. | Try N for another coding idea, then Space for the farewell and a key to return. |
+
+The [CPC calendar test](../test/electron-cpc-calendar.test.mjs) enters
+**1, 2, 1980**, then **2, 3, 1988**, with Return after each number.
+It checks the elapsed-day calculation against UTC dates, uses Space to
+plot all three periods, selects the 23-day wave and advances one period.
+The phase stays the same. In both languages the firmware rejected
+29 February 1900, accepted 29 February 2000, stopped at 31 December 9999,
+explained the next crossing beyond the calendar, and returned to the
+reference date. These are fresh CPC observations. The historical comparison
+covers the first three checkpoints only. The remaining rows use the
+[supplier's readings](../packages/crisp-basic/examples/electron-starter/WORKFLOWS.md)
+and selected CPC actions. A matching screen cannot establish identical
+sound, input timing or internal state.
+
 ## Reproduce
 
-Use Node 22 or later. The default test reads the fourteen JSON files
-in the bundled supplier directory. An external [CrispBASIC checkout at 986aa687](https://github.com/CrispStrobe/crispbasic/tree/986aa68725757edbe5ea18761db4b40fd13f9267)
+Use Node 22 or later. The default test reads the fourteen JSON files from the paired reports
+plus the workflow driver and its display digests in the bundled supplier directory. An external [CrispBASIC checkout at 986aa687](https://github.com/CrispStrobe/crispbasic/tree/986aa68725757edbe5ea18761db4b40fd13f9267)
 also works.
 For the BASIC II runs follow the [local ROM setup](ELECTRON-MEMORY.md#reproduction).
-The first two Node commands need no ROMs. The historical probe's
+The first three Node commands need no private ROMs. The historical probe's
 `--elkjs` option repeats the first three detailed sessions. The remaining
 commands exercise the bilingual standalone ports and targeted ROM tests.
 
 ```sh
 supplier=packages/crisp-basic
 node --test test/electron-historical.test.mjs
+# With the locked BBCZ80 dependency installed
+node --test test/electron-cpc-calendar.test.mjs
 node scripts/probe-electron-historical.mjs --supplier "$supplier"
 elkjs=/path/to/elkjs
 node scripts/probe-electron-historical.mjs --elkjs "$elkjs"
@@ -250,7 +284,8 @@ ELECTRON_OBSERVATIONS="$supplier" ELKJS="$elkjs" node --test test/electron-histo
 To check a fresh historical replay, follow the supplier's
 [image and driver instructions](https://github.com/CrispStrobe/crispbasic/tree/986aa68725757edbe5ea18761db4b40fd13f9267/validation/electron-starter-workflows-20261210#repeat-the-historical-observations-separately)
 with an authorised local English cassette and trusted emulator. The driver
-creates about 350 MiB of private RGBA files. The last command hashes each
+creates about 350 MiB of private RGBA files for the 76 paired trials.
+Replay the other 33 with the unmodified workflow driver and its default cases. The last command hashes each
 raw display. Keep the image, ROMs and captures outside the repository.
 
 ```sh

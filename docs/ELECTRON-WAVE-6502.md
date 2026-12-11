@@ -73,3 +73,46 @@ Open **H**, return with Space and use **Z 1 N 2 N 3 N 0 Z**. Jump with
 the gallery visitor at all 17 key requests, including the two calendar
 limits. See the [combined checks](ELECTRON-MOTION-6502.md#longer-sessions-and-tours)
 for the measured workspace.
+
+## Packaged gallery checks
+
+The [NMOS test](../test/crispbasic-electron-wave.test.mjs) runs without
+firmware using the same processor as the integrated Electron. It verifies
+that the four pinned 6502 listings (single and visit, EN and DE) share
+the same plotter and sample tables. Each saves 252 tokenized bytes against
+the corresponding BASIC listing.
+
+The test encodes the 111-byte assembly block from the listings, places
+the sample table across a page boundary and records calls to OSWRCH
+and OSBYTE. The comparison uses the original decimal samples and computes
+each x coordinate independently. It checks the initial move, every line
+endpoint, one delay per point in paced mode and a balanced CPU stack.
+The 8,172 calls cover 223,728 points across all three periods and zooms,
+every starting phase, clipping at either edge and every combination of
+two clipped edges. These include the single point left when both dates
+are the last day of year 9999. This exercises the assembly routine
+directly. BASIC input, date arithmetic and MOS rendering require firmware.
+
+Run the first command after installing the pinned dependencies. For the
+second, use the [supported private ROM pair](ELECTRON-ROM-RUNNER.md#repeat-the-checks).
+
+```sh
+node --test test/crispbasic-electron-wave.test.mjs test/crispbasic-electron-session.test.mjs
+ELECTRON_ROMS=/path/to/private/images node --test test/crispbasic-electron-session.test.mjs
+```
+
+The second command runs both regular and accelerated tours in both
+languages, including all 37 loads per tour. It also compares the ordinary
+and accelerated single programs and visits at 26 input requests each.
+The route corrects 29 February 1900, plots the leap day in 2000, opens
+help, advances each curve by its period and rejects a jump before the
+start. It then checks the upper limit, the next crossings beyond 9999,
+Return to the reference day and the lower limit at 1 January 0001.
+Each visit must return to INTRO with one mark.
+
+For each comparison the test checks the rendered pixels and VDU bytes
+at the same input requests. Diagnostics report emulated CPU cycles for
+the first and wide plots and the minimum heap-to-stack gap at timed key
+requests. A faster plot and a larger minimum gap are required in each
+case. The accelerated rows remain optional pending a fresh successful
+run with both ROMs. A skipped ROM test supplies no timing evidence.

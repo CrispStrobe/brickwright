@@ -17,7 +17,7 @@ const OSFIND = 0xffce;
 const OSBPUT = 0xffd4;
 const OSBGET = 0xffd7;
 
-export const createElectronSession = ({roms, source, selection, data, onSave, onLoad, onSound,
+export const createElectronSession = ({roms, source, selection, data, onSave, onLoad, onSound, onInput,
     audio = false, now = () => performance.now(), ...options}) => {
     const entry = selection && basicIIEditions.find(e => e.kind === selection.kind && e.id === selection.id &&
         e.language === selection.language);
@@ -50,6 +50,11 @@ export const createElectronSession = ({roms, source, selection, data, onSave, on
     let wrch;
     let current = '';
     let transfers = 0;
+
+    // Sample BASIC II at actual input deliveries, so timed INKEY loops can
+    // be compared at the same point without pausing or patching the guest.
+    const sample = type => onInput?.({type, current, output, cycles: cpu.cycles,
+        top: word(0x12), free: word(2), stack: word(4), himem: word(6)});
 
     const nameAt = start => {
         let name = '';
@@ -99,6 +104,7 @@ export const createElectronSession = ({roms, source, selection, data, onSave, on
                 else if (line.length < limit && k >= 32 && k < 127) line += String.fromCharCode(k);
             }
             if (!keys.length) return;
+            sample('line');
             keys.shift();
             reading = false;
         }
@@ -198,6 +204,7 @@ export const createElectronSession = ({roms, source, selection, data, onSave, on
                 }
                 if (running && (pc === OSRDCH || (pc === OSBYTE && cpu.a === 129 && cpu.y === 0))) {
                     if (keys.length) {
+                        sample(pc === OSRDCH ? 'get' : 'inkey');
                         transfers = 0;
                         if (pc === OSRDCH) cpu.a = keys.shift();
                         else {

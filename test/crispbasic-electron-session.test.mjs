@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // ELECTRON_ROMS=/path/to/private/images node --test test/crispbasic-electron-session.test.mjs
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import test from 'node:test';
+import {cpcCapacityTape} from './helpers/electron-capacity.mjs';
 import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
 import {activities, program, trialDeck} from '../scripts/probe-electron-6502-sessions.mjs';
 import {ports} from '../scripts/probe-electron-basic-ii.mjs';
@@ -32,7 +34,7 @@ async function runner () {
         assert.ok(bytes, url.href);
         return new Response(bytes);
     }};
-    return async (id, language, kind, {edit = source => source, data} = {}) => {
+    return async (id, language, kind, {edit = source => source, data, onInput} = {}) => {
         const selection = basicIIEditions.find(e => e.id === id && e.language === language && e.kind === kind);
         const requests = [];
         const fetcher = (url, opts) => {
@@ -43,7 +45,7 @@ async function runner () {
         const loads = [];
         const notes = [];
         const tapes = [];
-        const session = createElectronSession({...options, fetcher, roms, selection, source, data,
+        const session = createElectronSession({...options, fetcher, roms, selection, source, data, onInput,
             onLoad: name => loads.push(name),
             onSound: record => {
                 if (record.action === 'note') notes.push(record.pitch);
@@ -77,7 +79,7 @@ async function runner () {
 // calls as a tour and report each transfer length via a stub WRCH vector.
 // This tests the CPU, CHAIN routing and pinned assets without distributing
 // firmware. The optional ROM tests below execute the BASIC programs.
-function driveFixture (names, project) {
+function driveFixture (names, project, exerciseInput = false) {
     const os = new Uint8Array(16384);
     const code = [];
     const store = (address, value) => code.push(0xa9, value, 0x8d, address & 255, address >> 8);
@@ -97,6 +99,16 @@ function driveFixture (names, project) {
         call(0xffdd, 255, 5);
         for (const low of [10, 11]) code.push(0xad, low, 5, 0x20, 0, 0xf0);
         if (!index) prompt(); // RUN
+    }
+    if (exerciseInput) {
+        store(0x13, 0x0f); // TOP = &F00
+        store(3, 0x10); // free = &1000
+        store(5, 0x5f); // stack = &5F00
+        store(0x601, 8); // INPUT LINE uses a different buffer from direct mode
+        prompt();
+        store(0x601, 7);
+        call(0xfff4, 129, 0); // timed INKEY
+        call(0xffe0, 0, 0); // GET
     }
     if (project) {
         // Copy a record to &6000 and write it back. Each X-indexed loop
@@ -124,6 +136,28 @@ function driveFixture (names, project) {
     os.set([0, 0xc0], 0x3ffc);
     return {os, basic: new Uint8Array(16384)};
 }
+
+test('Input samples skip direct mode, partial lines and blocked GET requests', () => {
+    const events = [];
+    const session = createElectronSession({roms: driveFixture([''], null, true), source: '10 END',
+        onInput: event => events.push(event)});
+    assert.ok(session.feedKey(65));
+    assert.equal(session.pump().line, 'A');
+    assert.deepEqual(events, []);
+    for (const key of [13, 66]) assert.ok(session.feedKey(key));
+    assert.ok(session.pump().waiting);
+    assert.ok(session.pump().waiting);
+    assert.equal(events.length, 2);
+    assert.ok(session.feedKey(67));
+    assert.ok(session.pump().done);
+    assert.deepEqual(events.map(e => e.type), ['line', 'inkey', 'get']);
+    let previous = 0;
+    for (const {cycles, current, output, top, free, stack, himem} of events) {
+        assert.ok(cycles > previous);
+        previous = cycles;
+        assert.deepEqual([current, output, top, free, stack, himem], ['BASIC', '', 0xf00, 0x1000, 0x5f00, 0x6000]);
+    }
+});
 
 test('The NMOS drive loads 37 pinned programs in order on regular and 6502 tours', async () => {
     const [{files}, editions] = await Promise.all([createCrispBasicPackage(undefined, {bundled: true}), ports()]);
@@ -197,22 +231,25 @@ test('The NMOS drive preserves all seven project formats across languages and bo
     assert.deepEqual(Object.keys(records).sort(), [...tapeProjects].sort());
     for (const id of tapeProjects) {
         const encode = () => JSON.stringify({records: [{value: records[id]}]});
-        const {bytes, filename} = tapeExport({encode}, id);
-        let decoded = await decodeProjectTape(bytes);
-        const choices = basicIIEditions.filter(e => e.id === id && e.kind.startsWith('project'));
-        assert.equal(choices.length, id === 'dodgems' ? 4 : 2);
-        for (const selection of [...choices, choices[0]]) {
-            const source = files.get('electron-basic-ii/' + selection.filename).toString('utf8');
-            const {data} = decoded;
-            const roms = driveFixture([''], {name: filename.slice(0, -4).toUpperCase(), length: data.length});
-            let saved;
-            const session = createElectronSession({roms, selection, source, data,
-                onSave: (name, record) => { saved = dataTape(name, record); }});
-            assert.ok(session.pump().done);
-            assert.deepEqual(saved, bytes, selection.filename);
-            decoded = await decodeProjectTape(saved);
-            assert.equal(decoded.name, id);
-            if (id === 'dodgems') assert.equal(decoded.value['best%'], 1120);
+        const sample = tapeExport({encode}, id);
+        const {filename} = sample;
+        for (const bytes of [sample.bytes, await cpcCapacityTape(id)]) {
+            let decoded = await decodeProjectTape(bytes);
+            const choices = basicIIEditions.filter(e => e.id === id && e.kind.startsWith('project'));
+            assert.equal(choices.length, id === 'dodgems' ? 4 : 2);
+            for (const selection of [...choices, choices[0]]) {
+                const source = files.get('electron-basic-ii/' + selection.filename).toString('utf8');
+                const {data} = decoded;
+                const roms = driveFixture([''], {name: filename.slice(0, -4).toUpperCase(), length: data.length});
+                let saved;
+                const session = createElectronSession({roms, selection, source, data,
+                    onSave: (name, record) => { saved = dataTape(name, record); }});
+                assert.ok(session.pump().done);
+                assert.deepEqual(saved, bytes, selection.filename);
+                decoded = await decodeProjectTape(saved);
+                assert.equal(decoded.name, id);
+                if (id === 'dodgems' && bytes === sample.bytes) assert.equal(decoded.value['best%'], 1120);
+            }
         }
     }
 });
@@ -384,3 +421,79 @@ test('Integrated Electron runs the opt-in 6502 gallery rows', {skip: !process.en
         }
     });
 });
+
+// Every row describes the next input and the text expected immediately
+// before delivery. Queue it all, since a timed INKEY is not a blocking GET.
+async function waveRun (start, language, kind) {
+    const de = language === 'de';
+    const first = de ? 'Am Start.' : 'At start.';
+    const last = de ? 'Letzter Tag' : 'At last day';
+    const line = (text, anchor) => [text + '\r', anchor, 'line'];
+    const route = [
+        line('29/02/1900', '1 / Start'), line('', de ? 'Ungueltiges Datum' : 'Invalid date'),
+        ['H', '29/02/2000'], [' ', de ? 'SO LIEST DU DIE KURVEN' : 'HOW TO READ THE WAVES'],
+        ['Z', '+/-15 '], ['1', '+/-7 '],
+        ['N', 'Phase 13/23'], ['2', 'Phase 13/23'],
+        ['N', 'Phase 26/28'], ['3', 'Phase 26/28'],
+        ['N', 'Phase 11/33'], ['0', 'Phase 11/33'],
+        ['Z', '+/-7 '], ['J', '+/-30 '],
+        line('31/12/1999', de ? 'Zu einem Datum springen' : 'Jump to a date'),
+        line('31/12/9999', de ? 'Datum ab dem Starttag' : 'start date or a later date'),
+        ['\x89', last], ['H', last], [' ', de ? 'Nach 9999' : 'Beyond 9999'],
+        ['\r', '31/12/9999'], ['R', '29/02/2000'],
+        line('01/01/0001', '1 / Start'), line('01/01/0001', '2 / '),
+        ['\x88', first], ['Z', first], ['Q', first]
+    ];
+    const trace = [];
+    let previous = '';
+    let clock = 0;
+    const stats = {freeAtKey: Infinity};
+    const hash = bytes => createHash('sha256').update(bytes, 'latin1').digest('hex');
+    const {play, session, loads} = await start('biorhythms', language, kind, {
+        onInput ({type, current, cycles, top, free, stack, himem, output}) {
+            if (current === 'INTRO') return;
+            assert.ok(trace.length < route.length, output.slice(-120));
+            const [input, anchor, expected = 'inkey'] = route[trace.length];
+            assert.equal(type, expected);
+            assert.ok(output.startsWith(previous));
+            const delta = output.slice(previous.length);
+            assert.ok(delta.includes(anchor),
+                anchor + ' missing before ' + JSON.stringify(input) + ' ' + delta.slice(-160));
+            if (type === 'inkey') {
+                assert.ok(top <= free && free < stack && stack <= himem && himem === 0x3000);
+                stats.freeAtKey = Math.min(stats.freeAtKey, stack - free);
+            }
+            if (trace.length === 2) stats.firstPlotCycles = cycles - clock;
+            if (input === 'J') stats.widePlotCycles = cycles - clock;
+            trace.push([type, hash(delta), hash(session.render().data)]);
+            clock = cycles;
+            previous = output;
+        }
+    });
+    const visit = kind.startsWith('visit');
+    const result = await play(route.map(([input]) => input).join('') + (visit ? 'Q' : ''), true, 3000);
+    assert.equal(trace.length, route.length);
+    if (visit) {
+        assert.deepEqual(loads, [de ? 'DBIORHYTHM' : 'EBIORHYTHM', 'INTRO']);
+        assert.ok(result.includes(de ? '* besucht 1/18' : '* visited 1/18'));
+    } else assert.deepEqual(loads, ['BIORHYTHMS']);
+    return {trace, stats};
+}
+
+test('Packaged BIORHYTHMS preserves calendar limits and improves plot cycles and workspace',
+    {skip: !process.env.ELECTRON_ROMS}, async t => {
+        const start = await runner();
+        for (const language of ['en', 'de']) {
+            for (const kind of ['standalone', 'visit']) {
+                await t.test(language + ' ' + kind, async t => {
+                    const basic = await waveRun(start, language, kind);
+                    const trial = await waveRun(start, language, kind + '6502');
+                    t.diagnostic(JSON.stringify({basic: basic.stats, trial: trial.stats}));
+                    assert.deepEqual(trial.trace, basic.trace);
+                    assert.ok(trial.stats.freeAtKey > basic.stats.freeAtKey);
+                    assert.ok(trial.stats.firstPlotCycles < basic.stats.firstPlotCycles);
+                    assert.ok(trial.stats.widePlotCycles < basic.stats.widePlotCycles);
+                });
+            }
+        }
+    });
