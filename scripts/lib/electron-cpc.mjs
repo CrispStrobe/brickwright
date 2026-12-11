@@ -2,7 +2,7 @@
 // Source editions for the open CPC 6128 and CrispBASIC CPC's BBC MOS ROM.
 // Let BBC BASIC handle the menu, the calculations and the drawing commands.
 import {asciiText} from '../probe-electron-profiles.mjs';
-import {compactKeyboard} from './electron-cpc-keyboard.mjs';
+import {compactKeyboard, keyboardDisplay} from './electron-cpc-keyboard.mjs';
 import {cpcWorkListing} from './electron-cpc-work.mjs';
 import {liveListing} from './electron-z80.mjs';
 import {menuCall} from '../../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
@@ -236,7 +236,14 @@ function viewport (line, id) {
     switch (id) {
     case 'piano':
         // PROCdk writes the edit mode under the octave/tempo line.
-        return line.replace('VDU 31,0,7:PRINT n$;', 'VDU 31,0,8:PRINT n$;');
+        // Fit both staves between the edit label and the piano. Keep
+        // the note, playback and loop markers on the same staff.
+        // Leave a gap between the ear-test bar and the miss count below.
+        return line.replace('VDU 31,0,7:PRINT n$;', 'VDU 31,0,8:PRINT n$;')
+            .replace('y%=680-cr%*200', 'y%=644-cr%*176')
+            .replace('y%=668-(i% DIV 12)*200', 'y%=632-(i% DIV 12)*176')
+            .replaceAll('%-90;', '%-70;').replace(';188;', ';168;').replace('y%-97;', 'y%-78;')
+            .replaceAll(';696;', ';704;');
     case 'clock':
         return line.replace(/(VDU 31,(?:2|12|25),)28:/, (_, start) => start + '29:');
     case 'marslander':
@@ -386,9 +393,16 @@ export function cpcListing ({readable, id, language}) {
     const lines = source.trimEnd().split('\n').map(line => line.replace(/^\d+ /, ''));
     const other = language === 'en' ? 'de' : 'en';
     let calls = 0;
+    // Name the browser key that actually reaches this firmware. A few
+    // labels already fill their row, so recover one space there.
+    const usesHome = ['intro', 'piano', 'keyboard'].includes(id);
+    const home = language === 'de' ? 'Pos1' : 'Home';
     const adapted = fitRows(display(lines, id), id).map(line => {
         line = line.replace('Ein Fehler fuehrt zurueck an den Anfang.', 'Ein Fehler fuehrt zum Anfang zurueck.')
             .replace('Max. 120 Zeichen. Ruecktaste loescht.    ', 'Max. 120 Zeichen. Ruecktaste loescht.  ');
+        if (usesHome) line = line.replace('  Tab ', ' Tab ')
+            .replace('Tab switches layouts, keeps the score.', 'Tab swaps layouts and keeps the tune.')
+            .replace(/\bTab\b/g, home).replace('"TAB"', '"' + home.toUpperCase() + '"');
         if (line === 'REM BW-LIVE') return 'REM CPC 6128 - start with BOOT';
         if (line === 'SOUND OFF') return 'SOUND 17,0,0,1:SOUND 18,0,0,1:SOUND 19,0,0,1';
         if (line === menuCall) return ++calls === 1 ? 'CHAIN "' + language + '"+bq$' : 'CHAIN "' + other + 'intro"';
@@ -400,14 +414,14 @@ export function cpcListing ({readable, id, language}) {
     const keys = adapted.split('\n').map(line => line.split(/("(?:[^"]|"")*")/g)
         .map((part, i) => i % 2 ? part : part.replace(/\b(?:GET\$|INKEY\$\(\d+\))/g, 'FNzk$($&)')).join(''));
     let result = banked(keys, id);
-    if (id === 'keyboard') result = compactKeyboard(keyboardSpace(result));
+    if (id === 'keyboard') result = compactKeyboard(keyboardSpace(keyboardDisplay(result)));
     if (id === 'solver') result = solver(result);
     if (id === 'sketch') result.push('DEF FNzi(zi%)', 'IF zi%=0 THEN =0', '=1+(zi%-1) MOD 3');
     result = cpcWorkListing(result, id);
     if (id === 'solver') result = joinSimple(result);
     // Tab moves focus in the browser. The open keyboard reports Home
     // as 16. Let the three Tab-driven activities use it as a substitute.
-    const keysForActivity = ['intro', 'piano', 'keyboard'].includes(id) ?
+    const keysForActivity = usesHome ?
         [keyboard[0], 'IF ASC(zk$)=16 THEN =CHR$(9)', ...keyboard.slice(1)] : keyboard;
     return number([...result, ...keysForActivity]);
 }

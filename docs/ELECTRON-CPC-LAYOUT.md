@@ -53,7 +53,33 @@ checked TURTLE's alternate page in both languages by entering `GRID` and
 pressing Return. The bottom labels 1, 5, 10, 15, 20, 25 and 30 should sit
 on a separate row above (1,1) and the goal (6,4). Text stamps snap to
 the nearest available row, so adjacent vertical stamps can share one
-text cell. Other help, editor and game states still need separate checks.
+text cell.
+
+## Guided exercises, editing and feedback
+
+The [teaching tests](../test/electron-cpc-teaching.test.mjs) use the same
+firmware and keyboard matrix. Each step checks fresh output before the
+next input request. The six journeys end at a BASIC prompt. They cover
+another 16 screens in each language.
+
+| Activity | Screens per language | What the exercise checks |
+| --- | ---: | --- |
+| INTRO | 5 | Help, the selected challenge, a cassette rehearsal, rejection of hour 24 and automatic motor control. The manual route sets 20:30:00 and reports a running clock. |
+| KEYBOARD | 6 | Edit a custom exercise, correct case, distinguish a wrong key from the target, finish with 50% accuracy, then inspect finger and daily results. |
+| PIANO | 5 | Read the help, delete and restore a note, switch layouts and play back C, a rest and D by ear. Ask for a hint, miss the rest and complete the phrase with two misses and one hint. |
+
+All three CPC activities now name **Home** or **Pos1** on screen. The
+browser uses Tab to change focus. KEYBOARD centres its five rows of
+keycaps on physical text rows 10, 12, 14, 16 and 18. The target and
+mistake labels use the same paper colour as their keycaps. The history
+charts clear their captions and the finger bars follow the projected
+text rows. In PIANO both staves and the note selection frames fit below
+the edit label and above the keys. The ear exercise leaves a gap between
+the progress bar and the miss count.
+
+The tests check text, key handling and non-silent PIANO output. Inspect
+the indexed images for visual separation. Other help, editor and game
+states still need separate checks.
 
 ## Workspace during longer sessions
 
@@ -65,8 +91,8 @@ The program keeps the practice date at least as recent as the latest entry.
 
 | Program | Earlier BBCZ80 bytes | Current BBCZ80 bytes | Bytes freed |
 | --- | ---: | ---: | ---: |
-| KEYBOARD EN | 21,962 | 20,742 | 1,220 |
-| KEYBOARD DE | 22,077 | 20,854 | 1,223 |
+| KEYBOARD EN | 21,962 | 20,741 | 1,221 |
+| KEYBOARD DE | 22,077 | 20,853 | 1,224 |
 | SOLVER EN | 22,998 | 22,791 | 207 |
 | SOLVER DE | 23,092 | 22,882 | 210 |
 
@@ -76,7 +102,7 @@ finished at a working BASIC prompt. Pairs are English / German.
 
 | Activity | Checked through the last action | Emulation slices | Minimum sampled gap in bytes |
 | --- | --- | ---: | ---: |
-| KEYBOARD | Two custom lessons, 12 hits, one miss, daily and finger charts, goal changed and reopened | 12,703 / 12,723 | 885 / 726 |
+| KEYBOARD | Two custom lessons, 12 hits, one miss, daily and finger charts, goal changed and reopened | 12,264 / 12,295 | 921 / 739 |
 | TURTLE | 576 attempted strokes on each 512-stroke page, full warnings, separate stamps and independent undo | 33,207 / 33,268 | 1,029 / 963 |
 | SOLVER | Weirs, shortest route of 68, two painted steps, one search step, resume, undo one mark | 44,971 / 44,963 | 636 / 471 |
 
@@ -118,7 +144,7 @@ The German edition also reached Wehre, made three bank calls and returned to the
 After preparing the runtime described in the [CPC guide](ELECTRON-CPC.md), run the following commands from the repository root.
 
 ```sh
-node --test test/electron-cpc*.test.mjs
+CPC_TEACHING_DIR=/tmp/cpc-teaching node --test test/electron-cpc*.test.mjs
 node scripts/probe-electron-cpc.mjs --screens /tmp/cpc-screens > /tmp/cpc-results.jsonl
 node scripts/probe-electron-cpc-sessions.mjs
 ```

@@ -13,7 +13,7 @@ import {cpcRecords} from './lib/electron-profile-cpc.mjs';
 function keyboard ({send, de}) {
     const lesson = de ? 'Q kannst du tippen' : 'You can type Q here';
     const complete = de ? 'Geschafft!' : 'Lesson complete';
-    const menu = de ? 'Tab zum Menue' : 'Tab back to menu';
+    const menu = de ? 'Pos1 zum Menue' : 'Home back to menu';
     const score = de ? 'Treffer 12   Fehler 1' : 'Hits 12   Misses 1';
     send('', menu);
     send('0', de ? 'Bis zu 36' : 'Up to 36');

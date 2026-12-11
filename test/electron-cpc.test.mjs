@@ -74,8 +74,8 @@ test('CPC matrix arrows select PIANO, Q returns to the marked menu, L changes la
         };
         m.run(190);
         send(' ', 'Type name, number');
-        send(['ArrowDown'], 'SKETCH     Tab');
-        send(['ArrowDown'], 'PIANO     Tab');
+        send(['ArrowDown'], 'SKETCH    Home');
+        send(['ArrowDown'], 'PIANO    Home');
         send('\r', 'P I A N O');
         send('A', 'Note C4   Pitch 53');
         send(['Home'], 'P I A N O     Electron');

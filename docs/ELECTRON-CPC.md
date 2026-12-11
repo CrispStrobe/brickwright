@@ -16,10 +16,33 @@ To try the menu, choose **INTRO**. Press **G**, then **Space** to open the
 first of 14 cassette cards. **Space** starts the activity. Quit each activity
 with **Q** and add **Enter** at a line prompt. After the last return, type
 **B** and press **Enter** for the four book activities. From the menu, **L**
-and **Enter** switch languages. The session remembers visits. Use **Home** (**Pos1**) for Tab in INTRO,
-KEYBOARD and PIANO. Tab itself moves keyboard focus in the browser.
+and **Enter** switch languages. The session remembers visits. The CPC editions
+of INTRO, KEYBOARD and PIANO show **Home** (**Pos1**) wherever the
+Electron uses Tab. Tab moves keyboard focus in the browser.
 In PIANO, Studio uses **A** for middle C and the wide Electron layout
 uses **C**. The guided visit opens the wide layout.
+
+### Try a lesson
+
+- In **INTRO**, press **Space**, type **H** and press **Enter** for help.
+  Press **Space**, then **Home** to see the selected challenge. Press
+  **X** to return. Type **G**, press **Enter**, then **H** for a cassette
+  exercise. Select manual control with **1**, stop the tape with **S**,
+  then press **Q** and **T** to set the clock. Try **24** to see the
+  correction, then enter **20**, **30** and **0**, each followed by **Enter**.
+  Press **M**, **H**, **2** to try automatic control.
+- In **KEYBOARD**, press **0**, type `ac`, press **Backspace**, then type
+  `b` and press **Enter**. Try **A** instead of **a** to see the case
+  reminder. Type **x** to compare the yellow mistake with the cyan target.
+  Finish with `ab`. **Home**, **9**, **F**, **H** shows the progress,
+  finger scores and history for the two hits and two misses.
+- In standalone **PIANO**, press **?** for help and **Space** to return.
+  Play **A**, **Space**, **S** in Studio to record C, a rest and D.
+  Select the last note with **Left**, delete it with **Backspace** and
+  undo with **5**. Press **1** to select the beginning, **Home** for
+  the Electron layout and **3** to hear the full phrase. Try **V** first
+  and use **Backspace** for a hint. **C**, **Space**, **V** plays the
+  same phrase on this layout.
 
 ### Continue a learner project
 
@@ -126,10 +149,10 @@ boundaries. A deeper call between samples could leave less space.
 
 | Program | Input before quitting | Tokenized bytes | Smallest sampled free gap |
 | --- | --- | ---: | ---: |
-| INTRO | Space | 15,976 / 15,984 | 7,471 / 7,374 |
-| KEYBOARD | 9 | 20,742 / 20,854 | 1,783 / 1,665 |
+| INTRO | Space | 15,978 / 15,986 | 7,459 / 7,393 |
+| KEYBOARD | 9 | 20,741 / 20,853 | 1,788 / 1,684 |
 | SKETCH | Enter | 10,802 / 10,806 | 14,702 / 14,691 |
-| PIANO | A | 12,508 / 12,548 | 11,766 / 11,747 |
+| PIANO | A | 12,508 / 12,549 | 11,766 / 11,746 |
 | DODGEMS | J | 17,826 / 17,884 | 1,889 / 1,831 |
 | BIORHYTHMS | Enter | 7,397 / 7,432 | 18,266 / 18,221 |
 | CLOCK | Enter | 6,541 / 6,582 | 19,403 / 19,353 |
@@ -150,8 +173,8 @@ Both guided routes also passed on this source set. In each language
 the firmware visited 14 cassette and four book activities, checked the
 corresponding responses, returned to the edited INTRO and answered a
 direct BASIC calculation at the end. The [layout report](ELECTRON-CPC-LAYOUT.md)
-covers the 38 rendered action screens and the six longer sessions. No
-physical CPC was used.
+covers the 38 action screens, 32 additional teaching screens and six
+longer sessions. No physical CPC was used.
 
 ## Reproduce
 
@@ -163,7 +186,7 @@ Leave `CPC_RUNTIME_ROOT` unset unless comparing the original #2647 checkout.
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 node scripts/electron-cpc-catalog.mjs --check
-CPC_TAPE_DIR=/tmp/cpc-tapes node --test test/electron-cpc*.test.mjs
+CPC_TAPE_DIR=/tmp/cpc-tapes CPC_TEACHING_DIR=/tmp/cpc-teaching node --test test/electron-cpc*.test.mjs
 node scripts/probe-electron-cpc.mjs --screens /tmp/cpc-screens > cpc-results.jsonl
 node scripts/probe-electron-cpc-sessions.mjs > cpc-sessions.jsonl
 node scripts/package-electron-cpc.mjs --out CrispBASIC-CPC.html
@@ -171,10 +194,11 @@ node scripts/package-electron-cpc.mjs --out CrispBASIC-CPC.html
 node scripts/lib/electron-cpc-page.check.mjs CrispBASIC-CPC.html
 ```
 
-Open `/tmp/cpc-screens/index.html` to compare English and German displays.
+Open `/tmp/cpc-screens/index.html` and `/tmp/cpc-teaching/index.html`
+to compare English and German displays.
 After the localized response the probe waits for another keyboard request
 and two display scans before capturing the RGBA frame. CI retains the
-images, index, JSON results, seven data tapes and offline page in the `electron-cpc` artifact
+images, indexes, JSON results, seven small tapes, 14 full tapes and the offline page in the `electron-cpc` artifact
 for seven days.
 After a GUI build, use
 `node scripts/verify-electron-gallery.mjs http://127.0.0.1:8621/` with the
