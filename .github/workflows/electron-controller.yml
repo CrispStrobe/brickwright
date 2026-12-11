@@ -4,14 +4,20 @@ on:
     paths:
       - 'scripts/package-electron-wasm.mjs'
       - 'scripts/verify-electron-wasm.mjs'
-      - 'overlay/scratch-gui/src/lib/bw-basic/electron-wasm.*'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-wasm*'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'overlay/scratch-gui/static/crispbasic-sdl/**'
       - 'overlay/scratch-gui/src/lib/crispbasic-sdl-session.js'
       - 'packages/crisp-basic/examples/electron-starter/**'
       - 'packages/crisp-basic/src/compiler/**'
       - 'test/crispbasic-electron*.test.mjs'
-      - 'scripts/lib/electron-wasm-source.mjs'
+      - 'test/electron-wasm*.test.mjs'
+      - 'test/crispbasic-ui.test.mjs'
+      - 'scripts/lib/electron-wasm*.mjs'
+      - 'scripts/lib/electron-z80-records.mjs'
+      - 'scripts/probe-electron-compilers.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/z80-*.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js'
       - '.github/workflows/electron-controller.yml'
 permissions:
   contents: read
@@ -54,6 +60,6 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Verify source, worker journeys and Electron memory inventory
-        run: node --test test/crispbasic-electron*.test.mjs test/electron-memory.test.mjs
-      - name: Play all 36 compiled editions in the real SDL Controller
+        run: node --test test/crispbasic-electron*.test.mjs test/electron-wasm*.test.mjs test/electron-memory.test.mjs test/crispbasic-ui.test.mjs test/crispbasic-sdl-controller.test.mjs
+      - name: Play all 38 compiled editions in the real SDL Controller
         run: node scripts/verify-electron-wasm.mjs

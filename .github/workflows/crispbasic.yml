@@ -43,6 +43,20 @@ on:
       - 'scripts/package-crispbasic*.mjs'
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
+      - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/package-electron-pico.mjs'
+      - 'scripts/lib/electron-wasm-records.mjs'
+      - 'scripts/lib/electron-z80-records.mjs'
+      - 'scripts/lib/electron-z80-turtle.mjs'
+      - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-code-example-matrix.mjs'
+      - 'scripts/audit-code-example-coverage.mjs'
+      - 'scripts/probe-electron-profiles.mjs'
+      - 'scripts/lib/crispbasic-editor-harness.mjs'
+      - 'scripts/picobb/picobb.lock.json'
+      - 'overlay/scratch-gui/src/lib/bw-basic/**'
+      - 'overlay/scratch-gui/static/electron-wasm/**'
+      - 'test/electron-pico.test.mjs'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -155,6 +169,20 @@ on:
       - 'scripts/package-crispbasic*.mjs'
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
+      - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/package-electron-pico.mjs'
+      - 'scripts/lib/electron-wasm-records.mjs'
+      - 'scripts/lib/electron-z80-records.mjs'
+      - 'scripts/lib/electron-z80-turtle.mjs'
+      - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-code-example-matrix.mjs'
+      - 'scripts/audit-code-example-coverage.mjs'
+      - 'scripts/probe-electron-profiles.mjs'
+      - 'scripts/lib/crispbasic-editor-harness.mjs'
+      - 'scripts/picobb/picobb.lock.json'
+      - 'overlay/scratch-gui/src/lib/bw-basic/**'
+      - 'overlay/scratch-gui/static/electron-wasm/**'
+      - 'test/electron-pico.test.mjs'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -234,6 +262,35 @@ concurrency:
   group: crispbasic-${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 jobs:
+  picobb:
+    name: Electron Starter on the emulated PicoBB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install locked test dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix packages/crisp-basic --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Fetch the pinned console image with its empty LittleFS
+        run: |
+          file="$RUNNER_TEMP/picobb.uf2"
+          curl --fail --location --retry 3 --output "$file" \
+            https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d6f09f79a6c73a2fcdf7f53b75624aa01f096baf/projects/picobb-rp2040/bbcbasic_console_pico_filesystem.uf2
+          sha=$(node -p "require('./scripts/picobb/picobb.lock.json').firmware.flash.sha256")
+          echo "$sha  $file" | sha256sum --check
+          echo "PICOBB_UF2=$file" >> "$GITHUB_ENV"
+      - name: Check 38 PicoBB editions and 12 bilingual LittleFS round trips
+        run: node --expose-gc --test test/electron-pico.test.mjs
+      - name: Play and transfer PIANO in both PicoBB editor profiles in Chromium
+        run: node scripts/verify-electron-pico.mjs
+
   compiler:
     if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
     name: Locked C99 compiler assets and editor action
@@ -555,6 +612,31 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 3
         run: node scripts/verify-electron-wasm.mjs --built
+      - name: Play both Electron Z80 menus and check ordinary BBC BASIC examples
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          proof=artifacts/crispbasic-production
+          url=http://127.0.0.1:8621/
+          python3 -m http.server 8621 --bind 127.0.0.1 --directory packages/scratch-gui/build > "$proof/electron-z80-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$url" >/dev/null
+          node scripts/verify-code-electron-z80.mjs "$url" --intro-only 2>&1 | tee "$proof/electron-z80.log"
+          node scripts/verify-code-example-matrix.mjs "$url" --route z80:basic:bbc \
+            --ids basic-z80-bbc-greeting,basic-z80-bbc-rectangle-area --max-load-wait 10 \
+            --out "$proof/z80-examples.json" --shots "$proof/z80-shots"
+          # The matrix runner writes a report even for unavailable or empty rows.
+          node - "$proof/z80-examples.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const {results} = JSON.parse(require('node:fs').readFileSync(process.argv[2], 'utf8'));
+          assert.deepEqual(results.map(r => r.id).sort(), ['basic-z80-bbc-greeting', 'basic-z80-bbc-rectangle-area']);
+          for (const r of results) {
+              assert.equal(r.route, 'z80:basic:bbc');
+              assert.equal(r.status, 'pass', JSON.stringify(r));
+          }
+          NODE
       - name: Drive the Code editor routes with the qualified WASM payload
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 8

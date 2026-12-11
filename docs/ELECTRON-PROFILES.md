@@ -1,7 +1,7 @@
 # Electron Starter on Brickwright BASIC profiles
 
-For the full collection with INTRO, choose **BAS → Z80 bench → BBC BASIC
-(Z80)**. For the 18 self-contained activities with readable, bilingual source,
+For the full collection with INTRO, select **BAS → Z80 bench → BBC BASIC
+(Z80)** or **BAS → Stage → CrispBASIC · SDL (Controller) → Wasm**. For the 18 self-contained activities with readable, bilingual source,
 choose **CrispBASIC (in app)** or **CrispBASIC · SDL (Controller)** on the
 Stage. The Controller needs cross-origin isolation and a WebGL-capable
 browser. Click **Start** in its display. For a compiled, single-language listing, choose one of the **Wasm** groups in that same picker. See the [Controller guide](ELECTRON-COMPILERS.md#play-a-compiled-edition-in-brickwright).
@@ -10,6 +10,10 @@ For the 32 KiB Acorn Electron, use the separate [BASIC II cassette
 collection](../examples/electron-cassette/). Both guided tours load INTRO
 and all 18 activities. [Standalone listings](../examples/electron-basic-ii/)
 also run individually in an Electron emulator.
+For a PicoBB firmware session with graphics and sound, use **BAS → Raspberry
+Pi Pico → PicoBB BBC BASIC** or **CrispBASIC (PicoBB)**. Open **Electron
+examples…**, choose an English or German edition and follow the
+[Pico instructions](#play-the-picobb-editions).
 
 ## What ran
 
@@ -25,10 +29,10 @@ applications separately.
 | Stage · `crispbasic` | Readable bilingual | 36 standalone Code journeys | The picker omits disk-based INTRO. |
 | Z80 bench · `bbc` | Adapted and numbered | 38 Code journeys including INTRO | Uses the CP/M adapter for sound, state and handoff. |
 | Stage · `crispbasic-sdl` | Readable bilingual | 36 standalone actions and two INTRO menu checks in Chromium | INTRO was supplied directly to the viewer. Its companion files are absent. |
-| Stage · `crispbasic-sdl` · Wasm | Single-language with interactive line prompts | 36 standalone compiled modules | Requires isolation. Edits run in the interpreter. |
-| [Acorn Electron · slim inputs](ELECTRON-MEMORY.md#what-actually-happened-on-run) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. None started unchanged. | KEYBOARD and SOLVER exceeded entry space. The others needed BASIC II adaptations. |
-| [Acorn Electron · BASIC II ports](ELECTRON-MEMORY.md#eighteen-standalone-ports) | Adapted MODE 1, 4, 5 and 6 listings | 36 standalone responses, prompt returns and tape round trips in ElkJS. Two [37-file tours](ELECTRON-MEMORY.md#intro-and-sequential-tours) completed. | Some redraws take seconds. Physical cassette timing remains untested. |
-| Pico · `pico-bbcbasic` and `pico-crispbasic` | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | Console firmware. Graphics and sound remain unavailable. |
+| Stage · `crispbasic-sdl` · Wasm | Single-language with interactive line prompts | 38 compiled editions with INTRO, both tours and 12 shared learner records | Requires isolation. Exit with Q to save. Edits run in the interpreter. |
+| [Acorn Electron · BASIC II](ELECTRON-MEMORY.md) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. No unchanged starts. | MODE and syntax changes needed. KEYBOARD and SOLVER also exceed available RAM. |
+| Pico · `pico-bbcbasic` and `pico-crispbasic` · Electron picker | Numbered ASCII with the PicoBB terminal adapter | 38 actions with VDU graphics and prompt returns, plus 12 activities with shared learner records. | Exit with Q to save. The simulator supplies the display and speaker. |
+| Pico · same profiles · plain UART | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | The default console omits graphics and SOUND. |
 | CPC · `crispbasic-cpc` | Numbered single-language | All 38 fail on the shipped ROM. The separate translated experiment below gets farther. | BBC graphics commands need a different CPC ROM or a dedicated adapter. |
 | Stage · `cpcbasic` | Numbered single-language | The actual Locomotive BASIC worker rejects all 38 at `2 PROCmain`. | A shorter listing still needs a dialect port. |
 | `compact-cpc`, `compact-c64`, `c64-basic` | Six-line entry fixture | All three ROMs report a syntax error at `2 PROCmain`. | Only this shared construct was executed. |
@@ -42,7 +46,97 @@ pixel accuracy, audio quality and long sessions. The probes do not cover
 the Circuit hosts or physical hardware. See the [32 KiB study](ELECTRON-MEMORY.md)
 for the separate memory measurements.
 
-## Try the Pico console editions
+## Play the PicoBB editions
+
+1. Select **BAS → Raspberry Pi Pico** and one of the two PicoBB profiles.
+   Choose **Electron examples… → English → INTRO**. All 19 activities also
+   have a German listing. Selecting an activity directly skips the menu.
+2. Choose **Learner 1**, **2** or **3**, then click **Run BASIC**. The UART counter tracks line entry. The first run
+   needs access to the [pinned media image](#reproduce). Distributions with
+   machine downloads disabled cannot start this route.
+3. Click **Direct keys** once the screen appears. Press Space, then 3 and
+   Return. Play A and S in PIANO. Press P to replay the score or 3 to
+   practise the phrase. Q returns to INTRO and marks the visit. Type L
+   followed by Return to change language. Q and Return leave the menu.
+4. Open **Deutsch → PIANO** in either PicoBB profile and select the same
+   learner. Press **P** after loading to replay the two notes. Press **Q**
+   to save changes. At a command prompt such as TURTLE, also press Return.
+   Wait for the menu or the idle editor before closing the tab.
+5. Use [**Transfer work…**](DEVELOPMENT.md#transfer-saved-work) while idle
+   to exchange work with Z80, compiled Wasm or another learner. INTRO
+   offers all twelve activities. GREETER names and replies need separate
+   consent before running, exporting and importing.
+
+**Stop** cancels audio and discards changes since the activity began.
+Completed activities retain their saves even if you stop later in INTRO.
+Editing the listing pauses access to the selected learner. Reopen the
+packaged example to restore access after importing source or a project.
+When storage is unavailable, export before leaving the editor.
+
+The editor loads the verified BASIC **text** from the single-language
+catalogue. Its [Pico adapter](../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js)
+transliterates umlauts and ß and adds line numbers. The first four lines
+identify the lesson and its entry point. Keep them, the reserved procedure
+`PROCbwPico`, the buffer name `bwBuf%` and lines 65000 onward free of
+edits. Colour values, shapes, music and exercises can be edited in BASIC.
+Only listings with the `2 REM BW-PICOBB` activity marker use this runner.
+Other programs still use the regular Pico console and its LittleFS support.
+
+The [runner](../overlay/scratch-gui/src/lib/bw-basic/live-pico.js) boots the
+unchanged console UF2 on rp2040js. It checks the echoed lines as they enter
+the REPL. PicoBB executes all program logic, evaluates drawing and music
+arguments, formats text, and handles keyboard input. A small BASIC procedure
+in the run copy calls the SDK's `uart_write_blocking`. It sends a 24-byte
+record with a four-byte signature, an operation and four signed 32-bit
+arguments. The browser passes the resulting BBC VDU stream to the same
+canvas as the Z80 and plays SOUND via the shared BBC scheduler and Web
+Audio. The ordinary VT100 text stream supplies PRINT and TAB. INTRO
+transfers the menu registers through this same channel. Selection is limited
+to the packaged activity list. The collection clock follows emulated time
+and excludes the time spent loading the next listing.
+
+### How the PicoBB learner files work
+
+Each visit boots a private copy of the 128 KiB LittleFS partition. The
+[bridge](../overlay/scratch-gui/src/lib/bw-basic/pico-files.js) stages
+only this learner's data for the current activity. Input travels in
+printable pairs, with runs of zero bytes compressed. PicoBB requests
+up to 16 characters at a time on UART0 before the keyboard opens. BASIC
+writes the input files with `OPENOUT` and `BPUT#` and restores variables
+with `INPUT#`. The same [record layouts](../overlay/scratch-gui/src/lib/bw-basic/z80-records.js)
+and BASIC checkpoint conditions are used by the compiled programs.
+
+To avoid rewriting a full drawing after every stroke, BASIC marks changes
+and writes each changed file once with `PRINT#` on exit. It closes and
+reopens the output files, then sends their bytes in length-delimited
+blocks. The editor validates the complete files and checks that the
+lesson and learner still match before updating browser storage. Large
+drawings take longer to restore and save. The slot contains the records
+only. The flash image, listing and project stay separate. The editor's
+ordinary Pico console and its project flash are unaffected.
+
+The 24 file-aware listings are generated by `npm run package:crispbasic`.
+Their byte counts and SHA-256 hashes are pinned in
+[electron-pico.json](../overlay/scratch-gui/src/lib/bw-basic/electron-pico.json).
+Run `node scripts/package-electron-pico.mjs --check` to verify these
+pins. To update them after reviewing a source change, omit `--check`.
+The other 14 editions still use the verified Wasm source texts. The
+file-aware listings default to disabled file operations at line 6.
+Only the selected, unedited simulation run enables those hooks.
+
+### Physical Pico limits
+
+This is a simulator accessory for the Starter command subset. The physical
+UART command still sends the original editor listing to the stock console.
+It cannot provide these graphics or this audio. Speed depends on the host,
+especially on repeated full-screen redraws. The browser test exercises the
+editor controls and terminal in a focused React shell. The firmware tests
+cover one localized action in each edition and check actual drawing records.
+For each of the twelve activities with saved records they also transfer
+an English save to a fresh German machine through a JSON file. These
+checks leave other branches and precise game timing unverified.
+
+## Try the plain Pico console editions
 
 From the repository root, generate the 34 listings that passed the UART
 check in a **new** directory.
@@ -131,9 +225,36 @@ This distinguishes the BASIC prompt from a lesson printing its own `>`.
 export PICOBB_UF2=/path/to/bbcbasic_console_pico_filesystem.uf2
 node scripts/probe-electron-profiles.mjs --pico > pico.json
 node --test test/crispbasic-picobb-rp2040.test.mjs
+node --expose-gc --test test/electron-pico.test.mjs
+node scripts/verify-electron-pico.mjs
 ```
+
+The last two commands exercise the graphical runner. The browser check
+needs the repository's Playwright Chromium installation and the esbuild
+dependency from `packages/crisp-basic`. It accepts the same Chromium
+override as the SDL probe. Without `PICOBB_UF2`, the PicoBB Node tests
+only verify the catalogue, translation and terminal protocol.
 
 An SDL failure or an unexpected PicoBB result sets a nonzero exit code.
 The CPC probe records diagnostic results, including inconclusive runs.
 The regression tests check the MESSAGE transfer, the different CPCBasic
 diagnostic, the Pico export and three Compact or C64 ROM entry fixtures.
+
+### Production Z80 checks
+
+Serve the built editor on loopback and run the two checks below. The
+first opens INTRO in English and German, plays a note in PIANO, changes
+language and checks the visit count in BYE. Omit `--intro-only` to play
+every activity in each language.
+
+```sh
+node scripts/verify-code-electron-z80.mjs http://127.0.0.1:8621/ --intro-only
+node scripts/verify-code-example-matrix.mjs http://127.0.0.1:8621/ \
+  --route z80:basic:bbc --ids basic-z80-bbc-greeting,basic-z80-bbc-rectangle-area \
+  --out z80-examples.json
+```
+
+The second command uses the ordinary Examples picker. The CrispBASIC
+production job checks the report for both named examples on the BBC
+profile and requires `pass` on each. A missing or unavailable route fails
+the check. The job keeps the report and failed screenshots with the build.

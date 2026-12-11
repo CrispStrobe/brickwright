@@ -4,7 +4,9 @@ import {RECORD_SERVICE, learns, projects, field} from '../../overlay/scratch-gui
 // Make references before shortening identifiers, so a change in alias order
 // cannot redirect a save. The two general registers used here are reserved
 // to the live adaptation, independent of the S%..Z% launcher registers.
-export function prepareRecords(source, id) {
+// The compiled editions share these exact lesson and project checkpoints.
+// Only the transport differs (managed files in place of BBCZ80 CALLs).
+export function prepareRecords(source, id, transport = {}) {
     const groups = projects[id];
     if (!groups && !learns[id]) return source;
     if (/\b[AC]%|\blive[A-Z]/.test(source)) throw new Error('Review Z80 record names for ' + id);
@@ -19,14 +21,14 @@ export function prepareRecords(source, id) {
     };
     if (learns[id]) {
         const counters = [field('learn%(' + (learns[id] - 1) + ')')];
-        edit('REM LEARN LOAD', call(1, id === 'keyboard' ? [...counters, field('practiceDay%')] : counters));
-        edit('REM LEARN SAVE', call(2, counters));
+        edit('REM LEARN LOAD', transport.load ?? call(1, id === 'keyboard' ? [...counters, field('practiceDay%')] : counters));
+        edit('REM LEARN SAVE', transport.save ?? call(2, counters));
     }
     if (!groups) return source;
     // One routine for both directions. 3/4 is the first load/save pair,
     // 5/6 the second and 7/8 the third. A partial save is never published.
-    source += '\nDEF PROCliveWork(liveGroup%)\n' +
-        groups.map((fields, i) => call('liveGroup%+' + (i * 2), fields)).join('\n') + '\nENDPROC\n';
+    source += transport.work ?? ('\nDEF PROCliveWork(liveGroup%)\n' +
+        groups.map((fields, i) => call('liveGroup%+' + (i * 2), fields)).join('\n') + '\nENDPROC\n');
     if (id === 'dodgems') {
         // BASIC swaps the road and ring records when the board changes.
         // Keep that orientation together with the two independent scores.
@@ -108,7 +110,7 @@ mazeQuit%=0`);
         edit('\nPROCgreeterInit\n', `
 PROCgreeterInit
 liveBook%=FALSE:liveLoad%=FALSE
-${call(9, [field('liveBook%'), field('liveLoad%')])}
+${transport.visitors ?? call(9, [field('liveBook%'), field('liveLoad%')])}
 IF liveLoad% THEN
   FOR liveIndex%=0 TO 31
     IF liveIndex%<8 visitor$(liveIndex%)=STRING$(24," "):phrase$(liveIndex%)=STRING$(34," ")

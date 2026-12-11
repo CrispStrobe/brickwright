@@ -23,7 +23,7 @@ async function loadDisplayRuntime () {
     };
 }
 
-export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onError, starter = false}) {
+export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onError, workspace, advance}) {
     const abort = new AbortController();
     const start = document.createElement('button');
     start.type = 'button';
@@ -54,18 +54,34 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
             onStatus('Starting compiled application…');
             // A lesson can wait at GET while a learner reads the screen.
             // Keep the shorter default and output cap for imported files.
-            const worker = createCompiledWasmSession({timeoutMs: starter ? 600000 : 30000});
+            const starter = Boolean(advance);
             try {
                 display = await createSDLStream({...runtime, canvas, signal: abort.signal});
                 if (abort.signal.aborted) return;
                 canvas.focus();
                 onStatus('Running compiled application.');
-                const result = await worker.run(application, {
-                    signal: abort.signal,
-                    maxOutputBytes: starter ? 16 * 1024 * 1024 : 1024 * 1024,
-                    onStdout: bytes => display.write(bytes),
-                    onGraphics: (operation, args, context) => display.request(operation, args, context)
-                });
+                // Keep one SDL stream (including its unlocked audio context)
+                // through the tour. Every module has a fresh worker, time
+                // budget and private workspace. Dispose it before fetching.
+                let next = {application, workspace};
+                let result;
+                while (next && !abort.signal.aborted) {
+                    const worker = createCompiledWasmSession({timeoutMs: starter ? 600000 : 30000});
+                    try {
+                        result = await worker.run(next.application, {
+                            signal: abort.signal,
+                            workspace: next.workspace,
+                            maxOutputBytes: starter ? 16 * 1024 * 1024 : 1024 * 1024,
+                            onStdout: bytes => display.write(bytes),
+                            onGraphics: (operation, args, context) => display.request(operation, args, context)
+                        });
+                    } finally {
+                        await worker.dispose();
+                    }
+                    if (!starter || abort.signal.aborted || result.exitCode !== 0 || result.stderr.length) break;
+                    next = await advance(result.workspace);
+                }
+                if (abort.signal.aborted) return;
                 // A short WASI application can return as soon as its bytes enter
                 // the stream ring. An ordered POINT read waits for SDL to consume
                 // the last drawing commands before signalling end-of-stream.
@@ -79,8 +95,6 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
                 }
             } catch (error) {
                 if (!abort.signal.aborted) onError(error.message);
-            } finally {
-                await worker.dispose();
             }
         };
     }).catch(error => {

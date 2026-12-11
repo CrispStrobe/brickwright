@@ -32,10 +32,29 @@ async function readAsset (response, length, expected) {
     return verify(bytes.subarray(0, offset), length, expected);
 }
 
-export async function loadElectronWasm (entry, {base = document.baseURI, fetcher = fetch} = {}) {
+export function verifyApplication (entry, bytes) {
+    return verify(bytes, entry.bytes, entry.sha256);
+}
+
+// File-aware PicoBB editions are staged with the CrispBASIC package.
+// The other activities and INTRO continue to use the Wasm source texts.
+export async function loadElectronSource (entry, {base = document.baseURI, fetcher = fetch, signal, picoSources} = {}) {
+    const timeout = AbortSignal.timeout(20000);
+    const record = picoSources?.[entry.source];
+    const folder = record ? 'static/crispbasic/electron-pico/' : 'static/electron-wasm/';
+    const url = new URL(entry.source, new URL(folder, base));
+    const response = await fetcher(url, {redirect: 'error', signal: signal ? AbortSignal.any([signal, timeout]) : timeout});
+    const {sourceBytes, sourceSha256} = record || entry;
+    const bytes = await readAsset(response, sourceBytes, sourceSha256);
+    return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+}
+
+export async function loadElectronWasm (entry, {base = document.baseURI, fetcher = fetch, signal} = {}) {
+    const timeout = AbortSignal.timeout(20000);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     const folder = new URL('static/electron-wasm/', base);
     const read = (name, length, digest) => fetcher(new URL(name, folder), {
-        redirect: 'error', signal: AbortSignal.timeout(20000)
+        redirect: 'error', signal: requestSignal
     }).then(response => readAsset(response, length, digest));
     const [listing, packed] = await Promise.all([
         read(entry.source, entry.sourceBytes, entry.sourceSha256),

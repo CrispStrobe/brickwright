@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
 import {liveActivities, liveListing} from './lib/electron-z80.mjs';
+import {wasmRecordSource} from './lib/electron-wasm-records.mjs';
 import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
 
@@ -103,7 +104,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
     // Plain, editable BASIC files include their own translations. The only
     // metadata the picker reads separately is its IDE status-line help.
-    // Only the Z80 edition has its own in-editor INTRO handoff.
+    // The Z80 INTRO ships here. The compiled INTRO has its own Wasm catalogue.
     const starter = join(packageRoot, 'examples/electron-starter');
     await copy('web/learning.mjs', 'electron/learning.mjs', starter);
     const {programs} = json(await required(starter, 'manifest.json'));
@@ -117,6 +118,8 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
             help[filename] = language === 'en' ? controls : de[id]?.controls;
             if (!help[filename]) throw new Error('Missing controls for ' + filename);
             if (id !== 'intro') files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
+            const recordSource = wasmRecordSource({id, language, raw: source}, {pico: true});
+            if (recordSource) files.set('electron-pico/' + filename, Buffer.from(recordSource));
             if (liveActivities.includes(id)) {
                 const listing = (language === 'de' ? 'de-' : '') + id + '.bas';
                 files.set('electron-z80/' + listing, Buffer.from(liveListing(source, id, language)));

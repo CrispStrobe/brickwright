@@ -148,7 +148,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
                 }
             } else {
                 assert.ok(['react', 'react-dom/client', '/adapter.js', '/terminal.js',
-                    '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
+                    '/test-gui/components/tw-pseudocode/electron-files.js', '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
                     `unhandled browser module ${specifier}`);
             }
             return '';

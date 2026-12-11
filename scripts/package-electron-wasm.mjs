@@ -19,6 +19,8 @@ import {verifyCompiledWasm} from '../packages/crisp-basic/src/compiler-extended-
 import {resolveToolCommand} from '../packages/crisp-basic/src/toolchain-command.mjs';
 import toolchain from '../packages/crisp-basic/wasm/toolchain.lock.json' with {type: 'json'};
 import {editions, journeys} from './probe-electron-compilers.mjs';
+import {wasmIntroSource, wasmHandoffSource} from './lib/electron-wasm-intro.mjs';
+import {wasmRecordSource} from './lib/electron-wasm-records.mjs';
 import {controllerSource} from './lib/electron-wasm-source.mjs';
 
 const gui = resolve(import.meta.dirname, '../overlay/scratch-gui');
@@ -31,7 +33,6 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 // The controller's live keyboard handles a Return key previously sent
 // separately over WASI stdin in CLOCK and BIORHYTHMS.
 export const controllerJourneys = Object.fromEntries(Object.entries(journeys)
-    .filter(([id]) => id !== 'intro')
     .map(([id, [keys, ...expected]]) => [id, [
         (id === 'biorhythms' || id === 'clock' ? '\r' : '') + keys, ...expected
     ]]));
@@ -57,9 +58,9 @@ async function link(c, cc, work) {
 function receipt({id, language, filename}, source, c, module, wasm, gzip) {
     const {imports} = verifyCompiledWasm(wasm, target);
     // The controller supplies the graphics keyboard. No preloaded stdin,
-    // file workspace, circuit pins or other host services are available here.
+    // circuit pins or external filesystem. File calls use a private snapshot.
     assert.ok(imports.some(i => i.module === 'crispbasic_graphics') &&
-        imports.every(i => i.module === 'crispbasic_graphics' ||
+        imports.every(i => i.module === 'crispbasic_graphics' || i.module === 'crispbasic_file' ||
             (i.module === 'wasi_snapshot_preview1' && i.name !== 'fd_read')), 'Unexpected imports in ' + module);
     return {id, language, source: filename, sourceBytes: Buffer.byteLength(source), sourceSha256: sha256(source),
         cSha256: sha256(c), module, bytes: wasm.length, sha256: sha256(wasm),
@@ -72,17 +73,21 @@ export async function packageElectronWasm({check = false, rebuild = !check, asse
         const data = await readFile(resolve(import.meta.dirname, '../packages/crisp-basic', name));
         assert.equal(sha256(data), expected.sha256, 'Compiler differs from the reviewed lock: ' + name);
     }));
-    const listings = (await editions()).filter(item => item.id !== 'intro');
+    const listings = await editions();
     const files = new Map();
-    const catalogue = {version: 1, target, commit: lock.commit, emscripten: version, emscriptenCommit: commit, editions: []};
+    const catalogue = {version: 2, target, commit: lock.commit, emscripten: version, emscriptenCommit: commit, editions: []};
     const cc = rebuild ? await emcc() : null;
     const work = rebuild ? await mkdtemp(join(tmpdir(), 'electron-wasm-')) : null;
     try {
         for (const listing of listings) {
             const {filename} = listing;
             assert.match(filename, /^[a-z]+-(en|de)\.bas$/);
-            const source = controllerSource(listing);
-            const {c} = compileSource(source, {filename, target});
+            const source = listing.id === 'intro' ? wasmIntroSource(listing) : controllerSource(listing);
+            // The editable, exportable listing works without a data workspace.
+            // Only these reproducible catalogue builds get the host adapters.
+            const lesson = wasmRecordSource({...listing, source});
+            const compiled = wasmHandoffSource({...listing, source: lesson});
+            const {c} = compileSource(compiled, {filename, target, allowFileIO: true});
             const module = filename.replace(/\.bas$/, '.wasm.bin');
             const binary = rebuild ? await link(c, cc, work) : null;
             let gzip, wasm;
@@ -109,7 +114,7 @@ export async function packageElectronWasm({check = false, rebuild = !check, asse
         assert.deepEqual(entries.sort(), [...files.keys()].sort(), 'Unexpected Electron WASM assets');
         assert.deepEqual(JSON.parse(record), catalogue, 'Stale Electron WASM catalogue or payload');
     } else {
-        // Finish all 36 compilations before touching the previous working set.
+        // Finish all 38 compilations before touching the previous working set.
         await mkdir(assets, {recursive: true});
         await Promise.all([...files].map(([name, data]) => writeFile(join(assets, name), data)));
         await writeFile(manifest, JSON.stringify(catalogue, null, 2) + '\n');
