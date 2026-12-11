@@ -3852,12 +3852,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             label = prog.label;
         }
         setStatus('attaching', S('boot.riscv', {label}));
-        // Only a hosted GCC build's source map needs the RISC-V source machine.
+        // Load the source machine only for mapped images.
         const riscvSource = bootMedia?.riscvImage && bootMedia.riscvDebugInfo
             ? await import('./riscv-source-machine.js') : null;
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
-        // Code's hosted GCC build carries a source map for exactly this image.
+        // GCC and Clang both bind the map to this exact console image.
         if (riscvSource) {
             const {createRiscvSourceMachine, riscvImageText} = riscvSource;
             installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
@@ -6568,6 +6568,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * from authored C: {function, variables} or null.
          */
         locals() {
+            if (target?.kind === 'riscv32') {
+                if (!sourceDebug?.info?.readLocals || sourceDebug.busy || target.state() !== 'halted' ||
+                    !sourceDebug.location()?.exact) return null;
+                return sourceDebug.info.readLocals(target);
+            }
             if (!target || !localTable.length ||
                 (typeof target.state === 'function' && target.state() === 'running')) return null;
             const regs = target.regs();

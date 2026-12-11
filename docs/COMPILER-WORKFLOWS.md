@@ -196,6 +196,25 @@ Clang completions. With adapter 0.6.0 or later, **Ctrl+Shift+Space** inside a ca
 highlights the current parameter when Clang supplies its range. Errors in
 `editor.cpp` link to the edited source in **Problems**.
 
+## Debug C on the RV32 console
+
+In **Code**, choose C, the RISC-V device and the Clang route. Install the
+optional compiler pack under **Settings → Toolchains**. Packs declaring
+RV32 DWARF 4 support build the editor's C source at `-O0` with frame
+pointers. Older packs keep the ordinary optimized run.
+
+Try the [loop example](../test/fixtures/llvm/rv32-debug.c). Set a gutter
+breakpoint on line 9, then run. **Inspect** shows `total` before each call
+to `square`. Continue through the four stops to see −11, −10, −6 and 3.
+Step into the last call to inspect `n = 4`. Step out to return to the
+expression on line 9, then continue to print 19.
+
+Only statements in `/src/editor.c` can stop. Inspect reads signed 32-bit
+stack locals and arguments in the current frame at statement boundaries.
+It omits unsupported types, out-of-scope variables and declarations on or
+after the paused line. Missing or unsupported debug metadata leaves the
+console runnable with instruction-level controls.
+
 ## Open the right output in Brickwright
 
 | Artifact | Where to open it |

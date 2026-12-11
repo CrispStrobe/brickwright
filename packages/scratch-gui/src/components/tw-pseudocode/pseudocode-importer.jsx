@@ -6902,7 +6902,7 @@ ${pseudo}`;
      * Otherwise it is the source-debug request for the editor text: authored C
      * (no `sourceOverride`) is mapped to itself; BASIC passes {debugLanguage:
      * 'basic', debugFile}, the file its #line markers name. Other generated C
-     * runs unmapped. Only the hosted GCC route returns a line table.
+     * runs unmapped. GCC returns a decoded table and Clang reads the linked ELF.
      */
     async runCOnRiscv (forceRoute, sourceOverride, debugOrBlocks = {}) {
         const readBlocks = typeof debugOrBlocks === 'function' ? debugOrBlocks : null;
@@ -6948,7 +6948,17 @@ ${pseudo}`;
         if (!build.current()) { build.finish(); return; }
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
-        if (debugLanguage && out.lineTable) {
+        if (debugLanguage === 'c' && sourceOverride === undefined && out.llvm?.debugInfoFor) {
+            try {
+                const info = await out.llvm.debugInfoFor(this.codeSourceDebugIdentity(editorSource, 'c'));
+                if (info) {
+                    detail.debugInfo = info;
+                    detail.sourceBreakpoints = [...this.state.ideBreakpoints];
+                }
+            } catch (error) {
+                console.warn('No Clang source map for this RISC-V image:', error.message);
+            }
+        } else if (debugLanguage && out.lineTable) {
             try {
                 const [{lineSitesFromDecodedLines}, {riscvImageText}] = await Promise.all([
                     import('../../lib/dwarf-line-sites.js'), import('../../lib/bw-debug/riscv-source-machine.js')]);

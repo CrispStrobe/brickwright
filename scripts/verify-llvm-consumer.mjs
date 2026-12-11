@@ -62,6 +62,54 @@ try {
     assert.ok(downloads >= record.files.length);
     const installed = downloads;
     await page.reload();
+    if (manifest.targets['riscv32-console']?.debug) {
+        const fixture = await readFile('test/fixtures/llvm/rv32-debug.c', 'utf8');
+        const rv32 = await page.evaluate(async source => {
+            const [route, identity, machine, debug, board, driver] = await Promise.all([
+                import('/app/llvm-wasm/llvm-rv32.js'), import('/app/code-debug-info.js'),
+                import('/app/bw-debug/riscv-source-machine.js'), import('/app/bw-debug/source-debug-controller.js'),
+                import('/board/riscv32-adapter.js'), import('/board/riscv32-debug.js')
+            ]);
+            const exercise = async (text, line) => {
+                const built = await route.compileRiscvWithLlvm(text, {debug: true});
+                const info = await built.debugInfoFor({id: 'c-source:test', digest: identity.sourceDigest(text)});
+                const adapter = board.createRiscV32Adapter({image: built.image, ecallTraps: false});
+                const target = driver.createRiscV32DebugTarget(adapter);
+                const controller = debug.createSourceDebugController({info, target,
+                    machine: machine.createRiscvSourceMachine(target), schedule: callback => callback()});
+                const [binding] = controller.setBreakpoints([line]);
+                if (binding.status !== 'bound') throw new Error('RV32 loop line did not bind');
+                const stops = [];
+                for (let i = 0; i < 4; i++) {
+                    target.run();
+                    if (target.runFor(2000000) !== 'halted') throw new Error('RV32 breakpoint not reached');
+                    const vars = Object.fromEntries(info.readLocals(target).variables.map(v => [v.name, v.value]));
+                    stops.push([controller.location().line, vars.total, vars.i]);
+                }
+                controller.setBreakpoints([]);
+                controller.step('line');
+                const frame = info.readLocals(target);
+                const inside = [controller.location().line, frame.function, frame.variables[0].value];
+                controller.dispose();
+                target.run();
+                target.runFor(2000000);
+                return {stops, inside, pc: binding.addresses[0], exit: adapter.machine.exitCode, output: adapter.machine.output};
+            };
+            try {
+                const original = await exercise(source, 9);
+                const moved = await exercise(source.replace('int seed = -11;', 'int pad = 2;\n    int seed = -13 + pad;'), 10);
+                return [original, moved];
+            } finally { route.disposeRiscvLlvmCompiler(); }
+        }, fixture);
+        console.log(JSON.stringify({rv32}));
+        assert.notEqual(rv32[0].pc, rv32[1].pc);
+        for (const [i, run] of rv32.entries()) {
+            assert.deepEqual(run.stops, [-11, -10, -6, 3].map((total, k) => [9 + i, total, k + 1]));
+            assert.deepEqual(run.inside, [3, 'square', 4]);
+            assert.equal(run.exit, 19);
+            assert.equal(run.output, '19\n');
+        }
+    }
     const cxxResult = await page.evaluate(async () => {
         const [pack, route, problems, service] = await Promise.all([
             import('/app/llvm-wasm/llvm-pack.js'), import('/app/llvm-wasm/llvm-route.js'),

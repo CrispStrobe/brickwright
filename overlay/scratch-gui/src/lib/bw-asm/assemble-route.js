@@ -266,7 +266,7 @@ export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
         const {compileRiscvWithLlvm} = await import(
             /* webpackChunkName: "llvm-rv32" */ '../llvm-wasm/llvm-rv32.js');
         try {
-            const r = await compileRiscvWithLlvm(source, {signal});
+            const r = await compileRiscvWithLlvm(source, {signal, debug: lines});
             return {...riscvImageResult('local-llvm', r.image, r.log), llvm: r};
         } catch (e) {
             if (e?.name === 'AbortError') throw e;

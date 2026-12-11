@@ -30,7 +30,12 @@ const firstError = result => {
     return `${where}${d.message}${d.symbol && !String(d.message).includes(d.symbol) ? ` (${d.symbol})` : ''}`;
 };
 
-export async function compileRiscvWithLlvm (source, {signal, opt = '-O2', record = llvmPackRecord(),
+// Trust the verified pack manifest. v0.3 has a console but no RV32 debug profile.
+export const llvmRv32DebugAvailable = (record, manifest) => llvmRv32Available(record) &&
+    typeof record.adapterVersion === 'string' && record.adapterVersion === manifest?.adapter &&
+    /^DWARF 4 at -O0 only\b/.test(manifest?.targets?.[RV32_LLVM_TARGET]?.debug || '');
+
+export async function compileRiscvWithLlvm (source, {signal, opt = '-O2', debug = false, record = llvmPackRecord(),
     createCompiler = createLlvmCompiler, inspect = inspectLlvmPack} = {}) {
     if (!llvmRv32Available(record)) {
         throw new LlvmRv32Error('this build pins no Clang pack with the RV32 console target', {reason: 'transport'});
@@ -41,10 +46,17 @@ export async function compileRiscvWithLlvm (source, {signal, opt = '-O2', record
             {reason: 'transport'});
     }
     signal?.throwIfAborted();
-    if (!shared) shared = createCompiler({record});
-    const {compiler} = await shared;
-    const job = compiler.submit({target: RV32_LLVM_TARGET, opt, units: [LLVM_FILENAME], exports: [],
-        files: {[LLVM_FILENAME]: String(source)}, package: {manifestSha256: llvmPackIdentity(record).manifestSha256}});
+    if (!shared) {
+        const ready = shared = createCompiler({record});
+        ready.catch(() => { if (shared === ready) shared = null; });
+    }
+    const {compiler, manifest} = await shared;
+    signal?.throwIfAborted();
+    const withLines = debug && llvmRv32DebugAvailable(record, manifest);
+    const text = String(source);
+    const job = compiler.submit({target: RV32_LLVM_TARGET, opt: withLines ? '-O0' : opt, ...(withLines ? {debug: true} : {}),
+        units: [LLVM_FILENAME], exports: [], files: {[LLVM_FILENAME]: text},
+        package: {manifestSha256: llvmPackIdentity(record).manifestSha256}});
     const onAbort = () => job.cancel();
     signal?.addEventListener('abort', onAbort, {once: true});
     let result;
@@ -63,8 +75,14 @@ export async function compileRiscvWithLlvm (source, {signal, opt = '-O2', record
     } catch (error) {
         throw new LlvmRv32Error(`the linked program cannot run on the RV32 console: ${error.message}`, {reason: 'image', result});
     }
+    // Only the exact linked ELF, image and source used in this request
+    // may supply the debug map. Preserve the ordinary boot on older packs.
+    const debugInfoFor = withLines ? async identity => {
+        const {riscvLlvmDebugInfo} = await import('../bw-debug/riscv-llvm-source.js');
+        return riscvLlvmDebugInfo(result.artifact, image, text, identity);
+    } : null;
     return {image, log: result.log, sha256: result.sha256, bytes: result.artifact.byteLength,
-        problems: llvmProblemValue(result)};
+        problems: llvmProblemValue(result), debugInfoFor};
 }
 
 /** Drop the shared compiler (tests, or after removing the pack). */
