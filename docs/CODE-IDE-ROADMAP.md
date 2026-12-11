@@ -99,6 +99,11 @@ replacement invalidate stale results. Navigation preserves source, Problems
 and debug markers; completion is an ordinary undoable source edit with the
 existing invalidation rules. Loaded packaged assets work offline.
 
+The optional CrispLLVM v0.3.0 pack adds C completion and syntax checks for
+freestanding WebAssembly, WASI and STM32F103. The [C profile guide](CODE-IDE.md#c-with-crispllvm)
+also covers the STM32 source breakpoint route. Signature help and RV32 DWARF
+require a later pinned pack. C navigation and hover remain open.
+
 **Remaining:** qualify additional language/runtime providers; expand supported
 JavaScript binding and type information where producer evidence supports it.
 The first provider is single-document lexical analysis, with no imported

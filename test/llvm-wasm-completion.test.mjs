@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {clangPosition, completionOptions, createCrispLlvmCProvider, COMPLETION_ADAPTER}
+import {clangPosition, completionInstallation, completionOptions, createCrispLlvmCProvider, COMPLETION_ADAPTER}
     from '../overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js';
 import {codeLanguageCapabilities} from '../overlay/scratch-gui/src/lib/code-language-service.js';
 
@@ -84,4 +84,22 @@ test('STM32 completion uses the ARM headers and keeps prefix matches ahead of th
     const bad = createCrispLlvmCProvider({record: () => ({...record, targets: []}),
         inspect: async () => assert.fail('unsupported target must not inspect storage')});
     assert.equal(await bad.completion(context, {position}), null);
+});
+
+test('completion checks the active pin without rereading the compiler payload on every edit', async () => {
+    for (const match of [true, false]) {
+        let closes = 0;
+        const open = async name => {
+            assert.equal(name, record.cacheName);
+            return {record: {manifestSha256: match ? record.integrity.manifest.sha256 : 'old'},
+                read: () => assert.fail('availability check must not read binaries'), close: () => { closes++; }};
+        };
+        assert.equal((await completionInstallation({record, open})).complete, match);
+        assert.equal(closes, 1);
+    }
+    assert.equal((await completionInstallation({record, open: async () => null})).complete, false);
+    const {provider, seen} = harness();
+    assert.equal(await provider.completion(context, {position: position - 2, explicit: false}), null);
+    assert.equal(seen.length, 0);
+    assert.ok(await provider.completion(context, {position: position - 2, explicit: true}));
 });

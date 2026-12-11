@@ -4,7 +4,7 @@
 // flags and runtime headers). Loaded only for a Clang C route; it never
 // installs or downloads anything: without an installed pack whose adapter
 // implements completion it offers nothing.
-import {llvmPackRecord, llvmPackIdentity, inspectLlvmPack, createLlvmCompiler} from '../llvm-wasm/llvm-pack.js';
+import {llvmPackRecord, llvmPackIdentity, openInstallation, createLlvmCompiler} from '../llvm-wasm/llvm-pack.js';
 import {LLVM_FILENAME, llvmBuildRequest, llvmProfile} from '../llvm-wasm/llvm-route.js';
 
 export const COMPLETION_ADAPTER = '0.5.0';
@@ -35,30 +35,46 @@ export function completionOptions (items) {
     }));
 }
 
+// A full inspection re-reads and hashes every member, including both compiler
+// binaries. Avoid doing that on each keystroke. This is an availability hint
+// only. createLlvmCompiler verifies the adapter and a new Worker verifies every
+// member against the pin before accepting any operation.
+export async function completionInstallation ({record, open = openInstallation}) {
+    const store = await open(record.cacheName);
+    if (!store) return {complete: false};
+    try {
+        return {complete: store.record?.manifestSha256 === record.integrity.manifest.sha256};
+    } finally {
+        store.close();
+    }
+}
+
 let shared = null;
 const compilerFor = record => {
     if (!shared || shared.record !== record) {
         shared?.ready.then(({compiler}) => compiler.dispose(), () => {});
-        shared = {record, ready: createLlvmCompiler({record})};
-        shared.ready.catch(() => { shared = null; });
+        const current = {record, ready: createLlvmCompiler({record})};
+        shared = current;
+        current.ready.catch(() => { if (shared === current) shared = null; });
     }
     return shared.ready;
 };
 
-export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = inspectLlvmPack, compiler = compilerFor} = {}) {
+export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = completionInstallation, compiler = compilerFor} = {}) {
     return {
         capabilities: ['completion'],
-        async completion (context, {position, signal}) {
+        async completion (context, {position, explicit, signal}) {
             const pack = record();
             const profile = llvmProfile(context.profile);
             if (!pack || !profile || !pack.targets?.includes(profile.target) || signal?.aborted) return null;
+            const source = context.source;
+            let from = position;
+            while (from > 0 && /[A-Za-z0-9_]/.test(source[from - 1])) from--;
+            if (explicit === false && position - from < 2) return null;
             const state = await inspect({record: pack});
             if (!state.complete || signal?.aborted) return null;
             const {adapter, compiler: llvm} = await compiler(pack);
             if (signal?.aborted || !newer(adapter.ADAPTER_VERSION, COMPLETION_ADAPTER)) return null;
-            const source = context.source;
-            let from = position;
-            while (from > 0 && /[A-Za-z0-9_]/.test(source[from - 1])) from--;
             const job = llvm.submit({...llvmBuildRequest(source, {profile: profile.id, packageIdentity: llvmPackIdentity(pack)}),
                 operation: 'complete', at: {file: LLVM_FILENAME, ...clangPosition(source, position)}});
             const cancel = () => job.cancel();
