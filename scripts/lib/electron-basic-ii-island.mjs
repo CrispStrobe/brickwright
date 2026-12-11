@@ -1,6 +1,49 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // 160 x 256 four-colour seascape. The 40-column instructions use the same
 // 10 KiB buffer. Double the status rows to keep even the German clues.
+// One quarter wave (including both endpoints) per selectable amplitude.
+// MODE 5 uses four graphics units per vertical pixel. A 16-bit phase
+// accumulator retains the fractional step between the 256 sample angles.
+const waves = Array.from({length: 9}, (_, amplitude) => {
+    const heights = Array.from({length: 65}, (_, i) =>
+        String.fromCharCode(40 + Math.round(3 * amplitude * Math.sin(i * Math.PI / 128))));
+    return '$(wave%+' + amplitude * 65 + ')="' + heights.join('') + '"';
+});
+
+const plotter = `DEF PROCwater
+LOCAL pass%
+DIM wave% 585,code% 191
+${waves.join('\n')}
+FOR pass%=0 TO 2 STEP 2
+P%=code%
+[OPT pass%
+.curve% STA &7A:STX &7B:STY &7C
+LDA #48:STA &76:LDA #0:STA &77:LDA #4:STA &78
+.sample% LDA &71:AND #63:TAY:LDA &71:AND #64:BEQ height%
+TYA:EOR #255:SEC:ADC #64:TAY
+.height% LDA (&74),Y:SEC:SBC #40:ASL A:ASL A:STA &79
+LDA &71:BPL positive%:LDA #0:SEC:SBC &79:STA &79
+.positive% LDA #25:JSR &FFEE:LDA &78:JSR &FFEE
+LDA &76:JSR &FFEE:LDA &77:JSR &FFEE
+CLC:LDA &79:ADC #24:PHA:LDA #1:BIT &79:BPL high%:LDA #0
+.high% ADC #0:STA &79:PLA:JSR &FFEE:LDA &79:JSR &FFEE
+LDA &7A:STA &78:CLC:LDA &70:ADC &72:STA &70:LDA &71:ADC &73:STA &71
+CLC:LDA &76:ADC &7B:STA &76:BCC low%:INC &77
+.low% DEC &7C:BNE sample%:RTS
+]
+NEXT
+IF P%>code%+192 STOP
+ENDPROC
+DEF PROCwave(amp%,length%,phase,dots%)
+LOCAL inc%
+inc%=32:IF length%<320 inc%=16
+!&70=INT((-112/length%-phase)*65536+128)
+!&72=INT(65536*inc%/length%+0.5)
+!&74=wave%+65*(amp% DIV 12)
+A%=5:IF dots% A%=69
+X%=inc%:Y%=1+1184 DIV inc%:CALL curve%
+ENDPROC`;
+
 export function island (slim, language) {
     const de = language === 'de';
     if (!slim.includes('DIM as%(199),at%(199),cj%(199),af%(3)') ||
@@ -13,7 +56,11 @@ export function island (slim, language) {
         .replace('ci%=TRUE\nENDIF\n', '')
         .replace('DIM as%(199),at%(199),cj%(199),af%(3)', 'DIM as% 199,at% 199,cj% 199,af%(3)')
         .replace(/\b(as|at|cj)%\(([^)]+)\)/g, '$1%?($2)')
-        .replace(/COLOUR 0,10,20,40[^]*?DEF PROCdh/, `help%=0:last%=-1:light%=0:CLS
+        // PROCcy refreshes the weather after key and clock changes.
+        // Compute the tree offsets only when repainting the scenery.
+        .replace(/^(?:PROCay\((?:0|ai%)\)|cl=4\*SIN.*|IF az% cl=19\*SIN.*)\n/gm, '')
+        .replace(/COLOUR 0,10,20,40[^]*?DEF PROCdh/, `help%=0:last%=-1:light%=0
+DIM shown$(6):moves%=-1:route%=0:PROCwater
 ENDPROC
 DEF PROCdf
 IF aj%=1 bq$="${de ? 'Tag' : 'Day'}":VDU 19,0,4,0,0,0,19,1,6,0,0,0,19,2,2,0,0,0
@@ -23,6 +70,7 @@ VDU 19,3,7,0,0,0
 ENDPROC
 DEF PROCdg(c%)
 LOCAL x%,y%,i%,j%
+cl=0:IF c%<>0 THEN cl=4*SIN(c%*PI/200):IF az% cl=19*SIN(c%*PI/100)
 GCOL 0,1:PROCbox(0,192,1279,320,1)
 GCOL 0,3
 IF aj%=3 THEN
@@ -53,10 +101,10 @@ FOR i%=0 TO 2
 x%=486+i%*152:y%=644+70*(i% MOD 2)
 MOVE x%-8,528:MOVE x%+8,528:PLOT 85,x%+cl,y%
 x%=x%+cl
-FOR j%=-1 TO 1 STEP 2
-MOVE x%,y%:MOVE x%+j%*64,y%+32:PLOT 85,x%+j%*128,y%-20
-MOVE x%,y%:MOVE x%+j%*40,y%:PLOT 85,x%+j%*90,y%-68
-NEXT
+MOVE x%,y%:MOVE x%-64,y%+32:PLOT 85,x%-128,y%-20
+MOVE x%,y%:MOVE x%-40,y%:PLOT 85,x%-90,y%-68
+MOVE x%,y%:MOVE x%+64,y%+32:PLOT 85,x%+128,y%-20
+MOVE x%,y%:MOVE x%+40,y%:PLOT 85,x%+90,y%-68
 NEXT
 ENDPROC
 DEF PROCsun(x%,y%,radius%)
@@ -70,13 +118,17 @@ ENDPROC
 DEF PROCdh`)
         .replace(/PRINT TAB\(10,0\);SPC\(29\)\nPRINT TAB\(10,0\);.*/, 'PROCa(0,bq$+" "+bs$+" "+bt$)')
         .replace(/PRINT TAB\(1,28\);"([^"]+)";ba\$;TAB\(17,28\);"([^"]+)";/, 'PRINT TAB(0,26);"$1";ba$;TAB(0,27);"$2";')
+        .replace('PROCa(3,"")\nIF l%=1', 'IF l%<>1 PROCa(3,"")\nIF l%=1')
         .replace(/DEF PROCdk[^]*?DEF PROCdo\(c%\)/, `DEF PROCcy(c%)
+LOCAL fresh%,i%
 PROCay(c%)
 IF ae% PROCdl:ENDPROC
 IF help% VDU 22,5:OFF:help%=0:last%=-1
-IF l%=0 OR l%<>last% OR aj%<>light% THEN
+fresh%=(l%=0 OR l%<>last% OR aj%<>light%)
+IF fresh% THEN
 PROCdf
 CLS
+FOR i%=0 TO 6:shown$(i%)=CHR$(1):NEXT
 PROCdg(c%)
 last%=l%:light%=aj%
 ENDIF
@@ -85,7 +137,10 @@ VDU 29,0;64;
 IF l%=1 THEN
 PROCdm
 ELSE
-GCOL 0,0:PROCbox(0,128,1279,292,1):PROCdn
+IF fresh% OR moves%<>g% OR route%<>p% THEN
+VDU 24,0;128;1279;420;:CLG:VDU 26,29,0;64;
+PROCdn:moves%=g%:route%=p%
+ENDIF
 ENDIF
 VDU 29,0;0;
 ELSE
@@ -96,6 +151,9 @@ ENDPROC
 DEF PROCdo(c%)`)
         .replace('PRINT TAB(1,f%);LEFT$(dq$+STRING$(38," "),38);', `LOCAL cut%
 IF ae% PRINT TAB(0,f%);LEFT$(dq$,39);:ENDPROC
+cut%=f%:IF f%>=28 cut%=f%-24
+IF shown$(cut%)=dq$ ENDPROC
+shown$(cut%)=dq$
 IF f%>=28 THEN f%=26+2*(f%-28) ELSE f%=2*f%
 IF LEN(dq$)>20 THEN
 cut%=21
@@ -134,21 +192,7 @@ IF l%=1 PROCdb(b$)`)
         .replace(/m\$="(?:Visit the gold|Fahre zu den gold).*$/m, `m$="${tr('Sail to the framed marker.', 'Segle zum umrahmten Ziel.')}"`)
         .replace(/m\$="(?:Aim for the gold|Steuere zum gold).*$/m, `m$="${tr('Aim for the frame.', 'Zum Rahmen segeln.')}"`)
         .replace('Follow the next ring.', 'Find the next frame.').replace('Zum naechsten Ring.', 'Zum naechsten Rahmen.')
-        // Constant angular step: sin(x+d) = 2 cos(d) sin(x) - sin(x-d).
-        // Compute three transcendentals per curve instead of one per pixel.
-        .replace(/DEF FNby\(x\)[^]*?DEF FNbz/, `DEF PROCwave(amp%,length%,phase,dots%)
-LOCAL inc%,x%,prev,value,hold,step,scale,angle
-inc%=32:IF length%<320 inc%=16
-step=2*PI*inc%/length%:scale=2*COS(step)
-angle=2*PI*(-112/length%-phase)
-prev=amp%*SIN(angle-step):value=amp%*SIN(angle)
-MOVE 48,280+value
-FOR x%=48+inc% TO 1232 STEP inc%
-hold=value:value=scale*value-prev:prev=hold
-IF dots% THEN PLOT 69,x%,280+value ELSE DRAW x%,280+value
-NEXT
-ENDPROC
-DEF FNbz`)
+        .replace(/DEF FNby\(x\)[^]*?DEF FNbz/, plotter + '\nDEF FNbz')
         .replace(/MOVE 48,280\+FNby\(48\)[^]*?v%=280\+FNby\(160\)/, `PROCwave(ac%,q%,ak,FALSE)
 IF ap% GCOL 0,3:PROCwave(48,480,al,TRUE)
 v%=280-ac%*SIN(2*PI*ak)`)
@@ -163,6 +207,12 @@ IF bf%>0 ce%=1
 ELSE
 FOR i%=0 TO 64:u%(i%)=-1:NEXT`)
         .replace('ce%=au%(bh%)', 'ce%=au%(bh%)\nENDIF')
+        // A 13 x 5 board has at most 65 reachable cells and 64 steps
+        // on a shortest path. Reserve 255 for a cell not yet reached.
+        .replace('DIM bn%(64),u%(64),au%(64)', 'DIM bn% 64,u% 64,au% 64')
+        .replace(/\b(bn|au|u)%\(([^)]+)\)/g, '$1%?($2)')
+        .replaceAll(/u%\?\(([a-z]+%)\)<0/g, 'u%?$1=255')
+        .replace('IF cw%<=0', 'IF cw%<=0 OR cw%=255')
         .replace('FOR i%=0 TO 12\nFOR j%=0 TO 4', `IF p%<3 THEN
 FOR x%=100 TO 1180 STEP 90
 PLOT 69,x%,184:PLOT 69,x%,232:PLOT 69,x%,280:PLOT 69,x%,328:PLOT 69,x%,376

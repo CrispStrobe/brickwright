@@ -8,7 +8,7 @@ import {readFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {createContext, runInContext} from 'node:vm';
+import {constants, createContext, runInContext} from 'node:vm';
 import {asciiText, starterEditions} from './probe-electron-profiles.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -24,7 +24,8 @@ async function boot (checkout) {
     assert.equal(sha(basic), '45bd55dc0f6f0f8f1fe9e2481de7def206565eec8f600ba3068b849ca4132079');
     const media = {'./os.rom': os, './basic.rom': basic};
     let tick;
-    const context = createContext({
+    const context = createContext(constants.DONT_CONTEXTIFY);
+    Object.assign(context, {
         performance,
         setTimeout: callback => { tick = callback; },
         document: {getElementById: () => ({getContext: () => ({
@@ -42,10 +43,11 @@ async function boot (checkout) {
     context.window = context;
     files.forEach((file, i) => runInContext(file.toString('utf8'), context, {filename: names[i]}));
     const {ElkJs} = context;
-    let cpu, memory;
+    let cpu, memory, sheila;
     const makeProcessor = ElkJs.Processor;
     ElkJs.Processor = options => {
         memory = options.memory;
+        sheila = options.sheila;
         cpu = makeProcessor(options);
         return cpu;
     };
@@ -56,14 +58,14 @@ async function boot (checkout) {
         machine.setLoadSpeed(2);
         machine.openFile('./starter.uef');
     };
-    return {cpu, memory, mount, advance: () => tick()};
+    return {cpu, memory, mount, sheila, advance: () => tick()};
 }
 
 // Drive OSWORD 0 (line editor) at the 6502 call boundary. This accelerates
 // entry and preserves case. Tokenization, program insertion, execution and
 // all allocations still happen in the unmodified BASIC II ROM.
-export async function runPrompts (checkout, commands, play, sound, tape) {
-    const {cpu, memory, mount, advance} = await boot(checkout);
+export async function runPrompts (checkout, commands, play, sound, tape, recorder) {
+    const {cpu, memory, mount, sheila, advance} = await boot(checkout);
     if (tape) mount(tape);
     const read = memory.readmem;
     const word = address => read(address, true) + 256 * read(address + 1, true);
@@ -74,10 +76,33 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
     let frames = 0;
     let result;
     let running = false;
+    let recording = false;
     memory.readmem = (address, direct) => {
-        if (address !== 0xfff1 && address !== writeChar && !(play && (address === 0xffe0 || address === 0xfff4))) return read(address, direct);
+        if (address !== 0xfff1 && address !== writeChar && !(play && (address === 0xffe0 || address === 0xfff4)) &&
+            !(recorder && (address === 0xffce || address === 0xffd4))) return read(address, direct);
         const regs = cpu.makeSnapshotData();
         if (regs[6] + 256 * regs[7] !== address) return read(address, direct);
+        // ElkJS has tape input only. A test may capture OSFIND output
+        // and OSBPUT at the MOS entry points. Input always uses the ROM.
+        if (recorder && running && (address === 0xffce || address === 0xffd4)) {
+            if (address === 0xffce && regs[1] === 128) {
+                const at = regs[3] + 256 * regs[4];
+                let name = '';
+                while (name.length < 11 && read(at + name.length, true) !== 13) {
+                    name += String.fromCharCode(read(at + name.length, true));
+                }
+                recorder.open(name);
+                recording = true;
+                regs[1] = 3;
+            } else if (recording && regs[4] === 3 && address === 0xffd4) recorder.write(regs[1]);
+            else if (recording && regs[4] === 3 && regs[1] === 0) {
+                recorder.close();
+                recording = false;
+            } else return read(address, direct);
+            regs[2] &= ~1;
+            cpu.loadSnapshot(regs, 1);
+            return 0x60;
+        }
         if (address === writeChar) {
             output += String.fromCharCode(regs[1]);
             stackAtOutput = Math.max(stackAtOutput, word(6) - word(4));
@@ -88,7 +113,7 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
         if (address === 0xffe0 || address === 0xfff4) {
             const timed = address === 0xfff4;
             if (result?.done || !running || (timed && (regs[1] !== 129 || regs[4] !== 0))) return read(address, direct);
-            const code = play({output, frames, memory, timed, stack: word(4), free: word(2), top: word(0x12)});
+            const code = play({output, frames, memory, mount, timed, stack: word(4), free: word(2), top: word(0x12)});
             if (code === undefined) return read(address, direct);
             frames = 0;
             regs[timed ? 3 : 1] = code;
@@ -105,7 +130,7 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
         writeChar = word(0x20e); // WRCHV
         frames = 0;
         result = commands.next({
-            output, stackAtOutput, lomem: word(0), free: word(2), himem: word(6), top: word(0x12)
+            output, stackAtOutput, memory, lomem: word(0), free: word(2), himem: word(6), top: word(0x12)
         });
         if (result.done) return read(address, direct);
         input = result.value;
@@ -123,9 +148,13 @@ export async function runPrompts (checkout, commands, play, sound, tape) {
         cpu.loadSnapshot(regs, 1);
         return 0x60; // RTS in place of the OSWORD entry jump for this call only
     };
+    let tapeFrames = 0;
     while (!result?.done) {
-        const loading = tape && input === 'LOAD""';
-        if (++frames > (loading ? 16000 : running ? 2500 : 500)) {
+        // The motor can also be active during CHAIN from a running program.
+        const loading = tape && (input === 'LOAD""' || sheila.tapeMotor);
+        if (!frames) tapeFrames = 0;
+        if (loading) tapeFrames++;
+        if (++frames - tapeFrames > (running ? 2500 : 500) || tapeFrames > 16000) {
             throw Error('No prompt after ' + (input ?? 'boot') + ' ' + output.slice(-120));
         }
         // While inserting numbered lines we only need CPU execution.

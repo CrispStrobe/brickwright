@@ -5,8 +5,18 @@ import {patterns} from './electron-basic-ii-patterns.mjs';
 import {planets} from './electron-basic-ii-planets.mjs';
 import {island} from './electron-basic-ii-island.mjs';
 import {gomoku} from './electron-basic-ii-gomoku.mjs';
+import {greeter, rivergame} from './electron-basic-ii-lessons.mjs';
+import {compact} from './electron-basic-ii-compact.mjs';
+import {marslander, bugzap} from './electron-basic-ii-motion.mjs';
 
-const extended = {piano, patterns, planets, island, gomoku};
+import {sketch, turtle} from './electron-basic-ii-drawing.mjs';
+import {keyboard} from './electron-basic-ii-keyboard.mjs';
+import {dodgems} from './electron-basic-ii-dodgems.mjs';
+import {solver} from './electron-basic-ii-solver.mjs';
+
+const packed = {sketch, turtle, keyboard, dodgems, solver, greeter, rivergame, marslander, bugzap};
+const extended = {piano, patterns, planets, island, gomoku, ...packed};
+
 // Branch destinations refer to emitted lines, never to positions in the input.
 const box = [
     'DEF PROCbox(x%,y%,w%,h%,fill%)',
@@ -78,7 +88,19 @@ function clockFace (source) {
         'DATA ' + data.slice(32).join(','),
         'DATA ' + labels.join(',')
     ];
-    return source.replace('DEF PROCbk\nCLS', 'DEF PROCbk\nIF z%>=0 AND aa%<>2 PROCrefresh:ENDPROC\nCLS')
+    // ElkJS can return alternating full and truncated TIME readings
+    // after cassette I/O. Sample across several ticks, keep the newest,
+    // and reject short backwards steps. Preserve signed counter rollover.
+    const clock = [
+        'DEF FNtick',
+        'LOCAL i%,a%,b%:a%=TIME',
+        'FOR i%=1 TO 5:b%=TIME:IF b%>a% a%=b%',
+        'NEXT',
+        '=a%'
+    ];
+    return source.replaceAll(/\bTIME\b/g, 'FNtick')
+        .replace('IF ad<0 ad=ad+4294967296', 'IF ad<0 AND ad>-2147483648 ENDPROC\nIF ad<0 ad=ad+4294967296')
+        .replace('DEF PROCbk\nCLS', 'DEF PROCbk\nIF z%>=0 AND aa%<>2 PROCrefresh:ENDPROC\nCLS')
         .replace('Leer Ansicht  L Uebung  R stellen  Q aus', 'Leer Ansicht  L Uebung  R Zeit  Q aus')
         .replace('LOCAL i%,r%,f,bb,ab,aq,x%,y%,o$', 'LOCAL i%,x%,y%,u1%,v1%')
         .replace(/CIRCLE 640,480,332\n[^]*?\nVDU 4/, ticks.join('\n'))
@@ -87,7 +109,7 @@ function clockFace (source) {
         .replace('DRAW 640+bd%*SIN(f),480+bd%*COS(f)', [
             'IF bu%=1 hx%=640+bd%*SIN(f):hy%=480+bd%*COS(f):DRAW hx%,hy%:ENDPROC',
             'mx%=640+bd%*SIN(f):my%=480+bd%*COS(f):DRAW mx%,my%'
-        ].join('\n')) + '\n' + refresh.concat(table).join('\n');
+        ].join('\n')) + '\n' + refresh.concat(clock, table).join('\n');
 }
 
 // A strip of six solid triangles gives an octagon without a scan-line loop.
@@ -144,7 +166,7 @@ function statements (line) {
 export function basicII ({id, slim, language = 'en'}) {
     const large = Object.hasOwn(extended, id);
     if (large) slim = extended[id](slim, language);
-    const mode = large ? (/^MODE 5$/m.test(slim) ? 5 : 4) : 1;
+    const mode = large ? Number(slim.match(/^MODE ([56])$/m)?.[1] || 4) : 1;
     const colours = {
         message: [0, 2, 3, 7], bye: [0, 2, 3, 7],
         clock: [0, 7, 6, 1], biorhythms: [0, 7, 6, 3]
@@ -195,7 +217,7 @@ export function basicII ({id, slim, language = 'en'}) {
         const block = blocks.at(-1);
         let match;
         if (line === 'PROCmain') emit('MODE ' + mode + ':save%=@%:@%=0:' + enter + 'PROCmain:' + leave + '@%=save%');
-        else if (/^MODE [1459]$/.test(line) || (large && /^PRIVATE /.test(line))) continue;
+        else if (/^MODE [14569]$/.test(line) || (large && /^PRIVATE /.test(line))) continue;
         else if (!large && (match = /^COLOUR ([0-3]),\d+,\d+,\d+$/.exec(line))) {
             emit('VDU 19,' + match[1] + ',' + colours[id][match[1]] + ',0,0,0');
         } else if ((match = /^IF (.+) THEN$/.exec(line))) open('IF', match[1]);
@@ -221,7 +243,8 @@ export function basicII ({id, slim, language = 'en'}) {
         if (lines.some(line => line.includes(helper[0].slice(4).split('(')[0] + '('))) lines.push(...helper);
     }
     // No padding after the line number. Each space costs a byte in RAM.
-    return lines.map((line, i) => {
+    const listing = Object.hasOwn(packed, id) ? compact(lines) : lines;
+    return listing.map((line, i) => {
         const numbered = (i + 1) + line;
         if (!line || numbered.length > 255 || /[^ -~]/.test(line)) throw Error('Invalid BASIC II line ' + numbered);
         return numbered;
