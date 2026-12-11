@@ -19,7 +19,12 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 - [x] **Connect an Electron machine display.** ASM-11b covers video, held keys, sound registers and interrupts on the source and compiled guests.
 - [x] **Play and debug the [live teaching edition](examples/assembler/ELECTRON-WORKSHOPS.md).** ASM-11c covers 38 English and German lessons, a patched PIANO call, audio, rewind and live input inside BASIC and machine code.
 - [ ] **Extend [the timing comparison](qualification/assembler-electron/README.md).** Capture display-end and interrupt latency independently and check additional instruction families across row boundaries.
-- [ ] **Compare the mixed workshops with the expanded Starter branch.** Record differences in learner data, game progression and transfers before claiming feature parity.
+- [x] **Integrate [expanded Starter](examples/assembler/ELECTRON-EXPANDED.md).** ASM-11e adds 38 editable workshops from `527d59be` beside the 38 teaching listings. Qualify scripted and live interactions in both languages.
+- [x] **Reopen a [live source pause](examples/assembler/ELECTRON.md#save-and-restore-a-live-pause).** Save an input history, reproduce a nested wait or a paused USR and retain the debugger's edit boundary.
+- [x] **Suspend [compiled Electron programs](examples/assembler/ELECTRON-COMPILED.md).** WASI and Brickwright workers accept live keyboard, time, 6502 execution slices, watches, steps and in-memory edits.
+- [x] **Emit [ACK objects and Eater firmware](examples/assembler/STATIC-6502.md).** ASM-09b covers NMOS 6502 and W65C02 static units, relocation and a serial result in an independent machine simulator.
+- [ ] **Carry learner records between expanded activities.** Preserve clock and tour position through a return to INTRO and qualify export/import of learner files.
+- [ ] **Adopt the compiled live API in Code.** Provide an explicit compiled route with capability checks and document how compiled edits differ from source edits. Compiled reverse execution and persistent continuations remain open.
 
 ## Compact EM and compiler compatibility
 

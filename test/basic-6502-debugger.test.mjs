@@ -349,6 +349,7 @@ test('Live captures short taps and overlapping switches without trapping Tab, an
     const tab = event('Tab', 'Tab');
     player.key(tab, true);
     assert.equal(tab.prevented, undefined);
+    player.sendTab();
     player.key(event('Shift', 'ShiftLeft'), true);
     player.key({...event('A'), nativeEvent: event('A', 'KeyA')}, true);
     player.key({...event('a'), nativeEvent: event('a', 'KeyA')}, false);
@@ -360,7 +361,7 @@ test('Live captures short taps and overlapping switches without trapping Tab, an
     }};
     await player.play(mock, {watches: [0x72]}, () => true);
     assert.deepEqual(requests[0].keys, [-99, -1, -82, -66]);
-    assert.equal(requests[0].input, 'AS');
+    assert.equal(requests[0].input, '\tAS');
     assert.deepEqual(requests[1].keys, [-99]);
     assert.equal(requests[1].input, '');
     assert.deepEqual(calls, ['tick', 'drain']);
@@ -400,4 +401,37 @@ test('a paused live panel offers valid one-byte edits and links the video heatma
     update({snapshot: {...patch, live: true}, source: requests[0][1].patch, locale: 'de'});
     assert.equal(find('back').props.disabled, true);
     assert.match(text(find('status')), /Operand geändert/);
+});
+
+test('checkpoints are explicit and carry the address stops and held keys back into the panel', async t => {
+    const source = 'a%=GET:END';
+    const worker = await createAssemblySession(source, {machine: 'electron', live: true});
+    t.after(() => worker.stop());
+    const snapshot = {...await worker.resume(), live: true};
+    const {update, find, change, click, requests} = mount(t);
+    update({source, machine: 'electron', locale: 'de', snapshot});
+    change('addresses', '&2001');
+    change('watches', '&72');
+    click('key-1');
+    click('checkpoint');
+    const [command, request] = requests.pop();
+    assert.equal(command, 'checkpoint');
+    assert.deepEqual(request.addresses, [0x2001]);
+    assert.deepEqual(request.watches, [0x72]);
+    assert.deepEqual(request.keys, [-1]);
+    const record = {addresses: [0x2009], watches: [0x73], keys: [-66], visits: 4};
+    update({checkpoint: record, snapshot: null});
+    assert.equal(requests.length, 0);
+    assert.equal(text(find('restore')), 'Stand laden');
+    click('restore');
+    assert.deepEqual(requests.pop(), ['restore']);
+    update({snapshot: {...snapshot, reason: 'restored'}});
+    assert.equal(find('addresses').props.value, '&2009');
+    assert.equal(find('watches').props.value, '&0073');
+    assert.equal(find('key-66').props['aria-pressed'], true);
+    assert.equal(find('key-1').props['aria-pressed'], false);
+    click('forget');
+    assert.deepEqual(requests.pop(), ['forget']);
+    update({snapshot: {...snapshot, canCheckpoint: false}});
+    assert.equal(find('checkpoint').props.disabled, true);
 });

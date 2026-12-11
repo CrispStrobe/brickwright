@@ -114,7 +114,7 @@ test('all Electron Starter selections preserve the exact source used by Open and
     editor.basicProfileLabel = id => id;
     editor.setState({lang: 'basic', basicProfile: 'electron6502', libraryTarget: null, codeExampleLibrary: library});
     const lessons = library.examplesForCode.filter(item => item.id.startsWith('basic-electron6502-starter-'));
-    assert.equal(lessons.length, 38);
+    assert.equal(lessons.length, 76);
     for (const lesson of lessons) {
         assert.equal(await editor.chooseCodeExample(lesson, 'stage'), true, lesson.id);
         assert.equal(editor.selectedBasicProfile().id, 'electron6502');

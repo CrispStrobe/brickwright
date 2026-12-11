@@ -28,12 +28,21 @@ test('play PIANO, reverse a step, patch the suspended CPU and round-trip INTRO o
     await click('back');
     await wait('current', 'STA &72');
     const src = await page.inputValue('#editor');
-    await page.fill('#editor', src.replace('ADC #0', 'ADC #256'));
+    async function editByte(text) {
+        await page.locator('#editor').evaluate(editor => {
+            const operand = editor.value.indexOf('ADC #0') + 5;
+            editor.focus();
+            editor.setSelectionRange(operand, operand + 1);
+        });
+        await page.keyboard.insertText(text);
+        assert.equal(await page.inputValue('#editor'), src.replace('ADC #0', 'ADC #' + text));
+    }
+    await editByte('256');
     await click('patch');
     await wait('badge', 'Edit refused');
     await click('revert');
     assert.equal(await page.inputValue('#editor'), src);
-    await page.fill('#editor', src.replace('ADC #0', 'ADC #48'));
+    await editByte('48');
     await click('patch');
     await wait('status', 'Applied');
     await wait('listing', '69 30');

@@ -24,12 +24,15 @@
 </header>
 <nav aria-label="Debug controls">
     <button id="live" class="primary" hidden title="Use the keyboard and hear sound. Ignores scripted Input.">▷ Play live</button>
+    <button id="sendTab" hidden title="Type a Tab in the Electron program">Send Tab</button>
     <button id="run" class="primary" title="Run from the start, or continue after a stop (F5)">▷ Run</button>
     <button id="step" title="One BASIC statement or one CPU instruction (F11)">Step into</button>
     <button id="next" title="Continue to the next BASIC statement (F10)">Next BASIC</button>
     <button id="back" hidden title="Reconstruct the previous BASIC or CPU step">Step back</button>
     <button id="patch" hidden title="Apply changed immediate operands without restarting">Apply edit</button>
     <button id="revert" hidden title="Restore the source running in the worker">Discard edit</button>
+    <button id="checkpoint" hidden title="Download this pause, including your source and typed input">Save state</button>
+    <button id="restore" hidden title="Rebuild this paused run from its input history">Restore state</button>
     <button id="stop" title="Terminate the worker (Esc)" disabled>■ Stop</button>
     <div class="spacer"></div>
     <button id="tour" title="Break before USR and watch the store to &amp;201F">Trace multiply</button>
@@ -41,7 +44,7 @@
         <div class="heading">
             <select id="lesson" aria-label="Program"></select>
             <span class="spacer"></span>
-            <button id="open">Open</button><input type="file" id="file" accept=".bas,.txt" hidden>
+            <button id="open">Open</button><input type="file" id="file" accept=".bas,.txt,.json" hidden>
             <button id="save">Save .bas</button>
         </div>
         <div class="workspace">
@@ -109,7 +112,7 @@
 </main>
 <footer><span id="tip"></span><button id="licenses">Licenses</button></footer>
 <dialog id="largeScreen" aria-labelledby="largeTitle">
-    <form method="dialog"><button>Close</button></form>
+    <form method="dialog"><button id="largeTab" type="button" hidden>Send Tab</button> <button>Close</button></form>
     <h1 id="largeTitle">Electron video RAM</h1>
     <canvas id="largeDisplay" tabindex="0" aria-label="Expanded Electron video RAM"></canvas>
     <p>Click a pixel to inspect its byte in the debugger.</p>
@@ -176,6 +179,15 @@
     activity's machine code writes to <code>&amp;0072</code>. Choose <strong>Step into</strong> to inspect the next
     instruction, or clear the watch and continue to the end. Change the input or source to try another run.
     Save .bas downloads the complete listing, including your assembly edits.</p>
+    <p>The <strong>Expanded</strong> group contains the longer activities in both languages. Use its own
+    INTRO to explore them. Try 3 for PIANO or 16 for TURTLE. Press Return after the number.
+    Choose <strong>Send Tab</strong> when an activity expects Tab. Your physical Tab key moves between controls.</p>
+    <h2>Keep a paused Electron run</h2>
+    <p>Pause live execution and choose <strong>Save state</strong>. The JSON file includes the listing,
+    edits and everything you typed. Use <strong>Open</strong> to inspect it, then <strong>Restore state</strong>
+    to replay the saved history in a fresh worker. Resume live or step from the restored pause.
+    A saved Starter activity remembers whether to return to INTRO. Its imported listing has its own editor draft.
+    Saving requires a complete history, up to 250,000 events, 8,192 requests and 1 MiB of input and edits.</p>
     <h1>Step from BASIC into a 6502</h1>
     <ol>
         <li>Open <strong>Multiply</strong> and choose <strong>Trace multiply</strong>. The program pauses just before USR on line 22. BASIC has assembled the routine with 7 as the operand at &amp;2008.</li>

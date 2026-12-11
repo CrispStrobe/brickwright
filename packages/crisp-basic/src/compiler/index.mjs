@@ -6635,7 +6635,7 @@ function compileLinkedSource(
         parser.error('TIME$ requires a hosted native target with a wall clock', parser.timeStringToken, 'unsupported-syntax');
     if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
         parser.error(graphicsRefusal(parser.graphicsToken, target), parser.graphicsToken, 'unsupported-graphics-target');
-    if (debug && target === 'wasm32-wasi' && parser.graphicsToken)
+    if (debug && target === 'wasm32-wasi' && parser.graphicsToken && assembler !== 'nmos6502')
         parser.error('the WASI debugger does not support interactive graphics', parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile, {debug}),
         body = generator.build(main);

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Normal execution resumes the suspended generator. Only explicit reverse
-// steps reconstruct a previous continuation from its bounded input journal.
+// Normal execution resumes the suspended generator. Reverse steps and explicit
+// checkpoint restores reconstruct a previous continuation from its bounded input journal.
 import {createAssemblyInterpreter} from './interpreter.mjs';
+
+import {historyLimit, saveCheckpoint, loadCheckpoint, machineCheck} from './electron-checkpoint.mjs';
 
 const port = typeof process !== 'undefined' && process.versions?.node
     ? (await import('node:worker_threads')).parentPort : null;
@@ -45,7 +47,7 @@ function tick() {
 
 function remember(record, size) {
     if (!journal) return;
-    if (journal.length >= 8192 || (bytes += size) > 1048576 || position > 250000) journal = null;
+    if (journal.length >= historyLimit.requests || (bytes += size) > historyLimit.chars || position > historyLimit.events) journal = null;
     else journal.push(record);
 }
 const previous = () => position - Number(event?.kind !== 'input');
@@ -105,14 +107,40 @@ function advance({command, lines, addresses, watches, keys, input, elapsedCs, so
     }
 }
 
+const fingerprint = () => machineCheck(machine, event, lastStep, instructions, cycles, position);
+function restore(text, expected) {
+    const saved = loadCheckpoint(text, expected);
+    ({journal, bytes, origin} = saved);
+    reset();
+    for (const record of journal) {
+        if (record.source !== undefined) {
+            machine.patch(record.source);
+            floor = position;
+            continue;
+        }
+        machine.feed(record.feed);
+        for (let n = 1; n <= record.count; n++) {
+            tick();
+            if (!event || (event.kind === 'input' && n !== record.count) || position > historyLimit.events)
+                throw new Error('Invalid Electron checkpoint event boundary');
+        }
+    }
+    if (fingerprint() !== saved.check) throw new Error('Electron checkpoint replay diverged');
+    return {reason: 'restored'};
+}
 function receive({start, ...request}) {
     try {
         if (start) {
             origin = start;
             live = start.options.live;
-            reset();
+            if (request.command !== 'restore') reset();
         }
-        const stop = advance(request);
+        if (request.command === 'checkpoint') {
+            if (!live || !journal || !event) return send({reason: 'rejected', message: 'Live history unavailable'});
+            return send({reason: 'checkpoint', checkpoint: saveCheckpoint(origin, journal, fingerprint())});
+        }
+        const stop = request.command === 'restore' && start && live ?
+            restore(request.checkpoint, start.source) : advance(request);
         const state = machine.snapshot();
         const rows = Array.from(listing.values()).sort((a, b) => a.dest - b.dest);
         for (const row of rows) {
@@ -120,7 +148,7 @@ function receive({start, ...request}) {
         }
         const transfers = [state.memory.buffer];
         if (state.electron) transfers.push(state.electron.pixels.buffer);
-        send({...stop, event, ...(live && {canBack: canBack()}), ...state, listing: rows, truncated, instructions, cycles, lastStep}, transfers);
+        send({...stop, event, ...(live && {canBack: canBack(), canCheckpoint: !!(journal && event)}), ...state, listing: rows, truncated, instructions, cycles, lastStep}, transfers);
     } catch (error) {
         const {line, column, basicLine, code, pc} = error;
         send({error: {message: String(error.message ?? error).slice(0, 4096), line, column, basicLine, code, pc}});

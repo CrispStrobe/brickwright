@@ -4,7 +4,7 @@ import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
 import {CRISPBASIC_CIRCUIT_PROFILE} from './bw-matrix/code-languages.js';
-import starterLessons from './code-example-electron.generated.js';
+import starterLessons from './code-example-electron.js';
 import basic6502Lessons, {electronLessons, w65c02Lessons, z80Lessons} from './code-example-basic-6502.js';
 import {basicCompactLessons, basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {CRISPBASIC_CPM_PROFILE, crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';

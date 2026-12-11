@@ -12,6 +12,9 @@ const LABELS = {
         keys: 'Held keys', release: 'Release all', space: 'Space', enter: 'Return', shift: 'Shift',
         pick: 'Select a pixel with a click or the arrow keys', detail: 'Detail', blank: 'Blank line',
         open: 'Open and play', live: 'Play live', pause: 'Pause', paused: 'Paused', back: 'Step back', waiting: 'Waiting for a key',
+        sendTab: 'Send Tab', checkpoint: 'Save checkpoint', saved: 'Checkpoint in project', restore: 'Restore checkpoint', forget: 'Remove checkpoint',
+        restored: 'Restored', expired: 'History limit reached',
+        saveHint: 'Include this paused run and its typed input in the project. Use File to download it.',
         playHint: 'Play from the keyboard. The Input box is for Run only.',
         focus: 'Click the display to play. Use Pause to inspect BASIC and the 6502.',
         patch: 'Operand updated', rejected: 'Edit refused', apply: 'Apply', operand: 'Edit operand', value: 'New byte',
@@ -36,6 +39,9 @@ const LABELS = {
         keys: 'Gedrückt', release: 'Alle lösen', space: 'Leertaste', enter: 'Eingabe', shift: 'Umschalt',
         pick: 'Pixel per Klick oder Pfeiltasten auswählen', detail: 'Ausschnitt', blank: 'Leerzeile',
         open: 'Öffnen und spielen', live: 'Live spielen', pause: 'Pause', paused: 'Pausiert', back: 'Schritt zurück', waiting: 'Wartet auf eine Taste',
+        sendTab: 'Tab senden', checkpoint: 'Stand sichern', saved: 'Stand im Projekt', restore: 'Stand laden', forget: 'Stand entfernen',
+        restored: 'Wiederhergestellt', expired: 'Verlaufslimit erreicht',
+        saveHint: 'Speichert die Pause und alle Eingaben im Projekt. Über Datei kannst du das Projekt herunterladen.',
         playHint: 'Mit der Tastatur spielen. Das Eingabefeld gilt nur für Start.',
         focus: 'Zum Spielen ins Bild klicken. Mit Pause kannst du BASIC und den 6502 untersuchen.',
         patch: 'Operand geändert', rejected: 'Änderung abgelehnt', apply: 'Übernehmen', operand: 'Operand ändern', value: 'Neuer Bytewert',
@@ -403,6 +409,10 @@ const LiveScreen = ({frame, player, waiting, t}) => {
         <div>
             <strong data-testid="bw-6502-live-state">{waiting ? t.waiting : t.running}</strong>
             <p>{t.focus}</p>
+            <button type="button" data-testid="bw-6502-send-tab" onClick={() => {
+                player.sendTab();
+                canvas.current?.focus();
+            }}>{t.sendTab}</button>
             {frame && <code>{t.keys} {frame.keys.join(', ') || '–'}</code>}
         </div>
     </div>;
@@ -433,7 +443,7 @@ const OperandEditor = ({source, snapshot, onApply, t}) => {
 };
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons,
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint,
         onWorkshop, onResume, onStop, onLine}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
@@ -464,6 +474,13 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             setShowInput(Boolean(exampleInput.value));
         }
     }, [exampleInput]);
+    React.useEffect(() => {
+        if (snapshot?.reason !== 'restored' || !checkpoint) return;
+        setPC(checkpoint.addresses.map(n => address(n)).join(' '));
+        setWatch(checkpoint.watches.map(n => address(n)).join(' '));
+        setKeys(checkpoint.keys);
+        visits.current = checkpoint.visits;
+    }, [snapshot, checkpoint]);
     const screen = !busy && cpuLabel !== 'Z80' && snapshot?.screen;
     const addresses = parseList(pcText);
     const watches = parseList(watchText);
@@ -479,6 +496,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const resume = (command, patch) => {
         if (busy || playing || !addresses || !watches) return;
         const options = {addresses, watches, input, ...(electron && {keys})};
+        if (command === 'checkpoint') options.starterVisits = visits.current;
         if (command === 'live' || (livePause && command === 'continue')) {
             if (!electron || (paused && !livePause)) return;
             if (!player.current) player.current = createLiveDisplay(setLiveStop);
@@ -514,12 +532,23 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             {playing ? <button type="button" className="run" data-testid="bw-6502-pause"
                 onClick={() => player.current.pause()}>{t.pause}</button> : <>
                 {next && <button type="button" className="run" data-testid="bw-6502-next-workshop"
-                    disabled={busy} onClick={() => onWorkshop(next)}>{t.open} · {next.title.en}</button>}
+                    disabled={busy} onClick={() => onWorkshop(next)}>{t.open} · {next.title[/^de/i.test(locale || '') ? 'de' : 'en']}</button>}
                 {command('continue', paused ? t.resume : t.run, 'F5')}
                 {electron && !paused && <button type="button" data-testid="bw-6502-live" title={t.playHint}
                     disabled={busy || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
                 {command('step', t.step, 'F11')}
                 {command('basic', t.basic, 'F10')}
+                {livePause && source && <button type="button" data-testid="bw-6502-checkpoint"
+                    disabled={busy || !snapshot.canCheckpoint || !addresses || !watches}
+                    title={t.saveHint} onClick={() => resume('checkpoint')}>
+                    {snapshot.canCheckpoint ? t.checkpoint : t.expired}</button>}
+                {electron && source && checkpoint && <>
+                    {!paused && <button type="button" data-testid="bw-6502-restore"
+                        disabled={busy} onClick={() => onResume('restore')}>{t.restore}</button>}
+                    <span data-testid="bw-6502-saved" title={t.saveHint}>{t.saved}</span>
+                    <button type="button" data-testid="bw-6502-forget" disabled={busy}
+                        onClick={() => onResume('forget')}>{t.forget}</button>
+                </>}
                 {livePause && <button type="button" data-testid="bw-6502-back"
                     disabled={busy || !snapshot.canBack || !addresses || !watches}
                     onClick={() => resume('back')}>{t.back}</button>}
@@ -590,6 +619,7 @@ Basic6502Debugger.propTypes = {
     machine: PropTypes.string,
     source: PropTypes.string,
     lessons: PropTypes.array,
+    checkpoint: PropTypes.object,
     onWorkshop: PropTypes.func,
     exampleInput: PropTypes.shape({value: PropTypes.string.isRequired}),
     onResume: PropTypes.func.isRequired,

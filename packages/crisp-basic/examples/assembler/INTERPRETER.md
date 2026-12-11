@@ -140,7 +140,10 @@ and byte order. Its whole-array descriptor includes the dimensions.
   changes fastest. Use `a%()=7` to fill the array, or `a%()=2,3,5` to
   initialize its first three cells. `DIM(a%())` returns the rank and
   `DIM(a%(),2)` the second upper bound. The interpreter limits all arrays
-  together to 8,192 cells per run.
+  together to 8,192 cells per run on the flat profiles. The Electron
+  profile allows 16,384 cells so a program can keep both TURTLE drawing
+  pages or compare SOLVER robot routes. These cells live outside guest RAM.
+  Use `SWAP` between two scalars or two whole arrays of the same type.
 - Expressions include decimal and hexadecimal literals, comparisons,
   `+`, `-`, `*`, `/`, `^`, `TRUE`, `FALSE`, `PI`, `ABS`, `SGN`, `INT`, `SQR`,
   `EXP`, `LN`, `LOG`, `SIN`, `COS`, `TAN`, `ASN`, `ACS`, `ATN`, `RAD` and `DEG`.
@@ -150,9 +153,11 @@ and byte order. Its whole-array descriptor includes the dimensions.
 - Strings support concatenation, `LEN`, `ASC`, `CHR$`, `STR$`, `STR$~`,
   decimal `VAL`, `LEFT$`, `RIGHT$`, `MID$`, `INSTR` and `STRING$`.
 - Use `FOR` with optional fractional `STEP`, `REPEAT`, `WHILE`, ordinary
-  inline and block `IF`, and `END`. Define `DEF PROC` and `DEF FN` after
+  inline and block `IF`, `CASE` with `WHEN` lists and `OTHERWISE`, and `END`. Define `DEF PROC` and `DEF FN` after
   `END`. They accept scalar values and matching array references. A
-  routine can declare scalar `LOCAL` variables. Parameters and locals
+  routine can declare scalar `LOCAL` variables. A separate scalar
+  `PRIVATE` declaration keeps its value between calls within one run.
+  Use a distinct name from parameters and locals. Parameters and locals
   restore the previous bindings on return. Recursive calls share a
   nesting limit of 32. A function returns with `=expression`.
 - `PRINT` supports strings, decimal and hexadecimal numbers, separators, `SPC`

@@ -65,18 +65,21 @@ export async function createAssemblySession(source, {
         worker.onmessageerror = () => finish(new Error('Invalid assembly worker message'));
     }
     return {
-        async resume(command = 'continue', {lines = [], addresses = [], watches = [], keys, input = '', elapsedCs = 0, source} = {}) {
+        async resume(command = 'continue', {lines = [], addresses = [], watches = [], keys, input = '', elapsedCs = 0, source, checkpoint} = {}) {
             if (closed) throw closed;
             if (pending) throw new Error('Assembly worker already running');
-            if (!['step', 'basic', 'continue'].includes(command) && !(live && ['back', 'patch'].includes(command)))
+            if (!['step', 'basic', 'continue'].includes(command) && !(live && ['back', 'patch', 'checkpoint', 'restore'].includes(command)))
                 throw new Error('Unknown assembly command');
+            if (command === 'restore' && (!start || typeof checkpoint !== 'string' || checkpoint.length > 12 * 1024 * 1024))
+                throw new TypeError('Restore a saved checkpoint in a fresh live session');
+            if (command === 'checkpoint' && start) throw new Error('Pause live execution before saving a checkpoint');
             if (!live) input = ''; // Scripted callers may reuse their initial options on resume.
             if (typeof input !== 'string' || input.length > 65536 || /[^\x00-\xff]/.test(input) ||
                 !Number.isInteger(elapsedCs) || elapsedCs < 0 || elapsedCs > 32767)
                 throw new RangeError('Invalid live input or elapsed centiseconds');
             if (command === 'patch' && (typeof source !== 'string' || source.length > 65536))
                 throw new TypeError('Expected BASIC patch source up to 64 KiB');
-            const request = {start, command, input, elapsedCs, ...(command === 'patch' && {source}), keys: held(keys), lines: stops(lines, 1),
+            const request = {start, command, ...(command === 'restore' && {checkpoint}), input, elapsedCs, ...(command === 'patch' && {source}), keys: held(keys), lines: stops(lines, 1),
                 addresses: stops(addresses, 0), watches: stops(watches, 0)};
             start = null;
             return new Promise((resolve, reject) => {

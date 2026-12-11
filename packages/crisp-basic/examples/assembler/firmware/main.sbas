@@ -1,0 +1,10 @@
+10 REM Reset calls entry. Set the Eater ACIA to 19200 8N1.
+20 [OPT 2
+30 .entry LDA #0:STA &5001
+40 LDA #&0B:STA &5002
+50 LDA #&1F:STA &5003
+60 LDX #6
+70 JSR multiply
+80 STA &5000
+90 RTS
+100 ]

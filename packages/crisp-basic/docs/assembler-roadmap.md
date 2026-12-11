@@ -80,6 +80,9 @@ below. Keep execution results separate from successful builds and source checks.
 | --- | --- | --- | --- |
 | ASM-11a | CrispBASIC and bw-board. Independent BBC MOS calls. | 04b | Exercise OSWRCH, selected OSBYTE and OSWORD functions, register preservation and malformed parameter blocks. Publish a supported-function table and explicit unsupported calls. |
 | ASM-11b | Brickwright and bw-board. Electron display and devices. | 11a | Check screen writes against known pixels. Test keyboard, sound, timers and interrupt entry/return with deterministic machine traces. Keep timing and binary compatibility claims specific to verified fixtures. |
+| ASM-11c | Interactive execution | 11b | Pause inside input or CALL, step, inspect, modify and resume. Keep program and CPU state across guest slices. |
+| ASM-11d | Machine timing | 11b | Compare device and interrupt timing against an independent Electron model with separate evidence for each covered instruction family. |
+| ASM-11e | Starter integration | 11c | Keep both editions and languages independently editable, execute meaningful input and qualify offline restoration inside USR. |
 | ASM-12 | Profile owners. Evaluate 8051, AVR, Thumb-2, independent native x86-64/AArch64, then 68000 and Xtensa. | 09b, 10b | For each architecture record licensing, tool and core availability, memory spaces and costs, then require a tested return value, shared write and error case before listing it as supported. |
 
 ## Evidence
@@ -234,8 +237,8 @@ separate asset and code passes without minification or module concatenation.
 
 **ASM-11c** is implemented for the source interpreter. The
 [live lab](../examples/assembler/ELECTRON.md) keeps the same machine
-through a keyboard wait, watch, step, operand edit and resume. Only an
-explicit reverse step reconstructs state. The [worker checks](../tests/assembler-electron-live.test.mjs)
+through a keyboard wait, watch, step, operand edit and resume. Reverse steps and checkpoint restores
+reconstruct state from the bounded history. The [worker checks](../tests/assembler-electron-live.test.mjs)
 include polling for a chord beyond 100,000 instructions and atomic
 refusal of stale edits. Offline Chromium exercises PIANO and checks
 the waveform of timed ULA tones, rests, envelopes and cancellation.
@@ -244,15 +247,46 @@ the waveform of timed ULA tones, rests, envelopes and cancellation.
 Seven modes matched 126 sampled write totals. All seven interrupt handlers
 acknowledged the injected clock on row 100. Display-end and physical
 latency remain open. **ASM-11e** covers [38 teaching listings](../examples/assembler/ELECTRON-WORKSHOPS.md)
-and 36 live launches and returns in a browser. It uses the 17 activities
-and INTRO from this branch plus BYE from the expanded edition. Full
-expanded-edition parity and persistent restoration remain open.
+and 36 live launches and returns in a browser. The
+[expanded set](../examples/assembler/ELECTRON-EXPANDED.md) adds the 19
+programs in both languages from `527d59be`. Tests exercise every sample
+with scripted input and individual live characters. Each routine writes
+to &72 and &73. The four extended workshops have separate experiments
+for ear training, driver comparison, typing history and drawing recipes.
+The lab keeps separate drafts. The Brickwright gallery has 121 selectable
+combinations across the four mixed-language profiles.
+
+### Live sessions and static firmware
+
+- **ASM-11c, source checkpoints.** The [source worker](../examples/assembler/ELECTRON.md#save-and-restore-a-live-pause)
+  can rebuild a paused generator from a versioned recording. Tests cover
+  an unfinished line, OSRDCH inside CALL, queued keys during WAIT,
+  patches, reverse steps, corrupted data and exhausted history. Four
+  expanded workshops restart inside USR, rewind and complete an edited
+  operation. The lab exports JSON. Brickwright carries the checkpoint
+  with the active Code document in its project archive.
+- **ASM-05 and ASM-11c, compiled execution.** Both [WASM hosts](../examples/assembler/ELECTRON-COMPILED.md)
+  support interactive stops without unwinding the BASIC stack. The
+  worker needs shared memory. The WASI debugger can inspect BASIC
+  variables between CPU stops. The browser check sends a real key,
+  breaks at a BASIC line, watches a video write and steps through RTS.
+  Edits change the current DIM bytes. Compiled checkpoints, reverse steps
+  and the Code route selector are still open.
+- **ASM-09b, NMOS 6502 and W65C02.** The [object writer and linker](../examples/assembler/STATIC-6502.md)
+  reject dynamic operands and emit relocatable ACK objects. All 151 and
+  212 forms are tested. ACK `em_led` and the local linker agree at three
+  origins per profile. The Eater demo uses 58 ROM bytes in a 32 KiB image,
+  touches five distinct RAM bytes and transmits 42 on the simulated ACIA.
+  This route accepts static units. No C or Pascal calling convention or
+  physical board test is implied.
 
 ### Remaining integration
 
 | ID | Scope | Definition of done |
 | --- | --- | --- |
 | ASM-11d | Timing | Extend the calibration to display-end requests, indexed instructions and measured IRQ latency. |
-| ASM-11e | Starter | Qualify the remaining activities and launcher from a specified Starter revision with edited assembler, meaningful interaction and offline restoration. Verify input, display and audio for each applicable route. |
+| ASM-11e | Transfers | Keep clock, guided tour and learner records across activity changes. Verify independently exported and imported learner projects. |
+| ASM-11c | Compiled UI | Select the compiled worker in Code, check isolation requirements before launch, preserve source edits on rebuild and qualify cancellation. |
+| ASM-09b | Further targets | Add a qualified static unit for another processor and test its own object relocations, entry convention, error paths and memory costs. |
 
-ASM-09b, 10 and 12 retain their independent acceptance criteria.
+ASM-10 and ASM-12 retain their independent acceptance criteria.

@@ -13,7 +13,7 @@ import {observeElectron} from './electron-monitor.mjs';
 import {prepareCall, CALL_TABLE} from './arguments.mjs';
 
 export const ASSEMBLY_LIMITS = Object.freeze({
-    source: 65536, input: 65536, output: 65536, arrayCells: 8192,
+    source: 65536, input: 65536, output: 65536, arrayCells: 8192, electronArrayCells: 16384,
     defaultInstructions: 100000, defaultStatements: 100000,
     maxInstructions: 1000000, maxStatements: 1000000
 });
@@ -178,7 +178,7 @@ export function createAssemblyInterpreter(source, {
         instruction: (form, pc, opt, values) => encodeZ80({...form, pc, values})}) :
         createGuest6502({...options, assembler, mos, machine: electron});
     const numbers = new Map(prepared.lines.map(row => [row.line, row.basicLine]));
-    const procedures = new Map(parser.definitions.map(def => [def.name, def]));
+    const procedures = new Map(parser.definitions.map(def => [def.key ?? def.name, def]));
     const variables = new Map(), phases = new Map(), arrays = new Map();
     if (starterVisits !== undefined) {
         if (!live || !Number.isInteger(starterVisits) || starterVisits < 0 || starterVisits >= 2 ** 17)
@@ -190,7 +190,8 @@ export function createAssemblyInterpreter(source, {
     let text = '', column = 0, opt = 3, deferred = false, depth = 0;
     let location = {line: 1, basicLine: 1, column: 1};
     const end = Symbol('END'), returned = Symbol('return');
-    const frames = [];
+    const frames = [], privateSites = new Map();
+    const cellLimit = electron ? ASSEMBLY_LIMITS.electronArrayCells : ASSEMBLY_LIMITS.arrayCells;
 
     const statementBudget = maxStatements;
     function feed({input = '', elapsedCs = 0, keys: held} = {}) {
@@ -264,7 +265,7 @@ export function createAssemblyInterpreter(source, {
             if (bound < 0) fail('Bad array bound');
             bounds.push(bound);
             count *= bound + 1;
-            if (count > ASSEMBLY_LIMITS.arrayCells) fail('Array cell limit reached');
+            if (count > cellLimit) fail('Array cell limit reached');
         }
         const previous = arrays.get(v.name);
         if (previous) {
@@ -273,7 +274,7 @@ export function createAssemblyInterpreter(source, {
             return;
         }
         arrayCells += count;
-        if (arrayCells > ASSEMBLY_LIMITS.arrayCells) fail('Array cell limit reached');
+        if (arrayCells > cellLimit) fail('Array cell limit reached');
         arrays.set(v.name, {bounds, values: Array(count).fill(type === 129 ? '' : 0)});
     }
     function array(v) {
@@ -563,7 +564,7 @@ export function createAssemblyInterpreter(source, {
         }
     }
     function* invoke(s, operand = false) {
-        const def = procedures.get(s.name);
+        const def = procedures.get(s.key ?? s.name);
         const isFunction = s.kind === 'call';
         if (!def || def.params.length !== s.args.length)
             fail('Unknown ' + (isFunction ? 'function' : 'procedure') + ' or wrong arguments: ' + s.name);
@@ -585,7 +586,8 @@ export function createAssemblyInterpreter(source, {
             (array ? vectors : saved).set(name, env.get(name));
             env.set(name, values[i]);
         });
-        frames.push(saved);
+        const sites = [];
+        frames.push({saved, sites});
         try {
             yield* block(def.body);
             if (isFunction) fail('Missing function result: ' + s.name);
@@ -595,6 +597,12 @@ export function createAssemblyInterpreter(source, {
             location = caller;
             return error.value;
         } finally {
+            // A PRIVATE scalar survives successive calls to the declaration,
+            // while the caller's own binding is reinstated on return.
+            for (const site of sites) {
+                for (const name of site.values.keys()) site.values.set(name, get(name));
+                site.active = false;
+            }
             for (const [env, bindings] of [[variables, saved], [arrays, vectors]]) {
                 for (const [name, old] of bindings) {
                     if (old === undefined) env.delete(name);
@@ -630,7 +638,7 @@ export function createAssemblyInterpreter(source, {
                 if (args.length > 2) unsupported('RGB colours');
                 return args.length === 1 ? vdu(17, args[0]) : vdu(19, ...args, 0, 0, 0);
             case 'vdu-gcol': return vdu(18, args.length === 1 ? 0 : args[0], args.at(-1));
-            case 'vdu-circle': case 'vdu-rectangle': case 'vdu-line': {
+            case 'vdu-ellipse': case 'vdu-circle': case 'vdu-rectangle': case 'vdu-line': {
                 if (s.dx) unsupported('Moving a rectangle');
                 const plot = (k, x, y) => vdu(25, k, x, x >> 8, y, y >> 8);
                 const x = integer(yield* expr(s.x ?? s.x1)), y = integer(yield* expr(s.y ?? s.y1));
@@ -638,6 +646,11 @@ export function createAssemblyInterpreter(source, {
                     const r = integer(yield* expr(s.r));
                     plot(4, x, y);
                     plot(s.fill ? 153 : 145, r, 0);
+                } else if (s.kind === 'vdu-ellipse') {
+                    const a = integer(yield* expr(s.a)), b = integer(yield* expr(s.b));
+                    plot(4, x, y);
+                    plot(0, a, 0);
+                    plot(s.fill ? 201 : 193, 0, b);
                 } else if (s.kind === 'vdu-line') {
                     const x2 = integer(yield* expr(s.x2)), y2 = integer(yield* expr(s.y2));
                     plot(4, x, y);
@@ -703,10 +716,32 @@ export function createAssemblyInterpreter(source, {
                 case 'return':
                     if (!frames.length) unsupported('Return outside a procedure or function');
                     throw {kind: returned, value: s.value ? yield* expr(s.value) : undefined};
+                case 'private': {
+                    if (!frames.length) unsupported('PRIVATE outside a procedure or function');
+                    let site = privateSites.get(s);
+                    if (site?.active) break;
+                    if (!site) {
+                        site = {values: new Map()};
+                        for (const v of s.variables) {
+                            const name = scalar(v);
+                            site.values.set(name, name.endsWith('$') ? '' : 0);
+                        }
+                        privateSites.set(s, site);
+                    }
+                    const {saved, sites} = frames.at(-1);
+                    for (const [name, value] of site.values) {
+                        if (saved.has(name)) unsupported('PRIVATE shadowing a local binding');
+                        saved.set(name, variables.get(name));
+                        set(name, value);
+                    }
+                    site.active = true;
+                    sites.push(site);
+                    break;
+                }
                 case 'local':
                     if (!frames.length) unsupported('LOCAL outside a procedure or function');
                     for (const v of s.variables) {
-                        const name = scalar(v), saved = frames.at(-1);
+                        const name = scalar(v), saved = frames.at(-1).saved;
                         if (!saved.has(name)) saved.set(name, variables.get(name));
                         set(name, name.endsWith('$') ? '' : 0);
                     }
@@ -725,6 +760,20 @@ export function createAssemblyInterpreter(source, {
                     if (s.values.length === 1) values.fill(items[0]);
                     else items.forEach((item, i) => { values[i] = item; });
                     if (s.values.length > values.length) fail('Too many array initializers');
+                    break;
+                }
+                case 'swap': {
+                    const {left, right} = s;
+                    if (cellType(left) !== cellType(right)) fail('Type mismatch in SWAP');
+                    if (left.indices?.length === 0 && right.indices?.length === 0) {
+                        const a = array(left), b = array(right);
+                        arrays.set(left.name, b);
+                        arrays.set(right.name, a);
+                    } else {
+                        const a = scalar(left), b = scalar(right), value = get(a);
+                        set(a, get(b));
+                        set(b, value);
+                    }
                     break;
                 }
                 case 'assign': {
@@ -780,6 +829,21 @@ export function createAssemblyInterpreter(source, {
                         yield point({line: s.untilLine});
                     } while (!integer(yield* expr(s.condition)));
                     break;
+                case 'case': {
+                    const selector = yield* expr(s.value);
+                    let body = s.otherwise;
+                    for (const branch of s.branches) {
+                        let hit = false;
+                        for (const item of branch.values) {
+                            // Evaluate the whole WHEN list, even after a match.
+                            const value = yield* expr(item);
+                            if (!hit && binary('=', selector, value)) hit = true;
+                        }
+                        if (hit) { body = branch.body; break; }
+                    }
+                    yield* block(body);
+                    break;
+                }
                 case 'inline-if-guard':
                     if (!integer(yield* expr(s.condition))) return false;
                     break;

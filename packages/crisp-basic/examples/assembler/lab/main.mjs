@@ -81,7 +81,12 @@ const lines = new Set(), addresses = new Set();
 let run, generation = 0, state, busy = false, scan, focusLine, menu, choice, page = 0x2000;
 let selected = 0, saved = MULTIPLY, filename = 'multiply.bas';
 const workshop = i => i >= starterLesson && i < librarySize;
-const drafts = new Map();
+// Stable filenames, never menu positions or user-supplied paths. The opened
+// state keeps its own draft even when it resumes a built-in Starter lesson.
+const workshopIds = new Map();
+for (let i = starterLesson; i < librarySize; i++) workshopIds.set(lessons[i][3], i);
+const drafts = new Map(), checkpoints = new Map();
+let restoredWorkshop;
 function node(tag, value, style) {
     const element = document.createElement(tag);
     if (value !== undefined) element.textContent = value;
@@ -170,6 +175,14 @@ window.addEventListener('blur', () => { if (playing) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
 el('largeScreen').addEventListener('close', () => { if (playing) el('display').focus(); });
 el('live').onclick = play;
+// Physical Tab stays available for navigating the debugger with a keyboard.
+for (const [buttonId, canvasId] of [['sendTab', 'display'], ['largeTab', 'largeDisplay']]) {
+    el(buttonId).onclick = () => {
+        if (!playing) return;
+        if (typed.length < 1024) typed += '\t';
+        el(canvasId).focus({preventScroll: true});
+    };
+}
 el('back').onclick = () => resume('back');
 el('patch').onclick = () => resume('patch');
 el('revert').onclick = () => {
@@ -207,14 +220,19 @@ el('history').onclick = () => {
     el('monitor').showModal();
 };
 function followLauncher() {
-    if (!workshop(selected)) return false;
-    const title = lessons[selected][0], de = title.endsWith(' · DE');
+    const from = restoredWorkshop ?? selected;
+    if (!workshop(from)) return false;
+    const title = lessons[from][0], de = title.endsWith(' · DE');
+    const expanded = lessons[from][5];
+    const lang = state.variables['lang%'] === 1 ? 'de' : 'en';
     const id = state.variables['starter$'];
     const child = typeof id === 'string' && id !== 'intro' && /^([a-z]+)$/.test(id) ?
-        lessons.findIndex(([name], i) => workshop(i) && name === id.toUpperCase() + (de ? ' · DE' : '')) : -1;
-    const next = title.startsWith('INTRO') ? child : launcher;
+        lessons.findIndex(([name, , , , , edition], i) => workshop(i) && (expanded ?
+            edition?.id === id && edition.lang === lang : name === id.toUpperCase() + (de ? ' · DE' : ''))) : -1;
+    const returning = expanded && launcher !== undefined ?
+        lessons.findIndex(row => row[5]?.id === 'intro' && row[5].lang === expanded.lang) : launcher;
+    const next = title.startsWith('INTRO') ? child : returning;
     if (!(next >= starterLesson && next < librarySize)) return false;
-    const from = selected;
     load(next);
     play();
     if (title.startsWith('INTRO')) launcher = from;
@@ -224,12 +242,17 @@ function followLauncher() {
 function buttons() {
     for (const id of ['run','step','next','tour']) el(id).disabled = busy || playing || !!changed();
     el('live').hidden = !electron();
+    el('sendTab').hidden = el('largeTab').hidden = !playing;
     el('live').disabled = !playing && (busy || !!changed());
     el('live').setAttribute('aria-pressed', String(playing));
     text('live', playing ? 'Ⅱ Pause' : live && run ? '▷ Resume live' : '▷ Play live');
     el('run').hidden = live && !!run;
     el('back').hidden = !live || !run;
     el('back').disabled = playing || busy || !!changed() || !state?.canBack;
+    el('checkpoint').hidden = !live || !run || playing;
+    el('checkpoint').disabled = busy || !!changed() || !state?.canCheckpoint;
+    el('restore').hidden = !!run || !electron() || !checkpoints.has(selected);
+    el('restore').disabled = busy || editor.value !== checkpoints.get(selected)?.source;
     el('history').hidden = !state?.electron?.heat;
     el('patch').hidden = el('revert').hidden = !changed();
     el('patch').disabled = el('revert').disabled = busy;
@@ -590,7 +613,7 @@ function clearRun(clearStops = false) {
     live = false;
     pause();
     typed = '';
-    launcher = undefined;
+    launcher = restoredWorkshop = undefined;
     raw = false;
     generation++;
     traceExchange = false;
@@ -620,7 +643,8 @@ async function resume(command) {
     }
     const request = ++generation;
     video.silence();
-    const keys = command === 'patch' ? {source: editor.value} : command === 'back' ? {} :
+    const keys = command === 'restore' ? {checkpoint: checkpoints.get(selected).history} :
+        command === 'patch' ? {source: editor.value} : command === 'back' ? {} :
         live ? feed() : electron() ? {keys: video.keys()} : {};
     busy = true;
     buttons();
@@ -630,8 +654,8 @@ async function resume(command) {
         if (!run) {
             const activity = live && workshop(selected) && lessons[selected][0].split(' · ')[0];
             const session = await createAssemblySession(editor.value, {workerURL, live, input: live ? '' : input.value, assembler,
-                ...(activity === 'BYE' && {starterVisits: visits}),
-                ...(electron() ? {machine: 'electron', ...keys} : {})});
+                ...((activity === 'BYE' || (activity === 'INTRO' && lessons[selected][5] && visits)) && {starterVisits: visits}),
+                ...(electron() ? {machine: 'electron', keys: video.keys()} : {})});
             if (generation !== request) { session.stop(); return; }
             run = session;
             if (starterIds.includes(activity)) visits |= 1 << starterIds.indexOf(activity);
@@ -661,6 +685,22 @@ async function resume(command) {
             document.body.classList.remove('playing');
         } else if (playing) pause();
         if (reason === 'rejected') return status('Edit refused', state.message, 'error');
+        if (reason === 'restored') {
+            const record = checkpoints.get(selected);
+            lines.clear();
+            addresses.clear();
+            record.lines.forEach(line => lines.add(line));
+            record.addresses.forEach(pc => addresses.add(pc));
+            visits = record.visits;
+            typed = record.pending ?? '';
+            restoredWorkshop = workshopIds.get(record.workshop);
+            launcher = workshopIds.get(record.launcher);
+            watch.value = record.watch;
+            video.setKeys(record.keys);
+            renderEditor();
+            highlight(line);
+            return status('Paused', 'State restored. Choose Step into or Resume live.', 'paused');
+        }
         if (reason === 'patch') {
             runningSource = editor.value;
             highlight(line);
@@ -775,27 +815,103 @@ function chooseCpu() {
     lesson.replaceChildren();
     const workshops = node('optgroup');
     workshops.label = 'Electron Starter';
+    const expanded = node('optgroup');
+    expanded.label = 'Electron Starter · Expanded';
     lessons.forEach(([name], i) => {
         const compatible = electron() ? i >= electronLesson : z80() ? i >= z80Lesson && i < electronLesson : i < z80Lesson;
         if (!compatible && i < librarySize) return;
         if (i === starterLesson) lesson.append(workshops);
-        const group = workshop(i) ? workshops : lesson;
+        if (lessons[i][5] && !expanded.parentNode) lesson.append(expanded);
+        const group = lessons[i][5] ? expanded : workshop(i) ? workshops : lesson;
         group.append(new Option(name, String(i)));
     });
     load(recent[cpuMenu.value]);
 }
 lesson.onchange = () => load(Number(lesson.value));
 cpuMenu.onchange = chooseCpu;
+function download(data, name, type) {
+    const a = node('a');
+    a.href = URL.createObjectURL(new Blob([data], {type}));
+    a.download = name;
+    a.click();
+    text('tip', 'Download requested · ' + name);
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+el('checkpoint').onclick = async () => {
+    if (!live || !run || busy || playing || changed()) return;
+    if (watch.value && readAddress(watch) === null) {
+        status('Check address', 'Use one to four hexadecimal digits for the watch.', 'error');
+        watch.focus();
+        return;
+    }
+    const request = ++generation;
+    busy = true;
+    buttons();
+    try {
+        const result = await run.resume('checkpoint');
+        if (request !== generation) return;
+        if (!result.checkpoint) throw new Error(result.message);
+        const current = restoredWorkshop ?? selected;
+        const record = {format: 'crispbasic-electron-v1', source: runningSource, history: result.checkpoint,
+            ...(workshop(current) && {workshop: lessons[current][3]}),
+            ...(workshop(launcher) && {launcher: lessons[launcher][3]}),
+            ...(typed && {pending: typed}),
+            lines: [...lines], addresses: [...addresses], keys: video.keys(), visits, watch: watch.value};
+        download(JSON.stringify(record), filename.replace(/(?:\.bas|\.txt)?$/i, '.electron.json'), 'application/json');
+        saved = runningSource;
+    } catch (error) {
+        if (request === generation) status('Error', error.message, 'error');
+    } finally {
+        if (request === generation) { busy = false; buttons(); }
+    }
+};
+el('restore').onclick = () => {
+    if (busy || run || editor.value !== checkpoints.get(selected)?.source) return;
+    live = true;
+    runningSource = editor.value;
+    resume('restore');
+};
+function openState(name, text) {
+    const file = JSON.parse(text);
+    const list = (xs, min, max, size = 1024) => Array.isArray(xs) && xs.length <= size &&
+        xs.every(n => Number.isInteger(n) && n >= min && n <= max);
+    if (file?.format !== 'crispbasic-electron-v1' || typeof file.source !== 'string' ||
+        file.source.length > 65536 || typeof file.history !== 'string' || typeof file.watch !== 'string' ||
+        (file.watch && !/^&?[a-f0-9]{1,4}$/i.test(file.watch)) ||
+        (file.pending !== undefined && (typeof file.pending !== 'string' || file.pending.length > 1024 ||
+            /[^\x00-\xff]/.test(file.pending))) ||
+        !list(file.lines, 1, 65535) || !list(file.addresses, 0, 65535) ||
+        !list(file.keys, -128, -1, 128) || !list([file.visits], 0, 131071))
+        throw new Error('Invalid Electron state file');
+    // Earlier v1 files have no navigation metadata. A launcher must be a
+    // built-in INTRO in the same edition. Expanded INTRO can switch languages.
+    const current = lessons[workshopIds.get(file.workshop)];
+    const parent = lessons[workshopIds.get(file.launcher)];
+    if ((file.workshop !== undefined && !current) || (file.launcher !== undefined &&
+        (!current || !parent || current[0].startsWith('INTRO') || !parent[0].startsWith('INTRO') ||
+        !!current[5] !== !!parent[5] || (!current[5] && current[0].endsWith(' · DE') !== parent[0].endsWith(' · DE')))))
+        throw new Error('Invalid Electron workshop or launcher');
+    if (!electron()) { cpuMenu.value = 'electron'; chooseCpu(); }
+    const index = lessons.length;
+    checkpoints.set(index, file);
+    lessons.push([name, file.source, 'Review the listing. Restore state replays its input history in a new worker.',
+        name.replace(/(?:\.electron)?\.json$/i, '.bas')]);
+    lesson.add(new Option(name, String(index)));
+    load(index);
+}
 el('open').onclick = () => el('file').click();
 el('file').onchange = async () => {
     const request = generation;
     const file = el('file').files[0];
     el('file').value = '';
     if (!file) return;
-    if (file.size > 131072) return status('Error', 'Source exceeds 64 KiB.', 'error');
+    const isState = /\.json$/i.test(file.name);
+    if (isState && file.size > 24 * 1024 * 1024) return status('Error', 'State file too large.', 'error');
+    if (!isState && file.size > 131072) return status('Error', 'Source exceeds 64 KiB.', 'error');
     try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (request !== generation) return;
+        if (isState) return openState(file.name, new TextDecoder('utf-8', {fatal: true}).decode(bytes));
         let source;
         try { source = new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
         catch { source = [...bytes].map(b => String.fromCharCode(b)).join(''); }
@@ -808,13 +924,8 @@ el('file').onchange = async () => {
     } catch (error) { if (request === generation) status('Error', error.message, 'error'); }
 };
 el('save').onclick = () => {
-    const a = node('a');
-    a.href = URL.createObjectURL(new Blob([editor.value], {type: 'text/plain;charset=utf-8'}));
-    a.download = filename.replace(/(?:\.bas|\.txt)?$/i, '.bas');
-    a.click();
+    download(editor.value, filename.replace(/(?:\.bas|\.txt)?$/i, '.bas'), 'text/plain;charset=utf-8');
     saved = editor.value;
-    text('tip', 'Download requested · ' + a.download);
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 };
 window.onbeforeunload = e => {
     if (editor.value !== saved || Array.from(drafts.entries()).some(([key, d]) => key !== selected && d.source !== d.saved)) {
@@ -826,7 +937,8 @@ const openPiano = LIVE_FIRST || location.hash === '#piano';
 if (openPiano || ELECTRON_FIRST || location.hash === '#electron') cpuMenu.value = 'electron';
 chooseCpu();
 if (openPiano) {
-    load(lessons.findIndex(([name]) => name === 'PIANO'));
+    const expanded = EXPANDED_FIRST && !location.hash;
+    load(lessons.findIndex(([name]) => name === (expanded ? 'PIANO · Expanded' : 'PIANO')));
     watch.value = '0072';
     status('Ready', 'Choose Play live and press A. Step into CLC, change ADC #0 to ADC #48 and apply the edit.');
 } else if (electron()) el('tour').click();

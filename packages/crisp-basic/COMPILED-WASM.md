@@ -58,9 +58,13 @@ crispbasic compile gpio.bas --target wasm32-brickwright -o gpio.wasm
 `wasm32-wasi` supplies console input/output and time. `wasm32-brickwright`
 additionally imports the six typed functions `pin_mode`, `digital_write`,
 `digital_read`, `digital_toggle`, `delay` and `millis` from the `crispbasic`
-namespace when the application uses them. Both application targets use fixed
-16 MiB linear memory and a 64 KiB stack by default. Existing native/firmware
-build receipts and their separate build-only classification are unchanged.
+namespace when the application uses them. Both application targets default to
+16 MiB of fixed linear memory. The usual C stack is 64 KiB. Graphical
+programs compiled with `--assembler nmos6502` reserve 512 KiB for the C
+stack inside that same memory when it is at least 16 MiB. This accommodates
+the expanded TURTLE command parser. The build API honours explicit
+`stackBytes` and keeps the 64 KiB default for smaller memory budgets.
+Existing native and firmware build receipts are unchanged.
 
 Both targets support the opt-in [CPU guests](examples/assembler/README.md#compiled-guest-abi).
 Compile with `--assembler nmos6502`, `--assembler w65c02` or [`--assembler z80`](examples/assembler/Z80.md).
@@ -73,8 +77,12 @@ Keep the modules in `src/assembler/` and
 their [MIT notice](src/assembler/bw-board/LICENSE) with the host.
 
 Both targets may additionally import `crispbasic_graphics.request` when using
-interactive display/input/timing/sound syntax. This requires an explicit
-`onGraphics` provider. Ordinary VDU-only and console applications retain their
+interactive display/input/timing/sound syntax. Supply an `onGraphics`
+provider or select the built-in Electron machine. The
+[live Electron host](examples/assembler/ELECTRON-COMPILED.md) accepts
+keyboard input, steps a 6502 and watches writes while compiled BASIC waits.
+WASI can combine these stops with `--debug` and `onDebug` for BASIC breakpoints.
+Ordinary VDU-only and console applications retain their
 existing imports. The [graphics ABI](docs/compiled-graphics-abi.md) defines
 every admitted operation and its exact `i32` argument/result contract.
 
@@ -212,7 +220,8 @@ inside a worker when it is terminated. No partial output is invented.
 
 | Option | Default and contract |
 | --- | --- |
-| `input` | Empty finite input; Latin-1 string or copied `Uint8Array`, at most 16 MiB. Exhaustion is EOF. |
+| `input` | Empty by default. A Latin-1 string or copied `Uint8Array` of at most 16 MiB supplies finite input. Live Electron uses a 64 KiB queue and can wait for more input. |
+| `onElectronStop` | With `machine: 'electron'` and `assembler: 'nmos6502'`, reply with keyboard, timing or debugger controls. A worker callback may await input. The direct host requires a synchronous reply. |
 | `args` / `env` | Empty; explicit UTF-8 argument/environment data, at most 1 MiB combined and 1,024 entries each. No ambient environment is inherited. |
 | `maxOutputBytes` | 1 MiB combined stdout/stderr; configurable from zero through 64 MiB. A failure retains the accepted prefix. |
 | `onStdout` / `onStderr` | Optional byte-snapshot consumers. Synchronous in the direct host; optionally asynchronous with bounded backpressure in a worker. |

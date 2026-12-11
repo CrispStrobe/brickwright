@@ -2705,6 +2705,18 @@ class PseudocodeImporter extends React.Component {
             document.generationOptions.basicProfile;
         if (!profile) return {};
         const restored = this.restoreCodeBuffer(state, {lang: 'basic', code: document.code, profile});
+        // Merely opening a project never replays its program. The panel offers
+        // an explicit Restore only on this source, in a fresh isolated worker.
+        const saved = document.electronCheckpoint;
+        if (restored.basicProfile === 'electron6502' && saved && typeof saved.history === 'string') {
+            const numbers = (xs, min, max, count) => Array.isArray(xs) && xs.length <= count &&
+                xs.every(n => Number.isInteger(n) && n >= min && n <= max);
+            if (numbers(saved.lines, 1, 65535, 1024) && numbers(saved.addresses, 0, 65535, 1024) &&
+                numbers(saved.watches, 0, 65535, 1024) && numbers(saved.keys, -128, -1, 128) &&
+                numbers([saved.visits], 0, 131071, 1)) {
+                restored.savedElectron = {source: document.code, record: saved};
+            }
+        }
         return restored.basicProfile ? restored : {};
     }
 
@@ -3370,7 +3382,11 @@ class PseudocodeImporter extends React.Component {
             }), this.state.codeDocument) : this.codeDocumentSnapshot();
             const saved = lang === 'pascal' && !document.pascal ?
                 adoptLegacyPascalProfile(document, this.codeActionPreference(`run:pascal:${document.target || ''}`)) : document;
-            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(saved));
+            const checkpoint = this.state.savedElectron;
+            const attach = checkpoint && saved.lang === 'basic' && saved.generationOptions.basicProfile === 'electron6502' &&
+                saved.code === checkpoint.source && this.state.basicProfile === 'electron6502';
+            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(attach ?
+                {...saved, electronCheckpoint: checkpoint.record} : saved));
             this._codeSaveError = null;
             return true;
         } catch (error) {
@@ -5091,6 +5107,11 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeDocumentState (document) {
+        // Keep input history out of projections, conversions and ordinary edits.
+        if (document.electronCheckpoint !== undefined) {
+            document = {...document};
+            delete document.electronCheckpoint;
+        }
         if (document.selectedLang === 'pascal' && !pascalRunProfile(document, document.target)) {
             // Old projects carried the device but stored the ACK action in the
             // browser. Capture its qualified selection when opening this project.
@@ -5119,7 +5140,7 @@ class PseudocodeImporter extends React.Component {
             (options.basicMode === 'crispbasic' || !document.target);
         const basicProfile = legacyBrowser ? 'crispbasic' : options.basicProfile || 'crispbasic';
         const portable = options.basicMode === 'crispbasic' && (basicProfile === 'crispbasic' || basicProfile === 'crispbasic-circuit');
-        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
+        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)), savedElectron: null,
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
             basicProfile, basicEngine: basicProfile === 'bbc' ? 'z80' : 'crispbasic',
             basicLineNumbers: options.basicLineNumbers !== false, basicPortableLibrary: portable,
@@ -5213,7 +5234,8 @@ class PseudocodeImporter extends React.Component {
         // document; ASM and NQC drafts are edited independently as well.
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
         if (profile) {
-            this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
+            this.setState(state => ({buffers: {...state.buffers, [profile.id]: text},
+                ...(state.savedElectron && text !== state.savedElectron.source && {savedElectron: null})}));
             return;
         }
         if (this.state.lang === 'pascal-m') {
@@ -11698,11 +11720,53 @@ ${document.code}` : document.code;
         if (!source.trim()) return this.setState({status: this.L.basicEmpty});
         let run = this._assemblyRun;
         const live = command === 'live';
+        const saved = this.state.savedElectron;
+        const restoring = command === 'restore';
+        if (restoring && (run || cpu.machine !== 'electron' || saved?.source !== source)) return;
+        if (restoring && !this.state.codeExampleLibrary) this.loadCodeExampleLibrary();
+        // Publish a checkpoint only if autosave actually accepts it. If storage
+        // is full, keep the previous record and the error raised by autosave.
+        const storeCheckpoint = (next, current) => {
+            this.setState(() => current() ? {savedElectron: next, status: ''} : null, () => {
+                if (current() && this.state.savedElectron === next && !this.writeAutosave()) {
+                    this.setState(state => state.savedElectron === next ? {savedElectron: saved || null} : null);
+                }
+            });
+        };
+        if (command === 'forget') {
+            storeCheckpoint(null, () => !this._unmounted && this.activeCode() === source);
+            return;
+        }
+        if (command === 'checkpoint') {
+            if (!run?.live || run.pending || !this.state.assemblySnapshot?.canCheckpoint) return;
+            const current = () => !this._unmounted && this._assemblyRun === run && this.ideEditorIdentity() === run.identity;
+            run.pending = true;
+            this.setState({running: true});
+            try {
+                const result = await run.session.resume('checkpoint');
+                if (!current()) return;
+                if (!result.checkpoint) throw new Error(result.message);
+                const record = {history: result.checkpoint, lines: this.state.assemblyBreakpoints || [],
+                    addresses, watches, keys: keys || [], visits: starterVisits || 0};
+                // Refuse over-budget history before changing the previous save.
+                const document = this.codeDocumentSnapshot();
+                if (document.code !== source || document.lang !== 'basic' ||
+                    document.generationOptions.basicProfile !== 'electron6502') throw new Error('Save the active Electron listing first.');
+                serializeCodeDocument({...document, electronCheckpoint: record});
+                storeCheckpoint({source, record}, current);
+            } catch (error) {
+                if (current()) this.setState({status: error.message});
+            } finally {
+                run.pending = false;
+                if (current()) this.setState({running: false});
+            }
+            return;
+        }
         if (run?.pending || (live && (cpu.machine !== 'electron' || !player || (run && !run.live))) ||
             (['patch', 'back'].includes(command) && !run?.live)) return;
         if (!run) {
             this.disposeCodeRun();
-            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems(), live};
+            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems(), live: live || restoring};
             this._assemblyRun = run;
             recordDiagnostic('code', 'BASIC execution resolved', {profile: profile.id,
                 machine: 'scratch-stage', execution: 'worker'});
@@ -11721,8 +11785,8 @@ ${document.code}` : document.code;
                 const url = new URL('static/crispbasic/src/assembler/session.mjs', document.baseURI);
                 const {createAssemblySession} = await import(/* webpackIgnore: true */ url.href);
                 if (!current()) return;
-                const session = await createAssemblySession(source, {input: live ? '' : input, assembler: cpu.assembler,
-                    ...(cpu.machine && {machine: cpu.machine}), ...(live && {live: true}),
+                const session = await createAssemblySession(source, {input: run.live ? '' : input, assembler: cpu.assembler,
+                    ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
                     ...(live && starterVisits !== undefined && {starterVisits})});
                 if (!current()) return session.stop();
                 run.session = session;
@@ -11732,6 +11796,7 @@ ${document.code}` : document.code;
             // an explicit pause needs to rerender the whole Code workspace.
             const stop = live ? await player.play(run.session, stops, current) :
                 await run.session.resume(command, {...stops, ...(cpu.machine === 'electron' && {keys: keys || []}),
+                    ...(restoring && {checkpoint: saved.record.history}),
                     ...(command === 'patch' && {source: patch})});
             if (!current()) return;
             if (run.live) stop.live = true;
@@ -11749,6 +11814,7 @@ ${document.code}` : document.code;
             const publish = () => this.setState(() => current() ? {
                 running: false, codeSessionRunning: false, codeRunLabel: '',
                 assemblySnapshot: stop, output: output || null,
+                ...(restoring && {assemblyBreakpoints: saved.record.lines}),
                 ideHighlightedLine: line || null, ideHighlightIdentity: run.identity
             } : null, () => {
                 run.pending = false;
@@ -11757,7 +11823,7 @@ ${document.code}` : document.code;
             if (command === 'patch' && stop.reason === 'patch') {
                 const buffers = {...this.state.buffers, [profile.id]: patch};
                 run.patchedDraft = buffers;
-                this.setState(() => current() ? {buffers} : null, () => {
+                this.setState(() => current() ? {buffers, savedElectron: null} : null, () => {
                     delete run.patchedDraft;
                     if (this._assemblyRun !== run || this._unmounted || this.state.buffers !== buffers) return;
                     run.identity = this.ideEditorIdentity();
@@ -16610,6 +16676,8 @@ ${document.code}` : document.code;
                         <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
                             source={inlineCpu.machine === 'electron' && !academyReadOnly ? this.activeCode() : undefined}
                             lessons={this.state.codeExampleLibrary?.examplesForCode}
+                            checkpoint={this.state.savedElectron?.source === this.activeCode() ?
+                                this.state.savedElectron.record : null}
                             onWorkshop={async lesson => {
                                 if (await this.chooseCodeExample(lesson, 'stage') && this.activeCode() === lesson.source) {
                                     this.commandBasic6502('live');

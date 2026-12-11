@@ -41,6 +41,9 @@ export const createLiveDisplay = (publish, audio = createElectronAudio()) => {
     };
     return {
         key, release, pause,
+        sendTab () {
+            if (running && pending.length < 1024) pending += '\t';
+        },
         start (frame, keys) {
             release();
             pending = '';
@@ -110,21 +113,22 @@ const edition = (lessons, source) => {
 };
 
 // Menu order in INTRO. BYE counts the seventeen activities once each,
-// regardless of language. All other programs keep their own S% and Z%.
+// regardless of language. Expanded INTRO also receives the mask on return.
 export const visitWorkshop = (lessons, source, visited) => {
-    const [name] = edition(lessons, source);
+    const [name, , expanded] = edition(lessons, source);
     const index = ['clock', 'sketch', 'piano', 'marslander', 'keyboard', 'dodgems', 'biorhythms', 'gomoku', 'message',
         'patterns', 'bugzap', 'island', 'planets', 'greeter', 'rivergame', 'turtle', 'solver'].indexOf(name);
-    return {visited: index < 0 ? visited : visited | (1 << index), ...(name === 'bye' && {starterVisits: visited})};
+    return {visited: index < 0 ? visited : visited | (1 << index), ...((name === 'bye' || (expanded && name === 'intro' && visited)) && {starterVisits: visited})};
 };
 
 // Match only the original gallery source. A name read from a BASIC variable
 // can never name a file, supply source, or replace an edited draft.
 export const workshopTarget = (lessons, source, snapshot) => {
     if (!lessons || !source || !snapshot?.live || snapshot.reason !== 'end') return null;
-    const [name, lang] = edition(lessons, source);
+    const [name, initial, expanded] = edition(lessons, source);
+    const lang = expanded && name === 'intro' ? (snapshot.variables['lang%'] === 1 ? 'de' : 'en') : initial;
     if (!name) return null;
     const id = name === 'intro' ? snapshot.variables['starter$'] : 'intro';
     if (typeof id !== 'string' || !/^[a-z]+$/.test(id) || name === id) return null;
-    return lessons.find(row => row.id === prefix + id + '-' + lang) || null;
+    return lessons.find(row => row.id === prefix + id + '-' + lang + (expanded ? '-expanded' : '')) || null;
 };

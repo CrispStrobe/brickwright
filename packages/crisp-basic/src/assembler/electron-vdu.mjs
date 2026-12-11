@@ -58,19 +58,26 @@ const shapes = [
     '0000110a040a11','000011110f010e','00001f0204081f','02040408040402',
     '04040404040404','08040402040408','00000815020000'
 ].map(s => Uint8Array.from([...s.match(/../g), '00'], row => parseInt(row, 16) << 2));
+// Additional original glyphs for the German Starter listings. The
+// low-byte Latin-1 codes remain available for redefinition via VDU 23.
+for (const [letter, bits] of Object.entries({
+    Ä: '0a000e111f1111', Ö: '0a0e111111110e', Ü: '0a00111111110e', ß: '0e11121c12111e',
+    ä: '0a000e010f110f', ö: '0a000e1111110e', ü: '0a00111111130d'
+})) shapes[letter.charCodeAt(0) - 32] = Uint8Array.from([...bits.match(/../g), '00'], row => parseInt(row, 16) << 2);
 const signed = (lo, hi) => (lo | hi << 8) << 16 >> 16;
 const pitch = b => b.height === 250 ? 10 : 8;
 
 export function electronVDU(board) {
     const defined = new Map();
-    let ink, paper, pen, background, action, gx, gy, ox, oy;
+    let ink, paper, pen, background, action, gx, gy, ox, oy, previousX, previousY, graphicsText;
     function colours() {
         ink = pen = Math.min(board.colours - 1, 7);
         paper = background = action = 0;
     }
     function reset() {
         colours();
-        gx = gy = ox = oy = 0;
+        gx = gy = ox = oy = previousX = previousY = 0;
+        graphicsText = false;
     }
     reset();
     const glyph = c => defined.get(c) ?? shapes[c - 32] ?? shapes[0];
@@ -85,7 +92,7 @@ export function electronVDU(board) {
         for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++)
             if (board.point(x * 8 + i, y * pitch(board) + j) !== paper) rows[j] |= 128 >> i;
         for (let c = 32; c <= 255; c++) {
-            if ((c <= 126 || defined.has(c)) && rows.every((bits, j) => bits === glyph(c)[j])) return c;
+            if ((shapes[c - 32] || defined.has(c)) && rows.every((bits, j) => bits === glyph(c)[j])) return c;
         }
         return 0;
     }
@@ -103,11 +110,24 @@ export function electronVDU(board) {
     const px = x => Math.floor(x * board.width / 1280);
     const py = y => 255 - Math.floor(y / 4);
     const point = (x, y) => board.height === 250 ? -1 : board.point(px(x + ox), py(y + oy));
+    // VDU 5 writes in the current graphics colour, leaving the text
+    // cursor and the graphics underneath the unlit pixels alone.
+    function letter(c) {
+        if (!graphicsText) return false;
+        const rows = glyph(c), x = px(gx), y = py(gy);
+        for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++)
+            if (rows[j] & (128 >> i)) board.plot(x + i, y + j, pen);
+        gx += 8 * 1280 / board.width;
+        return true;
+    }
     function plot(k, x, y) {
         if (board.height === 250) throw new RangeError('Graphics require Electron mode 0, 1, 2, 4 or 5');
-        if (k > 15 && (k < 64 || k > 71) && ![97, 145, 153].includes(k))
+        if (k > 15 && (k < 64 || k > 71) && ![77, 85, 97, 133, 145, 153, 193, 201].includes(k))
             throw new RangeError('Unsupported Electron PLOT ' + k);
+        const lastX = px(previousX), lastY = py(previousY);
         let a = px(gx), b = py(gy);
+        previousX = gx;
+        previousY = gy;
         gx = (k & 4 ? ox : gx) + x;
         gy = (k & 4 ? oy : gy) + y;
         if (!(k & 3)) return;
@@ -120,6 +140,45 @@ export function electronVDU(board) {
             const next = [colour, old | colour, old & colour, old ^ colour, ~old][op];
             board.plot(i, j, next & (board.colours - 1));
         };
+        if (k === 77 || k === 133) {
+            // Horizontal span and four-connected background fill. Mark on
+            // enqueue so even XOR or drawing the background terminates.
+            if (board.point(u, v) !== background) return;
+            if (k === 77) {
+                for (let i = u; i >= 0 && board.point(i, v) === background; i--) dot(i, v);
+                for (let i = u + 1; i < board.width && board.point(i, v) === background; i++) dot(i, v);
+                return;
+            }
+            const seen = new Uint8Array(board.width * board.height);
+            const queue = new Uint32Array(seen.length);
+            let tail = 0;
+            const push = (i, j) => {
+                const index = i + board.width * j;
+                if (!seen[index] && board.point(i, j) === background) {
+                    seen[index] = 1;
+                    queue[tail++] = index;
+                }
+            };
+            push(u, v);
+            for (let head = 0; head < tail; head++) {
+                const i = queue[head] % board.width, j = Math.floor(queue[head] / board.width);
+                dot(i, j);
+                push(i - 1, j); push(i + 1, j); push(i, j - 1); push(i, j + 1);
+            }
+            return;
+        }
+        if (k === 85) {
+            // Rasterise the last three plot positions, clipped to RAM.
+            const left = Math.max(0, Math.min(lastX, a, u)), right = Math.min(board.width - 1, Math.max(lastX, a, u));
+            const top = Math.max(0, Math.min(lastY, b, v)), bottom = Math.min(255, Math.max(lastY, b, v));
+            for (let j = top; j <= bottom; j++) for (let i = left; i <= right; i++) {
+                const p = (a - lastX) * (j - lastY) - (b - lastY) * (i - lastX);
+                const q = (u - a) * (j - b) - (v - b) * (i - a);
+                const r = (lastX - u) * (j - v) - (lastY - v) * (i - u);
+                if (Math.min(p, q, r) >= 0 || Math.max(p, q, r) <= 0) dot(i, j);
+            }
+            return;
+        }
         // Also accept the rectangle and circle commands emitted by
         // CrispBASIC's SDL-style statements. Bound work to visible pixels.
         if (k === 97) {
@@ -129,25 +188,29 @@ export function electronVDU(board) {
                 for (let col = left; col <= right; col++) dot(col, row);
             return;
         }
-        if (k === 145 || k === 153) {
-            const radius = Math.hypot(x, y), sx = board.width / 1280;
+        if (k === 145 || k === 153 || k === 193 || k === 201) {
+            const ellipse = k >= 193, filled = k === 153 || k === 201;
+            const rx = ellipse ? Math.abs(a - lastX) * 1280 / board.width : Math.hypot(x, y);
+            const ry = ellipse ? Math.abs(y) : rx, sx = board.width / 1280;
+            if (ellipse) { a = lastX; b = lastY; }
+            if (!rx || !ry) { dot(a, b); return; }
             // Outline pixels come from both axes to keep steep arcs connected.
             const edge = new Set();
             for (let j = 0; j < 256; j++) {
-                const r2 = radius * radius - ((j - b) * 4) ** 2;
+                const r2 = ry * ry - ((j - b) * 4) ** 2;
                 if (r2 < 0) continue;
-                const d = Math.round(Math.sqrt(r2) * sx);
-                if (k === 153) {
+                const d = Math.round(Math.sqrt(r2) * (rx / ry) * sx);
+                if (filled) {
                     for (let i = Math.max(0, a - d); i <= Math.min(board.width - 1, a + d); i++) dot(i, j);
                 } else for (const i of [a - d, a + d]) {
                     if (i >= 0 && i < board.width) edge.add(j * board.width + i);
                 }
             }
-            if (k === 145) {
+            if (!filled) {
                 for (let i = 0; i < board.width; i++) {
-                    const r2 = radius * radius - ((i - a) / sx) ** 2;
+                    const r2 = rx * rx - ((i - a) / sx) ** 2;
                     if (r2 < 0) continue;
-                    const d = Math.round(Math.sqrt(r2) / 4);
+                    const d = Math.round(Math.sqrt(r2) * (ry / rx) / 4);
                     for (const j of [b - d, b + d]) if (j >= 0 && j < 256) edge.add(j * board.width + i);
                 }
                 for (const at of edge) dot(at % board.width, Math.floor(at / board.width));
@@ -171,6 +234,8 @@ export function electronVDU(board) {
     function command(code, args) {
         const [a, b, c, d, e] = args, mask = board.colours - 1;
         switch (code) {
+            case 4: graphicsText = false; break;
+            case 5: graphicsText = board.height === 256; break;
             case 12: board.clear(paper); break;
             case 16: board.clear(background); break;
             case 17: if (a & 128) paper = a & mask; else ink = a & mask; break;
@@ -190,5 +255,5 @@ export function electronVDU(board) {
             case 29: ox = signed(a, b); oy = signed(c, d); break;
         }
     }
-    return {draw, read, scroll, command, point};
+    return {draw, read, scroll, command, point, letter};
 }

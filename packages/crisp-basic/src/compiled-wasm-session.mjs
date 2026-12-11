@@ -2,6 +2,7 @@
 // A fresh dedicated worker owns each compiled WASM application invocation.
 import {copyWorkspace, validateWorkspace} from './compiled-wasm-workspace.mjs';
 import {CompiledWasmError, normalizeWasmDebugReply, validateWasmDebugEvent} from './compiled-wasm.mjs';
+import {MAX_ELECTRON_REPLY_BYTES, electronReply} from './compiled-wasm-electron.mjs';
 import {MAX_DEBUG_COMMAND_BYTES, parseDebugEvent} from './debug-protocol.mjs';
 import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArguments, graphicsReply} from './graphics-protocol.mjs';
 
@@ -186,31 +187,49 @@ function receiveGraphics(active, message) {
     });
 }
 
-function debugChannel(onDebug) {
-    if (onDebug === undefined) return null;
-    if (typeof onDebug !== 'function') throw new TypeError('onDebug must be a function');
+// Only one callback can own the suspended WASM stack at a time. Both
+// transports share backpressure, cancellation and the ordered sequence.
+function debugChannel(onDebug, onElectronStop) {
+    if (onDebug === undefined && onElectronStop === undefined) return null;
+    if (onDebug !== undefined && typeof onDebug !== 'function') throw new TypeError('onDebug must be a function');
+    if (onElectronStop !== undefined && typeof onElectronStop !== 'function')
+        throw new TypeError('onElectronStop must be a function');
     if (typeof SharedArrayBuffer !== 'function' || typeof Atomics !== 'object' || typeof Atomics.wait !== 'function')
         throw sessionError('debug-unavailable', 'Interactive debugging needs SharedArrayBuffer and cross-origin isolation');
     // The first word publishes the size after the reply bytes are written.
     const header = Int32Array.BYTES_PER_ELEMENT;
-    const buffer = new SharedArrayBuffer(header + MAX_DEBUG_COMMAND_BYTES);
+    const buffer = new SharedArrayBuffer(header + (onElectronStop ? MAX_ELECTRON_REPLY_BYTES : MAX_DEBUG_COMMAND_BYTES));
     return {reply: new Int32Array(buffer, 0, 1), replyBytes: new Uint8Array(buffer, header),
-        callback: onDebug, controller: new AbortController(), sequence: 0, expected: 'entry', depth: 0,
+        callback: onDebug, onElectronStop, controller: new AbortController(), sequence: 0, expected: 'entry', depth: 0,
         breakpoints: null, pending: false, error: null};
 }
 
 function receiveDebug(active, message) {
     const channel = active.debug;
-    let event;
+    const electron = message.type === 'electron';
+    let event, callback;
     try {
         if (!channel || channel.pending || channel.error || active.stream?.pending || active.stream?.error ||
             active.graphics?.pending || active.graphics?.error || message.sequence !== channel.sequence + 1)
             throw new Error('Unsolicited, overlapping or out-of-order debug event');
-        if (typeof message.event !== 'string' || message.event.length > 1024 * 1024)
-            throw new Error('Invalid debug event size or type');
-        event = parseDebugEvent(message.event);
-        validateWasmDebugEvent(event, channel.expected, channel.depth, channel.breakpoints);
-        if (event.event === 'stopped') channel.depth = event.depth;
+        callback = electron ? channel.onElectronStop : channel.callback;
+        if (!callback) throw new Error('Missing callback for this debugger');
+        if (electron) {
+            event = message.event;
+            if (!['entry', 'input', 'slice', 'address', 'write', 'cpu', 'patch', 'rejected'].includes(event?.reason) ||
+                (message.sequence === 1) !== (event.reason === 'entry') || channel.expected === 'inspect' ||
+                !(event.memory instanceof Uint8Array) || event.memory.length !== 65536 ||
+                !(event.electron?.pixels instanceof Uint8Array) || event.electron.pixels.length > 640 * 256 ||
+                !Number.isSafeInteger(event.instructions) || event.instructions < 0)
+                throw new Error('Invalid Electron stop');
+        } else {
+            if (channel.onElectronStop && message.sequence === 1) throw new Error('Missing Electron entry');
+            if (typeof message.event !== 'string' || message.event.length > 1024 * 1024)
+                throw new Error('Invalid debug event size or type');
+            event = parseDebugEvent(message.event);
+            validateWasmDebugEvent(event, channel.expected, channel.depth, channel.breakpoints);
+            if (event.event === 'stopped') channel.depth = event.depth;
+        }
     } catch (error) {
         active.settle('error', sessionError('worker-protocol', `Invalid compiled WASM debug event: ${messageOf(error)}`));
         return;
@@ -218,22 +237,25 @@ function receiveDebug(active, message) {
     channel.sequence = message.sequence;
     channel.pending = true;
     Promise.resolve().then(() => {
-        if (!active.settled) return channel.callback(event, {signal: channel.controller.signal});
+        if (!active.settled) return callback(event, {signal: channel.controller.signal});
     }).then(command => {
         if (active.settled) return;
-        const reply = normalizeWasmDebugReply(command);
+        const reply = electron ? electronReply(command) : normalizeWasmDebugReply(command);
         const wire = new TextEncoder().encode(JSON.stringify(reply));
         if (active.settled) return;
         channel.replyBytes.set(wire);
-        channel.expected = reply.command;
-        if (reply.breakpoints) channel.breakpoints = reply;
+        if (!electron) {
+            channel.expected = reply.command;
+            if (reply.breakpoints) channel.breakpoints = reply;
+        }
         channel.pending = false;
         Atomics.store(channel.reply, 0, wire.length);
         Atomics.notify(channel.reply, 0);
     }).catch(error => {
         if (active.settled) return;
         channel.pending = false;
-        channel.error = `onDebug: ${messageOf(error)}`;
+        channel.error = (electron ? 'onElectronStop: ' : 'onDebug: ') + messageOf(error);
+        channel.errorCode = electron ? 'electron-callback' : 'debug-callback';
         Atomics.store(channel.reply, 0, -1);
         Atomics.notify(channel.reply, 0);
     });
@@ -335,6 +357,8 @@ async function createWorker(url) {
  * retains delivered bytes; bytes still buffered inside the worker are lost.
  * onDebug(event, {signal}) may return a command or a promise for one. The
  * same worker remains paused until the command arrives or the run ends.
+ * onElectronStop(frame, {signal}) enables cooperative live NMOS 6502
+ * execution. Reply with keyboard, clock and debugger controls for one slice.
  */
 export class CompiledWasmSession {
     #state = 'idle';
@@ -353,7 +377,7 @@ export class CompiledWasmSession {
 
     get state() { return this.#state; }
 
-    run(wasm, {timeoutMs = this.#options.timeoutMs, signal, onStdout, onStderr, onGraphics, onDebug, ...options} = {}) {
+    run(wasm, {timeoutMs = this.#options.timeoutMs, signal, onStdout, onStderr, onGraphics, onDebug, onElectronStop, ...options} = {}) {
         let application, copied, stream, graphics, debug;
         try {
             if (this.#disposed) throw sessionError('disposed', 'Compiled WASM session is disposed');
@@ -373,7 +397,7 @@ export class CompiledWasmSession {
             if (this.#active) throw sessionError('busy', 'Compiled WASM session is already running');
             if (lastRunId === Number.MAX_SAFE_INTEGER) throw new Error('Compiled WASM run identifiers exhausted');
             graphics = graphicsChannel(onGraphics, copied.maxGraphicsRequests);
-            debug = debugChannel(onDebug);
+            debug = debugChannel(onDebug, onElectronStop);
             stream = outputChannel(onStdout, onStderr, copied.maxOutputBytes, Boolean(graphics || debug));
         } catch (error) { return Promise.reject(error); }
 
@@ -443,10 +467,11 @@ export class CompiledWasmSession {
                         receiveOutput(active, message);
                     } else if (message.type === 'graphics') {
                         receiveGraphics(active, message);
-                    } else if (message.type === 'debug') {
+                    } else if (message.type === 'debug' || message.type === 'electron') {
                         receiveDebug(active, message);
                     } else if (message.type === 'result' && !active.graphics?.pending && !active.graphics?.error &&
                         !active.debug?.pending && !active.debug?.error && active.debug?.expected !== 'inspect' &&
+                        (!active.debug?.onElectronStop || active.debug.sequence > 0) &&
                         validResult(message.result, options.workspace !== undefined) && matchesStream(active.stream, message.result)) {
                         active.settle('result', message.result);
                     } else if (message.type === 'error' && !active.stream?.pending && !active.graphics?.pending && !active.debug?.pending) {
@@ -454,7 +479,7 @@ export class CompiledWasmSession {
                         if (error.code === 'output-callback' && active.stream?.error) error.message = active.stream.error;
                         if (error.code === 'graphics-callback' && active.graphics?.error) error.message = active.graphics.error;
                         if (active.debug?.error) {
-                            if (error.code !== 'debug-callback') {
+                            if (error.code !== active.debug.errorCode) {
                                 active.settle('error', sessionError('worker-protocol', 'Mismatched debugger callback error'));
                                 return;
                             }
@@ -472,7 +497,8 @@ export class CompiledWasmSession {
                     try { worker.post({version: 1, type: 'run', runId: active.id, wasm, options,
                         ...(active.stream ? {outputChannel: active.stream.acknowledgement.buffer} : {}),
                         ...(active.graphics ? {graphicsChannel: active.graphics.reply.buffer} : {}),
-                        ...(active.debug ? {debugChannel: active.debug.reply.buffer} : {})}, transfer); }
+                        ...(active.debug ? {debugChannel: active.debug.reply.buffer,
+                            basicDebug: !!active.debug.callback, liveElectron: !!active.debug.onElectronStop} : {})}, transfer); }
                     catch (error) { active.settle('error', sessionError('worker-message', messageOf(error))); }
                 }
             }

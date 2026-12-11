@@ -39,6 +39,12 @@ the preceding state, or change `ADC #0` to `ADC #48` and choose
 that was waiting for USR now plays one octave higher. BASIC displays
 148 for the pitch. Q ends the performance. **Save .bas** keeps your edits.
 
+Run `npm run package:assembler -- --expanded` for the same lab with
+[expanded PIANO](ELECTRON-EXPANDED.md) selected. A starts at 53 in this
+edition, so the same change produces 101. The program menu contains
+38 teaching and 38 expanded workshops. Each edition has its own drafts.
+Expanded INTRO uses choice 18 for the welcome and 19 for BYE.
+
 The [workshop guide](ELECTRON-WORKSHOPS.md) covers all 18 activities
 and INTRO in English and German. Choose INTRO, select Play live, press
 Space and enter a number followed by Return. Ending an activity returns
@@ -102,14 +108,50 @@ A scripted run retains its absolute limits. The live text log rolls at
 
 For an in-place edit, use `session.resume('patch', {source})`. Check
 for `patch` or `rejected` and its message. A normal resume continues
-that very machine. Only explicit `session.resume('back')` replays from
+that very machine. An explicit `session.resume('back')` replays from
 the start, using the same recorded inputs, clock increments, key sets
 and patches. Check `canBack` first. Back skips idle waits, cannot cross
 the last accepted edit or END, and is disabled after 250,000 execution
 events, 8,192 requests or 1,048,576 recorded input and source characters.
 Forward execution continues without history. Stop and restart for a fresh
-history. Reverse execution and interactive input currently use the
-source interpreter. Compiled WASM retains the finite-input route.
+history. Reverse execution uses the source interpreter. For compiled
+programs, the [live WASM worker](ELECTRON-COMPILED.md) supports keyboard
+waits, CPU steps, watches and immediate edits through `onElectronStop`.
+Omitting that callback keeps the finite-input route.
+
+## Save and restore a live pause
+
+Choose **Save state** while paused to download a JSON file. **Open**
+shows its source. Choose **Restore state** to reconstruct the pause.
+A normal Run or Play starts fresh. The file contains the source and
+recorded keyboard input, including characters that BASIC never printed.
+Use **Save .bas** when sharing only the listing.
+
+The source worker accepts two commands for this. Call the first between
+resumes with `canCheckpoint` true. Use the second as the first command in
+a fresh live session with exactly the saved editor source.
+
+```js
+const {checkpoint} = await session.resume('checkpoint');
+const next = await createAssemblySession(source, {machine: 'electron', live: true});
+const restored = await next.resume('restore', {checkpoint});
+if (restored.reason === 'restored') console.log(restored.lastStep?.after);
+next.stop();
+```
+
+This is a replay checkpoint. It stores the original program, interpreter
+limits, accepted changes, key matrix, queued characters and clock increments
+with the event count of each slice. Replaying them re-creates the BASIC
+continuation, CPU, arrays, RAM, display, palette, audio queue and history.
+Replay is silent. Resume starts playback at the restored guest time.
+The worker checks the journal and compares the resulting machine with a
+saved fingerprint. Incompatible files fail in the new worker. The checksums
+detect accidental changes and do not establish the origin of a file.
+
+The same limits as Step back apply. An exhausted history leaves forward
+execution and source export available. A saved checkpoint remains usable
+after closing the original worker. The format is specific to the live
+source interpreter and does not preserve a compiled WebAssembly stack.
 
 ## Six hardware experiments
 
@@ -147,8 +189,8 @@ try {
 - Use `machine: 'electron'` with the source interpreter, assembly session,
   or `runCompiledWasm` and its worker. Compile the latter with
   `assembler: 'nmos6502'`. The host owns graphics queries on this route.
-  The compiled result includes the final frame. The source debugger can
-  inspect every instruction. The six hardware examples run on both
+  The compiled result includes the final frame. The live source and
+  compiled debuggers can inspect each instruction. The six hardware examples run on both
   `wasm32-wasi` and `wasm32-brickwright`.
 - `electron.pixels` is an independent, top-left, row-major array of
   physical RGB indices. Red is bit 0, green bit 1 and blue bit 2.

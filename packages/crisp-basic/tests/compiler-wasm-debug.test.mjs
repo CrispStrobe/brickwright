@@ -38,13 +38,31 @@ test('compiled WASI debugger steps, inspects, cancels and restarts in Node and b
     await assert.rejects(runCompiledWasm(wasm), {code: 'missing-debug'});
     assert.deepEqual(await exerciseDebugger(wasm), expected);
 
+    await writeFile(join(directory, 'electron.bas'), `10 MODE 0
+20 DIM code% 7:P%=code%
+30 [OPT 2
+40 STA &3000
+50 RTS
+60 ]
+70 A%=GET
+80 CALL code%
+90 PRINT ;?&3000
+100 END`);
+    execFileSync(process.execPath, [cli, 'compile', 'electron.bas', '--target', 'wasi',
+        '--assembler', 'nmos6502', '--debug', '--json'], {cwd: directory, encoding: 'utf8'});
+    const electron = await readFile(join(directory, 'electron.wasm'));
+
     // Serve only the fixture and the package's actual portable modules. The
     // worker loads its normal module URL from the same isolated origin.
     const server = createServer(async (request, response) => {
         const path = request.url;
         const headers = {'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp'};
         if (path === '/') return response.writeHead(200, {...headers, 'Content-Type': 'text/html'}).end('<!doctype html>');
-        if (path !== fixture && !/^\/src\/[a-z0-9-]+\.mjs$/.test(path)) return response.writeHead(404).end();
+        if (path === '/call.wasm' || path === '/electron.wasm')
+            return response.writeHead(200, {...headers, 'Content-Type': 'application/wasm'})
+                .end(path === '/call.wasm' ? wasm : electron);
+        if (path !== fixture && !/^\/src\/(?:assembler\/(?:bw-board\/)?)?[a-z0-9-]+\.m?js$/.test(path))
+            return response.writeHead(404).end();
         try {
             const content = await readFile(new URL('.' + path, root));
             response.writeHead(200, {...headers, 'Content-Type': 'text/javascript'}).end(content);
@@ -62,11 +80,46 @@ test('compiled WASI debugger steps, inspects, cancels and restarts in Node and b
                 const page = await browser.newPage();
                 await page.goto('http://127.0.0.1:' + server.address().port);
                 assert.equal(await page.evaluate(() => crossOriginIsolated), true);
-                const result = await page.evaluate(async ({fixture, bytes}) => {
+                const result = await page.evaluate(async fixture => {
                     const {exerciseDebugger} = await import(fixture);
-                    return exerciseDebugger(Uint8Array.from(bytes));
-                }, {fixture, bytes: [...wasm]});
+                    return exerciseDebugger(await (await fetch('/call.wasm')).arrayBuffer());
+                }, fixture);
                 assert.deepEqual(result, expected);
+                // The browser main thread must still deliver a real keydown
+                // while the worker is parked inside the compiled GET.
+                await page.evaluate(async () => {
+                    const bytes = await (await fetch('/electron.wasm')).arrayBuffer();
+                    const {runCompiledWasmInWorker} = await import('/src/compiled-wasm-session.mjs');
+                    const stops = [];
+                    window.run = runCompiledWasmInWorker(bytes, {
+                        assembler: 'nmos6502', machine: 'electron', timeoutMs: 15000,
+                        onDebug(e) {
+                            if (e.reason === 'entry') return {command: 'continue', lineKind: 'basic', breakpoints: [80]};
+                            stops.push(e.basicLine);
+                            return 'continue';
+                        },
+                        async onElectronStop(s) {
+                            stops.push(s.reason);
+                            if (s.reason === 'input') {
+                                window.waiting = true;
+                                const input = await new Promise(resolve =>
+                                    addEventListener('keydown', e => resolve(e.key), {once: true}));
+                                return {input, watches: [0x3000]};
+                            }
+                            if (s.reason === 'write') {
+                                stops.push(s.lastStep.source.basicLine, s.memory[0x3000], ...s.electron.pixels.slice(0, 8));
+                                return {command: 'step'};
+                            }
+                            return {};
+                        }
+                    }).then(r => ({stops, code: r.exitCode, text: r.text.slice(-4)}));
+                });
+                await page.waitForFunction(() => window.waiting, null, {timeout: 10000});
+                await page.keyboard.press('a');
+                assert.deepEqual(await page.evaluate(() => window.run), {
+                    stops: ['entry', 'input', 80, 'write', 40, 97, 0, 7, 7, 0, 0, 0, 0, 7, 'cpu'],
+                    code: 0, text: '97\r\n'
+                });
                 t.diagnostic(name + ' ' + browser.version());
             } finally {
                 await browser.close();

@@ -157,5 +157,10 @@ export function electronPanel(watchByte) {
         for (let i = writes.length - 1; i >= 0; --i) if (inspect(writes[i].address)) return;
         if (!inspect(address) && !inspect(watch)) inspect(electronAddress(frame, 0, 0));
     }
-    return {render, inspect, release, silence, keys: () => [...selected]};
+    function setKeys(values) {
+        selected.clear();
+        for (const [, code] of switches) if (values.includes(code)) selected.add(code);
+        sync();
+    }
+    return {render, inspect, release, silence, setKeys, keys: () => [...selected]};
 }

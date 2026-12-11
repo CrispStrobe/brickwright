@@ -6,7 +6,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
-import starterLessons from '../overlay/scratch-gui/src/lib/code-example-electron.generated.js';
+import starterLessons from '../overlay/scratch-gui/src/lib/code-example-electron.js';
 import lessons, {electronLessons, w65c02Lessons, z80Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 import {p5BuildServer} from './lib/p5-build-server.mjs';
@@ -229,7 +229,7 @@ async function playStarter (page) {
     await page.keyboard.press('3');
     await page.keyboard.press('Enter');
     const launch = button(page, 'next-workshop').filter({hasText: 'PIANO · DE'});
-    const [worker] = await Promise.all([execution(page), launch.click()]);
+    let [worker] = await Promise.all([execution(page), launch.click()]);
     await ready();
     await button(page, 'pause').click();
     await stop('paused');
@@ -254,6 +254,14 @@ async function playStarter (page) {
     await button(page, 'step').click();
     await stop('cpu');
     assert.match(await button(page, 'registers').innerText(), /ADC #&30/);
+    await button(page, 'checkpoint').click();
+    await button(page, 'saved').waitFor();
+    await Promise.all([worker.waitForEvent('close'), button(page, 'stop').click()]);
+    await button(page, 'watches').fill('');
+    [worker] = await Promise.all([execution(page), button(page, 'restore').click()]);
+    await stop('restored');
+    assert.match(await button(page, 'registers').innerText(), /ADC #&30/);
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-6502-watches"]').value === '&0072');
     await button(page, 'history').locator('summary').click();
     await button(page, 'heat').locator('button').first().click();
     assert.equal(await button(page, 'ram').locator('input').inputValue(), '&3000');
@@ -264,7 +272,7 @@ async function playStarter (page) {
     await Promise.all([worker.waitForEvent('close'), page.keyboard.press('q')]);
     await stop('end');
     await button(page, 'variables').filter({hasText: 'playPitch% = 148'}).waitFor();
-    console.log('PASS INTRO opens PIANO in German, pause, watch, step back, edit, resume and end');
+    console.log('PASS INTRO opens PIANO in German, pause, watch, step back, edit, save, restore, resume and end');
 }
 
 async function saveProject (page, project) {

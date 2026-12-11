@@ -5,6 +5,7 @@ import test from 'node:test';
 import {chromium} from 'playwright';
 import './test-assembler-electron-audio.mjs';
 import './test-assembler-electron-live.mjs';
+import './test-assembler-electron-checkpoint.mjs';
 import './test-assembler-electron-starter.mjs';
 
 test('single file lab runs and debugs edited programs without a network', {timeout: 60000}, async t => {

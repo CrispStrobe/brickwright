@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import JSZip from 'jszip';
 import test from 'node:test';
 import {createLiveDisplay, visitWorkshop, workshopTarget} from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
+import {expandedWorkshops} from '../packages/crisp-basic/examples/assembler/electron-expanded.mjs';
 import {withAssembly, starterWorkshops, byeSource} from '../packages/crisp-basic/examples/assembler/electron-starter.mjs';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 import {basicProfileFor, basicProfileCompatible, codeLanguageRoutes}
@@ -75,7 +77,7 @@ const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async runBasic () {', 'commandBasic6502 (command) {', 'stopBasic6502 () {',
     "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits} = {}) {",
-    'stopCodeRun () {', 'disposeCodeRun () {'
+    'stopCodeRun () {', 'disposeCodeRun () {', 'writeAutosave () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n')
     .replace('import(/* webpackIgnore: true */ url.href)', 'loadWorkerModule(url)');
 
@@ -84,10 +86,11 @@ function fixture (loadWorkerModule = async url => {
     return {createAssemblySession};
 }) {
     const Editor = codeDocumentEditorClass(importer, methods, {
-        loadWorkerModule, document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false
+        loadWorkerModule, BW_AUTOSAVE_KEY: 'bw-code-autosave', document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false
     });
     const editor = new Editor();
     editor.invalidateArcadeReport = () => {};
+    editor.loadCodeExampleLibrary = () => editor.setState({codeExampleLibrary: {examplesForCode}});
     editor.state = {lang: 'basic', basicProfile: 'crispbasic', buffers: {basic: 'PRINT 11', pseudocode: ''}};
     editor.props = {vm: {runtime: {}}, isVisible: true};
     editor.setState = (update, done) => {
@@ -452,7 +455,8 @@ test('Electron has a separate in-app route, six hardware examples and both editi
     for (const device of ['eater6502', 'z80', 'pico']) assert.ok(!basicProfileCompatible(electron, device));
     assert.deepEqual(electronExamples.map(row => row.id), [
         ...Object.keys(electronResults).map(id => 'basic-electron6502-' + id),
-        ...starterWorkshops.map(({id, lang}) => `basic-electron6502-starter-${id}-${lang}`)
+        ...starterWorkshops.map(({id, lang}) => `basic-electron6502-starter-${id}-${lang}`),
+        ...expandedWorkshops.map(({id, lang}) => `basic-electron6502-starter-${id}-${lang}-expanded`)
     ]);
     assert.equal(electron.starter, electronExamples[0].source);
     for (const item of electronExamples) {
@@ -704,3 +708,108 @@ test('BYE receives one visit per activity across both languages, only in a live 
     assert.equal(stop.variables['visits%'], 2);
     assert.equal(stop.variables['S%'], bye.visited);
 });
+
+test('a paused, edited PIANO survives the project archive, explicit restore, rewind and a new key', async t => {
+    const {attachBrickwrightState, extractBrickwrightState} = await import('../overlay/scratch-gui/src/lib/bw-project-bundle.js');
+    const storage = new Map();
+    const old = {localStorage: global.localStorage, window: global.window, CustomEvent: global.CustomEvent};
+    t.after(() => Object.assign(global, old));
+    global.window = {dispatchEvent () {}};
+    global.CustomEvent = class { constructor (type, {detail} = {}) { this.type = type; this.detail = detail; } };
+    global.localStorage = {
+        get length () { return storage.size; }, key: i => [...storage.keys()][i] ?? null,
+        getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key)
+    };
+    const editor = fixture(), reopened = fixture();
+    t.after(() => { editor.stopBasic6502(); reopened.stopBasic6502(); });
+    const source = starter('piano', 'de').source;
+    await editor.applyBasicProfile(electron);
+    editor.setActiveCode(source);
+    const player = {pause () {}, play: (worker, stops) => worker.resume('continue', {...stops, input: 'a'})};
+    await editor.resumeBasic6502('live', {player, watches: [0x72]});
+    await editor.commandBasic6502('step');
+    await editor.resumeBasic6502('patch', {patch: source.replace('ADC #0', 'ADC #48')});
+    await editor.commandBasic6502('step');
+    await editor.commandBasic6502('step');
+    const paused = editor.state.assemblySnapshot;
+    assert.equal(paused.lastStep.after.a, 148);
+    const write = global.localStorage.setItem;
+    global.localStorage.setItem = () => { throw new Error('storage full'); };
+    await editor.resumeBasic6502('checkpoint');
+    assert.equal(editor.state.savedElectron, null);
+    assert.match(editor.state.status, /storage full/);
+    global.localStorage.setItem = write;
+    editor.setState({assemblyBreakpoints: [65535]});
+    await editor.resumeBasic6502('checkpoint', {addresses: [0x2000], watches: [0x73], keys: [-1], starterVisits: 4});
+    assert.ok(editor.state.savedElectron, editor.state.status);
+    editor.stopBasic6502();
+    const base = new JSZip();
+    base.file('project.json', JSON.stringify({targets: [], meta: {semver: '3.0.0'}}));
+    const file = await attachBrickwrightState(new Blob([await base.generateAsync({type: 'uint8array'})]));
+    storage.clear();
+    assert.equal((await extractBrickwrightState(await file.arrayBuffer())).outcome, 'loaded');
+    const saved = readCodeDocument(JSON.parse(storage.get('bw-code-autosave')));
+    const restored = reopened.codeDocumentState(saved);
+    reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, saved)});
+    assert.equal(reopened._assemblyRun, undefined);
+    assert.deepEqual(reopened.state.savedElectron.record.watches, [0x73]);
+    assert.equal(reopened.state.savedElectron.record.visits, 4);
+    assert.equal(reopened.state.codeExampleLibrary, undefined);
+    await reopened.commandBasic6502('restore');
+    assert.ok(reopened.state.codeExampleLibrary.examplesForCode.includes(starter('piano', 'de')));
+    assert.deepEqual(reopened.state.assemblySnapshot, {...paused, reason: 'restored'});
+    assert.deepEqual(reopened.state.assemblyBreakpoints, [65535]);
+    await reopened.commandBasic6502('back');
+    assert.equal(reopened.state.assemblySnapshot.lastStep.text, 'ADC #$30');
+    await reopened.resumeBasic6502('continue', {watches: [0x73]});
+    assert.equal(reopened.state.assemblySnapshot.memory[0x73], 148);
+    await reopened.resumeBasic6502('live', {player: {...player, play: worker => worker.resume('continue', {input: 'Q'})}});
+    assert.equal(reopened.state.assemblySnapshot.reason, 'end');
+    await reopened.commandBasic6502('forget');
+    assert.equal(JSON.parse(storage.get('bw-code-autosave')).electronCheckpoint, undefined);
+    assert.equal(reopened.activeCode(), saved.code);
+    reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, saved)});
+    reopened.setActiveCode(saved.code + '\nREM change');
+    assert.equal(reopened.state.savedElectron, null);
+    assert.equal(reopened.writeAutosave(), true);
+    assert.equal(JSON.parse(storage.get('bw-code-autosave')).electronCheckpoint, undefined);
+});
+
+for (const lang of ['en', 'de']) {
+    test('expanded ' + lang + ' scripts, launcher and visits remain separate from teaching editions', async () => {
+        const find = (name, locale = lang) => electronExamples.find(row =>
+            row.id === 'basic-electron6502-starter-' + name + '-' + locale + '-expanded');
+        const intro = find('intro');
+        const rows = expandedWorkshops.filter(row => row.lang === lang);
+        assert.equal(rows.length, 19);
+        let visited = 0;
+        for (const {id, source, input} of rows) {
+            const example = find(id);
+            assert.equal(example.source, source.trimEnd() + '\n');
+            assert.equal(example.assemblyInput, input);
+            visited = visitWorkshop(electronExamples, example.source, visited).visited;
+            const editor = fixture();
+            try {
+                await editor.applyBasicProfile(electron);
+                editor.setActiveCode(example.source);
+                await editor.resumeBasic6502('continue', {input});
+                const stop = editor.state.assemblySnapshot;
+                assert.equal(stop?.reason, 'end', id + ' ' + editor.state.status);
+                assert.ok(stop.instructions > 0 && stop.electron.pixels.length > 0, id);
+                const live = {...stop, live: true};
+                assert.equal(workshopTarget(electronExamples, example.source, live), id === 'intro' ? find('piano') : intro);
+                if (id === 'intro') {
+                    const other = lang === 'en' ? 'de' : 'en';
+                    live.variables['lang%'] = Number(other === 'de');
+                    assert.equal(workshopTarget(electronExamples, example.source, live), find('piano', other));
+                }
+            } finally {
+                editor.stopBasic6502();
+            }
+        }
+        assert.equal(visited, 131071);
+        assert.equal(visitWorkshop(electronExamples, intro.source, visited).starterVisits, visited);
+        assert.equal(visitWorkshop(electronExamples, intro.source, 0).starterVisits, undefined);
+    });
+}

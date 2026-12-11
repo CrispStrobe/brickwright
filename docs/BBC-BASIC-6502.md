@@ -178,7 +178,8 @@ Clear the previous stops before each lesson.
 samples the selected set on Run and each resume. Hover over a key for
 its negative `INKEY` code. The **Input** box supplies a separate stream for
 line input. Opening another example or switching profiles releases the
-keys. Projects save the code and profile. Set the keys again after loading.
+keys. With an ordinary source save, set the keys again after loading. An
+explicit checkpoint also retains the latched switches.
 
 The Electron profile executes mixed source without a ROM. Keep `DIM`
 blocks in `&2000`–`&2FFF`. Screen memory starts at `&3000` in modes 0–2.
@@ -220,12 +221,30 @@ the paused program available. **Step back** reconstructs a prior step
 from a bounded recording of guest input. It cannot cross an accepted edit,
 the end of the program or the recording limit.
 
+### Continue a paused project
+
+1. In **Play live**, pause or stop at a breakpoint or write watch. Choose **Save checkpoint**. Look for **Checkpoint in project** and check for any save error.
+2. Use **File → Save to your computer** to download the project. The checkpoint includes the source history and typed input. Remove it before sharing anything private.
+3. Load the project and return to the Electron debugger. Opening the file leaves the listing idle. **Restore checkpoint** starts a fresh worker, replays the session and checks the result before allowing Step, Step back or Resume.
+4. **Remove checkpoint** keeps the listing. Editing the listing also detaches the previous checkpoint. Save a new one after a live edit.
+
+The recording reconstructs the suspended BASIC expression and variables,
+CPU registers, RAM, screen, simulated sound, pending guest input and
+debugger history. Physical keys must be pressed again. Sound resumes on
+a user gesture. Replay is limited to 250,000 events, 8,192 requests and
+1,048,576 characters of recorded input and edits. The whole Code document
+must also fit in 512 KiB of UTF-8. A corrupt or incompatible recording can
+fail to restore. The source remains available for a fresh run.
+
 ### Explore the Starter collection
 
 Choose **Starter · INTRO · EN** or **Starter · INTRO · DE**, then **Play live**.
 Press Space, enter a number and press Return. **Open and play** loads the
-selected listing in the same language. Program 3 is PIANO and program 18
-is BYE. At the end of an activity, **Open and play** leads back to INTRO.
+selected listing in the same language and edition. In the teaching edition,
+3 opens PIANO and 18 opens BYE. Choose **Starter · INTRO · EN · Expanded**
+for the longer programs. Press L on its welcome screen to change language.
+Here 3 opens PIANO, 18 returns to the welcome screen and 19 opens BYE.
+At the end of an activity, **Open and play** leads back to INTRO.
 Each program starts its own worker. The menu links require an unchanged
 listing from the gallery so edits stay in the editor. BYE counts each of the
 17 activities opened live from this panel once, across both languages.
@@ -234,8 +253,9 @@ Switching profile or unmounting the debugger clears that count.
 **Held keys** stay latched during play. Physical keys also update the
 Electron matrix, including several held at once. A quick tap reaches at
 least one worker update. The text stream for `GET`, `GET$` and timed
-`INKEY` is independent of the matrix. Tab leaves the game display and
-window blur pauses playback. A normal pause, breakpoint or stop silences
+`INKEY` is independent of the matrix. Tab leaves the display. Choose
+**Send Tab** to leave an expanded KEYBOARD drill. Switching windows
+pauses playback. A normal pause, breakpoint or stop silences
 the audio. Continuous sound uses the Electron ULA and BASIC sound records.
 
 After a live stop, expand **ULA and IRQ history** in the RAM pane to see
@@ -247,12 +267,16 @@ model's estimated RAM and video wait times. The register panel shows CPU
 instruction cycles separately. See the [supplier notes](../packages/crisp-basic/examples/assembler/ELECTRON.md)
 for timing and hardware limits.
 
-The gallery contains the mixed-language teaching editions. The 38 finite
-input paths cover one scripted journey per listing. The focused live tests
-exercise input, the INTRO menu, PIANO edits and the BYE counter. They do
-not establish every path in all activities or parity with a physical Electron.
+The same Examples gallery offers 38 teaching listings and 38
+[expanded listings](../packages/crisp-basic/examples/assembler/ELECTRON-EXPANDED.md).
+The 76 finite input paths cover one journey per listing. Try watching
+`&0072` in expanded PIANO, pressing A and changing `ADC #0` to `ADC #48`.
+Watch `&0073` to see pitch 53 rise to 101. The expanded activities use
+host-side BASIC arrays and adapt MODE 9 art to MODE 1. Physical Electron
+memory fit and exact device behaviour remain open.
 
-Regenerate the gallery after changing the pinned Starter sources, then run
+The expanded listings come directly from the pinned supplier module.
+Regenerate the teaching set after changing its pinned sources, then run
 the debugger and editor checks.
 
 ```sh
@@ -309,9 +333,9 @@ worker install and reload once while connected. Open this profile, run the examp
 and open the Examples picker so the browser caches the lazily loaded modules.
 Use **File → Save to your computer**. After disconnecting you can reload the
 editor and use **File → Load from your computer** to open the `.sb3`. Return to
-**Code** and run it. The project stores the active source and profile. It does
-not contain a running worker, a RAM snapshot or a copy of the editor. A second
-browser needs the editor and modules cached separately.
+**Code** and run it or explicitly restore a saved checkpoint. Projects store
+the active source, profile and any selected recording. A second browser
+needs the editor and modules cached separately.
 
 ## Scope and checks
 
@@ -325,7 +349,8 @@ per scripted run, 100,000 instructions per guest call and one million instructio
 the session. Live Electron execution yields to the editor after at most
 2,000 BASIC or CPU events. Pending input and the rolling text log each
 hold up to 64 KiB. Live input and reverse execution use the source
-interpreter. The compiled WebAssembly route takes scripted input. A browser can
+interpreter in this editor. The [compiled host API](../packages/crisp-basic/examples/assembler/ELECTRON-COMPILED.md)
+supports live stops separately. A browser can
 run edited code without a compiler service. The normal CrispBASIC, BBCSDL,
 SDL web, Eater and Z80 routes retain their separate capabilities. The two 6502 CPUs encode
 151 and 212 documented forms respectively. BRK, WAI and STP need machine
@@ -344,6 +369,6 @@ node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 The browser check closes the HTTP server as well as putting Chromium offline.
 It checks registers, RAM, cancellation, recovery and the rendered canvas
 before and after a store. It downloads one edited project per profile,
-runs all 83 lesson combinations, edits PIANO during playback and reloads the app in an independently
+runs all 121 lesson combinations, edits and restores PIANO and reloads the app in an independently
 warmed browser context before importing all four saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep the screenshots and edited projects.

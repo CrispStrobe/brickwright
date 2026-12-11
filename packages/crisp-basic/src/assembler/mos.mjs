@@ -70,7 +70,7 @@ function textScreen(video) {
             case 21: disabled = true; break;
             case 30: x = y = 0; break;
             case 127: left(); video?.draw(x, y, 32); cells[y * width + x] = 32; break;
-            default: if (b >= 32) { video?.draw(x, y, b); cells[y * width + x] = b; right(); }
+            default: if (b >= 32 && !video?.letter(b)) { video?.draw(x, y, b); cells[y * width + x] = b; right(); }
         }
     }
     return {

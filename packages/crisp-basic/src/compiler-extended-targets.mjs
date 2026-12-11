@@ -7,6 +7,7 @@ import path from 'node:path';
 import {isEmscriptenCommand, resolveNativeTool, resolveToolCommand} from './toolchain-command.mjs';
 
 import {listExtendedCompilerTargets, resolveExtendedCompilerTarget} from './compiler-target-catalog.mjs';
+import {guestModules} from './assembler/format.mjs';
 import {guestImportArity} from './assembler/guest.mjs';
 import {inspectCompiledWasmDeclarations} from './compiled-wasm.mjs';
 export {listExtendedCompilerTargets, resolveExtendedCompilerTarget};
@@ -166,7 +167,7 @@ function verifyIntelHex(bytes, BuildError) {
 export async function buildExtendedCompiledC({sourcePath, target: targetName, output, cc, buildDirectory,
     timeoutMs = 120000, signal, objcopy = process.env.AVR_OBJCOPY || 'avr-objcopy', size = process.env.AVR_SIZE || 'avr-size',
     wasiSdkPath = process.env.WASI_SDK_PATH, wasiSysroot = process.env.WASI_SYSROOT, wasmLd = process.env.WASM_LD,
-    memoryBytes = 16 * 1024 * 1024, stackBytes = 65536, debugLines = false} = {},
+    memoryBytes = 16 * 1024 * 1024, stackBytes, debugLines = false} = {},
     {CompilerBuildError: BuildError = ExtendedBuildError} = {}) {
     const target = resolveExtendedCompilerTarget(targetName);
     if (!target) throw new TypeError(`Unknown extended compiler target ${JSON.stringify(targetName)}`);
@@ -177,6 +178,8 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
     if (!(await stat(source)).isFile()) throw new TypeError('Generated C source must be a regular file');
     const destinations = wasm ? [destination] : [destination, companion(destination)];
     await protectSource(source, destinations);
+    const autoStack = stackBytes === undefined;
+    if (autoStack) stackBytes = 65536;
     if (wasm && (!Number.isSafeInteger(memoryBytes) || memoryBytes < 262144 || memoryBytes > 2147483648 || memoryBytes % 65536 ||
         !Number.isSafeInteger(stackBytes) || stackBytes < 1024 || stackBytes % 16 || stackBytes >= memoryBytes))
         throw new TypeError('WASM memory must be 256 KiB..2 GiB in 64 KiB pages; stack must be a smaller positive multiple of 16, at least 1024 bytes');
@@ -219,7 +222,14 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
             const compiler = cc || process.env.WASI_CC || (wasiSdkPath && path.join(wasiSdkPath, 'bin', 'clang')) || process.env.EMCC || 'emcc';
             const emscripten = isEmscriptenCommand(compiler);
             const flags = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections'];
-            const traps = /^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(await readFile(stagedSource, 'utf8'));
+            const code = await readFile(stagedSource, 'utf8');
+            const traps = /^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(code);
+            // Large mixed Electron procedures (e.g. TURTLE's nested command
+            // parser) overflow a 64 KiB C stack. Reserve space inside the same
+            // fixed memory. Honour every explicit stack or small-memory build.
+            if (autoStack && memoryBytes >= 16 * 1024 * 1024 && /^#define CB_GRAPHICS_HOST 1\r?$/m.test(code) &&
+                code.includes(`\n#define CB_GUEST(name) __attribute__((import_module("${guestModules.nmos6502}")`))
+                stackBytes = 512 * 1024;
             if (emscripten) {
                 flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
                     `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');
