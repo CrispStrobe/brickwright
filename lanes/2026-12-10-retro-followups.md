@@ -109,3 +109,7 @@ chips bw-web e20f977, open-cpc-firmware 43cffa1, crispbasic a427a51, Pascual's f
 - `cpc-ext.rom` (maths pack, screen pack, key expansions) is upper ROM 7 in both open CPC loaders.
 - Compact's MEMORY guard refuses POKEs into its workspace ("Memory full in 10" for `POKE &9000`);
   programs that POKE high memory need `MEMORY` first, as the JOY(0) test now does.
+- Browser (production build, 2026-12-11): CrispBASIC CPC ESC breaks and `PRINT 6*7` answers 42; Compact
+  CPC SAVE "TRIP" / NEW / LOAD / LIST round trip through the browser store, `LOAD "NOPE"` gives
+  "File not found"; C64 joystick as before; RUN/STOP+RESTORE now warm-starts on Pascual's KERNAL
+  b77c22c (screen cleared, border back to light blue); bugzap p50 16.7 ms, no long tasks.
