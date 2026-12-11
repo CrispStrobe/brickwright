@@ -22,7 +22,7 @@
  * MEMFS: nothing one stage leaves behind can be mistaken for the next stage's
  * input. Only the files the pipeline names cross between stages.
  */
-import {buildCowgolNative, toolsForTarget, BUNDLE, COWGOL_EM_HEADERS} from './pipeline.js';
+import {assembleZ80Native, buildCowgolNative, toolsForTarget, BUNDLE, COWGOL_EM_HEADERS, Z80_ASM_TARGET} from './pipeline.js';
 import {COWGOL_WASM_PINS} from './pins.js';
 
 export const COWGOL_GPL_CACHE = 'bw-cowgol-wasm-gpl-v1';
@@ -223,6 +223,10 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
         supports,
         /** Same request/response contract as the hosted POST /compile. */
         async compile (req) {
+            if (String(req.target).toLowerCase() === Z80_ASM_TARGET) {
+                if (!supports(Z80_ASM_TARGET)) throw new CowgolWasmUnavailable('Offline cowasm-z80 is not installed.');
+                return assembleZ80Native(req, {runTool, commit: pins.bundled.cowgolCommit});
+            }
             if (!supports(req.target)) {
                 throw new CowgolWasmUnavailable(`Offline Cowgol does not build ${req.target} in this installation.`);
             }

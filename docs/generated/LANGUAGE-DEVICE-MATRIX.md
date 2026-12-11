@@ -205,6 +205,12 @@ question from whether the row agrees with the code.
 | C (ACK · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | Packaged ACK WASM compiler · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
 | C (ACK · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service reporting ACK in /health · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
 | OpenSE BASIC · Spectrum 48K | ZX Spectrum 48K | Run in Controller or download TAP | On-demand zmakebas WebAssembly and OpenSE BASIC ROM |
+| CPCBasic (Locomotive BASIC 1.1) | Amstrad CPC 6128 | CPCBasic interpreter with CPC screen | Built in |
+| CrispBASIC CPC (open ROMs) | Amstrad CPC 6128 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
+| CrispBASIC Compact CPC (open ROMs) | Amstrad CPC 6128 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
+| Amstrad CPC 6128 BASIC (your ROMs) | Amstrad CPC 6128 | chips emulator in the code pane | Amstrad ROMs you load once in this browser |
+| Commodore 64 BASIC (open ROMs) | Commodore 64 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
+| CrispBASIC Compact C64 (open ROMs) | Commodore 64 | chips emulator in the code pane | Bundled open ROMs and chips WebAssembly core |
 | CrispBASIC | Scratch stage / In-app | WASM interpreter | Built in |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
@@ -308,9 +314,11 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 | stm32f030 | STM32 (ARM) | stm32 | stm32f0 [bin,hex] · tier 2a · needs labwired-wasm (absent) | stm32-uart-bootloader-webserial [bin,hex]<br>cmsis-dap-swd-webusb [bin] |  |
 | esp8266 | ESP8266 | esp8266 | esp8266 [bin] · tier 2c | — |  |
 | eater6502 | 6502 | w65c02 | eater6502 [hex,bin,bas] · tier 2a · needs 65c02-vectors (standing) | eeprom-programmer-webserial [hex,bin] |  |
+| c64 | Commodore 64 | Code console profiles | — | — |  |
 | z80 | Z80 | z80 | z80 [hex,bin,bas] · tier 2a · needs z80-vectors (standing)<br>cpm-z80 [cpm] · tier 2c | eeprom-programmer-webserial [hex,bin] |  |
 | zx48 | ZX Spectrum | zx-spectrum | z80 [bin] · tier 2c | — |  |
 | zx128 | ZX Spectrum | zx-spectrum | z80 [bin] · tier 2c | — |  |
+| cpc6128 | Amstrad CPC | Code console profiles | — | — |  |
 | riscv32 | RISC-V | riscv32 | riscv32 [elf,bin] · tier 2c | — |  |
 | i8086 | 8086 | i8086 | i8086 [com,bin] · tier 2a · needs 8086-vectors (standing), elks-image (absent) | export [com,img] |  |
 | i80386 | 80386 | Code console profiles | i80386 [exe,img] · tier 2c | — |  |

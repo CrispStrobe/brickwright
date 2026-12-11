@@ -1,4 +1,4 @@
-import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {C64_DEVICE, cell, CPC6128_DEVICE, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
 import {basic6502Cpu} from '../basic-6502-profiles.js';
 import {makeT} from '../bw-i18n.js';
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
@@ -162,12 +162,16 @@ END
     {id: MICROBIT_BASIC_SOURCE_PROFILE, device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
     ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
         sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
-    {id: 'cpcbasic', dialect: 'locomotive', standalone: true, inApp: true},
-    {id: 'c64-basic', dialect: 'cbm', standalone: true, inApp: true},
-    {id: 'crispbasic-cpc', dialect: 'bbc', standalone: true, inApp: true},
-    {id: 'compact-cpc', dialect: 'locomotive', standalone: true, inApp: true},
-    {id: 'compact-c64', dialect: 'compact', standalone: true, inApp: true},
-    {id: 'cpc6128-basic', dialect: 'locomotive', standalone: true, inApp: true},
+    // The simulated home computers. Each profile belongs to its machine (the
+    // machine x language logic): with the Scratch stage selected they are
+    // "other machines", like OpenSE BASIC on the Spectrum. CPCBasic is a CPC
+    // BASIC emulator too; it needs no ROMs, so it is the CPC's default.
+    {id: 'cpcbasic', device: CPC6128_DEVICE, dialect: 'locomotive', standalone: true},
+    {id: 'crispbasic-cpc', device: CPC6128_DEVICE, dialect: 'bbc', standalone: true},
+    {id: 'compact-cpc', device: CPC6128_DEVICE, dialect: 'locomotive', standalone: true},
+    {id: 'cpc6128-basic', device: CPC6128_DEVICE, dialect: 'locomotive', standalone: true},
+    {id: 'c64-basic', device: C64_DEVICE, dialect: 'cbm', standalone: true},
+    {id: 'compact-c64', device: C64_DEVICE, dialect: 'compact', standalone: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true},
@@ -206,6 +210,8 @@ const circuitBasicProfiles = new Map(Object.entries(circuitBasicControllers).map
     id: CRISPBASIC_CIRCUIT_PROFILE, device, controllerKinds: Object.freeze(kinds),
     dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
+/** Simulated home computers that offer BASIC and nothing else (no Blocks, no bench). */
+export const RETRO_BASIC_MACHINES = Object.freeze([CPC6128_DEVICE, C64_DEVICE]);
 
 export const basicProfilesFor = device => {
     const matching = [...basicProfiles, ...basicSourceProfiles].filter(profile => device ? profile.device === device :
@@ -290,7 +296,7 @@ const basicLabels = {
         const {label, compact} = sourceTargets.get(device);
         return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
     })),
-    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (Locomotive BASIC 1.1)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     [CRISPBASIC_CPM_PROFILE]: 'CrispBASIC · CP/M (8080)',
@@ -548,6 +554,7 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
+    if (RETRO_BASIC_MACHINES.includes(device)) return lang === 'basic';
     if (Object.hasOwn(trainerLanguages, device)) {
         return lang === trainerLanguages[device] ||
             (lang === 'basic' && basicProfilesFor(device).length > 0);

@@ -4,9 +4,10 @@
 
 CrispBASIC CPC is built from the generic interpreter of [BBCZ80](https://github.com/rtrussell/BBCZ80)
 (BBC BASIC (Z80) v5) by R.T. Russell, commit `1e932b5ad88e13edda54c785d0ce26ff6fa42089`,
-modules MAIN, EXEC, EVAL, MATH and DATA. `build.sh` converts them to sdasz80 syntax and
-changes the start-up banner; those are altered versions in the sense of clause 2 below, and
-the generated files say so. The name "BBC BASIC" is used by BBCZ80 with the BBC's permission,
+modules MAIN, EXEC, EVAL, MATH, DATA, ACORN and ASMB. `build.sh` converts them to sdasz80
+syntax, changes the start-up banner (MAIN) and points the Acorn module's MOS calls at the CPC
+layer (`tools/patch-acorn.py`); those are altered versions in the sense of clause 2 below,
+and the generated files say so. The name "BBC BASIC" is used by BBCZ80 with the BBC's permission,
 which does not transfer to derived works, so this ROM is called CrispBASIC CPC.
 
 ```

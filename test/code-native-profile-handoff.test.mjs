@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
+import {BbcAcornZ80Runner} from '../overlay/scratch-gui/src/lib/bbc-acorn-z80-runner.js';
 import {BasicMachineRunner} from 'bw-board/basic-machine-runner.js';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
@@ -49,10 +50,16 @@ const methods = [
     'async runGuestBasic (source, profile) {',
     'async selectBasicProfile (id) {',
     'async runBasic () {',
+    // The program screen faces a BASIC run opens and closes (#2641/#2647).
+    'closeCrispBasicScreen () {',
+    'closeBbcZ80Screen () {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace(/import\(\/\* webpackChunkName: "bw-board" \*\/ 'bw-board\/(bbc-z80|basic-machine)-runner\.js'\)/g,
         (_match, runner) => `loadRetroBasicModule('${runner}')`)
+    // The Z80 bench's BBC BASIC runs BBCZ80's Acorn build over a MOS shim.
+    .replace(`import(/* webpackChunkName: "bw-bbc-acorn" */ '../../lib/bbc-acorn-z80-runner.js')`,
+        "loadRetroBasicModule('bbc-acorn-z80')")
     .replace("import('../../lib/bw-lang/cowgol-compile.js')", 'loadCowgolCompiler()')
     .replace("import('../../lib/bw-lang/em-ide-adapter.js')", 'loadEmIdeAdapter()')
     .replace("import('../../lib/bw-lang/sqlite-in-app.js')", 'loadSqlite()');
@@ -963,7 +970,7 @@ function retroFixture (device, {module, fetch, pulseError} = {}) {
     const editor = editorFor(device, 'basic', '10 PRINT 42\n20 END', {
         fetch: fetch ?? (async url => ({ok: true, arrayBuffer: async () =>
             Uint8Array.from(readFileSync(new URL(`../packages/scratch-gui/${url}`, import.meta.url))).buffer})),
-        loadRetroBasicModule: module ?? (async () => ({BbcZ80Runner, BasicMachineRunner:
+        loadRetroBasicModule: module ?? (async () => ({BbcZ80Runner, BbcAcornZ80Runner, BasicMachineRunner:
             pulseError ? class { start () { return this; } pump () { throw pulseError; } } : BasicMachineRunner})),
         requestAnimationFrame: callback => { frames.set(++frameId, callback); return frameId; },
         cancelAnimationFrame: id => frames.delete(id),
@@ -993,7 +1000,7 @@ test('Stop during the legacy BASIC module import prevents an obsolete ROM downlo
     });
     const run = editor.runBasic();
     editor.stopCodeRun();
-    chunk.resolve({BbcZ80Runner});
+    chunk.resolve({BbcZ80Runner, BbcAcornZ80Runner});
     await run;
     assert.equal(editor.state.running, false);
 });

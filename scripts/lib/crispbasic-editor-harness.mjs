@@ -57,7 +57,7 @@ export function createCrispBasicEditorHarness(sourceText) {
     const diagnosticEnd = '                ) : null}';
     const terminal = extract(sourceText, '                {/* VDU terminal for BBC BASIC', diagnosticStart);
     const diagnostic = extract(sourceText, diagnosticStart, diagnosticEnd) + diagnosticEnd;
-    const textOutput = extract(sourceText, '                {this.state.output != null && !showBasicVdu ? (',
+    const textOutput = extract(sourceText, '                {this.state.output != null && !showBasicVdu && !basicOnScreen ? (',
         '                {this.state.codeRunLabel ? (');
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
