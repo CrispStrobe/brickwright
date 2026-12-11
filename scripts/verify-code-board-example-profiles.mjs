@@ -72,6 +72,9 @@ try {
     await greeting.waitFor();
     await expectLessons(espExamples, esp8266C);
     assert.equal(await espExamples.getByRole('button', {name: 'Average decimal readings', exact: true}).count(), 0);
+    // Plus 'Turn on ESP8266 GPIO5 from C' (c-direct-esp8266-gpio5 in
+    // code-example-board-gaps.js, 046aa6979), also scoped to the direct C route.
+    await espExamples.getByRole('button', {name: 'Turn on ESP8266 GPIO5 from C', exact: true}).waitFor();
     await greeting.click();
     await esp.page.locator('.cm-content').getByText(/Hello from ESP8266!/).waitFor();
     await esp.page.getByTestId('bw-run-direct-c').click();
@@ -112,6 +115,8 @@ try {
     await gcd.waitFor();
     await expectLessons(romExamples, z80C.filter(item => item.runProfile === 'bw-ack-z80bench-run'));
     assert.equal(await romExamples.getByRole('button', {name: 'A first message', exact: true}).count(), 0);
+    // Plus 'Check a product on the console (ACK C)' (c-ack-z80-z80bench, 046aa6979).
+    await romExamples.getByRole('button', {name: 'Check a product on the console (ACK C)', exact: true}).waitFor();
     await gcd.click();
     assert.equal(await z80Rom.machine.inputValue(), 'z80');
     await z80Rom.page.getByTestId('bw-ack-z80bench-run').click();
@@ -123,13 +128,21 @@ try {
     await sdcc.page.getByTestId('bw-code-primary-run-options').selectOption('bw-run-c-z80');
     await sdcc.page.getByTestId('bw-code-examples-trigger').click();
     const sdccExamples = sdcc.page.getByTestId('bw-code-examples-picker');
+    // Pick the LED lesson by name: the added lesson below can sort before it.
     const led = sdccExamples.getByRole('button', {name: 'Move a dark position along eight LEDs', exact: true});
     await led.waitFor();
+    // Twelve SDCC lessons plus 'Send a Z80 arithmetic result with SDCC'
+    // (c-sdcc-z80-port-mask in code-example-board-gaps.js, 046aa6979).
+    await sdccExamples.getByRole('button', {name: 'Send a Z80 arithmetic result with SDCC', exact: true}).waitFor();
     await expectLessons(sdccExamples, z80C.filter(item => item.runProfile === 'bw-run-c-z80'));
     assert.equal(await sdccExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true}).count(), 0);
     await led.click();
     await sdcc.page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'led0'));
     assert.equal(await sdcc.machine.inputValue(), 'z80');
+    // A wired Z80 run keeps the Circuit pane in place and does not open the
+    // debugger (keepCircuitView for wiredZ80Board, #2502 / 44a9e62af,
+    // docs/CIRCUIT-WORKFLOWS.md "Run a program on the wired Z80 bench").
+    // The proof of the run is the compile and the lit LEDs on that bench.
     const designer = sdcc.page.locator('[data-bw-circuit-stage-slot]');
     await designer.waitFor();
     const compile = sdcc.page.waitForResponse(response => response.request().method() === 'POST' &&
@@ -166,6 +179,10 @@ try {
     const subset = riscvExamples.getByRole('button', {name: 'Hello + loop (subset)', exact: true});
     await subset.waitFor();
     await expectLessons(riscvExamples, riscvLessons.filter(item => item.route === 'browser'));
+    // Plus 'Sum an array with shecc' (c-shecc-array-sum, 046aa6979). It names no
+    // riscvCompiler, so it is listed on both the browser and the server route.
+    const shecc = riscvExamples.getByRole('button', {name: 'Sum an array with shecc', exact: true});
+    await shecc.waitFor();
     assert.equal(await riscvExamples.getByRole('button', {name: /Floats & qsort/}).count(), 0);
     await subset.click();
     assert.equal(await riscv.machine.inputValue(), 'riscv32');
@@ -182,6 +199,7 @@ try {
     const average = riscvExamples.getByRole('button', {name: 'Average decimal readings', exact: true});
     await average.waitFor();
     await expectLessons(riscvExamples, riscvLessons.filter(item => item.route === 'server'));
+    await shecc.waitFor();
     assert.equal(await subset.count(), 0);
     await average.click();
     assert.equal(await compiler.inputValue(), 'server');

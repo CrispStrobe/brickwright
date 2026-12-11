@@ -158,6 +158,32 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Kernel lab catalog, importers and exporters, typed commands, drawing tools (10 December 2026)
+
+Lite pins CrispCAD SDK `3d2cc5f40da8239462e68036104f34a029d1bf5b` (previously `64d1cef`). New in the
+CAD editor:
+
+- **Model library: the kernel lab catalog.** 2,402 CC0 models in 50 kits, converted to editable CAD
+  Script with their parameters and presets. Nothing loads when the library opens: choosing
+  **Kernel lab catalog (CC0)** fetches the catalog file (268 KB), a kit's thumbnails load when the
+  kit is shown and its models when one is picked (4.5 MB in all, under `cad-sdk/kcad-catalog/`).
+  Each insert records the source URL at the pinned lab commit, its SHA-256 and CC0.
+- **File › Import kernelCAD script…** converts a `.kcad.ts`/`.kcad.js` file on the fly (CC0 or MIT
+  models only; the script is interpreted, never run).
+- **File › Import IGES as exact bodies…**: a clean-room IGES reader; solids are stored like
+  imported STEP bodies, and a file that would import only partly is refused as a whole.
+- **Mesh formats**: import OBJ (with colours), PLY and 3MF as coloured mesh bodies; export OBJ
+  (with MTL, as a ZIP) and 3MF with each body's colour. The PLY and 3MF readers are adapted from
+  kernelCAD (MIT, see NOTICE).
+- **Checks**: **Check interference…**, **Measure (mesh)…** and **Section probe…** (area,
+  perimeter and loops at a plane, and a scan for the thinnest section); all run without the exact
+  kernel. Mass properties and a bill of materials in the inspector.
+- **Touch**: File and Edit menu items and the Export dialog buttons are 44 px; a long menu scrolls.
+- **Fix**: kernelCAD import and catalog inserts failed in minified builds (class names were the
+  method dispatch key); a guard test now builds the converter minified.
+
+No document version change (still 54); no host code change; the exact kernel stays at 0.1.12.
+
 ## Manufacturing checks, DXF entities, STL voids, refined mechanism check, zone grid (10 December 2026)
 
 Lite pins CrispCAD SDK `64d1cef0b5b192aaffdffb2e60d9c6bc58c9c8dd` (previously `35c81d0`; CrispCAD main,

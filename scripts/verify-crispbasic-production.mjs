@@ -643,8 +643,9 @@ WHEN flag clicked:
         const connected = page.getByTestId('bw-crispbasic-connect-circuit');
         assert.equal(await portable.isChecked(), false, 'portable generation must be an explicit choice');
         // On a board the Circuit host drives, selectBrowserBasic picks that host's
-        // own profile (crispbasic-circuit), which IS the connection: its checkbox
-        // shows checked and disabled. Otherwise the connection is opt-in.
+        // own profile (crispbasic-circuit, f82713cf4), which IS the connection:
+        // its checkbox shows checked and disabled. Otherwise it is opt-in. Only
+        // Run may acquire the actual board lease (checked below).
         const hostProfile = await page.getByTestId('bw-basic-profile').inputValue() === 'crispbasic-circuit';
         assert.equal(await connected.isChecked(), hostProfile, 'only the circuit-host profile brings a connection');
         assert.equal(await connected.isDisabled(), hostProfile);
@@ -663,6 +664,9 @@ WHEN flag clicked:
         assert.match(source, /FNdigitalRead\(2\)/);
         assert.match(source, /FNmillis/);
         assert.equal(evidence.requests.length, 0, 'generation must not fetch or start the interpreter');
+        const idle = await boardState(page);
+        assert.equal(idle.owner, false, 'generation acquired Circuit before Run');
+        assert.equal(idle.lease, false, 'generation took the simulation clock before Run');
         if (!hostProfile) await connected.check();
         await page.getByTestId('bw-basic-run').click();
         await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});

@@ -1,5 +1,16 @@
 # Brickwright improvement plan
 
+## Simulated CPC 6128 and C64 with open ROMs — checkpoint 2026-12-11
+
+The CPC 6128 and the C64 run in the browser on our chips fork. They use open ROMs: the Open CPC
+firmware with its slot-7 extension ROM, and Pascual's BASIC/KERNAL. Both pass every testable
+conformance entry against the original ROMs. CrispBASIC CPC and CrispBASIC Compact run on top.
+
+**Start here:** [docs/RETRO-MACHINES.md](docs/RETRO-MACHINES.md). It lists the state of every
+repository involved, the rules, the test commands and tasks T-B1 to T-H2 with definitions of
+done. First is **T-B1**: land #2647 (with #2641 and #2638) on main. Then **T-B2**: rebase or
+close #2639.
+
 ## Checkpoint 2026-12-11: wiring gate, Code example matrix and suite repair (#2637)
 
 Start here if you are picking up `integrate/dec9-wiring-gate` (PR #2637). This section is
