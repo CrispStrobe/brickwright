@@ -21,6 +21,7 @@ import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
 import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
 import {exportBasicForWasi, basicRuntimeError, BASIC_C_FILENAME} from '../../lib/llvm-wasm/llvm-basic.js';
 import {compileStm32WithLlvm, stm32LabwiredDetail} from '../../lib/llvm-wasm/llvm-stm32.js';
+import {stm32DebugBinding} from '../../lib/bw-debug/stm32-llvm-source.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -6719,13 +6720,14 @@ ${pseudo}`;
         }
     }
 
-    async runCWithLlvm (profileId = DEFAULT_LLVM_PROFILE) {
+    async runCWithLlvm (profileId = DEFAULT_LLVM_PROFILE, checkOnly = false) {
         if (this._unmounted || this.state.busy || this.state.running || this._llvmRequest || this.state.lang !== 'c') return;
         const de = pickLocale(this.props.locale) === 'de';
         const record = llvmPackRecord();
         const source = this.activeCode();
         if (!record || !source.trim()) return;
-        const profile = llvmProfile(profileId) || llvmProfile(DEFAULT_LLVM_PROFILE);
+        const profile = llvmProfile(profileId);
+        if (!profile || !record.targets.includes(profile.target) || (!checkOnly && profile.kind === 'firmware')) return;
         const identity = llvmPackIdentity(record);
         // A project saved with another pack: show that, and switch only when asked.
         const saved = this.state.codeDocument?.llvm;
@@ -6743,7 +6745,11 @@ ${pseudo}`;
         const problemTicket = this.beginCodeProblems();
         const request = this._llvmRequest = {problemTicket, matchesSource, job: null, run: null};
         const current = (state = this.state) => !this._unmounted && this._llvmRequest === request && matchesSource(state);
-        this.setState({busy: true, status: de ? 'Clang übersetzt…' : 'Compiling with Clang…', output: null, codeProblems: null});
+        // A batched React update can run after finally releases the worker.
+        // The Problems ticket still owns this result until cancellation or a newer request.
+        const ownsResult = state => !this._unmounted && this._codeProblems?.ticket === problemTicket && matchesSource(state);
+        this.setState({busy: true, status: checkOnly ? (de ? 'Clang prüft…' : 'Checking with Clang…') :
+            (de ? 'Clang übersetzt…' : 'Compiling with Clang…'), output: null, codeProblems: null});
         try {
             const packState = await inspectLlvmPack();
             if (!current()) return;
@@ -6758,14 +6764,25 @@ ${pseudo}`;
             const {compiler, adapter} = await this.llvmCompiler();
             if (!current()) return;
             const document = compileState.codeDocument;
-            request.job = compiler.submit(llvmBuildRequest(source, {profile: profile.id, packageIdentity: identity,
-                documentId: this.ideEditorIdentity?.() ?? null, revision: document?.revision ?? null}));
+            const input = llvmBuildRequest(source, {profile: profile.id, packageIdentity: identity,
+                documentId: this.ideEditorIdentity?.() ?? null, revision: document?.revision ?? null});
+            request.job = compiler.submit(checkOnly ? {...input, operation: 'check'} : input);
             const result = await request.job.result;
             if (!current()) return;
             if (!result.ok) {
-                this.setState(state => current(state) ? {output: result.log, llvmPackState: packState,
+                this.setState(state => ownsResult(state) ? {output: result.log, llvmPackState: packState,
                     status: de ? 'Clang hat Fehler gemeldet (siehe Probleme).' : 'Clang reported errors (see Problems).',
                     ...this.codeProblemPatch(problemTicket, llvmProblemValue(result),
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : null);
+                return;
+            }
+            if (checkOnly) {
+                // A syntax check never starts a runner or records a build on the document.
+                const warnings = llvmProblemValue(result);
+                this.setState(state => ownsResult(state) ? {output: result.log, llvmPackState: packState,
+                    status: warnings.diagnostics.length ? (de ? 'Clang meldet Warnungen.' : 'Clang reported warnings.') :
+                        (de ? 'Syntaxprüfung bestanden.' : 'Syntax check passed.'),
+                    ...this.codeProblemPatch(problemTicket, warnings.diagnostics.length ? warnings : null,
                         {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : null);
                 return;
             }
@@ -6812,7 +6829,7 @@ ${pseudo}`;
             if (!current()) return;
             const summary = llvmBuildSummary(result, profile);
             this.setState(state => {
-                if (!current(state)) return null;
+                if (!ownsResult(state)) return null;
                 const same = state.codeDocument?.llvm?.manifestSha256 === identity.manifestSha256 &&
                     state.codeDocument?.llvm?.profile === profile.id;
                 return {output: `${programOutput}${programOutput && !programOutput.endsWith('\n') ? '\n' : ''}${line}\n${summary}\nCrispLLVM ${identity.version} · adapter ${adapter.ADAPTER_VERSION}`,
@@ -7114,7 +7131,7 @@ ${pseudo}`;
         let built;
         try {
             if (!await loadLabwired()) throw Object.assign(new Error('The LabWired simulator is unavailable in this build.'), {reason: 'transport'});
-            built = await compileStm32WithLlvm(source, {signal: build.signal});
+            built = await compileStm32WithLlvm(source, {signal: build.signal, debug: true});
         } catch (e) {
             if (!build.finish()) return;
             this.setState(state => ({busy: false, output: (e && (e.log || e.result?.log)) || null,
@@ -7129,7 +7146,10 @@ ${pseudo}`;
         showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         recordDiagnostic('code', 'C compiled', {machine: 'stm32f103', bytes: built.bytes, compiler: built.compiler});
-        this.deliverAssembly(stm32LabwiredDetail(built.elf, this._codeRunRoute), null, `${built.bytes} bytes ELF · ${built.compiler}`);
+        const detail = stm32LabwiredDetail(built.elf, this._codeRunRoute);
+        detail.firmware.stm32Debug = stm32DebugBinding(built.elf, source, this.codeSourceDebugIdentity(source, 'c'));
+        detail.firmware.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
+        this.deliverAssembly(detail, null, `${built.bytes} bytes ELF · ${built.compiler}`);
     }
 
     async runSketchOnAvr (mode) {
@@ -16496,7 +16516,16 @@ ${document.code}` : document.code;
             content: profileOptions
         } : null;
         const editorReadOnly = !TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly;
+        const service = this.codeLanguageServiceContext();
         const codeTools = <>
+            {service.runtime === 'crispllvm' && !editorReadOnly && (
+                <button type="button" data-testid="bw-llvm-check" style={actionBtn}
+                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                    onClick={() => this.runCWithLlvm(service.profile, true)}
+                    title={german ? 'Mit Clang prüfen, ohne das Programm zu starten' : 'Check with Clang without running the program'}>
+                    {german ? 'Syntax prüfen' : 'Check syntax'}
+                </button>
+            )}
             {this.renderCodeIdeEditTools(editorReadOnly, this.state.codeBarTier === 0)}
             {this.renderCodeInfo(machine)}
             {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu, {
@@ -16784,7 +16813,7 @@ ${document.code}` : document.code;
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
-                            languageServiceContext={this.codeLanguageServiceContext()}
+                            languageServiceContext={service}
                             locale={this.props.locale}
                             diagnostics={codeProblems}
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :

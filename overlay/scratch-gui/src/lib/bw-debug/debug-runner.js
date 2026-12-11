@@ -83,6 +83,7 @@ import {createRunToCoordinator} from './run-to.js';
 import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
+import {stm32SourceMap} from './stm32-llvm-source.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
 // The 6502, Z80 (and ACK CP/M) and RISC-V source machines load with their own
@@ -2604,7 +2605,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                   'memory and the serial console.'
         ];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, built);
+        let sourceBuilt = built;
+        if (labwiredChip === 'stm32f103' && built.stm32Debug && built.format === 'elf') {
+            // Bind before creating the session so a pending gutter breakpoint
+            // is armed before reset. Keep machine debugging if DWARF is absent.
+            let map;
+            try { map = stm32SourceMap(lwAdapter.sim, built.image, built.stm32Debug); } catch { /* malformed DWARF */ }
+            if (map) sourceBuilt = {...built, ...map};
+            else engineNotes.push('STM32 source locations unavailable for this image.');
+        }
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, sourceBuilt);
     }
 
     async function attachEsp32S3MergedFlash (built, wasm, createDebugTarget, createDebugSession) {
@@ -4899,6 +4909,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // text its line map was built from, so the map can be checked.
                 return { hex: null, image: bytes, symbols: null, c: null,
                     debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    stm32Debug: fw.stm32Debug || null,
                     debugImageText: typeof fw.debugImageText === 'string' ? fw.debugImageText : null,
                     bytes: bytes.length, f_cpu: null, format: isElf ? 'elf' : 'uf2' };
             }

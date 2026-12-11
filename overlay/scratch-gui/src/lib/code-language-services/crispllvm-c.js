@@ -51,7 +51,7 @@ export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = in
         async completion (context, {position, signal}) {
             const pack = record();
             const profile = llvmProfile(context.profile);
-            if (!pack || !profile) return null;
+            if (!pack || !profile || !pack.targets?.includes(profile.target) || signal?.aborted) return null;
             const state = await inspect({record: pack});
             if (!state.complete || signal?.aborted) return null;
             const {adapter, compiler: llvm} = await compiler(pack);
@@ -66,7 +66,13 @@ export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = in
             try {
                 const result = await job.result;
                 if (signal?.aborted || !Array.isArray(result.items)) return null;
-                return {from, to: position, options: completionOptions(result.items)};
+                // CodeLanguageServiceSession bounds the list to 256 items. Prioritize
+                // names that match the typed prefix before macros and builtins fill it.
+                const prefix = source.slice(from, position).toLowerCase();
+                const options = completionOptions(result.items);
+                if (prefix) options.sort((a, b) => Number(b.label.toLowerCase().startsWith(prefix)) -
+                    Number(a.label.toLowerCase().startsWith(prefix)));
+                return {from, to: position, options};
             } catch {
                 return null;
             } finally {

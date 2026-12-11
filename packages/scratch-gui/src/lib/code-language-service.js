@@ -17,7 +17,7 @@ const CRISPLLVM_C = Object.freeze({
     id: 'crispllvm-c',
     capabilities: Object.freeze(['completion'])
 });
-const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console'];
+const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console', 'stm32f103-console'];
 
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.

@@ -4,7 +4,7 @@ import {clangPosition, completionOptions, createCrispLlvmCProvider, COMPLETION_A
     from '../overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js';
 import {codeLanguageCapabilities} from '../overlay/scratch-gui/src/lib/code-language-service.js';
 
-const record = {cacheName: 'bw-llvm-wasm-v1', targets: ['wasm32-unknown-unknown', 'wasm32-wasi-console'],
+const record = {cacheName: 'bw-llvm-wasm-v1', targets: ['wasm32-unknown-unknown', 'wasm32-wasi-console', 'stm32f103-console'],
     integrity: {manifest: {sha256: 'e'.repeat(64)}}, version: '0.3.0', id: 'crispllvm-wasm'};
 const items = [
     {name: 'scale', signature: 'int scale(int v)', returnType: 'int', params: ['int v'], kind: 'function'},
@@ -70,6 +70,18 @@ test('an aborted request cancels the compiler job and yields nothing', async () 
 test('the capability is declared only for C on a Clang profile', () => {
     assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: 'crispllvm', profile: 'wasm32-freestanding'})], ['completion']);
     assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: null, profile: 'wasm32-freestanding'})], []);
-    assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: 'crispllvm', profile: 'stm32f103-console'})], []);
+    assert.deepEqual([...codeLanguageCapabilities({language: 'c', runtime: 'crispllvm', profile: 'stm32f103-console'})], ['completion']);
     assert.deepEqual([...codeLanguageCapabilities({language: 'javascript', runtime: 'crispllvm', profile: 'wasm32-freestanding'})], []);
+});
+
+test('STM32 completion uses the ARM headers and keeps prefix matches ahead of the editor limit', async () => {
+    const macros = Array.from({length: 300}, (_, index) => ({name: 'MACRO_' + index, kind: 'macro'}));
+    const {provider, seen} = harness({result: {ok: true, items: [...macros, ...items]}});
+    const result = await provider.completion({...context, profile: 'stm32f103-console'}, {position});
+    assert.equal(result.options[0].label, 'scale');
+    assert.equal(seen[0].target, 'stm32f103-console');
+    assert.deepEqual(seen[0].exports, []);
+    const bad = createCrispLlvmCProvider({record: () => ({...record, targets: []}),
+        inspect: async () => assert.fail('unsupported target must not inspect storage')});
+    assert.equal(await bad.completion(context, {position}), null);
 });

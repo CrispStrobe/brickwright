@@ -71,3 +71,40 @@ test('a compile error is a source refusal naming the line; a non-ELF artifact is
     await assert.rejects(compileStm32WithLlvm('x', {record, inspect: async () => ({complete: false})}),
         e => e.reason === 'transport' && /not installed/.test(e.message));
 });
+
+test('the debugger explicitly requests -O0 -g and a failed worker creation can be retried', async () => {
+    disposeStm32LlvmCompiler();
+    const seen = [];
+    await assert.rejects(compileStm32WithLlvm('int main(void){}', {record, inspect: installed, debug: true,
+        createCompiler: async () => { throw new Error('load failed'); }}), /load failed/);
+    await compileStm32WithLlvm('int main(void){}', {record, inspect: installed, debug: true,
+        createCompiler: compilerWith({ok: true, artifact: elf, diagnostics: []}, seen)});
+    assert.equal(seen[0].debug, true);
+    assert.equal(seen[0].opt, '-O0');
+    disposeStm32LlvmCompiler();
+});
+
+test('bind only exact /src/editor.c statement PCs from the loaded ELF, never a stale image', async () => {
+    const {stm32DebugBinding, stm32SourceMap} = await import('../overlay/scratch-gui/src/lib/bw-debug/stm32-llvm-source.js');
+    const {sourceDigest} = await import('../overlay/scratch-gui/src/lib/code-debug-info.js');
+    const source = 'int main(void) {\n    return 42;\n}\n';
+    const identity = {id: 'c-source:1', digest: sourceDigest(source)};
+    const binding = stm32DebugBinding(elf, source, identity);
+    const pc = 0x08000200;
+    const sim = {
+        source_lines: () => new Uint32Array([1, 2, 3, 99]),
+        source_line_to_pc: (file, line) => ({file: line === 1 ? '/other/editor.c' : file,
+            line: line === 3 ? 2 : line, pcs: [pc, pc + 1, pc + 4, pc + 8, 0x20000000]}),
+        source_location: addr => ({line: 2, file: addr === pc + 4 ? 'other.c' : '/src/editor.c'})
+    };
+    const {debugInfo, debugImageText} = stm32SourceMap(sim, elf, binding);
+    assert.deepEqual(debugInfo.lines, [2]);
+    assert.deepEqual(debugInfo.resolveLine(2).sites.map(site => site.start), [pc, pc + 8]);
+    assert.equal(debugInfo.image.digest, sourceDigest(debugImageText));
+    assert.equal(debugInfo.locate(pc + 2), null);
+    assert.equal(debugInfo.source.id, identity.id);
+    assert.equal(debugInfo.architecture, 'thumb');
+    assert.equal(stm32SourceMap(sim, elf.subarray(1), binding), null);
+    assert.equal(stm32SourceMap({}, elf, binding), null);
+    assert.throws(() => stm32DebugBinding(elf, source + ' ', identity), /source changed/);
+});

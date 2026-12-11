@@ -44,6 +44,21 @@ const sourceLines = source => {
         return result;
     });
 };
+// Clang counts UTF-8 bytes from one. CodeMirror counts UTF-16 code units.
+const clangColumn = (row, column) => {
+    if (column == null || !row) return column;
+    let byte = 1;
+    let unit = 1;
+    for (const char of row.text) {
+        if (byte >= column) break;
+        const code = char.codePointAt(0);
+        byte += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        unit += char.length;
+    }
+    // A split code point or a column beyond the line has no editor position.
+    return byte === column ? unit : 0;
+};
+
 const position = (lines, line, column) => {
     const row = lines?.[positiveInteger(line) - 1];
     return row && positiveInteger(column) !== null && column <= row.text.length + 1 ?
@@ -137,11 +152,12 @@ export function normalizeCodeProblems (error, context, {producer, sourceKind = '
             add(diagnostic, {line: diagnostic.line, column});
         }
     } else if (producer === 'crispllvm-clang' && Array.isArray(value?.diagnostics)) {
-        // Clang columns are 1-based byte columns; editor.c is ASCII in the
-        // qualified fixture, and a column past the line end becomes no location.
         for (const diagnostic of value.diagnostics) {
             if (!diagnostic || typeof diagnostic !== 'object') continue;
-            add(diagnostic, diagnostic.line ? {line: diagnostic.line, column: diagnostic.column} : null);
+            const file = text(diagnostic.filename) || text(diagnostic.file) || defaultFilename;
+            const column = file === context?.filename && kind === 'authored' ?
+                clangColumn(lines?.[positiveInteger(diagnostic.line) - 1], diagnostic.column) : diagnostic.column;
+            add(diagnostic, diagnostic.line ? {line: diagnostic.line, column} : null);
         }
     }
     if (!rows.length) add({message: conversionFailure(value).message});

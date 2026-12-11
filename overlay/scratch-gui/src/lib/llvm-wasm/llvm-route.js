@@ -22,6 +22,16 @@ export const LLVM_PROFILES = Object.freeze({
         // A program that never returns is stopped, not waited for.
         runTimeoutMs: 10000
     }),
+    // The Debug panel runs ARM ELF files. Analysis uses the same Clang target.
+    'stm32f103-console': Object.freeze({
+        id: 'stm32f103-console',
+        route: 'llvm-stm32',
+        kind: 'firmware',
+        action: 'bw-run-c-llvm-stm32',
+        target: 'stm32f103-console',
+        entry: null,
+        opt: '-O0'
+    }),
     // LLVM-12: hosted C (stdio, malloc, math, setjmp) on the pack's WASI console,
     // run in its own Worker with streamed output.
     'wasm32-wasi-console': Object.freeze({
@@ -71,7 +81,7 @@ export function llvmProblemValue (result) {
             line: Number.isSafeInteger(d.line) ? d.line : null,
             column: Number.isSafeInteger(d.column) ? d.column : null
         }));
-    return {code: result?.stage ? `LLVM_${String(result.stage).toUpperCase()}_FAILED` : 'LLVM_FAILED', diagnostics};
+    return {code: result?.ok ? undefined : result?.stage ? `LLVM_${String(result.stage).toUpperCase()}_FAILED` : 'LLVM_FAILED', diagnostics};
 }
 
 export function llvmBuildSummary (result, profile = llvmProfile(DEFAULT_LLVM_PROFILE)) {

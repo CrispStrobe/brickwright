@@ -37,7 +37,7 @@ const isElf32Arm = bytes => bytes instanceof Uint8Array && bytes.length > 52 &&
     bytes[4] === 1 && bytes[5] === 1 && (bytes[18] | (bytes[19] << 8)) === 40;   // ELFCLASS32, LSB, EM_ARM
 
 /** C source -> {elf, bytes, problems, compiler}; throws LlvmStm32Error. */
-export async function compileStm32WithLlvm (source, {signal, opt = '-O2', record = llvmPackRecord(),
+export async function compileStm32WithLlvm (source, {signal, debug = false, opt = debug ? '-O0' : '-O2', record = llvmPackRecord(),
     createCompiler = createLlvmCompiler, inspect = inspectLlvmPack} = {}) {
     if (!llvmStm32Available(record)) {
         throw new LlvmStm32Error('no Clang pack with the STM32F103 target', {reason: 'transport'});
@@ -47,9 +47,14 @@ export async function compileStm32WithLlvm (source, {signal, opt = '-O2', record
         throw new LlvmStm32Error('the Clang pack is not installed; download it in Settings → Toolchains', {reason: 'transport'});
     }
     signal?.throwIfAborted();
-    if (!shared) shared = createCompiler({record});
+    if (!shared) {
+        const ready = shared = createCompiler({record});
+        ready.catch(() => { if (shared === ready) shared = null; });
+    }
     const {compiler} = await shared;
-    const job = compiler.submit({target: STM32_LLVM_TARGET, opt, units: [LLVM_FILENAME], exports: [],
+    signal?.throwIfAborted();
+    const job = compiler.submit({target: STM32_LLVM_TARGET, opt, ...(debug ? {debug: true} : {}),
+        units: [LLVM_FILENAME], exports: [],
         files: {[LLVM_FILENAME]: String(source)}, package: {manifestSha256: llvmPackIdentity(record).manifestSha256}});
     const onAbort = () => job.cancel();
     signal?.addEventListener('abort', onAbort, {once: true});
