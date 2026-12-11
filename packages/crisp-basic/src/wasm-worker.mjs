@@ -88,6 +88,7 @@ function readByte(waitMs) {
 
 async function execute(config) {
     let module, sourcePointer = 0, basicError = null, requestedExit = 0;
+    let pollingForKey = false;
     let diagnostics = '', outputLength = 0, outputLimit = false;
     let output = new Uint8Array(1024), outputUsed = 0, lastFlush = -Infinity;
     const flush = () => {
@@ -154,9 +155,26 @@ async function execute(config) {
                 inputEvent(method) {
                     if (completed) throw new Error('WASM worker has already completed');
                     flush();
+                    pollingForKey = false;
                     send({type: 'input', method: method === 0 ? 'line' : 'key'});
                 },
-                readByte,
+                readByte(waitMs) {
+                    // Unlike GET, timed INKEY has no explicit inputEvent. Finish
+                    // painting before the host waits, even with no final LF.
+                    // Give the editor one prompt per wait for a new key, not
+                    // one per animation tick. INKEY(0) remains a silent poll.
+                    if (waitMs > 0 && !ended && !chunks.length) {
+                        flush();
+                        if (!pollingForKey) {
+                            pollingForKey = true;
+                            send({type: 'input', method: 'key'});
+                        }
+                    }
+                    return readByte(waitMs).then(byte => {
+                        if (byte >= 0) pollingForKey = false;
+                        return byte;
+                    });
+                },
                 simulationRequest(operation, first, second) {
                     flush();
                     return simulationRequest(operation, first, second);

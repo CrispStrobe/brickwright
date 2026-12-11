@@ -99,7 +99,28 @@
                          hal_sq(ch), hal_release(chs) SQ and RELEASE
                          hal_call(addr, n, args) CALL: n arguments, args[0] the last
                          hal_pos(w)            text column (0) / row (1), from 1
-                         hal_rdchar()          the character at the text cursor, -1 if unknown */
+                         hal_rdchar()          the character at the text cursor, -1 if unknown
+                         hal_owned(a, n)       nonzero if a..a+n-1 touches the interpreter's own
+                                               RAM (code, data, arena below HIMEM, stack): POKE,
+                                               CALL and LOAD there are "Memory full"
+     HAL_HAS_FILES     (with CB_LOCO) files for OPENIN/OPENOUT, stream #9, EOF,
+                       LOAD, SAVE, RUN "file", CHAIN, MERGE and CAT (src/files.c).
+                       One input and one output file at a time; names are
+                       passed as bytes and a length. Each hook returns 0 or an
+                       error code (E_NOTFOUND, E_FTYPE, E_BREAK, ...):
+                         hal_fopen(out, name, len, buf)  open the input (out 0,
+                                               ASCII text only: else E_FTYPE) or
+                                               output (1) text file; buf is
+                                               HAL_FILE_BUF bytes of RAM for the
+                                               HAL (HAL_FILE_BUF 0: buf is 0)
+                         hal_fgetc()           next byte of the input file, -1 at its end
+                         hal_feof()            nonzero at the end of the input file
+                         hal_fputc(c)          write a byte to the output file
+                         hal_fclose(out)       close the input (0) / output (1) file
+                         hal_fload(name, len, addr, buf)   binary file into memory at
+                                               addr (0: the file's own address)
+                         hal_fsave(name, len, addr, n, entry, buf)  n bytes from addr
+                         hal_fcat(buf)         list the files (CAT) */
 #ifndef CBASIC_HAL_H
 #define CBASIC_HAL_H
 
@@ -166,6 +187,20 @@ void hal_release(u8 chs);
 void hal_call(u16 addr, u8 n, u16 *args);
 u8   hal_pos(u8 w);
 s16  hal_rdchar(void);
+u8   hal_owned(u16 a, u16 n);
+#endif
+#ifdef HAL_HAS_FILES
+#ifndef HAL_FILE_BUF
+#define HAL_FILE_BUF 0
+#endif
+u8   hal_fopen(u8 out, const u8 *name, u8 len, u8 *buf);
+int  hal_fgetc(void);
+u8   hal_feof(void);
+void hal_fputc(u8 c);
+void hal_fclose(u8 out);
+u8   hal_fload(const u8 *name, u8 len, u16 addr, u8 *buf);
+u8   hal_fsave(const u8 *name, u8 len, u16 addr, u16 n, u16 entry, u8 *buf);
+u8   hal_fcat(u8 *buf);
 #endif
 
 #endif

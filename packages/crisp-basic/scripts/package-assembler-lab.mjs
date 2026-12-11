@@ -4,7 +4,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {expandedWorkshops} from '../examples/assembler/electron-expanded.mjs';
-import {byeSource, starterWorkshops, withAssembly} from '../examples/assembler/electron-starter.mjs';
+import {classicSource, starterWorkshops, withAssembly} from '../examples/assembler/electron-starter.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = name => readFile(join(root, name), 'utf8');
@@ -30,10 +30,9 @@ const [worker, html, css, multiply, parameters, flag, z80Multiply, z80Table, mos
     read('examples/assembler/z80/real.bas'), read('LICENSE'), read('src/assembler/bw-board/LICENSE'),
     Promise.all(['pixels', 'colour', 'strings', 'keys', 'tone', 'irq'].map(async name =>
         [name, await read('examples/assembler/electron/' + name + '.bas')])),
-    Promise.all(starterWorkshops.map(async ({id, title, input, hint, lang}) => {
-        const source = id === 'bye' ? byeSource : await read('examples/electron-starter/' + id + '.bas');
-        return [title, withAssembly(id, source, lang), hint, id + (lang === 'de' ? '-de' : '') + '-6502.bas', input];
-    }))
+    starterWorkshops.map(({id, title, input, hint, lang}) => [
+        title, withAssembly(id, classicSource(id), lang), hint, id + (lang === 'de' ? '-de' : '') + '-6502.bas', input
+    ])
 ]);
 for (const {id, lang, title, source, input, hint} of expandedWorkshops) {
     workshops.push([title, source, hint, id + '-' + lang + '-expanded-6502.bas', input, {id, lang}]);

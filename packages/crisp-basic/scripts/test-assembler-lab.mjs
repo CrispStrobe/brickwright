@@ -489,7 +489,7 @@ test('offline Electron lab traces a store, edits pixels, scans keys and steps ou
 });
 
 test('offline Electron Starter workshops execute their editable 6502 routines inside the activity', {timeout: 90000}, async t => {
-    const {byeSource, starterWorkshops, withAssembly} = await import('../examples/assembler/electron-starter.mjs');
+    const {classicSource, starterWorkshops, withAssembly} = await import('../examples/assembler/electron-starter.mjs');
     const {workshopChecks} = await import('../tests/helpers/assembler-workshops.mjs');
     const browser = await chromium.launch({executablePath: process.env.CRISP_BASIC_CHROMIUM || undefined});
     t.after(() => browser.close());
@@ -508,12 +508,10 @@ test('offline Electron Starter workshops execute their editable 6502 routines in
     const menu = page.locator('#lesson optgroup[label="Electron Starter"] option');
     const names = Object.keys(workshopChecks).map(id => id.toUpperCase());
     assert.deepEqual(await menu.allTextContents(), [...names, ...names.map(name => name + ' · DE')]);
-    const sources = await Promise.all(starterWorkshops.map(({id}) => id === 'bye' ? byeSource :
-        readFile(new URL('../examples/electron-starter/' + id + '.bas', import.meta.url), 'utf8')));
-    for (const [i, {id, title, input, lang}] of starterWorkshops.entries()) {
+    for (const {id, title, input, lang} of starterWorkshops) {
         const [byte, en, de] = workshopChecks[id];
         await page.selectOption('#lesson', {label: title});
-        assert.equal(await page.inputValue('#editor'), withAssembly(id, sources[i], lang));
+        assert.equal(await page.inputValue('#editor'), withAssembly(id, classicSource(id), lang));
         assert.equal(await page.inputValue('#input'), input);
         assert.equal(await page.innerText('#tour'), 'Trace 6502');
         await page.click('#tour');

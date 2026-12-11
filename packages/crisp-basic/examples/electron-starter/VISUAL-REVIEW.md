@@ -1,6 +1,28 @@
-# Original-screen comparison — 9 December 2026
+# Original-screen comparison and implementation status
 
-## Finding
+## Current comparison — 10 December 2026
+
+The [workflow table](WORKFLOWS.md) supersedes the outstanding observation
+requests below. We ran the English image in two Electron emulators. BYE
+is now observed and implemented, and the [gallery and replay record](https://github.com/CrispStrobe/crispbasic/blob/a60b3d68f52ca7f3386a4a6441b17cad634b0712/validation/electron-starter-workflows-20261210/README.md)
+show the new SDL screens and document the separate historical checks.
+
+| Area | Visible result in the new programs | Remaining difference |
+| --- | --- | --- |
+| INTRO, MESSAGE, BYE | Browsable tours, running clock, turnable cassette and a closing recap. | The tour follows the index and skips motor prompts and loading delays. The farewell offers a return. |
+| KEYBOARD, BIORHYTHMS, CLOCK | Layout-aware practice, timing feedback, staged dates and selectable displays. | Host character input and modern screen modes. |
+| SKETCH, PIANO, PATTERNS | Seven inks, a two-row keyboard and two-digit designs, plus editing tools. | Geometry, notation, audio and generator formulas are new. |
+| DODGEMS, GOMOKU, MARSLANDER, BUGZAP | Speed-sensitive turns, board palettes, alternate keys and game feedback. | Independent tracks, strategy, physics, scores and timing. |
+| ISLAND, PLANETS | Moving water and palms, star field, grids and moon transit. | Original composition and interactive experiments. |
+| Book activities | Learned greetings, guided crossing, grid commands and turtle navigation in an editable maze. | Only a subset of commands is established. Our maze walls stop movement. |
+
+The following dated notes describe earlier code and the evidence available at
+that point. In particular, references to eighteen programs and a missing BYE
+apply to that archive.
+
+## Archived observation record — 9 December 2026
+
+### Finding before the implementation update
 
 The eighteen implemented programs are independently authored **functional
 prototypes**. Their first validation inspected only their own output. The
@@ -57,9 +79,9 @@ describes four additional book activities; the book collection identifies them
 as GREETER, RIVERGAME, TURTLE and SOLVER. This reconciles the advertised count.
 Only BYE's name has been established here, not its complete closing sequence.
 
-## Comparison against the current implementations
+## Comparison against the 9 December implementations
 
-The prototype column describes our source and generated SDL frames. An absent
+The prototype column describes the 9 December source and generated SDL frames. An absent
 HUD or control in one historical frame does not prove that the original never
 shows it. A menu entry establishes a name, not a gameplay screenshot.
 

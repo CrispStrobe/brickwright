@@ -3,8 +3,62 @@
 This directory contains new BBC BASIC implementations of educational activities
 described for the Acorn Electron Introductory Cassette. The new source,
 instructions, procedural geometry and sound choices use the repository's
-[BSD-3-Clause licence](https://github.com/CrispStrobe/crispbasic/blob/main/LICENSE). This is an independent project with its
+[BSD-3-Clause licence](https://github.com/CrispStrobe/crispbasic/blob/5d1a7848438ccc736d338f9b48a8e694724b0eaa/LICENSE). This is an independent project with its
 own presentation, not an Acorn release or an authorised edition of the cassette.
+
+## Current work — 10 December 2026
+
+The fourth pass repeated 33 scripted journeys, including controlled game
+inputs, completed graphics loads and [additional book commands](BOOK-REPLAY.md).
+German text translates our own program interfaces. It makes no claim about
+the contents or behaviour of any historical German cassette.
+
+The third pass on PR #156 used the English UEF image as an external input
+to Electron emulators. We operated the keyboard and tape transport, observed
+the display and tested specific user commands. The [observation notes](WORKFLOWS.md)
+and [replay record](https://github.com/CrispStrobe/crispbasic/blob/111dc46599ecbe8a0a2b9d997c4c07ca0ca8ac1f/validation/electron-starter-workflows-20261210/README.md)
+document the scope, versions, frame hashes and limitations. No historical
+listing, disassembly or extracted graphics were used. No original media or
+emulator code is distributed with this collection. All gallery pictures
+show our independently authored programs.
+
+Earlier stages are retained below in order to distinguish their sources and
+methods from this subsequent emulation pass.
+
+## First implementation improvement — 10 December 2026
+
+This update used the recorded 9 December visual observations and the externally
+visible instructions in [User Guide chapter 4](https://www.acornelectron.co.uk/ugs/electron/acorn_computers/ug-english/chapter004_eng.html).
+No original BASIC listing, cassette binary, disassembly, sprite table, font or
+music asset was used to write the changes. Contributors worked from our existing
+source, the observation matrix and the documented controls/rules. The new
+keyboard lessons, retained drawing/music data, game geometry, physics, wire
+projection and menu adapter are independently authored.
+
+The new SDL output was captured and viewed. Those images are our own program
+output and may be included in this repository; they are not historical
+screenshots. The [updated visual status](VISUAL-REVIEW.md) keeps implemented
+motifs separate from unobserved timing, AI, original source compatibility and
+remaining historical gaps. At that stage the physical edition and BYE sequence were
+unverified. This record describes independent authorship, not a formal legal
+certification of a clean-room process.
+
+## Further usability work — 10 December 2026
+
+The second PR #156 pass was designed from this repository's current source,
+its tests and the rendered output of the new activities. It did not perform
+new historical observation. Keyboard browsing and activity cards, the turtle
+command language and recipes, sketch redo, piano rests/tempo/score editing,
+river-puzzle hints and undo, maze presets and single stepping, and the arcade
+instruments/help/streak bonuses are new usability and teaching decisions.
+They should not be attributed to the historical cassette.
+
+All new drawings use independently written BASIC geometry. The additional
+screenshots are captured from these programs by a reproducible script; the
+capture record includes source, runtime and image hashes. The
+[current qualification](https://github.com/CrispStrobe/crispbasic/blob/5d1a7848438ccc736d338f9b48a8e694724b0eaa/validation/electron-starter-polish-20261210/README.md)
+retains the earlier report as a separate record and states which runtime was
+actually exercised.
 
 ## Initial implementation process
 
@@ -69,11 +123,9 @@ alone proves legal independence.
 
 ## Scope and dependencies
 
-Nineteen names are now identified: the English INTRO menu shows fifteen main
-entries, including BYE, and descriptive sources identify four book activities.
-Only eighteen are implemented; BYE remains absent. This reconciles the name
-count without asserting a verified physical tape edition or complete directory.
-The screenshot review supplies the visual references for this correction.
+All fifteen main programs and four companion-book entries have new
+implementations. This count describes the names identified and exercised in
+the English image. The physical release and pressing remain unverified.
 
 The suite includes no historical recordings, ROMs, extracted character sets,
 binary assets or third-party BASIC code. All pictures are constructed by the
@@ -84,3 +136,18 @@ its fonts. BBCSDL's existing notices remain applicable.
 Original Electron execution, exact historical timings and pixel-identical
 output are not established by modern SDL execution. Track each qualification
 separately in the manifest and README.
+
+## Further observations on 10 December
+
+A [second set of keyboard trials](https://github.com/CrispStrobe/crispbasic/blob/df3c30fb4f22499d44bbfad2a951dc49d389c289/validation/electron-starter-depth-20261210/README.md)
+records user inputs, display hashes and observations for MARSLANDER,
+BUGZAP, GOMOKU, TURTLE and SOLVER. The practice pilot, survey routes,
+Storm, teaching positions, drawing procedures, rule lab, generated mazes
+and browser interface are original work. The offline player embeds the
+current CrispBASIC WASM interpreter, its dependencies and their notices.
+
+The [next set of trials](https://github.com/CrispStrobe/crispbasic/tree/a465f533a13616dfa9d791faf221183a058eb9d5/validation/electron-starter-studio-20261210)
+compares manual and automatic transport, clock resets, paced note sequences,
+drawing modes and repeated design inputs. It includes keyboard and timing
+data plus display digests. The teaching exercises, project format, browser
+transport, mathematical models and visual designs are independently authored.

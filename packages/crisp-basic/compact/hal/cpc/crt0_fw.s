@@ -92,7 +92,10 @@ rom_start:
         dec     bc
         ldir
         call    gsinit
-        call    bank_init               ; slot 0 selected, empty bank stack
+        ld      de, #0x0040             ; start the background ROMs (Open CPC
+        ld      hl, #0xABFF             ;   firmware's extension ROM in slot 7,
+        call    0xBCCB                  ;   ROMs 2 and 3, which take nothing):
+        call    bank_init               ;   KL ROM WALK; slot 0 selected, empty bank stack
         jp      _main
 
 ;; run from RAM: select ROM 3, copy BC bytes from HL to DE, back to ROM 1

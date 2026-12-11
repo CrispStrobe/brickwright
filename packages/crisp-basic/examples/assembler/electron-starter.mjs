@@ -2,7 +2,17 @@
 // Mix a small editable routine into an existing CrispBASIC Starter source
 // at packaging time. The original .bas listings keep their wider portability.
 import {germanListing, germanHints} from './electron-german.mjs';
-export {byeSource} from './electron-bye.mjs';
+import {byeSource} from './electron-bye.mjs';
+import {classicSources} from './electron-classic-source.mjs';
+export {byeSource};
+
+// The current portable listings have different control flow and prompts.
+// Keep the short lessons and their input traces independent of those changes.
+export function classicSource(id) {
+    if (id === 'bye') return byeSource;
+    if (typeof id !== 'string' || !Object.hasOwn(classicSources, id)) throw new TypeError('Unknown Electron workshop');
+    return classicSources[id];
+}
 
 const activities = [
     {id: 'patterns', input: '.........Q',

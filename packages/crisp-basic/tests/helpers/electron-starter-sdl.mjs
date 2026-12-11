@@ -14,8 +14,8 @@ const target = sdlNativeTarget(process.env.CRISP_BASIC_TEST_NATIVE_TARGET || hos
 const pack = resolve(process.env.CRISP_BASIC_SDL_RUNTIME_PACK || join(root, '.build/sdl/native', target.name, 'runtime'));
 const runner = process.env.CRISP_BASIC_TEST_NATIVE_RUNNER ? JSON.parse(process.env.CRISP_BASIC_TEST_NATIVE_RUNNER) : undefined;
 
-export async function runSDL(t, name, body, {keys = '', capture = false, main = false, programPath,
-    recordAudio = false, expectedOutput = /STARTER_OK/} = {}) {
+export async function runSDL(t, name, body, {keys = '', capture = false, main = false, de = false, programPath,
+    transformDefinitions, recordAudio = false, expectedOutput = /STARTER_OK/} = {}) {
     const directory = await mkdtemp(join(tmpdir(), 'crisp-starter-sdl-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const filename = programPath || fileURLToPath(new URL(`${name}.bas`, suiteRoot));
@@ -24,13 +24,16 @@ export async function runSDL(t, name, body, {keys = '', capture = false, main = 
     const audioFile = join(directory, 'audio.raw');
     const keyInput = [...keys].map(ch => `SYS "putkey",${ch.charCodeAt(0)}`).join('\n');
     const epilogue = `${capture ? `OSCLI "SCREENSAVE ${captureFile}"\n` : ''}PRINT "STARTER_OK"\nEND\n`;
+    const language = 'lang%=' + (de ? 1 : 0);
     let source;
     if (main) {
         const original = await readFile(new URL(`${name}.bas`, suiteRoot), 'utf8');
-        assert.match(original, /^PROCmain\r?\nEND$/m);
-        source = original.replace(/^PROCmain\r?\nEND$/m, `${keyInput}\nPROCmain\n${epilogue}`);
+        const entry = /^lang%=0\r?\nPROCmain\r?\nEND$/m;
+        assert.match(original, entry);
+        source = original.replace(entry, `${language}\n${keyInput}\nPROCmain\n${epilogue}`);
     } else {
-        source = `${keyInput}\n${body}\n${epilogue}${await definitions(name)}`;
+        const procedures = await definitions(name);
+        source = `${language}\n${keyInput}\n${body}\n${epilogue}${transformDefinitions ? transformDefinitions(procedures) : procedures}`;
     }
     await writeFile(sourceFile, prepareSource(source, {filename}).numberedSource, 'latin1');
     const runtime = join(pack, target.runtime);

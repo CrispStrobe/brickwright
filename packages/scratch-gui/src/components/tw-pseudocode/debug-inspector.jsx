@@ -211,12 +211,11 @@ class DebugInspector extends React.Component {
     renderPins () {
         const pins = this.props.runner.pins();
         if (!pins.length) return null;
+        const active = ['running', 'paused', 'stepping'].includes(this.props.runner.state().phase);
         return (
-            <div style={CARD}>
+            <div style={CARD} data-debug-pins>
                 <div style={LABEL}>{this.tx('pins')}</div>
-                {!pins.length ? (
-                    <div style={{color: '#5d6d7e', fontSize: 12}}>{this.tx('noPins')}</div>
-                ) : pins.map(p => (
+                {pins.map(p => (
                     <div
                         key={p.pin}
                         style={{display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0'}}
@@ -232,16 +231,16 @@ class DebugInspector extends React.Component {
                         ) : (
                             <span style={{
                                 width: 10, height: 10, borderRadius: '50%', display: 'inline-block',
-                                background: p.on ? '#2ecc71' : '#2c3e50',
-                                boxShadow: p.on ? '0 0 6px #2ecc71' : 'none'
+                                background: active && p.on ? '#2ecc71' : '#2c3e50',
+                                boxShadow: active && p.on ? '0 0 6px #2ecc71' : 'none'
                             }} />
                         )}
                         <span style={NAME}>{p.name}</span>
                         <span style={{color: '#5d6d7e', fontSize: 11, fontFamily: 'monospace'}}>
                             {p.pin}
                         </span>
-                        <span style={{marginLeft: 'auto', ...VALUE, fontSize: 13}}>
-                            {p.direction === 'analog'
+                        <span data-debug-pin-value style={{marginLeft: 'auto', ...VALUE, fontSize: 13}}>
+                            {!active ? '—' : p.direction === 'analog'
                                 ? (p.volts === undefined ? '—' : `${p.volts.toFixed(2)} V`)
                                 : (p.on === undefined ? '—' : (p.on ? this.tx('on') : this.tx('off')))}
                         </span>

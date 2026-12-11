@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import test from 'node:test';
 import {createLiveDisplay, visitWorkshop, workshopTarget} from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
 import {expandedWorkshops} from '../packages/crisp-basic/examples/assembler/electron-expanded.mjs';
-import {withAssembly, starterWorkshops, byeSource} from '../packages/crisp-basic/examples/assembler/electron-starter.mjs';
+import {withAssembly, starterWorkshops, classicSource} from '../packages/crisp-basic/examples/assembler/electron-starter.mjs';
 import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../overlay/scratch-gui/src/lib/basic-electron-starter-state.js';
 import {createCompiledElectronSession} from '../packages/crisp-basic/src/assembler/compiled-session.mjs';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
@@ -568,8 +568,7 @@ for (const lang of ['en', 'de']) {
         assert.equal(rows.length, 19);
         for (const {id, input} of rows) {
             const example = starter(id, lang);
-            const path = new URL('../packages/crisp-basic/examples/electron-starter/' + id + '.bas', import.meta.url);
-            assert.equal(example.source, withAssembly(id, id === 'bye' ? byeSource : readFileSync(path, 'utf8'), lang).trimEnd() + '\n');
+            assert.equal(example.source, withAssembly(id, classicSource(id), lang).trimEnd() + '\n');
             assert.equal(example.assemblyInput, input);
             const editor = fixture();
             try {

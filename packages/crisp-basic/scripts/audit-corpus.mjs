@@ -43,12 +43,12 @@ const graphicsFiles = new Map([
 // the census does not opt native C99 into the graphics pipe. Keep every file
 // explicit so additions, removals and changed source boundaries require review.
 const starterGraphicsFiles = new Map([
-    ['biorhythms', 33, 6], ['bugzap', 19, 8], ['clock', 31, 20],
-    ['dodgems', 19, 8], ['gomoku', 18, 8], ['greeter', 31, 6],
-    ['island', 22, 21], ['keyboard', 26, 6], ['marslander', 19, 8],
-    ['message', 22, 6], ['patterns', 19, 22], ['piano', 17, 20],
-    ['planets', 24, 22], ['rivergame', 14, 6], ['sketch', 19, 21],
-    ['solver', 14, 6], ['turtle', 137, 6]
+    ['biorhythms', 36, 12], ['bugzap', 20, 8], ['bye', 21, 8], ['clock', 41, 20],
+    ['dodgems', 21, 8], ['gomoku', 18, 8], ['greeter', 321, 24],
+    ['island', 15, 23], ['keyboard', 22, 12], ['marslander', 20, 8],
+    ['message', 19, 40], ['patterns', 19, 24], ['piano', 21, 8],
+    ['planets', 29, 24], ['rivergame', 17, 10], ['sketch', 24, 23],
+    ['solver', 17, 12], ['turtle', 603, 8]
 ].map(([name, line, column]) => [`examples/electron-starter/${name}.bas`, {line, column}]));
 const starterSDLFiles = new Set([...starterGraphicsFiles.keys(), 'examples/electron-starter/intro.bas']);
 // These source fixtures exercise an explicitly linked SDK. Without the
@@ -57,6 +57,7 @@ const sortProviderFixtures = new Set([
     'file:validation/crisplib-sort-20261205/scalar.bas',
     'file:validation/crisplib-sort-20261205/rich-errors.bas'
 ]);
+const memoryProbes = 'validation/electron-starter-followup-20261210/memory/';
 // These listings deliberately target separate instruction sets. The normal
 // compiler profiles stop at the block or the first raw DIM. The native
 // binary64 profile also refuses raw DIM, despite its native target name.
@@ -99,6 +100,14 @@ for (const name of ['buffer', 'clocks', 'display', 'escape', 'keyboard', 'limits
 export const isAssemblyFixture = sourcePath => assemblyFiles.has(sourcePath);
 const compilerRefusals = new Map([
     ...[...assemblyFiles].map(([file, diagnostic]) => [`file:${file}`, diagnostic]),
+    // BASIC II reports TOP in both probes. Only the native BBCSDL
+    // numeric profile gets past SOLVER's raw queue allocation to TOP.
+    ['file:' + memoryProbes + 'keyboard-probe.bas',
+        {code: 'forbidden-feature', line: 19, column: 8, token: 'direct interpreter memory access'}],
+    ['file:' + memoryProbes + 'solver-probe.bas', {
+        native: {code: 'forbidden-feature', line: 27, column: 8, token: 'direct interpreter memory access'},
+        binary64: {code: 'unsupported-memory-profile', line: 3, column: 6, token: 'DIM of a memory block'},
+        other: {code: 'unsupported-memory-profile', line: 3, column: 6, token: 'DIM of a memory block'}}],
     ...[...sortProviderFixtures].map(id => [id, {code: 'undefined-procedure', line: 1, token: 'undefined FNclsortafter'}]),
     ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
     ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
@@ -106,7 +115,7 @@ const compilerRefusals = new Map([
     ...[...starterGraphicsFiles].map(([filename, location]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', ...location, token: 'graphics host'}]),
     ['file:examples/electron-starter/intro.bas',
-        {code: 'unsupported-chain', line: 74, column: 1, token: 'native SDL renderer'}],
+        {code: 'unsupported-chain', line: 335, column: 1, token: 'native SDL renderer'}],
     // Revision-5 OS commands: native programs read host values locally, so
     // the first native refusal is the filesystem command without file I/O;
     // board targets stop at the first host value, which needs the graphics host.
@@ -124,6 +133,8 @@ const pinFiles = new Set([
     'pico/examples/errors.bas', 'pico/examples/latch.bas'
 ]);
 const fileInputs = new Map([
+    [memoryProbes + 'keyboard-probe.bas', '1XFJDK'],
+    [memoryProbes + 'solver-probe.bas', '2 '],
     ['examples/compiler/input.bas', 'Ada\r\n7,1.25\r\none,two,three\r\n'],
     ['examples/compiler/targets/numeric.bas', '2\r\n']
 ]);
@@ -161,7 +172,7 @@ export async function discoverCorpus(directory = root) {
 export function compileFixture(fixture, profile) {
     const reviewed = compilerRefusals.get(fixture.id);
     const expected = reviewed?.hosted ? (profile.numericProfile === 'native-bbcsdl' ? reviewed.hosted : reviewed.other) :
-        reviewed?.native ? (profile.target === 'native' ? reviewed.native : reviewed.other) : reviewed;
+        reviewed?.native ? (reviewed[profile.id] ?? (profile.target === 'native' ? reviewed.native : reviewed.other)) : reviewed;
     let generated;
     try {
         generated = compileSource(fixture.source, {...profile, filename: fixture.filename});
@@ -181,6 +192,8 @@ export function compileFixture(fixture, profile) {
 }
 
 function expectedOutcome(fixture, backend) {
+    if (fixture.sourcePath === memoryProbes + 'solver-probe.bas' && backend === 'binary64')
+        return {status: 'error', code: 255, line: 9}; // M%?I needs byte indirection.
     if (sortProviderFixtures.has(fixture.id)) return {status: 'error', code: 29, line: 1};
     if (fixture.id === 'file:examples/runtime-error.bas') return {status: 'error', code: 18, line: 4};
     // Both the native BBCSDL interpreter and the native C99 profile use binary64 on ARM.

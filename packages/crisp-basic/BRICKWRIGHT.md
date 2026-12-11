@@ -127,6 +127,17 @@ semantics remain outside its qualification. Graphics queries such as `POINT` rem
 restricted interpreter. Text output is a transcript, not a complete terminal
 screen model. No source debugger is supplied by this integration.
 
+### Electron Starter consumer check
+
+The [optional Chromium test](validation/electron-starter-depth-20261210/README.md#external-brickwright-check)
+loads the actual runner and VduTerminal with this checkout’s WASM assets.
+All 18 standalone activities accepted input and exited in English and German.
+PIANO, BUGZAP and GOMOKU produced measurable audio in both languages.
+The stock preview reported limitations in every run. The same output bytes
+fed to the [starter canvas](examples/electron-starter/web/screen.mjs)
+rendered all 32 rows without unsupported-operation warnings in these trials.
+The test leaves the IDE’s renderer and pinned runtime unchanged.
+
 ## Simulation bridge and Circuit adapter
 
 `@crispstrobe/crispbasic/simulation` exposes the dependency-free deterministic

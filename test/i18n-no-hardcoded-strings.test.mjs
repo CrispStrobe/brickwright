@@ -177,7 +177,7 @@ const PROPER_NOUN_LABELS = {
     ]),
     // The Pseudocode compile profiles pair a target with its compiler, as the
     // ASM picker below pairs a device with its assembler.
-    'lib/machine-pseudocode.js': new Set(['Z80 ROM · SDCC', 'RISC-V console · GCC']),
+    'lib/machine-pseudocode.js': new Set(['Z80 ROM · SDCC', 'RISC-V console · GCC', 'Eater 6502 ROM · cc65']),
     // The ASM picker pairs exact architecture/device and assembler names.
     // Admit only these label values; instructions and other fields stay visible.
     'lib/bw-asm/editor-profiles.js': new Set(['RISC-V · RV32IM', 'Ben Eater 6502 · ca65',

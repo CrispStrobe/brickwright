@@ -90,3 +90,23 @@ export function blinkFamily (source) {
 export function blinkChoices (family) {
     return blinkMachines.filter(machine => family === 'any' || machine.family === family);
 }
+
+/**
+ * The assembly starters the Code picker offers for a device: the device's
+ * examples with its `blink` replaced by a Blink 0 that chooses a machine.
+ * Shared by the picker and scripts/audit-code-example-coverage.mjs so the
+ * inventory lists exactly what a learner can pick.
+ * @param {string|null} device
+ * @param {(device: string) => string|null} targetForDevice asmTargetForDevice
+ * @param {(device: string) => boolean} isSpectrum isSpectrumDevice
+ */
+export function asmPickerExamples (device, targetForDevice, isSpectrum) {
+    const examples = asmExamplesFor(device);
+    if (isSpectrum(device)) return examples;
+    const target = device && targetForDevice(device);
+    const machine = blinkMachines.find(item => item.device === device || item.device === target);
+    const blink = examples.find(item => item.id === 'blink');
+    const source = machine ? blinkSource(machine.family) : blink?.source;
+    const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
+    return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
+}

@@ -70,6 +70,54 @@ PRINT sketchColour%
     ]);
 });
 
+test('starter clock carries fractional elapsed time across launcher visits and ignores unrelated state', async t => {
+    const result = await runBasic(t, 'clock', `
+Z%=&454C53:V%=&434C4B:X%=86399:W%=1000
+PROCclockRestore(1125)
+PRINT FNclockText$;" ";clockRemainder%;" ";clockShared%
+PROCclockStore(1155)
+PRINT X%;" ";W%;" ";V%=&434C4B
+PROCclockRestore(1220)
+PRINT FNclockText$;" ";clockRemainder%
+Z%=0:PROCclockRestore(1300):PRINT clockShared%
+Z%=&454C53:V%=0:PROCclockRestore(1300):PRINT clockShared%
+V%=&434C4B:X%=86400:PROCclockRestore(1300):PRINT clockShared%
+`);
+    assert.deepEqual(words(result), ['00:00:00', '25', '-1', '0', '1100', '-1', '00:00:01', '20', '0', '0', '0']);
+});
+
+test('starter planets pauses without time jumps and bounds its selectable speed', async t => {
+    const result = await runBasic(t, 'planets', `
+PROCplanetsInit
+PROCplanetsAdvance(50)
+PRINT planetTick%;" ";planetView%;" ";planetSpeedScale%
+PROCplanetsControl("P"):PROCplanetsAdvance(1000)
+PRINT planetTick%
+PROCplanetsControl("P")
+FOR i%=1 TO 10:PROCplanetsControl("+"):NEXT
+PROCplanetsAdvance(25):PRINT planetTick%;" ";planetSpeedScale%
+FOR i%=1 TO 10:PROCplanetsControl("-"):NEXT
+PROCplanetsControl("v"):PROCplanetsControl("r")
+PROCplanetsAdvance(4801):PRINT planetTick%;" ";planetView%;" ";planetSpeedScale%
+PROCplanetsAdvance(-1):PRINT planetTick%
+`);
+    assert.deepEqual(words(result).map(Number), [50, 1, 1, 50, 150, 4, 1, 0, 1, 1]);
+});
+
+test('starter sphere projection preserves radius and never leaves its disc', async t => {
+    const result = await runBasic(t, 'planets', `
+FOR lat%=-12 TO 12
+FOR lon%=0 TO 48
+PROCwirePoint(216,lat%*PI/24,lon%*PI/24)
+IF wireX*wireX+wireY*wireY>216*216+0.001 ERROR 100,"Projection outside disc"
+IF ABS(wireX*wireX+wireY*wireY+wireDepth*wireDepth-216*216)>0.001 ERROR 100,"Rotation changed radius"
+NEXT
+NEXT
+PRINT "projected"
+`);
+    assert.equal(result.text.trim(), 'projected');
+});
+
 test('starter piano maps all octave keys and ignores empty or unknown input', async t => {
     const result = await runBasic(t, 'piano', `
 keys$="awsedftgyhujk"
@@ -85,7 +133,7 @@ PRINT FNpianoName$(0);"/";FNpianoName$(1);"/";FNpianoName$(12)
     const steps = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7];
     for (let note = 0; note < 13; note++) {
         assert.deepEqual(rows[note].trim().split(/\s+/).map(Number), [
-            note, 100 + 4 * note, steps[note], [1, 3, 6, 8, 10].includes(note) ? -1 : 0
+            note, 53 + 4 * note, steps[note], [1, 3, 6, 8, 10].includes(note) ? -1 : 0
         ]);
     }
     assert.deepEqual(rows[13].trim().split(/\s+/).map(Number), [-1, -1, -1, -1]);
@@ -116,13 +164,11 @@ PRINT "bounded"
     ]);
 });
 
-test('starter island formulas keep coast, waves and boat inside their regions', async t => {
+test('starter island formulas keep coast, waves and optional boat inside their regions', async t => {
     const result = await runBasic(t, 'island', `
 FOR x%=0 TO 1280 STEP 8
 y=FNcoastY(x%)
 IF y<440 OR y>504 ERROR 100,"Coast out of bounds"
-y=FNhillY(x%)
-IF y<512 OR y>900 ERROR 100,"Hills out of bounds"
 NEXT
 FOR tick%=0 TO 2400 STEP 10
 PROCislandBoat(tick%)

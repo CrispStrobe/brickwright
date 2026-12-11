@@ -1,0 +1,51 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.10 test:electron-starter:sdl
+> node --import ./tests/helpers/sdl-macos-headless.mjs --test tests/electron-starter-sdl.test.mjs tests/electron-starter-turtle-sdl.test.mjs
+
+✔ intro: real SDL main accepts input and exits (388.104012ms)
+✔ keyboard: real SDL main accepts input and exits (468.094822ms)
+✔ sketch: real SDL main accepts input and exits (334.682791ms)
+✔ piano: real SDL main accepts input and exits (477.764364ms)
+✔ dodgems: real SDL main accepts input and exits (384.429018ms)
+✔ marslander: real SDL main accepts input and exits (342.669178ms)
+✔ bugzap: real SDL main accepts input and exits (422.713449ms)
+✔ gomoku: real SDL main accepts input and exits (401.865263ms)
+✔ clock: real SDL main accepts input and exits (354.956251ms)
+✔ biorhythms: real SDL main accepts input and exits (318.643584ms)
+✔ message: real SDL main accepts input and exits (137.893807ms)
+✔ patterns: real SDL main accepts input and exits (326.376058ms)
+✔ island: real SDL main accepts input and exits (327.181967ms)
+✔ planets: real SDL main accepts input and exits (343.189443ms)
+✔ greeter: real SDL main accepts input and exits (138.327743ms)
+✔ rivergame: real SDL main accepts input and exits (380.39624ms)
+✔ turtle: real SDL main accepts input and exits (294.627134ms)
+✔ solver: real SDL main accepts input and exits (312.309372ms)
+✔ keyboard SPACE begins all lessons again after returning from the case lesson (291.438462ms)
+✔ clock: full SDL produces a populated graphics frame (285.220158ms)
+✔ sketch: full SDL produces a populated graphics frame (278.697325ms)
+✔ piano: full SDL produces a populated graphics frame (280.419077ms)
+✔ patterns: full SDL produces a populated graphics frame (325.735926ms)
+✔ island: full SDL produces a populated graphics frame (301.289029ms)
+✔ planets: full SDL produces a populated graphics frame (293.232638ms)
+✔ dodgems: full SDL produces a populated graphics frame (270.216637ms)
+✔ marslander: full SDL produces a populated graphics frame (288.64835ms)
+✔ bugzap: full SDL produces a populated graphics frame (280.753416ms)
+✔ gomoku: full SDL produces a populated graphics frame (288.750543ms)
+✔ biorhythms: full SDL produces a populated graphics frame (268.967779ms)
+✔ rivergame: full SDL produces a populated graphics frame (264.86102ms)
+✔ turtle: full SDL produces a populated graphics frame (272.224742ms)
+✔ solver: full SDL produces a populated graphics frame (269.507872ms)
+✔ piano notes reach the SDL audio mixer (498.972605ms)
+✔ piano rest flushes a sounding note through the actual activity audio procedure (563.68736ms)
+✔ starter turtle SDL: the real input accepts and edits a complete command beyond 37 columns (385.581898ms)
+✔ starter turtle SDL: a malformed later token refuses the entire long typed command (394.510256ms)
+✔ starter turtle SDL: overflow refuses a valid prefix and Backspace recovers full input (1000.620927ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11573.300671

@@ -50,7 +50,7 @@ and INTRO in English and German. Choose INTRO, select Play live, press
 Space and enter a number followed by Return. Ending an activity returns
 to the menu. BYE counts the 17 distinct activities visited on this page.
 Each program starts with its own RAM. The 17 earlier activities and
-INTRO use the teaching sources on this branch. BYE comes from an
+INTRO use the [classic sources](electron-classic-source.mjs). BYE comes from an
 adaptation of the expanded Starter collection. This verifies the mixed
 lessons and their documented journeys. It does not establish parity
 with every feature of the expanded tape or compatibility with a 32 KiB ROM.

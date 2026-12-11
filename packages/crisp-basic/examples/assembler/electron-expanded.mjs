@@ -21,8 +21,8 @@ const labs = {
         'A S D spielen, Leer für Pause, Enter zum Hören, 3 zum Üben. ADC #48 hebt C4 um eine Oktave.',
         '=53+(octave%-4)*48+4*index%', 'A%=53+(octave%-4)*48+4*index%\n=USR(extra%) AND 255'],
     marslander: ['EX Q', 'CLC\nADC #7',
-        'E starts an expedition. Z/X rotate. Change the seven-degree step with ADC #3.',
-        'E startet die Tour. Z/X drehen. ADC #3 verkleinert den Drehwinkel.',
+        'E starts an expedition. Z/X rotate. F compares the final approach. Watch &7A, press N or B, try ADC #6 for ADC #12.',
+        'E startet die Tour. Z/X drehen. F vergleicht den Anflug. Beobachte &7A, drücke N oder B, teste ADC #6 statt ADC #12.',
         'IF key$="a" OR key$="A" OR key$="y"', 'A%=0:turnSize%=USR(extra%) AND 255\nIF key$="a" OR key$="A" OR key$="y"'],
     keyboard: ['1xas\t9Q', 'TXA\nEOR &72\nEOR #0',
         'Press 1 and copy asdf. X holds the expected character. Zero means a match. Try EOR #32 for opposite case.',
@@ -92,6 +92,180 @@ function change(source, from, to) {
     return source.replace(from, () => to);
 }
 
+// Keep both implementations inside the exported listing. The 20 ms
+// vertical slice uses 1/25 m/s and 1/1250 m so one velocity unit moves
+// the lander exactly one height unit per tick, without a division.
+const flightCode = `REM Final approach: one tick per CALL, A%=0 coast or 1 burn.
+REM &74 down x25, &76 height x1250 (signed words, low byte first).
+REM &78 fuel x5, &79 flying/landed/crashed, &7A command.
+DIM flight% 95
+FOR pass%=0 TO 2 STEP 2
+P%=flight%
+[OPT pass%
+STA &7A
+CLC
+LDA &74
+ADC #12
+TAX
+LDA &75
+ADC #0
+TAY
+LDA &7A
+BEQ drift
+LDA &78
+BEQ drift
+DEC &78
+SEC
+TXA
+SBC #36
+TAX
+TYA
+SBC #0
+TAY
+.drift STX &74
+STY &75
+SEC
+LDA &76
+SBC &74
+STA &76
+LDA &77
+SBC &75
+STA &77
+BMI contact
+ORA &76
+BEQ contact
+LDA #0
+BEQ report
+.contact LDA #0
+STA &76
+STA &77
+LDA #2
+CPY #4
+BCC landed
+BNE report
+CPX #&E2
+BCS report
+.landed LDA #1
+.report STA &79
+RTS
+]
+NEXT`;
+
+const flightLab = `
+REM F suspends the game. Both models start level above the same pad.
+DEF PROCflightLab
+LOCAL key$
+PROCflightReset
+REPEAT
+  PROCflightDisplay
+  key$=GET$
+  IF key$>="a" AND key$<="z" key$=CHR$(ASC(key$)-32)
+  CASE key$ OF
+    WHEN "1","2"
+      PROCflightReset
+      REPEAT
+        PROCflightPair(-(key$="2"))
+      UNTIL labResult% OR cpuResult%
+    WHEN "N","B":IF labResult%=0 AND cpuResult%=0 PROCflightPair(-(key$="B"))
+    WHEN "R":PROCflightReset
+    WHEN "Q":quit%=TRUE
+  ENDCASE
+UNTIL key$="F" OR quit%
+ENDPROC
+
+DEF PROCflightReset
+labTick%=0:labDiff%=0
+labDown%=1200:labHeight%=10000:labFuel%=5:labResult%=0
+?&74=labDown% AND 255:?&75=labDown% DIV 256
+?&76=labHeight% AND 255:?&77=labHeight% DIV 256
+?&78=labFuel%:?&79=0:?&7A=0
+PROCflightRead
+ENDPROC
+
+DEF PROCflightRead
+cpuDown%=?&74+256*?&75
+IF cpuDown%>=32768 cpuDown%-=65536
+cpuHeight%=?&76+256*?&77
+IF cpuHeight%>=32768 cpuHeight%-=65536
+cpuFuel%=?&78:cpuResult%=?&79
+ENDPROC
+
+DEF PROCflightPair(burn%)
+labTick%+=1
+PROCflightBasic(burn%)
+A%=burn%
+CALL flight%
+PROCflightRead
+IF labDiff%=0 THEN
+  IF labDown%<>cpuDown% OR labHeight%<>cpuHeight% OR labFuel%<>cpuFuel% OR labResult%<>cpuResult% labDiff%=labTick%
+ENDIF
+ENDPROC
+
+DEF PROCflightBasic(burn%)
+REM Down is positive. Gravity adds 24 m/s/s, thrust subtracts 72.
+labDown%+=12
+IF burn% AND labFuel%>0 THEN
+  labFuel%-=1
+  labDown%-=36
+ENDIF
+labHeight%-=labDown%
+IF labHeight%>0 ENDPROC
+labHeight%=0
+labResult%=2
+REM Down < 50 m/s means below 1250 (&04E2), including zero.
+IF labDown%>=0 AND labDown%<1250 labResult%=1
+ENDPROC
+
+DEF FNflight$(result%)
+IF result%=1 THEN =FNtr$("Landed","Gelandet")
+IF result%=2 THEN =FNtr$("Crash","Absturz")
+=FNtr$("Flying","Im Flug")
+
+DEF PROCflightDisplay
+CLS:COLOUR 2
+PRINT TAB(1,1);FNtr$("FINAL APPROACH","LANDEANFLUG");TAB(21,1);FNtr$("Tick ","Takt ");STR$(labTick%);" x 20 ms"
+COLOUR 3
+PRINT TAB(1,3);FNtr$("Level over pad. Down below 50 m/s.","Waagerecht. Sinken unter 50 m/s.")
+PRINT TAB(16,5);"BASIC";TAB(28,5);"6502"
+PRINT TAB(1,7);FNtr$("Down x25","Sinken x25");TAB(16,7);STR$(labDown%);TAB(28,7);STR$(cpuDown%)
+PRINT TAB(1,8);"m/s";TAB(16,8);STR$(labDown%/25);TAB(28,8);STR$(cpuDown%/25)
+PRINT TAB(1,9);FNtr$("Height x1250","Höhe x1250");TAB(16,9);STR$(labHeight%);TAB(28,9);STR$(cpuHeight%)
+PRINT TAB(1,11);FNtr$("Fuel x5","Tank x5");TAB(16,11);STR$(labFuel%);TAB(28,11);STR$(cpuFuel%)
+PRINT TAB(1,13);FNtr$("Result","Ergebnis");TAB(16,13);FNflight$(labResult%);TAB(28,13);FNflight$(cpuResult%)
+COLOUR 2
+IF labDiff%=0 THEN
+  PRINT TAB(1,15);FNtr$("Both paths agree.","Beide Wege stimmen überein.")
+ELSE
+  PRINT TAB(1,15);FNtr$("First difference at tick ","Erster Unterschied in Takt ");STR$(labDiff%)
+ENDIF
+COLOUR 3
+PRINT TAB(1,18);FNtr$("N coast one tick    B burn one tick","N gleiten   B Schub   je einen Takt")
+PRINT TAB(1,20);FNtr$("1 coast to pad      2 burn to pad","1 gleiten   2 Schub   bis zum Ziel")
+PRINT TAB(1,22);FNtr$("1 and 2 restart at 8 m and 48 m/s.","1 und 2 starten bei 8 m und 48 m/s.")
+COLOUR 2
+PRINT TAB(1,25);FNtr$("Watch &7A. Try ADC #6 for ADC #12.","Prüfe &7A. Teste ADC #6 für ADC #12.")
+PRINT TAB(1,27);FNtr$("Read down at &74, result at &79.","Tempo in &74, Ergebnis in &79.")
+COLOUR 3
+PRINT TAB(1,30);FNtr$("R reset    F back to game    Q quit","R neu     F zum Spiel     Q Ende")
+ENDPROC
+`;
+
+function flightComparison(source) {
+    let game = change(change(source, 'angle-=7', 'angle-=turnSize%'), 'angle+=7', 'angle+=turnSize%');
+    game = change(game, 'key$=INKEY$(1)', `key$=INKEY$(1)
+  IF key$="f" OR key$="F" THEN
+    PROCflightLab
+    key$=""
+    PROCdraw
+    last%=TIME:paint%=last%
+  ENDIF`);
+    game = change(game, '"T: watch a flight  S: map  E: trek","T: Flug ansehen  S: Karte  E: Tour"',
+        '"T demo  S map  E trek  F compare CPU","T Demo  S Karte  E Tour  F CPU-Test"');
+    game = change(game, '"M landing lab. L flight log.","M Landelabor. L Flugbuch."',
+        '"M landing lab. L log. F CPU test.","M Landelabor. L Log. F CPU-Test."');
+    return game + flightLab;
+}
+
 function adapt(id, source) {
     switch (id) {
         case 'keyboard':
@@ -101,7 +275,7 @@ function adapt(id, source) {
                     '"This chart covers your session.","Die Grafik zeigt deine Sitzung."')
                 .replace('Der Text wird nicht gespeichert.', 'Dein Text bleibt in dieser Sitzung.');
         case 'marslander':
-            return change(change(source, 'angle-=7', 'angle-=turnSize%'), 'angle+=7', 'angle+=turnSize%');
+            return flightComparison(source);
         case 'bugzap': return change(source, 'SOUND 18,', 'SOUND 17,');
         case 'sketch': return source.replace(/^ON ERROR LOCAL .*$/m, 'REM POINT reads the Electron framebuffer directly.');
         case 'bye': return change(source, '\n  SOUND 1,-7,byePitch%,3\nNEXT', '\n  SOUND 1,-7,finalPitch%,3\nNEXT');
@@ -166,7 +340,8 @@ function palette(id, source) {
 export const expandedWorkshops = ['en', 'de'].flatMap(lang => Object.entries(labs).map(([id, [input, routine, en, de, from, to]]) => {
     const german = lang === 'de';
     const listing = palette(id, adapt(id, change(expandedSources[id], from, to)));
-    const body = ['DIM extra% 31', 'P%=extra%', '[OPT 2', 'STA &72', routine, 'STA &73', 'RTS', ']', 'PROCmain', 'END'].join('\n');
+    const body = ['DIM extra% 31', 'P%=extra%', '[OPT 2', 'STA &72', routine, 'STA &73', 'RTS', ']',
+        ...(id === 'marslander' ? [flightCode] : []), 'PROCmain', 'END'].join('\n');
     const source = change(change(listing, 'lang%=0', german ? 'lang%=1' : 'lang%=0'), 'PROCmain\nEND', body);
     const hint = german ? 'Beobachte &72 und &73. ' + de : 'Watch &72 and &73. ' + en;
     const title = id.toUpperCase() + (german ? ' · Erweitert · DE' : ' · Expanded');

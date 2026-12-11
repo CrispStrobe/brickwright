@@ -14,6 +14,8 @@ KM_TEST_KEY     = 0xBB1E
 TXT_OUTPUT      = 0xBB5A
 TXT_CLEAR_WIN   = 0xBB6C
 TXT_SET_CURSOR  = 0xBB75
+TXT_GET_CURSOR  = 0xBB78
+TXT_VALIDATE    = 0xBB87
 TXT_CUR_ON      = 0xBB81
 TXT_CUR_OFF     = 0xBB84
 TXT_SET_PEN     = 0xBB90
@@ -34,11 +36,44 @@ KL_TIME_PLEASE  = 0xBD0D
         .area   _DATA
 ;; 1 while hal_getc waits for a key: the test harness types only then.
 _hal_waiting::  .ds 1
+;; 1 after a CR left out because the cursor already waited past the right
+;; edge (see hal_putc): the LF after it is left out too.
+_hal_nl:        .ds 1
 
         .area   _CODE
 ;; void hal_putc(char c): TXT OUTPUT obeys CR and LF separately, as the core
-;; sends them. (The test harness breaks here to collect the output.)
+;; sends them. (The test harness breaks here to collect the output.) After a
+;; character in the last column the firmware leaves the cursor past the right
+;; edge, and brings it to the next line before it obeys CR, LF or prints (as
+;; the original firmware does, so CR LF would leave an empty line): then the
+;; CR LF of a new line is left out, the pending wrap is the new line.
 _hal_putc:
+        ld      hl, #_hal_nl
+        cp      a, #10
+        jr      z, 2$
+        ld      (hl), #0
+        cp      a, #13
+        jp      nz, TXT_OUTPUT
+        push    af
+        call    TXT_GET_CURSOR          ; H = column, L = row (in the window)
+        ld      b, h
+        push    bc
+        call    TXT_VALIDATE            ; H = the column it would print at
+        pop     bc
+        ld      a, h
+        cp      a, b
+        jr      nc, 1$                  ; no wrap pending: CR as it is
+        ld      a, #1
+        ld      (_hal_nl), a
+        pop     af
+        ret
+1$:     pop     af
+        jp      TXT_OUTPUT
+2$:     ld      a, (hl)
+        ld      (hl), #0
+        or      a, a
+        ld      a, #10
+        ret     nz
         jp      TXT_OUTPUT
 
 ;; int hal_getc(void): KM WAIT CHAR, with the cursor blob shown while it

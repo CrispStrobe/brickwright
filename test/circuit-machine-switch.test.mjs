@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {fileURLToPath} from 'node:url';
 const {Circuit} = await loadCircuitModel(fileURLToPath(new URL('..', import.meta.url)));
-import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
+import {planCircuitMachineSwitch, sketchBoardCircuit} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 
 test('removing CP1 keeps the breadboard and unrelated wires', () => {
     const original = {vcc: 5, parts: [{id: 'cpu', kind: 'kosmos-cp1'}, {id: 'bench', kind: 'breadboard'},
@@ -180,4 +180,105 @@ test('an example without its own circuit clears what another machine left in Cir
     }
     // A whole board keeps its bare board.
     assert.deepEqual(exampleCircuitWithoutBench('arduino-uno', old).parts.map(part => part.kind), ['arduino_uno']);
+});
+
+test('the Arduino sketch bench preserves the built-in LED and wires a second LED on the declared pin', () => {
+    const boards = {'arduino-uno': 'arduino_uno', 'arduino-nano': 'arduino_nano', 'arduino-mega': 'arduino_mega'};
+    for (const [machine, kind] of Object.entries(boards)) {
+        const bare = Circuit.fromJSON(sketchBoardCircuit(machine));
+        assert.deepEqual(bare.board.getParts().map(part => part.kind), [kind]);
+        const circuit = Circuit.fromJSON(sketchBoardCircuit(machine, 'd3'));
+        assert.ok(!circuit.netlistError, circuit.netlistError);
+        circuit.board.setPower(true);
+        circuit.board.setPin('d3', 'pushpull', true);
+        assert.ok(circuit.board.ledBrightnessNow('output-led') > 0.02, machine);
+        circuit.board.setPin('d3', 'pushpull', false);
+        assert.ok(circuit.board.ledBrightnessNow('output-led') < 0.02, machine);
+    }
+    assert.equal(sketchBoardCircuit('attiny85'), null);
+});
+
+test('the shipped Mega blink bench drives the wired LED from the declared D13 header', () => {
+    for (const file of ['circuit.json', 'circuit-flat.json']) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/mega01-blink/${file}`, import.meta.url);
+        const circuit = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
+        assert.ok(!circuit.netlistError, circuit.netlistError);
+        assert.ok(circuit.getPart('mega1').terminals.includes('d13'), file);
+        const d13 = circuit.wires.flatMap(wire => [wire.from, wire.to])
+            .find(end => end.part === 'mega1' && end.terminal.toLowerCase() === 'd13');
+        assert.equal(d13?.terminal, 'd13', `${file}: wire must use the face's D13 anchor`);
+        circuit.setPower(true);
+        for (const high of [false, true, false]) {
+            circuit.setPin('d13', 'pushpull', high);
+            circuit.advanceTo(circuit.board.timeNs + 10_000_000n);
+            assert.equal(circuit.board.ledBrightnessNow('led1') > 0.02, high, `${file} D13=${Number(high)}`);
+        }
+    }
+});
+
+test('the Mega current and ADC lessons expose their wired signals on the board headers', () => {
+    const load = slug => Circuit.fromJSON(JSON.parse(readFileSync(
+        new URL(`../overlay/scratch-gui/examples/${slug}/circuit.json`, import.meta.url), 'utf8')));
+    const current = load('mega03-port-current');
+    current.setPower(true);
+    for (let i = 0; i < 8; i++) {
+        const pin = `d${22 + i}`;
+        assert.ok(current.getPart('mega1').terminals.includes(pin));
+        current.setPin(pin, 'pushpull', true);
+        current.advanceTo(current.board.timeNs + 10_000_000n);
+        assert.deepEqual(current.board.getLeds().filter(id => current.board.ledBrightnessNow(id) > 0.02),
+            [`led${i + 1}`]);
+        current.setPin(pin, 'pushpull', false);
+    }
+
+    const adc = load('mega02-adc-print');
+    assert.ok(adc.getPart('mega1').terminals.includes('a9'));
+    assert.ok(adc.wires.some(wire => wire.to.part === 'mega1' && wire.to.terminal === 'a9'));
+    adc.setPower(true);
+    for (const position of [0.2, 0.5, 0.8]) {
+        adc.board.setControl('pot1', position);
+        adc.advanceTo(adc.board.timeNs + 50_000_000n);
+        assert.ok(Math.abs(adc.board.readAnalog('a9') - 5 * position) < 0.05);
+    }
+});
+
+test('the retargeted ultrasonic benches expose the pins where their echoes arrive', () => {
+    const fixtures = [['circuit.arduino-mega.json', 'd13', 'd22'], ['circuit.atmega168p.json', 'd13', 'd12']];
+    for (const machine of ['stc12c5a60s2', 'stc15f2k60s2', 'stc89c52rc']) {
+        for (const layout of ['circuit', 'circuit-flat']) {
+            fixtures.push([`${layout}.${machine}.json`, 'P1.0', 'P1.1']);
+        }
+    }
+    for (const [file, trigger, echo] of fixtures) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/arduino-06-ping/${file}`, import.meta.url);
+        const model = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
+        assert.ok(model.getPart('board').terminals.includes(echo), file);
+        model.setPower(true);
+        model.setPin(echo, 'input', false);
+        model.setPin(trigger, 'pushpull', false);
+        model.advanceTo(10_000n);
+        assert.equal(model.board.readPin(echo), 0);
+        model.setPin(trigger, 'pushpull', true);
+        model.advanceTo(30_000n);
+        model.setPin(trigger, 'pushpull', false);
+        model.advanceTo(250_000n);
+        assert.equal(model.board.readPin(echo), 1);
+        model.advanceTo(20_000_000n);
+        assert.equal(model.board.readPin(echo), 0);
+    }
+});
+
+test('STC12 calibration uses the wired P1.4 PWM LED on the seated and flat benches', () => {
+    for (const layout of ['circuit', 'circuit-flat']) {
+        const fixture = new URL(`../overlay/scratch-gui/examples/arduino-05-while-statement/${layout}.stc12c5a60s2.json`,
+            import.meta.url);
+        const model = Circuit.fromJSON(JSON.parse(readFileSync(fixture, 'utf8')));
+        assert.ok(model.getPart('board').terminals.includes('P1.4'), layout);
+        model.setPower(true);
+        for (const high of [false, true, false]) {
+            model.setPin('P1.4', 'pushpull', high);
+            model.advanceTo(model.board.timeNs + 10_000_000n);
+            assert.equal(model.board.ledBrightnessNow('led1') > 0.02, high, layout);
+        }
+    }
 });

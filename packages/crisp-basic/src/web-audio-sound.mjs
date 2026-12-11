@@ -102,6 +102,7 @@ export function createWebAudioSoundPlayer({audioContext = null, createContext = 
             source = context.createOscillator();
             source.type = 'square';
             frequency = source.frequency;
+            source.connect(gain);
             lastPitch[record.channel] = record.pitch;
         }
         gain.connect(output);

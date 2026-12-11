@@ -57,14 +57,32 @@ and [compiler target list](COMPILATION-TARGETS.md) for more routes.
 
 ## Electron-inspired starter programs
 
-The [starter collection](examples/electron-starter/README.md) contains eighteen
-new BSD-3-Clause programs: games, drawing and music tools, animated demonstrations
-and teaching activities. Build the full SDL runtime and the collection package
-to explore them through its menu. The sources and presentation are independently
-authored; original Electron hardware compatibility remains unqualified.
-These are functional prototypes. The [original screenshot review](examples/electron-starter/VISUAL-REVIEW.md)
-records presentation and behaviour gaps, and identifies the still-unimplemented
-nineteenth activity, BYE.
+The [starter collection](examples/electron-starter/README.md) covers all
+19 identified names from the English Introductory Cassette and its companion
+book. Build the native and full SDL runtimes, run `npm run package:electron-starter`
+and launch `node .build/electron-starter/run.mjs`. Add `--lang de` to start
+in German. **L** switches English and German at the welcome or during tour
+selection. In the program list use **L** then Return. Press **G** for a guided tour
+from INTRO through BYE or **Space** to choose an activity. Try a keyboard hunt,
+draw in seven inks, record a tune or walk a maze before watching the search.
+
+For **offline browser play and editing**, install the development dependencies
+and run `npm run build:wasm` followed by `npm run package:electron-starter:web`.
+Open `.build/Electron-Starter.html` in Chromium. Try T for the MARSLANDER
+practice flight or GOMOKU tactics, B for BUGZAP Storm, and LAB at the SOLVER
+prompt. The [worked examples and replay evidence](validation/electron-starter-depth-20261210/README.md)
+include editable TURTLE procedures, 30 × 20 mazes and bilingual runtime checks.
+
+Each BASIC listing now contains both languages. Set `lang%=0` for English
+or `lang%=1` for German. Try KEYBOARD's 28-day chart with **9 H**, compare
+DODGEMS rivals with **T J I L**, or plan a 12-site MARSLANDER trek with **E**.
+The [latest replay series](validation/electron-starter-field-20261210/README.md)
+measures four boards, 29 firing heights and ten credited landings.
+
+These independently written BSD-3-Clause programs target modern BBCSDL.
+[Emulator observations](examples/electron-starter/WORKFLOWS.md) describe how
+the historical programs behaved. [Screenshots and tests](validation/electron-starter-workflows-20261210/README.md)
+show the new implementation. Original Electron hardware remains unqualified.
 
 ## CrispLib
 

@@ -219,3 +219,119 @@ test('KEYBOARD completes a drill with history, TURTLE reuses a saved recipe afte
     assert.equal(recipe.arrays.turtleToX.values[0], 700);
     assert.equal(recipe.variables['turtleHistoryCount%'], 1);
 });
+
+// Independent vertical model in SI units. Round only for comparison to
+// guest storage, never between physics steps.
+function approach(commands) {
+    let down = 48, height = 8, fuel = 1;
+    const frames = [];
+    for (const key of commands) {
+        const dt = 0.02;
+        const active = key === 'B' && fuel > 1e-9;
+        down += (24 - (active ? 72 : 0)) * dt;
+        height = Math.max(0, height - down * dt);
+        if (active) fuel -= 10 * dt;
+        frames.push([Math.round(25 * down), Math.round(1250 * height), Math.round(5 * fuel),
+            height > 0 ? 0 : down < 50 ? 1 : 2]);
+        if (!height) break;
+    }
+    return frames;
+}
+
+function flightState({variables, memory}) {
+    const view = new DataView(memory.buffer, memory.byteOffset, memory.byteLength);
+    const cpu = [view.getInt16(0x74, true), view.getInt16(0x76, true), memory[0x78], memory[0x79]];
+    assert.deepEqual(cpu, ['Down', 'Height', 'Fuel', 'Result'].map(name => variables['lab' + name + '%']));
+    assert.equal(variables['labDiff%'], 0);
+    return cpu;
+}
+
+test('MARSLANDER · compare every tick against SI physics including the last available thrust', () => {
+    for (const lang of ['en', 'de']) {
+        const {source} = byId('marslander', lang);
+        for (const keys of ['NNNNNNNN', 'BBBBBBBBB', 'NBBNBNBNB']) {
+            const expected = approach(keys);
+            // Re-enter the prompt one key at a time so each display is observable.
+            const vm = createAssemblyInterpreter(source, {...options, live: true});
+            let tick = -1;
+            for (const event of vm.events) {
+                if (event.kind !== 'input') continue;
+                if (tick < 0) vm.feed({input: 'F'});
+                else {
+                    const frame = vm.snapshot();
+                    assert.equal(frame.variables['labTick%'], tick);
+                    if (tick > 0) assert.deepEqual(flightState(frame), expected[tick - 1]);
+                    vm.feed({input: tick < expected.length ? keys[tick] : 'Q'});
+                }
+                tick++;
+            }
+            assert.equal(tick, expected.length + 1);
+        }
+        // The comparison does not spend the pilot's fuel, award points or reset the route.
+        const returned = run(source, 'EXf2fQ', true).variables;
+        assert.equal(returned['expedition%'], -1);
+        assert.equal(returned.angle, 7);
+        assert.equal(returned.fuel, 100);
+        assert.equal(returned['score%'], 0);
+        assert.equal(returned['historyCount%'], 0);
+    }
+});
+
+test('MARSLANDER · exact contact, strict 50 m/s cut-off and signed upward velocity', () => {
+    const {source} = byId('marslander');
+    for (const speed of [1249, 1250, 1251]) {
+        const edited = source.replace('labDown%=1200:labHeight%=10000', 'labDown%=' + (speed - 12) + ':labHeight%=' + speed);
+        assert.deepEqual(flightState(run(edited, 'FNQ')), [speed, 0, 5, speed < 1250 ? 1 : 2]);
+    }
+    const upward = source.replace('labDown%=1200', 'labDown%=8');
+    assert.deepEqual(flightState(run(upward, 'FBQ')), [-16, 10016, 4, 0]);
+    assert.deepEqual(flightState(run(upward, 'FBNNQ')), [8, 10012, 4, 0]);
+});
+
+test('MARSLANDER · measure BASIC statements and guest instructions separately for the same controls', t => {
+    const {source} = byId('marslander');
+    const lines = source.split('\n');
+    const begin = lines.indexOf('DEF PROCflightBasic(burn%)') + 1, end = lines.indexOf('ENDPROC', begin) + 1;
+    assert.ok(begin > 0 && end > begin);
+    for (const [key, steps, instructions, cycles] of [
+        ['N', 5, 26, 72], ['B', 7, 36, 95], ['1', 42, 211, 584], ['2', 58, 298, 796]
+    ]) {
+        const vm = createAssemblyInterpreter(source, {...options, input: 'F' + key + 'Q'});
+        let basic = 0, cpu = 0, clocks = 0;
+        for (const event of vm.events) {
+            if (event.kind === 'basic' && event.line > begin && event.line <= end) basic++;
+            if (event.step) {
+                assert.equal(lines[event.step.line - 1], 'CALL flight%');
+                cpu++;
+                clocks += event.step.after.cycles - event.step.before.cycles;
+            }
+        }
+        const wanted = approach(key === '1' ? 'N'.repeat(12) : key === '2' ? 'B'.repeat(12) : key);
+        const frame = vm.snapshot();
+        assert.deepEqual(flightState(frame), wanted.at(-1));
+        assert.equal(frame.variables['labTick%'], wanted.length);
+        // Different units. These counts do not measure a hardware speedup.
+        t.diagnostic('F' + key + ': ' + basic + ' BASIC statements, ' + cpu + ' guest instructions, ' + clocks + ' modelled cycles');
+        assert.deepEqual([basic, cpu, clocks], [steps, instructions, cycles]);
+    }
+});
+
+test('MARSLANDER · live gravity edit records the first difference until reset', async t => {
+    const {source} = byId('marslander');
+    const session = await createAssemblySession(source, {...options, live: true});
+    t.after(() => session.stop());
+    const entered = await advance(session, 'FN', [0x7a]);
+    assert.equal(entered.reason, 'write');
+    assert.equal(entered.lastStep.text, 'STA $7A');
+    const patch = await session.resume('patch', {source: source.replace('ADC #12', 'ADC #6')});
+    assert.equal(patch.reason, 'patch', patch.message);
+    const frame = await advance(session, '', [0x79]);
+    assert.equal(frame.reason, 'write');
+    assert.equal(frame.memory[0x74], 1206 & 255);
+    const next = await advance(session, 'N');
+    assert.equal(next.variables['labDown%'], 1224);
+    assert.equal(next.variables['cpuDown%'], 1212);
+    assert.equal(next.variables['labDiff%'], 1);
+    assert.deepEqual(flightState(await advance(session, 'R')), [1200, 10000, 5, 0]);
+    assert.equal((await advance(session, 'Q')).reason, 'end');
+});

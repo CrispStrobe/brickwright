@@ -26,6 +26,53 @@ The [worker tests](../../tests/assembler-electron-expanded.test.mjs)
 also reopen each of these four programs while paused inside `USR`,
 reverse one step, apply an edit and complete the suspended operation.
 
+## MARSLANDER final approach
+
+Open **MARSLANDER · Expanded** or **MARSLANDER · Erweitert · DE** and press
+**F**. The main flight pauses. You have 8 m of height, a downward speed of
+48 m/s and enough fuel for five burns. Will that be enough to land?
+
+- **N** coasts for 20 ms. **B** requests thrust for 20 ms. Watch the two
+  columns as the BASIC and 6502 routines calculate the next state independently.
+- **1** resets and coasts to contact. **2** resets and keeps requesting thrust.
+  The engine stops when the fuel runs out. The experiment stops at the first
+  contact in either column. A speed of exactly 50 m/s counts as a crash.
+- **R** resets the comparison, **F** returns to the game and **Q** quits.
+  The comparison never spends your main flight's fuel or changes its score.
+
+### Change gravity in one column
+
+1. Enter the comparison, set a write watch on `&7A` and press **N**.
+   In Code you can also break on `CALL flight%`. At that line BASIC has
+   updated `labDown%` to 1212. The previous `cpuDown%` is still 1200.
+2. Step to the 6502 store `STA &7A`. Replace `ADC #12` with `ADC #6`
+   and apply the edit. Follow `STX &74` and `STY &75` to see the two
+   bytes of speed. A watch on `&79` stops after the result is written.
+3. Clear the watch and return to BASIC. After `PROCflightRead`, the 6502
+   speed is 1206 (48.24 m/s) and BASIC shows 1212 (48.48 m/s).
+   `labDiff%` records the first tick that differs. Reset and try a burn.
+
+Each velocity unit is 1/25 m/s and each altitude unit is 1/1250 m.
+In 20 ms, one velocity unit moves the ship by one altitude unit. Gravity
+of 24 m/s² adds 12 to speed, thrust of 72 m/s² subtracts 36 and consumes
+one fifth of a fuel unit. Speed at `&74–75` and height at `&76–77`
+are signed little-endian words. `&78` counts fifths of fuel and `&79`
+reports flying (0), landed (1) or crashed (2). This experiment holds the
+ship level directly over the pad. Free flight retains drift, rotation,
+terrain, and its original floating-point physics.
+
+| Unedited run | Ticks | Contact speed | Result | BASIC statements | 6502 instructions | Modelled cycles |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| Coast (1) | 8 | 51.84 m/s | Crash | 42 | 211 | 584 |
+| Burn (2) | 9 | 45.12 m/s | Landed | 58 | 298 | 796 |
+
+The [source tests](../../tests/assembler-electron-expanded.test.mjs)
+count statement events inside `PROCflightBasic` and guest instructions
+and cycles inside `CALL flight%`. Display, input and data transfer are
+excluded. These units cannot establish a hardware speedup.
+The [compiled tests](../../tests/assembler-marslander-wasm.test.mjs)
+restore a live edit inside the call on both targets.
+
 ## Other workshops
 
 | Listing | Try this | 6502 role |
@@ -33,7 +80,7 @@ reverse one step, apply an edit and complete the suspended operation.
 | INTRO | Space, 3, Return. On the welcome screen L changes language. | Convert the chosen number to a zero-based index. |
 | CLOCK | Enter 10, 09 and 35 on separate lines. Press 1 or 2. | Offset the second hand independently of the digital time. |
 | SKETCH | Draw with WASD, change ink, undo and use G to fill. | Remap the stored colours when replaying strokes. |
-| MARSLANDER | Start an expedition with E. X tilts and Space gives thrust. | Set the angle per turn. |
+| MARSLANDER | Start an expedition with E. X tilts and Space gives thrust. | Set the angle per turn. F opens the [descent comparison](#marslander-final-approach). |
 | BIORHYTHMS | Enter 28/02/2024 and 01/03/2024. Try 1, N and Z. | Compute the wave period from the wave number. |
 | GOMOKU | Choose 1, move right and place a piece with Space. | Remap the move column on the 19 by 19 board. |
 | MESSAGE | Use lowercase l to enter the tape exercise. | Turn lowercase commands into capitals. |

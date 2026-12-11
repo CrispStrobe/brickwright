@@ -1,0 +1,13 @@
+✔ every tracked BASIC file is included exactly once in the corpus audit (31.238525ms)
+✔ all repository programs and reusable fixtures generate C or the reviewed source diagnostic (477.785804ms)
+✔ the corpus gate does not turn a new unsupported construct into a passing refusal (1.600142ms)
+✔ all eighteen starter activities retain precise SDL boundaries in all census profiles (224.261635ms)
+✔ starter reviewed diagnostics reject moved source lines and columns (24.978047ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 927.603042

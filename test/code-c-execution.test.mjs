@@ -18,7 +18,7 @@ import {sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest} fr
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'captureWiredCodeCircuit (kind) {',
+const methods = ['directCExecutionTarget () {', 'async runDirectC ({pseudocode = false} = {}) {', 'captureWiredCodeCircuit (kind) {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',

@@ -87,3 +87,7 @@ The tests boot the firmware and this ROM on the floooh/chips CPC 6128 core
 and check the banner, typed statements, a numbered program, graphics and Escape;
 `test/bbc-mos.test.mjs` checks the BBC MOS layer with small programs, reading
 the BBC VDU stream through a breakpoint on ROM 1's `WRCH` entry (`&C006`).
+The harness puts Open CPC firmware's extension ROM (`cpc-ext.rom` beside
+`CPC_FIRMWARE`, or `CPC_EXT`) in upper ROM slot 7; CrispBASIC CPC starts the
+background ROMs with KL ROM WALK at start-up, as Locomotive BASIC does, and
+puts HIMEM below the memory they take (`&AB80` when they take none).

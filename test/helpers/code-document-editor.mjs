@@ -108,6 +108,7 @@ const adapterSignatures = [
     'activeTrainer () {',
     'activeCodeMachine () {',
     'applyBasicProfile (profile, retargeted = false) {',
+    'basicProfileForState (device, state = this.state) {',
     'selectedBasicProfile () {',
     'selectedPicoBasicMachine () {',
     'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {',

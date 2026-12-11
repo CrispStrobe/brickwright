@@ -3,7 +3,7 @@
 ;; firmware keeps the upper ROM selection, so ROM 3 stays paged in across
 ;; the call.
 ;;   void fw_call(u16 entry, u8 *regs)   HL = entry, DE = regs
-;; regs: A, F, C, B, E, D, L, H on entry; replaced by their values on exit;
+;; regs: A, F, C, B, E, D, L, H on entry (F too); replaced by their values on exit;
 ;; then IX (two bytes), loaded for the call (the firmware entries ignore it).
         .module fwx
         .globl  _fw_call
@@ -23,13 +23,16 @@ _fw_call:
         ld      b, 3 (ix)
         ld      e, 4 (ix)
         ld      d, 5 (ix)
+        ld      l, 1 (ix)               ; F
+        ld      h, 0 (ix)               ; A
+        push    hl
         ld      l, 8 (ix)
         ld      h, 9 (ix)
         push    hl
         ld      l, 6 (ix)
         ld      h, 7 (ix)
-        ld      a, 0 (ix)
         pop     ix
+        pop     af
         call    1$
         push    af
         ld      ix, (fwc_regs)

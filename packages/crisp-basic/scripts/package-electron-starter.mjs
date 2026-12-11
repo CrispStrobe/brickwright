@@ -5,6 +5,7 @@ import {chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, utimes, wri
 import {tmpdir} from 'node:os';
 import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {starterSource} from './electron-starter-locale.mjs';
 import {createNativeSession} from '../src/native-session.mjs';
 import {prepareSource, SOURCE_LIMITS} from '../src/source.mjs';
 import {detokenizeBbc, isTokenizedBbc} from '../src/detokenize.mjs';
@@ -16,6 +17,25 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const jsonBytes = value => Buffer.from(JSON.stringify(value, null, 2) + '\n');
 const expectedListing = prepared => prepared.lines.map(line =>
     `${line.basicLine} ${line.text.replace(/^[ \t]+/, '')}`).join('\n') + '\n';
+
+/** A separately shipped menu companion; standalone sources stay unchanged. */
+export function starterMenuSource(source, language = 'en') {
+    const german = language === 'de';
+    const entry = /^PROCmain\r?\nEND$/m;
+    if (!entry.test(source) || source.includes('PROCstarterMenuReturn')) {
+        throw new Error('Menu companions require one PROCmain / END entry and an unused return procedure name');
+    }
+    return source.replace(entry, 'PROCmain\nPROCstarterMenuReturn\nEND').trimEnd() + `
+
+REM Generated menu adapter. @dir$ remains the initial INTRO directory.
+DEF PROCstarterMenuReturn
+IF Z%<>&454C53 ENDPROC
+ON ERROR LOCAL Z%=0:PRINT "${german ? 'Menü fehlt. INTRO neu starten.' : 'Menu unavailable. Run INTRO again.'}":ENDPROC
+SOUND OFF
+CHAIN @dir$+"${german ? 'de-' : ''}intro.bbc"
+ENDPROC
+`;
+}
 
 /** Use the actual native tokenizer; original source is loaded but never run. */
 export async function tokenizeStarterSource(source, {filename = 'program.bas', native = {}} = {}) {
@@ -122,10 +142,64 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const id = args.shift() || 'intro';
-const manifest = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'));
-const program = manifest.programs.find(entry => entry.id === id);
-if (!program) throw new Error('Unknown program: ' + id + '. Choose a manifest program id.');
+const flag = args.findIndex(arg => arg === '--lang' || arg.startsWith('--lang='));
+let language = 'en';
+if (flag >= 0) {
+    const [arg, value] = args.splice(flag, args[flag] === '--lang' ? 2 : 1);
+    language = (arg === '--lang' ? value || '' : arg.slice(7)).toLowerCase();
+}
+const de = language === 'de';
+if (!['en','de'].includes(language) || (de && !existsSync(join(here, 'de/activities.json')))) {
+    console.error('Use --lang en or --lang de / Bitte --lang en oder --lang de angeben.');
+    process.exit(2);
+}
+const prefix = de ? 'de-' : '';
+const selection = args.shift() || 'intro';
+const catalog = file => JSON.parse(readFileSync(join(here, file), 'utf8'));
+const {programs} = catalog('manifest.json');
+const cards = de ? catalog('de/activities.json') : {};
+const list = () => console.log(programs.map(entry =>
+    '  ' + entry.id.padEnd(13) + (cards[entry.id]?.summary || entry.summary || entry.historicalName || entry.id)).join('\\n'));
+if (selection === '--help' || selection === '-h') {
+    console.log([
+        de ? 'Electron Starter mit Spielen, Musik und Lernprogrammen.' : 'Electron Starter: games, drawing, music and learning activities.',
+        '',
+        (de ? 'Aufruf' : 'Usage') + ': node run.mjs [--lang en|de] [ACTIVITY] [SDL runner options]',
+        '       node run.mjs --list',
+        '       node run.mjs --info ACTIVITY',
+        '',
+        de ? 'Ohne Namen erscheint das Menü. L wechselt die Sprache.' : 'Omit the name for the menu. L switches languages.',
+        de ? 'Groß- und Kleinschreibung ist egal. .bas oder .bbc ist optional.' : 'Names ignore case. The .bas or .bbc suffix is optional.',
+        '       node run.mjs --lang de piano',
+        '       node run.mjs --info turtle',
+        '',
+        de ? 'Q kehrt zum Menü zurück oder beendet einen Direktstart.' : 'Q returns to the menu or exits a directly launched activity.',
+        de ? 'Bei verschobenem Paket CRISP_BASIC_ROOT auf das CrispBASIC-Verzeichnis setzen.' :
+            'Set CRISP_BASIC_ROOT when this collection is outside the CrispBASIC checkout.',
+        '', de ? 'Programme' : 'Activities'
+    ].join('\\n'));
+    list();
+    process.exit(0);
+}
+if (selection === '--list') { list(); process.exit(0); }
+const info = selection === '--info';
+const requested = info ? (args.shift() || '') : selection;
+const id = requested.trim().replace(/\\.(bas|bbc)$/i, '').toLowerCase();
+const program = programs.find(entry => entry.id === id);
+if (!program) {
+    console.error(de ? 'Unbekanntes Programm ' + (requested || '(fehlt)') + '. Auswahl mit --list.' :
+        'Unknown activity: ' + (requested || '(missing)') + '. Use --list to see the choices.');
+    process.exit(2);
+}
+if (info) {
+    const card = cards[id] || program;
+    console.log([(program.historicalName || id).toUpperCase(), card.summary || '', '',
+        (de ? 'Tasten: ' : 'Controls: ') + (card.controls || 'See the activity screen.'),
+        (de ? 'Probier mal: ' : 'Try this: ') + (card.try || 'Explore the source and change one number.'),
+        (de ? 'Quelle: ' : 'Source: ') + prefix + program.file,
+        (de ? 'Start: node run.mjs --lang de ' : 'Launch: node run.mjs ') + id].join('\\n'));
+    process.exit(0);
+}
 const candidates = process.env.CRISP_BASIC_ROOT ? [resolve(process.env.CRISP_BASIC_ROOT)] : [];
 for (const start of [here, process.cwd()]) {
     let current = resolve(start);
@@ -137,8 +211,11 @@ for (const start of [here, process.cwd()]) {
     }
 }
 const runner = candidates.map(candidate => join(candidate, 'scripts/run-sdl-native.mjs')).find(existsSync);
-if (!runner) throw new Error('Set CRISP_BASIC_ROOT to a CrispBASIC checkout with a built full SDL runtime.');
-const child = spawn(process.execPath, [runner, join(here, program.file.replace(/\\.bas$/, '.bbc')), ...args],
+if (!runner) {
+    console.error(de ? 'CRISP_BASIC_ROOT muss auf CrispBASIC mit gebauter SDL-Laufzeit zeigen.' : 'Set CRISP_BASIC_ROOT to a CrispBASIC checkout with a built full SDL runtime.');
+    process.exit(1);
+}
+const child = spawn(process.execPath, [runner, join(here, prefix + program.file.replace(/\\.bas$/, '.bbc')), ...args],
     {cwd: here, stdio: 'inherit'});
 const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const handlers = signals.map(signal => { const handler = () => child.kill(signal); process.on(signal, handler); return handler; });
@@ -181,17 +258,35 @@ export async function packageElectronStarter({sourceDir = starterSourceDirectory
     for (const path of [...manifest.programs.map(program => program.file), ...docs].sort()) {
         inputs.set(path, await readFile(join(sourceDir, path)));
     }
+    // A custom English-only collection may omit the locale directory.
+    const german = (await readdir(sourceDir)).includes('de');
+    if (german) inputs.set('de/activities.json', await readFile(join(sourceDir, 'de/activities.json')));
     const files = new Map(inputs);
     files.set('LICENSE', await readFile(join(root, 'LICENSE')));
     files.set('run.mjs', Buffer.from(launcher));
-    for (const program of manifest.programs) {
-        files.set(program.id + '.bbc', await tokenizeStarterSource(inputs.get(program.file).toString('utf8'),
-            {filename: program.file, native}));
+    const menuPrograms = [];
+    const languages = german ? ['en', 'de'] : ['en'];
+    for (const language of languages) {
+        const prefix = language === 'de' ? 'de-' : '';
+        for (const program of manifest.programs) {
+            const base = prefix + program.id;
+            const filename = base + '.bas';
+            const original = inputs.get(program.file).toString('utf8');
+            const source = prefix ? starterSource(original, program.id, language) : original;
+            if (prefix) files.set(filename, Buffer.from(source));
+            files.set(base + '.bbc', await tokenizeStarterSource(source, {filename, native}));
+            if (program.id === 'intro') continue;
+            const adapter = starterMenuSource(source, language);
+            const path = 'menu/' + base;
+            files.set(path + '.bas', Buffer.from(adapter));
+            files.set(path + '.bbc', await tokenizeStarterSource(adapter, {filename: path + '.bas', native}));
+            menuPrograms.push({id: base, source: path + '.bas', file: path + '.bbc', standaloneSource: filename});
+        }
     }
     const executable = resolve(native.executable || join(root, '.build/crispbasic-native'));
     const receipt = {
         schemaVersion: 1, format, license: 'BSD-3-Clause', entryPoint: 'intro.bbc', timestampEpoch: 0,
-        sourceManifest: 'manifest.json', launcher: 'run.mjs',
+        sourceManifest: 'manifest.json', launcher: 'run.mjs', languages, menuPrograms,
         tokenizer: {method: 'native-save-exact-round-trip', nativeExecutableSha256: digest(await readFile(executable))},
         files: [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([path, bytes]) =>
             ({path, bytes: bytes.length, sha256: digest(bytes), mode: path === 'run.mjs' ? '0755' : '0644'}))

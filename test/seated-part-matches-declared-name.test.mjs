@@ -55,15 +55,17 @@ const RECORDED = {
     // edited here, where the next sync would discard it. Counted exactly, so
     // that regeneration reddens this gate and the entries get deleted.
     'arduino-02-tone-keyboard': {declName: 'speaker', kind: 'buzzer', count: 11},
-    'arduino-02-tone-melody': {declName: 'speaker', kind: 'buzzer', count: 13},
+    // 13 -> 14 (2026-12-10): sb3-creator #301 generated this lesson's ESP8266
+    // bench with the same untaught seating rule; it disappears with the rest.
+    'arduino-02-tone-melody': {declName: 'speaker', kind: 'buzzer', count: 14},
     'arduino-02-tone-pitch-follower': {declName: 'speaker', kind: 'buzzer', count: 9},
     'arduino-sk-p06-light-theremin': {declName: 'speaker', kind: 'buzzer', count: 10},
-    'arduino-sk-p07-keyboard': {declName: 'speaker', kind: 'buzzer', count: 11},
-    'melody-lists': {declName: 'speaker', kind: 'buzzer', count: 11},
+    'arduino-sk-p07-keyboard': {declName: 'speaker', kind: 'buzzer', count: 12},  // +1: #301's ESP8266 bench
+    'melody-lists': {declName: 'speaker', kind: 'buzzer', count: 12},  // +1: #301's ESP8266 bench
     // Three pins, spk1..spk3, one bench each — the same story under the
     // learners' abbreviation (`spk` is a synonym for `speaker`, see
     // scripts/lib/declared-part-kind.mjs). 13 benches x 3 parts.
-    'arduino-02-tone-multiple': {declName: /^spk[123]$/, kind: 'buzzer', count: 39}
+    'arduino-02-tone-multiple': {declName: /^spk[123]$/, kind: 'buzzer', count: 42}  // +3: #301's ESP8266 bench (spk1..spk3)
 };
 const namesMatch = (known, declName) => known.declName instanceof RegExp
     ? known.declName.test(declName) : known.declName === declName;
@@ -157,12 +159,12 @@ test('no seated part contradicts its declared name, beyond what is recorded', ()
             unexpected.map(r => `  ${r.ex}/${r.file}: ${r.declName} drawn as ${r.kind}, name says ${r.want}`)
                 .join('\n')}`);
 
-    for (const [ex, known] of Object.entries(RECORDED)) {
-        const n = (byExample[ex] || []).length;
-        assert.equal(n, known.count,
-            `${ex}: recorded ${known.count} ${known.declName}-as-${known.kind} part(s), found ${n}. ` +
-            'If upstream fixed this, LOWER the count here and say so; if it spread, that is a regression.');
-    }
+    // Every drifted count at once, so one regeneration is one edit.
+    const drifted = Object.entries(RECORDED).map(([ex, known]) => [ex, known, (byExample[ex] || []).length])
+        .filter(([, known, n]) => n !== known.count)
+        .map(([ex, known, n]) => `${ex}: recorded ${known.count} ${known.declName}-as-${known.kind} part(s), found ${n}`);
+    assert.deepEqual(drifted, [],
+        'If upstream fixed this, LOWER the count here and say so; if it spread, that is a regression.');
     assert.equal(found.length, Object.values(RECORDED).reduce((sum, r) => sum + r.count, 0));
 });
 

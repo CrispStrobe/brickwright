@@ -11,7 +11,7 @@ import {runCompiledWasm} from '../src/compiled-wasm.mjs';
 import {createCompiledWasmSession, runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
 import {createAssemblyInterpreter} from '../src/assembler/interpreter.mjs';
 import {expandedWorkshops} from '../examples/assembler/electron-expanded.mjs';
-import {withAssembly} from '../examples/assembler/electron-starter.mjs';
+import {classicSource, withAssembly} from '../examples/assembler/electron-starter.mjs';
 
 const options = {assembler: 'nmos6502', machine: 'electron'};
 async function build(t, source, target = 'wasm32-wasi', debug = false) {
@@ -83,7 +83,7 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
     });
 
     test(target + ' · compiled PIANO accepts separate live notes, watches and quit', async t => {
-        const source = withAssembly('piano', await readFile(new URL('../examples/electron-starter/piano.bas', import.meta.url), 'utf8'));
+        const source = withAssembly('piano', classicSource('piano'));
         const wasm = await build(t, source, target);
         const notes = [], keys = ['A', 'S', 'Q'], edits = [];
         const line = source.split('\n').findIndex(row => row.trim() === 'ADC #0') + 1;
@@ -524,7 +524,7 @@ test('mixed debugger rejects missing instrumentation and invalid controls before
 for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
     test(target + ' · open an earlier CPU-only PIANO checkpoint and finish the held note in BASIC', async t => {
         const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
-        const source = withAssembly('piano', await readFile(new URL('../examples/electron-starter/piano.bas', import.meta.url), 'utf8'));
+        const source = withAssembly('piano', classicSource('piano'));
         const site = source.split('\n').findIndex(line => line.includes('playPitch%=USR(extra%)')) + 1;
         assert.ok(site);
         const open = debug => {

@@ -29,6 +29,10 @@ For debugger work, start with **hosted verification of the mixed debugger in Cod
 - [x] **Provide a local Starter data port.** Source and compiled Electron workers accept bounded, replay-checked data independently of the compiler and keyboard. Brickwright uses it for scores, both drawing pages, saved patterns, typing statistics and additional activity records.
 - [x] **Qualify [Starter records](examples/assembler/ELECTRON-EXPANDED.md#continuing-in-brickwright) locally.** Brickwright tested both compiled workers, independent file exchange, deletion and a collection of all 19 activities reopened from a project.
 - [x] **Inspect [compiled BASIC in Code](examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr).** Both targets stop on physical lines, step through BASIC and 6502, inspect scalars and array cells, rewind and resume across USR.
+- [x] **Compare [MARSLANDER final approach](examples/assembler/ELECTRON-EXPANDED.md#marslander-final-approach).** Replay the same descent in BASIC and editable 6502, change gravity during a CALL, restore the suspended worker and compare the first differing tick. Keep full free flight independent.
+- [ ] **Compare DODGEMS drivers.** Replay identical junction inputs through BASIC and editable 6502 movement routines. Check turns, collisions and the first divergent frame. Measure guest cost separately.
+- [ ] **Compare BIORHYTHMS plots.** Quantise a full period, bound pixel error against the BASIC plot and report guest work per point.
+- [ ] **Restore compiled checkpoints offline.** Validate the compiler revision, target, source, debug mode and artifact before replay. Test a disconnected restart and rejection of stale artifacts.
 - [ ] **Repeat on the deployed editor.** Verify the matching compiler endpoint, isolated worker, build cancellation and saved project with a mixed breakpoint.
 
 ## Compact EM and compiler compatibility
@@ -63,11 +67,15 @@ For debugger work, start with **hosted verification of the mixed debugger in Cod
 
 ### Electron-inspired starter collection
 
-- [ ] **Observe and implement BYE.** The English INTRO index identifies the missing nineteenth name. Obtain its visible closing sequence and exit behaviour, then write the missing activity and qualify its launch/exit. Record the physical tape edition separately; names alone do not verify its directory. [Visual evidence and gaps](examples/electron-starter/VISUAL-REVIEW.md)
-- [ ] **Correct the game presentation and observed rules.** Start with GOMOKU's 19-by-19 cell board and first-player choice, MARSLANDER's filled terrain and documented landing progression, and BUGZAP's sparse playfield. Find the cassette-specific DODGEMS screen before choosing its layout. Write observation-based briefs, implement new geometry, and compare representative new frames with the cited references. Keep unobserved timing/AI behaviour explicit.
-- [ ] **Complete the teaching and demonstration comparison.** Restore the observed keyboard lesson stages, PIANO octave selection and retained musical score, SKETCH's visible drawing controls, and the identified graphics demonstrations. Establish CLOCK/BIORHYTHMS/GREETER/SOLVER references and the book activities' actual user interaction. Check all nineteen names against the visual-review matrix; each needs verified coverage or an explicit remaining gap.
-- [ ] **Adopt the starter collection in Brickwright.** After the supplier PR is qualified, pin that commit and expose the examples in the Code tab. Run, edit, stop and restart representative graphics/audio/game examples and check project save/reopen. Coordinate with the current supplier-adoption PR rather than replacing its runtime work.
-- [ ] **Qualify an original-Electron edition.** Establish BBC BASIC II compatibility, memory budgets and responsive gameplay for every program, then generate and test a new cassette image. Record hardware/emulator and ROM provenance; keep those claims separate from modern SDL results.
+All 19 names have independent implementations. See [observed workflows](examples/electron-starter/WORKFLOWS.md),
+[replay and screenshots](validation/electron-starter-workflows-20261210/README.md)
+and [completed work](HISTORY.md).
+
+- [x] [Qualify new practice labs and learner projects](validation/electron-starter-followup-20261210/README.md). All 36 compiled editions and the packaged IDE sample passed locally. KEYBOARD supports schedules, comparisons and printing. The player exchanges GREETER rules and RIVERGAME challenges.
+- [ ] **Finish the IDE rollout.** [Brickwright #2646](https://github.com/CrispStrobe/brickwright/pull/2646) includes #2637 through `55976d52` and pins the supplier at `d60997b1`. Reconcile #2637 with #2609 in the upstream integration work, verify both supplier locks, then repeat the production Chromium and learner checks on the integrated tree.
+- [ ] **Extend [232 cassette trials](validation/electron-starter-followup-20261210/README.md).** Vary the timing of a lane choice at another DODGEMS junction and reach board 7. Repeat the MARSLANDER fuel comparison at a different marker and change approach angle independently. Separate time from contact count in BUGZAP and test a prediction for when the measured descent rate changes.
+- [ ] **Extend the book and keyboard observations.** Add a representative typed sequence for each remaining keyboard stage and probe more book commands beyond the [verified subset](examples/electron-starter/BOOK-REPLAY.md). Record inputs, visible results and reproducible frame hashes.
+- [ ] **Qualify an original-Electron edition.** The [BASIC II experiments](validation/electron-starter-followup-20261210/memory/README.md) leave 8,704 bytes in MODE 1. Split KEYBOARD into lessons and charts. Extend the packed SOLVER search with path tracing and a usable editor. Measure stack space and speed in each mode, then check a new cassette image on the emulator and hardware.
 
 ### Other consumer and backend work
 
@@ -78,6 +86,29 @@ For debugger work, start with **hosted verification of the mixed debugger in Cod
 - [ ] **Deliver the browser EM toolchain (EM05).** Package the frontend, assembler, linker, libraries and runner. In a disconnected worker, compile and run edited BASIC, recover from a compiler error and repeat from fresh state. [EM05](docs/ack-em-roadmap.md#em05)
 - [ ] **Prove one mixed-language ABI (EM06).** Link a BASIC module and a second language in both call directions. Check argument widths, results, ownership, stack use and exact output on the selected runner. [EM06](docs/ack-em-roadmap.md#em06)
 - [ ] **Evaluate one follow-on platform after desktop delivery.** Choose Linux RISC-V64, FreeBSD or RP2350 for a concrete program. Identify its toolchain, ABI and budget, then run the linked sample on the declared host or CPU. [Platform acceptance](docs/ack-em-roadmap.md#selective-follow-on-platforms)
+
+## CPC 6128 and C64 targets (CrispBASIC CPC, Compact)
+
+Checkpoint 2026-12-11. The cross-repository handoff is Brickwright's [docs/RETRO-MACHINES.md](https://github.com/CrispStrobe/brickwright/blob/main/docs/RETRO-MACHINES.md). It holds the state of every repository, the test environment (`BW_CHIPS`, `CPC_FIRMWARE`, `CPC_FONT`, `C64_ROMS`) and the rules.
+
+**State:**
+- `rom/cpc` (CrispBASIC CPC) passes 26/26: BBC MOS layer, slot 0+1 ROMs, host request block at &AE90, KL ROM WALK.
+- `compact/` passes host 47/47, run-z80 162/162, fw-keywords 104/104 and C64 29/29 + 45/45.
+  - cpc-fw is three ROMs in slots 0–2 on the Open CPC firmware, with the RAM map of a real 6128.
+  - The C64 build uses llvm-mos.
+
+**Tasks:**
+- [ ] **T-C1: Compact Locomotive gaps,** by corpus frequency:
+  - RSX `|commands` (the firmware supports KL FIND COMMAND);
+  - variables named like keywords;
+  - `XOR`, `PEN 1,0`, `WINDOW SWAP`, `ON BREAK GOSUB`;
+  - `n!` alongside `n` under `DEFINT`;
+  - `LIST` ranges.
+
+  *Done when* each has a `compact/tests` case and the private locomotive-basic-corpus CPC sample (47 programs) has more than 18 programs without error.
+- [ ] **T-C2: `Ready` after `Break in N`** on every Compact target. *Done when* the expected outputs are updated and all suites pass.
+- [ ] **T-C3: CPC `SOUND` pitch.** chips plays `SOUND 1,284` at 220 Hz; the 125000/period formula gives 440 Hz. *Done when* a real-CPC measurement or primary source settles it, and the firmware, `rom/cpc` and Compact agree.
+- [ ] **T-C4: BBC qualification of CrispBASIC CPC** (57/86 exact matches on the private bbcbasic corpus). *Done when* it is re-run and the top differences are fixed or recorded.
 
 ## Working rules
 

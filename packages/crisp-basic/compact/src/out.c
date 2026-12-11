@@ -7,6 +7,9 @@ u8 col;
 
 void out_c(char c)
 {
+#ifdef CB_LOCO
+    if (cur_stream == 9) { file_putc(c); return; }
+#endif
     if (c == '\n') { hal_putc('\r'); hal_putc('\n'); col = 0; return; }
     hal_putc(c);
     col++;

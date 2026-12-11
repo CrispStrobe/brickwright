@@ -6,13 +6,15 @@ import path from 'node:path';
 
 export async function bootCrispBasic ({chips = process.env.BW_CHIPS, firmware = process.env.CPC_FIRMWARE,
     font = process.env.CPC_FONT, rom = new URL('../build/crispbasic-cpc.rom', import.meta.url), files = null,
-    rom1 = new URL('../build/crispbasic-cpc-asm.rom', import.meta.url), capture = false} = {}) {
+    rom1 = new URL('../build/crispbasic-cpc-asm.rom', import.meta.url), capture = false,
+    extRom = process.env.CPC_EXT || path.join(path.dirname(firmware), 'cpc-ext.rom')} = {}) {
     const {default: create} = await import(pathToFileURL(path.join(chips, 'bw-chips.mjs')).href);
     const M = await create();
     const put = b => { const p = M._malloc(b.length); M.HEAPU8.set(b, p); return p; };
     const lower = new Uint8Array(await readFile(firmware));
     const basic = new Uint8Array(await readFile(rom));
     const glyphs = new Uint8Array(await readFile(font));
+    const ext = extRom ? await readFile(extRom).then(b => new Uint8Array(b), () => null) : null;
     const h = M._bw_create(1, put(lower), lower.length, put(new Uint8Array(0x4000)), 0x4000, 0, 0, 44100);
     if (!h) throw new Error(M.UTF8ToString(M._bw_last_error()));
     M._bw_cpc_set_upper_rom(h, 0, put(basic), basic.length);
@@ -20,6 +22,9 @@ export async function bootCrispBasic ({chips = process.env.BW_CHIPS, firmware = 
         const asm = new Uint8Array(await readFile(rom1));
         M._bw_cpc_set_upper_rom(h, 1, put(asm), asm.length);
     }
+    // Open CPC firmware's extension ROM (CPC_EXT, else cpc-ext.rom beside the
+    // firmware) in slot 7, where KL ROM WALK finds it
+    if (ext) M._bw_cpc_set_upper_rom(h, 7, put(ext), ext.length);
     // A minimal host for CrispBASIC CPC's file doorbell (request block at
     // &AE90, src/layout.inc host_blk; status &FE = pending): LOAD, SAVE and *CAT served from the
     // `files` map (name -> Uint8Array) between frames, as Brickwright does.
@@ -128,7 +133,15 @@ export async function bootCrispBasic ({chips = process.env.BW_CHIPS, firmware = 
         // the interpreter first waits for a key
         const unimplemented = () => rd16(0xBB07) === rd16(0xBB01);
         const installed = () => rd(0xBB06) === 0xCF || rd(0xBB06) === 0xC3;   // RST 1 (LOW JUMP) or JP
-        for (let i = 0; i < 4000 && (!installed() || unimplemented()); i++) M._bw_exec(h, 250);
+        // (and complete: stopped part way through writing an entry, the
+        // firmware would put the rest of its address over the stub's)
+        const entry = () => [0, 1, 2, 3, 4, 5].map(i => rd(0xBB06 + i)).join();
+        for (let i = 0, last = ''; i < 4000; i++) {
+            const now = installed() && !unimplemented() ? entry() : '';
+            if (now && now === last) break;
+            last = now;
+            M._bw_exec(h, 250);
+        }
         installInput();
         M._bw_set_breakpoint(h, oswrch);
     }

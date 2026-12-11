@@ -23,6 +23,7 @@
 
 import {readFile, writeFile, mkdir, readdir, rm, stat} from 'node:fs/promises';
 import { resolveRef, recordPin, localSha, assertPinMoveAllowed, listTree } from './lib-pin.mjs';
+import {auditCircuits, auditFailures, isCircuitFile} from './lib/circuit-terminal-audit.mjs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
@@ -158,6 +159,19 @@ for (const entry of index) {
 }
 if (missing) {
     console.error(`\n${missing} referenced file(s) missing from source — aborting.`);
+    process.exit(1);
+}
+
+// Validate: no bench may wire a pin its part does not declare. The reseat and
+// retarget generators preserved nets while dropping header terminals (Mega D13,
+// D22-D29, A9; ultrasonic echo pins; STC12 P1.4), and the netlist hid it.
+const terminalReport = auditCircuits([...files]
+    .filter(([rel]) => isCircuitFile(path.posix.basename(rel)) && rel.includes('/'))
+    .map(([rel, buf]) => [rel, JSON.parse(buf.toString('utf8'))]));
+const terminalFailures = auditFailures(terminalReport);
+if (terminalFailures.length) {
+    for (const failure of terminalFailures) console.error(`  TERMINAL ${failure}`);
+    console.error(`\n${terminalFailures.length} declared-terminal failure(s) in source — aborting.`);
     process.exit(1);
 }
 

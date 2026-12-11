@@ -31,6 +31,7 @@ SOUND_QUEUE     = 0xBCAA
 SOUND_AMPL_ENV  = 0xBCBC
 SOUND_TONE_ENV  = 0xBCBF
 KL_TIME_PLEASE  = 0xBD0D
+KL_ROM_WALK     = 0xBCCB
 
 CR              = 13
 LF              = 10

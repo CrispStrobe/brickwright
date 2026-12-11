@@ -59,9 +59,9 @@ test('six Electron lessons require the guest and compile on both explicit 6502 W
     }
 });
 
-test('all eighteen starter activities retain precise SDL boundaries in all census profiles', async () => {
+test('all nineteen starter activities retain precise SDL boundaries in all census profiles', async () => {
     const fixtures = (await discoverCorpus()).filter(fixture => fixture.sourcePath.startsWith('examples/electron-starter/'));
-    assert.equal(fixtures.length, 18);
+    assert.equal(fixtures.length, 19);
     for (const fixture of fixtures) {
         for (const profile of compilerProfiles) {
             const result = compileFixture(fixture, profile);

@@ -1,0 +1,5 @@
+[
+  ["ram-mode-1","basic","MODE 1\r",70,"PRINT PAGE,HIMEM,HIMEM-PAGE\r",35,"!"],
+  ["ram-mode-4","basic","MODE 4\r",70,"PRINT PAGE,HIMEM,HIMEM-PAGE\r",35,"!"],
+  ["ram-mode-6","basic","MODE 6\r",70,"PRINT PAGE,HIMEM,HIMEM-PAGE\r",35,"!"]
+]

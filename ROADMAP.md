@@ -1,5 +1,14 @@
 # Brickwright roadmap
 
+## Code example matrix and wiring gate checkpoint — 2026-12-11
+
+Every Code example route is now checked by a functional browser matrix
+(`scripts/verify-code-example-matrix.mjs`): 218 of 277 route rows passed
+completely in the first stratified run, and every product failure it found
+has been fixed on #2637. The remaining work (two Mega CrispBASIC cases,
+wired-button stimulus, the full sharded run, the upstream ESP8266 seat
+fix) is scoped with definitions of done in PLAN.md, "Checkpoint 2026-12-11".
+
 ## ZX Spectrum Controller keyboard — 2026-12-06
 
 The keyboard maps supported host punctuation to Spectrum Symbol Shift

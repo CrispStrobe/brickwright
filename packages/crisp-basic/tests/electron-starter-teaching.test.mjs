@@ -5,6 +5,16 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {runBasic, suiteRoot} from './helpers/electron-starter.mjs';
 
+test('intro clock entry and command folding reject malformed input without changing empty input', async t => {
+    const result = await runBasic(t, 'intro', `
+PRINT LEN(FNmenuUpper$(""));" ";FNmenuUpper$("nPq1")
+PRINT FNmenuClockValid("00:00:00");" ";FNmenuClockValid("23:59:59")
+PRINT FNmenuClockValid("24:00:00");" ";FNmenuClockValid("12:60:00");" ";FNmenuClockValid("12:00:60")
+PRINT FNmenuClockValid("12-00-00");" ";FNmenuClockValid("a2:00:00");" ";FNmenuClockValid("1:00:00");" ";FNmenuClockValid("")
+`);
+    assert.deepEqual(result.text.trim().split(/\s+/), ['0', 'NPQ1', '-1', '-1', '0', '0', '0', '0', '0', '0', '0']);
+});
+
 const lines = result => result.text.replace(/\r\n/g, '\n').trim().split('\n');
 
 test('teaching programs identify their licence and expose a separate main procedure', async () => {
@@ -50,6 +60,38 @@ PROCtypeReset("test"):PROCtypeKey("Q")
 PRINT STR$(typingQuit%);",";STR$(typingGood%);",";STR$(typingErrors%)
 `);
     assert.deepEqual(lines(result), ['1,1,0', '2,1,-1', '-1,2,12000', '-1,0,0']);
+});
+
+test('keyboard lessons separate key finding, exact case, and sentence practice', async t => {
+    const result = await runBasic(t, 'keyboard', `
+PROCkeyboardLesson(1,0)
+PRINT STR$(keyboardStage%);",";typingTarget$
+FOR i%=1 TO LEN(typingTarget$):PROCtypeKey(MID$(typingTarget$,i%,1)):NEXT
+PRINT STR$(typingDone%);",";STR$(typingErrors%)
+PROCkeyboardLesson(2,0):PROCtypeKey("A"):PROCtypeKey("a"):PROCtypeKey("a"):PROCtypeKey("A")
+PRINT STR$(typingGood%);",";STR$(typingErrors%);",";STR$(typingDone%)
+PROCkeyboardLesson(3,2)
+PRINT STR$(keyboardStage%);",";typingTarget$
+PROCtypeKey("ab")
+PRINT STR$(typingGood%);",";STR$(typingErrors%)
+PROCkeyboardLesson(0,0)
+PRINT STR$(keyboardStage%);",";STR$(typingGood%);",";STR$(typingErrors%)
+`);
+    assert.deepEqual(lines(result), [
+        '1,asdfjkl;1234567890', '-1,0', '2,2,0',
+        '3,slow and steady fingers find a rhythm', '0,0', '1,0,0'
+    ]);
+});
+
+test('keyboard guide identifies letter keys and handles the signed timer boundary', async t => {
+    const result = await runBasic(t, 'keyboard', `
+PRINT FNkeyboardKey$("a");",";FNkeyboardKey$("A");",";FNkeyboardKey$("!");",";FNkeyboardKey$(" ")
+PRINT STR$(FNkeyboardShift("A"));",";STR$(FNkeyboardShift("a"));",";STR$(FNkeyboardShift(""))
+PRINT STR$(FNtypingElapsed(-2147483596,2147483600));",";STR$(FNtypingElapsed(350,100))
+PROCtypeReset("")
+PRINT STR$(typingDone%);",";STR$(FNtypingAccuracy);",";STR$(FNtypingRate(0))
+`);
+    assert.deepEqual(lines(result), ['A,A,1, ', '-1,0,0', '100,250', '-1,1,0']);
 });
 
 test('rivergame rejects absent cargo without moving and follows a complete safe solution', async t => {
@@ -118,14 +160,14 @@ PROCturtleReset:PROCturtleTravel(100)
 PRINT STR$(turtleLines%);",";STR$(turtleFromX(0));",";STR$(turtleToX(0))
 turtlePen%=0:PROCturtleTravel(100)
 PRINT STR$(turtleLines%);",";STR$(turtleX)
-turtlePen%=-1:turtleLines%=2048:PROCturtleTravel(10)
+turtlePen%=-1:turtleLines%=512:PROCturtleTravel(10)
 PRINT STR$(turtleLines%);",";STR$(turtleX);",";STR$(turtleFull%)
 turtlePen%=0:PROCturtleTravel(-10)
 PRINT STR$(turtleLines%);",";STR$(turtleX);",";STR$(turtleFull%)
 PROCturtleReset
 PRINT STR$(turtleLines%);",";STR$(turtleFull%)
 `);
-    assert.deepEqual(lines(result), ['1,640,740', '1,840', '2048,840,-1', '2048,830,0', '0,0']);
+    assert.deepEqual(lines(result), ['1,640,740', '1,840', '512,840,-1', '512,830,0', '0,0']);
 });
 
 test('solver finishes the original maze and traces its route without entering walls', async t => {
@@ -172,5 +214,42 @@ test('intro only accepts whole menu indices within the displayed list', async t 
 PRINT STR$(FNmenuNumber("1"));",";STR$(FNmenuNumber("18"));",";STR$(FNmenuNumber("0"));",";STR$(FNmenuNumber("19"))
 PRINT STR$(FNmenuNumber("1x"));",";STR$(FNmenuNumber("1.0"));",";STR$(FNmenuNumber(""));",";STR$(FNmenuNumber("../file"))
 `);
-    assert.deepEqual(lines(result), ['1,18,0,0', '0,0,0,0']);
+    assert.deepEqual(lines(result), ['1,18,0,19', '0,0,0,0']);
+});
+
+test('intro resolves complete names case-insensitively and keeps keyboard selection on the displayed page', async t => {
+    const result = await runBasic(t, 'intro', `
+PROCmenuInit
+PRINT STR$(FNmenuChoice(" piano "));",";STR$(FNmenuChoice("TURTLE"));",";STR$(FNmenuChoice("18"))
+PRINT STR$(FNmenuChoice("pian"));",";STR$(FNmenuChoice("../piano"));",";STR$(FNmenuChoice("piano.bas"));",";STR$(FNmenuChoice(""))
+PROCmenuMove(-1)
+PRINT STR$(menuSelection%);",";STR$(menuPage%)
+PROCmenuMove(1):PROCmenuMove(9)
+PRINT STR$(menuSelection%);",";STR$(menuPage%)
+PROCmenuMove(9):PROCmenuMove(8)
+PRINT STR$(menuSelection%);",";STR$(menuPage%)
+PROCmenuMove(1)
+PRINT STR$(menuSelection%);",";STR$(menuPage%)
+`);
+    assert.deepEqual(lines(result), ['3,16,18', '0,0,0,0', '18,1', '9,1', '8,0', '9,1']);
+});
+
+test('intro activity cards match the shipped catalog and fit the native 40-column screen', async t => {
+    const manifest = JSON.parse(await readFile(new URL('manifest.json', suiteRoot), 'utf8'));
+    const result = await runBasic(t, 'intro', `
+PROCmenuInit
+FOR i%=0 TO 18
+PRINT menuNames$(i%);"|";menuNotes$(i%);"|";menuControls$(i%);"|";menuTry$(i%)
+NEXT
+`);
+    const entries = lines(result).map(line => line.split('|'));
+    assert.equal(entries.length, manifest.programs.length);
+    for (const [id, summary, controls, tryThis] of entries) {
+        const program = manifest.programs.find(entry => entry.id === id);
+        assert.ok(program, id);
+        assert.deepEqual({summary, controls, try: tryThis},
+            {summary: program.summary, controls: program.controls, try: program.try}, id);
+        assert.ok(summary.length <= 35, `${id}: description fits after the list indent`);
+        assert.ok(controls.length <= 38 && tryThis.length <= 38, `${id}: card text fits`);
+    }
 });

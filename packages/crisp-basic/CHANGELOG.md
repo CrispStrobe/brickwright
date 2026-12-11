@@ -9,6 +9,40 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+- Add a [single-file bilingual player and BASIC editor](examples/electron-starter/README.md#play-and-edit-in-a-web-browser).
+  Connect all three tone oscillators to their gain nodes and flush incomplete
+  screens before timed keyboard waits. Exercise both language editions in
+  Chromium, the Brickwright runner and the independent compiled WASM host.
+- Add surveys and a three-leg flight tutor, Storm, six tactics exercises,
+  editable drawing procedures and a robot lab with 24 strategies across
+  eleven boards. Use German letters in the launcher, activities and guest
+  book. Record [174 more historical checkpoints](validation/electron-starter-depth-20261210/README.md).
+
+- Complete the [Electron starter collection](examples/electron-starter/README.md)
+  with BYE and guided cassette and book tours. Add visitor memory, a turnable
+  cassette, manual maze walking, Turtle grid commands, seven-ink sketching,
+  two piano layouts, six keyboard lessons, interactive plots, a clock with
+  three views, new game challenges and interactive scenes. The package keeps
+  direct launches, menu return and a running clock. Switch all 19 activities
+  between English and German with L in INTRO or start with `--lang de`.
+  Try the three-ring driving course, tactical hints, braking cues, a moving
+  aim guide, paint commands and optional free walking. [Emulator comparison
+  and new SDL output](validation/electron-starter-workflows-20261210/README.md)
+
+- CrispBASIC CPC and the `cpc-fw` build of CrispBASIC Compact start the
+  background ROMs with KL ROM WALK, as Locomotive BASIC does, so that Open
+  CPC firmware's extension ROM in slot 7 (`build/cpc-ext.rom`: the maths
+  pack, key expansions and the screen pack, CrispStrobe/open-cpc-firmware#11)
+  takes over its jumpblock entries; CrispBASIC CPC's HIMEM is below what the
+  ROMs take. Both test harnesses load `cpc-ext.rom` into slot 7
+  (`CPC_EXT`), and CrispBASIC CPC's harness patches the jumpblock only once
+  the firmware has written the whole entry.
+
+- CrispBASIC Compact's `cpc-fw` test harness hosts files through Open CPC
+  firmware's own cassette entries and file doorbell (request block `&B580`,
+  CrispStrobe/open-cpc-firmware#9) instead of standing in for the entries
+  with a stub in RAM; `tests/fw-keywords.mjs` needs that firmware.
+
 - CrispBASIC CPC and the `cpc-fw` build of CrispBASIC Compact use the CPC
   6128's memory map, which Open CPC firmware now follows (its RAM from
   `&B100`, the high kernel jumpblock at `&B900`, the foreground ROM entered
@@ -47,6 +81,16 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
   (slot 2) holds the machine keywords, their firmware hooks and the stored
   copy of the common code, so ROM 1 and ROM 2 have room for new keywords
   (`compact/README.md`). Loaders need `slot2.rom` in upper ROM slot 2.
+- CrispBASIC Compact's Locomotive extensions gain the file keywords
+  (`OPENIN`, `OPENOUT`, `CLOSEIN`, `CLOSEOUT`, `#9` on `PRINT`/`INPUT`/`LINE
+  INPUT`, `WRITE`, `EOF`, `LOAD`, `SAVE`, `RUN "file"`, `CHAIN [MERGE]`,
+  `MERGE`, `CAT`) behind new `HAL_HAS_FILES` hooks: stdio on the host, the
+  cassette/AMSDOS entries on the CPC (`src/files.c`, ROM 3), `RUN line`,
+  keywords written without a following space (`FORn=0TO15`, `DIMvA(0,15)`),
+  and `MEMORY` keeps the variables and only refuses an address in the arena
+  below the program; on `cpc-fw` an address below Compact's RAM is accepted,
+  and `POKE`, `CALL` and `LOAD` into Compact's own RAM are "Memory full". `INPUT` strips the quotes of a quoted item; `LINE INPUT` reads
+  the whole line.
 - Add physical-line and BASIC-line breakpoints to the
   [compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger).
 - Let compiled WASM programs delete closed files in their

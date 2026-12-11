@@ -9,8 +9,8 @@ a nested MOS call with its return address still on the guest stack.
 Omit the callback to keep the existing finite-input behaviour.
 
 Use the default fixed 16 MiB linear memory for expanded applications.
-The build reserves 512 KiB of it for the C stack when the generated
-program includes both the NMOS guest profile and graphics requests.
+The build reserves 1 MiB of it for the C stack when the generated program
+uses the graphics host, including mixed NMOS 6502 programs.
 This enables the nested TURTLE command parser. A smaller memory
 budget keeps the usual 64 KiB stack unless you supply `stackBytes`
 to `buildCompiledC`. The 6502 stack remains in guest page one.

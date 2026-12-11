@@ -19,7 +19,9 @@ static fwregs R;   /* R.ix: IX for the call (0 = left alone by the hooks) */
 #define CARRY     (R.f & 1)
 #define ZERO      (R.f & 0x40)
 
-static void fw(u16 entry) { fw_call(entry, &R); }
+/* the flags go in too: carry and zero clear, so an entry the firmware does
+   not have (it returns at once) reports a failure where carry means success */
+static void fw(u16 entry) { R.f = 0; fw_call(entry, &R); }
 static void fwa(u16 entry, u8 a) { R.a = a; fw(entry); }
 
 /* GRA MOVE / PLOT / LINE / TEST, ABSOLUTE (+3: RELATIVE): DE = x, HL = y */
@@ -98,6 +100,73 @@ void hal_call(u16 addr, u8 n, u16 *args)
     R.ix = 0;
 }
 u8 hal_pos(u8 w) { fw(0xBB78); return w ? R.l : R.h; }   /* TXT GET CURSOR */
+
+/* Compact's own RAM: the common code and data from &4000, the arena up to
+   HIMEM (program, variables, strings, file buffers), and from the direct-
+   mode line (DBUF, &AB80) the stack up to &B0FF (hal/cpc/crt0_fw.s). RAM
+   below &4000 and between HIMEM and DBUF is the program's. */
+u8 hal_owned(u16 a, u16 n)
+{
+    u16 e;
+    if (!n) return 0;
+    e = a + n - 1;
+    if (e < a) e = 0xFFFF;
+    return (e >= 0x4000 && a < (u16)str_top) || (e >= (u16)DBUF && a < 0xB100);
+}
 s16 hal_rdchar(void) { fw(0xBB60); return CARRY ? R.a : -1; }   /* TXT RD CHAR */
+
+#ifdef HAL_HAS_FILES
+/* files through the cassette manager's entries, which AMSDOS takes over
+   for discs: CAS IN/OUT OPEN with a 2 KiB buffer (B = name length, HL =
+   name, DE = buffer; carry = done, else Z = ESC). AMSDOS, and Open CPC
+   firmware as it does, reports a missing file itself ("NAME    .EXT not
+   found") and returns Z with A bit 7 set (A = &92: an error already
+   reported): that is "File not found", not ESC. */
+static u8 cas_open(u16 entry, const u8 *name, u8 len, u8 *buf)
+{
+    R.b = len; SET_HL(name); SET_DE(buf);
+    fw(entry);
+    return CARRY ? 0 : (ZERO && !(R.a & 0x80)) ? E_BREAK : E_NOTFOUND;
+}
+#define FT_KIND (R.a & 0x0E)            /* file type: 0 BASIC, 2 binary, 6 ASCII */
+u8 hal_fopen(u8 out, const u8 *name, u8 len, u8 *buf)
+{
+    u8 e = cas_open(out ? 0xBC8C : 0xBC77, name, len, buf);
+    if (e || out) return e && out ? E_NOFILE : e;
+    if (FT_KIND != 6) { fw(0xBC7D); return E_FTYPE; }   /* not ASCII: CAS IN ABANDON */
+    return 0;
+}
+int hal_fgetc(void)                             /* CAS IN CHAR; &1A ends ASCII files */
+{
+    fw(0xBC80);
+    return CARRY && R.a != 0x1A ? R.a : -1;
+}
+u8 hal_feof(void) { fw(0xBC89); return !CARRY; }   /* CAS TEST EOF */
+void hal_fputc(u8 c) { fwa(0xBC95, c); }        /* CAS OUT CHAR */
+void hal_fclose(u8 out) { fw(out ? 0xBC8F : 0xBC7A); }   /* CAS OUT / IN CLOSE */
+u8 hal_fload(const u8 *name, u8 len, u16 addr, u8 *buf)
+{
+    u8 e = cas_open(0xBC77, name, len, buf);
+    if (e) return e;
+    if (!FT_KIND || FT_KIND == 6) { fw(0xBC7D); return E_FTYPE; }   /* BASIC or ASCII */
+    if (!addr) addr = (u16)GET_DE();            /* the address in the header */
+    if (hal_owned(addr, (u16)(R.c | ((u16)R.b << 8)))) { fw(0xBC7D); return E_MEM; }   /* over Compact */
+    SET_HL(addr);
+    fw(0xBC83);                                 /* CAS IN DIRECT */
+    e = CARRY ? 0 : E_EOF;
+    fw(0xBC7A);
+    return e;
+}
+u8 hal_fsave(const u8 *name, u8 len, u16 addr, u16 n, u16 entry, u8 *buf)
+{
+    if (cas_open(0xBC8C, name, len, buf)) return E_NOFILE;
+    SET_HL(addr); SET_DE(n); R.c = (u8)entry; R.b = (u8)(entry >> 8);
+    fwa(0xBC98, 2);                             /* CAS OUT DIRECT, binary */
+    if (!CARRY) { fw(0xBC92); return E_NOFILE; }
+    fw(0xBC8F);
+    return 0;
+}
+u8 hal_fcat(u8 *buf) { SET_DE(buf); fw(0xBC9B); return 0; }   /* CAS CATALOG */
+#endif
 
 #endif

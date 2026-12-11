@@ -148,6 +148,20 @@ test('ATmega168P rejects an oversized real ELF before replacing an existing HEX'
     assert.equal(await readFile(output, 'utf8'), 'previous firmware');
 });
 
+test('interactive WASM reserves room for nested BASIC calls and respects a supplied stack', wasmOptions, async t => {
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.c');
+    const target = 'wasm32-brickwright';
+    await writeFile(sourcePath, generated('PRINT GET\nEND\n', target));
+    for (const [stackBytes, expected] of [[undefined, 1048576], [131072, 131072]]) {
+        const output = path.join(directory, expected + '.wasm');
+        const built = await buildExtendedCompiledC({sourcePath, target, output, cc: wasmCompiler, stackBytes});
+        assert.equal(built.resources.stackBytes, expected);
+        assert.equal(built.resources.linearMemoryBytes, 16 * 1024 * 1024);
+        assert.ok(built.commands[0].args.some(arg => arg.endsWith('STACK_SIZE=' + expected) ||
+            arg.endsWith('stack-size=' + expected)));
+    }
+});
+
 for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
     test(`real ${target} command executes independent BASIC string, number and control flow`, wasmOptions, async t => {
         assert.equal(wasmAvailable, true, 'A WASI compiler is required');
@@ -157,6 +171,7 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.equal(result.validation.status, 'build-only');
         assert.equal(result.artifacts[0].format, 'wasm');
         assert.equal(result.resources.memoryGrowth, false);
+        assert.equal(result.resources.stackBytes, 65536);
         assert.ok(!result.commands[0].args.includes('-fwasm-exceptions'));
         assert.ok(!result.commands[0].args.includes('-sSUPPORT_LONGJMP=wasm'));
         assert.ok(!result.commands[0].args.includes('-lsetjmp'));

@@ -5,11 +5,10 @@ import {readFile} from 'node:fs/promises';
 import {createAssemblyInterpreter} from '../src/assembler/interpreter.mjs';
 import {createAssemblySession} from '../src/assembler/session.mjs';
 import {menuIds, workshopChecks} from './helpers/assembler-workshops.mjs';
-import {byeSource, starterWorkshops, withAssembly} from '../examples/assembler/electron-starter.mjs';
+import {classicSource, starterWorkshops, withAssembly} from '../examples/assembler/electron-starter.mjs';
 
 const options = {machine: 'electron'};
 const read = name => readFile(new URL('../examples/' + name + '.bas', import.meta.url), 'utf8');
-const starter = id => id === 'bye' ? byeSource : read('electron-starter/' + id);
 const lesson = name => read('assembler/electron/' + name);
 function run(source, extra, visit) {
     const vm = createAssemblyInterpreter(source, {...options, ...extra});
@@ -124,25 +123,26 @@ test('Electron reserves video even in MODE 6 and leaves the original profiles al
     assert.equal(original.electron, undefined);
 });
 
-test('the workshop menu covers every Starter in this branch twice, with distinct English and German listings', async () => {
+test('the classic menu covers every Starter twice, with distinct English and German listings', async () => {
     const titles = new Set(starterWorkshops.map(row => row.title));
     const ids = Object.keys(workshopChecks);
     assert.equal(titles.size, 2 * ids.length);
     const manifest = JSON.parse(await readFile(new URL('../examples/electron-starter/manifest.json', import.meta.url)));
-    assert.deepEqual([...ids].sort(), [...manifest.programs.map(row => row.id), 'bye'].sort());
+    assert.deepEqual([...ids].sort(), manifest.programs.map(row => row.id).sort());
     for (const lang of ['en', 'de']) {
         const rows = starterWorkshops.filter(row => row.lang === lang);
         assert.deepEqual(rows.map(row => row.id), ids);
         assert.ok(rows.every(row => row.hint.includes('&72') || row.hint.includes('&0072')));
     }
-    const piano = await read('electron-starter/piano');
+    assert.throws(() => classicSource('constructor'), /Unknown Electron workshop/);
+    const piano = classicSource('piano');
     assert.throws(() => withAssembly('piano', piano, 'fr'), /language/);
     assert.throws(() => withAssembly('piano', piano.replace('PROCmain', 'PROCother')), /changed/);
 });
 
 for (const {id, input, lang, title} of starterWorkshops) {
-    test('Electron Starter mixed workshop · ' + title, async () => {
-        const source = withAssembly(id, await starter(id), lang);
+    test('Electron Starter mixed workshop · ' + title, () => {
+        const source = withAssembly(id, classicSource(id), lang);
         const [byte, en, de] = workshopChecks[id];
         let count = 0;
         const {memory, electron, screen, variables, arrays} = run(source, {input}, step => {
@@ -186,9 +186,9 @@ for (const {id, input, lang, title} of starterWorkshops) {
 // Run the same journeys again with an initially empty keyboard. No key
 // exists until the program is actually waiting for it.
 for (const lang of ['en', 'de']) {
-    test('each ' + lang + ' workshop waits for its player and consumes one live character at a time', async () => {
+    test('each ' + lang + ' workshop waits for its player and consumes one live character at a time', () => {
         for (const {id, input} of starterWorkshops.filter(w => w.lang === lang)) {
-            const source = withAssembly(id, await starter(id), lang);
+            const source = withAssembly(id, classicSource(id), lang);
             const vm = createAssemblyInterpreter(source, {...options, live: true});
             let index = 0, writes = 0;
             for (const event of vm.events) {
@@ -211,8 +211,8 @@ for (const lang of ['en', 'de']) {
         }
     });
 
-    test('INTRO ' + lang + ' maps validated numbers to the matching local edition and supports cancel', async () => {
-        const source = withAssembly('intro', await read('electron-starter/intro'), lang);
+    test('INTRO ' + lang + ' maps validated numbers to the matching local edition and supports cancel', () => {
+        const source = withAssembly('intro', classicSource('intro'), lang);
         for (const [i, id] of menuIds.entries()) {
             const state = run(source, {input: ' ' + (i + 1) + '\n'});
             assert.equal(state.variables['starter$'], id);
@@ -227,15 +227,15 @@ for (const lang of ['en', 'de']) {
     });
 }
 
-test('CLOCK can end before its time is set', async () => {
-    const clock = withAssembly('clock', await read('electron-starter/clock'));
+test('CLOCK can end before its time is set', () => {
+    const clock = withAssembly('clock', classicSource('clock'));
     for (const input of ['Q\n', '10\nQ\n', '10\n20\nQ\n']) {
         assert.equal(run(clock, {input}).variables['marker%'], 0);
     }
 });
 
 async function liveWorkshop(t, name, lang = 'en') {
-    const source = withAssembly(name, await starter(name), lang);
+    const source = withAssembly(name, classicSource(name), lang);
     const session = await createAssemblySession(source, {...options, live: true});
     t.after(() => session.stop());
     async function play(input = '', elapsedCs = 0, watches = []) {
@@ -301,7 +301,7 @@ test('the live games progress, restart in place and finish via Q', async t => {
 });
 
 test('BYE counts distinct activity bits and supports an editable bilingual finale with undo and redo', () => {
-    const source = withAssembly('bye', byeSource, 'de');
+    const source = withAssembly('bye', classicSource('bye'), 'de');
     // Set three activity bits plus one above the range. INTRO and BYE
     // should never contribute to the visit total.
     const recap = run('Z%=&454C53:S%=&30009\n' + source, {input: 'Q'});

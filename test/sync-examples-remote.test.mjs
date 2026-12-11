@@ -57,7 +57,7 @@ function fixture(t) {
     files['src/unrelated.js'] = 'export default 1;\n';
     for (const [name, bytes] of Object.entries(files)) put(source, name, bytes);
     for (const [name, bytes] of Object.entries(expected)) put(gallery, name, bytes);
-    for (const script of ['sync-examples.mjs', 'lib-pin.mjs']) {
+    for (const script of ['sync-examples.mjs', 'lib-pin.mjs', 'lib/circuit-terminal-audit.mjs']) {
         put(root, `scripts/${script}`, readFileSync(new URL(`../scripts/${script}`, import.meta.url)));
     }
     put(root, 'vendor-pins.json', JSON.stringify({'sb3-creator': BEFORE}, null, 2) + '\n');

@@ -5,13 +5,15 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createNativeSession} from '../src/native-session.mjs';
 import {detokenizeBbc, isTokenizedBbc} from '../src/detokenize.mjs';
+import {starterSource} from '../scripts/electron-starter-locale.mjs';
 import {prepareSource} from '../src/source.mjs';
-import {packageElectronStarter, starterSourceDirectory, tokenizeStarterSource} from '../scripts/package-electron-starter.mjs';
+import {packageElectronStarter, starterMenuSource, starterSourceDirectory, tokenizeStarterSource} from '../scripts/package-electron-starter.mjs';
 import {nativeOptions} from './native-test-target.mjs';
+import {runBasic} from './helpers/electron-starter.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const listing = source => prepareSource(source).lines.map(line =>
@@ -21,6 +23,16 @@ async function workspace(t) {
     const directory = await mkdtemp(join(tmpdir(), 'crisp-starter-package-test-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     return directory;
+}
+
+async function packagedPaths(directory, prefix = '') {
+    const paths = [];
+    for (const entry of await readdir(directory, {withFileTypes: true})) {
+        const path = prefix + entry.name;
+        if (entry.isDirectory()) paths.push(...await packagedPaths(join(directory, entry.name), path + '/'));
+        else paths.push(path);
+    }
+    return paths.sort();
 }
 
 async function chain(t, directory, filename, input = '') {
@@ -81,15 +93,26 @@ test('starter package is reproducible and every shipped byte has a verified inte
     const second = await packageElectronStarter({sourceDir, outputDir: join(directory, 'second'), native: nativeOptions()});
     assert.deepEqual(second.manifest, first.manifest);
     const manifest = JSON.parse(await readFile(join(sourceDir, 'manifest.json'), 'utf8'));
-    assert.equal(manifest.programs.length, 18);
+    assert.equal(manifest.programs.length, 19);
     assert.equal(first.manifest.entryPoint, 'intro.bbc');
     assert.equal(first.manifest.tokenizer.nativeExecutableSha256,
         digest(await readFile(nativeOptions().executable)));
-    assert.equal(first.manifest.files.filter(file => file.path.endsWith('.bbc')).length, manifest.programs.length);
+    const menuPrograms = manifest.programs.filter(program => program.id !== 'intro');
+    assert.deepEqual(first.manifest.languages, ['en', 'de']);
+    const prefixes = ['', 'de-'];
+    assert.deepEqual(first.manifest.menuPrograms, prefixes.flatMap(prefix => menuPrograms.map(program => {
+        const id = prefix + program.id;
+        return {id, source: `menu/${id}.bas`, file: `menu/${id}.bbc`, standaloneSource: id + '.bas'};
+    })));
+    assert.equal(first.manifest.menuPrograms.length, 36);
+    assert.equal(first.manifest.files.filter(file => file.path.endsWith('.bbc')).length,
+        prefixes.length * (manifest.programs.length + menuPrograms.length));
     const paths = first.manifest.files.map(file => file.path);
     assert.deepEqual(paths, [...new Set(paths)].sort());
+    assert.deepEqual(await packagedPaths(first.outputDir), [...paths, 'package-manifest.json'].sort());
     for (const path of ['LICENSE', 'README.md', 'PROVENANCE.md', 'manifest.json', 'run.mjs',
         'specs/teaching.md', 'specs/graphics.md', 'specs/games.md']) assert.ok(paths.includes(path), path);
+    let relativeDocLinks = 0;
     for (const file of first.manifest.files) {
         const one = await readFile(join(first.outputDir, file.path));
         assert.deepEqual(await readFile(join(second.outputDir, file.path)), one, file.path);
@@ -98,7 +121,23 @@ test('starter package is reproducible and every shipped byte has a verified inte
         const details = await stat(join(first.outputDir, file.path));
         assert.equal(details.mtimeMs, 0, file.path);
         if (process.platform !== 'win32') assert.equal(details.mode & 0o777, Number.parseInt(file.mode, 8), file.path);
+        if (file.path.endsWith('.md')) {
+            // Inline links and images in the distributed docs must survive
+            // relocation. Repository-only resources use absolute web URLs.
+            for (const [, destination] of one.toString('utf8').matchAll(/\[[^\]\n]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+                if (/^(?:#|[a-z][a-z0-9+.-]*:|\/\/)/i.test(destination)) continue;
+                const target = resolve(dirname(join(first.outputDir, file.path)),
+                    decodeURIComponent(destination.split(/[?#]/, 1)[0]));
+                const inside = relative(first.outputDir, target);
+                assert.ok(!isAbsolute(inside) && inside.split(sep)[0] !== '..',
+                    `${file.path}: link escapes the generated package: ${destination}`);
+                assert.ok(await stat(target).catch(() => false),
+                    `${file.path}: missing packaged link target: ${destination}`);
+                relativeDocLinks++;
+            }
+        }
     }
+    assert.ok(relativeDocLinks > 0, 'verify the shipped relative documentation links');
     assert.deepEqual(await readFile(join(first.outputDir, 'package-manifest.json')),
         await readFile(join(second.outputDir, 'package-manifest.json')));
     for (const program of manifest.programs) {
@@ -108,6 +147,36 @@ test('starter package is reproducible and every shipped byte has a verified inte
         assert.ok(isTokenizedBbc(tokens), program.id);
         assert.equal(detokenizeBbc(tokens), listing(original.toString('utf8')), program.id);
         assert.equal(tokens.includes(Buffer.from('starter-tokenize.bbc')), false, program.id);
+        assert.doesNotMatch(original.toString('utf8'), /PROCstarterMenuReturn/, program.id);
+        if (program.id !== 'intro') {
+            const menuSource = await readFile(join(first.outputDir, `menu/${program.id}.bas`), 'utf8');
+            const menuTokens = await readFile(join(first.outputDir, `menu/${program.id}.bbc`));
+            assert.equal(menuSource, starterMenuSource(original.toString('utf8')), program.id);
+            assert.match(menuSource, /^PROCmain\nPROCstarterMenuReturn\nEND$/m, program.id);
+            assert.match(menuSource, /IF Z%<>&454C53 ENDPROC/, program.id);
+            assert.ok(isTokenizedBbc(menuTokens), program.id);
+            assert.equal(detokenizeBbc(menuTokens), listing(menuSource), `menu/${program.id}`);
+            assert.equal(menuTokens.includes(Buffer.from('starter-tokenize.bbc')), false, program.id);
+        }
+    }
+    const cards = JSON.parse(await readFile(join(first.outputDir, 'de/activities.json')));
+    assert.deepEqual(Object.keys(cards).sort(), manifest.programs.map(p => p.id).sort());
+    for (const {id, file} of manifest.programs) {
+        const standalone = await readFile(join(first.outputDir, 'de-' + file), 'utf8');
+        const binary = await readFile(join(first.outputDir, 'de-' + id + '.bbc'));
+        assert.equal(detokenizeBbc(binary), listing(standalone), id);
+        assert.doesNotMatch(standalone, /PROCstarterMenuReturn/);
+        if (id === 'intro') {
+            for (const card of Object.values(cards)) {
+                for (const text of Object.values(card)) assert.ok(standalone.includes('"' + text + '"'), text);
+            }
+            continue;
+        }
+        const adapter = await readFile(join(first.outputDir, 'menu/de-' + file), 'utf8');
+        assert.equal(adapter, starterMenuSource(standalone, 'de'));
+        assert.match(adapter, /CHAIN @dir\$\+"de-intro.bbc"/);
+        assert.equal(detokenizeBbc(await readFile(join(first.outputDir, 'menu/de-' + id + '.bbc'))),
+            listing(adapter), 'German menu program ' + id);
     }
     const actual = await chain(t, first.outputDir, 'message.bbc', 'Q');
     const reference = createNativeSession(nativeOptions());
@@ -116,8 +185,64 @@ test('starter package is reproducible and every shipped byte has a verified inte
     assert.equal(expected.status, 'completed');
     assert.deepEqual(actual.output, expected.output);
     assert.match(actual.text, /MESSAGE - turning the page/);
-    assert.match(await readFile(join(first.outputDir, 'intro.bas'), 'utf8'), /CHAIN @dir\$\+name\$\+"\.bbc"/);
+    assert.match(await readFile(join(first.outputDir, 'intro.bas'), 'utf8'), /CHAIN @dir\$\+"menu\/"\+menuPrefix\$\+name\$\+"\.bbc"/);
     assert.match(await readFile(join(first.outputDir, 'run.mjs'), 'utf8'), /scripts\/run-sdl-native\.mjs/);
+
+    // Discovery remains usable without the runtime or a repository nearby.
+    const inspect = args => {
+        const result = spawnSync(process.execPath, [join(first.outputDir, 'run.mjs'), ...args], {
+            cwd: directory, encoding: 'utf8', timeout: 10000,
+            env: {...process.env, CRISP_BASIC_ROOT: join(directory, 'no-runtime')}
+        });
+        assert.ifError(result.error);
+        return result;
+    };
+    const help = inspect(['--help']);
+    assert.equal(help.status, 0, help.stderr);
+    assert.match(help.stdout, /Usage: node run\.mjs/);
+    const list = inspect(['--list']);
+    assert.equal(list.status, 0, list.stderr);
+    assert.equal(list.stdout.trim().split('\n').length, manifest.programs.length);
+    for (const entry of manifest.programs) assert.match(list.stdout, new RegExp(`\\b${entry.id}\\b`));
+    const info = inspect(['--info', 'TURTLE.BAS']);
+    assert.equal(info.status, 0, info.stderr);
+    assert.match(info.stdout, /REPEAT 4 \[F 140; L 90\]/);
+    assert.match(info.stdout, /Source: turtle\.bas/);
+    for (const args of [['--info'], ['missing'], ['../turtle']]) {
+        const refused = inspect(args);
+        assert.equal(refused.status, 2);
+        assert.match(refused.stderr, /Unknown activity:.*Use --list/);
+        assert.doesNotMatch(refused.stderr, /\n\s+at /, 'give a useful CLI message without a stack trace');
+    }
+
+    const german = inspect(['--lang', 'DE', '--info', 'TURTLE.BAS']);
+    assert.equal(german.status, 0, german.stderr);
+    assert.match(german.stdout, /Tasten: .*GRID/);
+    assert.match(german.stdout, /Quelle: de-turtle\.bas\nStart: node run\.mjs --lang de turtle/);
+    const translatedList = inspect(['--list', '--lang=de']);
+    assert.equal(translatedList.status, 0);
+    for (const {summary} of Object.values(cards)) assert.ok(translatedList.stdout.includes(summary), summary);
+    assert.match(inspect(['--help','--lang','de']).stdout, /Sprache/);
+    assert.equal(inspect(['--lang','en','--list']).stdout, list.stdout);
+    for (const args of [['--lang=fr'], ['--lang'], ['--lang', '../de']]) {
+        const refused = inspect(args);
+        assert.equal(refused.status, 2);
+        assert.match(refused.stderr, /--lang en or --lang de/);
+    }
+
+    // Record the runner arguments independently of the real SDL journeys.
+    const stub = join(directory, 'no-runtime', 'scripts');
+    await mkdir(stub, {recursive: true});
+    await writeFile(join(stub, 'run-sdl-native.mjs'), 'console.log(JSON.stringify(process.argv.slice(2)))');
+    for (const [args, expected] of [
+        [['--lang=DE'], ['de-intro.bbc']],
+        [['Piano.bas', '--lang', 'de', 'user argument'], ['de-piano.bbc', 'user argument']],
+        [['--lang', 'en', 'clock'], ['clock.bbc']]
+    ]) {
+        const call = inspect(args);
+        assert.equal(call.status, 0, call.stderr);
+        assert.deepEqual(JSON.parse(call.stdout), [join(first.outputDir, expected[0]), ...expected.slice(1)]);
+    }
 
     // Rebuilding an owned output replaces it deterministically.
     const rebuilt = await packageElectronStarter({sourceDir, outputDir: first.outputDir, native: nativeOptions()});
@@ -128,6 +253,41 @@ test('starter package is reproducible and every shipped byte has a verified inte
         /native tokenization failed/);
     assert.deepEqual(await readFile(join(first.outputDir, 'package-manifest.json')), before);
     assert.equal((await readdir(directory)).some(path => path.startsWith('.electron-starter-')), false);
+});
+
+test('menu adaptation requires the canonical entry and remains inert without its launcher cookie', async t => {
+    const directory = await workspace(t);
+    const original = 'REM Original fixture\nPROCmain\nEND\n\nDEF PROCmain\nPRINT "STANDALONE FINISHED"\nENDPROC\n';
+    const adapted = starterMenuSource(original);
+    assert.equal(original.includes('PROCstarterMenuReturn'), false);
+    assert.throws(() => starterMenuSource('PRINT "No canonical entry"\nEND\n'), /PROCmain \/ END entry/);
+    assert.throws(() => starterMenuSource(adapted), /unused return procedure name/);
+    const bytes = await tokenizeStarterSource(adapted, {native: nativeOptions()});
+    assert.equal(detokenizeBbc(bytes), listing(adapted));
+    await writeFile(join(directory, 'adapter.bbc'), bytes);
+    const result = await chain(t, directory, 'adapter.bbc');
+    assert.equal(result.text.replace(/\r\n/g, '\n'), 'STANDALONE FINISHED\n');
+});
+
+test('shared clock preserves fractional ticks across stores and repeated restores', async t => {
+    const result = await runBasic(t, 'clock', `
+Z%=&454C53:V%=&434C4B:X%=86399:W%=1000
+PROCclockRestore(1101)
+PRINT FNclockText$;",";STR$(clockRemainder%);",";STR$(clockShared%)
+PROCclockStore(1101)
+PRINT STR$(X%);",";STR$(W%)
+PROCclockRestore(1199):PROCclockStore(1199)
+PRINT FNclockText$;",";STR$(clockRemainder%);",";STR$(W%)
+PROCclockRestore(1200)
+PRINT FNclockText$;",";STR$(clockRemainder%)
+Z%=0:PROCclockRestore(1300)
+PRINT STR$(clockShared%)
+Z%=&454C53:V%=0:PROCclockRestore(1300)
+PRINT STR$(clockShared%)
+`);
+    assert.deepEqual(result.text.replace(/\r\n/g, '\n').trim().split('\n'), [
+        '00:00:00,1,-1', '0,1100', '00:00:00,99,1100', '00:00:01,0', '0', '0'
+    ]);
 });
 
 test('starter packager refuses source overlap and unowned output directories', async t => {
@@ -182,10 +342,24 @@ child.once('exit', code => { process.exitCode = code ?? 1; });
     assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(result.stdout);
     assert.equal(report.manifest.tokenizer.nativeExecutableSha256, digest(await readFile(selected.executable)));
+    assert.deepEqual(report.manifest.menuPrograms, []);
     assert.deepEqual(JSON.parse(await readFile(log, 'utf8')),
         {marker: '--marker=value with spaces', executable: selected.executable});
     assert.equal(detokenizeBbc(await readFile(join(outputDir, 'intro.bbc'))), listing(source));
     const invalid = spawnSync(process.execPath, [script, '--native-runner-arg=-cpu'], {encoding: 'utf8', timeout: 10000});
     assert.equal(invalid.status, 1);
     assert.match(invalid.stderr, /--native-runner-arg requires --native-runner/);
+});
+
+test('language selection is reversible, confined to the header and rejects ambiguous settings', () => {
+    const original = 'REM lang%=0\nlang%=0\nPROCmain\nEND\nPRINT "lang%=0"\n';
+    for (const source of [original, original.replaceAll('\n', '\r\n')]) {
+        const de = starterSource(source, 'sample', 'de');
+        assert.equal(de, source.replace(/\nlang%=0/, '\nlang%=1'));
+        assert.equal(starterSource(de, 'sample', 'en'), source);
+    }
+    for (const bad of ['PROCmain\nEND', original + 'lang%=0\n', 'PROCmain\nEND\nlang%=1']) {
+        assert.throws(() => starterSource(bad, 'sample', 'de'), /language setting/);
+    }
+    assert.throws(() => starterSource(original, 'sample', 'fr'), /en or de/);
 });

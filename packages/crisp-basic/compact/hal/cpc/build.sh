@@ -60,7 +60,7 @@ ROM3ASM=
 if [ -n "$FW" ]; then
   HAL=hal_fw
   FEATURES="-DHAL_HAS_TIME -DHAL_HAS_INKEY -DHAL_HAS_GRAPHICS -DHAL_HAS_SOUND -DHAL_HAS_ENVELOPES -DHAL_HAS_BREAK -DHAL_ECHO"
-  # the Locomotive extensions (src/loco.c) in ROM 2; the machine keywords
+  # the Locomotive extensions (src/loco.c, src/files.c), the machine keywords
   # (machine.c) and the extensions' firmware hooks in ROM 3.
   # RAM as on a CPC 6128 (the firmware hands over the pool &0040-&ABFF and the
   # static area &AC00-&B0FF): the common code from &4000 (up to DATA), the
@@ -73,8 +73,10 @@ if [ -n "$FW" ]; then
   ARENA=19200
   ARENA_TOP=0xAC80
   FEATURES="$FEATURES -DHAL_HAS_PEEKPOKE -DCB_LOCO -DHAL_HAS_LOCO -DARENA_SIZE=$ARENA -DARENA_AT=$((ARENA_TOP - ARENA)) -DMAXVARS=200 -DNAMESZ=1400"
-  COLD="token repl loco"
-  ROM3=machine
+  # files (src/files.c, ROM 3) through the cassette/AMSDOS entries, 2 KiB buffers
+  FEATURES="$FEATURES -DHAL_HAS_FILES -DHAL_FILE_BUF=2048"
+  COLD="token repl"
+  ROM3="machine loco files"
   ROM3HAL=hal_fwx
   ROM3ASM=fwx
   COLDOPT=--opt-code-size                        # cold code: size over speed

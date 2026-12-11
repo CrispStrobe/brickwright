@@ -1,0 +1,38 @@
+10/127 programs; 0 failures; file:examples/circuit-blink.bas
+20/127 programs; 0 failures; file:examples/compiler/interactive-cancel-point.bas
+30/127 programs; 0 failures; file:examples/compiler/interactive-event-sys.bas
+40/127 programs; 0 failures; file:examples/compiler/live-graphics.bas
+50/127 programs; 0 failures; file:examples/electron-starter/dodgems.bas
+60/127 programs; 0 failures; file:examples/electron-starter/planets.bas
+70/127 programs; 0 failures; file:examples/strings.bas
+80/127 programs; 0 failures; compiler:decimal source and VAL share BBC digit scaling and exponent conversion
+90/127 programs; 0 failures; compiler:string bytes slicing search and conversion
+100/127 programs; 0 failures; compiler:signed zero retains numeric profile semantics
+110/127 programs; 0 failures; interpreter:Latin-1 string bytes
+120/127 programs; 0 failures; formatting:general precision, default precision and ignored mode bits
+127/127 programs; 0 failures; formatting:localized formatting control and caller width restoration
+{
+  "status": "passed",
+  "census": {
+    "trackedBasicFiles": 76,
+    "reusableFixtures": 51,
+    "programs": 127,
+    "profiles": [
+      "native",
+      "binary64",
+      "pico",
+      "arduino-uno"
+    ]
+  },
+  "totals": {
+    "prepared": 127,
+    "emitted": 340,
+    "expectedRefusals": 168,
+    "interpreterExecutions": 0,
+    "unavailableNativePinReferences": 0,
+    "compiledExecutions": 0,
+    "exactComparisons": 0,
+    "failures": 0
+  },
+  "failures": []
+}

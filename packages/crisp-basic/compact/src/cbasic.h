@@ -218,12 +218,14 @@ enum {
   X_GRAPHICS, X_TAG, X_TAGOFF, X_FILL, X_FRAME, X_SPEED, X_CALL, X_CURSOR,
   X_MEMORY, X_ZONE, X_TRON, X_TROFF, X_ERASE, X_LINE, X_DEG, X_RAD,
   X_RELEASE, X_ERROR, X_RESUME, X_WAIT, X_OUT, X_MASK,
+  X_OPENIN, X_OPENOUT, X_CLOSEIN, X_CLOSEOUT, X_WRITE, X_LOAD, X_SAVE, X_CHAIN,
+  X_MERGE, X_CAT, X_WIDTH,
   /* functions (and words used inside other statements) */
   X_RND, X_INKEY, X_JOY, X_TEST, X_TESTR, X_XPOS, X_YPOS, X_REMAIN,
   X_ATN, X_TAN, X_FIX, X_ROUND, X_MAX, X_MIN, X_PI, X_STRING,
   X_SPACE, X_INSTR, X_UPPER, X_LOWER, X_HEX, X_BIN, X_TAB, X_SPC,
   X_USING, X_POS, X_VPOS, X_SQ, X_FN, X_CINT, X_CREAL, X_HIMEM,
-  X_FRE, X_ERR, X_ERL, X_XOR, X_UNT, X_COPYCHR,
+  X_FRE, X_ERR, X_ERL, X_XOR, X_UNT, X_COPYCHR, X_EOF,
   X_LAST
 };
 #define X_FIRSTFN X_RND
@@ -231,6 +233,11 @@ enum {
 #define E_WEND  (E_BREAK + 2)   /* Unexpected WEND */
 #define E_WHILE (E_BREAK + 3)   /* WEND missing */
 #define E_FN    (E_BREAK + 4)   /* Unknown user function */
+#define E_NOFILE (E_BREAK + 5)  /* File not open */
+#define E_EOF   (E_BREAK + 6)   /* EOF met */
+#define E_FTYPE (E_BREAK + 7)   /* File type error */
+#define E_FOPEN (E_BREAK + 8)   /* File already open */
+#define E_NOTFOUND (E_BREAK + 9) /* File not found */
 void loco_stmt(void);          /* tp after K_EXT */
 void loco_fn(void);            /* tp after K_EXT: pushes the value */
 void loco_print(void);         /* TAB/SPC/USING inside PRINT; tp at K_EXT */
@@ -241,6 +248,7 @@ void loco_stream(void);        /* "#n[,]" before a statement's arguments */
 u8  *loco_find(u8 *p, u8 x);   /* next K_EXT x token from p, across lines */
 u8   gosub_push(u8 *ret);      /* stmt.c: push a GOSUB frame returning to ret; the new depth */
 void loco_gra(u8 op);
+u16  eval_u16n(void);          /* loco.c: 0..65535 or -32768..-1 as 16 bits */
 const char *loco_num(const char *s, u8 *out);   /* &hex/&X binary or decimal */          /* x,y[,pen[,ink mode]]: 0 move 1 plot 2 line, +4 relative */
 void goto_line(u16 n);         /* stmt.c */
 extern u8 ev_armed;            /* nonzero while an EVERY/AFTER timer runs */
@@ -251,6 +259,16 @@ extern u16 err_goto;           /* ON ERROR GOTO line, 0 = none */
 extern u8 err_busy;            /* 1: an error was trapped, 2: its handler runs */
 void loco_trap(u8 code);       /* record an error for ON ERROR GOTO */
 void loco_mid(void);           /* MID$(...)= */
+u8  *loco_reserve(u16 n, u8 *top);  /* HIMEM to top (0: lower it by n): the new top */
+/* files (files.c, ROM 3 when banked): stream #9 */
+void loco_file(u8 x);          /* OPENIN .. CAT, and K_RUN for RUN "file"; tp after the keyword */
+s16  loco_eof(void);           /* EOF: -1 at the end of the input file or with none open */
+u8   file_line(u8 *buf, u8 max);   /* the next line of the input file into buf; 1 */
+void file_putc(char c);        /* out_c on stream #9 */
+extern u8 line_in;             /* LINE INPUT: the whole line into one string */
+extern u8 f_open;              /* files.c: bit 0 input file open, bit 1 output */
+extern u8 *f_buf[2];           /* files.c: the HAL's file buffers (below HIMEM), 0 = none yet */
+void run_restart(u16 line);    /* stmt.c: run the program from line (0: the start) in the current run loop */
 #endif
 
 /* cold statements and the REPL (repl.c) */

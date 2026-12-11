@@ -36,7 +36,8 @@ static const char *const errmsg[] = {
     , "Break"
 #endif
 #ifdef CB_LOCO
-    , "DATA exhausted", "Unexpected WEND", "WEND missing", "Unknown user function"
+    , "DATA exhausted", "Unexpected WEND", "WEND missing", "Unknown user function",
+    "File not open", "EOF met", "File type error", "File already open", "File not found"
 #endif
 };
 
@@ -258,6 +259,20 @@ static void stop_run(void)
     tp = DBUF; DBUF[0] = 0;
 }
 
+#ifdef CB_LOCO
+/* RUN "file", CHAIN: the program just loaded, from line n (0: its start),
+   in the run loop that is already going; n < 0: stop (LOAD, MERGE) */
+void run_restart(u16 n)
+{
+    nfor = ngos = 0;
+    if (n == 0xFFFF || !arena[0]) { stop_run(); return; }
+    if (!running) { running = 1; hal_mark(); }
+    curline = 0;
+    if (n) goto_line(n);
+    else { curline = arena; tp = arena + 3; }
+}
+#endif
+
 void run_loop(void)
 {
     u8 c;
@@ -309,7 +324,18 @@ void run_loop(void)
         case K_INPUT: do_input(); break;
         case K_DIM: do_dim(); break;
         case K_LIST: list_prog(); break;
-        case K_RUN: run_prog(); return;
+        case K_RUN:
+#ifdef CB_LOCO
+            if (*tp == '"' || *tp == T_SVAR || *tp == T_SARR) { loco_file(K_RUN); break; }   /* RUN "file" */
+            if (!at_end()) {                                            /* RUN line */
+                u16 n = (u16)eval_int();
+                clear_vars();
+                loco_reset();
+                run_restart(n);
+                break;
+            }
+#endif
+            run_prog(); return;
 #ifdef HAL_HAS_PEEKPOKE
         case K_POKE: {
             u16 a = eval_u16();

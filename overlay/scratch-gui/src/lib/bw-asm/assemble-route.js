@@ -692,6 +692,9 @@ export async function compileC8086 (cSource, seams = {}) {
         bytes: image.bytes || image,
         format: image.format || 'com',
         target: 'i8086', route: 'local', org: image.org ?? 0x100,
+        // LEAVE, PUSH imm and three-operand IMUL (above): on an 8086 core they
+        // decode as other instructions and the program runs into its data.
+        variant: '80186',
         asm,
         symbols: image.symbols,
         warnings: [...(out.warnings || []), ...(image.warnings || [])],
@@ -761,6 +764,7 @@ export async function requestCBuild ({source, device}, seams = {}) {
         bytes: built.bytes, target, route: 'local', format,
         slotId: format, profile: 'dos',
         org: built.org ?? null,
+        variant: built.variant,
         asm: built.asm,
         warnings: (built.warnings || []).map(w => (typeof w === 'string' ?
             w : `${w.line ? `L${w.line}: ` : ''}${w.message}`)),

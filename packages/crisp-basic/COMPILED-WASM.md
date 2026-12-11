@@ -58,13 +58,13 @@ crispbasic compile gpio.bas --target wasm32-brickwright -o gpio.wasm
 `wasm32-wasi` supplies console input/output and time. `wasm32-brickwright`
 additionally imports the six typed functions `pin_mode`, `digital_write`,
 `digital_read`, `digital_toggle`, `delay` and `millis` from the `crispbasic`
-namespace when the application uses them. Both application targets default to
-16 MiB of fixed linear memory. The usual C stack is 64 KiB. Graphical
-programs compiled with `--assembler nmos6502` reserve 512 KiB for the C
-stack inside that same memory when it is at least 16 MiB. This accommodates
-the expanded TURTLE command parser. The build API honours explicit
-`stackBytes` and keeps the 64 KiB default for smaller memory budgets.
-Existing native and firmware build receipts are unchanged.
+namespace when the application uses them. Both application targets use fixed
+16 MiB linear memory by default.
+Programs using the graphics host reserve 1 MiB of that memory for the stack
+to support nested calls with strings. Console programs and custom budgets
+below 16 MiB default to 64 KiB. The build API accepts an explicit
+`stackBytes` override. Existing native/firmware
+build receipts and their separate build-only classification are unchanged.
 
 Both targets support the opt-in [CPU guests](examples/assembler/README.md#compiled-guest-abi).
 Compile with `--assembler nmos6502`, `--assembler w65c02` or [`--assembler z80`](examples/assembler/Z80.md).

@@ -62,8 +62,11 @@ selected identifier in `starter$`. It does not load files from disk.
 
 ## Source and checks
 
-The [builder](electron-starter.mjs) adapts the 17 activities and INTRO
-in this branch's [Starter manifest](../electron-starter/manifest.json).
+The [builder](electron-starter.mjs) adapts 17 activities and INTRO
+from the [classic sources](electron-classic-source.mjs) pinned at
+[a84bcaf2](https://github.com/CrispStrobe/crispbasic/tree/a84bcaf2f033fb19a8e808b00b820a7bac338f92/examples/electron-starter).
+Run `node scripts/sync-assembler-classic.mjs` with that commit available to
+regenerate the snapshot. Building the lab itself needs no Git history.
 It adds [BYE](electron-bye.mjs) from the expanded Starter collection
 at [7280bd8c](https://github.com/CrispStrobe/crispbasic/blob/7280bd8c30b1b355f3cef854fce8b606aec68f36/examples/electron-starter/bye.bas).
 That gives 18 activities plus INTRO in each language. The builder
@@ -77,7 +80,8 @@ The game palettes use four physical colours. ISLAND draws its sails in
 horizontal spans. GOMOKU uses IF tables for two CASE statements. KEYBOARD
 uses a graphics mode to draw its progress bar. The assembly interpreter
 stores BASIC variables and arrays outside the guest CPU's 32 KiB of RAM.
-These are mixed-language adaptations of the listings on this branch.
+Use `withAssembly(id, classicSource(id), lang)` for these shorter lessons.
+The [expanded workshops](ELECTRON-EXPANDED.md) have separate sources and input sequences.
 The lab does not emulate a tape drive or persistent learner records.
 
 Run `node --test tests/assembler-electron.test.mjs` for the watch values,

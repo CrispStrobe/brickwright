@@ -52,7 +52,13 @@ OSINIT:
         cp      #0xC3           ; ROM 1 starts with JP
         jr      nz, no_rom1
         call    r1_init
-        ld      de, #HIMEM_TOP
+        ld      de, #0x0040     ; start the background ROMs (Open CPC
+        ld      hl, #0xABFF     ;   firmware's extension ROM in slot 7), as
+        call    KL_ROM_WALK     ;   Locomotive BASIC does; HIMEM below what
+        ld      de, #0x0080 - 1 ;   they leave and the 16 SYMBOL AFTER 240
+        or      a               ;   characters (HL + 1 - &80: &AB80 when
+        sbc     hl, de          ;   they take nothing)
+        ex      de, hl
         ld      hl, #USER
         xor     a
         ret

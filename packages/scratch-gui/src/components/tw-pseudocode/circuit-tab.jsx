@@ -710,6 +710,8 @@ class CircuitTab extends React.Component {
             }
         };
         window.addEventListener('bw-example-bench', this._benchHandler);
+        this._focusExampleCanvas = () => this.setState({exampleCanvasFocus: {}});
+        window.addEventListener('bw-focus-example-canvas', this._focusExampleCanvas);
         this._openMachineExample = event => {
             const {example, complete, isCurrent, signal} = event.detail || {};
             if (!example?.files?.rom || typeof complete !== 'function') return;
@@ -971,6 +973,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-code-run-route-change', this._codeRouteChanged);
         window.removeEventListener('bw-asm-rom-ready', this._asmStashHandler);
         window.removeEventListener('bw-example-bench', this._benchHandler);
+        window.removeEventListener('bw-focus-example-canvas', this._focusExampleCanvas);
         window.removeEventListener('bw-open-wired-machine-example', this._openMachineExample);
         window.removeEventListener('bw-green-flag', this._greenFlagHandler);
         window.removeEventListener('bw-stop-all', this._stopAllHandler);
@@ -1126,6 +1129,9 @@ class CircuitTab extends React.Component {
         const device = vm?.runtime?.bwDeviceId || stc?.device;
         const programBench = circuitData?.catalogProgramDevice &&
             circuitData.catalogProgramDevice === normalizeDeviceId(device);
+        if (vm && !this._coupledBoard && !window.dispatchEvent(new CustomEvent('bw-run-active-code', {
+            cancelable: true, detail: {editor: 'circuit'}
+        }))) return;
         if (!vm || this._coupledBoard || machineBooted || (circuitData?.fileOnly && !programBench) ||
             !stcDrives(stc) || device === 'microbit' || device === 'calliopemini') {
             this.handleProjectStart();
@@ -2913,7 +2919,7 @@ class CircuitTab extends React.Component {
             if (cp1Draft) localStorage.setItem(CP1_WORKSPACE_KEY, JSON.stringify(cp1Draft));
             this._firmwareCircuitRequest = null;
             this.announceMachineChange?.();
-            this.retireCircuitDebugger();
+            this.retireCircuitDebugger(hasProgram);
             if (ex.files?.cp1) {
                 const config = this.activateCp1Circuit(data, !opts?.keepCp1Draft);
                 if (cp1Draft) {
@@ -3501,6 +3507,7 @@ class CircuitTab extends React.Component {
                     onEditorMenuActions={this.handleDesignerMenuActions}
                     onCircuitReady={c => { window.__circuit = c; if (this.props.vm && this.props.vm.runtime) this.props.vm.runtime.circuitModel = c; this.handleCircuitReady(c); }}
                     circuitData={this.state.circuitData || undefined}
+                    canvasFocusToken={this.state.exampleCanvasFocus}
                     microtronicInstruments={false}
                     kim1Instruments={window.__bwMachineExtracted?.kind !== 'kim1'}
                     onWiredBootReady={this.handleWiredBootReady}
