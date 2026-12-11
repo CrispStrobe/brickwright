@@ -44,6 +44,10 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/package-electron-pico.mjs'
+      - 'scripts/lib/electron-wasm-records.mjs'
+      - 'scripts/lib/electron-z80-records.mjs'
+      - 'scripts/lib/electron-z80-turtle.mjs'
       - 'scripts/verify-code-electron-z80.mjs'
       - 'scripts/verify-code-example-matrix.mjs'
       - 'scripts/audit-code-example-coverage.mjs'
@@ -158,6 +162,10 @@ on:
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
       - 'scripts/verify-electron-pico.mjs'
+      - 'scripts/package-electron-pico.mjs'
+      - 'scripts/lib/electron-wasm-records.mjs'
+      - 'scripts/lib/electron-z80-records.mjs'
+      - 'scripts/lib/electron-z80-turtle.mjs'
       - 'scripts/verify-code-electron-z80.mjs'
       - 'scripts/verify-code-example-matrix.mjs'
       - 'scripts/audit-code-example-coverage.mjs'
@@ -241,7 +249,7 @@ jobs:
   picobb:
     name: Electron Starter on the emulated PicoBB
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -262,9 +270,9 @@ jobs:
           sha=$(node -p "require('./scripts/picobb/picobb.lock.json').firmware.flash.sha256")
           echo "$sha  $file" | sha256sum --check
           echo "PICOBB_UF2=$file" >> "$GITHUB_ENV"
-      - name: Check graphics, keys and sound across all 38 editions
+      - name: Check 38 PicoBB editions and 12 bilingual LittleFS round trips
         run: node --expose-gc --test test/electron-pico.test.mjs
-      - name: Play PIANO in both PicoBB editor profiles in Chromium
+      - name: Play and transfer PIANO in both PicoBB editor profiles in Chromium
         run: node scripts/verify-electron-pico.mjs
 
   compiler:

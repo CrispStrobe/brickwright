@@ -7,6 +7,8 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import electronCatalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
 import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js';
+import picoSources from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.json' with {type: 'json'};
+import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
 import {picoEdition, picoListing} from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js';
 import {loadElectronSource, loadElectronWasm} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
@@ -398,11 +400,12 @@ test('Electron selection uses the running profile and never overwrites a retarge
 });
 
 test('PicoBB picker loads verified listings into the selected profile’s editable buffer', async () => {
+    const {files} = await createCrispBasicPackage(undefined, {bundled: true});
     const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, picoEdition, picoListing, electronCatalogue,
-        loadElectronSource: entry => loadElectronSource(entry, {
-            base: new URL('../overlay/scratch-gui/', import.meta.url),
-            fetcher: async url => new Response(readFileSync(url))
+        liveActivities, picoEdition, picoListing, electronCatalogue, picoSources, openLearnerBook, recordsActivity,
+        loadElectronSource: (entry, options) => loadElectronSource(entry, {
+            ...options, base: 'https://example.invalid/ide/',
+            fetcher: async url => new Response(files.get(url.pathname.replace('/ide/static/crispbasic/', '')))
         }),
         document: {baseURI: 'https://example.invalid/ide/'}, window: {confirm: () => true},
         fetch: async () => ({ok: true, json: async () => ({'piano-de.bas': 'Tab Layout'})})
@@ -412,14 +415,21 @@ test('PicoBB picker loads verified listings into the selected profile’s editab
         Object.setPrototypeOf(editor, Picker.prototype);
         Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
         Object.assign(editor.state, {libraryTarget: 'pico', basicProfile: profile});
+        editor.loadElectronLearning = async () => learning;
         const initial = editor.state.buffers.basic;
         assert.equal(editor.electronStarterIds().length, 19);
         await editor.loadElectronStarter('de-piano');
         assert.equal(editor.state.status, 'Tab Layout');
         assert.equal(editor.selectedBasicProfile()?.id, profile);
         assert.match(editor.activeCode(), /^2 REM BW-PICOBB de piano$/m);
-        assert.equal(editor._starterLesson, null);
+        assert.match(editor.activeCode(), /OPENOUT\("project.out"\)/);
+        assert.equal(editor._starterLesson.pico, true);
+        assert.ok(editor.electronLessonActive());
+        editor.selectElectronLearner('2');
+        assert.equal(editor.state.basicLearner, '2');
         if (profile === 'pico-crispbasic') assert.equal(editor.state.buffers.basic, initial);
+        editor.setActiveCode(editor.activeCode() + '\n60000 PRINT 1');
+        assert.equal(editor.electronLessonActive(), false);
     }
 });
 

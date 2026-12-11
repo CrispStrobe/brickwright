@@ -7,22 +7,19 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {chromium} from 'playwright';
+import {createCrispBasicPackage} from './package-crispbasic.mjs';
 import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 
 if (!process.env.PICOBB_UF2) throw new Error('Set PICOBB_UF2 to the pinned PicoBB console image.');
 const {build} = createRequire(new URL('../packages/crisp-basic/package.json', import.meta.url))('esbuild');
 const gui = new URL('../overlay/scratch-gui/src/', import.meta.url);
-const starter = new URL('../packages/crisp-basic/examples/electron-starter/', import.meta.url);
-const [editor, uf2, lock, manifest, german] = await Promise.all([
+const [editor, uf2, lock, {files}] = await Promise.all([
     readFile(new URL('components/tw-pseudocode/pseudocode-importer.jsx', gui), 'utf8'),
     readFile(process.env.PICOBB_UF2), readFile(new URL('picobb/picobb.lock.json', import.meta.url), 'utf8').then(JSON.parse),
-    readFile(new URL('manifest.json', starter), 'utf8').then(JSON.parse),
-    readFile(new URL('de/activities.json', starter), 'utf8').then(JSON.parse)
+    createCrispBasicPackage(undefined, {bundled: true})
 ]);
 assert.equal(createHash('sha256').update(uf2).digest('hex'), lock.firmware.flash.sha256);
-const hints = Object.fromEntries(manifest.programs.flatMap(({id, controls}) =>
-    [[id + '-en.bas', controls], [id + '-de.bas', german[id].controls]]));
 const shell = createCrispBasicEditorHarness(editor)
     .replaceAll('/test-gui/', '../../')
     .replace("'../../components/tw-pseudocode/electron-files.js'", "'./electron-files.jsx'")
@@ -33,6 +30,7 @@ const {outputFiles} = await build({
     stdin: {loader: 'jsx', resolveDir: fileURLToPath(new URL('components/tw-pseudocode/', gui)), contents: `
 import {picoEdition, picoListing} from '../../lib/bw-basic/electron-pico.js';
 import {loadElectronSource} from '../../lib/bw-basic/electron-wasm.js';
+import picoSources from '../../lib/bw-basic/electron-pico.json';
 import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 const loadPicoBasicFirmware = async (profile, {signal}) => new Uint8Array(await (await fetch('/flash', {signal})).arrayBuffer());
@@ -63,7 +61,11 @@ try {
             body: '<meta charset="utf-8"><main id="editor"></main><script type="module" src="shell.js"></script>'});
         if (url.pathname === '/shell.js') return route.fulfill({contentType: 'text/javascript', body: outputFiles[0].text});
         if (url.pathname === '/flash') return route.fulfill({body: uf2});
-        if (url.pathname === '/static/crispbasic/electron/controls.json') return route.fulfill({json: hints});
+        if (url.pathname.startsWith('/static/crispbasic/')) {
+            const body = files.get(url.pathname.slice('/static/crispbasic/'.length));
+            const contentType = url.pathname.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream';
+            if (body) return route.fulfill({body, contentType});
+        }
         if (/^\/static\/electron-wasm\/[a-z]+-(en|de)\.bas$/.test(url.pathname)) {
             return route.fulfill({body: await readFile(new URL('..' + url.pathname, gui))});
         }
@@ -85,7 +87,13 @@ try {
     const keys = page.getByTestId('bw-crispbasic-direct-keys');
     const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
     const see = async label => {
-        await page.waitForFunction(text => window.painted.includes(text), label);
+        await page.waitForFunction(text => window.painted.includes(text) ||
+            window.crispBasicEditor?.state.output?.startsWith('Error:'), label);
+        const problem = await page.evaluate(() => {
+            const {output} = window.crispBasicEditor.state;
+            return output?.startsWith('Error:') ? output : null;
+        });
+        assert.equal(problem, null, label);
         console.log(label);
     };
     const press = async (...names) => {
@@ -134,6 +142,16 @@ try {
     await press('q', 'Enter');
     await picker.waitFor();
     await page.waitForFunction(() => !window.crispBasicEditor.state.running);
+    const filesButton = page.getByTestId('bw-electron-files');
+    const slot = page.getByTestId('bw-electron-learner');
+    const results = page.getByTestId('bw-electron-results');
+    const score = learner => page.evaluate(n => window.crispBasicEditor._z80Book.read('piano', n)?.['pianoScore%'], learner);
+    assert.deepEqual(await score('1'), [321, 323]);
+    await filesButton.click();
+    assert.equal(await page.getByTestId('bw-file-piano').isChecked(), true);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-electron-export').click()]);
+    const exported = await readFile(await download.path());
+    assert.deepEqual(JSON.parse(exported).records[0].value['pianoScore%'], [321, 323]);
     await page.reload();
     await picker.waitFor();
     await page.evaluate(() => new Promise(resolve => window.crispBasicEditor.setState({
@@ -141,16 +159,36 @@ try {
     }, resolve)));
     await picker.selectOption('de-piano');
     await page.waitForFunction(() => window.crispBasicEditor.activeCode().includes('REM BW-PICOBB de piano'));
+    assert.match(await results.innerText(), /2\/96/);
+    await slot.selectOption('2');
+    assert.equal(await score('2'), undefined);
+    await filesButton.click();
+    await page.getByTestId('bw-electron-file').setInputFiles({name: 'work.json', mimeType: 'application/json', buffer: exported});
+    await page.getByTestId('bw-electron-import').click();
+    assert.deepEqual(await score('2'), [321, 323]);
     await page.getByTestId('bw-basic-run').click();
     await see('P I A N O');
     await keys.click();
     await press('a');
     await see('Ton C4   Tonhoehe 53');
+    await press('p');
+    await see('Spiele 3/3');
+    await press('q');
+    await page.waitForFunction(() => !window.crispBasicEditor.state.running);
+    assert.deepEqual(await score('2'), [321, 323, 321]);
+    assert.deepEqual(await score('1'), [321, 323]);
+    await page.evaluate(() => { window.painted = ''; });
+    await page.getByTestId('bw-basic-run').click();
+    await see('P I A N O');
+    await keys.click();
+    await press('s');
+    await see('Tonhoehe 61');
     await page.evaluate(() => window.crispBasicEditor.disposeCodeRun());
     await page.waitForFunction(() => !window.crispBasicEditor.state.running && window.peak() === 0);
     assert.equal(await keys.count(), 0);
+    assert.deepEqual(await score('2'), [321, 323, 321]);
     assert.deepEqual(errors, []);
-    console.log('PicoBB INTRO / PIANO: browser keyboard, canvas, audio and language switch passed');
+    console.log('PicoBB INTRO / PIANO: keyboard, canvas, audio, language, LittleFS, transfer and Stop passed');
 } finally {
     await browser.close();
 }

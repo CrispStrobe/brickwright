@@ -64,7 +64,7 @@ function rewrite (line) {
 
 const handoff = 'PROCbwPico(30,S%,T%,U%,V%):PROCbwPico(31,W%-TIME,X%,Y%,Z%):END';
 
-export function picoTerminalCommands (source, profile, values) {
+export function picoTerminalCommands (source, profile, values, files) {
     const activity = picoEdition(source);
     if (!activity || profile.dialect !== 'bbc') throw Error('Expected a PicoBB Electron listing');
     const registers = values || Array(8).fill(0);
@@ -74,8 +74,8 @@ export function picoTerminalCommands (source, profile, values) {
     if (lines[2] !== '3 PROCmain' || lines[3] !== '4 END' || lines.some(line => parseInt(line, 10) >= 65000)) {
         throw Error('Keep the PicoBB entry at lines 3-4 and reserve lines 65000 onward');
     }
-    lines[2] = '3 DIM bwBuf% 23:' + restore + ':W%=W%+TIME:PROCmain';
-    lines[3] = '4 ' + (values && activity.id !== 'intro' ? handoff : 'PROCbwPico(32,0,0,0,0):END');
+    lines[2] = '3 DIM bwBuf% 23:' + (files ? 'PROCbwRestore:' : '') + restore + ':W%=W%+TIME:PROCmain';
+    lines[3] = '4 ' + (files ? 'PROCbwSave:' : '') + (values && activity.id !== 'intro' ? handoff : 'PROCbwPico(32,0,0,0,0):END');
     if (activity.id === 'intro') {
         const preview = lines.findIndex(line => /^\d+ DEF PROCcontrollerSwitch$/.test(line));
         if (preview < 0) throw Error('Missing PicoBB menu transfer');
@@ -83,7 +83,11 @@ export function picoTerminalCommands (source, profile, values) {
         if (end < 0) throw Error('Unclosed PicoBB menu transfer');
         lines.splice(preview + 1, end - preview, parseInt(lines[preview], 10) + 1 + ' ' + handoff);
     }
-    return picoBasicProfileCommands([...lines, ...service].join('\n'), profile);
+    if (files) {
+        if (lines[5] !== '6 A%=FALSE') throw Error('Missing PicoBB learner entry');
+        lines[5] = '6 A%=TRUE';
+    }
+    return picoBasicProfileCommands([...lines, ...service, ...(files?.commands || [])].join('\n'), profile);
 }
 
 const bytes = (...args) => String.fromCharCode(...args.map(x => x & 255));

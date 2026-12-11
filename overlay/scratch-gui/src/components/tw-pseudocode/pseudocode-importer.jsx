@@ -186,6 +186,7 @@ import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
 import {createElectronSession} from '../../lib/bw-basic/electron-wasm-session.js';
+import picoSources from '../../lib/bw-basic/electron-pico.json';
 import {picoEdition, picoListing} from '../../lib/bw-basic/electron-pico.js';
 import {loadElectronSource, loadElectronWasm} from '../../lib/bw-basic/electron-wasm.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
@@ -11230,6 +11231,7 @@ ${document.code}` : document.code;
             this.state.basicConnectCircuit || this.academyOwnsDocument() || this.activeCode() !== lesson.source) return false;
         const profile = this.selectedBasicProfile()?.id;
         if (lesson.compiled) return this.compiledElectronActive();
+        if (lesson.pico) return profile === lesson.profile && this.codeDevice() === 'pico';
         return lesson.z80 ? profile === 'bbc' && this.codeDevice() === 'z80' :
             profile === 'crispbasic' && !this.codeDevice();
     }
@@ -11292,7 +11294,7 @@ ${document.code}` : document.code;
 
     async loadPicoEdition (id, language, signal) {
         const entry = electronCatalogue.editions.find(item => item.id === id && item.language === language);
-        return picoListing(entry, await loadElectronSource(entry, {signal}));
+        return picoListing(entry, await loadElectronSource(entry, {signal, picoSources}));
     }
 
     async loadElectronStarter (value) {
@@ -11320,7 +11322,7 @@ ${document.code}` : document.code;
             const folder = new URL('static/crispbasic/electron/', document.baseURI);
             const learningURL = new URL('learning.mjs', folder).href;
             const entry = compiled && electronCatalogue.editions.find(item => item.source === activity);
-            const shared = z80 || Boolean(compiled);
+            const shared = z80 || pico || Boolean(compiled);
             const [listing, help, api] = await Promise.all([
                 pico ? this.loadPicoEdition(id, language) : compiled ? loadElectronWasm(entry) :
                     fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
@@ -11342,7 +11344,7 @@ ${document.code}` : document.code;
                 this._starterBook = this._z80Book.progress;
             }
             this._starterWasm = compiled ? {...listing, entry} : null;
-            this._starterLesson = api ? {id, filename, source, api, z80, shared, profile, compiled: Boolean(compiled)} : null;
+            this._starterLesson = api ? {id, filename, source, api, z80, pico, shared, profile, compiled: Boolean(compiled)} : null;
             const slot = this.state.basicLearner || '1';
             if (z80 || (pico && !this.standaloneBasicProfile())) {
                 // Pin the machine on a formerly targetless document.
@@ -12137,11 +12139,11 @@ ${document.code}` : document.code;
                 this.state.basicLearner === slot && this.electronLessonActive();
             const remember = Boolean(this.state.basicRememberVisitors);
             const startLive = (source, activity) => {
-                if (pico) return new Runner({uf2: bytes, profile: selection, audio: true}).start(source, {activity});
                 const id = activity?.id || lesson?.id;
-                const learner = lesson?.z80 && current() && recordsActivity(id) && id !== 'intro' ?
+                const learner = (pico ? lesson?.pico : lesson?.z80) && current() && recordsActivity(id) && id !== 'intro' ?
                     {book: this._z80Book, slot, id, current, remember,
                         changed: () => this.setState({basicResults: this.electronResults(slot)})} : null;
+                if (pico) return new Runner({uf2: bytes, profile: selection, audio: true}).start(source, {activity, learner});
                 return new Runner({com: bytes, audio: true}).start(source,
                     {maxSteps: 200_000_000, activity, epoch: activity?.epoch, learner});
             };
@@ -12189,8 +12191,9 @@ ${document.code}` : document.code;
                     if (!result.done) {
                         if (result.waiting || (pico && runner.interacted)) transfers = 0;
                         if (pico && result.phase !== 'running') {
-                            const progress = 'PicoBB · ' + runner.activity.id.toUpperCase() + ' · UART ' +
-                                runner.sent + '/' + runner.commands.length;
+                            const step = result.phase === 'restoring' ? 'LittleFS ' + result.restorePercent + '%' :
+                                'UART ' + runner.sent + '/' + runner.commands.length;
+                            const progress = 'PicoBB · ' + runner.activity.id.toUpperCase() + ' · ' + step;
                             if (this.state.output !== progress) this.setState({output: progress});
                             request.frame = requestAnimationFrame(tick);
                             return;
@@ -16346,7 +16349,7 @@ ${document.code}` : document.code;
                             </select>
                             <span data-testid="bw-electron-results" title={this.L.basicProgressHere}>
                                 {this.electronProgress()}
-                                {this._starterLesson.compiled &&
+                                {(this._starterLesson.compiled || this._starterLesson.pico) &&
                                     (german ? ' · Mit Q speichern' : ' · Q to save')}
                                 {!(this._starterLesson.shared ? this._z80Book : this._starterBook).persistent &&
                                     ' · ' + this.L.basicProgressTemporary}

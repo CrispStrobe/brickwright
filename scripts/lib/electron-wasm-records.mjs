@@ -71,7 +71,7 @@ ENDIF`;
 
 // This is a build-only adapter. The editable SDL listing has no file hooks.
 // No identifier, filename or BASIC text is ever derived from learner data.
-export function wasmRecordSource({id, language, source, raw}) {
+export function wasmRecordSource({id, language, source, raw}, {pico = false} = {}) {
     const lesson = Object.hasOwn(learns, id);
     const project = Object.hasOwn(projects, id);
     if (!lesson && !project) return source;
@@ -91,5 +91,27 @@ export function wasmRecordSource({id, language, source, raw}) {
         work: project ? projectRoutine(projects[id].flat()) : undefined
     });
     if (lesson) listing += learnRoutine(id);
+    if (pico) {
+        // prepareRecords reserves A%. The editable text leaves it clear
+        // even if copied to hardware. Only the authorized run sets it.
+        listing = listing.replace(/^(DEF PROClive(?:Work|Learn)\(.+\))$/gm, '$1\nIF NOT A% ENDPROC');
+        if (id === 'greeter') listing = listing.replace(visitors, 'IF A% THEN\n' + visitors + '\nENDIF');
+        // Rewriting a 20 KiB drawing on LittleFS after every mark would
+        // stall the keyboard. Preserve the BASIC checkpoint conditions
+        // and flush each changed file once on normal exit.
+        const setup = ['A%=FALSE'], flush = [];
+        const defer = (call, flag) => {
+            if (!listing.includes(call)) throw Error('Review PicoBB checkpoint in ' + id);
+            listing = listing.replaceAll(call, flag + '=TRUE');
+            setup.push(flag + '=FALSE');
+            flush.push('IF ' + flag + ' ' + call);
+        };
+        if (lesson) defer('PROCliveLearn(TRUE)', 'liveScorePending%');
+        if (project) defer('PROCliveWork(4)', 'liveWorkPending%');
+        const entry = /\nDEF PROCmain\n([\s\S]*?)\nENDPROC\n/;
+        if (!entry.test(listing)) throw Error('Review PicoBB exit in ' + id);
+        listing = listing.replace(entry, (_, body) =>
+            ['', 'DEF PROCmain', ...setup, body, ...flush, 'ENDPROC', ''].join('\n'));
+    }
     return slimStarterSource(listing, id === 'solver' ? 'packed-solver' : id, language);
 }

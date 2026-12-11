@@ -3,6 +3,7 @@ import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {parseUF2, FLASH_BASE} from 'bw-board/uf2.js';
 import {picoEdition, picoTerminalCommands, picoVdu} from './electron-pico.js';
 import {nextActivity} from './live-electron-activities.js';
+import {picoFiles} from './pico-files.js';
 import {z80Sound} from './z80-sound.js';
 
 const outputLimit = 8 * 1024 * 1024;
@@ -54,16 +55,20 @@ export class LivePicoRunner {
         this.adapter.bootFromFlash(image);
     }
 
-    start (source, {activity} = {}) {
+    start (source, {activity, learner} = {}) {
         if (this.commands) throw Error('Use a fresh PicoBB for each listing');
         this.activity = activity || picoEdition(source);
-        this.commands = picoTerminalCommands(source, this.profile, activity?.values);
+        if (learner) {
+            if (learner.id !== picoEdition(source)?.id || learner.id !== this.activity.id) throw Error('Wrong PicoBB lesson');
+            this.files = picoFiles(learner);
+        }
+        this.commands = picoTerminalCommands(source, this.profile, activity?.values, this.files);
         return this;
     }
 
     feedKey (byte) {
         if (!Number.isInteger(byte) || byte < 1 || byte > 255) throw RangeError('Expected a key byte 1..255');
-        if (this.done || this.phase !== 'running' || this.keys.length >= 128) return false;
+        if (this.done || this.files?.restoring || this.phase !== 'running' || this.keys.length >= 128) return false;
         this.interacted = true;
         // PicoBB decodes VT100 cursor sequences before GET and INKEY$.
         this.keys += ({136: '\x1b[D', 137: '\x1b[C', 138: '\x1b[B', 139: '\x1b[A'})[byte] || String.fromCharCode(byte);
@@ -73,7 +78,9 @@ export class LivePicoRunner {
     record () {
         if (this.frame.getUint32(0, true) !== 0x5042ff) throw Error('Invalid PicoBB terminal record');
         const [op, ...args] = [4, 8, 12, 16, 20].map(offset => this.frame.getInt32(offset, true));
-        if (op === 15 || op === 16) {
+        if (this.files && op >= 40 && op <= 42) {
+            this.pending += this.files.request(op, ...args);
+        } else if (op === 15 || op === 16) {
             this.notes.push(op === 15 ? args : []);
         } else if (op === 30) {
             this.registers = args;
@@ -95,7 +102,7 @@ export class LivePicoRunner {
     }
 
     serial (byte) {
-        if (this.done) return;
+        if (this.done || this.files?.consume(byte)) return;
         if (this.phase === 'running' && (this.frameLength || byte === 255)) {
             this.frame.setUint8(this.frameLength++, byte);
             if (this.frameLength === 24) {
@@ -174,6 +181,10 @@ export class LivePicoRunner {
             if (this.output.length > outputLimit) throw Error('PicoBB output exceeded 8 MiB');
         }
         if (this.done && !this.notes.length) {
+            if (this.files) {
+                this.files.finish();
+                this.files = null;
+            }
             if (this.next) this.sound.stop();
             else this.sound.release();
         }
@@ -181,7 +192,9 @@ export class LivePicoRunner {
     }
 
     result () {
-        return {done: Boolean(this.done && !this.notes.length), phase: this.phase, output: this.output, live: true,
+        const restoring = this.phase === 'running' && this.files?.restoring;
+        return {done: Boolean(this.done && !this.notes.length), phase: restoring ? 'restoring' : this.phase,
+            restorePercent: restoring ? this.files.percent : null, output: this.output, live: true,
             reason: this.done ? 'ok' : null, waiting: false};
     }
 }
