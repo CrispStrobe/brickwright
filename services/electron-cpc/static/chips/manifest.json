@@ -1,0 +1,49 @@
+{
+  "name": "bw-chips",
+  "description": "Amstrad CPC 6128/464 + Commodore 64 emulator core (floooh/chips) for Brickwright; no ROMs included",
+  "upstream": {
+    "repo": "https://github.com/floooh/chips",
+    "commit": "7ef8776f637a6424ac615da64de6b968b06de791",
+    "license": "Zlib"
+  },
+  "build_date": "2026-12-10T18:55:57+00:00",
+  "emcc_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
+  "files": {
+    "bw-chips.mjs": {
+      "sha256": "bdb352994ae76e95f90249db88ee111c0939e6361985e82b1e5541088a5883b3",
+      "size": 13121
+    },
+    "bw-chips.wasm": {
+      "sha256": "cdb4a81d764ff15c45d8f16d5daed2793849192ab225249632a2ec02d16457e9",
+      "size": 175521
+    },
+    "LICENSE": {
+      "sha256": "0c692ece632a8ec6d2a566c9234fdabda655644e6abc70027da9ff7c35e48634",
+      "size": 893
+    },
+    "NOTICE": {
+      "sha256": "d42667bcfe1a77a2c77434590d3424b2e92105f0782d087490bf38d4ea817290",
+      "size": 5651
+    }
+  },
+  "local_patches": [
+    "systems/cpc.h: upper ROM slots 0..15 (cpc_set_upper_rom)",
+    "systems/cpc.h: PPI port A reads &FF when the PSG bus is inactive",
+    "chips/z80.h: Q latch for SCF/CCF X/Y, repeating block-instruction flags (SingleStepTests z80 v1 1604/1604)",
+    "chips/m6502.h: SHA/SHX/SHY/TAS base-address high byte and page-cross address corruption (SingleStepTests 6502 v1)",
+    "chips/m6581.h: cycle-exact oscillator/noise/envelope model: OSC3/ENV3 read-back, power-on oscillator and noise LFSR state, noise output bits, LFSR write-back and TEST-bit fill, floating DAC on waveform 0, ring-mod/hard-sync fixes, pulse comparator delay, 6581 sawtooth MSB pull-down, envelope pipeline delays and ADSR delay bug, POTX/POTY, bus value on reads (VICE testprogs SID)",
+    "chips/m6526.h: time-of-day clock with alarm, latch, stop/start and AM/PM flip; serial port (SDR, CNT/SP pins, ICR bit 3 timing) (VICE testprogs CIA/tod, CIA/shiftregister)",
+    "systems/c64.h: 50 Hz CIA TOD pin input; light pen input from CIA-1 port B bit 4",
+    "chips/m6569.h: light pen (LP pin, $D013/$D014 latch, ILP interrupt, 6569 frame re-arm) (VICE testprogs VICII/lp-trigger, lplatency, split-tests/lightpen); sprite collision registers/interrupts become visible one tick after the pixels are decoded (VICII/spritecollisions/*-cycle)",
+    "chips/m6502.h: ANE magic constant $EF ($EE after a RDY stall), LXA $EE, overridable (VICE testprogs CPU/ane, CPU/lax); SHA/SHX/SHY/TAS drop the '& (H+1)' when RDY halted the CPU before the second-last cycle (CPU/sha, shs, shxy)",
+    "chips/z80.h: NMOS LD A,I / LD A,R P/V=0 when an interrupt is accepted right after (Arnold z80tests/cpu)",
+    "chips/mc6845.h: UM6845R status register light pen flag (Arnold crtc/type1ctrl)",
+    "systems/cpc.h: PPI port A floats &FF unless the PSG drives it (read mode, chip selected) (Arnold ppi, psg)"
+  ],
+  "source": {
+    "repo": "https://github.com/CrispStrobe/chips",
+    "branch": "bw-web",
+    "commit": "e20f97763f051aa1118a87d9a4f8d597a650bcd8",
+    "build": "web/build.sh"
+  }
+}

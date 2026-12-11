@@ -192,7 +192,9 @@ function play (core, handle) {
     if (!n || nextSample > audio.currentTime + 0.2) return;
     const first = core._bw_audio_ptr(handle) >> 2;
     const buffer = audio.createBuffer(1, n, 44100);
-    buffer.copyToChannel(core.HEAPF32.subarray(first, first + n), 0);
+    // Web Audio rejects resizable Wasm heap views in copyToChannel.
+    // TypedArray.set copies into the channel's own fixed backing store.
+    buffer.getChannelData(0).set(core.HEAPF32.subarray(first, first + n));
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(audio.destination);

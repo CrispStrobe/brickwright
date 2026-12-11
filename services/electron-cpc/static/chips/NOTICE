@@ -1,0 +1,99 @@
+bw-chips -- Amstrad CPC / Commodore 64 emulator core for Brickwright
+=====================================================================
+
+This WebAssembly module is built from floooh/chips
+(https://github.com/floooh/chips, commit recorded in manifest.json),
+Copyright (c) 2018-2019 Andre Weissflog, zlib/libpng licence (see LICENSE),
+plus the glue file web/bw-chips.c (same zlib licence). Altered source
+versions must be plainly marked: bw-chips.c is new; the upstream files listed
+under "Local changes to upstream files" below are altered, all others are
+compiled unmodified.
+
+NO ROM IMAGES are contained in this module. Amstrad and Commodore system ROMs
+are proprietary and must be supplied by the user at runtime.
+
+Third-party origins noted inside the compiled chips headers
+-----------------------------------------------------------
+
+* chips/m6581.h (SID sound chip), line 7:
+    "based on tedplay (c) 2012 Attila Grosz, used under Unlicense
+     http://unlicense.org/"
+  The Unlicense is a public-domain dedication; no conditions apply.
+
+* chips/m6502.h, lines 432 and 474 (BCD decimal-mode ADC/SBC: "credit goes to
+  MAME") and line 570 (undocumented ARR opcode: "implementation taken from
+  MAME"). Small algorithm snippets credited to the MAME project. MAME's
+  6502-family CPU cores are distributed by MAME under BSD-3-Clause
+  (copyright holder: Olivier Galibert).
+
+* chips/ay38910.h, lines 482-483 (noise generator: "random number generator
+  from MAME", src/devices/sound/ay8910.cpp). MAME's ay8910.cpp is distributed
+  under BSD-3-Clause (copyright holder: Couriersud).
+
+  For the MAME-credited snippets, the BSD-3-Clause conditions are:
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are
+    met: (1) redistributions of source code must retain the copyright
+    notice, this list of conditions and the following disclaimer;
+    (2) redistributions in binary form must reproduce the copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution; (3) neither the
+    name of the copyright holder nor the names of its contributors may be
+    used to endorse or promote products derived from this software without
+    specific prior written permission.
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
+
+* chips/m6569.h, line ~1723: C64 colour palette values from
+  https://www.pepto.de/projects/colorvic/ (measured colour data, no licence
+  terms attached in the source).
+
+* chips/am40010.h, line ~333: CPC hardware colour table (measured RGB values).
+
+Other MAME mentions in chips (m6522.h register-naming macros, upd765.h and
+z80pio.h/z80ctc.h behavioural comments, mc6847.h character ROM, namco.h) are
+either comparisons/naming only or belong to headers that are NOT compiled
+into this module (mc6847, z80pio, z80ctc, namco are not used by the CPC/C64).
+
+Local changes to upstream files
+-------------------------------
+systems/cpc.h: upper ROM slots 0..15 (rom_upper, rom_upper_mask,
+cpc_set_upper_rom). An installed slot maps its own ROM; other slots keep the
+upstream selection. Same zlib licence.
+chips/z80.h (+ codegen/z80_desc.yml): the Q latch (SCF/CCF undocumented X/Y
+flags) and the flags of repeating block instructions (LDIR..OTDR), matching
+the SingleStepTests z80 v1 suite. Same zlib licence.
+chips/m6502.h (+ codegen/m6502_gen.py): SHA/SHX/SHY/TAS store REG & (base
+high byte + 1) and corrupt the address high byte on a page cross, matching
+the SingleStepTests 6502 v1 suite. Same zlib licence.
+chips/m6581.h: the voice oscillator, noise generator and envelope generator
+were rewritten as a cycle-exact model of the 6581 (OSC3/ENV3 read-back,
+power-on oscillator and noise LFSR state, LFSR write-back and TEST-bit fill,
+floating DAC with waveform 0, ring modulation and hard sync, envelope
+pipeline delays, ADSR delay bug, exponential counter), POTX/POTY read $FF,
+and reads of read-only registers refresh the data bus value. The behaviour
+follows the published measurements behind reSID/libsidplayfp and the VICE
+test programs; no code from those (GPL) projects was copied. The tedplay
+filter and mixer are unchanged. Same zlib licence.
+chips/m6526.h: time-of-day clock (BCD digit counters, alarm, read latch,
+stop on hours write, AM/PM flip) and the serial port (SDR, CNT/SP pins,
+ICR bit 3) were added. systems/c64.h drives the CIA TOD pins at 50 Hz.
+Same zlib licence.
+chips/m6569.h: light pen input (M6569_LP pin, $D013/$D014 latch, light pen
+interrupt, once per frame with the 6569 re-arm timing); systems/c64.h wires
+it to CIA-1 port B bit 4. Sprite collisions become visible in $D01E/$D01F
+(and raise their interrupts) at the end of the tick after the pixels were
+decoded. Same zlib licence.
+chips/m6502.h (+ codegen/m6502_gen.py): the ANE/LXA 'magic constants' are
+the C64 values ($EF, $EE after a RDY stall; LXA $EE) and can be overridden
+with M6502_ANE_MAGIC / M6502_ANE_MAGIC_RDY / M6502_LXA_MAGIC. SHA/SHX/SHY/
+TAS store the register without the '& (H+1)' when RDY halted the CPU before
+the second-last cycle (VICE testprogs CPU/sha, CPU/shs, CPU/shxy). Same zlib
+licence.
+chips/z80.h (+ codegen/z80_desc.yml): NMOS LD A,I / LD A,R P/V flag reads 0
+when an interrupt is accepted right after the instruction. Same zlib
+licence.
+chips/mc6845.h: UM6845R status register bit 6 (light pen flag). Same zlib
+licence.
+systems/cpc.h: PPI port A input floats to &FF unless the PSG drives the bus
+(read mode, chip selected). Same zlib licence.

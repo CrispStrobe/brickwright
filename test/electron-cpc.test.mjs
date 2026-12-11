@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {starterEditions} from '../scripts/probe-electron-profiles.mjs';
+import {asciiText, starterEditions} from '../scripts/probe-electron-profiles.mjs';
 import {cpcBoot, cpcListing} from '../scripts/lib/electron-cpc.mjs';
 import {cpcMachine, cpcRuntime} from '../scripts/lib/electron-cpc-runtime.mjs';
 import {cpcRecords} from '../scripts/lib/electron-profile-cpc.mjs';
@@ -11,7 +11,6 @@ const [editions, com] = await Promise.all([
     starterEditions(), readFile(new URL('../overlay/scratch-gui/static/roms/bbcbasic.com', import.meta.url))
 ]);
 const programs = new Map(editions.map(edition => [edition.language + edition.id, cpcListing(edition)]));
-const optional = {skip: !process.env.CPC_RUNTIME_ROOT && 'Set CPC_RUNTIME_ROOT for the open 6128 firmware'};
 const tokens = source => cpcRecords(com, source);
 
 test('the CPC set contains 38 ASCII programs without private CP/M calls or unavailable SOUND OFF and VDU 5', () => {
@@ -42,7 +41,7 @@ test('banked editions preserve both turtle pages, 512 marks, queue bounds and gu
     }
 });
 
-test('CPC 6128 bank 4 preserves signed values at both ends across a partial clear', optional, async () => {
+test('CPC 6128 bank 4 preserves signed values at both ends across a partial clear', async () => {
     const code = programs.get('ensketch');
     const tail = code.slice(code.indexOf('DEF FNzz('), code.indexOf('DEF FNzk$(')).trim().split('\n')
         .map(line => line.replace(/^\d+ /, ''));
@@ -60,7 +59,7 @@ test('CPC 6128 bank 4 preserves signed values at both ends across a partial clea
     }
 });
 
-test('CPC matrix arrows select PIANO, Q returns to the marked menu, L changes language and preserves the visit', optional, async () => {
+test('CPC matrix arrows select PIANO, Q returns to the marked menu, L changes language and preserves the visit', async () => {
     const files = new Map([['BOOT', tokens(cpcBoot('enintro'))]]);
     for (const key of ['enintro', 'enpiano', 'deintro']) files.set(key.toUpperCase(), tokens(programs.get(key)));
     const m = await cpcMachine(await cpcRuntime(), files);
@@ -81,6 +80,62 @@ test('CPC matrix arrows select PIANO, Q returns to the marked menu, L changes la
         send('L\r', 'besucht');
         send('Q\r', '\r\n>');
         assert.deepEqual(m.loads, ['BOOT', 'ENINTRO', 'ENPIANO', 'ENINTRO', 'DEINTRO']);
+    } finally {
+        m.stop();
+    }
+});
+
+// Follow the cassette and book cards in sequence on the same 6128.
+// Match new OSWRCH output and every CHAIN, including the actual return
+// after BYE. Only type an answer after the selected file has loaded.
+const tours = [
+    ['G', ['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock', 'gomoku', 'message',
+        'patterns', 'marslander', 'bugzap', 'island', 'planets', 'bye']],
+    ['B\r', ['greeter', 'rivergame', 'turtle', 'solver']]
+];
+for (const language of ['en', 'de']) test(language + ' CPC guided cassette and book tours, all 18 visits', async () => {
+    const de = language === 'de';
+    const runtime = await cpcRuntime();
+    const disk = new Map([['BOOT', tokens(cpcBoot(language + 'intro'))]]);
+    for (const [name, source] of programs) if (name.startsWith(language)) disk.set(name.toUpperCase(), tokens(source));
+    const m = await cpcMachine(runtime, disk);
+    const intro = language.toUpperCase() + 'INTRO';
+    const loads = ['BOOT', intro];
+    const send = (keys, anchor, limit = 18000) => {
+        const from = m.text().length;
+        m.type(keys);
+        assert.ok(m.run(limit, output => output.includes(anchor, from)),
+            JSON.stringify({keys, anchor, loads: m.loads, tail: m.text().slice(-260)}));
+    };
+    try {
+        m.run(190);
+        for (const [key, ids] of tours) {
+            send(key, key === 'G' ? (de ? 'KASSETTEN-TOUR' : 'CASSETTE TOUR') : (de ? 'BUCH-TOUR' : 'BOOK TOUR'));
+            m.run(80);
+            const card = de ? 'Enter/Leer zum Start' : 'Return or Space to start';
+            send(' ', card);
+            for (const [i, id] of ids.entries()) {
+                const {input, anchor} = editions.find(row => row.language === language && row.id === id);
+                const quit = input.lastIndexOf('Q');
+                assert.ok(quit > 0);
+                m.run(20);
+                m.type(' ');
+                assert.ok(m.run(600, () => m.loads.length > loads.length), id + ' did not load');
+                loads.push((language + id).toUpperCase());
+                assert.deepEqual(m.loads, loads);
+                m.run(190);
+                send(input.slice(0, quit), asciiText(anchor));
+                m.run(10);
+                send(input.slice(quit), i + 1 < ids.length ? card : (de ? 'Tour beendet' : 'Tour complete'));
+                loads.push(intro);
+                assert.deepEqual(m.loads, loads);
+                console.log(language, id, 'answered and returned', m.report());
+            }
+            m.run(40);
+        }
+        send('Q\r', '\r\n>');
+        send('PRINT 6*7\r', '42\r\n>');
+        assert.equal(loads.length, 38);
     } finally {
         m.stop();
     }

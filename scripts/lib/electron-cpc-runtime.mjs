@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 export const runtimeRevision = '79c5e0dce6084e05d259682ab23596a24560ccd4';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export async function cpcRuntime (root = process.env.CPC_RUNTIME_ROOT) {
-    if (!root) throw new Error('Set CPC_RUNTIME_ROOT to a Brickwright checkout at ' + runtimeRevision);
-    const gui = resolve(root, 'overlay/scratch-gui');
+    const gui = root ? resolve(root, 'overlay/scratch-gui') :
+        fileURLToPath(new URL('../../services/electron-cpc/', import.meta.url));
     const read = async (file, expected) => {
         const bytes = await readFile(resolve(gui, file));
         assert.equal(hash(bytes), expected, 'Unexpected CPC dependency ' + file + ' (use ' + runtimeRevision + ')');
