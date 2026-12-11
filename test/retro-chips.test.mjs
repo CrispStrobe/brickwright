@@ -210,10 +210,12 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
 test('every open-ROM BASIC gallery example displays its expected result on the shipped core', async t => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
-    const [kernal, basic, chars, cpcOs, cpcBasic] = await Promise.all([
+    const [kernal, basic, chars, cpcOs, cpcBasic, cpcMos] = await Promise.all([
         bytes('c64-open/kernal.bin'), bytes('c64-open/basic.bin'), bytes('c64-open/chargen.bin'),
-        bytes('cpc-open/cpc-firmware.rom'), bytes('cpc-open/crispbasic-cpc.rom')
+        bytes('cpc-open/cpc-firmware.rom'), bytes('cpc-open/crispbasic-cpc.rom'), bytes('cpc-open/crispbasic-cpc-asm.rom')
     ]);
+    // CrispBASIC CPC requires its BBC MOS/assembler ROM in upper slot 1 (as loadOpenCpcRoms ships it).
+    const cpcUpper = [{slot: 1, bytes: cpcMos}, (await cpcExtras()).ext];
     const charset = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
     const glyphs = runInNewContext(`${charset}\n;cpcBasicCharset`);
     const characters = new Map(glyphs.slice(32, 127).map((glyph, index) =>
@@ -238,7 +240,7 @@ test('every open-ROM BASIC gallery example displays its expected result on the s
                 assert.equal(recipe.source, source);
                 let tick;
                 const session = await createRetroSession({profile, source: recipe.source, core, audio: false,
-                    roms: c64 ? {kernal, basic, chars} : {os: cpcOs, basic: cpcBasic, amsdos: null},
+                    roms: c64 ? {kernal, basic, chars} : {os: cpcOs, basic: cpcBasic, amsdos: null, upper: cpcUpper},
                     schedule: fn => { tick = fn; return 1; }, unschedule: () => {}});
                 try {
                     for (let frame = 0; frame < 60; frame++) tick();

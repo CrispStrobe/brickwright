@@ -10,7 +10,7 @@ import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
-import {addChip8Face, addScreenFace, CODE_SCREEN_FACE, isAceKimFaceVisible, isCardiacFace, isChip8Face,
+import {addChip8Face, isMicrobitSimFace, addScreenFace, CODE_SCREEN_FACE, isAceKimFaceVisible, isCardiacFace, isChip8Face,
     isChip8FaceVisible, isCp1Face, isKim1FaceVisible, isMicrotronicFace, isMicrotronicFaceBound, isScreenFace,
     isScreenFaceVisible, isSerialFace, SCREEN_FACES, SCREEN_WIDGET_HEIGHT, screenFaceLabel, screenFaceSession}
     from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
@@ -75,7 +75,7 @@ test('the Controller render binds the Code display and the running machine to th
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
     const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound,
-        isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, CODE_SCREEN_FACE, isScreenFaceVisible};
+        isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, isMicrobitSimFace, CODE_SCREEN_FACE, isScreenFaceVisible};
     const visible = new Function(...Object.keys(helpers),
         `return function () { ${renderSetup}\n return widgets.map(widget => widget.name); }`)(...Object.values(helpers));
     const panel = new ControllerPanel();
@@ -91,7 +91,8 @@ test('the Controller render binds the Code display and the running machine to th
     context.props.simulatorWidget = {};
     assert.deepEqual(visible.call(context), ['c64'], 'a simulator owns the panel, not the Code display');
     panel.setMode('edit');
-    assert.deepEqual(visible.call(context), ['cpc', 'c64', 'code-screen', 'chip8']);
+    // A stopped CHIP-8 face stays hidden in edit mode (42ca7a807); unbound screen faces show for layout.
+    assert.deepEqual(visible.call(context), ['cpc', 'c64', 'code-screen']);
 });
 
 test('the Controller no longer replaces its widgets with the Code display', () => {

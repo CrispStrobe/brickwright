@@ -2044,9 +2044,12 @@ class ControllerPanelView extends React.Component {
         const widgets = panel.getWidgets().filter(widget => (cardiacWidgetSlot || !isCardiacFace(widget)) &&
             (serialSession || !isSerialFace(widget)) &&
             (microbitWidget || !isMicrobitSimFace(widget)) &&
-            (cp1WidgetSlot || mode === 'edit' || !isCp1Face(widget)) &&
-            (mode === 'edit' || !isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)) &&
-            isKim1FaceVisible(widget, mode, kimStates) && isAceKimFaceVisible(widget, mode, aceKimMachine) && isChip8FaceVisible(widget, mode, chip8Session) &&
+            (cp1WidgetSlot || !isCp1Face(widget)) &&
+            (!isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)) &&
+            // Stopped machine faces stay hidden in edit mode too (42ca7a807); only
+            // the screen faces show unbound in edit mode, so they can be laid out.
+            isKim1FaceVisible(widget, 'play', kimStates) && isAceKimFaceVisible(widget, 'play', aceKimMachine) &&
+            isChip8FaceVisible(widget, 'play', chip8Session) &&
             isScreenFaceVisible(widget, mode, screenSessions));
         const cp1Widget = cp1WidgetSlot && widgets.find(isCp1Face);
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
