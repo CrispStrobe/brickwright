@@ -54,7 +54,11 @@ try {
     const espExamples = esp.page.getByTestId('bw-code-examples-picker');
     const greeting = espExamples.getByRole('button', {name: 'Send a message on ESP8266 UART0', exact: true});
     await greeting.waitFor();
-    assert.equal(await espExamples.getByTestId('bw-catalog-item').count(), 12);
+    // The twelve ESP8266 C lessons plus 'Turn on ESP8266 GPIO5 from C'
+    // (c-direct-esp8266-gpio5 in code-example-board-gaps.js, 046aa6979, landed
+    // with #2605), which is also scoped to the direct C route.
+    await espExamples.getByRole('button', {name: 'Turn on ESP8266 GPIO5 from C', exact: true}).waitFor();
+    assert.equal(await espExamples.getByTestId('bw-catalog-item').count(), 13);
     await greeting.click();
     await esp.page.locator('.cm-content').getByText(/Hello from ESP8266!/).waitFor();
     await esp.page.getByTestId('bw-run-direct-c').click();
