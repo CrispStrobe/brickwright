@@ -9,7 +9,7 @@ const LABELS = {
         panel: cpu => `${cpu} debugger`, run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
         execution: 'Execution', source: 'Interpreter (offline)', cpuStep: 'Step 6502',
         noCompiler: 'Wasm needs an enabled build service.', noIsolation: 'Wasm needs a cross-origin isolated page with shared memory.',
-        compiled: 'Starting or restoring sends the BASIC listing and any Starter clock, tour and score values to the configured compiler. Click the gutter for a BASIC breakpoint. F10 stops before the next BASIC statement. F11 runs to the next 6502 instruction.',
+        compiled: 'Starting sends the BASIC listing and any Starter clock, tour and score values to the compiler. Restore first tries one of eight builds saved in this browser, then sends the same data if needed. Click the gutter for a BASIC breakpoint. F10 stops before the next BASIC statement. F11 runs to the next 6502 instruction.',
         selectBackend: name => `Select ${name} to restore this checkpoint.`,
         stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'Enter input before Run. End each OSWORD line with Enter.',
         cursor: 'Cursor', calls: 'MOS calls',
@@ -18,6 +18,7 @@ const LABELS = {
         open: 'Open and play', live: 'Play live', pause: 'Pause', paused: 'Paused', back: 'Step back', waiting: 'Waiting for a key',
         sendTab: 'Send Tab', checkpoint: 'Save checkpoint', saved: 'Checkpoint in project', restore: 'Restore checkpoint', forget: 'Remove checkpoint',
         restored: 'Restored', expired: 'History limit reached',
+        local: 'Build saved in this browser', remote: 'Restore needs the compiler',
         saveHint: 'Include this paused run and its typed input in the project. Use File to download it.',
         work: 'Starter progress', saveWork: 'Save in project', openWork: 'Load from project',
         removeWork: 'Remove from project', exportWork: 'Export JSON', importWork: 'Import JSON',
@@ -45,7 +46,7 @@ const LABELS = {
         panel: cpu => `${cpu.replace(' ', '-')}-Debugger`, run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
         execution: 'Ausführung', source: 'Interpreter (offline)', cpuStep: '6502-Einzelschritt',
         noCompiler: 'Wasm benötigt einen aktivierten Compiler-Dienst.', noIsolation: 'Wasm benötigt eine isolierte Seite mit gemeinsamem Speicher (Cross-Origin Isolation).',
-        compiled: 'Beim Starten und Laden erhält der Compiler-Dienst den BASIC-Quelltext und ggf. Uhrzeit, Tour und Punktestände der Starter-Reihe. Klicke für einen BASIC-Haltepunkt an den Zeilenrand. F10 hält vor der nächsten BASIC-Anweisung. F11 führt den nächsten 6502-Befehl aus.',
+        compiled: 'Beim Starten erhält der Compiler-Dienst den BASIC-Quelltext und ggf. Uhrzeit, Tour und Punktestände der Starter-Reihe. Beim Laden prüft der Browser zuerst bis zu acht lokale Programme und sendet diese Daten nur bei Bedarf. Klicke für einen BASIC-Haltepunkt an den Zeilenrand. F10 hält vor der nächsten BASIC-Anweisung. F11 führt den nächsten 6502-Befehl aus.',
         selectBackend: name => `Wähle ${name}, um diesen Stand zu laden.`,
         stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eingeben. Jede OSWORD-Zeile mit der Eingabetaste abschließen.',
         cursor: 'Cursor', calls: 'MOS-Aufrufe',
@@ -59,6 +60,7 @@ const LABELS = {
         resetWork: 'Sitzung leeren', invalidWork: 'Starter-Fortschritt konnte nicht übertragen werden.',
         replaceWork: 'Aktuellen Starter-Fortschritt ersetzen?', deleteWork: 'Gespeicherten Starter-Fortschritt aus dem Projekt entfernen?',
         workHint: 'Beende eine erweiterte Übung, um deine Arbeit hier zu behalten. Gespeichert werden Bilder, Musik, Nachrichten und Ergebnisse. Pausenstände sind separat.',
+        local: 'Programm in diesem Browser gespeichert', remote: 'Laden erfordert den Compiler',
         saveHint: 'Speichert die Pause und alle Eingaben im Projekt. Über Datei kannst du das Projekt herunterladen.',
         playHint: 'Mit der Tastatur spielen. Das Eingabefeld gilt nur für Start.',
         focus: 'Zum Spielen ins Bild klicken. Mit Pause kannst du den Rechner untersuchen.',
@@ -492,7 +494,7 @@ const OperandEditor = ({source, snapshot, onApply, t}) => {
 };
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint, compilerAvailable,
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint, localCheckpoint, compilerAvailable,
         onWorkshop, onResume, onStop, onLine, onBackendChange, starterState, savedStarter, onStarter}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
@@ -635,7 +637,9 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                         disabled={busy || !canRestore} onClick={() => {
                             if (!busy && canRestore) return compiled ? onResume('restore', {backend}) : onResume('restore');
                         }}>{t.restore}</button>}
-                    <span data-testid="bw-6502-saved" title={t.saveHint}>{t.saved}</span>
+                    <span data-testid="bw-6502-saved" title={t.saveHint}>{t.saved}
+                        {typeof localCheckpoint === 'boolean' && ` · ${localCheckpoint ? t.local : t.remote}`}
+                    </span>
                     {!paused && savedBackend !== backend && <span>{t.selectBackend(backends[savedBackend])}</span>}
                     <button type="button" data-testid="bw-6502-forget" disabled={busy}
                         onClick={() => onResume('forget')}>{t.forget}</button>
@@ -749,6 +753,7 @@ Basic6502Debugger.propTypes = {
     source: PropTypes.string,
     lessons: PropTypes.array,
     checkpoint: PropTypes.object,
+    localCheckpoint: PropTypes.bool,
     starterState: PropTypes.object,
     savedStarter: PropTypes.object,
     onStarter: PropTypes.func,

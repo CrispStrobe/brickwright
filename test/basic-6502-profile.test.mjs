@@ -7,6 +7,7 @@ import {createLiveDisplay, visitWorkshop, workshopTarget} from '../overlay/scrat
 import {expandedWorkshops} from '../packages/crisp-basic/examples/assembler/electron-expanded.mjs';
 import {withAssembly, starterWorkshops, classicSource} from '../packages/crisp-basic/examples/assembler/electron-starter.mjs';
 import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../overlay/scratch-gui/src/lib/basic-electron-starter-state.js';
+import {forgetCrispBasicCheckpoint} from '../overlay/scratch-gui/src/lib/crispbasic-wasm-build.js';
 import {createCompiledElectronSession} from '../packages/crisp-basic/src/assembler/compiled-session.mjs';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 import {basicProfileFor, basicProfileCompatible, codeLanguageRoutes}
@@ -89,7 +90,8 @@ function fixture (loadWorkerModule = async url => {
     return {createAssemblySession};
 }, buildCrispBasicWasm, downloadBlob) {
     const Editor = codeDocumentEditorClass(importer, methods, {
-        prepareStarter, validStarterState, starterFile, validStarterFile, buildCrispBasicWasm, loadWorkerModule, BW_AUTOSAVE_KEY: 'bw-code-autosave',
+        prepareStarter, validStarterState, starterFile, validStarterFile, buildCrispBasicWasm, forgetCrispBasicCheckpoint,
+        loadWorkerModule, BW_AUTOSAVE_KEY: 'bw-code-autosave',
         document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false, downloadBlob
     });
     const editor = new Editor();
@@ -754,11 +756,16 @@ for (const backend of backends) test(backend + ' · a paused, edited PIANO survi
         getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
         removeItem: key => storage.delete(key)
     };
-    const builds = [];
-    const open = () => backend === 'source' ? fixture() : fixture(compiledRuntime, async (source, target, {signal, assembler, debug}) => {
+    const builds = [], savedBuilds = [];
+    const open = () => backend === 'source' ? fixture() : fixture(compiledRuntime, async (source, target, options) => {
+        const {signal, assembler, debug, checkpoint} = options;
         const {buildCrispBasicWasm} = await import('../services/crispbasic-wasm/server.mjs');
-        builds.push({source, target});
-        return {bytes: await buildCrispBasicWasm({source, target, assembler, debug}, signal), target};
+        builds.push({source, target, checkpoint});
+        return {bytes: await buildCrispBasicWasm({source, target, assembler, debug}, signal), target,
+            saveForCheckpoint: async history => {
+                savedBuilds.push(history);
+                return true;
+            }};
     });
     const editor = open(), reopened = open();
     editor.loadCodeExampleLibrary();
@@ -779,6 +786,7 @@ for (const backend of backends) test(backend + ' · a paused, edited PIANO survi
     await editor.resumeBasic6502('checkpoint');
     assert.equal(editor.state.savedElectron, null);
     assert.match(editor.state.status, /storage full/);
+    assert.deepEqual(savedBuilds, [], 'a failed autosave must leave the local builds alone');
     global.localStorage.setItem = write;
     editor.setState({assemblyBreakpoints: [65535]});
     await editor.resumeBasic6502('checkpoint', {addresses: [0x2000], watches: [0x73], keys: [-1], starterVisits: 4});
@@ -801,10 +809,17 @@ for (const backend of backends) test(backend + ' · a paused, edited PIANO survi
     if (backend !== 'source') {
         await reopened.commandBasic6502('restore');
         assert.equal(reopened._assemblyRun, undefined, 'Restore needs an explicit matching compiler choice');
-        assert.deepEqual(builds, [{source, target: backend}]);
-    }
+        assert.deepEqual(builds, [{source, target: backend, checkpoint: undefined}]);
+        assert.deepEqual(savedBuilds, [saved.electronCheckpoint.history]);
+        assert.equal(editor.state.savedElectron.local, true);
+        assert.equal(reopened.state.savedElectron.local, undefined);
+        assert.equal(saved.electronCheckpoint.local, undefined);
+    } else assert.deepEqual(savedBuilds, []);
     await reopened.resumeBasic6502('restore', {backend});
-    if (backend !== 'source') assert.deepEqual(builds, Array(2).fill({source, target: backend}));
+    if (backend !== 'source') assert.deepEqual(builds, [
+        {source, target: backend, checkpoint: undefined},
+        {source, target: backend, checkpoint: saved.electronCheckpoint.history}
+    ]);
     assert.ok(reopened.state.codeExampleLibrary.examplesForCode.includes(starter('piano', 'de')));
     assert.deepEqual(reopened.state.assemblySnapshot, {...paused, reason: 'restored'});
     assert.deepEqual(reopened.state.assemblyBreakpoints, [65535]);

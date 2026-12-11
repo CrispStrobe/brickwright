@@ -235,8 +235,9 @@ the choice.
 
 Both Wasm choices use the [configured build service](../services/crispbasic-wasm/README.md#electron-debugger)
 and require an isolated page with shared memory. The panel explains a missing
-requirement before sending any source. Each new compiled run and explicit
-compiled restore sends a BASIC listing to that service. For Starter lessons
+requirement before sending any source. Each new compiled run sends a BASIC
+listing to that service. An explicit restore does so only if the browser
+cannot reuse the saved build. For Starter lessons
 the execution copy can include numeric clock, visit, tour and score values.
 The new activity records travel to the local worker separately. Music,
 drawings, typing statistics, closing text, keys and checkpoint histories
@@ -287,8 +288,20 @@ uses `score%(1)` and shows where the program stores a USR result.
 4. **Remove checkpoint** keeps the listing. Editing the listing also detaches the previous checkpoint. Save a new one after a live edit.
 
 For a compiled checkpoint, select the matching Wasm target first.
-Restore rebuilds the original listing, replays any immediate edits at
-their original stops and checks the resulting machine state. A fresh
+After you save, **Build saved in this browser** means the recording also
+has a local copy of the compiled program. **Restore needs the compiler**
+means only the recording was saved. For offline use, keep the same browser
+profile, editor address and compiler configuration. Open the editor and
+use the compiled debugger online once to warm its application cache.
+The project file carries the recording. The executable Wasm stays local.
+A different browser needs a matching compiler to reconstruct that build.
+
+Restore checks the original listing and recording, reuses the validated
+module or rebuilds it, replays each edit at its original stop and checks
+the resulting machine state. Removing the checkpoint also requests deletion
+of the matching local build. The browser keeps up to eight saved builds.
+It may discard them earlier if storage is scarce or site data is cleared.
+After a rebuild, save again to make that checkpoint available offline. A fresh
 run compiles the current editor text, including accepted edits. **Step
 back** reuses the existing build. It can rewind a single 6502 instruction
 inside a longer Continue or return to a previous input wait.
@@ -586,9 +599,10 @@ NODE_ENV=production npm --prefix packages/scratch-gui run build
 BW_ELECTRON_BROWSER=1 node scripts/verify-code-basic-6502.mjs
 ```
 
-The browser replays all four edits on both compiled targets, runs all 19 English Expanded
-activities across alternating targets and reloads the combined project
-offline in a separate warmed browser. The offline run uses the interpreter.
-Compiled checkpoint restoration still needs a matching compiler. These
-tests cover the supplied input paths. Physical Electron RAM and exact
+The browser test restores all four edits offline on both compiled targets.
+With the compiler and editor servers stopped it reloads the application
+and reopens both terrain projects through the watched store. A separate
+browser context runs all 19 English Expanded activities across alternating
+targets. A warmed browser uses the source interpreter to reopen the combined
+transfer. These tests cover the supplied input paths. Physical Electron RAM and exact
 video and interrupt timing need separate checks.

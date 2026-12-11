@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {forgetCheckpointArtifact, getCheckpointArtifact, putCheckpointArtifact} from './crispbasic-checkpoint-cache.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
 
 export const CRISPBASIC_WASM_TARGETS = ['wasm32-wasi', 'wasm32-brickwright'];
@@ -110,8 +111,32 @@ const validate = async (bytes, target, assembler, debug) => {
     }
 };
 
+// The serialized replay contains the history of instruction edits. The
+// session recovers the original listing before asking for its module.
+// No project-supplied bytes, URL or storage key enter the worker.
+const fingerprint = fields => sha256(new TextEncoder().encode(JSON.stringify(fields)));
+const checkpointKey = (url, target, history) =>
+    fingerprint(['bw-electron-1', url, target, 'nmos6502', 'mixed-1', history]);
+
+export async function forgetCrispBasicCheckpoint (target, history, endpointURL = endpoint) {
+    try {
+        const url = compilerURL(endpointURL);
+        if (url && history) return forgetCheckpointArtifact(await checkpointKey(url, target, history));
+    } catch { /* An unconfigured editor can still discard the recording. */ }
+}
+
+function checkpointBuild (url, target, sourceDigest, compiler, bytes, digest) {
+    const original = bytes.slice();
+    return {target, bytes, sha256: digest, async saveForCheckpoint (history) {
+        if (typeof history !== 'string' || !history) return;
+        const key = await checkpointKey(url, target, history);
+        const binding = await fingerprint([key, sourceDigest, compiler, digest]);
+        return putCheckpointArtifact(key, {bytes: original, sha256: digest, compiler, binding});
+    }};
+}
+
 export async function buildCrispBasicWasm (source, target, {signal, endpointURL = endpoint, assembler, debug = false,
-    fetcher = globalThis.fetch, validateArtifact = validate} = {}) {
+    checkpoint, fetcher = globalThis.fetch, validateArtifact = validate} = {}) {
     if (!remoteToolchainsAllowed()) throw new Error('Remote toolchains are disabled.');
     const url = compilerURL(endpointURL);
     if (!url || !CRISPBASIC_WASM_TARGETS.includes(target)) throw new Error('The CrispBASIC Wasm target is unavailable.');
@@ -127,6 +152,29 @@ export async function buildCrispBasicWasm (source, target, {signal, endpointURL 
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
     const sourceDigest = await sha256(text);
     signal.throwIfAborted();
+    const cacheable = debug && assembler === 'nmos6502' && validateArtifact === validate;
+    if (cacheable && typeof checkpoint === 'string' && checkpoint) {
+        const key = await checkpointKey(url, target, checkpoint);
+        const cached = await getCheckpointArtifact(key);
+        if (cached) {
+            const {bytes, compiler, binding} = cached;
+            const digest = await sha256(bytes);
+            if (digest === cached.sha256 && binding === await fingerprint([key, sourceDigest, compiler, digest])) {
+                try {
+                    await validate(bytes, target, assembler, debug);
+                    signal.throwIfAborted();
+                    return checkpointBuild(url, target, sourceDigest, compiler, bytes, digest);
+                } catch {
+                    signal.throwIfAborted();
+                    await forgetCheckpointArtifact(key);
+                }
+            }
+        }
+        signal.throwIfAborted();
+        if (globalThis.navigator?.onLine === false) {
+            throw new Error('No matching local build. Reconnect to the compiler to restore this checkpoint.');
+        }
+    }
     const response = await fetcher(url, {method: 'POST', signal, credentials: 'omit', redirect: 'error',
         headers: {'Content-Type': 'application/json'}, body: JSON.stringify({source, target, assembler, ...(debug && {debug})})});
     if (!response.ok) {
@@ -146,6 +194,10 @@ export async function buildCrispBasicWasm (source, target, {signal, endpointURL 
     if (response.headers.get('X-Artifact-SHA256') !== digest) throw new Error('Wasm artifact SHA-256 mismatch.');
     await validateArtifact(bytes, target, assembler, debug);
     signal?.throwIfAborted();
+    const compiler = response.headers.get('X-CrispBASIC-Revision');
+    if (cacheable && /^[a-f0-9]{40}$/i.test(compiler)) {
+        return checkpointBuild(url, target, sourceDigest, compiler, bytes, digest);
+    }
     return {bytes, target, sha256: digest};
 }
 

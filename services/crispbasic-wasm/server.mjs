@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {compileSource} from '../../packages/crisp-basic/src/compiler/index.mjs';
 import {buildCompiledC} from '../../packages/crisp-basic/src/compiler-targets.mjs';
 
+const {commit: revision} = JSON.parse(await readFile(new URL('../../crispbasic-compiler.lock.json', import.meta.url), 'utf8'));
 const targets = new Set(['wasm32-wasi', 'wasm32-brickwright']);
 const sourceLimit = 128 * 1024;
 const requestLimit = 6 * sourceLimit + 1024;
@@ -65,7 +66,7 @@ export function createCrispBasicWasmServer ({origins = [], build = buildCrispBas
             res.setHeader('Access-Control-Allow-Origin', origin);
             res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
             res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-            res.setHeader('Access-Control-Expose-Headers', 'X-Wasm-Target, X-Wasm-Assembler, X-Wasm-Debug, X-Source-SHA256, X-Artifact-SHA256');
+            res.setHeader('Access-Control-Expose-Headers', 'X-Wasm-Target, X-Wasm-Assembler, X-Wasm-Debug, X-Source-SHA256, X-Artifact-SHA256, X-CrispBASIC-Revision');
         }
         if (req.url === '/health' && req.method === 'GET') return res.writeHead(204).end();
         if (req.url !== '/compile') return reply(404, 'Unknown endpoint.');
@@ -97,7 +98,7 @@ export function createCrispBasicWasmServer ({origins = [], build = buildCrispBas
                 'Content-Length': artifact.length,
                 'X-Wasm-Target': input.target,
                 ...(input.assembler && {'X-Wasm-Assembler': input.assembler}),
-                ...(input.debug && {'X-Wasm-Debug': 'mixed-1'}),
+                ...(input.debug && {'X-Wasm-Debug': 'mixed-1', 'X-CrispBASIC-Revision': revision}),
                 'X-Source-SHA256': sha256(input.source),
                 'X-Artifact-SHA256': sha256(artifact)
             }).end(artifact);
