@@ -6,6 +6,11 @@ choose **CrispBASIC (in app)** or **CrispBASIC · SDL (Controller)** on the
 Stage. The Controller needs cross-origin isolation and a WebGL-capable
 browser. Click **Start** in its display. For a compiled, single-language listing, choose one of the **Wasm** groups in that same picker. See the [Controller guide](ELECTRON-COMPILERS.md#play-a-compiled-edition-in-brickwright).
 
+For the 32 KiB Acorn Electron, use the separate [BASIC II cassette
+collection](../examples/electron-cassette/). Both guided tours load INTRO
+and all 18 activities. [Standalone listings](../examples/electron-basic-ii/)
+also run individually in an Electron emulator.
+
 ## What ran
 
 The [profile probe](../scripts/probe-electron-profiles.mjs) uses all 19 IDs
@@ -21,8 +26,8 @@ applications separately.
 | Z80 bench · `bbc` | Adapted and numbered | 38 Code journeys including INTRO | Uses the CP/M adapter for sound, state and handoff. |
 | Stage · `crispbasic-sdl` | Readable bilingual | 36 standalone actions and two INTRO menu checks in Chromium | INTRO was supplied directly to the viewer. Its companion files are absent. |
 | Stage · `crispbasic-sdl` · Wasm | Single-language with interactive line prompts | 36 standalone compiled modules | Requires isolation. Edits run in the interpreter. |
-| [Acorn Electron · BASIC II](ELECTRON-MEMORY.md) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. No unchanged starts. | MODE and syntax changes needed. KEYBOARD and SOLVER also exceed available RAM. |
-| [Acorn Electron · BASIC II ports](../examples/electron-basic-ii/) | Adapted MODE 1 ASCII | Eight localized responses and prompt returns on a 32 KiB machine in ElkJS | MESSAGE, BYE, CLOCK and BIORHYTHMS only. Slow redraws. |
+| [Acorn Electron · slim inputs](ELECTRON-MEMORY.md#what-actually-happened-on-run) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. None started unchanged. | KEYBOARD and SOLVER exceeded entry space. The others needed BASIC II adaptations. |
+| [Acorn Electron · BASIC II ports](ELECTRON-MEMORY.md#eighteen-standalone-ports) | Adapted MODE 1, 4, 5 and 6 listings | 36 standalone responses, prompt returns and tape round trips in ElkJS. Two [37-file tours](ELECTRON-MEMORY.md#intro-and-sequential-tours) completed. | Some redraws take seconds. Physical cassette timing remains untested. |
 | Pico · `pico-bbcbasic` and `pico-crispbasic` | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | Console firmware. Graphics and sound remain unavailable. |
 | CPC · `crispbasic-cpc` | Numbered single-language | All 38 fail on the shipped ROM. The separate translated experiment below gets farther. | BBC graphics commands need a different CPC ROM or a dedicated adapter. |
 | Stage · `cpcbasic` | Numbered single-language | The actual Locomotive BASIC worker rejects all 38 at `2 PROCmain`. | A shorter listing still needs a dialect port. |
