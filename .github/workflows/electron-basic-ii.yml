@@ -18,6 +18,7 @@ on:
       - 'scripts/probe-electron-historical.mjs'
       - 'test/electron-historical.test.mjs'
       - 'packages/crisp-basic/validation/electron-starter-*/**/*.json'
+      - 'packages/crisp-basic/validation/electron-starter-workflows-20261210/observe.cjs'
       - 'test/electron-roms.test.mjs'
       - 'scripts/probe-electron-projects.mjs'
       - 'test/electron-wave-6502.test.mjs'

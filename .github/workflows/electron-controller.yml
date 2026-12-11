@@ -15,6 +15,8 @@ on:
       - 'packages/crisp-basic/examples/electron-starter/**'
       - 'packages/crisp-basic/src/compiler/**'
       - 'test/crispbasic-electron*.test.mjs'
+      - 'test/helpers/electron-capacity*.mjs'
+      - 'test/helpers/electron-learner.mjs'
       - 'test/electron-wasm*.test.mjs'
       - 'test/crispbasic-ui.test.mjs'
       - 'scripts/lib/electron-wasm*.mjs'
