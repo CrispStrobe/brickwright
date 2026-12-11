@@ -97,7 +97,10 @@ try {
     const romExamples = z80Rom.page.getByTestId('bw-code-examples-picker');
     const gcd = romExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true});
     await gcd.waitFor();
-    assert.equal(await romExamples.getByTestId('bw-catalog-item').count(), 12);
+    // Twelve Z80 bench lessons plus 'Check a product on the console (ACK C)'
+    // (c-ack-z80-z80bench, generated in code-example-board-gaps.js by 046aa6979).
+    await romExamples.getByRole('button', {name: 'Check a product on the console (ACK C)', exact: true}).waitFor();
+    assert.equal(await romExamples.getByTestId('bw-catalog-item').count(), 13);
     await gcd.click();
     assert.equal(await z80Rom.machine.inputValue(), 'z80');
     await z80Rom.page.getByTestId('bw-ack-z80bench-run').click();
@@ -109,9 +112,13 @@ try {
     await sdcc.page.getByTestId('bw-c-profile').selectOption('bw-run-c-z80');
     await sdcc.page.getByTestId('bw-code-examples-trigger').click();
     const sdccExamples = sdcc.page.getByTestId('bw-code-examples-picker');
-    const led = sdccExamples.getByTestId('bw-catalog-item').first();
+    // Pick the LED lesson by name: the added lesson below can sort before it.
+    const led = sdccExamples.getByRole('button', {name: 'Move a dark position along eight LEDs', exact: true});
     await led.waitFor();
-    assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 12);
+    // Twelve SDCC lessons plus 'Send a Z80 arithmetic result with SDCC'
+    // (c-sdcc-z80-port-mask in code-example-board-gaps.js, 046aa6979).
+    await sdccExamples.getByRole('button', {name: 'Send a Z80 arithmetic result with SDCC', exact: true}).waitFor();
+    assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 13);
     await led.click();
     await sdcc.page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'led0'));
     assert.equal(await sdcc.machine.inputValue(), 'z80');
@@ -149,7 +156,12 @@ try {
     const riscvExamples = riscv.page.getByTestId('bw-code-examples-picker');
     const subset = riscvExamples.getByRole('button', {name: 'Hello + loop (subset)', exact: true});
     await subset.waitFor();
-    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 12);
+    // Twelve RISC-V C starters for this route plus 'Sum an array with shecc'
+    // (c-shecc-array-sum in code-example-board-gaps.js, 046aa6979). It names no
+    // riscvCompiler, so it is listed on both the browser and the server route.
+    const shecc = riscvExamples.getByRole('button', {name: 'Sum an array with shecc', exact: true});
+    await shecc.waitFor();
+    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 13);
     assert.equal(await riscvExamples.getByRole('button', {name: /Floats & qsort/}).count(), 0);
     await subset.click();
     assert.equal(await riscv.machine.inputValue(), 'riscv32');
@@ -165,7 +177,8 @@ try {
     await riscv.page.getByTestId('bw-code-examples-trigger').click();
     const average = riscvExamples.getByRole('button', {name: 'Average decimal readings', exact: true});
     await average.waitFor();
-    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 12);
+    await shecc.waitFor();
+    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 13);
     assert.equal(await subset.count(), 0);
     await average.click();
     assert.equal(await compiler.inputValue(), 'server');
