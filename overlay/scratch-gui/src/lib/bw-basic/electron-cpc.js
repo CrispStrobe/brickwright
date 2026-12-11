@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import sources from './electron-cpc-catalog.js';
 import {cpcBoot} from './electron-cpc-boot.js';
+import {cpcWork} from './electron-cpc-work.js';
 import {cpcRecords} from './electron-cpc-records.js';
 import {readAsset} from './electron-wasm.js';
 
@@ -36,13 +37,21 @@ export function editorRecords (com, text, german = false) {
 // filename. Keep the edited INTRO in its slot on every return or language
 // change. Tokenise companions at their first CHAIN and reuse the result.
 export async function cpcDisk ({id, language}, source, com, {
-    base = document.baseURI, fetcher = fetch, signal, german, onLoad = () => {}
+    base = document.baseURI, fetcher = fetch, signal, german, onLoad = () => {}, learner
 } = {}) {
     const filename = id + '-' + language + '.bas';
     if (!Object.hasOwn(sources, filename)) throw new Error('Unknown CPC edition');
     const name = key(filename);
+    // Validate the exact bytes independently of the editor selection.
+    // Edited programs still run, but cannot request access to the book.
+    let work;
+    if (learner) {
+        const asset = sources[filename];
+        await readAsset(new Response(source), asset.bytes, asset.sha256);
+        work = cpcWork(id, learner);
+    }
     const records = new Map([
-        ['BOOT', cpcRecords(com, cpcBoot(name.toLowerCase()))],
+        ['BOOT', cpcRecords(com, cpcBoot(name.toLowerCase(), Boolean(work)))],
         [name, editorRecords(com, source, german)]
     ]);
     const texts = new Map();
@@ -55,7 +64,10 @@ export async function cpcDisk ({id, language}, source, com, {
             texts.set(key(file), new TextDecoder('utf-8', {fatal: true}).decode(bytes));
         }));
     }
+    let loaded = false;
     return {
+        poll: work && ((core, handle) => { if (loaded) work.poll(core, handle); }),
+        closeWork: work?.close,
         names: () => [...records.keys(), ...texts.keys()].sort(),
         get (label) {
             if (texts.has(label)) {
@@ -63,13 +75,14 @@ export async function cpcDisk ({id, language}, source, com, {
                 texts.delete(label);
             }
             if (!records.has(label)) return null;
-            if (label !== 'BOOT') onLoad(label);
+            loaded = label !== 'BOOT';
+            if (loaded) onLoad(label);
             return records.get(label);
         }
     };
 }
 
-export async function startCpcEdition ({edition, source, onFrame, onLoad, fast, signal, german}) {
+export async function startCpcEdition ({edition, source, onFrame, onLoad, fast, signal, german, learner, onWorkError}) {
     const base = document.baseURI;
     const root = new URL(directory, base).href;
     const adapter = new URL('src/lib/retro-chips.js', root).href;
@@ -82,17 +95,29 @@ export async function startCpcEdition ({edition, source, onFrame, onLoad, fast, 
     ]);
     signal.throwIfAborted();
     const [files, roms, core] = await Promise.all([
-        cpcDisk(edition, source, com, {base, signal, onLoad, german}), loadOpenCpcRoms(root), loadChipsCore(root)
+        cpcDisk(edition, source, com, {base, signal, onLoad, german, learner}), loadOpenCpcRoms(root), loadChipsCore(root)
     ]);
     signal.throwIfAborted();
     // Keep keyboard scans and file requests on each PAL frame. Fast mode
     // drops intermediate display copies and mutes accelerated AY samples.
     const machine = Object.create(core);
     let paint = true;
+    if (files.poll) {
+        machine._bw_exec = (handle, us) => {
+            const result = core._bw_exec(handle, us);
+            try {
+                files.poll(core, handle);
+            } catch (error) {
+                files.closeWork();
+                onWorkError?.(error);
+            }
+            return result;
+        };
+    }
     machine._bw_screen_width = h => paint ? core._bw_screen_width(h) : 0;
     machine._bw_rgba = h => paint ? core._bw_rgba(h) : 0;
     machine._bw_audio_count = h => fast() ? 0 : core._bw_audio_count(h);
-    return createRetroSession({
+    const session = await createRetroSession({
         profile: 'crispbasic-cpc', source: '10 CHAIN "BOOT"', roms, files, core: machine,
         onFrame: frame => { if (frame.width) onFrame(frame); },
         schedule: tick => setInterval(() => {
@@ -102,4 +127,5 @@ export async function startCpcEdition ({edition, source, onFrame, onLoad, fast, 
             }
         }, 20)
     });
+    return {...session, closeWork: files.closeWork};
 }

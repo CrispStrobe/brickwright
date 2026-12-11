@@ -2,6 +2,8 @@
 // Source editions for the open CPC 6128 and CrispBASIC CPC's BBC MOS ROM.
 // Let BBC BASIC handle the menu, the calculations and the drawing commands.
 import {asciiText} from '../probe-electron-profiles.mjs';
+import {compactKeyboard} from './electron-cpc-keyboard.mjs';
+import {cpcWorkListing} from './electron-cpc-work.mjs';
 import {liveListing} from './electron-z80.mjs';
 import {menuCall} from '../../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 import {cpcBoot, number} from '../../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-boot.js';
@@ -123,11 +125,8 @@ function solver (lines) {
     return source.split('\n');
 }
 
-// The CPC starts each KEYBOARD session with a fresh, zero-filled DIM.
-// There is no learner-file import on this machine. Do not scan the new
-// array to discard invalid values from an external history. Keep all 582
-// words available. Join short, unconditional statements to save the cost
-// of a record header. Branches, loops and procedure boundaries stay put.
+// Only the book's validated KEYBOARD values can overwrite the new DIM.
+// Keep all 582 words and the practice-day guard, skip the redundant scan.
 function keyboardSpace (lines) {
     const validation = [
         'FOR i%=0 TO 574', 'IF b%(i%)<0 OR b%(i%)>99999999 b%(i%)=0', 'NEXT',
@@ -140,7 +139,12 @@ function keyboardSpace (lines) {
         validation.some((line, i) => line !== lines[start + i])) {
         throw new Error('Review CPC KEYBOARD initialization');
     }
-    lines = [...lines.slice(0, start), ...lines.slice(start + validation.length)];
+    return joinSimple([...lines.slice(0, start), ...lines.slice(start + validation.length)]);
+}
+
+// Save record headers for the two tightest programs. Keep branches,
+// loop headers and procedure boundaries on their own lines.
+function joinSimple (lines) {
     const simple = line => line.replace(/"(?:[^"]|"")*"/g, '').split(':').every(statement =>
         /^(?:[a-z]+[%$]?[+-]?=|PROC[a-z]+|VDU |PRINT |DIM )/.test(statement));
     const compact = [];
@@ -222,7 +226,97 @@ function fitRows (lines, id) {
         for (const line of block) result.push(code(line, part =>
             project(part, (match, prefix, y) => prefix + remap.get(Number(y)))));
     }
-    return result;
+    return result.map(line => viewport(line, id));
+}
+
+// The CPC has 40.96 graphics units per text row. Keep the lesson's
+// coordinates in memory, including the positions in saved drawings.
+// Adapt only the display side of the slim listing.
+function viewport (line, id) {
+    switch (id) {
+    case 'piano':
+        // PROCdk writes the edit mode under the octave/tempo line.
+        return line.replace('VDU 31,0,7:PRINT n$;', 'VDU 31,0,8:PRINT n$;');
+    case 'clock':
+        return line.replace(/(VDU 31,(?:2|12|25),)28:/, (_, start) => start + '29:');
+    case 'marslander':
+        // Keep the table heading on row 3 and the four pads on 4..7.
+        return line.replace('ab%=5+p%:VDU', 'ab%=((3+p%)*32+24) DIV 25:VDU');
+    case 'patterns':
+        // Use rows 4..19 for both the regular and four-fan drawings.
+        return line.replace('bk%=176:bl%=1230:bm%=662', 'bk%=212:bl%=1230:bm%=640')
+            .replace('e=1:d=496', 'e=0.93:d=532');
+    case 'planets':
+        // Overlap meter shares the percentage row, above the step keys.
+        return line.replace('25,4,512;108;', '25,4,512;138;');
+    case 'island':
+        // In dusk and night palettes the original ink 2 quantizes to
+        // black on this gate array, including the selected time of day.
+        return line.replace('16,22,67,128', '16,0,128,255').replace('16,32,111,68', '16,0,255,128')
+            .replace('16,58,49,104', '16,128,0,128').replace('16,24,47,58', '16,255,128,128')
+            .replace('16,12,31,64', '16,0,0,128').replace('16,7,21,43', '16,128,255,255')
+            .replace(/^VDU 17,1$/, 'VDU 17,3');
+    case 'solver':
+        // The 22-row maze reaches into physical text row 3. Use the
+        // spare last row for the fourth line of controls. Avoid scroll.
+        if (line.startsWith('VDU 31,0,4:PRINT "')) return line.replace(',4:', ',31:') + ';';
+        break;
+    case 'bugzap':
+        // Leave the rail and launcher visible above the two key legends.
+        if (line.includes('VDU 31,0,30:PRINT')) return line.replace(',30:', ',31:').replace(/;?$/, ';');
+        return line.replace('VDU 31,0,29:PRINT', 'VDU 31,0,30:PRINT');
+    case 'sketch':
+        // Project the drawing and all cursor overlays into y=176..764.
+        if (line === 'LOCAL ag%,ah%') return line + '\ny%=50+y%*7 DIV 8:w%=50+w%*7 DIV 8';
+        if (line === 'DEF PROCbh(x%,y%)') return line + '\ny%=50+y%*7 DIV 8';
+        if (line.startsWith('VDU 25,4,b%') || line.startsWith('IF e%>0 VDU 25,4,q%')) {
+            return line.replaceAll(';c%', ';50+c%*7 DIV 8').replaceAll(';r%', ';50+r%*7 DIV 8');
+        }
+        return line.replaceAll('48;144;', '48;176;').replace('25,1,0;672;', '25,1,0;588;')
+            .replace('50;146;25,97,1180;668;', '52;180;25,97,1176;580;')
+            .replace('ay%*32+68;104;', 'ay%*32+68;134;');
+    case 'turtle':
+        // FREE has three header and seven footer rows. Apply the
+        // projection to both endpoints, the pen and the bounding box.
+        return line.replaceAll('32;224;', '32;299;').replace('25,1,0;704;', '25,1,0;594;')
+            .replace('25,4,cy%;cz%;', '25,4,cy%;110+cz%*27 DIV 32;')
+            .replace('25,5,bl%;bm%;', '25,5,bl%;110+bm%*27 DIV 32;')
+            .replace('y=FNbi(n+16*SIN(as*PI/180),224,928)', 'y=110+FNbi(n+16*SIN(as*PI/180),224,928)*27/32')
+            // GRID keeps all 30 x 20 points. At a pitch of 28 graphics
+            // units the column labels fit on row 17 above pose and goal.
+            .replaceAll('144;272;', '144;334;').replace('25,1,0;672;', '25,1,0;588;')
+            .replace('272+32*bu%', '334+28*bu%').replace('272+ax%*32', '334+ax%*28')
+            .replace('272+32*cz%', '334+28*cz%').replace('272+32*bm%', '334+28*bm%')
+            .replace('272+n*32', '334+n*28')
+            .replace('23-bu%', '22-(bu%*7+7) DIV 8')
+            .replace('5+bk%-LEN(bv$),24:', '5+bk%-LEN(bv$),22:')
+            .replace('31-((288+y%*32) DIV 32)', '22-(y%*7+7) DIV 8');
+    case 'gomoku':
+        // 19 x 32 units between the column letters and the status line.
+        // Label alternate ranks so two numbers never share a text row.
+        if (line === 'VDU 31,(222) DIV 32,31-((FNax(y%)+16) DIV 32)') {
+            return 'IF y% MOD 2=0 THEN\nVDU 31,6,((5+((16+32*y%)*25 DIV 1024))*32+24) DIV 25';
+        }
+        if (line === 'PRINT RIGHT$(" "+STR$(y%+1),2);') return line + '\nENDIF';
+        return line.replace('=848-y%*36-18', '=814-y%*32-16').replace('=848-y%*36', '=814-y%*32')
+            .replace('h%;164;25,5,h%;848;', 'h%;206;25,5,h%;814;')
+            .replace('(FNaw(x%)-14) DIV 32,31-((883) DIV 32)', 'FNaw(x%) DIV 32,6');
+    case 'dodgems':
+        // Six header rows and five footer rows leave a 14-row road.
+        // Keep the 19 columns, with a 42-unit pitch along the vertical
+        // axis for the streets, rings, cars, arrows and collision preview.
+        if (line.startsWith('VDU 31,1,8:PRINT')) return line.replace(',8:', ',31:') + ';';
+        return line.replaceAll(';168;', ';216;').replace('25,1,0;616;', '25,1,0;544;')
+            .replaceAll('168+af%(i%)*48', '216+af%(i%)*42')
+            .replace('228+af%(y%)*48', '276+af%(y%)*42')
+            .replace('h%=(af%(y%+1)-af%(y%))*48', 'h%=(af%(y%+1)-af%(y%))*42')
+            .replace('y%=188+i%*96', 'y%=236+i%*84').replace('h%=576-i%*192', 'h%=504-i%*168')
+            .replace('v%=476+f%(am%)*288', 'v%=488+f%(am%)*252')
+            .replace('r%=v%-f%(am%)*96', 'r%=v%-f%(am%)*84')
+            .replaceAll('174+cz%*48', '222+cz%*42')
+            .replace(/188\+([vcy]%\*)48/g, (_, y) => '236+' + y + '42');
+    }
+    return line;
 }
 
 // Wide-palette lessons have four CPC inks. Preserve ink zero for erasing
@@ -253,6 +347,9 @@ function display (lines, id) {
         }
         if (id === 'piano' && index >= 394 && index <= 411) {
             line = line.replace(/VDU 31,0,([2-6]):/, (_, y) => 'VDU 31,0,' + row(y - 1) + ':');
+        }
+        if (id === 'marslander' && line.startsWith('VDU 31,1,4:PRINT')) {
+            line = line.replace(',4:', ',3:');
         }
         if (widePalette) {
             line = inks(line);
@@ -303,8 +400,14 @@ export function cpcListing ({readable, id, language}) {
     const keys = adapted.split('\n').map(line => line.split(/("(?:[^"]|"")*")/g)
         .map((part, i) => i % 2 ? part : part.replace(/\b(?:GET\$|INKEY\$\(\d+\))/g, 'FNzk$($&)')).join(''));
     let result = banked(keys, id);
-    if (id === 'keyboard') result = keyboardSpace(result);
+    if (id === 'keyboard') result = compactKeyboard(keyboardSpace(result));
     if (id === 'solver') result = solver(result);
     if (id === 'sketch') result.push('DEF FNzi(zi%)', 'IF zi%=0 THEN =0', '=1+(zi%-1) MOD 3');
-    return number([...result, ...keyboard]);
+    result = cpcWorkListing(result, id);
+    if (id === 'solver') result = joinSimple(result);
+    // Tab moves focus in the browser. The open keyboard reports Home
+    // as 16. Let the three Tab-driven activities use it as a substitute.
+    const keysForActivity = ['intro', 'piano', 'keyboard'].includes(id) ?
+        [keyboard[0], 'IF ASC(zk$)=16 THEN =CHR$(9)', ...keyboard.slice(1)] : keyboard;
+    return number([...result, ...keysForActivity]);
 }

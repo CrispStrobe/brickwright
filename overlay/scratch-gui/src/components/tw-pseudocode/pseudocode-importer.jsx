@@ -79,6 +79,7 @@ import {
 } from '../../lib/bw-matrix/capabilities.js';
 import CodeExampleVariants from './code-example-variants.jsx';
 import ElectronFiles from './electron-files.jsx';
+import {cpcLearners} from '../../lib/bw-basic/electron-cpc-work.js';
 import {openLearnerBook, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
@@ -9011,6 +9012,7 @@ ${pseudo}`;
                     chipsKeyCode(event.key, spec.machine) === null) return;
                 event.preventDefault();
                 if (heldKeys.has(event.key)) return;
+                if (cpc && event.key === 'Escape') run.session.closeWork?.();
                 if (cpc && this.state.cpcFast) {
                     if (!event.repeat) {
                         run.session.keyDown(event.key);
@@ -9048,9 +9050,19 @@ ${pseudo}`;
                 }
                 context.putImageData(new ImageData(pixels, width, height), 0, 0);
             };
+            const slot = this.state.basicLearner || '1';
+            const current = () => owns() && this.state.basicEdition === owner && this.state.basicLearner === slot &&
+                this.electronLessonActive();
+            const learner = cpc && owner.lesson?.cpc && code === owner.source && current() ?
+                {book: this._z80Book, slot, current,
+                    changed: () => this.setState({basicResults: this.electronResults(slot)})} : null;
             const session = cpc ?
                 await import('../../lib/bw-basic/electron-cpc.js').then(({startCpcEdition}) => startCpcEdition({
-                    edition: cpc, source: code, onFrame, signal: run.controller.signal,
+                    edition: cpc, source: code, onFrame, signal: run.controller.signal, learner,
+                    onWorkError: () => {
+                        if (current()) this.setState({status: pickLocale(this.props.locale) === 'de' ?
+                            'CPC-Lernstand konnte nicht übertragen werden.' : 'Could not transfer CPC learner work.'});
+                    },
                     german: pickLocale(this.props.locale) === 'de', fast: () => this.state.cpcFast,
                     onLoad: name => { if (owns()) canvas.dataset.cpcProgram = name; }
                 })) :
@@ -9060,8 +9072,10 @@ ${pseudo}`;
                 return;
             }
             run.session = session;
+            const tab = cpc && ['intro', 'piano', 'keyboard'].includes(cpc.id);
             this.setState({status: pickLocale(this.props.locale) === 'de' ?
-                'Läuft. Klicke auf den Bildschirm, um zu tippen.' : 'Running. Click the screen to type.'});
+                'Läuft. Klicke auf den Bildschirm, um zu tippen.' + (tab ? ' Pos1 für Tab.' : '') :
+                'Running. Click the screen to type.' + (tab ? ' Use Home for Tab.' : '')});
             await session.promise;
         } catch (error) {
             if (owns()) {
@@ -11282,6 +11296,8 @@ ${document.code}` : document.code;
             this.state.basicConnectCircuit || this.academyOwnsDocument() || this.activeCode() !== lesson.source) return false;
         const profile = this.selectedBasicProfile()?.id;
         if (lesson.compiled) return this.compiledElectronActive();
+        if (lesson.cpc) return profile === 'crispbasic-cpc' && !this.codeDevice() &&
+            this.state.basicEdition.key === this.state.codeDocument?.generationOptions?.exampleId;
         if (lesson.pico) return profile === lesson.profile && this.codeDevice() === 'pico';
         return lesson.z80 ? profile === 'bbc' && this.codeDevice() === 'z80' :
             profile === 'crispbasic' && !this.codeDevice();
@@ -11379,7 +11395,7 @@ ${document.code}` : document.code;
         const pico = edition === 'pico';
         const z80 = edition === 'z80';
         const cpc = edition === 'cpc' && profile === 'crispbasic-cpc';
-        const shared = z80 || pico || compiled;
+        const shared = z80 || pico || compiled || (cpc && cpcLearners.includes(id));
         const activity = id + '-' + language + '.bas';
         const filename = z80 ? (language === 'de' ? 'de-' : '') + id + '.bas' : activity;
         const folder = new URL('static/crispbasic/electron/', document.baseURI);
@@ -11414,7 +11430,7 @@ ${document.code}` : document.code;
                 this._starterBook = this._z80Book.progress;
             }
             const wasm = compiled ? {...listing, entry} : null;
-            const lesson = api ? {id, filename, source, api, z80, pico, shared, profile, compiled} : null;
+            const lesson = api ? {id, filename, source, api, z80, pico, cpc, shared, profile, compiled} : null;
             return {source, state: {...base, basicFilename: filename, status: controls,
                 ...(cpc ? {cpcFast: true} : {}),
                 basicEdition: {key: example.id, lesson, wasm, source,

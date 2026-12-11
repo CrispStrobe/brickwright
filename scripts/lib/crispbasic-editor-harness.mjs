@@ -81,6 +81,7 @@ const pickLocale = () => 'en';
 const setProjectTitle = String;
 const isDrawingOnlyExample = () => false;
 const exampleCircuitWithoutBench = () => null;
+import {cpcLearners} from '/test-gui/lib/bw-basic/electron-cpc-work.js';
 import {openLearnerBook, recordsActivity} from '/test-gui/lib/bw-basic/z80-work.js';
 import {prepareCompiledBasic, isCrispBasicConsoleRunProfile, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,

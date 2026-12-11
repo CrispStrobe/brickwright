@@ -128,6 +128,9 @@ function showProgram (name) {
             'A und S spielen. Mit P abspielen. Q öffnet das Menü.') : controls;
     $('keysHelp').textContent = id === 'INTRO' ? controls :
         local('Try Q to return. At a text prompt, press Enter too.', 'Mit Q zurück. Bei Texteingaben auch Enter drücken.');
+    if (['INTRO', 'PIANO', 'KEYBOARD'].includes(id)) {
+        $('keysHelp').textContent += local(' Use Home for Tab.', ' Für Tab die Taste Pos1 drücken.');
+    }
     screen.dataset.program = name;
 }
 function release () {
