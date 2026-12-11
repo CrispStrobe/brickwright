@@ -244,11 +244,19 @@ try {
                 ?.dataset.codeOperationStatus?.includes(expected), `exited with code ${code}`, {timeout: 120000});
             assert.match(await page.getByTestId('bw-code-output').innerText(), output);
         };
-        await choose(lite);
+        const example = '#include <stdio.h>\ntemplate<int N> consteval int answer() { return N * 7; }\n' +
+            'int main() { constexpr int x = answer<6>(); printf("lite=%d\\n", x); return x; }';
+        await openCodeActions(page);
+        const file = page.getByTestId('bw-open-file').locator('input[type=file]');
+        assert.ok((await file.getAttribute('accept')).split(',').includes('.cc'));
+        await file.setInputFiles({name: 'answer.cc', mimeType: 'text/x-c++src', buffer: Buffer.from(example)});
+        await page.waitForFunction(id => document.querySelector('[data-testid="bw-c-profile"]')?.value === id, lite);
         assert.match(await page.getByTestId('bw-cxx-limits').innerText(), /No C\+\+ standard library/);
-        await setSource('#include <stdio.h>\ntemplate<int N> consteval int answer() { return N * 7; }\n' +
-            'int main() { constexpr int x = answer<6>(); printf("lite=%d\\n", x); return x; }');
         await runConsole(lite, 42, /lite=42/);
+        const [download] = await Promise.all([page.waitForEvent('download'), clickDownload('source')]);
+        assert.equal(download.suggestedFilename(), 'program.cpp');
+        assert.equal(await readFile(await download.path(), 'utf8'), example);
+        console.log('LLVM-12 C++20 file intake, light console and .cpp download: PASS');
         await setSource('int main() { throw 42; }');
         await check.click();
         await problem.waitFor();

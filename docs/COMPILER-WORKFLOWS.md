@@ -134,6 +134,11 @@ button. The pack is checked against the version this app pins, stored in the
 browser and then works offline. **Settings → Toolchains → C compilers** shows
 and removes it.
 
+This app pins [CrispLLVM v0.4.0](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0).
+Install the new pack to replace an older installation. For a project saved
+with an earlier pack, choose **Use CrispLLVM 0.4.0** in the Code actions
+menu to confirm the change. The source and selected profile stay the same.
+
 ```c
 #include <stdint.h>
 

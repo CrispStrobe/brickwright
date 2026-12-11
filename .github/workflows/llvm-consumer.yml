@@ -26,6 +26,8 @@ jobs:
             scripts
             test
             overlay/scratch-gui/src
+            overlay/scratch-gui/static/ack-em22
+            overlay/scratch-gui/static/ack-emvm
             packages/scratch-gui/src
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -61,7 +63,7 @@ jobs:
       - name: Check the mirrors and run focused Code tests
         run: |
           node scripts/generate-runtime-package-inventory.mjs --check
-          node --test test/llvm-wasm-{check,completion,pack,stm32}.test.mjs \
+          node --test test/llvm-wasm-{check,completion,pack,route,stm32}.test.mjs \
             test/code-language-service-profile.test.mjs test/debug-runner-labwired-firmware-route.test.mjs
       - name: Verify the release before extracting it
         run: |
@@ -73,17 +75,31 @@ jobs:
           const record = llvmPackRecord();
           const asset = record.integrity.releaseUrl.replace('/tag/', '/download/') +
               '/crispllvm-wasm-minimal-' + record.version + '.tar.gz';
+          const manifests = await Promise.all([new URL('manifest.json', record.origin),
+              asset.replace(/[^/]+$/, 'manifest.json')].map(async url => {
+              const response = await fetch(url);
+              assert.ok(response.ok, url.toString() + ' HTTP ' + response.status);
+              const data = Buffer.from(await response.arrayBuffer());
+              assert.equal(data.length, record.integrity.manifest.bytes);
+              assert.equal(createHash('sha256').update(data).digest('hex'), record.integrity.manifest.sha256);
+              return data;
+          }));
+          assert.deepEqual(manifests[0], manifests[1]);
+          const release = JSON.parse(manifests[0]);
+          assert.equal(release.inputs.sourceRevision, record.integrity.sourceRevision);
+          assert.equal(release.adapter, record.adapterVersion);
+          console.log('Release and Pages manifests match the pin', record.integrity.manifest.sha256);
           const response = await fetch(asset);
           assert.ok(response.ok);
           const bytes = Buffer.from(await response.arrayBuffer());
           assert.equal(createHash('sha256').update(bytes).digest('hex'),
-              '3ab650630c264152d81c7bb1c9070872caea7ec045bee473a86a854658793aa5');
+              '0a357e6bd6488ea2013c7b6df12808af6a89a50ecbf00e6fbe99ad51e72dbcd2');
           writeFileSync('pack.tar.gz', bytes);
           JS
           mkdir pack
           tar -xzf pack.tar.gz -C pack
           node scripts/sync-labwired-wasm.mjs
-      - name: Exercise the verified Worker, IndexedDB, completion and STM32 breakpoints
+      - name: Exercise the installed Worker, C++20 runtimes, Clang services and STM32 breakpoints
         run: |
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
           node scripts/verify-llvm-consumer.mjs pack

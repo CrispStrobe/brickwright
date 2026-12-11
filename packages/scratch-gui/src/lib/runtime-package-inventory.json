@@ -120,7 +120,8 @@
     {
       "id": "crispllvm-wasm",
       "name": "CrispLLVM Clang/LLD WebAssembly pack",
-      "version": "0.3.0",
+      "version": "0.4.0",
+      "adapterVersion": "0.7.0",
       "kind": "compiler-toolchain",
       "targets": [
         "wasm32-unknown-unknown",
@@ -134,17 +135,17 @@
         "status": "permissive-declared",
         "licenseUrl": "https://github.com/llvm/llvm-project/blob/6532c21545b74e8dbc62183785d397da73e2442e/llvm/LICENSE.TXT",
         "sourceUrl": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7",
-        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/82cf6a67c9885cd13ddd1b2164d5f384c9c69dba",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/e0f6f4d26daa6726a1182ef1d2cdc2ad0c3c863f",
         "note": "Clang and LLD built unmodified from the pinned LLVM release; compiler-host runtime notices (Emscripten MIT/NCSA, musl MIT) ship in notices/. Per-file licenses are in the pinned manifest."
       },
       "runtimeLicense": {
         "status": "declared-per-file",
-        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/82cf6a67c9885cd13ddd1b2164d5f384c9c69dba/lock/package-allowlist.json",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/e0f6f4d26daa6726a1182ef1d2cdc2ad0c3c863f/lock/package-allowlist.json",
         "note": "Every member carries its own license in the pinned manifest; target runtimes are inventoried separately from the compiler."
       },
       "delivery": "optional-user-download",
       "bundled": false,
-      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.3.0/",
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.4.0/",
       "cacheName": "bw-llvm-wasm-v1",
       "storage": "indexeddb",
       "files": [
@@ -225,6 +226,11 @@
         "notices/LLVM-LICENSE.TXT",
         "notices/EMSCRIPTEN-LICENSE.txt",
         "notices/MUSL-COPYRIGHT.txt",
+        "runtime/wasm32-wasi-console/libcxx/lib/libc++.a",
+        "runtime/wasm32-wasi-console/notices/LIBCXX-LICENSE.TXT",
+        "runtime/wasm32-wasi-console/libcxx/headers.bin",
+        "runtime/wasm32-wasi-console/libcxx/lib/libc++abi.a",
+        "runtime/wasm32-wasi-console/notices/LIBCXXABI-LICENSE.TXT",
         "runtime/wasm32-wasi-console/sysroot/include/wasm32-wasip1/__errno_values.h",
         "runtime/wasm32-wasi-console/sysroot/include/wasm32-wasip1/__fd_set.h",
         "runtime/wasm32-wasi-console/sysroot/include/wasm32-wasip1/__function___isatty.h",
@@ -434,12 +440,12 @@
       "integrity": {
         "status": "manifest-pinned",
         "algorithm": "SHA-256",
-        "sourceRevision": "82cf6a67c9885cd13ddd1b2164d5f384c9c69dba",
-        "release": "v0.3.0",
-        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.3.0",
+        "sourceRevision": "e0f6f4d26daa6726a1182ef1d2cdc2ad0c3c863f",
+        "release": "v0.4.0",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0",
         "manifest": {
-          "sha256": "527242d220700e02f58b95ba425cb378f1c2f15462532cc967e7326d32dddc4b",
-          "bytes": 108883
+          "sha256": "a923bbc6d0b2973dea97632080d31050e5ca03d1e05309c1741fc7869ec08987",
+          "bytes": 111616
         },
         "note": "The pinned manifest lists every member with its length and SHA-256; the app verifies the manifest against this pin and each member against the manifest before use."
       },

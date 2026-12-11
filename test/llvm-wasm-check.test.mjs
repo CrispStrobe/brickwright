@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {createCodeDocument, selectLlvmBuild} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as route from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
 import {llvmPackIdentity, llvmPackRecord} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
 import {CodeProblemsSession, normalizeCodeProblems} from '../overlay/scratch-gui/src/lib/code-problems.js';
@@ -18,9 +19,12 @@ const diagnostic = {file: 'editor.c', line: 1, column, severity: 'error', messag
 
 test('the pin supplies the debug runtime and every analysis profile, without bundling the compiler', () => {
     const record = llvmPackRecord();
-    assert.equal(record.version, '0.3.0');
-    assert.equal(record.integrity.manifest.sha256, '527242d220700e02f58b95ba425cb378f1c2f15462532cc967e7326d32dddc4b');
-    assert.equal(record.files.length, 282);
+    assert.equal(record.version, '0.4.0');
+    assert.equal(record.adapterVersion, '0.7.0');
+    assert.equal(route.llvmSignatureAvailable(record), true);
+    assert.ok(route.llvmCxxAvailable(record, route.llvmProfile('wasm32-wasi-libcxx')));
+    assert.equal(record.integrity.manifest.sha256, 'a923bbc6d0b2973dea97632080d31050e5ca03d1e05309c1741fc7869ec08987');
+    assert.equal(record.files.length, 287);
     assert.equal(record.bundled, false);
     for (const profile of Object.values(route.LLVM_PROFILES)) assert.ok(record.targets.includes(profile.target));
     assert.ok(record.files.includes('runtime/stm32f103-console/include/bw_console.h'));
@@ -38,11 +42,12 @@ test('UTF-8 byte locations become UTF-16 offsets, split characters and alien fil
 // Run the actual importer method, with React state updates deliberately batched
 // until after the worker request settles. All runner entry points are absent.
 const fixture = (result, installed = true) => {
-    const env = {...route, llvmPackRecord, llvmPackIdentity, pickLocale: () => 'en',
+    const env = {...route, selectLlvmBuild, llvmPackRecord, llvmPackIdentity, pickLocale: () => 'en',
         inspectLlvmPack: async () => ({complete: installed})};
     const Editor = new Function(...Object.keys(env), `return class {
         async runCWithLlvm (profileId = DEFAULT_LLVM_PROFILE, checkOnly = false)
             ${scopeAfter(importer, 'async runCWithLlvm (profileId = DEFAULT_LLVM_PROFILE, checkOnly = false) {')}
+        adoptCurrentLlvmPack () ${scopeAfter(importer, 'adoptCurrentLlvmPack () {')}
         cancelLlvmBuild () ${scopeAfter(importer, 'cancelLlvmBuild () {')}
     }`)(...Object.values(env));
     const editor = new Editor();
@@ -65,6 +70,32 @@ const fixture = (result, installed = true) => {
     }}});
     return {editor, seen, codeDocument};
 };
+
+test('an older pack identity blocks a C++ request until the user adopts the current one', async () => {
+    const {editor, seen} = fixture({ok: true, stage: 'check', diagnostics: []});
+    const profile = 'wasm32-wasi-cxx';
+    const old = {packageId: 'crispllvm-wasm', version: '0.3.0',
+        manifestSha256: '527242d220700e02f58b95ba425cb378f1c2f15462532cc967e7326d32dddc4b'};
+    const code = 'int main() { return 42; }';
+    const saved = selectLlvmBuild(createCodeDocument({lang: 'c', code}), old, profile);
+    editor.state.buffers.c = code;
+    editor.activeCode = () => code;
+    editor.state.codeDocument = saved;
+    await editor.runCWithLlvm(profile, true);
+    editor.flush();
+    assert.equal(seen.length, 0);
+    assert.equal(editor.state.codeDocument, saved);
+    assert.deepEqual(editor.state.llvmPackMismatch, saved.llvm);
+    editor.adoptCurrentLlvmPack();
+    editor.flush();
+    assert.equal(editor.state.llvmPackMismatch, null);
+    assert.deepEqual(editor.state.codeDocument, {...saved, llvm: {...llvmPackIdentity(llvmPackRecord()), profile}});
+    await editor.runCWithLlvm(profile, true);
+    editor.flush();
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].operation, 'check');
+    assert.equal(editor.state.status, 'Syntax check passed.');
+});
 
 test('Check syntax reports errors, warnings or a clean result without running or changing the saved build', async () => {
     for (const level of ['error', 'warning', null]) {
