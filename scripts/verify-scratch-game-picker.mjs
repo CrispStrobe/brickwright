@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {loadAllCatalogRows} from './lib-code-actions.mjs';
 import games from '../overlay/scratch-gui/src/lib/sb3-creator-game-examples.js';
 
 const url = process.argv[2];
@@ -21,6 +22,8 @@ try {
         await page.getByTestId('bw-code-examples-trigger').click();
         const quick = page.getByTestId('bw-code-examples-picker');
         await quick.locator('[data-catalog=ready]').waitFor();
+        // The picker renders rows in batches as it scrolls; reach the end first.
+        await loadAllCatalogRows(page, quick);
         const shown = new Set(await quick.getByTestId('bw-catalog-item').evaluateAll(items => items.map(item => item.title)));
         const missing = Object.keys(games).filter(id => !shown.has(id));
         assert.deepEqual(missing, [], 'Every curated Scratch game belongs in the unfiltered quick picker');

@@ -48,14 +48,7 @@ export const PICOBB_CORPUS = Object.freeze([
         inputs: [{pin: 2, value: 0, atMs: 25}, {pin: 2, value: null, atMs: 30}],
         text: '1:1:0\r\n0:0:25\r\n1:1:30\r\n',
         deadlines: [25, 30],
-        transitions: [[0, 25, 'Low'], [0, 2, 'InputPullUp'], [0, 25, 'High'], [25, 25, 'Low'], [30, 25, 'High']],
-        // rp2040js (via bw-board's adapter) updates GPIO_IN only for pins the
-        // chip is NOT driving, so reading back an output pad returns a stale 0.
-        // Silicon and the Circuit host read the driven pad level. This first
-        // column is therefore not qualified by the emulator; it is reported,
-        // not adjusted.
-        emulatedText: '0:1:0\r\n0:0:25\r\n0:1:30\r\n',
-        emulatorGap: 'output-pad read-back'
+        transitions: [[0, 25, 'Low'], [0, 2, 'InputPullUp'], [0, 25, 'High'], [25, 25, 'Low'], [30, 25, 'High']]
     },
     {
         id: 'latch',

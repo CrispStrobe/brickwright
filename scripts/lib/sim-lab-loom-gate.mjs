@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LOOM_PRESETS, judgeLoomRun } from './sim-lab-loom-judge.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 export const loomInteractions = async (page, {
   openSimLab,
   shotsDir,
@@ -17,7 +18,7 @@ export const loomInteractions = async (page, {
   });
   const results = {};
   for (const preset of presets) {
-    await page.getByTestId('bw-sim-lab-examples').click();
+    await openSimLabExamples(page);
     const gallery = page.getByTestId('bw-sim-examples');
     await gallery.getByRole('searchbox').fill('orbital-loom');
     const card = gallery.locator(`[data-model="${preset.key}"]`);

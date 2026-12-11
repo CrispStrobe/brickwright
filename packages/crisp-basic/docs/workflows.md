@@ -4,6 +4,10 @@ Start with the [command-line quick start](../README.md#try-it). Use the interpre
 
 ## Build and run SDLIDE
 
+For a compiled desktop package, download SDLIDE or TouchIDE for your operating
+system and CPU from [GitHub Releases](https://github.com/CrispStrobe/crispbasic/releases).
+The [IDE platform guide](ide-build-status.md) records the package checks.
+
 Build the full SDL host, collect the pinned editor and its resources with
 `stage:ide`, then use `bundle:ide` to preserve the original tokenized SDLIDE and
 its filename in a development package. On an M1 or other Apple Silicon Mac,
@@ -35,6 +39,24 @@ CRISP_BASIC_SDL_RUNTIME_PACK="$PWD/.build/ide/macos-arm64" \
 
 See the [SDLIDE guide](ide-build-status.md) for Linux and Windows packaging,
 resource layout, launcher behavior, and platform qualification.
+
+## Use CrispLib providers
+
+The optional release archive `crispbasic-wasm-crisplib.tar.gz` contains the
+restricted WASM interpreter with Base64 encoding and decoding, packed BCD
+decoding, Gregorian calendar routines, ceiling division, CRC-8/SMBUS, GCD,
+hexadecimal encoding, INI lookup, integer square root, JSON tokenization,
+16-bit population count and Q8.8 arithmetic. Extract the archive and keep
+`crispbasic.mjs`, `crispbasic.wasm` and `build.json` together. The
+[WASM host guide](../wasm/README.md) describes how to load a built runtime.
+The [CrispLib checkout used for this release](https://github.com/CrispStrobe/CrispLib/tree/fe67c5b903ae572f524f0f71b8ee42f812ff6f75)
+contains the BASIC bindings and provider examples.
+
+For independently compiled BASIC, enable each selected provider when emitting
+C and link its CrispLib sources. The compiler also supports providers beyond
+the WASM archive, such as CRC-16, search, sort and the explicit-state PRNG.
+Use the [compiler's provider reference](../COMPILER.md#optional-crisplib-crc-16-library)
+for the flags, exact inputs and host requirements.
 
 ## Bundle or compile
 

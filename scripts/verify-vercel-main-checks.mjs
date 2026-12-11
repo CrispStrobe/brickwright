@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {parsePushPaths} from './lib/doc-triggers.mjs';
 
-export const REQUIRED_BUILD_JOBS = ['build', 'unit (1/8)', 'unit (2/8)', 'unit (3/8)', 'unit (4/8)', 'unit (5/8)', 'unit (6/8)', 'unit (7/8)', 'unit (8/8)', 'browser (light)', 'browser (heavy)', 'corpus', 'fpga surface (flag-on)'];
+export const REQUIRED_BUILD_JOBS = ['build', 'unit (1/8)', 'unit (2/8)', 'unit (3/8)', 'unit (4/8)', 'unit (5/8)', 'unit (6/8)', 'unit (7/8)', 'unit (8/8)', 'browser (light)', 'browser (light2)', 'browser (light3)', 'browser (light4)', 'browser (heavy)', 'browser (heavy2)', 'corpus', 'fpga surface (flag-on)'];
 
 const latestPush = (runs, path, sha) => runs.filter(run => run.path === path && run.head_sha === sha &&
     run.head_branch === 'main' && run.event === 'push').sort((a, b) => b.id - a.id)[0];

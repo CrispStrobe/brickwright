@@ -36,7 +36,7 @@ By default write program.c and build a native executable with GCC.
   --allow-crisplib-popcount16  Enable a population count of two octets with --emit-c and CrispLib
   --allow-crisplib-crc16  Enable FNclcrc16 with --emit-c and a separately linked CrispLib provider
   --allow-crisplib-circuit  Enable FNclcircuit with portable-integer --emit-c and a board provider
-  --allow-file-io     Enable byte streams and binary file records for native C99
+  --allow-file-io     Enable managed file channels for native C99 or compiled WASM
   --numeric-profile NAME  native-bbcsdl, binary64, extended, or portable-integer
   --allow-native-graphics Opt in to the native pipe graphics host ABI on native C99
   --library-dir PATH  Link INSTALL @lib$ + "<name>" statically from this lib folder;
@@ -55,9 +55,10 @@ By default write program.c and build a native executable with GCC.
 Generated C runs independently of the BBCSDL interpreter. Host capabilities such
 as EVAL, indirection and SYS depend on the target and numeric profile.
 File I/O is refused by default. --allow-file-io enables regular-file byte streams
-and BBCSDL PRINT#/INPUT# records on native C99.
+and BBCSDL PRINT#/INPUT# records on native C99 and compiled WASM.
+Compiled WASM file access requires an explicit workspace from its host.
 Native graphics require --allow-native-graphics and a separate connected host.
-The compiled native pipe runner currently supports Linux and macOS.
+The compiled native pipe runner supports Linux, macOS and Windows.
 Firmware results are build-only until an actual simulator or hardware run.
 `;
 
@@ -159,9 +160,9 @@ export async function runCompileCli(
             if (values['emit-c']) throw new Error('--ack-em-package cannot be combined with --emit-c');
             if (values.cc !== undefined) throw new Error('--ack-em-package and --cc select different providers; choose one');
         }
-        if (values['allow-file-io'] && (target !== 'native' || values['numeric-profile'] === 'portable-integer'))
-            throw new Error('--allow-file-io requires --target native with a C99 numeric profile');
-        if (values['allow-native-graphics'] && (target !== 'native' || values['numeric-profile'] === 'portable-integer'))
+        if (values['allow-file-io'] && (!['native', 'wasm32-wasi', 'wasm32-brickwright'].includes(target) || values['numeric-profile'] === 'portable-integer'))
+            throw new Error('--allow-file-io requires native, wasm32-wasi or wasm32-brickwright with a C99 numeric profile');
+        if (values['allow-native-graphics'] && (!['native', 'wasm32-wasi', 'wasm32-brickwright'].includes(target) || values['numeric-profile'] === 'portable-integer'))
             throw new Error('--allow-native-graphics requires --target native with a C99 numeric profile');
         const timeoutMs = values.timeout === undefined ? 120000 : Number(values.timeout);
         if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000) {

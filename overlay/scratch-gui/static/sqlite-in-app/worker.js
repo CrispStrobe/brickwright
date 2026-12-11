@@ -9,33 +9,38 @@ const maxTables = 12;
 const maxColumns = 24;
 const maxText = 384;
 
-function formatValue(value) {
+function formatValue(value, truncation) {
     if (value === null) return null;
     if (value instanceof Uint8Array) return `BLOB (${value.length} bytes)`;
     const text = String(value);
-    return text.length > maxText ? text.slice(0, maxText) + '…' : text;
+    if (text.length <= maxText) return text;
+    truncation.truncated = true;
+    const last = text.charCodeAt(maxText - 1);
+    const end = last >= 0xd800 && last <= 0xdbff ? maxText - 1 : maxText;
+    return text.slice(0, end) + '…';
 }
 
 function readResults(db, source) {
     const tables = [];
     let remaining = maxRows;
-    let truncated = false;
+    const result = {tables, truncated: false};
+    const format = value => formatValue(value, result);
     for (const statement of db.iterateStatements(source)) {
         const columns = statement.getColumnNames();
-        const table = {columns: columns.slice(0, maxColumns).map(formatValue), rows: []};
-        const keepTable = columns.length && tables.length < maxTables;
-        if (keepTable) tables.push(table);
-        if (columns.length && (!keepTable || columns.length > maxColumns)) truncated = true;
+        const table = columns.length && tables.length < maxTables
+            ? {columns: columns.slice(0, maxColumns).map(format), rows: []} : null;
+        if (table) tables.push(table);
+        if (columns.length && (!table || columns.length > maxColumns)) result.truncated = true;
         while (statement.step()) {
-            if (keepTable && remaining) {
-                table.rows.push(statement.get(null, {useBigInt: true}).slice(0, maxColumns).map(formatValue));
+            if (table && remaining) {
+                table.rows.push(statement.get(null, {useBigInt: true}).slice(0, maxColumns).map(format));
                 remaining--;
             } else {
-                truncated = true;
+                result.truncated = true;
             }
         }
     }
-    return {tables, truncated};
+    return result;
 }
 
 function validateDatabase(bytes) {

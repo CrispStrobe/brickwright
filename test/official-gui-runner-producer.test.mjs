@@ -111,7 +111,7 @@ test('source closure refuses IDs, names, order, scalar/default/output substituti
         s => s.replace("steps['gui_pages_upload'].outcome", "toJSON(steps)"),
         s => s.replace("steps['gui_pages_upload'].outcome", "steps['gui_pages_upload'].outcome || 'success'"),
         s => s.replace('    needs: build\n    runs-on:', '    needs: other\n    runs-on:'),
-        s => s.replace('${{ needs.build.result }}', '${{ needs.other.result }}'),
+        s => s.replace('BW_GUI_PRODUCER_RESULT: ${{ needs.build.result }}', 'BW_GUI_PRODUCER_RESULT: ${{ needs.other.result }}'),
         s => s.replace('      BW_GUI_PRODUCER_RESULT:', '      BW_GUI_PRODUCER_EXTRA: bad\n      BW_GUI_PRODUCER_RESULT:'),
         s => s.replace('      gui_producer_runner_v1: |', '      extra: bad\n      gui_producer_runner_v1: |'),
         s => s.replace('id: gui_build_manifest', 'id: gui_build_manifest\n        continue-on-error: true'),

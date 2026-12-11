@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {pathToFileURL} from 'node:url';
 import {ackInAppRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ackWasmManifest, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {packageSourceRoot} from './helpers/package-source.mjs';
 
@@ -37,7 +37,7 @@ for (const [platform, languages] of Object.entries({z80bench: ['c', 'pascal', 'm
         test(`ACK ${language} ${platform} examples match in app and on the Z80 bench`, async t => {
             const route = ackRouteFor(language, 'z80', platform);
             assert.ok(route);
-            const scope = machine => examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
+            const scope = machine => galleryExamplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
                 matchesCodeExampleScope(example, {machine, language}));
             const stage = scope('stage');
             const board = scope('z80');

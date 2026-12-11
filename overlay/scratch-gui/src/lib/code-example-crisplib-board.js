@@ -8,7 +8,11 @@ const arduinoPad = pin => pin < 14 ? `d${pin}` : `a${pin - 14}`;
 const boards = {
     'arduino-uno': {kind: 'arduino_uno', voltage: 5, pin: positions(identity), pad: arduinoPad, power: '5v', ground: 'gnd2'},
     'arduino-nano': {kind: 'arduino_nano', voltage: 5, pin: positions(identity), pad: arduinoPad, power: '5v', ground: 'gnd2'},
+    'arduino-mega': {kind: 'arduino_mega', voltage: 5, pin: positions([2, 4, 5, 9, 53, 51, 50, 52, 20, 21]),
+        pad: pin => `d${pin}`, power: '5v', ground: 'gnd2'},
     pico: {kind: 'pi_pico', voltage: 3.3, pin: positions(identity), pad: pin => `gp${pin}`, power: '3v3', ground: 'gnd_1'},
+    esp8266: {kind: 'esp8266', voltage: 3.3, pin: positions([0, 1, 3, 2, 15, 13, 12, 14, 4, 5]),
+        pad: pin => `gpio${pin}`, power: '3v3', ground: 'gnd'},
     microbit: {kind: 'microbit_breakout', voltage: 3.3, pin: positions([0, 1, 2, 8, 12, 1, 2, 16, 0, 1]),
         pad: pin => `p${pin}`, power: '3v_l', ground: 'gnd_l'},
     stm32f030: {kind: 'stm32f030', voltage: 3.3, pin: positions([2, 4, 5, 17, 0, 7, 6, 9, 3, 10]),
@@ -19,10 +23,9 @@ const boards = {
 const fiveVoltI2cBenches = new Set(['pcf8574', 'hd44780']);
 
 export function crispLibCircuitAvailability () {
-    const devices = [...Object.keys(boards), 'z80'];
+    const targets = Object.keys(boards);
     const transformRefused = {z80: 'Z80 uses a separate native port fixture'};
-    const targets = devices.filter(device => !transformRefused[device]);
-    return {devices, targets, transformRefused};
+    return {devices: [...targets, 'z80'], targets, transformRefused};
 }
 
 const pinCount = {
@@ -135,6 +138,7 @@ export function reseatCrispLibCircuit (data, bench, device) {
         }
     }
     Object.assign(controller, {kind: board.kind, terminals: [...used]});
+    if (board.kind === 'mcu') controller.params = {...controller.params, device};
     if (device === 'stm32f030') {
         controller.terminals.push('vcc2');
         data.wires.push({id: 'controller-vdda', from: {...rail}, to: {part: controller.id, terminal: 'vcc2'}});

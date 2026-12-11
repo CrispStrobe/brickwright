@@ -14,7 +14,7 @@ import {M68K_SERIAL_MACHINE} from '../overlay/scratch-gui/src/lib/bw-machines/m6
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const methods = ['codeModeSupported (lang, device) {', 'fallbackEditorLanguage (device) {', 'machinePermitsEditorMode (device) {',
-    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'async selectBasicProfile (id) {'];
+    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'async selectBasicProfile (id) {', 'applyBasicProfile (profile, retargeted = false) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
     'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable',
@@ -35,9 +35,10 @@ function editorFor (lang, device) {
         done?.();
     };
     editor.codeDevice = () => editor.state.libraryTarget;
-    editor.setDevice = (target, {freshLanguage} = {}) => {
+    editor.setDevice = (target, {freshLanguage, basicProfile} = {}) => {
         calls.push(['device', target, freshLanguage]);
         editor.state.libraryTarget = target;
+        if (basicProfile) editor.applyBasicProfile(basicProfile, true);
     };
     editor.setGenOpt = options => {
         calls.push(['profile', options.basicProfile]);

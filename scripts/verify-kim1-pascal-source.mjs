@@ -3,24 +3,21 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
+import JSZip from 'jszip';
 import {
     createKim1PascalSourceTerminal, createKim1CpmTerminal, createKim1PascalTerminal,
     kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia
 } from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
 import {createKim1PascalWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
+import {accelerateKim1ProbeTimers} from './lib/kim1-probe-timers.mjs';
 
 const {positionals: [bundle], values: {drive}} = parseArgs({
     options: {drive: {type: 'string', default: 'sdcard'}}, allowPositionals: true
 });
 const profile = kim1CpmProfiles.find(entry => entry.id === drive);
 assert.ok(bundle && profile, 'Pass a pinned Media Lab Pascal ZIP and its --drive (sdcard, sdshield or k1013).');
-// Retain the regular guest cycle budget while avoiding timer clamping in a headless probe.
-const nativeTimeout = globalThis.setTimeout;
-const nativeClearTimeout = globalThis.clearTimeout;
-globalThis.setTimeout = (task, delay, ...args) =>
-    delay === 0 ? setImmediate(task, ...args) : nativeTimeout(task, delay, ...args);
-globalThis.clearTimeout = handle => { clearImmediate(handle); nativeClearTimeout(handle); };
+accelerateKim1ProbeTimers();
 const archive = new Blob([await readFile(bundle)]);
 let downloads = 0;
 globalThis.fetch = url => {
@@ -33,6 +30,17 @@ assert.equal(downloads, 1);
 globalThis.fetch = () => assert.fail('Unexpected download after choosing a local archive');
 const media = await loadKim1PascalMedia(drive, archive);
 assert.deepEqual(hosted.disk, media.disk);
+assert.equal(hosted.program, media.program);
+const members = await JSZip.loadAsync(await archive.arrayBuffer());
+const repack = new Blob([await new JSZip()
+    .file(profile.tape, await members.file(profile.tape).async('uint8array'))
+    .file(profile.disk, media.disk)
+    .generateAsync({type: 'uint8array', compression: 'DEFLATE', comment: 'Independent offline repack'})]);
+assert.notEqual(repack.size, archive.size);
+const compact = await loadKim1PascalMedia(drive, repack);
+assert.deepEqual(compact.disk, media.disk);
+assert.equal(compact.program, media.program);
+console.log(drive + ': offline ZIP repack matched the pinned disk and tape');
 const sample = await createKim1PascalTerminal(hosted, 'en');
 let sampleOutput = '';
 sample.subscribe(value => {sampleOutput = value;});

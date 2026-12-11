@@ -177,3 +177,16 @@ test('a debugger pause with no guest time advancing still allows a transfer to b
     await assert.rejects(serial.run('begin end.', {signal: controller.signal}), {name: 'AbortError'});
     assert.deepEqual(output, [68]); // first D of DEL ALL was sent before the pause
 });
+
+test('the real G-Pascal monitor completes a partially transferred LIST before the next Code run', async () => {
+    const guest = board();
+    await guest.serial.run('begin writeln(41) end.');
+    const before = guest.output().length;
+    const sent = guest.sent().length;
+    assert.ok(guest.serial.line('LIST ALL'));
+    guest.next();
+    assert.equal(guest.sent().slice(sent), 'L');
+    await guest.serial.run('begin writeln(42) end.');
+    assert.match(guest.sent().slice(sent), /^LIST ALL\nDEL ALL\n/);
+    assert.match(guest.output().slice(before), /1 begin writeln\(41\) end\.[\s\S]*Running\n42\n/);
+});

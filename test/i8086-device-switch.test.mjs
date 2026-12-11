@@ -73,8 +73,10 @@ test('loadExample also skips retarget for a pool-less device and switches DEVICE
     // ce05d7ef1d rewrote the guard as optional chaining and moved the result into
     // `source`; read it inside loadExample itself, not anywhere in the file.
     const loadExample = codeEditorMethod(src, 'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {');
-    assert.match(loadExample, /if \(!SB3Creator\.RETARGET_POOLS\?\.\[device\]\) \{/,
+    // A pool-less device only skips retargeting while the example declares no PIN or PART
+    // lines; one with wiring goes through retargetPseudocode and reports why it cannot map.
+    assert.match(loadExample, /if \(!SB3Creator\.RETARGET_POOLS\?\.\[device\] && !\/\^\[ \\t\]\*\(\?:PIN\|PART\)\\s\+\/im\.test\(src\)\) \{/,
         'loadExample must gate retarget on the device pool table');
-    assert.match(loadExample, /RETARGET_POOLS\?\.\[device\]\) \{\s*source = src\.replace\([^\n]*`DEVICE \$\{device\.toUpperCase\(\)\}`\);\s*\} else \{\s*const result = SB3Creator\.retargetPseudocode\(src, device\);/,
+    assert.match(loadExample, /\.test\(src\)\) \{\s*source = src\.replace\([^\n]*`DEVICE \$\{device\.toUpperCase\(\)\}`\);\s*\} else \{\s*const result = SB3Creator\.retargetPseudocode\?\.\(src, device\);/,
         'loadExample must rewrite the DEVICE line for a pool-less target, and retarget only otherwise');
 });

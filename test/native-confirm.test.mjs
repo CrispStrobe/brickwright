@@ -296,7 +296,7 @@ const SITES = [
             const current = 'int main(void) { return 1; } /* twenty minutes of typing */';
             // The methods and bindings test/code-example-selection-handoff.test.mjs runs chooseCodeExample with.
             const methods = [
-                'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+                'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {',
                 'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {',
                 'replaceCatalogExample (example = null) {',
                 'async retireStaleTrainers (machine, isCurrent = () => true) {',

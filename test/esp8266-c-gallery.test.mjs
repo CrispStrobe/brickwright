@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import examples from '../overlay/scratch-gui/src/lib/code-example-esp8266-c.js';
-import {examplesForCode, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, groupCodeExamples, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {codeLanguageRoutes, directCProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {importPackageSource} from './helpers/package-source.mjs';
 
@@ -75,7 +75,7 @@ test('ESP8266 exposes twelve localized direct C entries in its machine scope', (
         kind: 'esp8266', target: 'esp8266', format: 'bin', label: 'ESP8266'
     });
     assert.ok(codeLanguageRoutes('c', 'esp8266', {remoteToolchains: true}).some(route => route.id === 'direct-c'));
-    const registered = examplesForCode.filter(example => matchesCodeExampleScope(example, scope));
+    const registered = galleryExamplesForCode.filter(example => matchesCodeExampleScope(example, scope));
     assert.deepEqual(registered, examples);
     assert.equal(registered.length, 12);
     assert.equal(new Set(registered.map(example => example.source)).size, 12);

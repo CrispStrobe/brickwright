@@ -7,6 +7,7 @@ import {PDP11_DEVICE, PDP11_LABEL, PDP11_PROGRAM_MAX_BYTES, validatePdp11Program
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
 import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
 import {assertAckSourceProfile} from './ack-source-profile.js';
+import {ACK_PASCAL_C89_PROVIDER} from './ack-ids.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
 const emTargets = Object.keys(ACK_EM_MODELS);
@@ -245,7 +246,7 @@ function prepareAckSource (source, expected, filename) {
 const ackArtifactLimit = (route, format) =>
     route.maxBytes || {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
 
-export const ACK_PASCAL_C89_PROVIDER = 'crisplib.crc16.c89';
+export {ACK_PASCAL_C89_PROVIDER};
 export async function ackPascalC89Available (loadCompiler = loadPackagedCompiler) {
     const {getCompilerCapabilities} = await loadCompiler();
     if (!getCompilerCapabilities) return false;

@@ -30,8 +30,11 @@ try {
     const scroll = designer.locator('[data-instruments-scroll]');
     if (await column.count() !== 1 || await scroll.count() !== 1) throw new Error('Instruments DOM is missing or duplicated');
 
-    const scope = designer.getByRole('button', {name: /Scope$/});
-    const meter = designer.getByRole('button', {name: /Meter$/});
+    // Scope the controls to the Instruments column: the parts palette has an
+    // "Analog Meter" part whose name also ends in "Meter".
+    const scope = column.getByRole('button', {name: /Scope$/});
+    const meter = column.getByRole('button', {name: /Meter$/});
+    await scope.or(meter).first().waitFor({timeout: 10000}).catch(() => {});
     if (await scope.count() !== 1 || await meter.count() !== 1) throw new Error('Scope/Meter controls are missing');
     await scope.click({force: true});
     await meter.click({force: true});

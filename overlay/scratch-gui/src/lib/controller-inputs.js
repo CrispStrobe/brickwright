@@ -1,3 +1,4 @@
+import {WIDGET_TYPES} from 'bw-board/controller.js';
 import {bindPanelToBoard} from 'bw-board/controller-binding.js';
 import {subscribeProjectStop} from './project-stop.js';
 
@@ -55,6 +56,79 @@ export function clearControllerPanel(panel) {
     for (const name of panel.getWidgetNames()) panel.removeWidget(name);
 }
 
+const widgetTypes = new Set(Object.values(WIDGET_TYPES));
+const exampleLayoutOwners = new WeakMap();
+const objectRecord = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+const sameExample = (left, right) => left === right || Boolean(left?.id && left.id === right?.id &&
+    left.files?.controller && left.files.controller === right.files?.controller);
+
+/** Validate the incoming records before touching the live panel or its board bindings. */
+export function installControllerLayout(runtime, input, {example, ownerNames, required = false} = {}) {
+    const panel = runtime?.controllerPanel;
+    if (!panel || !Array.isArray(input?.widgets)) throw new Error('Invalid Controller layout.');
+    if (input.version != null && input.version !== 1) throw new Error('Unsupported Controller layout version.');
+    const skipped = [];
+    const names = new Set();
+    const widgets = [];
+    for (const widget of input.widgets) {
+        const {name, type, config, layout, binding} = widget || {};
+        if (typeof name !== 'string' || !name.trim() || names.has(name) || !widgetTypes.has(type) ||
+            [config, layout, binding].some(value => value != null && !objectRecord(value))) {
+            skipped.push(typeof name === 'string' && name.trim() ? name : 'unnamed widget');
+            continue;
+        }
+        names.add(name);
+        widgets.push({name, type, config: {...config}, layout: {...layout}, binding: binding ? {...binding} : null});
+    }
+    const warning = skipped.length ? `Controller layout skipped: ${skipped.join(', ')}.` : '';
+    if (skipped.length && (required || !widgets.length)) throw new Error(warning);
+
+    clearControllerPanel(panel);
+    const added = new Map();
+    for (const widget of widgets) {
+        const live = panel.addWidget(widget.name, widget.type, widget.config, widget.layout);
+        if (widget.binding) live.binding = {...widget.binding};
+        if (!ownerNames || ownerNames.includes(widget.name)) added.set(widget.name, live);
+    }
+    const mode = input.mode === 'play' ? 'play' : 'edit';
+    const layout = {version: 1, widgets, mode, ...(input.hideBindings === true && {hideBindings: true})};
+    panel.setHideBindings?.(layout.hideBindings === true);
+    panel.setMode(mode);
+    if (runtime.stc) runtime.stc.controller = layout;
+    if (example && added.size) exampleLayoutOwners.set(runtime, {example, panel, added});
+    else exampleLayoutOwners.delete(runtime);
+    return {applied: widgets.length > 0, warning};
+}
+
+export function exampleControllerNames(runtime, example) {
+    const owner = runtime && exampleLayoutOwners.get(runtime);
+    if (!owner || !sameExample(owner.example, example) || owner.panel !== runtime.controllerPanel) return [];
+    return [...owner.added].filter(([name, widget]) => owner.panel.getWidget(name) === widget).map(([name]) => name);
+}
+
+/** A Code example can retire its own controls while leaving manually added controls in place. */
+export function retireExampleController(runtime, example) {
+    const owner = runtime && exampleLayoutOwners.get(runtime);
+    if (!owner || !sameExample(owner.example, example)) return false;
+    exampleLayoutOwners.delete(runtime);
+    const {panel, added} = owner;
+    if (panel !== runtime.controllerPanel) return false;
+    let removed = false;
+    for (const [name, widget] of added) {
+        if (panel.getWidget(name) !== widget) continue;
+        releaseMomentaryButtons(panel, name);
+        panel.removeWidget(name);
+        removed = true;
+    }
+    if (!removed) return false;
+    if (!panel.getWidgetNames().length) {
+        panel.setMode('edit');
+        panel.setHideBindings?.(false);
+        if (runtime.stc) delete runtime.stc.controller;
+    } else if (runtime.stc) runtime.stc.controller = serializeControllerPanel(panel);
+    return true;
+}
+
 /** Tuning settings persist; held keys and other transient input do not. */
 export function serializeControllerPanel(panel) {
     const data = panel.toJSON();
@@ -86,7 +160,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
         if (!sources) { sources = new Set(); held.set(name, sources); }
         if (sources.has(source)) return;
         sources.add(source);
-        if (widget.config.toggle || sources.size === 1) panel.setButtonInput(name, true);
+        if (sources.size === 1) panel.setButtonInput(name, true);
     };
     const release = (name, source) => {
         const sources = held.get(name);
@@ -102,7 +176,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
         keyboard.clear();
     };
     const keyDown = event => {
-        if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+        if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
             panel.mode !== 'play' || doc?.hidden || isTyping(event.target)) return;
         if (event.target?.closest?.('input[type="range"]') &&
             /^(Arrow|Home$|End$|PageUp$|PageDown$| $)/.test(event.key)) return;
@@ -123,10 +197,26 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
         event.preventDefault();
     };
     const visibility = () => { if (doc.hidden) releaseAll(); };
-    const changed = kind => {
+    const forgetKeyAssignments = name => {
+        for (const [key, names] of keyboard) {
+            const remaining = names.filter(assigned => assigned !== name);
+            if (remaining.length) keyboard.set(key, remaining);
+            else keyboard.delete(key);
+        }
+    };
+    const changed = (kind, detail) => {
         if (panel.mode !== 'play') releaseAll();
         if (kind === 'remove') {
-            for (const name of held.keys()) if (!panel.getWidget(name)) held.delete(name);
+            held.delete(detail.name);
+            forgetKeyAssignments(detail.name);
+        }
+        if (kind === 'rename' && held.delete(detail.oldName)) {
+            releaseMomentaryButtons(panel, detail.newName);
+            forgetKeyAssignments(detail.oldName);
+        }
+        if (kind === 'config' && panel.getWidget(detail.name)?.config.inputDisabled) {
+            release(detail.name);
+            forgetKeyAssignments(detail.name);
         }
     };
     host?.addEventListener('keydown', keyDown);

@@ -20,6 +20,10 @@ try {
     const panel = page.locator('[data-microtronic-panel="microtronic"][data-microtronic-view="front"]:visible');
     const mode = panel.getByRole('combobox', {name: 'Microtronic execution mode'});
     assert.equal(await mode.inputValue(), 'documented-behavior');
+    // Build is unpowered (bw-circuit-ui #204); the device installs a new model
+    // only while the circuit runs, so power it with Sim mode first.
+    await page.locator('.bw-circuit-designer:visible').getByRole('radio', {name: 'Sim mode', exact: true}).click();
+    await page.locator('.bw-circuit-designer[data-sim-mode="simulate"]:visible').waitFor();
     await mode.selectOption('tms1600');
     await page.waitForFunction(() => window.__board?.getDeviceState('microtronic')?.model === 'tms1600');
 
@@ -40,7 +44,7 @@ try {
     const code = page.locator('[data-microtronic-view="code"]:visible');
     await code.locator('.cm-content').waitFor();
     assert.match(await code.locator('.cm-content').innerText(), /FD0[\s\S]*FE0[\s\S]*C00/);
-    await typeIntoEditor(page, '@ 00\n1A0\nFE0\nF00');
+    await typeIntoEditor(page, '@ 00\n1A0\nFE0\nF00', {within: code});
     await page.getByTestId('bw-code-actions-trigger').click();
     await page.getByTestId('bw-microtronic-code-load').click();
     await panel.getByRole('button', {name: 'Step', exact: true}).click();

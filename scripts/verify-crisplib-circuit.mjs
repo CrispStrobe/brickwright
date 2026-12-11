@@ -12,6 +12,7 @@ import {CRISPBASIC_DESTINATION, packageCrispBasic} from './package-crispbasic.mj
 
 import {circuitStopChecks} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from '../overlay/scratch-gui/src/lib/code-example-crisplib-board.js';
+import {basicProfileFor, CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -256,8 +257,11 @@ if (process.env.CRISPLIB_RESEAT) {
             if (!crispLibCircuitAvailability().targets.includes(target)) continue;
             for (const language of languages) {
                 test(`reseated ${target} ${language} exercises ${bench}`, {timeout: 90000}, async () => {
-                    const result = await page.evaluate(([lang, id, device]) =>
-                        window.bench.runBench(lang, id, true, null, device), [language, bench, target]);
+                    const expectedController = language === 'crispbasic' ?
+                        basicProfileFor(target, CRISPBASIC_CIRCUIT_PROFILE) : undefined;
+                    const result = await page.evaluate(([lang, id, device, controller]) =>
+                        window.bench.runBench(lang, id, true, null, device, controller),
+                    [language, bench, target, expectedController]);
                     assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
                     assert.match(result.text, /CIRCUIT[- ]OK/);
                     assert.doesNotMatch(result.text, /FAILED/);

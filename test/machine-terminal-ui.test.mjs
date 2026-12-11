@@ -61,3 +61,25 @@ test('Controller clears the old serial transcript when a new machine has no outp
     } finally { act(() => { view.unmount(); }); }
     assert.equal(first.unsubscriptions, 2);
 });
+
+test('Escape in a Controller command input interrupts an active command', () => {
+    const session = serialSession('PDP-11 UNIX V7', '# ');
+    session.send = () => true;
+    let interrupted = 0;
+    session.interrupt = () => ++interrupted === 1;
+    let view;
+    act(() => {view = create(React.createElement(MachineTerminal, {session}));});
+    let prevented = 0;
+    let stopped = 0;
+    const key = name => view.root.findByProps({'data-testid': 'bw-serial-input'}).props.onKeyDown({
+        key: name, preventDefault() { prevented++; }, stopPropagation() { stopped++; }
+    });
+    try {
+        key('Enter');
+        key('Escape');
+        key('Escape');
+        assert.equal(interrupted, 2);
+        assert.equal(prevented, 1);
+        assert.equal(stopped, 1);
+    } finally { act(() => {view.unmount();}); }
+});

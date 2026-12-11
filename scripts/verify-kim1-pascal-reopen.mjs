@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {loadKim1PascalMedia, readKim1PascalWorkspace} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 import {createKim1PascalWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
+import {accelerateKim1ProbeTimers} from './lib/kim1-probe-timers.mjs';
 
 const [drive, bundle] = process.argv.slice(2);
 assert.ok(drive && bundle, 'Pass the drive (sdcard, sdshield or k1013) and matching Pascal ZIP.');
@@ -10,12 +11,7 @@ const archive = new Blob([await readFile(bundle)]);
 globalThis.fetch = () => assert.fail('Unexpected download after choosing a local archive');
 const media = await loadKim1PascalMedia(drive, archive);
 
-// Use the normal cycle budget without browser timer clamping in this CLI.
-const nativeTimeout = globalThis.setTimeout;
-const nativeClearTimeout = globalThis.clearTimeout;
-globalThis.setTimeout = (task, delay, ...args) =>
-    delay === 0 ? setImmediate(task, ...args) : nativeTimeout(task, delay, ...args);
-globalThis.clearTimeout = handle => { clearImmediate(handle); nativeClearTimeout(handle); };
+accelerateKim1ProbeTimers();
 let saved;
 globalThis.document = {
     body: {appendChild() {}, removeChild() {}},

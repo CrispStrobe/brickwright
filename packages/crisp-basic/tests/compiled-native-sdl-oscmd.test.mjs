@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Revision-5 host operations 40-42 (OS command, host text, host directory)
+// OS command, directory and wide host-text operations
 // through the native BBCSDL dispatcher, compared with the same program run
 // directly by the pinned BBCSDL interpreter in the same kind of temporary
 // directory. Host commands (*TEMPO, *REFRESH, *FONT, *DISPLAY, *KEY, *SPOOL)
@@ -83,7 +83,17 @@ test('compiled OS commands and host values through native BBCSDL match BBCSDL it
     const result = await runCompiledNativeSDL(executable, {cwd: compiledDir, timeoutMs: 60000, sdl: {runtimePack: pack, env}});
     assert.equal(result.exitCode, 0, result.stderr.toString());
     const operations = new Set(result.requests.map(record => record.operation));
-    for (const operation of [40, 41, 42]) assert.ok(operations.has(operation), `operation ${operation} used`);
+    for (const operation of [40, 42, 54]) assert.ok(operations.has(operation), `operation ${operation} used`);
+    assert.ok(!operations.has(41), 'wide host reads use only operation 54');
+    const libraryReads = result.requests.filter(({operation, args}) => operation === 54 && args[0] === 1);
+    assert.ok(libraryReads.length > 0, 'reference library path was read');
+    assert.equal(libraryReads.length, Math.ceil(libraryReads[0].results[0] / 60));
+    assert.deepEqual(libraryReads.map(({args}) => args[1]), libraryReads.map((_, index) => index * 60));
+    const lastLibraryRead = libraryReads.at(-1);
+    const tailBytes = lastLibraryRead.results[0] - lastLibraryRead.args[1];
+    const lastChunk = Buffer.alloc(60);
+    lastLibraryRead.results.slice(1).forEach((word, index) => lastChunk.writeInt32LE(word, index * 4));
+    assert.deepEqual(lastChunk.subarray(tailBytes), Buffer.alloc(60 - tailBytes));
 
     const expected = reference.stdout.toString('latin1').split('\r\n');
     const actual = result.stdout.toString('latin1').split('\r\n');

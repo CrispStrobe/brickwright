@@ -33,6 +33,7 @@ const L10N = {
         gridSnap: 'Grid snap',
         gridOn: 'Grid snap on',
         gridOff: 'Grid snap off',
+        resizeWidget: 'Resize widget', rotateWidget: 'Rotate widget',
         'cancel': 'Cancel',
         'pinPlaceholder': 'P1.0 / D9',
         'chooseImage': 'Choose an Image',
@@ -66,6 +67,7 @@ const L10N = {
         gridSnap: 'Am Raster ausrichten',
         gridOn: 'Rasterfang ein',
         gridOff: 'Rasterfang aus',
+        resizeWidget: 'Widget skalieren', rotateWidget: 'Widget drehen',
         'cancel': 'Abbrechen',
         'pinPlaceholder': 'P1.0 / D9',
         'chooseImage': 'Ein Bild wählen',
@@ -642,7 +644,11 @@ function TerminalWidget({ widget, text = widget.state.text }) {
 // snapped by the host), a corner resize handle and a rotate handle (15deg
 // steps). layout is PLACEMENT — a joystick's state.{x,y} INPUT is unrelated.
 
-function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, children, fitCanvas, fullScreen, immersive }) {
+const isWidgetControl = target => target.closest(
+    'button, input, select, textarea, summary, a, [contenteditable], [role="button"]'
+);
+
+function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayout, children, fitCanvas, fullScreen, immersive }) {
     const L = widget.layout || {};
     const machine = widget.type === 'machine';
     const ref = React.useRef(null);
@@ -663,53 +669,87 @@ function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, ch
     const sx = (!machine && L.w && natural && natural.w) ? L.w / natural.w : 1;
     const sy = (!machine && L.h && natural && natural.h) ? L.h / natural.h : 1;
 
-    const beginDrag = e => {
-        if (mode !== 'edit') return;
-        if (machine && e.target.closest('button, input, select, textarea, summary')) return;
+    const begin = (e, kind) => {
+        if (kind !== 'move') e.stopPropagation();
+        if (mode !== 'edit' || e.button !== 0 || e.isPrimary === false || gesture.current) return;
+        if (kind === 'move' && isWidgetControl(e.target)) return;
+        const el = ref.current;
+        el.focus({preventScroll: true});
         onSelect();
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
-        gesture.current = { kind: 'move', px: e.clientX, py: e.clientY, x: L.x || 0, y: L.y || 0 };
-    };
-    const beginResize = e => {
-        e.stopPropagation();
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
-        const el = ref.current;
-        gesture.current = { kind: 'resize', px: e.clientX, py: e.clientY,
-            w: L.w || (el ? el.offsetWidth : 120), h: L.h || (el ? el.offsetHeight : 120) };
-    };
-    const beginRotate = e => {
-        e.stopPropagation();
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
-        const el = ref.current;
-        const r = el.getBoundingClientRect();
-        gesture.current = { kind: 'rotate', cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        gesture.current = {
+            kind, pointerId: e.pointerId, px: e.clientX, py: e.clientY, cx, cy,
+            angle: Math.atan2(e.clientY - cy, e.clientX - cx),
+            rotation: L.rotation || 0, x: L.x || 0, y: L.y || 0,
+            w: el.offsetWidth, h: el.offsetHeight, layoutWidth: L.w, layoutHeight: L.h,
+            layoutX: L.x, layoutY: L.y, layoutRotation: L.rotation, changed: false
+        };
+        try { el.setPointerCapture(e.pointerId); } catch { /* synthetic events have no active pointer */ }
     };
     const move = e => {
         const g = gesture.current;
-        if (!g) return;
+        if (mode !== 'edit' || !g || g.pointerId !== e.pointerId) return;
+        const dx = e.clientX - g.px;
+        const dy = e.clientY - g.py;
+        if (!dx && !dy && !g.changed) return;
+        g.changed = true;
         if (g.kind === 'move') {
-            onLayout({ x: Math.max(0, snap(g.x + e.clientX - g.px)),
-                y: Math.max(0, snap(g.y + e.clientY - g.py)) }, false);
+            onLayout({
+                x: dx ? Math.max(0, snap(g.x + dx)) : g.layoutX,
+                y: dy ? Math.max(0, snap(g.y + dy)) : g.layoutY
+            }, false);
         } else if (g.kind === 'resize') {
-            onLayout({ w: Math.max(40, snap(g.w + e.clientX - g.px)),
-                h: Math.max(32, snap(g.h + e.clientY - g.py)) }, false);
-        } else if (g.kind === 'rotate') {
-            const deg = Math.atan2(e.clientY - g.cy, e.clientX - g.cx) * 180 / Math.PI + 90;
-            onLayout({ rotation: ((Math.round(deg / 15) * 15) % 360 + 360) % 360 }, false);
+            const radians = g.rotation * Math.PI / 180;
+            const widthDelta = dx * Math.cos(radians) + dy * Math.sin(radians);
+            const heightDelta = dy * Math.cos(radians) - dx * Math.sin(radians);
+            onLayout({
+                w: Math.abs(widthDelta) > 0.01 ? Math.max(40, snap(g.w + widthDelta)) : g.layoutWidth,
+                h: Math.abs(heightDelta) > 0.01 ? Math.max(32, snap(g.h + heightDelta)) : g.layoutHeight
+            }, false);
+        } else {
+            const angle = Math.atan2(e.clientY - g.cy, e.clientX - g.cx);
+            const delta = Math.round(((angle - g.angle) * 180 / Math.PI) / 15) * 15;
+            onLayout({rotation: delta ? g.rotation + delta : g.layoutRotation}, false);
         }
     };
-    const end = () => {
-        if (gesture.current) { gesture.current = null; onLayout({}, true); /* persist once */ }
+    const end = (e, cancelled = false) => {
+        if (gesture.current?.pointerId !== e.pointerId) return;
+        gesture.current = null;
+        onLayout({}, true, cancelled);
+    };
+    const keyboard = (e, kind) => {
+        if (mode !== 'edit' || e.target !== e.currentTarget || gesture.current) return;
+        const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+        const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
+        if (!dx && !dy) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (kind === 'move') onLayout(dx ? {x: (L.x || 0) + dx * grid} : {y: (L.y || 0) + dy * grid}, true);
+        else if (kind === 'resize') onLayout(dx ? {w: ref.current.offsetWidth + dx * grid}
+            : {h: ref.current.offsetHeight + dy * grid}, true);
+        else onLayout({rotation: (L.rotation || 0) + (dx || -dy) * 15}, true);
     };
 
     return (
         <div
             ref={ref}
             data-testid={'bw-ctl-widget-' + widget.name}
-            onPointerDown={beginDrag}
+            tabIndex={mode === 'edit' ? 0 : undefined}
+            aria-label={mode === 'edit' ? widget.name : undefined}
+            onFocus={e => { if (mode === 'edit' && e.target === e.currentTarget) onSelect(); }}
+            onKeyDown={e => keyboard(e, 'move')}
+            onMouseDown={e => {
+                if (mode === 'edit' && e.button !== 0 && !isWidgetControl(e.target)) {
+                    e.preventDefault();
+                }
+            }}
+            onPointerDown={e => begin(e, 'move')}
             onPointerMove={move}
-            onPointerUp={end}
-            onPointerCancel={end}
+            onPointerUp={e => end(e)}
+            onPointerCancel={e => end(e, true)}
+            onLostPointerCapture={e => end(e, true)}
             style={{
                 position: 'absolute',
                 left: fullScreen ? 0 : immersive ? 8 : L.x || 0,
@@ -741,9 +781,12 @@ function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, ch
                 <React.Fragment>
                     <div
                         data-testid={'bw-ctl-resize-' + widget.name}
-                        onPointerDown={beginResize}
-                        onPointerMove={move}
-                        onPointerUp={end}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('resizeWidget')}
+                        title={t('resizeWidget')}
+                        onKeyDown={e => keyboard(e, 'resize')}
+                        onPointerDown={e => begin(e, 'resize')}
                         style={{
                             position: 'absolute', right: -7, bottom: -7, width: 14, height: 14,
                             background: '#7C3AED', borderRadius: 3, cursor: 'nwse-resize',
@@ -752,9 +795,12 @@ function PositionedWidget({ widget, mode, selected, snap, onSelect, onLayout, ch
                     />
                     <div
                         data-testid={'bw-ctl-rotate-' + widget.name}
-                        onPointerDown={beginRotate}
-                        onPointerMove={move}
-                        onPointerUp={end}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('rotateWidget')}
+                        title={t('rotateWidget')}
+                        onKeyDown={e => keyboard(e, 'rotate')}
+                        onPointerDown={e => begin(e, 'rotate')}
                         style={{
                             position: 'absolute', left: '50%', top: -22, marginLeft: -7,
                             width: 14, height: 14, background: '#fff',
@@ -777,13 +823,17 @@ function WidgetInspector({ widget, onRename, onLayout, onConfig, onBind, onOpenL
     const L = widget.layout || {};
     const [name, setName] = React.useState(widget.name);
     React.useEffect(() => { setName(widget.name); }, [widget.name]);
-    const commitName = () => { if (name !== widget.name && !onRename(name)) setName(widget.name); };
+    const commitName = () => {
+        const trimmed = name.trim();
+        if (trimmed === widget.name || !onRename(trimmed)) setName(widget.name);
+    };
     const row = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 };
     const lbl = { width: 52, color: '#64748b', flexShrink: 0 };
     const inp = { flex: 1, minWidth: 0, fontSize: 12, padding: '3px 6px',
         border: '1px solid #cbd5e1', borderRadius: 4 };
     const num = (key, val, extra) => (
         <input type="number" value={val ?? ''} placeholder="auto"
+            aria-label={key}
             data-testid={'bw-ctl-insp-' + key}
             onChange={e => onLayout({ [key]: e.target.value === '' ? undefined : Number(e.target.value) })}
             style={{ ...inp, width: 54, flex: 'none' }} {...(extra || {})} />
@@ -792,6 +842,8 @@ function WidgetInspector({ widget, onRename, onLayout, onConfig, onBind, onOpenL
         <div data-testid="bw-ctl-inspector"
             style={{
                 position: 'absolute', top: 12, right: 12, width: 210,
+                maxWidth: 'calc(100% - 24px)', maxHeight: 'calc(100% - 24px)',
+                overflow: 'auto', boxSizing: 'border-box',
                 background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8,
                 boxShadow: '0 4px 16px rgba(0,0,0,0.12)', padding: 10,
                 display: 'flex', flexDirection: 'column', gap: 8, zIndex: 50,
@@ -1526,22 +1578,8 @@ class ControllerPanelView extends React.Component {
     }
 
     componentDidMount() {
-        const panel = this._getPanel();
-        panel.addListener(this._onPanelEvent);
-        this._ensureSerialWidget();
-        this._buttonInputs = createWidgetButtonInputs(panel);
-        this._onProgramStop = () => {
-            this._buttonInputs.releaseAll();
-            releaseMomentaryButtons(panel);
-        };
-        this.props.vm?.runtime?.on?.('PROJECT_STOP_ALL', this._onProgramStop);
+        this._observePanel();
         this.setState(s => ({revision: s.revision + 1}));
-        // Expose panel on runtime for the extension to find
-        this._exposeOnRuntime(panel);
-        // If entering in play mode and board exists, bind
-        if (panel.mode === 'play' && this.props.board) {
-            this._bindToBoard(panel);
-        }
         this._unregisterUndo = registerUndoSurface('widgets', {
             label: 'Widgets',
             canUndo: () => this._undoStack.length > 0,
@@ -1553,19 +1591,62 @@ class ControllerPanelView extends React.Component {
         });
     }
 
-    componentWillUnmount() {
+    _observePanel() {
         const panel = this._getPanel();
+        const runtime = this.props.vm?.runtime;
+        this._observedPanel = panel;
+        this._observedRuntime = runtime;
+        this._ownsBinding = this.props.manageBoardBinding !== false;
+        panel.addListener(this._onPanelEvent);
+        this._ensureSerialWidget();
+        const inputs = createWidgetButtonInputs(panel);
+        this._buttonInputs = inputs;
+        this._onProgramStop = () => {
+            inputs.releaseAll();
+            releaseMomentaryButtons(panel);
+        };
+        runtime?.on?.('PROJECT_STOP_ALL', this._onProgramStop);
+        this._exposeOnRuntime(panel);
+        if (panel.mode === 'play' && this.props.board) this._bindToBoard(panel);
+    }
+
+    _unobservePanel() {
+        const panel = this._observedPanel;
         panel.removeListener(this._onPanelEvent);
+        this._finishLayout(true);
         this._buttonInputs?.dispose();
-        // A host-owned runtime keeps program-held inputs when only this pane
-        // closes. Standalone views own their board lifetime and release it.
-        if (this.props.manageBoardBinding !== false) releaseMomentaryButtons(panel);
-        this.props.vm?.runtime?.removeListener?.('PROJECT_STOP_ALL', this._onProgramStop);
-        if (this._unregisterUndo) this._unregisterUndo();
+        // Keep program-held inputs when a host-owned panel merely closes.
+        if (this._ownsBinding) releaseMomentaryButtons(panel);
+        this._observedRuntime?.removeListener?.('PROJECT_STOP_ALL', this._onProgramStop);
         this._unbind();
+        this._imageRequest = null;
+    }
+
+    componentWillUnmount() {
+        this._unobservePanel();
+        this._unregisterUndo?.();
     }
 
     componentDidUpdate(prevProps) {
+        if (this._observedPanel !== this._getPanel() || this._observedRuntime !== this.props.vm?.runtime ||
+            prevProps.manageBoardBinding !== this.props.manageBoardBinding) {
+            const panelChanged = this._observedPanel !== this._getPanel();
+            this._unobservePanel();
+            if (panelChanged) {
+                this._undoStack = [];
+                this._redoStack = [];
+                this._undoLabels = [];
+                this._redoLabels = [];
+            }
+            this._closeWidgetInspector();
+            this._observePanel();
+            this.setState(s => ({
+                revision: s.revision + 1,
+                machineSurface: this.props.machineTerminal?.focusOnOpen ? 'widgets' : s.machineSurface
+            }));
+            notifyUndoState();
+            return;
+        }
         if (prevProps.isFullScreen && !this.props.isFullScreen && this.state.machineSurface === 'serial-fullscreen') {
             this.setState({machineSurface: 'widgets'});
         }
@@ -1601,7 +1682,10 @@ class ControllerPanelView extends React.Component {
 
     _onPanelEvent(kind, detail) {
         this.setState(s => ({ revision: s.revision + 1 }));
+        if (kind === 'remove' && detail.name === this.state.selected) this._closeWidgetInspector();
         if (kind === 'mode') {
+            this._finishLayout(true);
+            this._closeWidgetInspector();
             const panel = this._getPanel();
             if (panel.mode === 'play') this._bindToBoard(panel);
             else {
@@ -1633,6 +1717,7 @@ class ControllerPanelView extends React.Component {
     }
 
     _restoreSnapshot(snapshot) {
+        this._closeWidgetInspector();
         const panel = this._getPanel();
         clearControllerPanel(panel);
         for (const widget of snapshot.widgets || []) {
@@ -1647,6 +1732,7 @@ class ControllerPanelView extends React.Component {
     }
 
     _undo() {
+        this._finishLayout(true);
         if (!this._undoStack.length) return false;
         this._redoStack.push(this._snapshot());
         this._redoLabels.push(this._undoLabels.pop());
@@ -1656,6 +1742,7 @@ class ControllerPanelView extends React.Component {
     }
 
     _redo() {
+        this._finishLayout(true);
         if (!this._redoStack.length) return false;
         this._undoStack.push(this._snapshot());
         this._undoLabels.push(this._redoLabels.pop());
@@ -1714,6 +1801,8 @@ class ControllerPanelView extends React.Component {
     }
 
     _removeWidget(name) {
+        if (!this._getPanel().getWidget(name)) return;
+        this._finishLayout(true);
         const before = this._snapshot();
         this._buttonInputs?.release(name);
         releaseMomentaryButtons(this._getPanel(), name);
@@ -1738,19 +1827,59 @@ class ControllerPanelView extends React.Component {
         return this.state.snap ? Math.round(v / g) * g : Math.round(v);
     }
 
-    _layout(name, patch, persist) {
-        if (!this._layoutSnapshot) this._layoutSnapshot = this._snapshot();
-        this._getPanel().setWidgetLayout(name, patch);
+    _layout(widget, patch, persist, cancelled = false) {
+        const panel = this._getPanel();
+        if (!Object.keys(patch).length) {
+            if (this._layoutSnapshot?.widget === widget) this._finishLayout(cancelled);
+            return;
+        }
+        if (panel.getWidget(widget.name) !== widget) return;
+        const minimums = {x: 0, y: 0, w: 40, h: 32, rotation: 0};
+        const changes = {};
+        for (const [key, raw] of Object.entries(patch)) {
+            let value = raw;
+            if (Object.hasOwn(minimums, key) && raw !== undefined) {
+                if (!Number.isFinite(raw)) continue;
+                value = key === 'rotation' ? ((raw % 360) + 360) % 360 : Math.max(minimums[key], raw);
+            }
+            if (!Object.is(widget.layout[key], value)) changes[key] = value;
+        }
+        if (!Object.keys(changes).length) return;
+        if (this._layoutSnapshot && this._layoutSnapshot.widget !== widget) this._finishLayout(true);
         if (persist) {
+            const before = this._snapshot();
+            panel.setWidgetLayout(widget.name, changes);
             this._persist();
-            this._recordUndo(this._layoutSnapshot, 'Move or resize widget');
-            this._layoutSnapshot = null;
+            this._recordUndo(before, 'Move or resize widget');
+            return;
+        }
+        if (!this._layoutSnapshot) {
+            this._layoutSnapshot = {panel, widget, before: this._snapshot(), layout: {...widget.layout}, fields: new Set()};
+        }
+        for (const key of Object.keys(changes)) this._layoutSnapshot.fields.add(key);
+        panel.setWidgetLayout(widget.name, changes);
+    }
+
+    _finishLayout(cancelled) {
+        const edit = this._layoutSnapshot;
+        this._layoutSnapshot = null;
+        if (!edit || edit.panel.getWidget(edit.widget.name) !== edit.widget) return;
+        const changed = [...edit.fields].filter(key => !Object.is(edit.layout[key], edit.widget.layout[key]));
+        if (!changed.length) return;
+        if (cancelled || edit.panel !== this._getPanel()) {
+            edit.panel.setWidgetLayout(edit.widget.name, Object.fromEntries(changed.map(key => [key, edit.layout[key]])));
+        } else {
+            this._persist();
+            this._recordUndo(edit.before, 'Move or resize widget');
         }
     }
 
     _config(name, patch) {
+        const panel = this._getPanel();
+        const widget = panel.getWidget(name);
+        if (!widget || Object.entries(patch).every(([key, value]) => Object.is(value, widget.config?.[key]))) return;
         const before = this._snapshot();
-        this._getPanel().setWidgetConfig(name, patch);
+        panel.setWidgetConfig(name, patch);
         this._persist();
         this._recordUndo(before, 'Change widget');
     }
@@ -1812,63 +1941,76 @@ class ControllerPanelView extends React.Component {
             .sort((a, b) => a.id.localeCompare(b.id));
     }
 
-    _rename(oldName, newName) {
-        const before = this._snapshot();
-        try {
-            this._getPanel().renameWidget(oldName, newName);
-            // Keep the inspector's revert snapshot attached across the
-            // rename: the snapshot's job is "the widget as it was when the
-            // inspector opened", and a rename is an edit, not a re-open.
-            if (this._snapFor === oldName) this._snapFor = newName;
-            this.setState({ selected: newName });
-            this._persist();
-            this._recordUndo(before, 'Rename widget');
-            return true;
-        } catch (e) {
-            return false;   // collision/empty: the inspector keeps the old name
-        }
+    _selectWidget(widget) {
+        const panel = this._getPanel();
+        if (panel.getWidget(widget.name) !== widget || this._inspectorSnap?.widget === widget) return;
+        const {name, config, layout, binding} = widget;
+        this._inspectorSnap = {
+            panel, widget, before: JSON.parse(JSON.stringify({name, config, layout, binding}))
+        };
+        this._imageRequest = null;
+        this.setState({selected: name, libraryOpen: false});
     }
 
-    /** Revert a widget to the snapshot taken when its inspector opened (✕). */
-    _restoreWidget(currentName, snap) {
+    _closeWidgetInspector(discardPendingImage = true) {
+        this._inspectorSnap = null;
+        if (discardPendingImage) this._imageRequest = null;
+        this.setState({selected: null, libraryOpen: false});
+    }
+
+    _rename(oldName, newName) {
+        const name = newName.trim();
+        if (oldName === name) return true;
         const before = this._snapshot();
         try {
-            const panel = this._getPanel();
-            if (!snap || !panel.getWidget(currentName)) {
-                this.setState({ selected: null });
-                return;
-            }
-            if (currentName !== snap.name) {
-                try { panel.renameWidget(currentName, snap.name); } catch (e) { /* collision: keep name */ }
-            }
-            const w = panel.getWidget(snap.name) || panel.getWidget(currentName);
-            if (w) {
-                w.config = JSON.parse(JSON.stringify(snap.config));
-                w.layout = JSON.parse(JSON.stringify(snap.layout));
-                w.binding = snap.binding ? JSON.parse(JSON.stringify(snap.binding)) : null;
-            }
-            this._persist();
-            this._recordUndo(before, 'Restore widget');
-        } catch (e) { /* a failed revert must still close the inspector */ }
-        this._snapFor = null;
-        this.setState(s => ({ selected: null, revision: s.revision + 1 }));
+            this._getPanel().renameWidget(oldName, name);
+        } catch {
+            return false;
+        }
+        this.setState({selected: name});
+        this._persist();
+        this._recordUndo(before, 'Rename widget');
+        return true;
+    }
+
+    _restoreWidget() {
+        this._finishLayout(true);
+        const edit = this._inspectorSnap;
+        this._closeWidgetInspector();
+        if (!edit || edit.panel !== this._getPanel()) return;
+        const {panel, widget, before} = edit;
+        const {name, config, layout, binding} = widget;
+        if (panel.getWidget(name) !== widget) return;
+        const restoredName = panel.getWidget(before.name) ? name : before.name;
+        if (JSON.stringify({name, config, layout, binding}) === JSON.stringify({...before, name: restoredName})) return;
+        const snapshot = this._snapshot();
+        if (name !== restoredName) panel.renameWidget(name, restoredName);
+        widget.config = before.config;
+        widget.layout = before.layout;
+        widget.binding = before.binding;
+        this._persist();
+        this._recordUndo(snapshot, 'Restore widget');
     }
 
     async _pickLibraryImage(item) {
-        // A Scratch-library costume becomes the image widget's src as a
-        // self-contained dataURL, so controller.json stays portable.
-        const name = this.state.selected;
-        this.setState({ libraryOpen: false });
-        if (!name) return;
+        // Store a self-contained data URL so controller.json stays portable.
+        const selection = this._inspectorSnap;
+        const request = {};
+        this._imageRequest = request;
+        this.setState({libraryOpen: false});
+        if (!selection) return;
+        const {panel, widget} = selection;
         try {
             const storage = this.props.vm.runtime.storage;
-            const md5ext = item.md5ext || (item.costumes && item.costumes[0] && item.costumes[0].md5ext);
+            const md5ext = item.md5ext || item.costumes?.[0]?.md5ext;
             const [md5, ext] = String(md5ext).split('.');
             const type = ext === 'svg' ? storage.AssetType.ImageVector : storage.AssetType.ImageBitmap;
             const asset = await storage.load(type, md5, ext);
-            this._config(name, { src: asset.encodeDataURI(), alt: item.name || '' });
-        } catch (e) {
-            // the picker failing must not wedge the panel
+            if (this._imageRequest === request && panel === this._getPanel() && panel.getWidget(widget.name) === widget) {
+                this._config(widget.name, {src: asset.encodeDataURI(), alt: item.name || ''});
+            }
+        } catch {
+            // Keep the existing image when storage cannot load the selection.
         }
     }
 
@@ -1974,7 +2116,7 @@ class ControllerPanelView extends React.Component {
                 fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                 overflow: 'hidden',
                 zIndex: 10,
-            }} onPointerDown={() => activateUndoSurface('widgets')}>
+            }} onPointerDown={() => activateUndoSurface('widgets')} onFocusCapture={() => activateUndoSurface('widgets')}>
                 <div data-widgets-toolbar style={{
                     display: machineFullScreen || aceFullScreen || chip8FullScreen ? 'none' : 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 3,
                     minWidth: 0, padding: '4px 6px',
@@ -2163,7 +2305,7 @@ class ControllerPanelView extends React.Component {
                     style={{flex: 1, minHeight: 0, overflow: machineFullScreen ? 'hidden' : 'auto',
                         position: 'relative', scrollbarWidth: 'thin'}}
                     onPointerDown={e => {
-                        if (e.target === e.currentTarget) this.setState({ selected: null });
+                        if (e.target === e.currentTarget) this._closeWidgetInspector(false);
                     }}>
                     {widgets.length === 0 && !showCodeDisplay && !hasSimulator && (
                         <div style={{
@@ -2227,8 +2369,9 @@ class ControllerPanelView extends React.Component {
                                 mode={mode}
                                 selected={mode === 'edit' && this.state.selected === w.name}
                                 snap={v => this._snap(v)}
-                                onSelect={() => this.setState({ selected: w.name })}
-                                onLayout={(patch, persist) => this._layout(w.name, patch, persist)}
+                                grid={this.state.snap ? this.state.grid : 1}
+                                onSelect={() => this._selectWidget(w)}
+                                onLayout={(patch, persist, cancelled) => this._layout(w, patch, persist, cancelled)}
                             >
                                 {isSerialFace(w) ? (
                                     <div style={{height: '100%', overflow: 'hidden', borderRadius: 8, position: 'relative'}}>
@@ -2240,7 +2383,6 @@ class ControllerPanelView extends React.Component {
                                         </div>
                                         {mode === 'edit' && <RemoveWidgetButton name={w.name} onRemove={() => {
                                             this._removeWidget(w.name);
-                                            this.setState({selected: null});
                                         }} />}
                                     </div>
                                 ) : w.type === 'machine' ? (
@@ -2297,7 +2439,6 @@ class ControllerPanelView extends React.Component {
                                             </span>}
                                         {mode === 'edit' && <RemoveWidgetButton name={w.name} onRemove={() => {
                                             this._removeWidget(w.name);
-                                            this.setState({selected: null});
                                         }} />}
                                     </section>
                                 ) : <WidgetCard locale={this.props.locale}
@@ -2312,43 +2453,30 @@ class ControllerPanelView extends React.Component {
                                         this.props.board?.parts?.some(part => part.id === w.binding.partId && part.kind === 'ps2')
                                         ? this.props.sendBasicLine : undefined}
                                     onInput={(name, x, y) => this._handleJoystickInput(name, x, y)}
-                                    onRemove={() => { this._removeWidget(w.name); this.setState({ selected: null }); }}
+                                    onRemove={() => this._removeWidget(w.name)}
                                     hideBindings={panel.hideBindings}
                                 />}
                             </PositionedWidget>
                         ))}
                     </div>
-                    {mode === 'edit' && this.state.selected && panel.getWidget(this.state.selected) && (() => {
-                        // Snapshot the widget the moment its inspector opens,
-                        // so ✕ can revert everything edited since (config,
-                        // layout, binding, name). _rename keeps the snapshot
-                        // attached across a rename; a NEW selection re-snaps.
-                        if (this._snapFor !== this.state.selected) {
-                            const sw = panel.getWidget(this.state.selected);
-                            this._snapFor = this.state.selected;
-                            this._inspectorSnap = {
-                                name: sw.name,
-                                config: JSON.parse(JSON.stringify(sw.config || {})),
-                                layout: JSON.parse(JSON.stringify(sw.layout || {})),
-                                binding: sw.binding ? JSON.parse(JSON.stringify(sw.binding)) : null
-                            };
-                        }
-                        return (
-                            <WidgetInspector
-                                widget={panel.getWidget(this.state.selected)}
-                                onRename={n => this._rename(this.state.selected, n)}
-                                onLayout={patch => this._layout(this.state.selected, patch, true)}
-                                onConfig={patch => this._config(this.state.selected, patch)}
-                                onBind={(target, value, param) =>
-                                    this._bind(this.state.selected, target, value, param)}
-                                variableNames={this._variableNames()}
-                                parts={this._circuitParts(panel.getWidget(this.state.selected))}
-                                onOpenLibrary={() => this.setState({ libraryOpen: true })}
-                                onOk={() => { this._snapFor = null; this.setState({ selected: null }); }}
-                                onCancel={() => this._restoreWidget(this.state.selected, this._inspectorSnap)}
-                            />
-                        );
-                    })()}
+                    {mode === 'edit' && this._inspectorSnap?.panel === panel &&
+                        panel.getWidget(this.state.selected) === this._inspectorSnap.widget && (
+                        <WidgetInspector
+                            widget={this._inspectorSnap.widget}
+                            onRename={n => this._rename(this.state.selected, n)}
+                            onLayout={patch => this._layout(this._inspectorSnap.widget, patch, true)}
+                            onConfig={patch => this._config(this.state.selected, patch)}
+                            onBind={(target, value, param) => this._bind(this.state.selected, target, value, param)}
+                            variableNames={this._variableNames()}
+                            parts={this._circuitParts(this._inspectorSnap.widget)}
+                            onOpenLibrary={() => {
+                                this._imageRequest = null;
+                                this.setState({libraryOpen: true});
+                            }}
+                            onOk={() => this._closeWidgetInspector(false)}
+                            onCancel={() => this._restoreWidget()}
+                        />
+                    )}
                 </div>
                 {this.state.libraryOpen && (
                     <ScratchImagePicker

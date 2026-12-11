@@ -174,7 +174,9 @@ async function run([machine, name, route, expected]) {
         assert.deepEqual(errors, []);
         if (name !== 'TOPBENCH') {
             const panel = page.locator('[data-bw-stage-dock="controller"]');
-            const guestToggle = panel.getByTestId('bw-machine-fullscreen');
+            // A VDP lesson shows its video console and its serial terminal, each
+            // with its own Full screen; the first visible one is the guest's screen.
+            const guestToggle = panel.getByTestId('bw-machine-fullscreen').and(page.locator(':visible')).first();
             const widgetToggle = panel.getByTestId('bw-widgets-enter-fullscreen');
             await (await guestToggle.isVisible() ? guestToggle : widgetToggle).click();
             const bounds = await panel.boundingBox();

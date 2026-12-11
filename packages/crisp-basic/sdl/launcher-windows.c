@@ -1,7 +1,11 @@
 /* SPDX-License-Identifier: BSD-3-Clause
  * Private extraction and shell-free Windows process launch. */
-#define UNICODE
-#define _UNICODE
+#ifndef UNICODE
+#define UNICODE 1
+#endif
+#ifndef _UNICODE
+#define _UNICODE 1
+#endif
 #define _WIN32_WINNT 0x0601
 #include <windows.h>
 #include <sddl.h>
@@ -145,6 +149,137 @@ static int wait_for_ide_descendants(HANDLE job) {
         Sleep(25);
     }
 }
+static int launch_owned(const wchar_t *runtime, wchar_t *command, DWORD flags, int wait_for_children, int *result) {
+    STARTUPINFOW startup={0};
+    PROCESS_INFORMATION process={0};
+    startup.cb=sizeof(startup);
+    startup.dwFlags=STARTF_USESTDHANDLES;
+    startup.hStdInput=GetStdHandle(STD_INPUT_HANDLE);
+    startup.hStdOutput=GetStdHandle(STD_OUTPUT_HANDLE);
+    startup.hStdError=GetStdHandle(STD_ERROR_HANDLE);
+    HANDLE job=CreateJobObjectW(NULL,NULL);
+    if(!job)return 0;
+    HANDLE null_device=INVALID_HANDLE_VALUE;
+    HANDLE *handles[]={&startup.hStdInput,&startup.hStdOutput,&startup.hStdError};
+    for(size_t i=0;i<sizeof(handles)/sizeof(*handles);i++) {
+        if(*handles[i] && *handles[i]!=INVALID_HANDLE_VALUE)continue;
+        if(null_device==INVALID_HANDLE_VALUE) {
+            SECURITY_ATTRIBUTES inherit={sizeof(inherit),NULL,TRUE};
+            null_device=CreateFileW(L"NUL",GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                &inherit,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+            if(null_device==INVALID_HANDLE_VALUE) {
+                DWORD error=GetLastError();
+                CloseHandle(job);
+                SetLastError(error);
+                return 0;
+            }
+        }
+        *handles[i]=null_device;
+    }
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits={0};
+    limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if(!SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits)) ||
+        !CreateProcessW(runtime,command,NULL,NULL,TRUE,CREATE_SUSPENDED|flags,NULL,NULL,&startup,&process)) {
+        DWORD error=GetLastError();
+        if(null_device!=INVALID_HANDLE_VALUE)CloseHandle(null_device);
+        CloseHandle(job);
+        SetLastError(error);
+        return 0;
+    }
+    if(null_device!=INVALID_HANDLE_VALUE)CloseHandle(null_device);
+    if(!AssignProcessToJobObject(job,process.hProcess) || ResumeThread(process.hThread)==(DWORD)-1) {
+        DWORD error=GetLastError();
+        TerminateProcess(process.hProcess,126);
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+        CloseHandle(job);
+        SetLastError(error);
+        return 0;
+    }
+    CloseHandle(process.hThread);
+    DWORD status;
+    int exited=WaitForSingleObject(process.hProcess,INFINITE)==WAIT_OBJECT_0 && GetExitCodeProcess(process.hProcess,&status);
+    CloseHandle(process.hProcess);
+    int ok=exited && (!wait_for_children || wait_for_ide_descendants(job));
+    DWORD error=ok?ERROR_SUCCESS:GetLastError();
+    CloseHandle(job);
+    if(ok)*result=(int)status;
+    SetLastError(error);
+    return ok;
+}
+#ifdef CRISPBASIC_EDITOR_PREVIEW
+static int ensure_directory(const wchar_t *path) {
+    if(CreateDirectoryW(path,NULL))return 1;
+    const DWORD attributes=GetFileAttributesW(path);
+    return attributes!=INVALID_FILE_ATTRIBUTES && (attributes&FILE_ATTRIBUTE_DIRECTORY);
+}
+
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE previous,wchar_t *args,int show) {
+    (void)instance;(void)previous;(void)args;(void)show;
+    wchar_t root[32768],state[32768],base[32768],work[32768],prefs[32768],demo[32768];
+    wchar_t runtime[32768],program[32768],dispatcher[32768],template[32768],command[32768],temporary[32768]={0};
+    int status=125,created=0;
+#ifdef CRISPBASIC_EDITOR_SDLIDE
+    const wchar_t *editor=L"SDLIDE";
+#else
+    const wchar_t *editor=L"touchide";
+#endif
+    DWORD length=GetModuleFileNameW(NULL,root,32768);
+    if(!length || length>=32768)goto fail;
+    wchar_t *separator=wcsrchr(root,L'\\');
+    if(!separator)goto fail;
+    *separator=0;
+    length=GetEnvironmentVariableW(L"CRISPBASIC_IDE_PREVIEW_HOME",base,32768);
+    if(!length) {
+        length=GetEnvironmentVariableW(L"LOCALAPPDATA",state,32768);
+        if(!length || length>=32768 || !path_join(base,state,L"CrispBASIC IDE Preview"))goto fail;
+    } else if(length>=32768)goto fail;
+    if(!ensure_directory(base) || !path_join(state,base,editor) || !ensure_directory(state) ||
+        !path_join(work,state,L"Workspace") || !ensure_directory(work) ||
+        !path_join(prefs,state,L"Preferences") || !ensure_directory(prefs) ||
+        !path_join(demo,work,L"hello.bbc") || !path_join(template,root,L"Resources/hello.bbc") ||
+        !path_join(runtime,root,L"Resources/runtime/bbcsdl.exe") ||
+        !path_join(base,root,L"Resources/program") || !path_join(program,base,editor) ||
+        !path_join(dispatcher,program,L"dispatcher.bas"))goto fail;
+    if(!CopyFileW(template,demo,TRUE) && GetLastError()!=ERROR_FILE_EXISTS)goto fail;
+    if(!private_directory(temporary))goto fail;
+    created=1;
+    if(WideCharToMultiByte(CP_UTF8,0,dispatcher,-1,NULL,0,NULL,NULL)>241)goto fail;
+    if(!SetEnvironmentVariableW(L"CRISP_BASIC_SOURCE",dispatcher) ||
+        !SetEnvironmentVariableW(L"CRISP_BASIC_PROGRAM_PATH",dispatcher) ||
+        !SetEnvironmentVariableW(L"CRISP_BASIC_CWD",work) ||
+        !SetEnvironmentVariableW(L"CRISP_BASIC_BATCH",L"1") ||
+        !SetEnvironmentVariableW(L"TEMP",temporary) || !SetEnvironmentVariableW(L"TMP",temporary) ||
+        !SetEnvironmentVariableW(L"CRISPBASIC_IDE_PREFS",prefs))goto fail;
+#ifdef CRISPBASIC_EDITOR_SDLIDE
+    if(!SetEnvironmentVariableW(L"CRISPBASIC_IN_PROCESS_DOCUMENT",demo) ||
+        !SetEnvironmentVariableW(L"CRISPBASIC_IDE_WORK",L""))goto fail;
+#else
+    if(!SetEnvironmentVariableW(L"CRISPBASIC_IN_PROCESS_DOCUMENT",L"") ||
+        !SetEnvironmentVariableW(L"CRISPBASIC_IDE_WORK",work))goto fail;
+#endif
+    wchar_t headless[2]={0},native_driver[2]={0};
+    int hidden_windows=0;
+    if(GetEnvironmentVariableW(L"CRISPBASIC_IDE_PREVIEW_HEADLESS",headless,2)==1 && headless[0]==L'1') {
+        hidden_windows=GetEnvironmentVariableW(L"CRISPBASIC_IDE_PREVIEW_HEADLESS_WINDOWS",native_driver,2)==1 &&
+            native_driver[0]==L'1';
+        if(!SetEnvironmentVariableW(L"SDL_VIDEODRIVER",hidden_windows?L"windows":L"dummy") ||
+            !SetEnvironmentVariableW(L"SDL_RENDER_DRIVER",L"software") ||
+            !SetEnvironmentVariableW(L"SDL_AUDIODRIVER",L"dummy"))goto fail;
+    }
+    command[0]=0;
+    size_t used=0;
+    if(!argument(command,&used,runtime) || !argument(command,&used,dispatcher) ||
+        (hidden_windows && !argument(command,&used,L"-hidden")) ||
+        !launch_owned(runtime,command,CREATE_NO_WINDOW,TRUE,&status))goto fail;
+    remove_tree(temporary);
+    return status;
+fail:
+    fprintf(stderr,"CrispBASIC: Windows IDE launcher failed (%lu)\n",GetLastError());
+    if(created)remove_tree(temporary);
+    return 125;
+}
+#else
 int wmain(int argc,wchar_t **argv) {
     wchar_t executable[32768],directory[32768]={0},runtime[32768],source[32768],cwd[32768],command[32768],descriptor[32768];
     char entry[CRISP_SDL_ENTRY_CAPACITY]="program/main.bas";
@@ -181,27 +316,11 @@ int wmain(int argc,wchar_t **argv) {
         !SetEnvironmentVariableW(L"CRISP_BASIC_CWD",cwd) || !SetEnvironmentVariableW(L"CRISP_BASIC_BATCH",L"1"))goto fail;
     size_t used=0;command[0]=0;if(!argument(command,&used,runtime)||!argument(command,&used,source))goto fail;
     for(int i=1;i<argc;i++)if(!argument(command,&used,argv[i]))goto fail;
-    STARTUPINFOW startup={0};PROCESS_INFORMATION process={0};startup.cb=sizeof(startup);
-    startup.dwFlags=STARTF_USESTDHANDLES;startup.hStdInput=GetStdHandle(STD_INPUT_HANDLE);startup.hStdOutput=GetStdHandle(STD_OUTPUT_HANDLE);startup.hStdError=GetStdHandle(STD_ERROR_HANDLE);
-    HANDLE job=CreateJobObjectW(NULL,NULL);if(!job)goto fail;
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits={0};limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    if(!SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))) {CloseHandle(job);goto fail;}
-    if(!CreateProcessW(runtime,command,NULL,NULL,TRUE,CREATE_SUSPENDED,NULL,NULL,&startup,&process)) {CloseHandle(job);goto fail;}
-    if(!AssignProcessToJobObject(job,process.hProcess) || ResumeThread(process.hThread)==(DWORD)-1) {
-        TerminateProcess(process.hProcess,126);CloseHandle(process.hThread);CloseHandle(process.hProcess);CloseHandle(job);goto fail;
-    }
-    CloseHandle(process.hThread);DWORD status;
-    int exited=WaitForSingleObject(process.hProcess,INFINITE)==WAIT_OBJECT_0 && GetExitCodeProcess(process.hProcess,&status);
-    if(exited)result=(int)status;
-    // Release our reference to the exited parent before querying active job
-    // members. Preserve its status; a child's result must not replace it.
-    CloseHandle(process.hProcess);
-    if(binary && exited && !wait_for_ide_descendants(job)) {
-        DWORD error=GetLastError();CloseHandle(job);SetLastError(error);result=125;goto fail;
-    }
-    CloseHandle(job);goto done;
+    if(!launch_owned(runtime,command,0,binary,&result))goto fail;
+    goto done;
 fail:
     fprintf(stderr,"CrispBASIC: invalid full SDL bundle or failed extraction/launch (Windows %lu)\n",GetLastError());
 done:
     if(file)fclose(file);if(created)remove_tree(directory);return result;
 }
+#endif

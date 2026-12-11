@@ -63,6 +63,14 @@ try {
         }, parts.map(({id, kind}) => ({id, kind})));
     };
 
+    // Build mode is unpowered and SIM is the power switch (bw-circuit-ui,
+    // owner 2026-12-08). A solver proof reads a powered board, so switch the
+    // loaded fixture to SIM through the designer's own mode toggle first.
+    const simulate = async () => {
+        await designer.getByRole('radio', {name: 'Sim mode'}).click();
+        await page.waitForFunction(() => window.__circuit?.board?.powered === true, null, {timeout: 10000});
+    };
+
     const checkDip = async (face, label, pinCount, pins) => {
         await face.waitFor({state: 'visible', timeout: 10000});
         let markings;
@@ -192,6 +200,7 @@ try {
     await page.evaluate(value => new Promise(resolve => {
         window.__bwRenderingCircuitTab.setState({circuitData: value}, resolve);
     }), lm324Fixture);
+    await simulate();
     await checkDip(designer.locator('[data-dip-body="lm324"]'), 'LM324', 14,
         ['1_out', '1_neg', '1_pos', 'vcc', '2_pos', '2_neg', '2_out',
             '3_out', '3_neg', '3_pos', 'gnd', '4_pos', '4_neg', '4_out']);
@@ -221,17 +230,30 @@ try {
     await page.evaluate(value => new Promise(resolve => {
         window.__bwRenderingCircuitTab.setState({circuitData: value}, resolve);
     }), lm741Fixture);
+    await simulate();
     await checkDip(designer.locator('[data-dip-body="lm741"]'), 'LM741', 8,
         ['offset_1', 'inn', 'inp', 'vneg', 'offset_5', 'out', 'vpos', 'nc']);
     const lm741 = await page.evaluate(() => {
         const circuit = window.__circuit;
         const board = circuit?.board;
         if (!board) return {error: 'CircuitTab did not publish the LM741 board'};
-        board.advanceTo(board.timeNs + 10_000n);
         const net = board.nets.find(item => item.terminals.some(endpoint =>
             endpoint.part === 'u1' && endpoint.terminal === 'out'));
+        // The output slews ~2.5 us from 0 to 1 V after a (re)start, and the designer may have
+        // restarted the board just before this read (0.948 V mid-slew on light2, runs 48440618925
+        // and 48610604345). Step SIMULATED time until the follower settles, bounded at 500 us.
+        let output = null;
+        let settledSteps = 0;
+        for (let step = 0; net && step < 50; step++) {
+            board.advanceTo(board.timeNs + 10_000n);
+            const next = board.nodeVoltage(net.id);
+            settledSteps = output !== null && Math.abs(next - output) < 1e-4 ? settledSteps + 1 : 0;
+            output = next;
+            if (settledSteps >= 2) break;
+        }
         return {
-            output: net ? board.nodeVoltage(net.id) : null,
+            output,
+            settledSteps,
             terminals: circuit.getPart('u1')?.terminals?.length || 0
         };
     });
@@ -246,6 +268,7 @@ try {
     await page.evaluate(value => new Promise(resolve => {
         window.__bwRenderingCircuitTab.setState({circuitData: value}, resolve);
     }), adp7118Fixture);
+    await simulate();
     const adpFace = designer.locator('[data-part-face="adp7118"][data-soic-body="adp7118"]');
     await adpFace.waitFor({state: 'visible', timeout: 10000});
     const adpFaceText = await adpFace.textContent();
@@ -534,6 +557,7 @@ try {
     await page.evaluate(value => new Promise(resolve => {
         window.__bwRenderingCircuitTab.setState({circuitData: value}, resolve);
     }), lt1763Fixture);
+    await simulate();
     const ltFace = designer.locator('[data-part-face="lt1763"][data-soic-body="lt1763"]');
     await ltFace.waitFor({state: 'visible', timeout: 10000});
     const ltFaceText = await ltFace.textContent();
@@ -564,6 +588,7 @@ try {
     await page.evaluate(value => new Promise(resolve => {
         window.__bwRenderingCircuitTab.setState({circuitData: value}, resolve);
     }), lt1001Fixture);
+    await simulate();
     await checkDip(designer.locator('[data-dip-body="lt1001"]'), 'LT1001', 8,
         ['offset_1', 'inn', 'inp', 'vneg', 'offset_5', 'out', 'vpos', 'nc']);
     const lt1001 = await page.evaluate(() => {

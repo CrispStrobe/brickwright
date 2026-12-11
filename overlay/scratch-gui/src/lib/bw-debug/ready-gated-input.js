@@ -51,8 +51,12 @@ export function createReadyGatedInput ({isReady, send, canAccept = null,
     if (canAccept !== null && typeof canAccept !== 'function') {
         throw new TypeError('canAccept, when given, is a function');
     }
-    // A ring would be tidier; an array with a moving head is enough and keeps
-    // shift() off the hot path of a 4 KB paste.
+    if (!Number.isSafeInteger(limit) || limit < 0) {
+        throw new RangeError('Serial input limit must be a non-negative integer');
+    }
+    if (!Number.isSafeInteger(burst) || burst < 1) {
+        throw new RangeError('Serial input burst must be a positive integer');
+    }
     let queue = [];
     let head = 0;
     let flushing = false;
@@ -60,32 +64,56 @@ export function createReadyGatedInput ({isReady, send, canAccept = null,
     const flush = () => {
         if (flushing || !pending()) return 0;
         flushing = true;
+        const activeQueue = queue;
+        let delivered = 0;
         try {
-            if (!isReady() || (canAccept && !canAccept())) return 0;
+            if (!isReady() || queue !== activeQueue || (canAccept && !canAccept()) || queue !== activeQueue) return 0;
             const n = canAccept ? Math.min(burst, pending()) : pending();
-            let delivered = 0;
             while (delivered < n) {
                 if (send(queue[head]) === false) break;
-                head++;
                 delivered++;
+                // A device can synchronously reset itself during delivery.
+                // Stop this refill and leave the replacement queue untouched.
+                if (queue !== activeQueue) break;
+                head++;
             }
-            if (head === queue.length) { queue = []; head = 0; }
             return delivered;
         } finally {
+            if (head === queue.length) {
+                queue = [];
+                head = 0;
+            } else if (head >= 4096 && head >= pending()) {
+                // Bound retained storage even while writes keep the queue nonempty.
+                queue = queue.slice(head);
+                head = 0;
+            }
             flushing = false;
         }
     };
+    const validByte = byte => Number.isInteger(byte) && byte >= 0 && byte <= 255;
     const write = bytes => {
-        const n = bytes.length;
-        if (pending() + n > limit) return false;
-        for (let i = 0; i < n; i++) queue.push(bytes[i] & 0xff);
-        // Order is kept: a byte typed after the shell came up still waits
-        // behind anything typed before it.
+        if (!bytes || typeof bytes !== 'object') return false;
+        const activeQueue = queue;
+        const length = bytes.length;
+        if (!Number.isSafeInteger(length) || length < 0 || length > limit - pending()) return false;
+        const chunk = new Uint8Array(length);
+        for (let i = 0; i < length; i++) {
+            const byte = bytes[i];
+            if (!validByte(byte)) return false;
+            chunk[i] = byte;
+        }
+        if (activeQueue !== queue || length > limit - pending()) return false;
+        for (const byte of chunk) queue.push(byte);
         flush();
         return true;
     };
     return {
-        push: byte => write([byte]),
+        push(byte) {
+            if (!validByte(byte) || pending() >= limit) return false;
+            queue.push(byte);
+            flush();
+            return true;
+        },
         write,
         flush,
         pending,

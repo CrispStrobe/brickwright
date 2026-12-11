@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {hasArduinoEntryPoint, requestSketchBuild} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
 import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -15,6 +16,7 @@ const methods = [
     'async flashMicrobitViaSwd () {',
     'async prepareMicrobitHex (script, device, build) {',
     '_askForFirmware (build) {',
+    'async firmwareCSource (source, authoredC, isCurrent) {',
     'async flashStm32ViaSwd () {',
     'async flashToBoard () {',
     'async writeFirmwareWhenAvailable (build, write) {',
@@ -48,6 +50,7 @@ function fixture ({device = 'microbit', lang = 'micropython', modules = {}, bind
     const storage = new Map();
     const window = {dispatchEvent: event => events.push(event)};
     const Editor = codeDocumentEditorClass(importer, methods, {
+        hasArduinoEntryPoint, requestSketchBuild, compiledBasicTarget: () => null,
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
         loadModule: async name => ({
@@ -69,7 +72,7 @@ function fixture ({device = 'microbit', lang = 'micropython', modules = {}, bind
     editor.activeCode = () => editor.state.buffers[editor.state.lang];
     editor.lib = async () => ({default: Creator});
     editor.hostedCompileC = compile || (async () => ({base64: 'AQ=='}));
-    editor._download = async (name, text) => downloads.push({name, text});
+    editor._download = async (name, text, type, options) => downloads.push({name, text, type, options});
     editor.setState = update => {
         Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
         editor.syncCodeRunRoute();
@@ -306,5 +309,115 @@ test('a replacement physical flash waits for the accepted write before taking ov
     await Promise.all([old, replacement]);
     assert.deepEqual(writes, [0, 1]);
     assert.equal(editor.state.status, 'Wrote 2');
+    assert.equal(editor.state.busy, false);
+});
+
+test('STM32 SWD compiles the active C listing and sends the resulting BIN to the chosen probe', async () => {
+    const source = 'int main(void) { for (;;) {} }';
+    const probe = {};
+    let writes = 0;
+    const {editor} = fixture({device: 'stm32f030', lang: 'c',
+        bindings: {navigator: {usb: {requestDevice: async () => probe}}},
+        modules: {'flasher.js': {flashSwdStm32: async (selected, bytes) => {
+            assert.equal(selected, probe);
+            assert.deepEqual([...bytes], [42]);
+            writes++;
+            return {bytes: bytes.length};
+        }}},
+        compile: async (code, target, type, language) => {
+            assert.deepEqual([code, target, type, language], [source, 'stm32f030', 'bin', 'c']);
+            return {base64: 'Kg=='};
+        }});
+    editor.lib = () => assert.fail('C must not be regenerated from Pseudocode');
+    editor.setState({buffers: {...editor.state.buffers, c: source}});
+    await editor.flashStm32ViaSwd();
+    assert.equal(writes, 1);
+    assert.equal(editor.state.status, 'Wrote 1');
+});
+
+test('STM32 SWD rejects an empty binary before showing the USB picker', async () => {
+    const {editor} = fixture({device: 'stm32f030', lang: 'pseudocode',
+        bindings: {navigator: {usb: {requestDevice: () => assert.fail('empty firmware reached the USB picker')}}},
+        compile: async () => ({base64: ''})});
+    await editor.flashStm32ViaSwd();
+    assert.match(editor.state.status, /empty image/);
+    assert.equal(editor.state.busy, false);
+});
+
+for (const [source, expected] of [
+    ['void setup(void) {}\nvoid loop() {}', ['arduino-nano', 'hex', 'arduino', 'sketch.hex']],
+    ['/* void setup() {} */\nint main(void) { return 0; }', ['atmega328p', 'ihx', 'c', 'firmware.hex']]
+]) {
+    test(`physical Nano C falls back to owned ${expected[3]} with the correct compiler`, async () => {
+        const picked = deferred();
+        const finish = deferred();
+        const hex = ':0100000042BD\n:00000001FF\n';
+        const {editor} = fixture({device: 'arduino-nano', lang: 'c',
+            bindings: {navigator: {}, downloadBlob: async (name, blob, {isCurrent}) => {
+                picked.resolve({name, text: await blob.text(), isCurrent});
+                await finish.promise;
+            }},
+            compile: async (code, target, type, language, options) => {
+                assert.equal(code, source);
+                assert.deepEqual([target, type, language], expected.slice(0, 3));
+                assert.deepEqual(options, {});
+                return {base64: btoa(hex)};
+            }});
+        editor.lib = () => assert.fail('C must not be regenerated from Pseudocode');
+        editor.setState({buffers: {...editor.state.buffers, c: source}});
+        const saving = editor.flashToBoard();
+        const file = await picked.promise;
+        try {
+            assert.equal(file.name, expected[3]);
+            assert.equal(file.text, hex);
+            assert.equal(file.isCurrent(), true);
+            editor.setState({libraryTarget: 'stm32f030'});
+            editor.setState({status: 'STM32 ready'});
+            assert.equal(file.isCurrent(), false);
+        } finally {
+            finish.resolve();
+            await saving;
+        }
+        assert.equal(editor.state.status, 'STM32 ready');
+    });
+}
+
+test('direct 8051 flash installs the bundled compiler route before compiling', async () => {
+    const ready = deferred();
+    const reached = deferred();
+    let builds = 0;
+    const {editor, downloads} = fixture({device: 'stc89c52rc', lang: 'c', bindings: {navigator: {}},
+        compile: async (source, target, type) => {
+            assert.deepEqual([source, target, type], ['int main(void) { return 42; }', 'stc89c52rc', 'ihx']);
+            builds++;
+            return {base64: 'Kg=='};
+        }});
+    editor.installLocalCompilerRouting = () => { reached.resolve(); return ready.promise; };
+    editor.setState({buffers: {...editor.state.buffers, c: 'int main(void) { return 42; }'}});
+    const pending = editor.flashToBoard();
+    await reached.promise;
+    assert.equal(builds, 0);
+    ready.resolve();
+    await pending;
+    assert.equal(builds, 1);
+    assert.equal(downloads[0].name, 'firmware.hex');
+});
+
+test('micro:bit HEX save loses ownership when selecting a different machine', async () => {
+    const {editor} = fixture();
+    const picked = deferred();
+    const finish = deferred();
+    editor.prepareMicrobitHex = async () => ':00000001FF\n';
+    editor._download = async (_name, _hex, _type, {isCurrent}) => {
+        picked.resolve(isCurrent);
+        return finish.promise;
+    };
+    const pending = editor.downloadMicrobitHex();
+    const isCurrent = await picked.promise;
+    assert.equal(isCurrent(), true);
+    editor.setState({libraryTarget: 'calliope'});
+    assert.equal(isCurrent(), false);
+    finish.resolve();
+    await pending;
     assert.equal(editor.state.busy, false);
 });

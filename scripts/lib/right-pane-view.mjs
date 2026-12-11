@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+/** Open the optional right pane through its visible toggle before pressing Go. */
+export async function clickGreenFlag(page) {
+    const flag = page.getByTitle('Go', {exact: true});
+    if (!(await flag.isVisible())) {
+        const closedPane = page.locator('[data-right-pane-toggle][aria-pressed="false"]');
+        if (await closedPane.isVisible()) await closedPane.click();
+    }
+    await flag.click();
+}
+
 /** Select a Stage header view in either layout. */
 export async function selectRightPaneView(page, label, {timeout} = {}) {
     const deadline = timeout === undefined ? null : Date.now() + timeout;
@@ -15,4 +25,28 @@ export async function selectRightPaneView(page, label, {timeout} = {}) {
     await picker.or(button).first().waitFor(remaining());
     if (await picker.isVisible()) await picker.selectOption({label}, remaining());
     else await button.click(remaining());
+}
+
+const CONTROLLER_SERIAL = '[data-bw-stage-dock="controller"] [data-testid="bw-serial-console"]';
+
+/**
+ * Machine serial output lives in the Controller view's terminal. Open that
+ * view, wait until `predicate(text, arg)` holds (default: always), read the
+ * transcript, then reopen `returnTo` (null keeps Controller).
+ */
+export async function readControllerSerial (page, {predicate = null, arg, timeout = 30000, returnTo = 'Debugger'} = {}) {
+    await selectRightPaneView(page, 'Controller', {timeout});
+    await page.locator('[data-bw-stage-dock="controller"]').first().waitFor({state: 'visible', timeout});
+    if (predicate) {
+        const text = `document.querySelector(${JSON.stringify(CONTROLLER_SERIAL)})?.textContent || ''`;
+        await page.waitForFunction(`(${predicate})(${text}, ${JSON.stringify(arg ?? null)})`, null, {timeout});
+    }
+    const box = page.locator(CONTROLLER_SERIAL).first();
+    const text = await box.count() ? (await box.textContent()) || '' : '';
+    if (returnTo) {
+        await selectRightPaneView(page, returnTo, {timeout});
+        // The switch really happened: the Controller view is no longer shown.
+        await page.locator('[data-bw-stage-dock="controller"]').first().waitFor({state: 'hidden', timeout});
+    }
+    return text;
 }

@@ -4,13 +4,13 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
 for (const machine of ['eater6502', 'w65c02']) test(`${machine} exposes twelve distinct cc65 examples on its C run profile`, () => {
     const language = 'c';
     const runProfile = 'bw-run-direct-c';
     assert.deepEqual(codeLanguageRoutes(language, machine, {remoteToolchains: true}).map(route => route.id), ['direct-c']);
-    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language, runProfile}));
+    const examples = galleryExamplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language, runProfile}));
     assert.equal(examples.length, 12);
     for (const key of ['id', 'source']) assert.equal(new Set(examples.map(example => example[key])).size, 12);
     for (const locale of ['en', 'de']) {

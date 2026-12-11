@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {firefox} from 'playwright';
+import {expectWebGL, launchFirefoxWithGL} from './lib/firefox-webgl.mjs';
 import {openRobotLabTab, tool} from './lib/sim-lab-toolbar-gate.mjs';
 
-const browser = await firefox.launch();
+// Firefox with WebGL: on a GPU-less Linux runner headless Firefox has none (the page shows the no-WebGL
+// modal and no editor tab is reachable), so the helper runs it headed on its own Xvfb with llvmpipe unblocked.
+const browser = await launchFirefoxWithGL();
 try {
     const page = await browser.newPage({viewport: {width: 1400, height: 900}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(60000);
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     await page.goto(process.argv[2] || 'http://127.0.0.1:8242/', {waitUntil: 'commit'});
+    await expectWebGL(page);
     await openRobotLabTab(page);
     await page.waitForFunction(() => window.__bwSimLab?.status === 'ready');
     await tool(page, 'show-ports');

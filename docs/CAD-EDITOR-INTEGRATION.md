@@ -158,6 +158,47 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Manufacturing checks, DXF entities, STL voids, refined mechanism check, zone grid (10 December 2026)
+
+Lite pins CrispCAD SDK `64d1cef0b5b192aaffdffb2e60d9c6bc58c9c8dd` (previously `35c81d0`; CrispCAD main,
+which contains the touch fix above). It finishes CrispCAD's task 9 in **Check for manufacturing**,
+and brings the first work taken over from the kernelCAD upstream:
+
+- **CNC pocket width**: a pocket narrower than the end mill fails, measured wall to wall across
+  the floor (islands count, holes through the floor do not), with the narrowest span marked.
+- **CNC floor fillets**: a fillet where a pocket floor meets its walls passes when it is a
+  standard bull-nose corner radius up to the tool's half diameter, or the tool's ball-nose
+  radius; otherwise it warns (a larger ball-nose, 3D finishing or a special tool).
+- **CNC holes per tool**: holes narrower than the end mill are drilled, wider ones milled. A
+  drilled hole below the smallest drill fails (new field **Smallest drill (mm)**, 1 mm, touch
+  sized); a non-standard drill size, a hole deeper than 10 × its diameter and a hole along no
+  tool axis warn.
+- **Moulding ribs and bosses**: a rib or boss wall above 0.6 × the wall it stands on, a rib taller
+  than 3 × it and a solid boss warn.
+- **Sheet metal**: holes too close to a bend warn, and the flat blank (area, developed length, bend
+  allowances) is reported for a new **K-factor** field (0.44).
+- **DXF sketch import** reads splines, ellipses, hatches, blocks, SOLID, legacy POLYLINE and binary
+  DXF (ported from kernelCAD, MIT).
+- **STL import** keeps a sealed void a void even when the exporter wrote its shell facing outward.
+- **Mechanism check** finds where contact starts and ends between samples, lists separate collision
+  stretches and warns when a gear turns too far between samples.
+
+- **Drawing zone grid** (document version 54): a sheet can carry the ISO 5457 zone grid (columns
+  1–6, rows A–D) around its frame; **Zone grid (ISO 5457)** in the Drawing sheet dialog. Only a
+  project whose sheet turns it on is saved as version 54; older builds refuse such a project.
+
+No host code change; the exact kernel stays at 0.1.12.
+
+## Touch: Create and Close after a sketch drag (10 December 2026)
+
+Lite pins CrispCAD SDK `35c81d08a4b3749a952a3d50d3656551fb3c5836` (branch
+`fix/sketch-touch-click`, one commit on `1e2081c`). The sketch preview rebuilt its handles
+on every drag move and on pointerup, so a finger's touchend went to a detached handle; on
+Linux Chromium the next tap then produced no click, and Create or Close after a corner drag
+did nothing (CI: verify-cad-dxf-region-browser, verify-cad-outline-constraints-browser).
+The pressed handle now stays in the redrawn preview until its own touchend. A Create press
+ignored while a drag or solve is pending says so in Sketch status.
+
 ## Datums and tolerances by command, sheet-metal checks, repeated STEP parts (9 December 2026)
 
 Lite pins CrispCAD SDK `1e2081c09752e322287a3c7cba9f05390731fda1` (previously

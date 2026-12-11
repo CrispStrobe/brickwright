@@ -165,6 +165,41 @@ async function verifySelectedBlink (device, instruction) {
     }
 }
 
+async function verifyStopDuringBenchDownload () {
+    const page = await codePage();
+    const bench = '**/examples/z80-pd-bench/circuit.json';
+    const download = Promise.withResolvers();
+    await page.route(bench, async route => {
+        await download.promise;
+        // Chromium can discard the intercepted request as soon as Stop aborts it.
+        await route.continue().catch(() => undefined);
+    });
+    try {
+        await selectCodeLanguage(page, '🔩 ASM');
+        await typeIntoEditor(page, blinkSource('z80'));
+        const run = page.getByTestId('bw-asm-assemble');
+        await run.click();
+        const picker = page.getByTestId('bw-blink-machine-dialog');
+        await picker.locator('select').selectOption('z80-wired');
+        await Promise.all([
+            page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/examples/z80-pd-bench/circuit.json')),
+            picker.getByRole('button', {name: 'Create and run'}).click()
+        ]);
+        const before = await page.evaluate(() => JSON.stringify(window.__circuit?.toJSON()));
+        await page.getByTitle('Stop', {exact: true}).click();
+        await run.and(page.locator(':enabled')).waitFor();
+        download.resolve();
+        await page.unrouteAll({behavior: 'wait'});
+        assert.equal(await page.evaluate(() => JSON.stringify(window.__circuit?.toJSON())), before);
+        assert.equal(await page.evaluate(() => Boolean(window.__bwPendingMedia?.detail?.asmBlink)), false);
+        assert.equal(await page.getByTestId('bw-ctl-bargraph-Blink 0 · breadboard LED 0').count(), 0);
+        console.log('PASS Stop during the Z80 Blink bench download preserves the live circuit and clears the pending boot');
+    } finally {
+        download.resolve();
+        await page.close();
+    }
+}
+
 async function verifyMenu () {
     const page = await codePage();
     try {
@@ -203,6 +238,7 @@ async function verifyMenu () {
 try {
     const machines = blinkMachines.filter(machine => !process.env.BW_BLINK_MACHINE || machine.id === process.env.BW_BLINK_MACHINE);
     await verifyMenu();
+    if (machines.some(machine => machine.id === 'z80-wired')) await verifyStopDuringBenchDownload();
     if (!process.env.BW_BLINK_MACHINE) {
         await verifySelectedBlink('z80', 'ld   sp, #0xfffe');
         await verifySelectedBlink('atmega328p', 'sbi 0x04, 0');

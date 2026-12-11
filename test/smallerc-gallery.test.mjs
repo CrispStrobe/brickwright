@@ -8,7 +8,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {requestCBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {examplesForCode, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, groupCodeExamples, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
 const oracles = new Map([
     ['greeting', ['Hello from Smaller C!']], ['temperature', ['-6']],
@@ -32,7 +32,7 @@ async function runExample (source) {
 test('all twelve SmallerC gallery entries build offline and run on the 8086 DOS route', async t => {
     assert.ok(codeLanguageRoutes('c', 'i8086').some(route => route.id === 'smallerc' && route.available !== false));
     assert.ok(!codeLanguageRoutes('c', null).some(route => route.id === 'smallerc'));
-    const entries = examplesForCode.filter(example => example.routes?.includes('smallerc'));
+    const entries = galleryExamplesForCode.filter(example => example.routes?.includes('smallerc'));
     const scope = {machine: 'i8086', language: 'c', runProfile: 'bw-run-c-8086'};
     assert.equal(entries.length, 12);
     assert.ok(entries.every(example => matchesCodeExampleScope(example, scope)));

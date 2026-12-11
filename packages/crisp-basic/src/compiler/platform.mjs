@@ -24,18 +24,39 @@ static void cb_platform_check_level(int32_t level) {
 `;
 
 const nativeEventNotification = String.raw`
-#if defined(CB_HAS_EVENTS) && (defined(__linux__) || defined(__APPLE__))
+#if defined(CB_HAS_EVENTS) && (defined(_WIN32) || defined(__linux__) || defined(__APPLE__))
+#ifndef _WIN32
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#endif
 #define CB_NATIVE_EVENT_NOTIFICATION 1
 /* -1 selects the normal request-based event checks for other providers. */
 static int cb_platform_event_pending(void) {
     static const volatile unsigned char *pending;
     static int initialized;
     if (!initialized) {
-        const char *path = getenv("CRISPBASIC_GFX_EVENT_FILE");
         initialized = 1;
+#ifdef _WIN32
+        const wchar_t *path = _wgetenv(L"CRISPBASIC_GFX_EVENT_FILE");
+        if (path && *path) {
+            LARGE_INTEGER size;
+            HANDLE fd = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+            if (fd != INVALID_HANDLE_VALUE) {
+                if (GetFileSizeEx(fd, &size) && size.QuadPart == 1) {
+                    HANDLE mapping = CreateFileMappingW(fd, NULL, PAGE_READONLY, 0, 0, NULL);
+                    if (mapping) {
+                        pending = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 1);
+                        CloseHandle(mapping);
+                    }
+                }
+                CloseHandle(fd);
+            }
+            if (!pending) cb_fail("cannot map native graphics event notification");
+        }
+#else
+        const char *path = getenv("CRISPBASIC_GFX_EVENT_FILE");
         if (path && *path) {
             struct stat info;
             int fd = open(path, O_RDONLY);
@@ -48,6 +69,7 @@ static int cb_platform_event_pending(void) {
             if (mapping == MAP_FAILED) cb_fail("cannot map native graphics event notification");
             pending = mapping;
         }
+#endif
     }
     return pending ? *pending != 0 : -1;
 }
@@ -199,16 +221,19 @@ static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args,
     if (status < 0) cb_fail("operation is outside the in-process SDL menu probe");
     return status;
 }
-#elif defined(_WIN32)
-static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args, int32_t arg_count, int32_t *results, int32_t result_count) {
-    (void)operation; (void)args; (void)arg_count; (void)results; (void)result_count;
-    cb_fail("native graphics pipe transport requires a POSIX host");
-    return 0;
-}
+#else
+#include <errno.h>
+#ifdef _WIN32
+#define cb_gfx_read _read
+#define cb_gfx_write _write
+typedef int cb_gfx_io_count;
 #else
 #include <unistd.h>
-#include <errno.h>
 #include <signal.h>
+#define cb_gfx_read read
+#define cb_gfx_write write
+typedef ssize_t cb_gfx_io_count;
+#endif
 ${graphicsEvents ? nativeEventNotification : ''}
 static int cb_gfx_req_fd = -1, cb_gfx_res_fd = -1, cb_gfx_fd_init = 0;
 static int cb_gfx_parse_fd(const char *name) {
@@ -223,7 +248,7 @@ static int cb_gfx_parse_fd(const char *name) {
 static int cb_gfx_write_all(int fd, const unsigned char *buf, size_t len) {
     size_t off = 0;
     while (off < len) {
-        ssize_t n = write(fd, buf + off, len - off);
+        cb_gfx_io_count n = cb_gfx_write(fd, buf + off, (unsigned int)(len - off));
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) return 0;
         off += (size_t)n;
@@ -233,7 +258,7 @@ static int cb_gfx_write_all(int fd, const unsigned char *buf, size_t len) {
 static int cb_gfx_read_all(int fd, unsigned char *buf, size_t len) {
     size_t off = 0;
     while (off < len) {
-        ssize_t n = read(fd, buf + off, len - off);
+        cb_gfx_io_count n = cb_gfx_read(fd, buf + off, (unsigned int)(len - off));
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) return 0;
         off += (size_t)n;
@@ -258,13 +283,21 @@ static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args,
     if (!cb_gfx_fd_init) {
         cb_gfx_req_fd = cb_gfx_parse_fd("CRISPBASIC_GFX_REQ_FD");
         cb_gfx_res_fd = cb_gfx_parse_fd("CRISPBASIC_GFX_RES_FD");
-        cb_gfx_fd_init = 1;
+        if (cb_gfx_req_fd < 0 || cb_gfx_res_fd < 0 || cb_gfx_req_fd == cb_gfx_res_fd)
+            cb_fail("native graphics host pipe is not connected");
+#ifdef _WIN32
+        if (_setmode(cb_gfx_req_fd, _O_BINARY) < 0 || _setmode(cb_gfx_res_fd, _O_BINARY) < 0)
+            cb_fail("cannot select binary graphics pipes");
+        if (!SetHandleInformation((HANDLE)_get_osfhandle(cb_gfx_req_fd), HANDLE_FLAG_INHERIT, 0) ||
+            !SetHandleInformation((HANDLE)_get_osfhandle(cb_gfx_res_fd), HANDLE_FLAG_INHERIT, 0))
+            cb_fail("cannot protect native graphics pipe handles");
+#else
         if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) cb_fail("cannot configure native graphics pipe errors");
+#endif
+        cb_gfx_fd_init = 1;
     }
-    if (cb_gfx_req_fd < 0 || cb_gfx_res_fd < 0 || cb_gfx_req_fd == cb_gfx_res_fd)
-        cb_fail("native graphics host pipe is not connected");
-    /* Renderer memory reads (operation 51) return 16 words; others at most 4. */
-    if (arg_count < 0 || result_count < 0 || result_count > (operation == 51 ? 16 : 4))
+    /* Renderer memory (51) and wide host text (54) return 16 words. */
+    if (arg_count < 0 || result_count < 0 || result_count > (operation == 51 || operation == 54 ? 16 : 4))
         cb_fail("invalid graphics request arity");
     /* Byte payloads: WIDTH 16, KEY 20, SYS 22, OS command 40, directory 42, CHAIN 80,
      * renderer memory write 52. */
@@ -313,7 +346,7 @@ static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args,
     }
     return 0;
 }
-#endif /* POSIX native graphics */
+#endif /* native graphics pipes */
 #endif /* CB_GRAPHICS_HOST */
 `;
 

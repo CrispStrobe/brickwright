@@ -5,11 +5,12 @@ import {execFile, spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
 import {constants} from 'node:fs';
-import {copyFile, lstat, mkdir, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, resolve} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {parseArgs, promisify} from 'node:util';
+import {makeHello} from './make-hello.mjs';
 
 const {values, positionals: paths} = parseArgs({allowPositionals: true, options: {'zip-dir': {type: 'string'}}});
 if (process.platform !== 'darwin' || !paths.length || paths.some(path => !path.endsWith('.app')))
@@ -37,6 +38,12 @@ for (const path of paths) {
         assert.ok(inProcess && marker, 'Expected a compiled in-process SDLIDE or TouchIDE preview');
 
         const state = join(directory, 'Preview State');
+        const workspace = join(state, name + ' In Process', 'Workspace');
+        const localAddin = name === 'SDLIDE' ? makeHello(' local add-in') : undefined;
+        if (localAddin) {
+            await mkdir(workspace, {recursive: true});
+            await writeFile(join(workspace, 'crossref.bbc'), localAddin);
+        }
         const startedAt = performance.now();
         const child = spawn(join(contents, 'MacOS', 'launch'), [], {cwd: directory, stdio: ['ignore', 'pipe', 'pipe'],
             env: {...process.env, PATH: '/usr/bin:/bin', CRISPBASIC_IDE_PREVIEW_HOME: state, CRISPBASIC_IDE_PREVIEW_HEADLESS: '1',
@@ -61,8 +68,13 @@ for (const path of paths) {
                 delay(60000, null, {ref: false})
             ]);
             assert.notEqual(elapsed, null, name + ' did not render within 60 seconds. ' + stderr);
-            const workspace = join(state, name + ' In Process', 'Workspace');
             assert.deepEqual(await readFile(join(workspace, 'hello.bbc')), await readFile(join(resources, 'hello.bbc')));
+            if (localAddin) {
+                assert.ok((await readFile(join(workspace, 'crossref.bbc'))).equals(localAddin),
+                    'Launching SDLIDE preserves the workspace add-in');
+                assert.deepEqual(await readFile(join(workspace, 'SDLIDE.bmp')),
+                    await readFile(join(resources, 'program', 'SDLIDE.bmp')), 'Launching SDLIDE seeds missing companions');
+            }
             const {stdout: children} = await run('/usr/bin/pgrep', ['-P', String(child.pid)]);
             assert.match(children.trim(), /^\d+$/, 'Expected exactly one renderer child');
             rendererPid = Number(children.trim());

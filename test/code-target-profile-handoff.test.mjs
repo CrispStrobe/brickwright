@@ -11,14 +11,23 @@ import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
+import {ControllerPanel} from 'bw-board/controller.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const signatures = [
     'chooseEditorMachine (device) {',
     'chooseCodeTarget (title, options) {',
-    'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {',
+    'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
+    'machineHistorySnapshot ({withCircuit = false, withCp1 = false, withController = false, withCardiac = false} = {}) {',
+    'recordMachineHistory (label, before, after) {',
+    'replaceCatalogExample (example = null) {',
+    'restoreCodeExampleController (runtime, layout) {',
+    'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
     'runActiveCode = event => {',
     '_onExplicitStopCodeRun = () => {',
@@ -30,6 +39,9 @@ const signatures = [
     'async runCOn8086 () {',
     'selectAsmRunProfile (id) {',
     'async assembleAndRun (chosenMachine) {',
+    'chooseBlinkMachine (family, source, example = null) {',
+    'submitBlinkMachine (request) {',
+    'captureBlinkCircuitDrawing () {',
     'deliverAssembly (detail, blink, status) {',
     'runLibraryProgram = async () => {',
     'async selectBasicProfile (id) {',
@@ -43,10 +55,15 @@ const signatures = [
     'async runCOnRiscv (forceRoute, sourceOverride, debugOrBlocks = {}) {',
     'runTclOnRiscv () {',
     'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\', origin = 0) {',
+    'captureWiredCodeCircuit (kind) {',
+    "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
     'async runSketchOnAvr () {'
 ];
-const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
+const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n')
+    .replace("import('../../lib/dwarf-line-sites.js')", 'loadRiscvLineSites()')
+    .replace("import('../../lib/bw-debug/riscv-source-machine.js')", 'loadRiscvDebugMachine()')
+    .replace("import(/* webpackChunkName: \"bw-debug-i8086\" */ 'bw-board/dos-fat-inject.js')", 'loadDosInjector()');
 const sketch = '#include <Arduboy2.h>\nArduboy2 console;\nvoid setup() {}\nvoid loop() {}\n';
 const c = 'int main(void) { return 0; }\n';
 
@@ -59,10 +76,14 @@ const finished = {
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
 function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null,
-    launchSpectrum, confirmAsync = async () => true} = {}) {
+    launchSpectrum, loadRiscvLineSites = async () => ({lineSitesFromDecodedLines: () => []}),
+    loadDosInjector = async () => { throw new Error('No DOS injector configured for this test'); },
+    fetch, realMachineHistory = false, confirmAsync = async () => true, confirmMachineSwitch = confirmAsync,
+    record = () => {}} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
-    const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
+    const localStorage = {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key)};
     const window = {
         __bwArduboyPending: {hex: 'old', name: 'Arduboy'},
         __TAURI__: {core: {}},
@@ -78,16 +99,23 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         },
         asmEditorProfiles, asmProfileEnabled, isSpectrumAssemblyTarget, spectrumAssemblyMedia,
         basicProfileCompatible, codeLanguageRoutes, machinePseudocodeProfileFor, nativeBenchBlocksDevice, pythonCodeProfiles, pythonCodeProfileAlternatives,
-        planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
-        confirmAsync,
+        planCircuitMachineSwitch: realMachineHistory ? planCircuitMachineSwitch :
+            (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
+        recordProjectEdit: edit => history.push(edit),
+        clearControllerPanel, serializeControllerPanel, CARDIAC_WORKSPACE_KEY,
+        StorageEvent: class { constructor(type, data) { Object.assign(this, {type}, data); } },
+        confirmAsync: confirmMachineSwitch,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
-        blinkFamily: () => asmFamily, blinkProgramSource: source => source,
+        blinkFamily: () => asmFamily, blinkProgramSource: source => source, blinkChoices: () => [blinkMachine],
         asmBenchLabel: () => 'Bench', blinkMachineLabel: machine => machine.label,
         requestAssembly: options => compile?.('asm', options),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         runMachineConfig: launchSpectrum,
         requestBasicBuild: options => compile?.('basic', options),
+        loadDosInjector, fetch,
+        loadRiscvLineSites, loadRiscvDebugMachine: async () => ({riscvImageText: () => ''}),
+        firmwareLineDebugInfo: () => ({}),
         runDosToolchain: (_tool, source) => compile?.('dos', {source}),
         cRouteFor: () => 'local', RISCV_CC_ENDPOINT: 'example',
         fetchTclProgramC: translate,
@@ -96,10 +124,11 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         pickLocale: () => 'en', window,
         localStorage, showDebuggerOnStage: options => showDebuggerOnStage({...options, storage: localStorage}),
         CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
-        requestSketchBuild: async ({source, compile}) => {
-            await compile(source, 'arduboy', 'hex', 'arduino', {});
-            return {kind: 'arduboy', hex: 'built', bytes: 42, libraries: []};
-        }
+        requestSketchBuild: async ({source, device, compile}) => {
+            await compile(source, device, 'hex', 'arduino', {});
+            return {kind: device === 'arduboy' ? 'arduboy' : 'avr', target: device,
+                hex: 'built', bytes: 42, libraries: [], prototypes: []};
+        }, sketchFirmware: () => ({text: 'built'}), recordDiagnostic: record
     });
     const editor = new Editor();
     editor.props = {vm, locale: 'en'};
@@ -108,12 +137,15 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         runCZ80Refused: String, runCZ80Unavailable: String, runSketchBuilding: 'Building sketch',
         runSketchBuiltArduboy: () => 'Running Arduboy', runSketchRefused: String, runSketchUnavailable: String,
         runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', runC8086Refused: String, runC8086Failed: String,
-        asmAssembling: () => 'Assembling', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
+        asmAssembling: () => 'Assembling', asmBuiltBench: () => 'Built assembly', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
         basic8086Building: 'Building 8086 BASIC', basicRealDosBuilding: 'Building DOS BASIC', basicUbasicRunning: 'Running uBASIC',
         basic8086Refused: String, basic8086Failed: String, basicUbasicFailed: String,
         runCRiscvBuilding: 'Building RISC-V', runCRiscvBuilt: () => 'Built RISC-V', runCRiscvRefused: String, runCRiscvUnavailable: String};
     editor.state = {lang, buffers: {[lang]: ''}, riscvCRoute: 'browser', asmDialect: 'auto'};
     Object.assign(editor.state, editor.authoredCodeState(lang, code, device));
+    editor.state.ideBreakpoints = new Set();
+    editor.codeSourceDebugIdentity = () => ({});
+    editor.L.runSketchBuilt = () => 'Built sketch';
     editor.setState = (patch, done) => {
         Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch);
         editor.syncCodeRunRoute();
@@ -125,8 +157,13 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.L.asmBlinkRunning = () => 'Blink running';
     editor.setGenOpt = patch => editor.setState(patch);
     editor.machinePermitsEditorMode = () => true;
-    editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
-    editor.recordMachineHistory = (...args) => history.push(args);
+    if (realMachineHistory) {
+        vm.bwProjectHistory = {};
+        editor.publishAppliedDevice = () => {};
+    } else {
+        editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
+        editor.recordMachineHistory = (...args) => history.push(args);
+    }
     editor.loadCatalog = editor.stopCodeRun = () => {};
     editor.switchTab = lang => editor.setState({lang});
     editor.activeCode = () => editor.state.buffers[editor.state.lang] || '';
@@ -138,6 +175,268 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.syncCodeRunRoute();
     return {editor, vm, window, storage, events, builds, launches, history};
 }
+
+test('an ESP8266 machine switch requires consent and undo restores its Circuit and Code target', async () => {
+    let confirmed = false;
+    const confirmations = [];
+    const f = fixture({device: 'esp8266', lang: 'basic', code: 'PRINT 42',
+        realMachineHistory: true, confirmMachineSwitch: async message => {
+            confirmations.push(message);
+            return confirmed;
+        }});
+    const circuit = {vcc: 3.3, parts: [{id: 'board', kind: 'esp8266'}, {id: 'led', kind: 'led'}], wires: [
+        {from: {part: 'board', terminal: 'gpio2'}, to: {part: 'led', terminal: 'anode'}}
+    ]};
+    const runtime = f.vm.runtime;
+    const setCircuit = data => { runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    f.editor.applyDeviceSelection = async (target, options) => {
+        assert.equal(options.keepCircuit, true);
+        f.editor.setState(f.editor.authoredCodeState('basic', 'PRINT 42', target));
+    };
+    f.editor.applyMachineCircuit = async data => { setCircuit(data); };
+
+    await f.editor.setDevice('pico');
+    assert.equal(f.editor.codeDevice(), 'esp8266');
+    assert.deepEqual(runtime.circuitModel.toJSON(), circuit);
+    assert.equal(f.history.length, 0);
+
+    confirmed = true;
+    await f.editor.setDevice('pico');
+    assert.equal(f.editor.codeDevice(), 'pico');
+    assert.deepEqual(runtime.circuitModel.toJSON(), {vcc: 3.3, parts: [circuit.parts[1]], wires: []});
+    assert.equal(confirmations.length, 2);
+    assert.match(confirmations[0], /removes the old controller and its connected wires/);
+    assert.equal(f.history.length, 1);
+
+    const [edit] = f.history;
+    await edit.undo();
+    assert.equal(f.editor.codeDevice(), 'esp8266');
+    assert.deepEqual(runtime.circuitModel.toJSON(), circuit);
+    await edit.redo();
+    assert.equal(f.editor.codeDevice(), 'pico');
+    assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
+});
+
+test('undo of a KIM-1 switch republishes the exact circuit part for the Controller', async () => {
+    const {editor, vm, window, events, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const circuit = {vcc: 5, parts: [{id: 'first', kind: 'kim-1'}, {id: 'selected', kind: 'kim-1'}], wires: []};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => { setCircuit(data); };
+    editor.setState({kim1Active: true, kim1PartId: 'selected'});
+    window.__bwMachineExtracted = {kind: 'kim1', config: {partId: 'selected'}};
+
+    await editor.setDevice('pico');
+    await history[0].undo();
+    assert.equal(editor.activeCodeMachine(), 'kim1');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    const selection = events.find(event => event.type === 'bw-kim1-code-selection');
+    assert.deepEqual(selection?.detail, {vm, partId: 'selected'});
+
+    await history[0].redo();
+    assert.equal(editor.activeCodeMachine(), 'pico');
+    assert.deepEqual(events.filter(event => event.type === 'bw-kim1-code-selection').at(-1).detail, {vm, partId: null});
+});
+
+test('machine history recovers the selected Microtronic when the circuit has two trainers', async () => {
+    const {editor, vm, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const circuit = {vcc: 5, parts: ['first', 'selected'].map(id => ({id, kind: 'busch-microtronic'})), wires: []};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => {
+        setCircuit(data);
+        editor.setState({microtronicPartId: data.parts[0]?.id || null});
+    };
+    editor.setState({microtronicActive: true, microtronicPartId: 'selected'});
+
+    await editor.setDevice('pico');
+    await history[0].undo();
+    assert.equal(editor.activeCodeMachine(), 'microtronic');
+    assert.equal(editor.state.microtronicPartId, 'selected');
+});
+
+test('undo of a CARDIAC machine switch restores the circuit part, draft and accepted image', async () => {
+    const {editor, vm, window, events, history, storage} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const circuit = {vcc: 5, parts: [{id: 'mounted-cardiac', kind: 'cardiac'}], wires: []};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => { setCircuit(data); };
+    editor.setState({cardiacActive: true});
+    window.__bwMachineExtracted = {kind: 'cardiac', config: {partId: 'mounted-cardiac'}};
+    const workspace = {...createCardiacWorkspace('ORG 01\nHRS', '042\n'), active: true,
+        inputMode: 'circuit', loadedProgram: {entry: 1, words: [{address: 1, value: 900}]}};
+    const inactive = {...workspace, active: false};
+    storage.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(workspace));
+    editor.leaveCardiac = () => {
+        if (editor.state.cardiacActive) storage.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(inactive));
+        delete window.__bwMachineExtracted;
+        editor.setState({cardiacActive: false});
+    };
+
+    await editor.setDevice('pico');
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, []);
+
+    storage.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(createCardiacWorkspace('OTHER', '123\n')));
+    await history[0].undo();
+    assert.equal(editor.activeCodeMachine(), 'cardiac');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    assert.deepEqual(events.find(event => event.type === 'bw-cardiac-code-selection').detail,
+        {active: true, partId: 'mounted-cardiac'});
+    assert.deepEqual(JSON.parse(storage.get(CARDIAC_WORKSPACE_KEY)), workspace);
+    const restored = events.find(event => event.type === 'storage' && event.key === CARDIAC_WORKSPACE_KEY);
+    assert.deepEqual(JSON.parse(restored.newValue), workspace);
+    assert.ok(events.indexOf(restored) < events.findIndex(event => event.type === 'bw-cardiac-code-selection'));
+
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.deepEqual(JSON.parse(storage.get(CARDIAC_WORKSPACE_KEY)), inactive);
+});
+
+test('machine history retires an example Controller layout and restores its inputs on undo', async () => {
+    const {editor, vm, storage, history} = fixture({device: 'z80', code: c, dock: 'controller', realMachineHistory: true});
+    const runtime = vm.runtime;
+    const panel = runtime.controllerPanel = new ControllerPanel();
+    const slider = panel.addWidget('Speed', 'slider', {min: 0, max: 100, value: 32}, {x: 1, y: 1});
+    slider.binding = {target: 'variable', variableName: 'speed'};
+    panel.setHideBindings(true);
+    panel.setMode('play');
+    panel.setSliderInput('Speed', 68);
+    const layout = serializeControllerPanel(panel);
+    runtime.stc = {device: 'z80', controller: layout};
+    const example = {id: 'speed', files: {controller: 'speed.controller.json'}};
+    editor._lastCatalogExample = example;
+    installControllerLayout(runtime, layout, {example});
+    storage.set('bw-ctl-widgets', JSON.stringify(layout));
+
+    await editor.setDevice('pico');
+    assert.deepEqual(panel.getWidgetNames(), []);
+    assert.equal(storage.has('bw-ctl-widgets'), false);
+    assert.equal(runtime.stc.controller, undefined);
+    assert.equal(history.length, 1);
+    assert.equal(storage.get('bw-debug-dock'), 'controller');
+
+    await history[0].undo();
+    assert.equal(editor.codeDevice(), 'z80');
+    assert.deepEqual(serializeControllerPanel(panel), layout);
+    assert.equal(panel.getWidget('Speed').state.value, 68);
+    assert.deepEqual(runtime.stc.controller, layout);
+    assert.deepEqual(JSON.parse(storage.get('bw-ctl-widgets')), layout);
+    assert.equal(editor._lastCatalogExample, example);
+
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.deepEqual(panel.getWidgetNames(), []);
+    assert.equal(storage.has('bw-ctl-widgets'), false);
+});
+
+test('a machine switch leaves a project Controller layout without an example owner in place', async () => {
+    const {editor, vm, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const panel = vm.runtime.controllerPanel = new ControllerPanel();
+    const widget = panel.addWidget('Status', 'slider', {}, {});
+    await editor.setDevice('pico');
+    await history[0].undo();
+    assert.equal(panel.getWidget('Status'), widget);
+});
+
+test('the ASM profile menu uses the machine switch and keeps the circuit and source in history', async () => {
+    const source = 'loop: rjmp loop\n';
+    let confirmed = false;
+    const confirmations = [];
+    const {editor, vm, history} = fixture({device: 'arduino-uno', lang: 'asm', code: source,
+        realMachineHistory: true, confirmMachineSwitch: async message => {
+            confirmations.push(message);
+            return confirmed;
+        }});
+    const circuit = {vcc: 5, parts: [{id: 'uno', kind: 'arduino_uno'}, {id: 'led', kind: 'led'}], wires: [
+        {from: {part: 'uno', terminal: 'd13'}, to: {part: 'led', terminal: 'anode'}}
+    ]};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => { setCircuit(data); };
+
+    await editor.selectAsmRunProfile('atmega328p');
+    assert.equal(editor.codeDevice(), 'arduino-uno');
+    assert.equal(confirmations.length, 0);
+    editor.setState({asmProfileOverride: true, asmMode: 'listing', asmListing: 'old listing', asmLineMap: {0: 1}});
+
+    await editor.selectAsmRunProfile('i8086');
+    assert.equal(editor.codeDevice(), 'arduino-uno');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    assert.equal(history.length, 0);
+
+    confirmed = true;
+    await editor.selectAsmRunProfile('i8086');
+    assert.equal(confirmations.length, 2);
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.state.codeDocument.target, 'i8086');
+    assert.equal(editor.state.asmMode, 'source');
+    assert.equal(editor.state.asmLineMap, null);
+    assert.equal(editor.activeCode(), source);
+    assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, [circuit.parts[1]]);
+    assert.equal(history.length, 1);
+
+    await history[0].undo();
+    assert.equal(editor.state.asmListing, 'old listing');
+    assert.deepEqual(editor.state.asmLineMap, {0: 1});
+    assert.equal(editor.codeDevice(), 'arduino-uno');
+    assert.equal(editor.activeCode(), source);
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.activeCode(), source);
+    assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, [circuit.parts[1]]);
+});
+
+test('a cross-machine BASIC profile selection survives undo and redo', async () => {
+    const source = '10 PRINT 42';
+    const {editor, history} = fixture({device: 'i8086', lang: 'basic', code: source, realMachineHistory: true});
+    editor.setState({basicProfile: 'i8086-dos', basicFilename: 'START.BAS', basicProfileOverride: true});
+
+    await editor.selectBasicProfile('pico-stefan');
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(editor.selectedBasicProfile().id, 'pico-stefan');
+    assert.equal(history.length, 1);
+
+    const [edit] = history;
+    await edit.undo();
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.selectedBasicProfile().id, 'i8086-dos');
+    assert.equal(editor.state.basicFilename, 'START.BAS');
+    assert.equal(editor.activeCode(), source);
+
+    await edit.redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(editor.selectedBasicProfile().id, 'pico-stefan');
+    assert.equal(editor.state.basicFilename, 'editor.bas');
+});
+
+test('a delayed BASIC profile selection cannot overwrite a newer trip to the same machine', async () => {
+    const {editor, history} = fixture({device: 'i8086', lang: 'basic', code: '10 PRINT 1'});
+    const entered = Promise.withResolvers(), resume = Promise.withResolvers();
+    let first = true;
+    editor.switchTab = async lang => {
+        if (first) {
+            first = false;
+            entered.resolve();
+            await resume.promise;
+        }
+        editor.setState({lang});
+    };
+
+    editor.setState({basicProfileOverride: true});
+    const old = editor.selectBasicProfile('pico-stefan');
+    await entered.promise;
+    await editor.setDevice('i8086');
+    editor.setState({basicProfileOverride: true});
+    await editor.selectBasicProfile('pico-piccolo');
+    resume.resolve();
+    await old;
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(editor.selectedBasicProfile().id, 'pico-piccolo');
+    assert.equal(history.length, 2);
+});
 
 test('Blocks green flag compiles the live Z80 project and keeps the selected right pane', async () => {
     const f = fixture({device: 'z80', code: 'stale text draft'});
@@ -165,6 +464,7 @@ test('Blocks green flag compiles the live Z80 project and keeps the selected rig
     assert.equal(f.builds[0][1], 'z80');
     const rom = f.events.find(({type}) => type === 'bw-asm-rom-ready');
     assert.equal(rom.detail.wiredZ80Board, runtime.circuitBoard);
+    assert.equal(rom.detail.wiredCircuitCurrent(), true);
     assert.equal(rom.detail.keepCircuitView, true);
     assert.ok(f.events.every(({type}) => type !== 'bw-settings-change'));
     assert.equal(f.editor.activeCode(), 'stale text draft');
@@ -317,6 +617,28 @@ for (const outcome of ['ROM', 'error']) test(`changing the C profile retires a l
     assert.equal(f.editor.state.output, null);
     assert.equal(f.editor.state.status, '');
 });
+
+for (const change of ['source', 'netlist']) {
+    test(`a late Z80 source map cannot deliver a ROM after the ${change} changes`, async () => {
+        const {editor, vm, window, events} = fixture({device: 'z80', code: c, dock: 'controller'});
+        let nets = [];
+        vm.runtime.circuitBoard = {getParts: () => [{kind: 'z80'}], getNets: () => nets};
+        vm.runtime.circuitModel = {};
+        editor.blinkCircuitConfig = async () => ({ports: []});
+        const entered = Promise.withResolvers(), decoded = Promise.withResolvers();
+        editor.z80SourceDebugInfo = () => { entered.resolve(); return decoded.promise; };
+        const run = editor.runCOnZ80();
+        await entered.promise;
+        if (change === 'source') editor.setState(editor.authoredCodeState('c', c.replace('0', '1'), 'z80'));
+        else nets = [{}];
+        decoded.resolve(null);
+        await run;
+        assert.equal(window.__bwPendingMedia, undefined);
+        assert.equal(events.some(event => event.type === 'bw-asm-rom-ready'), false);
+        assert.equal(editor.state.busy, false);
+        assert.equal(editor.state.status, change === 'source' ? '' : 'The circuit changed. Run the program again.');
+    });
+}
 
 test('an unchanged Arduboy route still compiles and launches the original sketch', async () => {
     const f = fixture();
@@ -521,6 +843,53 @@ for (const [from, fromProfile] of pythonMachines) {
     }
 }
 
+test('Python machine undo and redo restore the running and remembered profile', async () => {
+    const code = 'print(42)\n';
+    const {editor, vm, storage, history} = fixture({device: null, lang: 'python', code, realMachineHistory: true});
+    const preference = 'bw-python-run-profile';
+    editor.setState({pythonRunProfile: null, pythonProfileOverride: true});
+
+    await editor.selectPythonRunProfile('pico-simulator');
+    assert.equal(storage.get(preference), 'pico-simulator');
+    assert.equal(history.length, 1);
+
+    await history[0].undo();
+    assert.equal(editor.codeDevice(), null);
+    assert.equal(vm.runtime.bwCodeRunRoute.profile, null);
+    assert.equal(editor.activeCode(), code);
+    assert.equal(storage.has(preference), false);
+
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(vm.runtime.bwCodeRunRoute.profile, 'pico-simulator');
+    assert.equal(storage.get(preference), 'pico-simulator');
+});
+
+test('undo supersedes a pending Python switch even if its circuit later fails', async () => {
+    const {editor, vm, history} = fixture({device: null, lang: 'python', code: 'print(42)', realMachineHistory: true});
+    await editor.selectPythonRunProfile('skulpt');
+    editor.setState({pythonProfileOverride: true});
+    await editor.selectPythonRunProfile('pico-simulator');
+    assert.equal(history.length, 1);
+    vm.runtime.circuitModel = {toJSON: () => ({vcc: 3.3, parts: [{id: 'pico', kind: 'pi_pico'}], wires: []})};
+    const applying = Promise.withResolvers(), replacement = Promise.withResolvers();
+    editor.applyMachineCircuit = (_data, options) => {
+        applying.resolve(options);
+        return replacement.promise;
+    };
+    editor.setState({pythonProfileOverride: true});
+    const pending = editor.selectPythonRunProfile('microbit-simulator');
+    await applying.promise;
+
+    await history[0].undo();
+    replacement.reject(new Error('old circuit failure'));
+    await pending;
+    assert.equal(editor.codeDevice(), null);
+    assert.equal(vm.runtime.bwCodeRunRoute.profile, 'skulpt');
+    assert.equal(editor.state.status, '');
+    assert.equal(history.length, 1);
+});
+
 for (const outcome of ['success', 'failure']) {
     test(`an older Python machine switch cannot overwrite the newer profile after circuit ${outcome}`, async () => {
         const applying = Promise.withResolvers(), replacement = Promise.withResolvers();
@@ -609,6 +978,75 @@ for (const stage of ['board lookup', 'assembly', 'circuit load']) {
     });
 }
 
+for (const [mode, device, family, kind] of [
+    ['plain assembly', 'eater6502', null, 'w65c02'],
+    ['current Blink circuit', 'z80', 'z80', 'z80'],
+    ['fresh Blink circuit', 'z80', 'z80', 'z80']
+]) {
+    test(`replacing the board during ${mode} prevents ASM firmware delivery`, async () => {
+        const entered = Promise.withResolvers(), pending = Promise.withResolvers();
+        const machine = {id: 'blink', device, family, circuit: 'bench.json', label: 'Bench · Blink'};
+        const {editor, vm, window} = fixture({device, code: 'nop', lang: 'asm', asmFamily: family,
+            compile: () => {
+                if (mode === 'fresh Blink circuit') return {...finished.i8086, target: device};
+                entered.resolve();
+                return pending.promise;
+            }});
+        const board = () => ({getParts: () => [{kind}]});
+        const original = board();
+        vm.runtime.circuitBoard = original;
+        vm.runtime.circuitModel = {};
+        const config = {regions: [], ports: [], chips: []};
+        editor.activeBlinkMachine = async () => ({machine, board: original, config});
+        editor.prepareBlinkCircuit = async () => original;
+        editor.blinkCircuitConfig = async () => {
+            if (mode !== 'fresh Blink circuit') return config;
+            entered.resolve();
+            return pending.promise;
+        };
+
+        const run = editor.assembleAndRun(mode === 'fresh Blink circuit' ? machine : undefined);
+        await entered.promise;
+        vm.runtime.circuitBoard = board();
+        vm.runtime.circuitModel = {};
+        pending.resolve(mode === 'fresh Blink circuit' ? config : {...finished.i8086, target: device});
+        await run;
+        window.__bwPendingMedia?.detail.bootCompletion?.cancel();
+        assert.equal(window.__bwPendingMedia, undefined);
+        assert.equal(editor.state.busy, false);
+        assert.equal(editor.state.status, 'The circuit changed. Run the program again.');
+    });
+}
+
+for (const [family, device, kind, boardKey, configKey] of [
+    ['6502', 'eater6502', 'w65c02', 'wired6502Board', 'machineConfig6502'],
+    ['z80', 'z80', 'z80', 'wiredZ80Board', 'machineConfigZ80']
+]) {
+    test(`wired ${family} Blink hands the Debugger the original board, map and wiring check`, async () => {
+        const {editor, vm, window} = fixture({device, code: 'nop', lang: 'asm', asmFamily: family,
+            compile: () => ({...finished.i8086, target: device})});
+        const machine = {id: 'blink', device, family, label: 'Bench · Blink'};
+        let nets = [];
+        const board = {getParts: () => [{kind}], getNets: () => nets};
+        const config = {regions: [], chips: [], ports: []};
+        vm.runtime.circuitBoard = board;
+        vm.runtime.circuitModel = {};
+        editor.activeBlinkMachine = async () => ({machine, board, config});
+
+        await editor.assembleAndRun();
+        const detail = window.__bwPendingMedia.detail;
+        try {
+            assert.equal(detail[boardKey], board);
+            assert.equal(detail[configKey], config);
+            assert.equal(detail.wiredCircuitCurrent(), true);
+            nets = [{}];
+            assert.equal(detail.wiredCircuitCurrent(), false);
+        } finally {
+            detail.bootCompletion.cancel();
+        }
+    });
+}
+
 test('cancelling the current ASM Blink boot releases the Code editor without a late error', () => {
     const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
     f.editor.setState({busy: true, status: 'Boot pending'});
@@ -617,8 +1055,10 @@ test('cancelling the current ASM Blink boot releases the Code editor without a l
     detail.bootCompletion.cancel();
     assert.equal(f.editor._asmBlinkBoot, null);
     assert.equal(f.editor.state.busy, false);
+    // A cancelled boot clears its pending status; a late rejection adds no error.
+    assert.equal(f.editor.state.status, '');
     detail.bootCompletion.reject(new Error('old timeout'));
-    assert.equal(f.editor.state.status, 'Boot pending');
+    assert.equal(f.editor.state.status, '');
 });
 
 test('a late ASM Blink boot callback cannot affect the new machine', async () => {
@@ -760,3 +1200,160 @@ for (const [label, invalidate] of [
         assert.deepEqual(history, []);
     });
 }
+
+test('Stop retires a delivered Blink boot and prevents its retained image from replaying', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.setState({busy: true, status: 'Boot pending'});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Old Blink');
+    assert.equal(detail.bootCompletion.isCurrent(), true);
+    f.editor._onExplicitStopCodeRun();
+    assert.equal(detail.bootCompletion.isCurrent(), false);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.equal(f.editor.state.busy, false);
+    f.editor.setState({status: 'New work'});
+    detail.bootCompletion.resolve();
+    assert.equal(f.editor.state.status, 'New work');
+});
+
+test('a machine change dismisses the Blink chooser and rejects its old submit callback', async () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.chooseBlinkMachine('8086', 'hlt');
+    const old = f.editor.state.blinkChoice;
+    await f.editor.chooseEditorMachine('z80');
+    assert.equal(f.editor.state.blinkChoice, null);
+    f.editor.assembleAndRun = () => assert.fail('superseded choice ran');
+    f.editor.submitBlinkMachine(old);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('a Blink chooser only runs against the original live circuit', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.vm.runtime.circuitModel = {};
+    f.vm.runtime.circuitBoard = {};
+    f.editor.chooseBlinkMachine('8086', 'hlt');
+    f.vm.runtime.circuitBoard = {};
+    f.editor.assembleAndRun = () => assert.fail('stale choice ran');
+    f.editor.submitBlinkMachine(f.editor.state.blinkChoice);
+    assert.match(f.editor.state.status, /circuit changed/i);
+    assert.equal(f.editor.state.blinkChoice, null);
+});
+
+test('Stop during RISC-V line-map loading cannot switch panes or publish stale firmware', async () => {
+    const entered = Promise.withResolvers(), lines = Promise.withResolvers();
+    const f = fixture({device: 'riscv32', code: c, dock: 'controller',
+        compile: () => ({...finished.riscv32, lineTable: {file: 'main.c', decodedLine: []}}),
+        loadRiscvLineSites: () => { entered.resolve(); return lines.promise; }});
+    const old = f.editor.runCOnRiscv();
+    await entered.promise;
+    f.editor._onExplicitStopCodeRun();
+    assert.equal(f.editor.state.busy, false);
+    const count = f.events.length;
+    lines.resolve({lineSitesFromDecodedLines: () => []});
+    await old;
+    assert.equal(f.events.length, count);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('a wired AVR sketch cannot boot after the circuit changes during compilation', async () => {
+    const output = Promise.withResolvers();
+    const f = fixture({device: 'attiny85', code: c, dock: 'right', compile: () => output.promise});
+    const parts = [{kind: 'attiny85'}];
+    f.vm.runtime.circuitModel = {toJSON: () => ({parts, wires: [{}]})};
+    f.vm.runtime.circuitBoard = {parts, getParts: () => parts};
+    const run = f.editor.runSketchOnAvr();
+    f.vm.runtime.circuitBoard.parts = [...parts];
+    output.resolve();
+    await run;
+    assert.match(f.editor.state.status, /circuit changed/i);
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('DOS BASIC stops fetching the disk and skips injection when the disk body arrives late', async () => {
+    const entered = Promise.withResolvers(), body = Promise.withResolvers();
+    let signal, injected = false;
+    const f = fixture({device: 'i8086', lang: 'basic', code: 'PRINT 42', dock: 'right',
+        compile: () => finished.i8086, loadDosInjector: async () => ({injectFile: () => { injected = true; }}),
+        fetch: async (_url, options) => {
+            signal = options?.signal;
+            return {ok: true, arrayBuffer: () => { entered.resolve(); return body.promise; }};
+        }});
+    const old = f.editor.runBasicOnRealDos();
+    await entered.promise;
+    f.editor._onExplicitStopCodeRun();
+    body.resolve(new Uint8Array(32).buffer);
+    await old;
+    assert.equal(signal.aborted, true);
+    assert.equal(injected, false);
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+for (const stage of ['move a part', 'draw a new circuit']) {
+    test(`Assembly Blink leaves the drawing alone when the user can ${stage} during compilation`, async () => {
+        const built = Promise.withResolvers();
+        const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right', asmFamily: '8086',
+            compile: () => built.promise});
+        const data = {parts: [{x: 10, y: 20}]};
+        if (stage === 'move a part') f.vm.runtime.circuitModel = {toJSON: () => data};
+        f.editor.prepareBlinkCircuit = () => assert.fail('would replace the edited drawing');
+        const run = f.editor.assembleAndRun(blinkMachine);
+        if (stage === 'move a part') data.parts[0].x++;
+        else f.vm.runtime.circuitModel = {toJSON: () => data};
+        built.resolve(finished.i8086);
+        await run;
+        assert.match(f.editor.state.status, /circuit changed/i);
+        assert.equal(f.window.__bwPendingMedia, undefined);
+        assert.equal(f.editor.state.busy, false);
+    });
+}
+
+test('a late Blink callback cannot discard an already accepted image', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Blink running');
+    detail.bootCompletion.resolve();
+    detail.bootCompletion.cancel();
+    detail.bootCompletion.reject(new Error('late error'));
+    assert.equal(detail.bootCompletion.isCurrent(), true);
+    assert.equal(f.window.__bwPendingMedia.detail, detail);
+    assert.equal(f.editor.state.status, 'Blink running');
+});
+
+test('a failed retarget preflight preserves the current editor and records a correlated diagnostic', async () => {
+    const trace = [];
+    const {editor, vm, history} = fixture({
+        device: 'pico', lang: 'pseudocode', code: 'DEVICE PICO\nPIN lamp = GP0 OUTPUT',
+        record: (area, event, fields) => trace.push({area, event, fields})
+    });
+    const drawing = {parts: [{id: 'pico', kind: 'pi_pico'}], wires: []};
+    const board = vm.runtime.circuitModel = {toJSON: () => drawing};
+    editor.lib = async () => { throw new Error('Retarget module unavailable'); };
+    const source = editor.activeCode();
+    await editor.setDevice('z80');
+    assert.equal(editor.activeCodeMachine(), 'pico');
+    assert.equal(editor.activeCode(), source);
+    assert.equal(vm.runtime.circuitModel, board);
+    assert.equal(history.length, 0);
+    assert.match(editor.state.status, /Retarget module unavailable/);
+    const started = trace.findIndex(entry => entry.event === 'machine switch started') + 1;
+    assert.ok(started > 0);
+    assert.deepEqual(trace.at(-1), {area: 'code', event: 'machine switch settled', fields: {operation: started, outcome: 'failed'}});
+    assert.doesNotMatch(JSON.stringify(trace), /Retarget module unavailable|PIN lamp/);
+});
+
+test('declining circuit changes records cancellation and keeps the selected machine', async () => {
+    const events = [];
+    const {editor, vm} = fixture({device: 'pico', lang: 'c', code: c,
+        confirmMachineSwitch: async () => false,
+        record: (_area, event, fields) => events.push({event, fields})});
+    vm.runtime.circuitModel = {toJSON: () => ({parts: [{kind: 'pi_pico'}], wires: []})};
+    await editor.setDevice('microbit');
+    const operation = events.findIndex(entry => entry.event === 'machine switch started') + 1;
+    assert.ok(operation > 0);
+    assert.equal(editor.activeCodeMachine(), 'pico');
+    assert.ok(events.some(entry => entry.event === 'machine switch circuit consent requested' &&
+        entry.fields.operation === operation));
+    assert.deepEqual(events.at(-1), {event: 'machine switch settled', fields: {operation, outcome: 'cancelled'}});
+});

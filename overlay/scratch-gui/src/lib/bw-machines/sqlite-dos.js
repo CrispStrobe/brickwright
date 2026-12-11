@@ -3,6 +3,7 @@ import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
 import {writeDosFloppyFiles} from './kim1-xkim-fat.js';
+import {sqliteWorksheetLines} from './sqlite-worksheet.js';
 
 export const sqliteDownload = 'https://fd.lod.bz/repos/latest/devel/sqlite.zip';
 export const sqliteLicense = 'https://sqlite.org/copyright.html';
@@ -23,11 +24,25 @@ const release = {
     directory: 'DEVEL/SQLITE', files: ['SQLITE3.EXE', 'LICENSE.md', 'notes.txt']
 };
 
-async function readDatabase (file) {
+async function readDatabase (file, signal) {
     const message = 'Choose a completed SQLite database up to 512 KiB with rollback journal format.';
-    if (file.size < 512 || file.size > 512 * 1024) throw new Error(message);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const pageSize = new DataView(bytes.buffer).getUint16(16);
+    const size = file?.size;
+    if (!Number.isSafeInteger(size) || size < 512 || size > 512 * 1024 || typeof file?.arrayBuffer !== 'function') {
+        throw new Error(message);
+    }
+    let buffer;
+    try {
+        buffer = await file.arrayBuffer();
+    } catch (error) {
+        signal?.throwIfAborted();
+        throw new Error('Could not read the selected SQLite database.', {cause: error});
+    }
+    signal?.throwIfAborted();
+    if (Object.prototype.toString.call(buffer) !== '[object ArrayBuffer]' || buffer.byteLength !== size) {
+        throw new Error(message);
+    }
+    const bytes = new Uint8Array(buffer);
+    const pageSize = new DataView(buffer).getUint16(16);
     const actualPageSize = pageSize === 1 ? 65536 : pageSize;
     if (!databaseSignature.every((byte, index) => byte === bytes[index]) ||
         actualPageSize < 512 || (actualPageSize & (actualPageSize - 1)) || bytes.length % actualPageSize ||
@@ -53,9 +68,9 @@ export const sqliteSandboxWorksheet = [
 ].join('\n');
 
 export async function createSqliteMachine (floppy, signal, archive, extender, coprocessor, database, source = sqliteWorksheet) {
-    if (typeof source !== 'string' || !source.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(source) || source.length > 16 * 1024) {
-        throw new Error('Enter nonempty ASCII SQL up to 16 KiB.');
-    }
+    signal?.throwIfAborted();
+    const lines = sqliteWorksheetLines(source);
+    const savedDatabase = database == null ? null : await readDatabase(database, signal);
     const media = await createFreedosGuest(floppy, {
         title: 'SQLite (DOS)',
         hardDiskLabel: 'SQLITE LAB',
@@ -68,10 +83,10 @@ export async function createSqliteMachine (floppy, signal, archive, extender, co
         async readFiles () {
             const files = [
                 {name: 'LAB.SQL', bytes: dosText(['.bail on', 'PRAGMA journal_mode=MEMORY;',
-                    ...(database ? [] : initialSql), `.read ${sqliteWorksheetName}`])},
-                {name: sqliteWorksheetName, bytes: dosText(source.replace(/\r\n?/g, '\n').split('\n'))}
+                    ...(savedDatabase ? [] : initialSql), `.read ${sqliteWorksheetName}`])},
+                {name: sqliteWorksheetName, bytes: dosText(lines)}
             ];
-            if (database) files.push({name: sqliteDatabaseName, bytes: await readDatabase(database)});
+            if (savedDatabase) files.push({name: sqliteDatabaseName, bytes: savedDatabase});
             return files;
         },
         startup: ['C:', 'SET LFN=N', 'SET 387=N', 'SET EMU387=C:\\EMU387.DXE', 'CWSDPMI -p -s-',
@@ -84,7 +99,7 @@ export async function createSqliteMachine (floppy, signal, archive, extender, co
 
 export function exportSqliteWorksheet (floppy, source) {
     return writeDosFloppyFiles(floppy, [
-        {name: sqliteWorksheetName, bytes: dosText(source.replace(/\r\n?/g, '\n').split('\n'))}
+        {name: sqliteWorksheetName, bytes: dosText(sqliteWorksheetLines(source))}
     ]);
 }
 

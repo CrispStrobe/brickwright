@@ -35,7 +35,8 @@ await btn.click();
 const canvas = page.getByTestId('bw-controller-canvas');
 // gate-shapes-allow: precondition for the click that follows; an absent canvas throws here.
 await canvas.waitFor({state: 'visible', timeout: 15000});
-const add = page.getByText('+ Add Widget', {exact: true});
+// The add control is a compact "+" button named by its label.
+const add = page.getByRole('button', {name: '+ Add Widget', exact: true});
 await add.waitFor({state: 'visible', timeout: 10000});
 pass('controller panel renders (+ Add Widget present)');
 const addFromPalette = async (label, expectedTestId) => {
@@ -102,8 +103,10 @@ await page.evaluate(() => window.__vm.runtime.controllerPanel.setMode('edit'));
 await page.waitForFunction(() => window.__vm.runtime.controllerPanel.mode === 'edit');
 const card = page.locator('[data-testid="bw-ctl-widget-slider1"]');
 await card.waitFor({ timeout: 10000 }).catch(() => fail('positioned widget wrapper missing'));
-await card.dispatchEvent('pointerdown', { pointerId: 9, clientX: 300, clientY: 300 });
-await card.dispatchEvent('pointerup', { pointerId: 9 });
+// Widgets ignore non-primary pointers (multi-touch); a synthetic PointerEvent
+// defaults to isPrimary: false, so say what a real mouse press says.
+await card.dispatchEvent('pointerdown', { pointerId: 9, clientX: 300, clientY: 300, isPrimary: true, button: 0 });
+await card.dispatchEvent('pointerup', { pointerId: 9, isPrimary: true, button: 0 });
 await page.getByTestId('bw-ctl-inspector').waitFor({state: 'visible', timeout: 5000});
 pass('click selects; inspector opens');
 

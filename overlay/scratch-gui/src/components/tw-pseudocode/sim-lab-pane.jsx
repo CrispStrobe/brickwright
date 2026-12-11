@@ -1531,7 +1531,7 @@ class SimLabPane extends React.Component {
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
     async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
-        mat, route, openInSimulate = false, challengeRequest,
+        mat, route, openInSimulate = false, challengeRequest, measurements,
         request = new AbortController()} = {}) {
         if (this.disposed || request.signal.aborted) return;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
@@ -1573,6 +1573,7 @@ class SimLabPane extends React.Component {
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
                 ...(preserveRcxProgram ? {preserveRcxProgram} : {}),
                 ...(challengeRequest && {challengeRequest}),
+                ...(measurements === undefined ? {} : {measurements}),
                 ...(route === undefined ? {} : {route}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
@@ -2972,7 +2973,10 @@ class SimLabPane extends React.Component {
         if (this.state.status === 'running') this.pause();
         this.hub.stopAll?.();
         const {modelFile, shipped, challenge} = this.state;
-        const options = {preserveRcxProgram: true, ...(challengeRequest && {challengeRequest})};
+        // The same model in a fresh world keeps its measurements. They are remembered by model text, and
+        // a shipped model back from Build is the editor's serialisation, not the file Reset fetches again.
+        const options = {preserveRcxProgram: true, ...(challengeRequest && {challengeRequest}),
+            ...(this.opened && this.measurementReader ? {measurements: this.measurements} : {})};
         const opening = shipped ? this.openShipped(shipped, options) : this.lastText && this.openText(this.lastText, modelFile, null, options);
         if (!opening) return false;
         const {loadToken, shippedRequest} = this;

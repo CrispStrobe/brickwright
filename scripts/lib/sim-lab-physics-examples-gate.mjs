@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {collectRobotGalleryModels} from './robot-gallery-scroll.mjs';
 import {MODELS} from '../../overlay/scratch-gui/src/lib/bw-sim/sim-session.js';
 import {MODEL_LESSONS} from '../../overlay/scratch-gui/src/lib/bw-sim/model/example-catalog.js';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 
 // All changes go through visible controls. Internal hooks only observe worker results.
 export const physicsExamplesInteractions = async (page, {openSimLab, shotsDir, timeout}) => {
@@ -73,7 +74,7 @@ export const physicsExamplesInteractions = async (page, {openSimLab, shotsDir, t
 
 export const germanPhysicsExamplesInteractions = async (page, {openSimLab, shotsDir}) => {
     await openSimLab(page, {program: null});
-    await page.getByTestId('bw-sim-lab-examples').click();
+    await openSimLabExamples(page);
     const gallery = page.getByTestId('bw-sim-examples');
     assert.equal(await gallery.getAttribute('aria-label'), 'Beispiele im Roboter-Labor');
     await gallery.getByRole('combobox', {name: 'Modellgröße', exact: true}).selectOption('large');

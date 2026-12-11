@@ -5,7 +5,7 @@ import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuff
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
 import {addCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
 import React from 'react';
-import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
+import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {createCardiacWorkspace, CARDIAC_WORKSPACE_KEY, readCardiacWorkspaceActive, setCardiacWorkspaceActive} from '../../lib/cardiac-project.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource} from '../../lib/cp1-project.js';
@@ -13,7 +13,7 @@ import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacemen
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -286,6 +286,7 @@ class CircuitTab extends React.Component {
             // Circuit, a CAD run) runs the circuit: the designer shows SIM for
             // its duration and Build again once the run releases the clock.
             // The tokens only switch the mode; they do not open the instruments.
+            if (releasing) this._ownStopAt = Date.now();
             this.setState(state => ({board: board || null, cadCircuitRequested: false,
                 ...(coupling && {designerRunToken: (state.designerRunToken || 0) + 1}),
                 ...(releasing && {stopToken: (state.stopToken || 0) + 1})}), () => setTimeout(() => {
@@ -356,12 +357,14 @@ class CircuitTab extends React.Component {
             if (!data || !Array.isArray(data.parts)) return;
             if (asmBlinkReady) {
                 event.preventDefault();
-                this.setState({panel: 'designer'});
                 // The live board must be available even when the designer is
                 // hidden behind the debugger or controller while editing Code.
                 await this.loadFirmwareCircuit({
-                    data, isCurrent: asmBlinkReady.isCurrent,
-                    onLoaded: () => asmBlinkReady.resolve(this.props.vm.runtime.circuitBoard),
+                    data, isCurrent: asmBlinkReady.isCurrent, beforeInstall: asmBlinkReady.beforeInstall,
+                    onLoaded: (_ownsData, board) => {
+                        this.setState({panel: 'designer'});
+                        asmBlinkReady.resolve(board);
+                    },
                     onError: asmBlinkReady.reject
                 });
                 return;
@@ -425,7 +428,7 @@ class CircuitTab extends React.Component {
         // one-board-one-truth law in bw-setup.md, and clicking the Circuit tab
         // before reading would only hide it. Replacement applies HERE, in a
         // window listener that runs whatever the render branch is doing.
-        this._applyToLiveCircuit = data => {
+        this._applyToLiveCircuit = (data, parsedCircuit) => {
             const rt = this.props.vm && this.props.vm.runtime;
             const model = rt && rt.circuitModel;
             if (!data || !Array.isArray(data.parts)) return false;
@@ -443,7 +446,7 @@ class CircuitTab extends React.Component {
                         model.breadboards.clear();
                     }
                 } else if (this._Circuit) {
-                    const parsed = this._Circuit.fromJSON(data);
+                    const parsed = parsedCircuit || this._Circuit.fromJSON(data);
                     model.vcc = parsed.vcc;
                     model.parts = parsed.parts;
                     model.wires = parsed.wires;
@@ -457,7 +460,8 @@ class CircuitTab extends React.Component {
                     // published a model to be stale — leave it to seed on mount.
                     return false;
                 }
-                if (typeof model._syncNetlist === 'function') model._syncNetlist();
+                if (data.nets?.length) model.syncWithExternalNets(data.nets);
+                else if (typeof model._syncNetlist === 'function') model._syncNetlist();
                 // Publish hidden replacements through the same authority/event
                 // as Designer.onBoardReady, so runtime widget bindings follow.
                 rt.circuitBoard = model.board;
@@ -611,6 +615,7 @@ class CircuitTab extends React.Component {
         };
         window.addEventListener('bw-machine-extracted', this._machineExtractedHandler);
         window.addEventListener('bw-cp1-code-selection', this._onCp1CodeSelection);
+        window.addEventListener('bw-kim1-code-selection', this._onKim1CodeSelection);
         window.addEventListener('bw-cardiac-code-selection', this._onCardiacCodeSelection);
         window.addEventListener('bw-cardiac-run-request', this._onCardiacRunRequest);
         window.addEventListener('bw-cardiac-open', this._onCardiacOpen);
@@ -638,6 +643,7 @@ class CircuitTab extends React.Component {
         window.addEventListener('bw-code-run-route-change', this._codeRouteChanged);
         this._asmStashHandler = e => {
             const detail = e?.detail;
+            if (detail?.bootCompletion?.isCurrent?.() === false) return;
             const pending = window.__bwPendingMedia;
             if (pending?.type !== 'asm' || pending.detail !== detail) {
                 window.__bwPendingMedia = {type: 'asm', detail};
@@ -653,35 +659,54 @@ class CircuitTab extends React.Component {
         // Code-tab catalog loads name the bench for the chosen device; the
         // board must show THAT wiring and seating, not the authored default
         // and never the runner's inferred fallback.
-        this._benchHandler = async (e) => {
-            const {benchPath, exampleId, device, signal, isCurrent} = (e && e.detail) || {};
-            if (!benchPath || isCurrent?.() === false) return;
+        this._benchHandler = async event => {
+            const {benchPath, exampleId, device, signal, isCurrent, galleryRequest, data: providedData, onResult} =
+                event.detail || {};
+            if (!benchPath) return;
+            event.preventDefault?.();
             const request = this._codeExampleBench = {};
-            const gallery = this._galleryExampleRequest;
+            const gallery = galleryRequest ?? this._galleryExampleRequest;
+            const runtime = this.props.vm.runtime;
+            const cancelled = {ok: false, cancelled: true};
             const current = () => this._codeExampleBench === request && this._galleryExampleRequest === gallery &&
-                isCurrent?.() !== false;
+                runtime === this.props.vm.runtime && !signal?.aborted && isCurrent?.() !== false;
             try {
-                const res = await fetch(`examples/${benchPath}`, {signal});
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (!current()) return;
-                // Generated benches carry {parts, nets}; authored circuits
-                // carry {parts, wires}. The designer accepts both (its
-                // loader feeds nets to syncWithExternalNets directly).
-                if (!data || !Array.isArray(data.parts) ||
-                    !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
-                    throw new Error('not a circuit (no parts with wires or nets)');
-                }
+                if (!current()) { onResult?.(cancelled); return; }
+                const data = providedData || await fetchExampleBench(benchPath, {signal});
+                if (!current()) { onResult?.(cancelled); return; }
+                await this.load({explicit: true});
+                if (!current()) { onResult?.(cancelled); return; }
+                if (!this._Circuit) throw new Error('Circuit designer is unavailable');
+                const parsed = this._Circuit.fromJSON(data);
+                if (data.nets?.length) parsed.syncWithExternalNets(data.nets);
+                if (parsed.netlistError) throw new Error(parsed.netlistError);
                 this._firmwareCircuitRequest = null;
                 this.retireCircuitDebugger();
+                if (!current()) { onResult?.(cancelled); return; }
+                const model = runtime.circuitModel;
+                if (model) {
+                    if (!this._applyToLiveCircuit(data, parsed) || model.netlistError) {
+                        throw new Error(model.netlistError || 'The example circuit could not be installed.');
+                    }
+                    model._saveHistory?.();
+                } else {
+                    runtime.circuitModel = parsed;
+                    runtime.circuitBoard = parsed.board;
+                    window.__circuit = parsed;
+                    window.__board = parsed.board;
+                    window.dispatchEvent(new CustomEvent('bw-board-ready'));
+                }
                 this._markReactUpdate('host:circuit-data');
-                // Keep the file's wiring through designer inference. Sim can
-                // still run the loaded program when it matches this device.
-                this.setState(() => current() ? {circuitData: {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)},
+                const circuitData = {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)};
+                this.setState(() => current() ? {circuitData,
                     machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia),
-                    loadingExample: null, examplesError: null} : null);
-            } catch (err) {
-                if (current()) this.setState({examplesError: `bench for "${exampleId}": ${err.message}`});
+                    loadingExample: null, examplesError: null} : null, () =>
+                    onResult?.(current() && this.state.circuitData === circuitData ? {ok: true} : cancelled));
+            } catch (error) {
+                if (!current()) { onResult?.(cancelled); return; }
+                const message = `Bench for "${exampleId}": ${error.message}`;
+                this.setState({examplesError: message});
+                onResult?.({ok: false, error: message});
             }
         };
         window.addEventListener('bw-example-bench', this._benchHandler);
@@ -898,6 +923,7 @@ class CircuitTab extends React.Component {
     }
 
     componentWillUnmount () {
+        this._codeExampleBench = null;
         this._stopWatchingRf?.();
         this.galleryArtworkRequest = null;
         this._galleryExampleRequest = null;
@@ -935,6 +961,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-start-journey', this._starterJourneyHandler);
         window.removeEventListener('bw-machine-extracted', this._machineExtractedHandler);
         window.removeEventListener('bw-cp1-code-selection', this._onCp1CodeSelection);
+        window.removeEventListener('bw-kim1-code-selection', this._onKim1CodeSelection);
         window.removeEventListener('bw-cardiac-code-selection', this._onCardiacCodeSelection);
         window.removeEventListener('bw-cardiac-run-request', this._onCardiacRunRequest);
         window.removeEventListener('bw-cardiac-open', this._onCardiacOpen);
@@ -1074,6 +1101,17 @@ class CircuitTab extends React.Component {
 
     handleProjectStart (event) {
         if (this._coupledBoard) return;
+        // A green flag during a Debug-pane session hands the display back to
+        // the VM's board: the runner's release that follows is that hand-back,
+        // not a stop, and must not switch the designer to Build (unpowered)
+        // under the run the flag just started (clearDesignerRunner). Only the
+        // user-level start event marks it (not every VM PROJECT_START: example
+        // loads and machine boots start the VM too), and the mark names the
+        // board lent at that moment, so a later release of another runner is
+        // still a stop.
+        if (event?.type === 'bw-green-flag' && this.state.designerExternalRun) {
+            this._flagTakesDisplay = this.state.board;
+        }
         this.setState(state => ({runToken: (state.runToken || 0) + 1,
             runMachineOnFlag: event?.detail?.runMachine !== false}));
     }
@@ -1107,9 +1145,20 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }
 
+    // _ownStopAt: when this component last bumped stopToken or designerStopToken. The designer turns
+    // the resulting switch to Build into bw-power-off (the mode is the power
+    // switch, bw-circuit-ui #204); that event is the echo of a stop already
+    // handled here, not a new one. Handling it again cancelled a delivery that
+    // arrived in between: a second Run of a circuit machine released the old
+    // run's clock, and the echo then dropped the new ROM (ASM Blink gate).
     handleProjectStop (event) {
+        if (event?.type === 'bw-power-off' && this._ownStopAt && Date.now() - this._ownStopAt < 1000) {
+            this._ownStopAt = 0;
+            return;
+        }
         // Explicit Stop already covers the VM notification queued in this turn.
         this._vmStopPending = false;
+        this._flagTakesDisplay = null;
         if (this._coupledBoard) return;
         if (event?.type === 'bw-stop-all' || event?.type === 'bw-power-off') {
             const pending = window.__bwPendingMedia;
@@ -1125,6 +1174,7 @@ class CircuitTab extends React.Component {
         }
         const runtime = this.props.vm?.runtime;
         releaseCircuitProgramPins(runtime?.circuitBoard, runtime?.stc);
+        if (event?.type !== 'bw-power-off') this._ownStopAt = Date.now();
         this.setState(state => ({stopToken: (state.stopToken || 0) + 1, runMachineOnFlag: false}));
     }
 
@@ -1434,8 +1484,19 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError, machineSwitch, isCurrent, galleryRequest} = detail || {};
+        const {data, onLoaded, onError, machineSwitch, isCurrent, beforeInstall, galleryRequest, syncTrainer = true} = detail || {};
         const request = this._firmwareCircuitRequest = {};
+        const initialRuntime = this.props.vm.runtime;
+        request.allowStarter = Boolean(beforeInstall && !this.state.Designer &&
+            !this.state.circuitData && !initialRuntime.circuitModel);
+        if (request.allowStarter) {
+            // The first Designer mount can infer a starter while its chunks
+            // load. A saved drawing carries user ownership even before mount.
+            try {
+                request.allowStarter = !window.localStorage?.getItem('bw-circuit-autosave') &&
+                    window.localStorage?.getItem('bw-circuit-file-loaded') !== '1';
+            } catch { request.allowStarter = false; }
+        }
         const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
         const checkCurrent = () => {
             if (!current()) throw new Error('The circuit load was superseded');
@@ -1451,11 +1512,15 @@ class CircuitTab extends React.Component {
             // errors, so absence of an exception alone does not prove success.
             const parsed = this._Circuit.fromJSON(data);
             if (parsed.netlistError) throw new Error(parsed.netlistError);
+            const runtime = this.props.vm.runtime;
+            const starter = request.starter;
+            const untouchedStarter = starter && runtime === initialRuntime && !this.state.circuitData &&
+                runtime.circuitModel === starter.model && JSON.stringify(starter.model.toJSON()) === starter.drawing;
+            beforeInstall?.(untouchedStarter ? starter.model : null);
             this._cancelPendingExamples(galleryRequest);
             this._codeExampleBench = null;
             this.retireCircuitDebugger();
             checkCurrent();
-            const runtime = this.props.vm.runtime;
             if (runtime.circuitModel) {
                 // The mounted Designer keeps this object in a ref. Preserve
                 // its identity so the displayed circuit and runner agree.
@@ -1471,10 +1536,45 @@ class CircuitTab extends React.Component {
                 window.dispatchEvent(new CustomEvent('bw-board-ready'));
             }
             checkCurrent();
-            const installedCircuit = {...data, fileOnly: true};
+            const model = runtime.circuitModel;
+            const installedBoard = runtime.circuitBoard;
+            // The live model has already assigned IDs to legacy wires.
+            // Give the Designer those same IDs when its file effect reloads.
+            const committedDrawing = beforeInstall && model.toJSON();
+            const drawing = committedDrawing && JSON.stringify(committedDrawing);
+            const installedCircuit = {...(committedDrawing || data), fileOnly: true};
             await new Promise(resolve => this.setState({circuitData: installedCircuit,
                 loadingExample: null, examplesError: null, machineBooted: true}, resolve));
+            if (beforeInstall && this.state.circuit === model && window.requestAnimationFrame) {
+                // The mounted Designer applies circuitData in a passive effect
+                // and rebuilds the board. Read the resulting board after that
+                // render, with a fallback for windows that are not painting.
+                await new Promise(resolve => {
+                    let frame;
+                    const finish = () => {
+                        clearTimeout(timer);
+                        window.cancelAnimationFrame(frame);
+                        resolve();
+                    };
+                    const timer = setTimeout(finish, 200);
+                    frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(finish); });
+                });
+            }
             checkCurrent();
+            const board = beforeInstall ? model.board : runtime.circuitBoard;
+            if (beforeInstall) {
+                if (runtime !== this.props.vm.runtime || runtime.circuitModel !== model ||
+                    (runtime.circuitBoard !== installedBoard && runtime.circuitBoard !== board) ||
+                    this.state.circuitData !== installedCircuit || JSON.stringify(model.toJSON()) !== drawing) {
+                    throw new Error('The circuit changed while it was opening. Run the program again.');
+                }
+                if (runtime.circuitBoard !== board) {
+                    runtime.circuitBoard = board;
+                    window.__board = board;
+                    window.dispatchEvent(new CustomEvent('bw-board-ready'));
+                    checkCurrent();
+                }
+            }
             if (machineSwitch) {
                 this._circuitProjectGeneration = getCircuitProjectGeneration();
                 try {
@@ -1483,9 +1583,14 @@ class CircuitTab extends React.Component {
                     if (record !== null) localStorage.setItem('bw-circuit-autosave', record);
                     localStorage.setItem('bw-circuit-file-loaded', '1');
                 } catch { /* storage unavailable */ }
-                if (this.activateCp1Circuit(data)) this.showControllerDock();
+                if (syncTrainer) {
+                    const active = window.__bwMachineExtracted;
+                    if (active?.kind === 'kim1' && !data.parts.some(part =>
+                        part.kind === 'kim-1' && part.id === active.config?.partId)) this.selectKim1(null);
+                    if (this.activateCp1Circuit(data)) this.showControllerDock();
+                }
             }
-            if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit);
+            if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit, board);
         } catch (error) {
             if (current()) this.setState({examplesError: error.message});
             if (typeof onError === 'function') onError(error);
@@ -1513,7 +1618,15 @@ class CircuitTab extends React.Component {
      * this campaign, and the one that cost the least, because nothing silently
      * half-worked: the panels kept saying they had no circuit.)
      */
+    rememberFirmwareStarterCircuit (model) {
+        const request = this._firmwareCircuitRequest;
+        if (request?.allowStarter && !request.starter && model?.toJSON) {
+            request.starter = {model, drawing: JSON.stringify(model.toJSON())};
+        }
+    }
+
     handleCircuitReady (circuit) {
+        this.rememberFirmwareStarterCircuit(circuit);
         const selectedMachine = window.__bwMachineExtracted;
         const selectedCardiac = selectedMachine?.kind === 'cardiac' ? selectedMachine : null;
         const virtualCardiac = selectedCardiac && !selectedCardiac.config?.partId;
@@ -1752,6 +1865,7 @@ class CircuitTab extends React.Component {
 
     /** Open one of the three first-run journeys through the normal loaders. */
     async loadStarterJourney (event) {
+        event?.preventDefault?.();
         const journey = event && event.detail || {};
         const finish = detail => {
             if (journey.id) window.dispatchEvent(new CustomEvent('bw-starter-result', {
@@ -1792,6 +1906,7 @@ class CircuitTab extends React.Component {
                 await this.loadProgramOnlyStarter(example, {galleryRequest, isCurrent: callerOwnsLaunch, signal}) :
                 await this.loadExample(example, {
                     circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape || !!journey.circuitFirmware,
+                    device: journey.device,
                     activateCircuit: !!journey.kim1Tape,
                     keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
@@ -1832,8 +1947,16 @@ class CircuitTab extends React.Component {
 
     _onCardiacCodeSelection = event => {
         if (event.detail?.active) {
-            if (window.__bwMachineExtracted?.kind !== 'cardiac') this.activateCardiac();
-            else this.showCardiacController();
+            const active = window.__bwMachineExtracted;
+            const requestedPart = event.detail.partId;
+            const board = this.props.vm?.runtime?.circuitBoard;
+            const attached = requestedPart && board?.getParts?.().some(part =>
+                part.kind === 'cardiac' && part.id === requestedPart);
+            const partId = attached ? requestedPart : null;
+            if (active?.kind !== 'cardiac' || (requestedPart !== undefined &&
+                ((active.config?.partId ?? null) !== partId || (attached && this._cardiacAttachedBoard !== board)))) {
+                this.activateCardiac(partId);
+            } else this.showCardiacController();
             window.dispatchEvent(new CustomEvent('bw-cardiac-selected'));
             return;
         }
@@ -1983,11 +2106,16 @@ class CircuitTab extends React.Component {
         const active = window.__bwMachineExtracted;
         if (event.detail?.active) {
             if (active?.kind === 'cardiac') this._onCardiacCodeSelection({detail: {active: false}});
+            const restore = event.detail.restore === true;
+            if (active?.kind === 'cp1' && !restore) return;
+            const circuit = runtime?.circuitModel || this.state.circuit || this.state.circuitData;
             const suspended = this._cp1Suspended;
-            if (active?.kind === 'cp1' || !suspended) return;
-            const parts = this.state.circuit?.parts || this.state.circuitData?.parts;
+            if (restore || !suspended || !circuit?.parts?.some(part =>
+                part.kind === 'kosmos-cp1' && part.id === suspended.config.partId)) {
+                if (this.activateCp1Circuit(circuit)) this.showControllerDock();
+                return;
+            }
             this._cp1Suspended = null;
-            if (!parts?.some(part => part.kind === 'kosmos-cp1' && part.id === suspended.config.partId)) return;
             this._cp1NormalCore = runtime?.bwDeviceCore;
             if (runtime) runtime.bwDeviceCore = 'cp1';
             delete window.__bwPendingMedia;
@@ -2035,7 +2163,13 @@ class CircuitTab extends React.Component {
         return config;
     }
 
-    selectKim1 (part) {
+    _onKim1CodeSelection = ({detail}) => {
+        if (detail?.vm !== this.props.vm) return;
+        const part = detail.partId && this.props.vm.runtime?.circuitModel?.getPart?.(detail.partId);
+        this.selectKim1(part?.kind === 'kim-1' ? part : null, true);
+    };
+
+    selectKim1 (part, rebind = false) {
         const current = window.__bwMachineExtracted;
         if (!part) {
             if (current?.kind === 'kim1') {
@@ -2045,7 +2179,7 @@ class CircuitTab extends React.Component {
             }
             return;
         }
-        if (current?.kind === 'kim1' && current.config.partId === part.id) return;
+        if (!rebind && current?.kind === 'kim1' && current.config.partId === part.id) return;
         window.dispatchEvent(new CustomEvent('bw-machine-extracted', {
             detail: {kind: 'kim1', config: {partId: part.id}, clearLoadedMedia: true}
         }));
@@ -2189,10 +2323,12 @@ class CircuitTab extends React.Component {
      * calculator "SHOULD come with widgets pre-defined").
      */
     async applyControllerLayout (example, opts = {}) {
-        const isCurrent = () => !opts.signal?.aborted && opts.isCurrent?.() !== false;
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        const panel = runtime?.controllerPanel;
+        const isCurrent = () => this.props.vm === vm && vm?.runtime === runtime && runtime?.controllerPanel === panel &&
+            !opts.signal?.aborted && opts.isCurrent?.() !== false;
         if (!isCurrent()) return false;
-        const runtime = this.props.vm && this.props.vm.runtime;
-        const panel = runtime && runtime.controllerPanel;
         const path = example && example.files && example.files.controller;
         const clearLayout = () => {
             if (panel) {
@@ -2209,20 +2345,10 @@ class CircuitTab extends React.Component {
             const response = await fetch(`examples/${path}`, {signal: opts.signal});
             if (!response.ok) throw new Error(`controller: HTTP ${response.status}`);
             const layout = await response.json();
-            if (!panel || !layout || !Array.isArray(layout.widgets)) {
-                throw new Error('controller layout is not available');
-            }
             if (!isCurrent()) return false;
-            clearLayout();
-            for (const widget of layout.widgets) {
-                const added = panel.addWidget(widget.name, widget.type,
-                    widget.config || {}, widget.layout || {});
-                if (widget.binding) added.binding = {...widget.binding};
-            }
-            panel.setHideBindings?.(!!layout.hideBindings);
-            if (layout.mode) panel.setMode(layout.mode);
-            if (runtime.stc) runtime.stc.controller = layout;
-            return true;
+            const result = installControllerLayout(runtime, layout, {example, required: opts.required});
+            if (result.warning) opts.onWarning?.(result.warning);
+            return result.applied;
         } catch (error) {
             if (!isCurrent()) return false;
             // The gallery still opens the circuit when its optional faceplate fails.
@@ -2546,12 +2672,9 @@ class CircuitTab extends React.Component {
             this._galleryExampleRequest = request;
             const isCurrent = () => this._galleryExampleRequest === request && !opts?.signal?.aborted &&
                 opts?.isCurrent?.() !== false;
-            const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
-                detail: {
-                    example: codeExample, device: opts?.device, galleryRequest: request,
-                    isCurrent, signal: opts?.signal, onResult: resolve
-                }
-            })));
+            const result = await requestExampleHandoff(window, 'bw-load-circuit-code-example', {
+                example: codeExample, device: opts?.device, galleryRequest: request, isCurrent, signal: opts?.signal
+            });
             if (!isCurrent()) return cancelled;
             if (result.ok) this.setState(() => isCurrent() ? {panel: 'designer', examplesError: null} : null);
             else if (result.error) this.setState(() => isCurrent() ? {examplesError: result.error} : null);
@@ -2584,7 +2707,7 @@ class CircuitTab extends React.Component {
         // categorisation tag, not a file-presence gate: an example can be
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
-        const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
+        const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && Boolean(ex.files?.program) && (ex.kind !== 'circuit' || !isDrawingOnlyExample(ex));
         this._galleryExampleRequest = request;
         let admitted = false;
         let ownsDraft = () => true;
@@ -2620,6 +2743,10 @@ class CircuitTab extends React.Component {
                 const psrc = await pres.text();
                 const exDev = (psrc.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || '';
                 const resolved = resolveExampleBench(ex, pick, exDev, benchOverride);
+                if (resolved.error) throw new Error(resolved.error);
+                circuitPath = resolved.path || path;
+            } else if (pick) {
+                const resolved = resolveExampleBench(ex, pick, ex.authored, benchOverride);
                 if (resolved.error) throw new Error(resolved.error);
                 circuitPath = resolved.path || path;
             }
@@ -2708,8 +2835,10 @@ class CircuitTab extends React.Component {
             // the controller, else the shipped faceplate sits invisible
             // behind a toggle nobody knows to press.
             let controllerError = null;
+            let controllerWarning = null;
             try {
-                const applied = await this.applyControllerLayout(ex, {isCurrent, signal: opts?.signal});
+                const applied = await this.applyControllerLayout(ex, {isCurrent, signal: opts?.signal,
+                    onWarning: warning => { controllerWarning = warning; }});
                 if (!isCurrent()) return cancelled;
                 if (kim1Part) {
                     const panel = this.props.vm?.runtime?.controllerPanel;
@@ -2838,7 +2967,8 @@ class CircuitTab extends React.Component {
                     programError && `Opened the circuit for "${ex.id}", but its program did not load ` +
                         `(${programError}), so there are no pins and no debugger.`,
                     mediaError && `Could not load firmware for "${ex.id}" (${mediaError}).`,
-                    controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`
+                    controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`,
+                    controllerWarning
                 ].filter(Boolean).join(' ') || null
             };
             if (kim1Tape) {
@@ -3099,19 +3229,33 @@ class CircuitTab extends React.Component {
     /** The Debug pane tore its runner down (new program, new firmware, a
      *  reboot, unmount): its board is no longer anything's, so the designer
      *  takes its own back (task B8). */
-    handleRunnerGone () {
+    handleRunnerGone (replacementBoard = null) {
         this.releaseEsp32S040Input();
         this._lastDebugRunner = null;
         this._lastDebugPhase = null;
         if (this.state.board === null && this.state.debugState === null) return;
         this._markReactUpdate('host:runner-state');
-        this.clearDesignerRunner();
+        this.clearDesignerRunner(replacementBoard);
     }
 
-    clearDesignerRunner () {
+    clearDesignerRunner (replacementBoard = null) {
+        // A green flag that ended the session keeps the designer in SIM: its
+        // run is already on the designer's own board (handleProjectStart).
+        // The mark is spent by the release that follows the flag, either way.
+        const flagHandBack = Boolean(this._flagTakesDisplay) && this._flagTakesDisplay === this.state.board;
+        this._flagTakesDisplay = null;
+        // The designer stop below echoes back as bw-power-off; it is this
+        // component's own stop, not the user's, and must not cancel the ROM
+        // that is replacing the runner (Go after Assemble on a Blink bench).
+        if (this.state.designerExternalRun && !flagHandBack &&
+            (!replacementBoard || replacementBoard !== this.state.board)) {
+            this._ownStopAt = Date.now();
+        }
         this.setState(state => ({
             board: null, debugState: null, designerExternalRun: false,
-            ...(state.designerExternalRun && {designerStopToken: (state.designerStopToken || 0) + 1})
+            // A new ROM on the same board replaces the runner without a power cycle.
+            ...(state.designerExternalRun && !flagHandBack && (!replacementBoard || replacementBoard !== state.board) &&
+                {designerStopToken: (state.designerStopToken || 0) + 1})
         }));
     }
 

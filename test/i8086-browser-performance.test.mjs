@@ -42,10 +42,13 @@ test('the production 8086 benchmark covers desktop and mobile pump health', () =
         'the CPU-bound workload must not advance through a service, halt or wait');
     assert.match(script, /Math\.max\(3, requestedRepetitions\)/,
         'the statistical gate must not accept fewer than three repetitions');
-    assert.match(script, /!button\.disabled[\s\S]*asmTab\.dispatchEvent\('click'\)/,
-        'the minimum-width profile must wait for and dispatch the overlapped enabled ASM control');
-    assert.match(script, /bw-asm-assemble'\)\.click\(\{force: true\}\)[\s\S]*data-debug-phase="running"/,
-        'assembly must click the enabled control and prove the durable running state');
+    assert.match(script, /bw-lang-more"\]'\);\s*return Boolean\(more && !more\.disabled\)[\s\S]*selectCodeLanguage\(page, '🔩 ASM'\)/,
+        'the benchmark must wait for the enabled language + menu and choose ASM there, as a learner does');
+    // The 8086 screen takes the Controller pane, so the DebugPanel's DOM is not in
+    // the document: the durable running state is the production target plus a
+    // published pump sample, both observed while Circuit is still hidden.
+    assert.match(script, /bw-asm-assemble'\)\.click\(\{force: true\}\)[\s\S]*__benchTarget\?\.state\?\.\(\) === 'running' &&\s*\(window\.__BW_I8086_PERF__\?\.samples\?\.length \|\| 0\) > 0[\s\S]*mark\('runner-running'\)[\s\S]*mark\('circuit-open-request'\)/,
+        'assembly must click the enabled control and prove the durable running state before Circuit opens');
     assert.doesNotMatch(script, /waitForFunction\([\s\S]{0,200}booting the 8086 bench/,
         'a transient booting message is an event, not proof that the benchmark is running');
     const emptyAuthorBuffer = script.indexOf("page.keyboard.press('Backspace')");

@@ -73,3 +73,32 @@ test('a long pause does not make the next steps rush', () => {
     assert.ok(Math.abs(after.rate / 0.5 - 1) < 0.03, `after the pause ½× ran at ${after.rate.toFixed(3)} (no catch-up burst)`);
     assert.ok(SLOW_MOTION_GAP_MS >= 100);
 });
+
+test('fast forward shrinks the VM work budget to the wall time a step stands for; 1× and slow motion keep it', () => {
+    // scratch-vm's stepThreads spins yielding threads until 75 % of currentStepTime of WALL time
+    // has passed on runtime.sequencer.timer. On the program clock that spin cannot see the world
+    // move, so above 1× the timer runs timeScale times faster while the clock is installed.
+    let wall = 1000;
+    const base = {now: () => wall};
+    const timer = {nowObj: base};
+    const runtime = {currentStepTime: 1000 / 30, _step () {}, sequencer: {timer}};
+    const session = {time: 0, tick () {}, idle: async () => {}};
+    const clock = new SimLabClock({defer: () => {}, wallNow: () => wall});
+    clock.install(runtime, session);
+    const elapsed = ms => { const t0 = timer.nowObj.now(); wall += ms; return timer.nowObj.now() - t0; };
+    assert.equal(elapsed(10), 10, '1×: the VM keeps its own budget');
+    clock.timeScale = 0.5;
+    assert.equal(elapsed(10), 10, 'slow motion keeps it too');
+    clock.timeScale = 4;
+    assert.equal(elapsed(10), 40, '4×: 25 ms of work budget is 6.25 ms of wall time');
+    const t0 = timer.nowObj.now();
+    wall += 5;
+    clock.timeScale = 1;
+    wall += 5;
+    assert.ok(timer.nowObj.now() - t0 >= 10, 'changing speed mid-step never runs the timer backwards');
+    clock.uninstall();
+    assert.equal(timer.nowObj, base, 'uninstall gives the VM its own timer back');
+    const plain = {currentStepTime: 20, _step () {}};
+    assert.equal(clock.install(plain, session), true, 'a runtime without a sequencer timer still installs');
+    clock.uninstall();
+});

@@ -148,7 +148,7 @@ static BOOL launch(NSString *resources, NSString *state, NSString *name, NSStrin
     if (!companions) return reportFailure(state, error.localizedDescription);
     for (NSString *file in companions) {
         if ([file isEqualToString:@"editor.dylib"] || [file isEqualToString:@"dispatcher.bas"]) continue;
-        if (!copyFile([program stringByAppendingPathComponent:file], [work stringByAppendingPathComponent:file], 0, &error))
+        if (!copyFile([program stringByAppendingPathComponent:file], [work stringByAppendingPathComponent:file], COPYFILE_EXCL, &error))
             return reportFailure(state, error.localizedDescription);
     }
     if (!copyFile([resources stringByAppendingPathComponent:@"hello.bbc"], demo, COPYFILE_EXCL, &error) ||

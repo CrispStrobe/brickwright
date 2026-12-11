@@ -596,4 +596,4 @@ toolchain, helpers, machine models and native backends; Cowgol owns its
 independent direct EM backend. The shared roadmap coordinates interfaces and
 fixtures without transferring BBC language semantics into those projects.
 Coordinate exact source adoption through the existing
-[repository process](.github/README.md).
+[repository process](docs/ci.md).

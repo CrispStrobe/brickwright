@@ -622,7 +622,7 @@ test('the wired Z80 runner waits for Run and drives the same breadboard after lo
     }
 });
 
-function wiredRomFixture (t, targetKind, exampleId, boardKey, extract) {
+function wiredRomFixture (t, targetKind, exampleId, boardKey, extract, bootOptions = () => ({})) {
     if (targetKind === 'i8086') {
         for (const kind of ['i8255', '74hc138', '74hc04']) {
             registerSidecar(json(cui, `./parts-data/${kind}.json`));
@@ -639,7 +639,8 @@ function wiredRomFixture (t, targetKind, exampleId, boardKey, extract) {
     const runner = createDebugRunner({vm: {runtime}, targetKind, machineConfig, bootMedia: {
         slot: 'rom', [boardKey]: original.board,
         bytes: readFileSync(files ? new URL(files.rom, examples) : new URL('z80-mirror.bin', roms)),
-        ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {})
+        ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {}),
+        ...bootOptions(original.board, machineConfig)
     }});
     t.after(() => runner.destroy());
     return {original: original.board, replacement: replacement.board, runner, runtime, clock};
@@ -652,6 +653,50 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
 ]) {
     const fixture = t => wiredRomFixture(t, targetKind, exampleId, boardKey, extract);
     const boardChanged = new RegExp(`${label} circuit changed before boot`);
+
+    test(`a late ${label} netlist edit prevents the runner from resetting the original board`, async t => {
+        let current = true;
+        const {original, runner, runtime, clock} = wiredRomFixture(t, targetKind, exampleId, boardKey, extract,
+            () => ({[targetKind === 'i8086' ? 'wired8086CircuitCurrent' : 'wiredCircuitCurrent']: () => {
+                if (current) queueMicrotask(() => { current = false; });
+                return current;
+            }}));
+        const pins = [];
+        const setPin = original.setPin.bind(original);
+        original.setPin = (...args) => { pins.push(args); return setPin(...args); };
+
+        await runner.start();
+
+        assert.equal(runtime.circuitBoard, original);
+        assert.equal(runner.state().phase, 'error');
+        assert.match(runner.state().message, boardChanged);
+        assert.deepEqual(pins, []);
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+
+    if (targetKind !== 'i8086') {
+        test(`wired ${label} Blink can start on its own board and refuses a changed netlist on restart`, async t => {
+            let current = true;
+            const {original, runner, runtime} = wiredRomFixture(t, targetKind, exampleId, boardKey, extract,
+                (board, extracted) => {
+                    const config = {...extracted, clockHz: targetKind === 'z80' ? 7_372_800 : 1_000_000};
+                    const map = targetKind === 'z80' ? {machineConfigZ80: config} : {machineConfig6502: config};
+                    return {...map, asmBlink: {board, config}, wiredCircuitCurrent: () => current};
+                });
+
+            await runner.start({paused: true});
+            assert.equal(runner.state().phase, 'paused', runner.state().message);
+            assert.equal(runtime.bwRunBoard, original);
+            runner.stop();
+            current = false;
+
+            await runner.start();
+            assert.equal(runner.state().phase, 'error');
+            assert.match(runner.state().message, boardChanged);
+            assert.equal(runtime.bwRunBoard, undefined);
+        });
+    }
 
     test(`a queued ${label} ROM refuses an equivalent replacement board before CPU execution`, async t => {
         const {replacement, runner, runtime, clock} = fixture(t);

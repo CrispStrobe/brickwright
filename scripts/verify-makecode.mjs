@@ -136,6 +136,10 @@ try {
     }
 
     const paneText = () => page.evaluate(() => document.body.innerText || '');
+    // Import notices are the Code operation status (shown in Code help), not
+    // page text; read both so either placement counts.
+    const noticeText = () => page.evaluate(() => `${document.body.innerText || ''}\n` +
+        (document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''));
 
     // MakeCode's own compiler + simulator (lib/bw-makecode/pxt-runtime.js) ride
     // on a runtime the build FETCHES (scripts/sync-makecode-runtime.mjs,
@@ -265,7 +269,8 @@ try {
         };
         await setPane('controller', 'Controller');
         const widgets = page.locator('[data-bw-stage-dock="controller"]');
-        await widgets.getByRole('combobox', {name: 'Controller surface'}).selectOption('terminal');
+        // The surface picker offers Screen or Widgets; the serial terminal is a widget.
+        await widgets.getByRole('combobox', {name: 'Controller surface'}).selectOption('widgets');
         const serial = await waitFor(() => widgets.getByTestId('bw-serial-console')
             .innerText().catch(() => ''), t => t.replace(/\r/g, '').split('\n').includes(greeting), 60000);
         check('the compiled V2 guest prints the complete ordered line in the Controller terminal',
@@ -296,6 +301,13 @@ try {
         return editor ? editor.innerText : '';
     }), t => /DEVICE CALLIOPEMINI/.test(t), 30000);
     check('a Calliope project selects its own device before export', /DEVICE CALLIOPEMINI/.test(calliopeCode));
+    // An unedited import exports its original MakeCode files unchanged. Edit
+    // the program so the export goes through the Calliope translator.
+    await page.locator('.cm-content').first().click();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
+    await page.keyboard.insertText('\n# edited in Code');
+    await waitFor(() => page.locator('.cm-content').first().innerText().catch(() => ''),
+        t => /# edited in Code/.test(t), 10000);
     const calliopeDownload = page.waitForEvent('download', {timeout: 30000});
     await clickAction('bw-makecode-export');
     const calliopeFile = await calliopeDownload;
@@ -307,8 +319,9 @@ try {
         JSON.stringify(JSON.parse(calliopeFiles['pxt.json']).dependencies) === JSON.stringify({core: '*', radio: '*'}));
     check('Calliope wait-until is a polling loop, not micro:bit pauseUntil',
         !/pauseUntil/.test(calliopeFiles['main.ts']) && /basic\.pause\(20\)/.test(calliopeFiles['main.ts']));
-    const calliopeStatus = await paneText();
-    check('the Code export points to the Calliope editor', /https:\/\/makecode\.calliope\.cc\//.test(calliopeStatus));
+    // The export notice is the Code operation status (also shown in Code help).
+    const calliopeStatus = await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status') || '';
+    check('the Code export points to the Calliope editor', /https:\/\/makecode\.calliope\.cc\//.test(calliopeStatus), calliopeStatus);
     if (runtime) {
         // Reopen exactly the downloaded bytes, preserving their .mkcd name.
         // Running this recovered project invokes Calliope's real PXT compiler.
@@ -349,14 +362,13 @@ try {
             /^DEVICE CPX\b/.test(code) && /when button A click:/.test(code) && /when gesture shake:/.test(code));
         check('CPX import names Circuit Playground rather than micro:bit',
             /Circuit Playground Express/.test(await paneText()));
-        const unexpectedDownloads = [];
-        const onDownload = download => unexpectedDownloads.push(download.suggestedFilename());
-        page.on('download', onDownload);
-        await clickAction('bw-makecode-export');
-        const refused = await waitFor(paneText, value => /MakeCode export is not available for cpx/.test(value), 30000);
-        page.off('download', onDownload);
-        check('CPX translated MakeCode export is refused by name without a micro:bit download',
-            /MakeCode export is not available for cpx/.test(refused) && unexpectedDownloads.length === 0);
+        // The translated export is offered only for micro:bit, Calliope and
+        // EV3; for CPX the actions menu omits it, so no micro:bit file can result.
+        await openCodeActions(page);
+        const actions = page.getByTestId('bw-code-actions-menu');
+        await actions.getByTestId('bw-export-makecode-source').waitFor({timeout: 20000});
+        check('CPX offers no translated MakeCode export (no micro:bit download is possible)',
+            await actions.getByTestId('bw-makecode-export').count() === 0);
         const originalDownload = page.waitForEvent('download', {timeout: 30000});
         await clickAction('bw-export-makecode-source');
         const original = await originalDownload;
@@ -424,7 +436,7 @@ try {
     await input.setInputFiles(join(fixtures, 'arcade-assets.hex'));
     // Both locales, because the browser's language decides which string
     // the status line uses and a CI runner is not necessarily English.
-    text = await waitFor(paneText, t => /sprite\(s\)/i.test(t), 30000);
+    text = await waitFor(noticeText, t => /sprite\(s\)/i.test(t), 30000);
     // The general form of the bug this file already caught once: a
     // message template that grew a parameter its call site did not pass
     // renders the word "undefined" into the status line, and every other
@@ -754,7 +766,7 @@ try {
 
     // ── 3. a file with nothing in it says so, rather than failing ─────
     await input.setInputFiles(join(fixtures, 'README.md'));
-    text = await waitFor(paneText, t => /README/.test(t), 15000);
+    text = await waitFor(noticeText, t => /Don't know that file type|Unbekannter Dateityp/.test(t), 15000);
     check('a file that is not a MakeCode artefact is refused in words',
         /Don't know that file type|Unbekannter Dateityp/.test(text));
 } catch (err) {

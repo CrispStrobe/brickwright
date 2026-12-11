@@ -12,6 +12,43 @@ const FRAME_US = 20000;          // one PAL frame
 const BOOT_FRAMES = 150;         // both machines reach READY well within 3 s
 const MAX_LINE = 64;             // the CPC edit-line helper copies at most 64 chars
 
+// Messages a session can raise to the Code tab. Errors carry `code` so the
+// caller can show the German text from the same table.
+export const RETRO_MESSAGES = Object.freeze({
+    en: {
+        romSize: name => `The CPC ${name} ROM must be exactly 16 KiB.`,
+        noStart: 'The machine did not start.',
+        upperRom: slot => `The CPC could not load upper ROM ${slot}.`,
+        typingTimeout: 'Typing the program into the C64 timed out.',
+        cpcTypingTimeout: 'Typing the program into the CPC timed out.',
+        lineNumber: line => `Every line needs a line number: "${line}"`,
+        cpcLine: (max, line) => `CPC lines are limited to ${max} characters here: "${line}…"`,
+        basicLine: line => `BASIC lines are limited to 238 characters: "${line}…"`,
+        c64Line: line => `C64 BASIC lines are limited to 80 characters: "${line}…"`
+    },
+    de: {
+        romSize: name => `Das CPC-${name}-ROM muss genau 16 KiB groß sein.`,
+        noStart: 'Die Maschine ist nicht gestartet.',
+        upperRom: slot => `Der CPC konnte das Erweiterungs-ROM ${slot} nicht laden.`,
+        typingTimeout: 'Das Eintippen des Programms in den C64 hat zu lange gedauert.',
+        cpcTypingTimeout: 'Das Eintippen des Programms in den CPC hat zu lange gedauert.',
+        lineNumber: line => `Jede Zeile braucht eine Zeilennummer: "${line}"`,
+        cpcLine: (max, line) => `CPC-Zeilen sind hier auf ${max} Zeichen begrenzt: "${line}…"`,
+        basicLine: line => `BASIC-Zeilen sind auf 238 Zeichen begrenzt: "${line}…"`,
+        c64Line: line => `C64-BASIC-Zeilen sind auf 80 Zeichen begrenzt: "${line}…"`
+    }
+});
+const retroError = (code, ...args) => {
+    const text = RETRO_MESSAGES.en[code];
+    return Object.assign(new Error(typeof text === 'function' ? text(...args) : text), {code, args});
+};
+/** The message of a retro-chips error in the given locale ('de' or English). */
+export const retroErrorMessage = (error, locale) => {
+    const text = (locale === 'de' ? RETRO_MESSAGES.de : RETRO_MESSAGES.en)[error?.code];
+    if (!text) return error?.message || String(error);
+    return typeof text === 'function' ? text(...(error.args || [])) : text;
+};
+
 export const RETRO_PROFILES = Object.freeze({
     'c64-basic': {machine: 'c64', label: 'Commodore 64 BASIC (open ROMs)',
         labelDe: 'Commodore-64-BASIC (offene ROMs)'},
@@ -405,7 +442,7 @@ export function validateCpcRoms ({os, basic, amsdos}) {
     for (const [name, rom] of [['OS', os], ['BASIC', basic], ['AMSDOS', amsdos]]) {
         if (name === 'AMSDOS' && !rom) continue;
         if (!(rom instanceof Uint8Array) || rom.length !== 16384) {
-            throw new Error(`The CPC ${name} ROM must be exactly 16 KiB.`);
+            throw retroError('romSize', name);
         }
     }
 }
@@ -441,15 +478,15 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
         .map(line => line.replace(/\s+$/, ''))
         .filter(line => line.trim());
     for (const line of lines) {
-        if (!/^\s*\d+/.test(line)) throw new Error(`Every line needs a line number: "${line.slice(0, 40)}"`);
+        if (!/^\s*\d+/.test(line)) throw retroError('lineNumber', line.slice(0, 40));
         if (machine === 'cpc6128' && !keyboard && line.length > MAX_LINE) {
-            throw new Error(`CPC lines are limited to ${MAX_LINE} characters here: "${line.slice(0, 40)}…"`);
+            throw retroError('cpcLine', MAX_LINE, line.slice(0, 40));
         }
         if (keyboard && line.length > 238) {
-            throw new Error(`BASIC lines are limited to 238 characters: "${line.slice(0, 40)}…"`);
+            throw retroError('basicLine', line.slice(0, 40));
         }
         if (machine === 'c64' && keepCase && compactC64Bytes(line).filter(c => c !== 148).length > 80) {
-            throw new Error(`C64 BASIC lines are limited to 80 characters: "${line.slice(0, 40)}…"`);
+            throw retroError('c64Line', line.slice(0, 40));
         }
         if (machine === 'c64' && !keepCase) c64TypedLine(line);   // placeholders, abbreviations, 80 columns
     }
@@ -480,12 +517,22 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     const ptrs = parts.map(copy);
     const handle = M._bw_create(c64 ? C64 : CPC6128, ...ptrs.flat(), 44100);
     for (const [ptr] of ptrs) if (ptr) M._free(ptr);
-    if (!handle) throw new Error(M.UTF8ToString(M._bw_last_error()) || 'The machine did not start.');
-    for (const {slot, bytes} of (!c64 && roms.upper) || []) {
-        const [ptr, size] = copy(bytes);
-        const installed = M._bw_cpc_set_upper_rom(handle, slot, ptr, size);
-        M._free(ptr);
-        if (!installed) throw new Error(`Upper ROM ${slot} was refused.`);
+    if (!handle) {
+        const detail = M.UTF8ToString(M._bw_last_error());
+        throw detail ? new Error(detail) : retroError('noStart');
+    }
+    try {
+        for (const {slot, bytes} of c64 ? [] : roms.upper || []) {
+            const [ptr, size] = copy(bytes);
+            try {
+                if (!M._bw_cpc_set_upper_rom(handle, slot, ptr, size)) throw retroError('upperRom', slot);
+            } finally {
+                if (ptr) M._free(ptr);
+            }
+        }
+    } catch (error) {
+        M._bw_destroy(handle);
+        throw error;
     }
 
     let stopped = false;
@@ -617,7 +664,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 at += chunk.length;
             }
             run(1);
-            if (now() - started > 20000 + 20 * bytes.length) throw new Error('Typing the program into the C64 timed out.');
+            if (now() - started > 20000 + 20 * bytes.length) throw retroError('typingTimeout');
         }
     } else if (spec.open) {
         // The open firmware reads the keyboard matrix, so type key by key;
@@ -634,7 +681,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 while (keyQueue.length && !stopped) run(1);
             }
             run(2);
-            if (now() - started > budget) throw new Error('Typing the program into the CPC timed out.');
+            if (now() - started > budget) throw retroError('cpcTypingTimeout');
         }
         holdFrames = KEY_HOLD_FRAMES;
     } else {

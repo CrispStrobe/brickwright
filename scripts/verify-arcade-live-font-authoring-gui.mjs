@@ -10,7 +10,7 @@ import JSZip from 'jszip';
 import {openCodeActions, openCodeInfo, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {waitForArcadeStageFrame} from './lib/arcade-stage-frame.mjs';
 import {inspectGuiHarnessSource} from './lib/gui-harness-source.mjs';
-import {inspectGuiArtifactResponse} from './lib/gui-artifact-response.mjs';
+import {trackGuiArtifactResponses} from './lib/gui-artifact-response.mjs';
 import {makeCodeProjectFile, readMakeCodeProjectText} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {runPxtArcade} from '../test/helpers/pxt-arcade-runtime.mjs';
 import {fontAuthoringFiles, fontAuthoringSample, fontOriginalSample} from '../test/fixtures/arcade-live-font-authoring-game.mjs';
@@ -52,7 +52,8 @@ const report = {status: 'running', source, sourceTool: inspected.tool, receipt, 
     boundary: 'Owned live font metric authoring only. Full rendered frames and fixed-field edits are observed through actual IDE controls. Aliased/custom/dynamic/writable font objects and physical cadence remain outside this qualification. Script preparation is not GUI qualification.'};
 const browser = await chromium.launch(process.env.BW_BROWSER ? {executablePath: process.env.BW_BROWSER} : {});
 let page;
-const bodyChecks = [];
+// Bodies are attested per finished load (see trackGuiArtifactResponses).
+const artifacts = trackGuiArtifactResponses({base, receipt, report});
 const editor = () => page.getByTestId('bw-code-editor').locator('.cm-content');
 const codeTab = async () => { await page.getByRole('tab', {name: 'Code', exact: true}).click(); await editor().waitFor({state: 'visible'}); };
 const readCode = () => editor().evaluate(element => element.cmTile.root.view.state.doc.toString());
@@ -61,16 +62,7 @@ const fresh = async () => {
     const tab = await context.newPage();
     tab.on('dialog', dialog => dialog.accept());
     tab.on('pageerror', error => report.pageErrors.push(error.message));
-    tab.on('response', response => {
-        const url = new URL(response.url()), prefix = new URL(base);
-        if (url.origin !== prefix.origin || !(/\.js$/.test(url.pathname) || /\/makecode\/arcade\/target\.json$/.test(url.pathname))) return;
-        bodyChecks.push((async () => {
-            const name = decodeURIComponent(url.pathname.slice(prefix.pathname.endsWith('/') ? prefix.pathname.length : prefix.pathname.lastIndexOf('/') + 1));
-            const observed = await inspectGuiArtifactResponse(response, {name, sha256: receipt.assets[name], bytes: receipt.assetBytes[name]});
-            if (observed.method === 'HEAD') (report.bundleHeaders ||= []).push(observed);
-            else report.bundleObservations.push(observed);
-        })().catch(error => { (report.bundleFailures ||= []).push(String(error)); }));
-    });
+    artifacts.attach(tab);
     await tab.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('bw-starter-v1-complete', '1'); localStorage.setItem('bw-right-pane-hidden', '0'); });
     await tab.goto(base, {waitUntil: 'domcontentloaded', timeout: 90000});
     await tab.waitForFunction(() => !!window.__brickwrightStore?.getState()?.scratchGui?.vm, null, {timeout: 60000});
@@ -173,9 +165,9 @@ try{
  const code=await readCode();report.codeFromBlocks=code;const needle='set h5 to (arcade font "font8" metric "charWidth")';assert.equal(code.split(needle).length,2);
  const edited=code.replace(needle,'set h5 to (arcade font "font8" metric "charHeight")');await editor().click();await page.keyboard.press('Control+a');await page.keyboard.insertText(edited);assert.equal(await readCode(),edited);report.editedCode=edited;await apply();await cycle('visible-Code-to-Blocks','code',fontAuthoringFiles('code'));
  await page.getByText('File',{exact:true}).first().click();const[download]=await Promise.all([page.waitForEvent('download'),page.getByText('Save to your computer',{exact:true}).click()]);const archive=path.join(out,'font-authoring.sb3');await download.saveAs(archive);const bytes=await readFile(archive),zip=await JSZip.loadAsync(bytes);assert.ok(zip.file('project.json'));report.sb3={sha256:digest(bytes),bytes:bytes.length};
- await page.context().close();page=await fresh();await page.getByText('File',{exact:true}).first().click();const chooser=page.waitForEvent('filechooser');await page.getByText('Load from your computer',{exact:true}).click();await(await chooser).setFiles(archive);await page.waitForFunction(()=>typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arcade_fontMetric==='function');await cycle('fresh-SB3-reopen','code',fontAuthoringFiles('code'));
+ await artifacts.drain();await page.context().close();page=await fresh();await page.getByText('File',{exact:true}).first().click();const chooser=page.waitForEvent('filechooser');await page.getByText('Load from your computer',{exact:true}).click();await(await chooser).setFiles(archive);await page.waitForFunction(()=>typeof window.__brickwrightStore.getState().scratchGui.vm.runtime._primitives.arcade_fontMetric==='function');await cycle('fresh-SB3-reopen','code',fontAuthoringFiles('code'));
  await codeTab();await page.getByRole('button',{name:/From blocks/}).first().click();await page.waitForFunction(()=>document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile.root.view.state.doc.toString().includes('set h5 to (arcade font "font8" metric "charHeight")'));
  await openCodeActions(page);const[exported]=await Promise.all([page.waitForEvent('download'),page.getByTestId('bw-makecode-arcade-export').click()]);const exportedPath=path.join(out,'font-authoring-export.mkcd');await exported.saveAs(exportedPath);const exportedBytes=await readFile(exportedPath),embedded=await readMakeCodeProjectText(exportedBytes.toString('utf8'),'mkcd');report.export={sha256:digest(exportedBytes),bytes:exportedBytes.length};await original(embedded.files,'code');await openFile(exportedPath);await apply();await cycle('actual-export-reimport','code',embedded.files);
- await Promise.all(bodyChecks);assert.deepEqual(report.bundleFailures||[],[]);assert.ok(report.bundleObservations.length);assert.deepEqual(report.pageErrors,[]);await page.screenshot({path:path.join(out,'font-authoring.png')});report.status='passed';
+ await artifacts.drain();assert.deepEqual(report.bundleFailures||[],[]);assert.ok(report.bundleObservations.length);assert.deepEqual(report.pageErrors,[]);await page.screenshot({path:path.join(out,'font-authoring.png')});report.status='passed';
 }catch(error){report.status='failed';report.failure=String(error.stack||error);if(page){report.failureSample=await observe().catch(e=>({error:String(e)}));report.body=(await page.evaluate(() => document.body?.innerText || '').catch(e => `Body observation failed: ${String(e)}`)).slice(-14000);await page.screenshot({path:path.join(out,'failure.png')}).catch(()=>{});}throw error;
-}finally{await Promise.allSettled(bodyChecks);await writeFile(path.join(out,'current.json'),JSON.stringify(report,null,2)+'\n');await browser.close();}
+}finally{await artifacts.drain().catch(error=>{report.bundleDrainFailure=String(error);});await writeFile(path.join(out,'current.json'),JSON.stringify(report,null,2)+'\n');await browser.close();}

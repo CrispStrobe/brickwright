@@ -34,6 +34,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     const spectrumHeld = React.useRef(new Map());
     const buttons = React.useRef(0);
     const point = React.useRef(null);
+    const pointerOwner = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
     const {runExport, exportBusy, exportError} = useMachineExport(captureSpectrumSnapshot || captureDisk || cpmDrive || captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
@@ -67,6 +68,11 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
         if (buttons.current) mouseIn?.({dx: 0, dy: 0, buttons: 0});
         buttons.current = 0;
         point.current = null;
+        pointerOwner.current = null;
+    };
+    const endPointer = e => {
+        const tracked = pointerOwner.current ?? point.current?.id;
+        if (e?.pointerId == null || tracked == null || e.pointerId === tracked) releasePointer();
     };
     const release = () => {
         if (keyboardSet === 'spectrum') {
@@ -114,17 +120,18 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                 keyIn(names);
                 return;
             }
-            const bytes = pcSet1Bytes(e.code, down, keyboardSet === 'at-set1');
-            if (bytes == null) return;
+            if (down && (e.metaKey || e.isComposing || e.keyCode === 229)) return;
+            const code = e.code;
+            const bytes = pcSet1Bytes(code, down, keyboardSet === 'at-set1');
+            if (bytes == null || (!down && !held.current.has(code))) return;
             e.preventDefault(); e.stopPropagation();
             if (down) {
-                if (!held.current.has(e.code)) {
-                    held.current.add(e.code);
-                    for (const byte of bytes) keyIn(byte);
-                }
-            } else if (held.current.delete(e.code)) {
-                for (const byte of bytes) keyIn(byte);
+                if (held.current.has(code)) return;
+                held.current.add(code);
+            } else {
+                held.current.delete(code);
             }
+            for (const byte of bytes) keyIn(byte);
         };
         const down = e => onKey(e, true);
         const up = e => onKey(e, false);
@@ -136,32 +143,42 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
         };
     }, [keyIn, serialIn, keyboardSet]);
     const pointerMove = e => {
-        if (!mouseIn) return;
+        if (!mouseIn || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
+        if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
         const previousButtons = buttons.current;
         // Chord changes arrive on pointermove after the first press.
-        if (previousButtons && typeof e.buttons === 'number') buttons.current = e.buttons & 7;
-        const next = {x: e.clientX, y: e.clientY};
-        const prev = point.current;
+        if (pointerOwner.current != null && typeof e.buttons === 'number') buttons.current = e.buttons & 7;
+        const next = {id: e.pointerId, x: e.clientX, y: e.clientY};
+        const prev = point.current?.id === next.id ? point.current : null;
         point.current = next;
         const dx = prev ? ps2Delta(next.x - prev.x) : 0;
         const dy = prev ? ps2Delta(next.y - prev.y) : 0;
         if (dx || dy || buttons.current !== previousButtons) mouseIn({dx, dy, buttons: buttons.current});
+        if (!buttons.current) pointerOwner.current = null;
     };
     const pointerDown = e => {
+        const bit = ps2ButtonBit(e.button);
+        if (!mouseIn) {
+            root.current?.focus();
+            return;
+        }
+        if (!bit || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
         root.current?.focus();
-        if (!mouseIn) return;
         e.preventDefault();
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
-        point.current = {x: e.clientX, y: e.clientY};
-        buttons.current |= ps2ButtonBit(e.button);
+        pointerOwner.current = e.pointerId;
+        point.current = Number.isFinite(e.clientX) && Number.isFinite(e.clientY)
+            ? {id: e.pointerId, x: e.clientX, y: e.clientY} : null;
+        buttons.current |= bit;
         mouseIn({dx: 0, dy: 0, buttons: buttons.current});
     };
     const pointerUp = e => {
-        if (!mouseIn) return;
+        if (!mouseIn || (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
         const remaining = buttons.current & ~ps2ButtonBit(e.button);
         if (remaining === buttons.current) return;
         buttons.current = remaining;
-        mouseIn({dx: 0, dy: 0, buttons: buttons.current});
+        if (!remaining) pointerOwner.current = null;
+        mouseIn({dx: 0, dy: 0, buttons: remaining});
     };
     const toggleFull = () => {
         release();
@@ -205,7 +222,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                 }} />}
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
-                onPointerLeave={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
+                onPointerLeave={endPointer} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
                 onContextMenu={e => { if (mouseIn) e.preventDefault(); }}
                 style={{flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                     containerType: hasDisplayAspect ? 'size' : undefined}}>

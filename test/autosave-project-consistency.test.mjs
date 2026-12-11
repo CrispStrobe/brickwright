@@ -530,3 +530,89 @@ test('autosave coordination sources remain exact overlay mirrors', () => {
             readFileSync(new URL(`../packages/scratch-gui/src/lib/${name}`, import.meta.url), 'utf8'), name);
     }
 });
+
+test('restore stops before replacing the project if its backup fails', async t => {
+    const f = await fixture(t);
+    assert.equal(await f.autosave.saveNow(), true);
+    await f.load(await archive('live'), 'live');
+    f.disk.controls.writeError = new Error('version storage failed');
+    await assert.rejects(f.autosave.restoreVersion(1), /version storage failed/);
+    assert.equal(f.loadCalls, 1);
+    assert.equal(f.current.targets[0].variables.marker[1], 'live');
+    f.disk.controls.writeError = null;
+    await f.autosave.restoreVersion(1);
+    assert.equal(f.current.targets[0].variables.marker[1], 'old');
+    assert.equal(f.disk.records().at(-1).reason, 'before-restore');
+    assert.equal((await f.saved()).at(-1).scratch, 'live');
+});
+
+test('restore waits for an active save, blocks overlapping restores, and durably backs up before load', async t => {
+    const f = await fixture(t);
+    await f.autosave.saveNow();
+    await f.load(await archive('live'), 'live');
+    f.disk.controls.written = deferred();
+    f.disk.controls.holdWrite = deferred();
+    const saving = f.autosave.saveNow();
+    await f.disk.controls.written.promise;
+    const restoring = f.autosave.restoreVersion(1);
+    await assert.rejects(f.autosave.restoreVersion(1), /already being restored/);
+    assert.equal(await f.autosave.saveNow(), false);
+    assert.equal(f.loadCalls, 1);
+    f.disk.controls.holdWrite.resolve();
+    assert.equal(await saving, true);
+    await restoring;
+    assert.equal(f.current.targets[0].variables.marker[1], 'old');
+    assert.deepEqual(f.disk.records().map(record => record.reason), ['manual', 'manual', 'before-restore']);
+});
+
+test('restore leaves a newer edit in place when the project changes while the backup is written', async t => {
+    const f = await fixture(t);
+    await f.autosave.saveNow();
+    await f.load(await archive('live'), 'live');
+    f.disk.controls.written = deferred();
+    f.disk.controls.holdWrite = deferred();
+    const restoring = f.autosave.restoreVersion(1);
+    await f.disk.controls.written.promise;
+    f.current.targets[0].variables.marker[1] = 'later edit';
+    f.setChanged(true);
+    f.disk.controls.holdWrite.resolve();
+    await assert.rejects(restoring, /changed during backup/);
+    assert.equal(f.loadCalls, 1);
+    assert.equal(f.current.targets[0].variables.marker[1], 'later edit');
+    assert.equal((await f.saved()).at(-1).scratch, 'live');
+});
+
+test('identical timestamps retain newest versions and give folder copies distinct native-safe names', async t => {
+    const f = await fixture(t);
+    const files = [];
+    globalThis.window.__TAURI__ = {core: {invoke: async (method, options) => {
+        if (method === 'autosave_folder') return '/Autosave';
+        if (method === 'write_autosave') files.push(options.filename);
+    }}};
+    t.mock.method(Date, 'now', () => 1800000000000);
+    f.state.projectTitle = '..' + '視'.repeat(90);
+    f.autosave.writeSettings({keep: 1});
+    await f.autosave.saveNow();
+    await f.autosave.saveNow();
+    assert.deepEqual((await f.autosave.listVersions()).map(record => record.id), [2]);
+    assert.equal(files.length, 2);
+    assert.ok(files[0] < files[1]);
+    for (const filename of files) {
+        assert.match(filename, /^視+ autosave .*\.sb3$/);
+        assert.ok(Buffer.byteLength(filename) <= 160);
+    }
+});
+
+test('retention keeps the chosen version available to retry when the loader fails', async t => {
+    const f = await fixture(t);
+    await f.autosave.saveNow();
+    await f.load(await archive('live'), 'live');
+    f.autosave.writeSettings({keep: 1});
+    f.loadError = new Error('test load failure');
+    await assert.rejects(f.autosave.restoreVersion(1), /test load failure/);
+    assert.ok(await f.autosave.readVersion(1), 'the chosen version remains available');
+    f.loadError = null;
+    await f.autosave.restoreVersion(1);
+    assert.equal(f.current.targets[0].variables.marker[1], 'old');
+    assert.equal((await f.autosave.listVersions()).length, 1, 'retention is reapplied after success');
+});

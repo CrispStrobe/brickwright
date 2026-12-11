@@ -10,6 +10,7 @@ import {existsSync} from 'node:fs';
 import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
@@ -118,17 +119,19 @@ try {
     await consoleFace.evaluate(el => el.blur());
     const pointerPackets = await canvas.evaluate(canvasElement => {
         window.__free386Inputs = [];
-        const send = (type, x, y, button = 0) => canvasElement.dispatchEvent(
+        // `buttons` is the held set, as a browser reports it (the console reads
+        // chord changes from it while it owns the pointer).
+        const send = (type, x, y, button = 0, buttons = 0) => canvasElement.dispatchEvent(
             new PointerEvent(type, {bubbles: true, pointerId: 17,
-                pointerType: 'mouse', clientX: x, clientY: y, button}));
+                pointerType: 'mouse', clientX: x, clientY: y, button, buttons}));
         send('pointermove', 100, 600); // Relative origin, no guest packet.
         send('pointermove', 600, 100); // Both axes clamp to PS/2 range.
-        send('pointerdown', 600, 100, 0);
-        send('pointermove', 100, 600);
-        send('pointerup', 100, 600, 0);
-        send('pointerdown', 100, 600, 1);
-        send('lostpointercapture', 100, 600, 1);
-        send('pointerdown', 100, 600, 2);
+        send('pointerdown', 600, 100, 0, 1);
+        send('pointermove', 100, 600, -1, 1); // Drag with the left button held.
+        send('pointerup', 100, 600, 0, 0);
+        send('pointerdown', 100, 600, 1, 4);
+        send('lostpointercapture', 100, 600, 1, 4);
+        send('pointerdown', 100, 600, 2, 2);
         document.querySelector('[data-testid="bw-machine-console"]').blur();
         return window.__free386Inputs.filter(e => e.kind === 'mouse');
     });
@@ -153,6 +156,9 @@ try {
     // The forward debugger drawer must list real, clickable 386 code rows that
     // start at the paused PC (linear CS base + EIP). Before the Board 386
     // disassembly the drawer said "no disassembly on this target".
+    // A started machine hands its output to the Controller view; the
+    // debugger drawer lives in the Debugger view.
+    await selectRightPaneView(page, 'Debugger', {timeout: 30000});
     const panel = page.locator('[data-debug-panel]');
     await panel.getByRole('button', {name: /Pause|\u23f8/}).click();
     await page.locator('[data-debug-panel][data-debug-phase="paused"]').waitFor({timeout: 30000});
@@ -160,6 +166,8 @@ try {
     await panel.getByRole('button', {name: 'Step instruction', exact: true}).waitFor({state: 'visible', timeout: 10000});
     const pausedPc = await page.evaluate(() => window.__benchTarget?.regs?.().pc);
     assert.ok(Number.isSafeInteger(pausedPc), 'paused 386 target exposes a linear PC');
+    // The drawer's sections start collapsed; open Code.
+    await panel.locator('details[data-debug-detail="code"] > summary').click();
     const codeRows = panel.locator('[title="Click to pause here"]');
     await codeRows.first().waitFor({state: 'visible', timeout: 10000});
     const rowCount = await codeRows.count();

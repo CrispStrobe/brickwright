@@ -177,6 +177,6 @@ test('file import cannot clear authored state during a pending device replacemen
     finishLoad(); await retargeting;
     assert.equal(component.state.busy, false);
     component.openCodeFile({target: {files: [file], value: 'game.mkcd'}});
-    assert.deepEqual(opened, ['cleared controls', 'game.mkcd']);
-    assert.equal(component._makeCodeProject, null);
+    assert.deepEqual(opened, ['game.mkcd']);
+    assert.equal(component._makeCodeProject, original, 'keep the prior import until the new file is accepted');
 });

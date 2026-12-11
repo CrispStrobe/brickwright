@@ -71,6 +71,7 @@ function firmwarePanel () {
         props: {vm: {}}, state: {kind: 'avr8js', ui: {phase: 'idle'}, firmwareName: null},
         firmwareInput: {click() {}}, _runnerOwnership: {release() {}},
         _invalidateHddDownload() {}, releaseSamdButtons() {},
+        tx(key) { return key; },
         setState(patch) { Object.assign(this.state, patch); }
     });
 }
@@ -126,4 +127,49 @@ test('an older firmware read cannot replace the most recent selection or report 
     await pending;
     assert.equal(panel.state.firmwareName, 'new.bin');
     assert.equal(panel.state.ui.phase, 'idle');
+});
+
+test('binary firmware can begin with a colon and supersedes the older boot media', async () => {
+    const panel = firmwarePanel();
+    panel._bootMedia = {kind: 'z80'};
+    panel._codeFirmware = true;
+    const firmware = bytes(0x3a, 0x89, 0x00);
+    await panel.onFirmwareFile(selection('firmware.bin', async () => firmware));
+    assert.deepEqual(panel._userFirmware, {name: 'firmware.bin', bytes: new Uint8Array(firmware), text: null});
+    assert.equal(panel._bootMedia, null);
+    assert.equal(panel._codeFirmware, false);
+});
+
+for (const [name, content, status] of [
+    ['empty.bin', bytes(), 'emptyFirmware'],
+    ['text.hex', bytes(0x33, 0x88), 'invalidHexFirmware']
+]) {
+    test(`rejecting ${name} preserves the already loaded firmware`, async () => {
+        const panel = firmwarePanel();
+        await panel.onFirmwareFile(selection('existing.hex', async () => bytes(0x3a, 0x31)));
+        const previous = panel._userFirmware;
+        await panel.onFirmwareFile(selection(name, async () => content));
+        assert.equal(panel._userFirmware, previous);
+        assert.equal(panel.state.firmwareName, 'existing.hex');
+        assert.equal(panel.state.ui.message, status);
+    });
+}
+
+test('firmware selected after a target-chip change cannot read into the previous picker owner', async () => {
+    const panel = firmwarePanel();
+    panel.state.kind = 'labwired';
+    panel.state.labwiredChip = 'old';
+    panel._openFirmwarePicker();
+    panel.state.labwiredChip = 'new';
+    await panel.onFirmwareFile(selection('late.elf', () => assert.fail('superseded firmware was read')));
+    assert.equal(panel.state.firmwareName, null);
+});
+
+test('a cancelled OS picker releases its firmware read without clearing loaded media', async () => {
+    const panel = firmwarePanel();
+    panel._userFirmware = {name: 'keep.hex'};
+    panel._openFirmwarePicker();
+    await panel.onFirmwareFile({target: {files: [], value: ''}});
+    assert.equal(panel._firmwareRead, null);
+    assert.equal(panel._userFirmware.name, 'keep.hex');
 });

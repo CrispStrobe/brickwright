@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {scopeAfter} from './helpers/js-scope.mjs';
+import {CodeLanguageServiceSession, codeLanguageCapabilities}
+    from '../overlay/scratch-gui/src/lib/code-language-service.js';
+
+// Exercise the importer's actual profile and identity adapters. The machine
+// picker is an external input; no replacement profile-selection model is used.
+const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+    import.meta.url), 'utf8');
+const Adapter = new Function(`return class {
+    codeLanguageServiceContext () ${scopeAfter(importer, 'codeLanguageServiceContext () {')}
+    ideEditorIdentity () ${scopeAfter(importer, 'ideEditorIdentity () {')}
+}`)();
+const fixture = patch => {
+    const adapter = new Adapter();
+    adapter.props = {vm: {runtime: {}}};
+    adapter.state = {lang: 'javascript', jsExecution: 'classic', driverMode: 'shim',
+        buffers: {javascript: 'console.log(42);'}, codeDocument: {runtime: 'javascript'}, ...patch};
+    adapter.codeDevice = () => adapter.device || null;
+    return adapter;
+};
+const contextFor = adapter => ({...adapter.codeLanguageServiceContext(),
+    sourceIdentity: adapter.ideEditorIdentity(), revision: 1, source: adapter.state.buffers.javascript, active: true});
+
+test('the actual importer exposes only the selected in-app JavaScript console profile', () => {
+    const editor = fixture();
+    assert.equal(editor.codeLanguageServiceContext().runtime, 'javascript-console');
+    assert.equal(editor.codeLanguageServiceContext().profile, 'classic');
+    editor.state = {...editor.state, jsExecution: 'owned-console-v1'};
+    assert.equal(editor.codeLanguageServiceContext().profile, 'owned-console-v1');
+    assert.ok(codeLanguageCapabilities(contextFor(editor)).includes('completion'));
+});
+
+test('a JavaScript label does not advertise console APIs on a board, guest or simulator route', () => {
+    const editors = [fixture({lang: 'python'}), fixture({libraryProgram: {interpreter: 'dojs'}}),
+        fixture({driverMode: 'simulator'}), fixture({codeDocument: {runtime: 'future-runtime'}}),
+        fixture({jsExecution: 'future-profile'})];
+    const machine = fixture();
+    machine.device = 'microbit';
+    editors.push(machine);
+    for (const editor of editors) assert.deepEqual(codeLanguageCapabilities(contextFor(editor)), []);
+});
+
+test('a same-text runtime selection invalidates old service locations before the run route updates', async () => {
+    const editor = fixture();
+    const session = new CodeLanguageServiceSession({loadProvider: async () => ({
+        id: 'fixture', capabilities: ['outline'], outline: () => [{name: 'console', kind: 'object', from: 0, to: 7}]
+    })});
+    const initial = contextFor(editor);
+    session.update(initial);
+    const reply = await session.request('outline');
+    editor.state = {...editor.state, jsExecution: 'owned-console-v1'};
+    const next = contextFor(editor);
+    assert.equal(next.sourceIdentity, initial.sourceIdentity, 'profile identity is separate from unchanged source');
+    assert.equal(session.update(next), true);
+    assert.equal(session.isCurrent(reply), false);
+
+    editor.state = {...editor.state, driverMode: 'simulator'};
+    assert.equal(session.update(contextFor(editor)), true);
+    assert.deepEqual(codeLanguageCapabilities(contextFor(editor)), []);
+});
+
+test('VM and buffer replacement invalidate locations even when document bytes are unchanged', async () => {
+    for (const replace of [editor => { editor.props = {...editor.props, vm: {runtime: {}}}; },
+        editor => { editor.state = {...editor.state, buffers: {...editor.state.buffers}}; }]) {
+        const editor = fixture();
+        const session = new CodeLanguageServiceSession({loadProvider: async () => ({
+            id: 'fixture', capabilities: ['outline'], outline: () => []
+        })});
+        const initial = contextFor(editor);
+        session.update(initial);
+        const reply = await session.request('outline');
+        replace(editor);
+        const next = contextFor(editor);
+        assert.equal(initial.source, next.source);
+        assert.notEqual(initial.sourceIdentity, next.sourceIdentity);
+        session.update(next);
+        assert.equal(session.isCurrent(reply), false);
+    }
+});

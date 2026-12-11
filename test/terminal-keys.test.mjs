@@ -319,3 +319,179 @@ test('input enqueued by a serial callback follows the byte being sent', () => {
     assert.deepEqual(sent, [0x41, 0x42]);
     assert.equal(input.pending(), 0);
 });
+
+test('direct PC UART text input delivers accented and astral characters as UTF-8', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => received.push(byte), () => false);
+    assert.equal(queue.enqueue('é🌱'), true);
+    while (queue.pending) queue.pump();
+    assert.deepEqual(received, [0xc3, 0xa9, 0xf0, 0x9f, 0x8c, 0xb1]);
+});
+
+test('the PC UART limits the encoded byte length so a paste cannot overflow or split UTF-8', () => {
+    const queue = createPcInputQueue(assert.fail, () => false);
+    assert.equal(queue.enqueue('é'.repeat(129)), false);
+    assert.equal(queue.pending, 0);
+    assert.equal(queue.enqueue('é'.repeat(128)), true);
+    assert.equal(queue.pending, 256);
+});
+
+test('malformed key bytes do not enter the PC cable or commit an earlier byte from the same write', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => received.push(byte), () => false);
+    queue.enqueue(0x41);
+    for (const invalid of [-1, 256, NaN, 0.5, '2', undefined, 0x11n]) {
+        assert.equal(queue.enqueue([0x42, invalid]), false, String(invalid));
+    }
+    assert.equal(queue.enqueue(Array(2)), false, 'sparse arrays have missing bytes');
+    assert.equal(queue.pending, 1);
+    queue.pump();
+    assert.deepEqual(received, [0x41]);
+});
+
+test('a nested PC device tick cannot deliver the byte the outer tick is still handling', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => {
+        received.push(byte);
+        if (received.length === 1) queue.pump();
+    }, () => false);
+    queue.enqueue([0x41, 0x42]);
+    queue.pump();
+    assert.deepEqual(received, [0x41]);
+    assert.equal(queue.pending, 1);
+    queue.pump();
+    assert.deepEqual(received, [0x41, 0x42]);
+});
+
+test('reset during delivery keeps the first queued byte for the restarted PC cable', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => {
+        received.push(byte);
+        if (byte === 0x41) {
+            queue.clear();
+            queue.enqueue(0x43);
+        }
+    }, () => false);
+    queue.enqueue([0x41, 0x42]);
+    queue.pump();
+    assert.equal(queue.pending, 1);
+    queue.pump();
+    assert.deepEqual(received, [0x41, 0x43]);
+});
+
+test('terminal key classification refuses C1 controls and malformed Unicode key values', () => {
+    for (const key of ['\u007f', '\u0085', '\u009b', '\ud800']) assert.equal(k(key), null);
+});
+
+test('the physical Ctrl-letter fallback applies only to letters from another layout', () => {
+    assert.deepEqual(k('ф', {ctrlKey: true, code: 'KeyA'}), [1]);
+    for (const key of ['!', '1', 'Dead', 'Process', '😀']) {
+        assert.equal(k(key, {ctrlKey: true, code: 'KeyA'}), null, key);
+    }
+});
+
+test('the UTF-8 fallback uses the same replacement characters as TextEncoder', async t => {
+    const source = await (await import('node:fs/promises')).readFile(new URL(
+        '../overlay/scratch-gui/src/lib/bw-debug/terminal-keys.js', import.meta.url), 'utf8');
+    const input = '\ud800🌱\udc00';
+    const expected = [...new TextEncoder().encode(input)];
+    t.mock.property(globalThis, 'TextEncoder', undefined);
+    const fallback = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+    assert.deepEqual(fallback.textToBytes(input), expected);
+});
+
+test('terminal input rejects a configuration that would disable its queue bound', () => {
+    for (const limit of [-1, 0.5, Infinity, NaN]) {
+        assert.throws(() => createReadyGatedInput({isReady: () => false, send: assert.fail, limit}), /input limit/);
+    }
+});
+
+test('terminal input rejects refill sizes that would stall or bypass FIFO pacing', () => {
+    for (const burst of [0, -1, 1.5, Infinity, NaN]) {
+        assert.throws(() => createReadyGatedInput({isReady: () => true, send: assert.fail,
+            canAccept: () => true, burst}), /input burst/);
+    }
+});
+
+test('missing or non-array-like terminal input is refused without calling into the guest', () => {
+    const q = createReadyGatedInput({isReady: () => true, send: assert.fail});
+    for (const payload of [null, undefined, {}, new DataView(new ArrayBuffer(4)), '42']) {
+        assert.equal(q.write(payload), false);
+    }
+    assert.equal(q.pending(), 0);
+});
+
+test('terminal input checks an array-like length before reading any indexed properties', () => {
+    const q = createReadyGatedInput({isReady: () => true, send: assert.fail, limit: 4});
+    for (const length of [-1, NaN, 0.5, '2', 5]) {
+        assert.equal(q.write({length, get 0() { assert.fail('invalid length accessed an item'); }}), false);
+    }
+});
+
+test('a malformed terminal byte refuses the entire packet and leaves earlier input intact', () => {
+    let ready = false;
+    const sent = [];
+    const q = createReadyGatedInput({isReady: () => ready, send: byte => sent.push(byte)});
+    q.push(0x41);
+    for (const byte of [undefined, -1, 256, NaN, 0.25, '42', 1n]) {
+        assert.equal(q.write([0x42, byte]), false);
+        assert.equal(q.push(byte), false);
+    }
+    assert.equal(q.write(Array(2)), false);
+    ready = true;
+    assert.equal(q.flush(), 1);
+    assert.deepEqual(sent, [0x41]);
+});
+
+test('a terminal reset inside the receive callback stops the refill and preserves replacement input', () => {
+    const sent = [];
+    const q = createReadyGatedInput({isReady: () => true, send: byte => {
+        sent.push(byte);
+        if (byte === 0x41) {
+            q.clear();
+            q.push(0x43);
+        }
+    }});
+    q.write([0x41, 0x42]);
+    assert.deepEqual(sent, [0x41]);
+    assert.equal(q.pending(), 1);
+    assert.equal(q.flush(), 1);
+    assert.deepEqual(sent, [0x41, 0x43]);
+});
+
+test('a reset during the UART readiness probe cannot send a byte from the replacement queue', () => {
+    const sent = [];
+    let reset = true;
+    const q = createReadyGatedInput({isReady: () => true, canAccept: () => {
+        if (reset) {
+            reset = false;
+            q.clear();
+            q.push(0x43);
+        }
+        return true;
+    }, send: byte => sent.push(byte)});
+    q.push(0x41);
+    assert.deepEqual(sent, []);
+    assert.equal(q.pending(), 1);
+    assert.equal(q.flush(), 1);
+    assert.deepEqual(sent, [0x43]);
+});
+
+test('a packet read across a synchronous terminal reset is rejected whole', () => {
+    const q = createReadyGatedInput({isReady: () => false, send: assert.fail});
+    assert.equal(q.write({length: 2, 0: 0x41, get 1() { q.clear(); return 0x42; }}), false);
+    assert.equal(q.pending(), 0);
+});
+
+test('continuous terminal input retains exact order while the consumed prefix is compacted', () => {
+    const sent = [];
+    let ready = false;
+    const q = createReadyGatedInput({isReady: () => ready, canAccept: () => true, burst: 16,
+        send: byte => sent.push(byte)});
+    const bytes = Uint8Array.from({length: 28000}, (_, i) => (i * 13 + (i >> 7)) & 255);
+    q.write(bytes.subarray(0, 8000));
+    ready = true;
+    for (let i = 8000; i < bytes.length; i += 16) q.write(bytes.subarray(i, i + 16));
+    while (q.pending()) q.flush();
+    assert.deepEqual(Uint8Array.from(sent), bytes);
+});

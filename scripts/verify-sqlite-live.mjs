@@ -41,6 +41,8 @@ await runLiveSqlite(runner, 'UPDATE readings SET value=37 WHERE id=2;\nSELECT su
 assert.match(screen(), /^61$/m);
 await runLiveSqlite(runner, 'SELECT value FROM readings WHERE id=2;', opts);
 assert.match(screen(), /^37$/m);
+await runLiveSqlite(runner, 'SELECT\n\n.5 AS half;\r\n \r\n', opts);
+assert.match(screen(), /^0\.5$/m);
 const image = adapter.captureFloppy();
 const worksheet = 'SELECT value FROM readings WHERE id=2;';
 const read = (disk, name) => readDosFloppyFiles(disk).find(file => file.name === name).bytes;
@@ -52,4 +54,6 @@ const imported = await requestSqlite({operation: 'import', database: read(export
 const roundtrip = await requestSqlite({operation: 'run', database: imported.database,
     source: `PRAGMA integrity_check; SELECT SUM(value) FROM readings WHERE sensor = 'light';`}, workerOptions);
 assert.deepEqual(roundtrip.tables.map(table => table.rows), [[['ok']], [['61']]]);
+await assert.rejects(runLiveSqlite(runner, 'SELECT 99', opts), /needs more input.*final statement/);
+await assert.rejects(runLiveSqlite(runner, 'SELECT 42;', opts), /Finish or clear it in Controller/);
 console.log('The in-app database booted in FreeDOS. DOS changes survived reimport into in-app SQLite.');

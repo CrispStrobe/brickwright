@@ -46,8 +46,11 @@ test('an artefact is read as bytes, not as text', () => {
     // A .uf2 or .png read through readAsText is mangled beyond recovery
     // by the encoder, and the failure looks like "no source embedded".
     const method = scopeAfter(source, 'openArtefactFile (file) {');
-    assert.match(method, /readAsArrayBuffer\(file\)/);
-    assert.match(method, /new Uint8Array\(reader\.result\)/);
+    // The shared reader (readCodeFile) passes reader.result to the callback.
+    assert.match(method, /readCodeFile\(file, 'readAsArrayBuffer', async \(buffer, current\)/);
+    assert.match(method, /new Uint8Array\(buffer\)/);
+    assert.match(scopeAfter(source, 'readCodeFile (file, method, onLoad, onFailure) {'),
+        /onLoad\(reader\.result, current\)[\s\S]*reader\[method\]\(file\)/);
 });
 
 test('file and share imports use one lazy gateway and all exporters share its chunk', () => {

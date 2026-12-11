@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {clearControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {clearControllerPanel, installControllerLayout} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -357,8 +357,8 @@ function galleryLayoutBody(source) {
 
 function applyGalleryLayout(response, files = {controller: 'retro/controller.json'}, options) {
     const body = galleryLayoutBody(readFileSync(TAB, 'utf8'));
-    const apply = new Function('fetch', 'clearControllerPanel', `return async function (example, opts = {}) ${body};`)(
-        response, clearControllerPanel);
+    const apply = new Function('fetch', 'clearControllerPanel', 'installControllerLayout', `return async function (example, opts = {}) ${body};`)(
+        response, clearControllerPanel, installControllerLayout);
     const panel = new ControllerPanel();
     panel.addWidget('Previous reset', 'button', {toggle: true});
     panel.bindToPart('Previous reset', 'reset');
@@ -371,10 +371,7 @@ function applyGalleryLayout(response, files = {controller: 'retro/controller.jso
 
 for (const [label, response, error] of [
     ['missing file', async () => ({ok: false, status: 404}), /controller: HTTP 404/],
-    ['invalid layout', async () => ({ok: true, json: async () => ({widgets: {}})}), /controller layout/],
-    ['partial layout', async () => ({ok: true, json: async () => ({widgets: [
-        {name: 'New button', type: 'button'}, {name: 'New display', type: 'unavailable'}
-    ]})}), /Unknown widget type/]
+    ['invalid layout', async () => ({ok: true, json: async () => ({widgets: {}})}), /Controller layout/]
 ]) {
     test(`a gallery Controller ${label} clears the old controls and saved layout`, async () => {
         const {panel, stc, result} = applyGalleryLayout(response);
@@ -407,14 +404,15 @@ test('a valid gallery Controller layout replaces the old controls and enters Pla
     assert.deepEqual(panel.getWidgetNames(), ['LCD']);
     assert.deepEqual(panel.getWidget('LCD').binding, {target: 'part', partId: 'lcd'});
     assert.equal(panel.mode, 'play');
-    assert.equal(stc.controller, layout);
+    assert.deepEqual(stc.controller, {version: 1, mode: 'play',
+        widgets: [{...layout.widgets[0], layout: {}, config: {}}]});
 });
 
 
 for (const outcome of ['layout success', 'layout failure', 'ROM success', 'ROM failure']) {
     test(`an older gallery ${outcome} leaves the newer circuit, Controller and title in place`, async () => {
         const source = readFileSync(TAB, 'utf8');
-        const program = new Function('fetch', 'clearControllerPanel', 'circuitGalleryExample', 'normalizeDeviceId', 'window',
+        const program = new Function('fetch', 'clearControllerPanel', 'installControllerLayout', 'circuitGalleryExample', 'normalizeDeviceId', 'window',
             `class Gallery {
                 async loadExample (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')}
                 retireCircuitDebugger (projectReplaced = false) ${scopeAfter(source, 'retireCircuitDebugger (projectReplaced = false) {')}
@@ -440,7 +438,7 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success', 'ROM f
             if (file.endsWith('rom.bin')) return {ok: true, arrayBuffer: async () => Uint8Array.of(42).buffer};
             return {ok: true, json: async () => ({parts: [{id, kind: 'w65c02'}], wires: []})};
         };
-        const host = program(fetch, clearControllerPanel, circuitGalleryExample, normalizeDeviceId,
+        const host = program(fetch, clearControllerPanel, installControllerLayout, circuitGalleryExample, normalizeDeviceId,
             {dispatchEvent: event => events.push(event)});
         const controllerPanel = new ControllerPanel();
         host.props = {vm: {runtime: {controllerPanel, stc: {}}}};
@@ -467,3 +465,23 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success', 'ROM f
         assert.equal(host.state.examplesError, null);
     });
 }
+
+test('optional gallery faceplates keep usable widgets and report invalid entries', async () => {
+    const warnings = [];
+    const {panel, stc, result} = applyGalleryLayout(async () => ({ok: true, json: async () => ({
+        mode: 'play', widgets: [{name: 'New button', type: 'button'}, {name: 'New display', type: 'unavailable'}]
+    })}), undefined, {onWarning: warning => warnings.push(warning)});
+    assert.equal(await result, true);
+    assert.deepEqual(panel.getWidgetNames(), ['New button']);
+    assert.equal(stc.controller.widgets.length, 1);
+    assert.match(warnings[0], /New display/);
+});
+
+test('required gallery faceplates leave the current Controller intact if any widget is missing', async () => {
+    const {panel, stc, result} = applyGalleryLayout(async () => ({ok: true, json: async () => ({
+        mode: 'play', widgets: [{name: 'New button', type: 'button'}, {name: 'New display', type: 'unavailable'}]
+    })}), undefined, {required: true});
+    await assert.rejects(result, /New display/);
+    assert.deepEqual(panel.getWidgetNames(), ['Previous reset']);
+    assert.equal(stc.controller.widgets[0].name, 'Previous reset');
+});

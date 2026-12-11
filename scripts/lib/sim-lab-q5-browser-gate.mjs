@@ -26,6 +26,7 @@ import {r2DisconnectionLoss} from './sim-lab-r2-judges.mjs';
 import {r3DisconnectionLoss} from './sim-lab-r3-judges.mjs';
 import {r4DisconnectionLoss} from './sim-lab-r4-judges.mjs';
 import {Q5_HELD, heldQ5Contract, heldUsesR4Control, runHeldQ5Checks, assertHeldManualCoverage, withHeldPageErrors, finishHeldCleanup, heldErrorDetails, heldRuntimeSnapshot, heldStartupFailureSnapshot, assertHeldPrivateDirectory, heldModelSource, heldStartupDiagnostic} from './sim-lab-q5-held.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 export {Q5_HELD} from './sim-lab-q5-held.mjs';
 
 export const R2_BROWSER_MODELS = Object.freeze(['cadence-geneva', 'helios-transmission', 'orion-cardan']);
@@ -111,7 +112,7 @@ const runLoaded = async (page, {timeout, afterMs, observeDynamics, speed = GATE_
 
 const openExample = async (page, {openSimLab}, key) => {
     await openSimLab(page, {program: null});
-    await page.getByTestId('bw-sim-lab-examples').click();
+    await openSimLabExamples(page);
     const gallery = page.getByTestId('bw-sim-examples');
     await gallery.getByRole('checkbox', {name: /Include experimental/}).check();
     await gallery.getByRole('searchbox').fill(key.replace(/\.ldr$/, ''));

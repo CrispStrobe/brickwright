@@ -55,7 +55,10 @@ const expected=(changed,original)=>({imageLiteralCalls:3,imageLiteralChanged:cha
 const consolePatches=new Map();let previousConsole=null,consoleButtonsObserved=false;
 const showConsole=async()=>{
  await page.getByTitle('Game Console',{exact:true}).click();await page.getByTestId('bw-arcade-device').waitFor({state:'visible'});
- await page.getByTestId('bw-controller-canvas').waitFor({state:'hidden'});
+ // The Game Console is the Controller pane's simulator widget (gui.jsx docks it
+ // inside bw-controller-canvas), so the canvas stays visible; the console must
+ // be the one occupying that slot.
+ await page.getByTestId('bw-controller-simulator-widget').getByTestId('bw-arcade-device').waitFor({state:'visible'});
  const canvas=page.getByTestId('bw-arcade-device').locator('canvas');assert.equal(await canvas.count(),1);await canvas.scrollIntoViewIfNeeded();await canvas.waitFor({state:'visible'});
  for(const button of ['up','down','left','right','a','b','start','select'])await page.getByTestId(`bw-arcade-${button}`).waitFor({state:'visible'});
 };
@@ -77,7 +80,7 @@ const observeConsole=async(label,score)=>{
  consolePatches.set(score,patch);previousConsole={score,patch};(report.consoleFrames||=[]).push({label,score,width:observed.width,height:observed.height,hudPatchSHA256:sha(Buffer.from(observed.patch)),displaySHA256:sha(Buffer.from(observed.rgba)),boundary:'Actual native HUD geometry, colors and stable/changed patch; no exact glyph or offscreen literal-pixel claim'});
 };
 const consoleRoundtrip=async score=>{
- await page.getByTitle('Controller',{exact:true}).click();await page.getByTestId('bw-controller-canvas').waitFor({state:'visible'});await page.getByTestId('bw-arcade-device').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Controller',exact:true}).click();await page.getByTestId('bw-controller-canvas').waitFor({state:'visible'});await page.getByTestId('bw-arcade-device').waitFor({state:'hidden'});
  await showConsole();await observeConsole('Controller switch away/back',score);report.journeys.push('visible Controller pane replaces console, Game Console restores unchanged HUD');
 };
 const play=async(label,wanted)=>{

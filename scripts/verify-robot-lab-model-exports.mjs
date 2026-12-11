@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {openFile} from './lib/sim-lab-scale-gate.mjs';
+import {openSimLabExamples} from './lib/sim-lab-open-examples.mjs';
 const shots='artifacts/atlas-switchback/export-browser';mkdirSync(shots,{recursive:true});
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']}),errors=[],receipts=[];
 const init=async locale=>{
@@ -15,9 +16,9 @@ const init=async locale=>{
 };
 try{
  const page=await init('en-US');assert.equal(await page.getByTestId('bw-code-status').count(),0);
- await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill('straight-eight');
+ await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill('straight-eight');
  await gallery.locator('[data-model="straight-eight.ldr"]').getByRole('button',{name:/^Open model \+ program:/}).click();await gallery.waitFor({state:'hidden'});
- await page.waitForFunction(()=>window.__bwSimLab._pane.state.shipped==='straight-eight.ldr'&&!window.__bwSimLab._pane.state.programLoading&&document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus.includes('Blocks loaded.'));
+ await page.waitForFunction(()=>window.__bwSimLab._pane.state.shipped==='straight-eight.ldr'&&!window.__bwSimLab._pane.state.programLoading&&document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus?.includes('Blocks loaded.'));
  assert.match(await page.locator('input[class*="project-title"]').inputValue(),/Straight Eight/);
  for(const [id,pieces,phases]of [['atlas-arm',237,[45,45,-15]],['switchback-lift',341,[10,-30]],['straight-eight',113,[]]])for(const ext of ['ldr','mpd']){
   const name=`${id}.${ext}`;await openFile(page,{name,buffer:readFileSync(`artifacts/atlas-switchback/fixed-library/models/${name}`)});
@@ -37,7 +38,7 @@ try{
  await page.getByTestId('bw-sim-lab-instructions').click();await page.waitForFunction(()=>window.__bwSimLabInstructions?.status==='ready');await page.keyboard.press('End');await page.waitForFunction(()=>window.__bwSimLabInstructions.page===window.__bwSimLabInstructions.steps);await page.keyboard.press('Home');await page.waitForFunction(()=>window.__bwSimLabInstructions.page===0);await page.keyboard.press('Escape');
  await page.close();const de=await init('de-DE');
  for(const [id,answer]of [['atlas-arm',/600/],['switchback-lift',/62,83/],['straight-eight',/tan/]]){
-  await de.getByTestId('bw-sim-lab-examples').click();const gallery=de.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);await gallery.locator(`[data-model="${id}.ldr"]`).getByRole('button',{name:/^Lektion lesen:/}).click();await gallery.waitFor({state:'hidden'});
+  await openSimLabExamples(de);const gallery=de.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);await gallery.locator(`[data-model="${id}.ldr"]`).getByRole('button',{name:/^Lektion lesen:/}).click();await gallery.waitFor({state:'hidden'});
   const lesson=de.getByTestId('bw-sim-lesson');await de.waitForFunction(id=>document.querySelector('[data-testid="bw-sim-lesson"]')?.dataset.lesson===id,id);
   await lesson.getByRole('button',{name:'Erklärung zeigen',exact:true}).click();assert.match(await lesson.getByTestId('bw-sim-lesson-answer').textContent(),answer);await lesson.screenshot({path:`${shots}/${id}-lesson-de.png`});await lesson.getByRole('button',{name:'Lektion schließen',exact:true}).click();console.log(`PASS German lesson ${id}`);
  }

@@ -33,7 +33,7 @@ async function fixture(bench, target = 'arduino-uno') {
     }};
 }
 
-export async function runBench(language, bench, verify = true, source, target = 'arduino-uno') {
+export async function runBench(language, bench, verify = true, source, target = 'arduino-uno', expectedController) {
     const {board, runtime} = await fixture(bench, target);
     const mapping = resolvePortableGpioController(board);
     const terminal = pin => mapping.pinMap.find(entry =>
@@ -155,7 +155,7 @@ export async function runBench(language, bench, verify = true, source, target = 
     let text, status;
     try {
         if (language === 'crispbasic') {
-            const runner = createCrispBasicRunner({circuit: {runtime}});
+            const runner = createCrispBasicRunner({circuit: {runtime, expectedController}});
             try {
                 const result = await runner.run(source ?? crispBasicBenchSource(bench, verify, false, target));
                 status = result.status;

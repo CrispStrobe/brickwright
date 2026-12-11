@@ -189,7 +189,15 @@ export const cadInteractions = async (page, beamId, {shotsDir}) => {
     // a bigger view, and a short slide re-seats the beam on the pin hole by hole.
     const ends = [await screenOf(page, beamId, [0, 0, 0]), await screenOf(page, beamId, [0, 0, 20])];
     const pxPerHole = Math.max(4, Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]));
-    const reach = Math.min(400, pxPerHole * 10);
+    // Not capped at a fixed pixel count: a close-up Lab (the arena beside it, 62 px a hole) needs
+    // over 600 px for ten holes, and 400 px left the beam on the pin (6.5 holes, re-seated after
+    // 5), so R then swung it up round the pin and the slide below re-seated it. The drag keeps the
+    // pointer captured past the canvas edge, so only the page bounds it.
+    const viewport = page.viewportSize();
+    const room = Math.min(...[0, 1].filter(k => Math.abs(dir[k]) > 1e-9).map(k =>
+        ((dir[k] > 0 ? [viewport.width, viewport.height][k] : 0) - xArrow.at[k]) / (dir[k] / len))) - 4;
+    const reach = Math.min(room, pxPerHole * 10);
+    assert.ok(reach >= pxPerHole * 7, `room on the page to drag the beam off its pin (${reach.toFixed(0)} px, ${pxPerHole.toFixed(0)} px a hole)`);
     const xPromised = await drag(page, xArrow.at, [xArrow.at[0] + dir[0] / len * reach, xArrow.at[1] + dir[1] / len * reach], {steps: 20});
     const p1 = await pose(page, beamId);
     const dx = p1.position[0] - p0.position[0];
@@ -542,7 +550,9 @@ const thumbPixels = (page, part) => page.evaluate(async id => {
 const shownParts = page => page.evaluate(() => [...document.querySelectorAll('[data-testid="bw-sim-lab-palette"] [data-testid^="bw-sim-lab-part-"]')]
     .filter(el => el.getClientRects().length > 0).map(el => el.dataset.part));
 const catalogPart = (page, part) => page.evaluate(p => {
-    const m = window.__bwSimLab._pane.lib.CATALOG.get(p);
+    // A palette tile is a catalogue part or a unit (editor/units.js: a turntable's two rings, offered as one).
+    const lib = window.__bwSimLab._pane.lib;
+    const m = lib.CATALOG.get(p) || lib.unitOf?.(p);
     return m && {category: m.category, name: m.name, nameDe: m.nameDe};
 }, part);
 

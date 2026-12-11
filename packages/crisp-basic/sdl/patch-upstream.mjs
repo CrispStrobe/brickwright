@@ -67,6 +67,10 @@ if (crisp_sdl_clear_launch_environment())
     return 67;
 }`);
     } else if (path === 'src/bbcvdu.c') {
+        // The IDE uses the caret query as a display barrier. A font or
+        // viewport transition can leave either cell dimension at zero.
+        replace('int getcsr_ (void) \n{\n\tunsigned short x, y ;',
+            'int getcsr_ (void) \n{\n\tunsigned short x, y ;\n\tif (charx <= 0 || chary <= 0) return 0 ;');
         const advance = `	int dx = charx ;    // character width (default if not ufont)
 
 	if (vflags & UFONT)

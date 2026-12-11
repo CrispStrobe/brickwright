@@ -19,7 +19,7 @@
  *  Skips (exit 0) when there is no local build. Never starts a browser it cannot
  *  drive.
  */
-import {openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -107,9 +107,11 @@ async function openToMicropythonBar (present) {
     // setDevice is asynchronous: it may retarget the starter before committing
     // DEVICE MICROBIT. Wait until that operation has released the language row
     // before editing, or its late commit can overwrite the program typed here.
-    const microbitTab = page.locator('button', {hasText: 'micro:bit'}).first();
-    await waitFor(() => microbitTab.count(), c => c > 0, 60000);
-    const deviceReady = await waitFor(() => microbitTab.isEnabled().catch(() => false), v => v === true, 60000);
+    // The micro:bit MicroPython view ('🤖 micro:bit') is a menu item under the
+    // language row's "+"; the row's Pseudo tab stands for the row's release.
+    const pseudoTab = page.getByTestId('bw-lang-row').getByRole('button', {name: '🧩 Pseudo', exact: true});
+    await waitFor(() => pseudoTab.count(), c => c > 0, 60000);
+    const deviceReady = await waitFor(() => pseudoTab.isEnabled().catch(() => false), v => v === true, 60000);
     if (deviceReady !== true) throw new Error('micro:bit device selection never released the language row');
     const cm = page.locator('.cm-content:visible, textarea:visible').first();
     await waitFor(() => cm.isVisible().catch(() => false), v => v === true, 60000);
@@ -125,7 +127,7 @@ async function openToMicropythonBar (present) {
 
     // The tab conversion produces the read-only MicroPython preview; that is
     // the buffer the flash controls consume. Do not type into that preview.
-    await microbitTab.click();
+    await selectCodeLanguage(page, '🤖 micro:bit');
     const bar = page.locator('[data-testid="bw-micropython-bar"]').first();
     await waitFor(() => bar.count(), c => c > 0, 60000);
     return {page, pageErrors};

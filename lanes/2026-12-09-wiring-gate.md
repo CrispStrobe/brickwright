@@ -4,7 +4,7 @@
 - Status: Active
 - Base: 19d930367e (tip of #2609), plus origin/main 101eb90bbe and fix/green-merge-gate-dec9
 - Branch: integrate/dec9-wiring-gate (stacked on #2609; merge to main after #2609 lands)
-- Worktree: /Users/christianstrobele/code/local/bw-wiring-gate
+- Worktree: bw-wiring-gate (local)
 - Scope: docs/CODE-ROUTE-REGRESSION-PLAN.md items 1-2 (circuit generation fails on undeclared
   terminals; rebuild the browser preview and verify the repaired examples in the UI), the
   sb3-creator upstreaming of the Mega/STC/ultrasonic bench repairs, bw-circuit-ui#216 (reseat keeps

@@ -30,6 +30,7 @@ let previousUnclean = null;
 const DB_NAME = 'bw-autosave';
 const DEFAULTS = Object.freeze({enabled: true, intervalSec: 60, keep: 30});
 const MIN_INTERVAL = 15;
+const MAX_INTERVAL = Math.floor(0x7fffffff / 1000);
 const MAX_KEEP = 200;
 
 const listeners = new Set();
@@ -40,6 +41,8 @@ let timer = null;
 let vmRef = null;
 let storeRef = null;
 let lastDigest = '';
+let pendingSave = null;
+let restoring = false;
 
 const markDirty = () => {
     dirty = true;
@@ -54,15 +57,20 @@ const nativeInvoke = () => {
 export const isAndroidApp = () => !!nativeInvoke() && typeof navigator !== 'undefined' &&
     /Android/i.test(navigator.userAgent);
 
+const boundedInteger = (input, fallback, min, max) => {
+    const value = Number(input);
+    return Number.isFinite(value) && value !== 0 ? Math.min(max, Math.max(min, Math.floor(value))) : fallback;
+};
+const normalizeSettings = saved => ({
+    enabled: saved?.enabled !== false,
+    intervalSec: boundedInteger(saved?.intervalSec, DEFAULTS.intervalSec, MIN_INTERVAL, MAX_INTERVAL),
+    keep: boundedInteger(saved?.keep, DEFAULTS.keep, 1, MAX_KEEP)
+});
+
 export const readSettings = () => {
     try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-        return {
-            enabled: saved.enabled !== false,
-            intervalSec: Math.max(MIN_INTERVAL, Number(saved.intervalSec) || DEFAULTS.intervalSec),
-            keep: Math.min(MAX_KEEP, Math.max(1, Number(saved.keep) || DEFAULTS.keep))
-        };
-    } catch (e) {
+        return normalizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+    } catch {
         return {...DEFAULTS};
     }
 };
@@ -83,7 +91,7 @@ export const subscribeAutosave = listener => {
 };
 
 export const writeSettings = changes => {
-    const next = {...readSettings(), ...changes};
+    const next = normalizeSettings({...readSettings(), ...changes});
     try {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     } catch (e) { /* private mode: the defaults keep working */ }
@@ -133,12 +141,12 @@ const tx = async (storeName, mode, work) => {
 export const listVersions = async () => {
     const all = await tx('versions', 'readonly', store => store.getAll());
     return (all || []).map(({id, at, title, size, reason}) => ({id, at, title, size, reason}))
-        .sort((a, b) => b.at - a.at);
+        .sort((a, b) => b.at - a.at || b.id - a.id);
 };
 
-const prune = async keep => {
+const prune = async (keep, preserveId) => {
     const versions = await listVersions();
-    const doomed = versions.slice(keep).map(version => version.id);
+    const doomed = versions.slice(keep).map(version => version.id).filter(id => id !== preserveId);
     if (doomed.length) await tx('versions', 'readwrite', store => doomed.forEach(id => store.delete(id)));
 };
 
@@ -180,7 +188,13 @@ export const chooseFolder = async () => {
         return folder || null;
     }
     if (typeof window.showDirectoryPicker !== 'function') throw new Error('This browser cannot save into a folder');
-    const handle = await window.showDirectoryPicker({id: 'bw-autosave', mode: 'readwrite'});
+    let handle;
+    try {
+        handle = await window.showDirectoryPicker({id: 'bw-autosave', mode: 'readwrite'});
+    } catch (error) {
+        if (error?.name === 'AbortError') return null;
+        throw error;
+    }
     await tx('handles', 'readwrite', store => store.put(handle, 'folder'));
     await refreshFolder();
     return handle.name;
@@ -200,16 +214,26 @@ const refreshFolder = async () => {
     return folder;
 };
 
-const safeName = title => (String(title || 'Project').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')
-    .trim()
-    .slice(0, 60) || 'Project');
-const stamp = date => date.toISOString().replace(/[:]/g, '-')
-    .replace(/\..*$/, '');
+const safeName = title => {
+    const cleaned = String(title || 'Project')
+        .replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f]+/g, '_')
+        .replace(/ autosave /g, ' autosave_').trim().replace(/^\.+/, '');
+    // The native command bounds this UTF-8 filename to 160 bytes.
+    const encoder = new TextEncoder();
+    let name = '';
+    for (const char of cleaned) {
+        if (name.length >= 60 || encoder.encode(name + char).length > 106) break;
+        name += char;
+    }
+    return name.trim() || 'Project';
+};
 
-const writeFolder = async (blob, title, keep) => {
+const writeFolder = async (blob, title, keep, at, id) => {
     const folder = await folderLabel();
     if (!folder) return;
-    const filename = `${safeName(title)} autosave ${stamp(new Date())}.sb3`;
+    const prefix = `${safeName(title)} autosave `;
+    const stamp = new Date(at).toISOString().replace(/:/g, '-').replace('.', '_').replace(/Z$/, '');
+    const filename = `${prefix}${stamp}_${String(id).padStart(12, '0')}.sb3`;
     if (folder.kind === 'native') {
         const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));
         await nativeInvoke()('write_autosave', {filename, bytes, keep});
@@ -221,9 +245,13 @@ const writeFolder = async (blob, title, keep) => {
     }
     const file = await handle.getFileHandle(filename, {create: true});
     const writable = await file.createWritable();
-    await writable.write(blob);
-    await writable.close();
-    const prefix = `${safeName(title)} autosave `;
+    try {
+        await writable.write(blob);
+        await writable.close();
+    } catch (error) {
+        await writable.abort().catch(() => {});
+        throw error;
+    }
     const names = [];
     for await (const [name, entry] of handle.entries()) {
         if (entry.kind === 'file' && name.startsWith(prefix) && name.endsWith('.sb3')) names.push(name);
@@ -236,7 +264,9 @@ const writeFolder = async (blob, title, keep) => {
 export const regrantFolder = async () => {
     const folder = await folderLabel();
     if (folder && folder.handle && folder.handle.requestPermission) {
-        await folder.handle.requestPermission({mode: 'readwrite'});
+        if (await folder.handle.requestPermission({mode: 'readwrite'}) !== 'granted') {
+            throw new Error(`Access to the folder "${folder.name}" was not granted`);
+        }
     }
     return refreshFolder();
 };
@@ -265,7 +295,20 @@ const projectTitle = (store = storeRef) => {
  * @returns {Promise<boolean>} whether a new version was stored
  */
 export const saveNow = async (reason = 'manual') => {
-    if (!vmRef || status.saving) return false;
+    if (!vmRef || restoring || pendingSave) return false;
+    return saveVersion(reason);
+};
+
+const saveVersion = (reason, preserveId) => {
+    let finish;
+    const saving = new Promise(resolve => { finish = resolve; });
+    pendingSave = saving;
+    // Queue capture in the same turn as saveNow, after publishing its promise.
+    finish(saveSnapshot(reason, preserveId));
+    return saving.finally(() => { pendingSave = null; });
+};
+
+const saveSnapshot = async (reason, preserveId) => {
     const vm = vmRef;
     const store = storeRef;
     const settings = readSettings();
@@ -282,25 +325,31 @@ export const saveNow = async (reason = 'manual') => {
         });
         const {blob, title} = snapshot;
         const digest = await digestOf(blob);
-        if (digest === lastDigest && reason !== 'manual') {
+        if (digest === lastDigest && (reason === 'auto' || reason === 'hidden')) {
             if (snapshot.revision === dirtyRevision) dirty = false;
             status = {...status, saving: false, lastError: ''};
             emit();
             return false;
         }
-        await tx('versions', 'readwrite', store => store.add({at: Date.now(), title, size: blob.size, reason, blob}));
+        const at = Date.now();
+        const id = await tx('versions', 'readwrite', store => store.add({at, title, size: blob.size, reason, blob}));
         lastDigest = digest;
         // A later edit or replacement may proceed while this finished snapshot
         // is persisted. It must not lose its own pending autosave signal.
         if (snapshot.revision === dirtyRevision) dirty = false;
-        await prune(settings.keep);
+        let lastError = '';
+        try {
+            await prune(readSettings().keep, preserveId);
+        } catch (error) {
+            lastError = String(error?.message || error);
+        }
         let folderError = '';
         try {
-            await writeFolder(blob, title, settings.keep);
+            await writeFolder(blob, title, settings.keep, at, id);
         } catch (error) {
             folderError = String(error && error.message || error);
         }
-        status = {...status, saving: false, lastSavedAt: Date.now(), lastError: '', folderError};
+        status = {...status, saving: false, lastSavedAt: at, lastSavedId: id, lastError, folderError};
         emit();
         return true;
     } catch (error) {
@@ -317,13 +366,36 @@ export const saveNow = async (reason = 'manual') => {
  * @returns {Promise<void>}
  */
 export const restoreVersion = async id => {
-    const record = await tx('versions', 'readonly', store => store.get(id));
-    if (!record || !record.blob) throw new Error('That autosave is no longer stored');
-    if (dirty || (storeRef && storeRef.getState().scratchGui.projectChanged)) await saveNow('before-restore');
-    // The shared loader (every way a project arrives uses it), fetched when needed.
-    const {default: loadProjectFile} = await import('./bw-project-load.js');
-    await loadProjectFile(vmRef, await record.blob.arrayBuffer(), `${safeName(record.title)}.sb3`);
-    lastDigest = '';
+    if (!vmRef) throw new Error('The project editor is still starting');
+    if (restoring) throw new Error('A project version is already being restored');
+    restoring = true;
+    try {
+        const record = await tx('versions', 'readonly', store => store.get(id));
+        if (!record?.blob) throw new Error('That autosave is no longer stored');
+        const [{default: loadProjectFile}, bytes] = await Promise.all([
+            import('./bw-project-load.js'), record.blob.arrayBuffer()
+        ]);
+        if (pendingSave) await pendingSave;
+        const revision = dirtyRevision;
+        const project = vmRef.runtime?.getTargetForStage?.();
+        if (project || dirty || storeRef?.getState().scratchGui.projectChanged) {
+            const backedUp = await saveVersion('before-restore', id);
+            if (!backedUp) throw new Error(status.lastError || 'Could not save the current project before restoring');
+            if (revision !== dirtyRevision || project !== vmRef.runtime?.getTargetForStage?.()) {
+                throw new Error('The current project changed during backup. Try restoring again.');
+            }
+        }
+        await loadProjectFile(vmRef, bytes, `${safeName(record.title)}.sb3`);
+        lastDigest = '';
+        try {
+            await prune(readSettings().keep);
+        } catch (error) {
+            status = {...status, lastError: String(error?.message || error)};
+            emit();
+        }
+    } finally {
+        restoring = false;
+    }
 };
 
 /**

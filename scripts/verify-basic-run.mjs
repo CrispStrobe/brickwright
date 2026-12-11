@@ -45,8 +45,16 @@ const runProfile = async ({value, label, artifact}) => {
     const run = page.getByTestId('bw-basic-run');
     let output = '';
     try {
-        if (await profile.locator(`option[value="${value}"]`).isDisabled()) {
+        // Profiles bound to another machine are disabled until "Allow other
+        // machines". Read the DOM property: Playwright's isDisabled() does not
+        // report a disabled <option> inside an enabled <select>.
+        const optionDisabled = () => profile.locator(`option[value="${value}"]`).evaluate(option => option.disabled);
+        if (await optionDisabled()) {
             await profile.selectOption('__all_profiles__');
+            // The override re-renders the list; a choice made before then is ignored.
+            await page.waitForFunction(expected => document.querySelector(
+                `[data-testid="bw-basic-profile"] option[value="${expected}"]`)?.disabled === false,
+            value, {timeout: 10000});
         }
         await profile.selectOption(value);
         await page.waitForFunction(expected => {

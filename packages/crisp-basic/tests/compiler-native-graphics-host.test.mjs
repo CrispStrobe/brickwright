@@ -8,17 +8,41 @@ import test from 'node:test';
 import {CompileError, compileSource} from '../src/compiler/index.mjs';
 import {runCompiledNativeGraphics} from '../src/compiled-native-graphics-host.mjs';
 
-const posix = {skip: process.platform === 'win32' && 'Native graphics pipes require POSIX; Windows CRT descriptor inheritance is not qualified'};
-const cc = process.env.CC || 'gcc';
+const posix = {skip: process.platform === 'win32' && 'Fixture uses POSIX descriptors or process groups'};
+const cc = process.env.CRISP_BASIC_C99_CC || process.env.CC || 'gcc';
 async function directory(t) {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-native-gfx-'));
     t.after(() => rm(dir, {recursive: true, force: true}));
     return dir;
 }
-async function compile(t, source, flags = []) {
-    const dir = await directory(t), cPath = path.join(dir, 'program.c'), exe = path.join(dir, 'program');
-    await writeFile(cPath, compileSource(source, {filename: 'native-gfx.bas', target: 'native', allowNativeGraphics: true}).c);
-    execFileSync(cc, ['-std=c99', '-O1', ...flags, cPath, '-lm', '-o', exe], {stdio: 'pipe'});
+async function compile(t, source, {flags = [], recordPid = false} = {}) {
+    const dir = await directory(t), cPath = path.join(dir, 'program.c'), exe = path.join(dir, process.platform === 'win32' ? 'program.exe' : 'program');
+    const {c} = compileSource(source, {filename: 'native-gfx.bas', target: 'native', allowNativeGraphics: true});
+    // Record the PID before entering BASIC so teardown can be checked even
+    // when the host closes the child's output pipes during cancellation.
+    await writeFile(cPath, recordPid ? '#define main basic_main\n' + c + String.raw`
+#undef main
+#include <stdio.h>
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
+
+int main(void) {
+#ifdef _WIN32
+    unsigned long pid = (unsigned long)_getpid();
+#else
+    unsigned long pid = (unsigned long)getpid();
+#endif
+    FILE *file = fopen("pid", "w");
+    if (!file) return 2;
+    int written = fprintf(file, "%lu\n", pid);
+    if (fclose(file) != 0 || written < 0) return 2;
+    return basic_main();
+}
+` : c);
+    execFileSync(cc, ['-std=c99', '-O1', ...flags, cPath, '-lm', '-o', exe], {stdio: 'pipe', windowsHide: true});
     return {dir, exe};
 }
 
@@ -67,7 +91,7 @@ const expectedArgs = [[10,20], [10,20], [5], [], [], [1], [1,-15,100,10],
     Uint8Array.from([72,101,108,108,111,0,255])];
 const answers = [[7], [0x112233], [65], [66], [120,240,4], [], [], [], [], [], [], [], [4], [9], [88], [42]];
 async function exerciseSurface(t, flags = []) {
-    const {exe} = await compile(t, surface, flags), output = [];
+    const {exe} = await compile(t, surface, {flags}), output = [];
     let next = 1;
     // LSan requires ptrace facilities unavailable in some execution hosts.
     // These flags qualify ASan/UBSan, not leak detection.
@@ -89,21 +113,21 @@ async function exerciseSurface(t, flags = []) {
     assert.deepEqual(result.stdout, Buffer.concat(output), 'final asynchronous output drains and callback edits cannot alter evidence');
     assert.ok(result.stdout.toString('latin1').endsWith('7|1122867|65|66|120,240,4|4,9|88|42\r\n'));
 }
-test('generated native code executes every graphics operation with exact bytes and async output ordering', posix, exerciseSurface);
+test('generated native code executes every graphics operation with exact bytes and async output ordering', exerciseSurface);
 test('generated graphics code executes all operations under ASan/UBSan', {
-    skip: process.platform !== 'linux' && 'Sanitizer execution is qualified on Linux; ordinary native execution runs on every POSIX host'
+    skip: process.platform !== 'linux' && 'Sanitizer execution is qualified on Linux; ordinary native execution runs on desktop hosts'
 }, t => exerciseSurface(t, ['-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']));
 
-test('generated binary fails closed without a host and preserves explicit provider error status', posix, async t => {
+test('generated binary fails closed without a host and preserves explicit provider error status', async t => {
     const {exe} = await compile(t, '10 PRINT POINT(0,0)\n20 END\n');
-    assert.throws(() => execFileSync(exe, {stdio:'pipe', env:{...process.env, CRISPBASIC_GFX_REQ_FD:'', CRISPBASIC_GFX_RES_FD:''}}),
+    assert.throws(() => execFileSync(exe, {stdio:'pipe', windowsHide:true, env:{...process.env, CRISPBASIC_GFX_REQ_FD:'', CRISPBASIC_GFX_RES_FD:''}}),
         error => error.status === 1 && /native graphics host pipe is not connected/.test(error.stderr.toString()));
     const result = await runCompiledNativeGraphics(exe, {provider:{request:()=>({status:2,results:[]})}});
     assert.equal(result.exitCode, 1);
     assert.match(result.stderr.toString(), /BASIC line 1: graphics host request failed/);
 });
 
-test('native pipe status 17 is error 17 under ON ERROR and report mode follows the handler', posix, async t => {
+test('native pipe status 17 is error 17 under ON ERROR and report mode follows the handler', async t => {
     const {exe} = await compile(t, `PRINT "start"
 PROCtry
 k%=GET
@@ -162,45 +186,78 @@ test('request watermark cannot regress or hide already delivered bytes', posix, 
     await assert.rejects(fixture("process.stdout.write('abc',()=>{fs.writeSync(3,packet({watermark:2n}));reply();});"), /watermark/);
 });
 
-for (const [name,reply] of [
-    ['missing result', undefined], ['empty result', []], ['fraction', [0.5]], ['NaN', [NaN]],
-    ['out-of-range result', [2147483648]], ['string result', ['1']], ['implicit zero object', {}],
-    ['missing object results', {status:0}], ['coerced status', {status:'0',results:[1]}],
-    ['nonzero status with result payload', {status:1,results:[1]}]
-]) test(`native provider rejects ${name}`, posix, async () => {
-    await assert.rejects(fixture('fs.writeSync(3,packet());reply();', {provider:{request:()=>reply}}), /graphics|results/);
+test('native provider rejects invalid responses to compiled graphics', async t => {
+    const {exe} = await compile(t, 'PRINT POINT(0,0)\nEND\n');
+    for (const [name, reply] of [
+        ['missing result', undefined], ['empty result', []], ['fraction', [0.5]], ['NaN', [NaN]],
+        ['out-of-range result', [2147483648]], ['string result', ['1']], ['implicit zero object', {}],
+        ['missing object results', {status:0}], ['coerced status', {status:'0',results:[1]}],
+        ['nonzero status with result payload', {status:1,results:[1]}]
+    ]) await t.test(name, async () => {
+        let calls = 0;
+        const run = runCompiledNativeGraphics(exe, {provider: {request() { calls++; return reply; }}});
+        await assert.rejects(run, error => {
+            assert.match(error.message, /graphics|results/);
+            assert.deepEqual(error.requests, [], 'invalid replies are excluded from the completed request trace');
+            return true;
+        });
+        assert.equal(calls, 1, 'the compiled program reached the provider');
+    });
 });
 
-test('provider request errors abort callbacks and reap the process before rejection', posix, async t => {
-    const dir=await directory(t), pidFile=path.join(dir,'pid'); let requestSignal;
-    const problem=Object.freeze(new Error('renderer failed'));
-    await assert.rejects(fixture('fs.writeSync(3,packet());reply();', {env:{GFX_TEST_PID:pidFile}, provider:{
-        async request(op,args,{signal}) {requestSignal=signal;throw problem;}
-    }}), error=>error.cause===problem && error.message==='renderer failed');
-    assert.equal(requestSignal.aborted,true);
-    wasReaped(await readFile(pidFile,'utf8'));
+test('native graphics host reaps the compiled program when a request fails', async t => {
+    const {dir, exe} = await compile(t, 'PRINT POINT(0,0)\nEND\n', {recordPid: true});
+    const pidFile = path.join(dir, 'pid');
+    await t.test('provider rejection aborts callbacks', async () => {
+        let requestSignal;
+        const problem = Object.freeze(new Error('renderer failed'));
+        const run = runCompiledNativeGraphics(exe, {cwd: dir, provider: {
+            async request(op, args, {signal}) {
+                requestSignal = signal;
+                throw problem;
+            }
+        }});
+        await assert.rejects(run, error => error.cause === problem && error.message === 'renderer failed');
+        assert.equal(requestSignal?.aborted, true);
+        wasReaped(await readFile(pidFile, 'utf8'));
+    });
+    await t.test('cancellation interrupts an uncooperative provider', async () => {
+        const controller = new AbortController();
+        let notify, requestSignal;
+        const entered = new Promise(resolve => { notify = resolve; });
+        const run = runCompiledNativeGraphics(exe, {cwd: dir, signal: controller.signal, provider: {
+            request(op, args, {signal}) {
+                requestSignal = signal;
+                notify();
+                return new Promise(() => {});
+            }
+        }});
+        await Promise.race([entered, run]);
+        assert.ok(requestSignal, 'the program sent a graphics request');
+        controller.abort();
+        await assert.rejects(run, {name: 'AbortError'});
+        assert.equal(requestSignal.aborted, true);
+        wasReaped(await readFile(pidFile, 'utf8'));
+    });
+    await t.test('the deadline interrupts an uncooperative provider', async () => {
+        let requestSignal;
+        const run = runCompiledNativeGraphics(exe, {cwd: dir, timeoutMs: 1500, provider: {
+            request(op, args, {signal}) {
+                requestSignal = signal;
+                return new Promise(() => {});
+            }
+        }});
+        await assert.rejects(run, /timed out/);
+        assert.equal(requestSignal?.aborted, true);
+        wasReaped(await readFile(pidFile, 'utf8'));
+    });
 });
-test('asynchronous output errors reject even after normal child exit', posix, async () => {
+test('asynchronous output errors reject even after normal child exit', async () => {
     let calls=0;
     await assert.rejects(fixture("process.stdout.write('tail');", {provider:{request(){calls++;return[1];},
         async onOutput(){await new Promise(resolve=>setImmediate(resolve));throw new Error('output failed');}
     }}), /output failed/);
     assert.equal(calls,0);
-});
-test('cancellation interrupts an uncooperative provider and reaps its child', posix, async t => {
-    const dir=await directory(t), pidFile=path.join(dir,'pid'), controller=new AbortController(); let notify, requestSignal;
-    const entered=new Promise(resolve=>{notify=resolve;});
-    const run=fixture('fs.writeSync(3,packet());reply();', {env:{GFX_TEST_PID:pidFile}, signal:controller.signal,
-        provider:{request(op,args,{signal}){requestSignal=signal;notify();return new Promise(()=>{});}}});
-    await entered;controller.abort();
-    await assert.rejects(run, error=>error.name==='AbortError');
-    assert.equal(requestSignal.aborted,true);wasReaped(await readFile(pidFile,'utf8'));
-});
-test('deadline interrupts an uncooperative provider and reaps its child', posix, async t => {
-    const dir=await directory(t), pidFile=path.join(dir,'pid');let requestSignal;
-    await assert.rejects(fixture('fs.writeSync(3,packet());reply();', {env:{GFX_TEST_PID:pidFile}, timeoutMs:500,
-        provider:{request(op,args,{signal}){requestSignal=signal;return new Promise(()=>{});}}}), /timed out/);
-    assert.equal(requestSignal.aborted,true);wasReaped(await readFile(pidFile,'utf8'));
 });
 
 // Every helper retains the transport pipes for five seconds and never closes
@@ -259,17 +316,21 @@ test('cancellation kills inherited-pipe helpers while a provider ignores its sig
     assert.match(await readFile(helperPidFile,'utf8'),/^\d+$/,'the helper actually started');
     wasReaped(await readFile(pidFile,'utf8'));
 });
-test('stdout and stderr share a hard output budget and requests have a separate finite budget', posix, async () => {
-    for(const fd of [1,2]) await assert.rejects(fixture(`fs.writeSync(${fd},Buffer.alloc(5));`,{maxOutputBytes:4}), /output exceeded/);
-    await assert.rejects(fixture('fs.writeSync(3,packet());reply();fs.writeSync(3,packet());reply();', {maxGraphicsRequests:1}), /exceeded 1 requests/);
+test('stdout and stderr share a hard output budget', async () => {
+    const script = 'fs.writeSync(1,Buffer.alloc(2));fs.writeSync(2,Buffer.alloc(3));';
+    const exact = await fixture(script, {maxOutputBytes: 5});
+    assert.equal(exact.exitCode, 0);
+    assert.equal(exact.stdout.length, 2);
+    assert.equal(exact.stderr.length, 3);
+    await assert.rejects(fixture(script, {maxOutputBytes: 4}), /output exceeded 4 bytes/);
 });
-test('retained request bytes bound repeated WIDTH payloads before provider effects', posix, async () => {
-    const script = 'for(let i=0;i<2;i++){fs.writeSync(3,packet({op:16,argc:65,payload:Buffer.alloc(65,65)}));reply();}';
-    const exact = await fixture(script, {maxGraphicsBytes: 2 * (28 + 65)});
+test('retained request bytes bound repeated WIDTH payloads before provider effects', async t => {
+    const {exe} = await compile(t, 'FOR i%=1 TO 2\nw%=WIDTH(STRING$(65,"A"))\nNEXT\nEND\n');
+    const exact = await runCompiledNativeGraphics(exe, {maxGraphicsBytes: 2 * (28 + 65), provider: {request: () => [1]}});
     assert.equal(exact.exitCode, 0);
     assert.equal(exact.requests.length, 2);
     let calls = 0;
-    await assert.rejects(fixture(script, {maxGraphicsBytes: 2 * (28 + 65) - 1,
+    await assert.rejects(runCompiledNativeGraphics(exe, {maxGraphicsBytes: 2 * (28 + 65) - 1,
         provider: {request(op, args) { calls++; args.fill(0); return [1]; }}
     }), cause => {
         assert.match(cause.message, /exceeded 185 graphics request bytes/);
@@ -279,16 +340,22 @@ test('retained request bytes bound repeated WIDTH payloads before provider effec
     });
     assert.equal(calls, 1, 'the second request is refused before renderer effects');
 });
-test('retained request bytes also charge headers for empty argument payloads', posix, async () => {
-    let calls = 0;
-    await assert.rejects(fixture('for(let i=0;i<3;i++){fs.writeSync(3,packet());reply();}', {
-        maxGraphicsBytes: 56, provider: {request() { calls++; return [1]; }}
-    }), cause => {
-        assert.match(cause.message, /exceeded 56 graphics request bytes/);
-        assert.equal(cause.requests.length, 2);
-        return true;
-    });
-    assert.equal(calls, 2);
+test('request count and retained bytes independently bound empty argument packets', async t => {
+    const {exe} = await compile(t, 'FOR i%=1 TO 3\np%=POS\nNEXT\nEND\n');
+    for (const [options, message] of [
+        [{maxGraphicsBytes: 56}, /exceeded 56 graphics request bytes/],
+        [{maxGraphicsRequests: 2}, /exceeded 2 requests/]
+    ]) {
+        let calls = 0;
+        const run = runCompiledNativeGraphics(exe, {...options, provider: {request() { calls++; return [1]; }}});
+        await assert.rejects(run, cause => {
+            assert.match(cause.message, message);
+            assert.equal(cause.requests.length, 2);
+            assert.deepEqual(cause.requests.map(({args}) => args.length), [0, 0]);
+            return true;
+        });
+        assert.equal(calls, 2);
+    }
 });
 test('multiple requests cannot be pipelined before the first response', posix, async () => {
     await assert.rejects(fixture('fs.writeSync(3,Buffer.concat([packet(),packet()]));reply();'), /Overlapping/);
@@ -311,16 +378,14 @@ test('normal fast exit after a zero-result reply is not an unfinished query', po
     assert.equal(result.requests.length,1);
     assert.equal(result.requests[0].operation,9);
 });
-test('spawn failures settle cleanly', posix, async () => {
-    await assert.rejects(runCompiledNativeGraphics('/nonexistent-crispbasic-native-graphics-executable',{provider:{request:()=>[1]}}), /ENOENT/);
+test('spawn failures settle cleanly', async t => {
+    const executable = path.join(await directory(t), 'missing.exe');
+    await assert.rejects(runCompiledNativeGraphics(executable, {provider: {request: () => [1]}}), /ENOENT/);
 });
-test('host options fail before spawning', posix, async () => {
+test('host options fail before spawning', async () => {
     for(const options of [{timeoutMs:0},{timeoutMs:Infinity},{maxOutputBytes:-1},{maxOutputBytes:67108865},
         {maxGraphicsBytes:0},{maxGraphicsBytes:Infinity},{maxGraphicsBytes:67108865},
         {maxGraphicsRequests:0},{input:'\u0100'},{input:{}},{signal:{}},{provider:{request:()=>[1],onOutput:3}}])
         await assert.rejects(fixture('process.exit(99);',options), /must|input|contains|exceeds/);
     const signal=AbortSignal.abort();await assert.rejects(fixture('process.exit(99);',{signal}),error=>error.name==='AbortError');
-});
-test('Windows reports its unqualified native descriptor boundary before spawn', {skip:process.platform!=='win32' && 'Windows-only boundary'}, async () => {
-    await assert.rejects(runCompiledNativeGraphics('never-spawn',{provider:{request:()=>[1]}}),/POSIX host/);
 });

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {ackActionPrefix, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {examplesForCode, matchesCodeExampleScope, galleryExamplesForCode} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -28,9 +28,9 @@ for (const language of ['c', 'pascal', 'modula2', 'ack-basic']) {
             const route = ackRouteFor(language, machine, platform);
             assert.ok(route);
             const profileFor = device => `${ackActionPrefix(route, device)}-run`;
-            const stage = examplesForCode.filter(example => example.runProfile === profileFor(null) &&
+            const stage = galleryExamplesForCode.filter(example => example.runProfile === profileFor(null) &&
                 matchesCodeExampleScope(example, {machine: 'stage', language}));
-            const board = examplesForCode.filter(example => example.runProfile === profileFor(machine) &&
+            const board = galleryExamplesForCode.filter(example => example.runProfile === profileFor(machine) &&
                 matchesCodeExampleScope(example, {machine, language}));
             assert.equal(stage.length, 12);
             assert.equal(board.length, 12);

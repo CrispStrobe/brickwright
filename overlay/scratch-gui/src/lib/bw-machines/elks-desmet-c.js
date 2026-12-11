@@ -2,6 +2,7 @@
 import {preserveDosFloppyFileCase, readDosFloppyFiles, writeDosFloppyFiles} from './kim1-xkim-fat.js';
 import {localFloppyMedia, pcXtFloppy} from './local-floppy.js';
 import {sha256Hex} from './activate.js';
+import {readGuestFileBytes} from './guest-file-bytes.js';
 
 const sourceName = 'DEMO.C';
 const decoder = new TextDecoder();
@@ -81,20 +82,29 @@ write_:
 `
 };
 
-async function readReleaseImage (file, release, signal) {
-    signal?.throwIfAborted();
+function checkReleaseImage (file, release) {
     if (file?.size !== release.size) throw new Error(`Choose the original ELKS 0.9.2 ${release.name}.`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.length !== release.size || await sha256Hex(bytes) !== release.sha256) {
+}
+
+async function readReleaseImage (file, release, signal) {
+    const bytes = await readGuestFileBytes(file, release.size, release.name, signal);
+    signal?.throwIfAborted();
+    const hash = await sha256Hex(bytes);
+    signal?.throwIfAborted();
+    if (hash !== release.sha256) {
         throw new Error(`ELKS 0.9.2 ${release.name} checksum differs.`);
     }
-    signal?.throwIfAborted();
     return bytes;
 }
 
-export async function prepareElksDesmetFloppy ([bootFile, compilerFile], signal) {
+export async function prepareElksDesmetFloppy (files, signal) {
+    signal?.throwIfAborted();
+    const [bootFile, compilerFile] = Array.isArray(files) ? files : [];
+    checkReleaseImage(bootFile, elksBootFloppy);
+    checkReleaseImage(compilerFile, elksCompilerDisk);
     const floppy = await readReleaseImage(bootFile, elksBootFloppy, signal);
     const hardDisk = await readReleaseImage(compilerFile, elksCompilerDisk, signal);
+    signal?.throwIfAborted();
     const root = readDosFloppyFiles(floppy);
     const bootOptions = decoder.decode(root.find(file => file.name === 'BOOTOPTS').bytes);
     const tools = readDosFloppyFiles(hardDisk, ['USR', 'DCC', 'BIN']);
@@ -109,20 +119,25 @@ export async function prepareElksDesmetFloppy ([bootFile, compilerFile], signal)
     ];
     const working = preserveDosFloppyFileCase(writeDosFloppyFiles(floppy, entries), tempNames);
     await verifySavedElksDesmet(working, signal);
+    signal?.throwIfAborted();
     return pcXtFloppy({title: 'DeSmet C on ELKS', bytes: working, cylinders: 80, sectors: 18,
         provenance: {source: 'local-elks-desmet-build'}});
 }
 
 export async function verifySavedElksDesmet (floppy, signal) {
     signal?.throwIfAborted();
-    if (await sha256Hex(floppy.subarray(0, 512)) !== bootSectorHash) {
+    const bootHash = await sha256Hex(floppy.subarray(0, 512));
+    signal?.throwIfAborted();
+    if (bootHash !== bootSectorHash) {
         throw new Error('Choose a prepared or saved DeSmet work floppy. The boot sector differs.');
     }
     const files = new Map(readDosFloppyFiles(floppy).map(({name, bytes}) => [name, bytes]));
     for (const [name, expected] of Object.entries(lessonFiles)) {
         signal?.throwIfAborted();
         const bytes = files.get(name);
-        if (!bytes || await sha256Hex(bytes) !== expected) {
+        const hash = bytes && await sha256Hex(bytes);
+        signal?.throwIfAborted();
+        if (hash !== expected) {
             throw new Error(`The saved DeSmet work floppy is missing or has changed ${name}.`);
         }
     }
@@ -133,7 +148,8 @@ export async function verifySavedElksDesmet (floppy, signal) {
 }
 
 export function elksDesmetCode ({config, fetcher}) {
-    const {bytes: floppy} = fetcher(config.slots.floppy);
+    const {bytes} = fetcher(config.slots.floppy);
+    const floppy = new Uint8Array(bytes);
     const source = readDosFloppyFiles(floppy).find(file => file.name === sourceName);
     if (!source) throw new Error('The DeSmet work floppy is missing DEMO.C.');
     return {
@@ -143,7 +159,7 @@ export function elksDesmetCode ({config, fetcher}) {
         text: decoder.decode(source.bytes).replace(/\r\n?/g, '\n'),
         rebuild (text, signal) {
             signal?.throwIfAborted();
-            if (!text.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(text)) {
+            if (typeof text !== 'string' || !text.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(text)) {
                 throw new Error('Use nonempty plain ASCII C source for DeSmet C.');
             }
             const lines = text.replace(/\r\n?/g, '\n');

@@ -89,6 +89,13 @@ test('revision 5 host operations 40-42 have exact shapes', () => {
     for (const operation of [39, 43]) assert.throws(() => graphicsOperation(operation), RangeError);
 });
 
+test('revision 6 wide host text preserves the revision 5 request', () => {
+    assert.equal(GRAPHICS_OPERATIONS.HOST_TEXT_WIDE, 54);
+    assert.equal(graphicsOperationRevision(54), 6);
+    assert.equal(graphicsOperationRevision(41), 5);
+    assert.deepEqual(graphicsOperation(54), {argumentsCount: 2, resultsCount: 16});
+});
+
 test('star commands compile by family on each route', () => {
     // Defaults are no-ops on every target and need no host.
     for (const target of ['native', 'wasm32-wasi']) {

@@ -7,7 +7,7 @@
 // as in scripts/audit-ide.mjs. The C toolchain command is the one
 // buildCompiledC uses for the native target; it is run directly here so the
 // warnings, timing and source adjustments are recorded. Usage:
-//   node validation/ide-e2e-20261204/build-ide.mjs OUTPUT_DIR [--upstream CHECKOUT] [--cc CC] [--only NAME] [--readable-menus] [--emit-only]
+//   node validation/ide-e2e-20261204/build-ide.mjs OUTPUT_DIR [--upstream CHECKOUT] [--cc CC] [--only NAME] [--readable-menus] [--emit-only] [--arch arm64|x64]
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -25,8 +25,11 @@ import {verifyNativeCompiledExecutable} from '../../src/compiler-targets.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const {values, positionals} = parseArgs({allowPositionals: true,
     options: {upstream: {type: 'string'}, cc: {type: 'string'}, only: {type: 'string'}, 'readable-menus': {type: 'boolean'},
-        'emit-only': {type: 'boolean'}}});
-if (positionals.length !== 1) throw new Error('Usage: build-ide.mjs OUTPUT_DIR [--upstream CHECKOUT] [--cc CC] [--only NAME] [--readable-menus] [--emit-only]');
+        'emit-only': {type: 'boolean'}, arch: {type: 'string'}}});
+if (positionals.length !== 1) throw new Error('Usage: build-ide.mjs OUTPUT_DIR [--upstream CHECKOUT] [--cc CC] [--only NAME] [--readable-menus] [--emit-only] [--arch arm64|x64]');
+const architecture = values.arch ?? process.arch;
+if (values.arch !== undefined && (process.platform !== 'darwin' || !['arm64', 'x64'].includes(architecture)))
+    throw new Error('--arch selects arm64 or x64 on macOS');
 const out = resolve(positionals[0]);
 mkdirSync(out, {recursive: true});
 const checkout = resolve(values.upstream || join(root, '.build/BBCSDL'));
@@ -35,7 +38,7 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 const lock = JSON.parse(readFileSync(join(root, 'ide/upstream.lock.json'), 'utf8')).bbcSDL;
 const libraries = loadLockedLibraries({checkout});
 const ccVersion = execFileSync(cc, ['--version'], {encoding: 'utf8'}).split('\n')[0];
-const receipt = {commit: lock.commit, cc, ccVersion, platform: process.platform, arch: process.arch, programs: []};
+const receipt = {commit: lock.commit, cc, ccVersion, platform: process.platform, arch: architecture, programs: []};
 function touchIDEStarter(source, bytes) {
     // PTR(PROCinit)+1 in the interpreter points at the first record after
     // DEF PROCinit. The two PRINT# strings write those records including
@@ -86,7 +89,15 @@ for (const file of lock.files) {
     if (touch) {
         adjusted = touch.source;
         sourceAdjustments.push('TouchIDE starter records from the locked binary');
-        if (process.arch === 'x64') {
+        if (process.platform === 'win32') {
+            for (const [original, replacement] of [['FreeSans,16', 'DejaVuSans,16'], ['FreeMono,16', 'DejaVuSansMono,16']]) {
+                if (adjusted.split(original).length !== 2)
+                    throw new Error('Locked TouchIDE Windows default font no longer matches: ' + original);
+                adjusted = adjusted.replace(original, replacement);
+            }
+            sourceAdjustments.push('use the packaged DejaVu defaults for Windows TouchIDE');
+        }
+        if (architecture === 'x64') {
             const keepInitializer = process.platform === 'linux';
             adjusted = touchIDEDirectorySort(adjusted, file.sha256, libraries['@lib$/sortlib.bbc'].sha256, {keepInitializer});
             sourceAdjustments.push(keepInitializer ? 'Linux x64 TouchIDE directory type/name sort via the bounded compiled @fn%(14)' :
@@ -107,8 +118,37 @@ for (const file of lock.files) {
             'ON ERROR LOCAL PROCmessagebox("SDLIDE", REPORT$, &30) : RESTORE ERROR : ENDPROC\n' +
             body + '\nRESTORE ERROR\nENDPROC');
         sourceAdjustments.push('show child launch errors in the SDLIDE dialog');
-        adjusted = fastSDLIDEMenus(adjusted);
-        sourceAdjustments.push('measure plain menu labels with the SDL graphics font and reuse unchanged menu frames');
+        if (process.platform === 'win32') {
+            const launch = adjusted.split('\n').filter(line => line.startsWith('SYS "WinExec",') && line.includes('bbcsdl'));
+            if (launch.length !== 1) throw new Error('Locked SDLIDE Windows interpreter launch no longer matches');
+            adjusted = adjusted.replace(launch[0],
+                'LOCAL launch%%, launchResult%\nlaunch%%=SYS("WinExec")\n' +
+                'IF launch%%=0 THEN ERROR 254,"Cannot run the SDLIDE child interpreter"\n' +
+                launch[0].replace('SYS "WinExec"', 'SYS launch%%').replace('bbcsdl', 'bbcsdl.exe') +
+                ' TO launchResult%\nIF launchResult%<=31 THEN ERROR 254,"Cannot run the SDLIDE child interpreter"');
+            sourceAdjustments.push('check the Windows SDLIDE child interpreter launch result');
+        }
+        const about = 'AboutBox% = FN_newdialog("About SDLIDE", 150, 72)';
+        const aboutButton = 'PROC_button(AboutBox%, "OK", 1, 58, 56, 34, 11, 0)';
+        if (adjusted.split(about).length !== 2 || adjusted.split(aboutButton).length !== 2)
+            throw new Error('Locked SDLIDE About dialog no longer matches');
+        adjusted = adjusted.replace(about, 'AboutBox% = FN_newdialog("About SDLIDE", 150, 83)')
+            .replace(aboutButton, 'PROC_static(AboutBox%, "Compiled and packaged by CrispBASIC", 106, 4, 54, 142, 9, SS_CENTER)\n' +
+                'PROC_button(AboutBox%, "OK", 1, 58, 67, 34, 11, 0)');
+        sourceAdjustments.push('credit CrispBASIC packaging in the SDLIDE About dialog');
+        if (architecture === 'x64') {
+            // The pinned sortlib supplies a machine-code address on desktop x64.
+            // Keep its initializer and use the bounded ascending sort at the two editor call sites.
+            const directorySort = 'C% = N%\nCALL Sort%%, type&(1), name$(1)';
+            const procedureSort = 'IF SortList% C% = N% : CALL Sort%%, d$(1), l%(1)';
+            if (libraries['@lib$/sortlib.bbc'].sha256 !== 'e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5' ||
+                !adjusted.includes('Sort%% = FN_sortinit(0,2)') || (adjusted.match(/Sort%%/gi) ?? []).length !== 3 ||
+                adjusted.split(directorySort).length !== 2 || adjusted.split(procedureSort).length !== 2)
+                throw new Error('Locked SDLIDE sort call sites no longer match');
+            adjusted = adjusted.replace(directorySort, 'C% = N%\nCALL @fn%(14), type&(1), name$(1)')
+                .replace(procedureSort, 'IF SortList% C% = N% : CALL @fn%(14), d$(1), l%(1)');
+            sourceAdjustments.push('use the compiled ascending sort for SDLIDE directory and procedure lists on x86-64');
+        }
         adjusted = loadSDLIDEKeywords(adjusted);
         sourceAdjustments.push('read the original LF-delimited keyword database');
         adjusted = writeSDLIDEColourSwatches(adjusted);
@@ -117,6 +157,8 @@ for (const file of lock.files) {
             adjusted = readableSDLIDEMenus(adjusted);
             sourceAdjustments.push('explicit SDLIDE menu text colours');
         }
+        adjusted = fastSDLIDEMenus(adjusted);
+        sourceAdjustments.push('measure menu labels and row height with the SDL graphics font and reuse unchanged menu frames');
     }
     let started = process.hrtime.bigint();
     const result = compileSource(adjusted, {target: 'native', numericProfile: 'native-bbcsdl', allowFileIO: true,
@@ -131,7 +173,8 @@ for (const file of lock.files) {
         continue;
     }
     const removeUnused = process.platform === 'darwin' ? '-Wl,-dead_strip' : '-Wl,--gc-sections';
-    const args = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections', cPath, removeUnused, '-lm', '-o', exe];
+    const archArgs = process.platform === 'darwin' ? ['-arch', architecture === 'x64' ? 'x86_64' : 'arm64'] : [];
+    const args = [...archArgs, '-std=c99', '-Os', '-ffunction-sections', '-fdata-sections', cPath, removeUnused, '-lm', '-o', exe];
     started = process.hrtime.bigint();
     const build = spawnSync(cc, args, {encoding: 'utf8', maxBuffer: 64 << 20});
     const buildMs = Number(process.hrtime.bigint() - started) / 1e6;
@@ -150,7 +193,7 @@ for (const file of lock.files) {
         const binary = readFileSync(exe);
         entry.binaryBytes = binary.length;
         entry.binarySha256 = sha256(binary);
-        entry.abi = verifyNativeCompiledExecutable(binary);
+        entry.abi = verifyNativeCompiledExecutable(binary, {architecture});
         if (companions) entry.companions = companions;
     }
     receipt.programs.push(entry);

@@ -6,7 +6,7 @@ import {nativeSDLGraphicsSource} from '../../src/native-sdl-graphics.mjs';
  * error handling, timer traps and CHAIN semantics. Replace only the
  * file transport for this trusted, local IDE experiment.
  */
-export function inProcessDispatchSource() {
+export function inProcessDispatchSource({windows = false} = {}) {
     let source = nativeSDLGraphicsSource();
     function replace(from, to) {
         if (source.split(from).length !== 2)
@@ -41,7 +41,7 @@ ENDIF`);
     replace('text$=STRING$(n%,CHR$0)\nIF n%>0 THEN\nFOR i%=1 TO n%\nMID$(text$,i%,1)=CHR$(BGET#f%)\nNEXT\nENDIF',
         'text$=STRING$(n%,CHR$0)\nIF n% THEN SYS bridgemem%%,PTR(text$),reqpos%%,n%');
     replace('WHEN 40:PROCoscli(text$):rc%=1', 'WHEN 40:PROCoscli(text$):syncPending%=TRUE:rc%=1');
-    replace('oserr$="":r%(0)=0\nIF osdir$', `oserr$="":r%(0)=0
+    if (!windows) replace('oserr$="":r%(0)=0\nIF osdir$', `oserr$="":r%(0)=0
 LOCAL previewRunner$, previewPrefix$, previewAccess%
 previewRunner$=@lib$+"../bbcsdl"
 previewPrefix$="RUN "+CHR$34+previewRunner$+CHR$34+" "
@@ -69,6 +69,17 @@ FOR j%=0 TO 7`);
     source = source.replaceAll('CLOSE#f%:f%=0', 'f%=0').replaceAll('BGET#f%', 'FNbyte(f%)');
     replace('CLOSE#0\nPROCrespond', 'PRINT message$\nPROCrespond');
 
+    if (windows) {
+        replace('SYS "chdir",d$ TO e%', 'SYS "_chdir",d$ TO e%');
+        replace('SYS "getcwd",cwd%%,4096', 'SYS "_getcwd",cwd%%,4096 TO cwdResult%%\nIF cwdResult%%=0 THEN ERROR 254,"Cannot resolve the Windows working directory"');
+    }
+    const library = windows ? 'editor.dll' : 'editor.dylib';
+    const load = windows ? 'SYS "SDL_LoadObject",bridge$ TO bridge%%' : 'SYS "dlopen",bridge$,2 TO bridge%%';
+    const symbol = windows ? 'SDL_LoadFunction' : 'dlsym';
+    const startWorker = windows ? `bridgeout%%=SYS("oswrch")
+IF bridgeout%%=0 THEN ERROR 254,"Missing host VDU callback"
+SYS bridgestart%%,@dir$,bridgeout%% TO bridgeerror%` : 'SYS bridgestart%%,@dir$ TO bridgeerror%';
+
     const start = source.indexOf('DEF FNword(f%)');
     const end = source.indexOf('REM Revision 4:', start);
     if (start < 0 || end <= start) throw new Error('Cannot locate the file transport helpers');
@@ -95,19 +106,19 @@ DEF PROCrespond(sequence%,code%,count%,message$)
 IF sequence% THEN SYS bridgereply%%,code%,count%,^r%(0),PTR(message$),LEN(message$)
 ENDPROC
 DEF PROCbridge
-bridge$=@dir$+"editor.dylib"
-SYS "getenv","CRISPBASIC_IN_PROCESS_LIBRARY" TO bridgepath%%
+bridge$=@dir$+"${library}"
+SYS "${windows ? 'SDL_getenv' : 'getenv'}","CRISPBASIC_IN_PROCESS_LIBRARY" TO bridgepath%%
 IF bridgepath%%<>0 THEN bridge$=$$bridgepath%%
-SYS "dlopen",bridge$,2 TO bridge%%
+${load}
 IF bridge%%=0 THEN ERROR 254,"Cannot load the compiled IDE library"
-SYS "dlsym",bridge%%,"crispbasic_sdl_start" TO bridgestart%%
-SYS "dlsym",bridge%%,"crispbasic_sdl_wait" TO bridgewait%%
-SYS "dlsym",bridge%%,"crispbasic_sdl_reply" TO bridgereply%%
-SYS "dlsym",bridge%%,"crispbasic_sdl_flush" TO bridgevdu%%
+SYS "${symbol}",bridge%%,"crispbasic_sdl_start" TO bridgestart%%
+SYS "${symbol}",bridge%%,"crispbasic_sdl_wait" TO bridgewait%%
+SYS "${symbol}",bridge%%,"crispbasic_sdl_reply" TO bridgereply%%
+SYS "${symbol}",bridge%%,"crispbasic_sdl_flush" TO bridgevdu%%
 bridgemem%%=SYS("SDL_memcpy")
 bridgezero%%=SYS("SDL_memset")
 IF bridgestart%%=0 OR bridgewait%%=0 OR bridgereply%%=0 OR bridgevdu%%=0 OR bridgemem%%=0 OR bridgezero%%=0 THEN ERROR 254,"Incomplete compiled IDE library"
-SYS bridgestart%%,@dir$ TO bridgeerror%
+${startWorker}
 IF bridgeerror% THEN ERROR 254,"Cannot start the compiled IDE worker"
 ENDPROC
 ` + source.slice(end);

@@ -188,7 +188,7 @@ test('the tab decides the route through this module, and in one place', () => {
     assert.match(src, /data-testid="bw-asm-assemble-menu"/, 'the ▶ button is gone');
     assert.match(src, /from '\.\.\/\.\.\/lib\/bw-asm\/assemble-route\.js'/,
         'the tab no longer routes through assemble-route.js');
-    assert.match(src, /out = await requestAssembly\(\{source, device, dialect: !machine && target === 'i8086' \? this\.state\.asmDialect : 'auto'\}\);/,
+    assert.match(src, /out = await requestAssembly\(\{source, device, dialect: !machine && target === 'i8086' \? this\.state\.asmDialect : 'auto', signal: build\.signal\}\);/,
         'the ▶ handler must call requestAssembly with NO injected assembler — ' +
         'an override here is a second local path that no gate runs');
     assert.equal(src.split('stc-compiler.vercel.app/assemble').length - 1, 0,
@@ -323,9 +323,37 @@ test('the ASM tab offers the selector for the 8086 only, passes the choice, and 
     const src = readFileSync(join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
     assert.match(src, /data-testid="bw-asm-dialect"/);
     assert.match(src, /asmTargetForDevice\(this\._asmDevice\(\)\) === 'i8086' && \(/, 'the selector is gated by the route function');
-    assert.match(src, /requestAssembly\(\{source, device, dialect: !machine && target === 'i8086' \? this\.state\.asmDialect : 'auto'\}\)/);
+    assert.match(src, /requestAssembly\(\{source, device, dialect: !machine && target === 'i8086' \? this\.state\.asmDialect : 'auto', signal: build\.signal\}\)/);
     assert.match(src, /this\.L\.asmDialectUsed\(out\.dialect\)/, 'the status line names the dialect used');
     for (const key of ['asmDialectLabel', 'asmDialectTitle', 'asmDialectNames', 'asmDialectUsed']) {
         assert.equal((src.match(new RegExp(`^\\s+${key}:`, 'gm')) || []).length, 2, `${key} must exist in EN and DE`);
     }
+});
+
+test('Stop aborts hosted assembly and preserves the cancellation reason', async () => {
+    const controller = new AbortController();
+    const entered = Promise.withResolvers();
+    const reason = new Error('Stopped');
+    const pending = requestAssembly({source: 'nop', device: 'z80', signal: controller.signal}, {
+        hostedFetch: async (_url, {signal}) => {
+            assert.equal(signal, controller.signal);
+            entered.resolve();
+            return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+        }
+    });
+    const checked = assert.rejects(pending, error => error === reason);
+    await entered.promise;
+    controller.abort(reason);
+    await checked;
+});
+
+test('Stop during local assembler loading throws away its completed image', async () => {
+    const controller = new AbortController();
+    const output = Promise.withResolvers();
+    const pending = requestAssembly({source: 'hlt', device: 'i8086', signal: controller.signal}, {
+        assembleLocal: () => output.promise
+    });
+    controller.abort();
+    output.resolve({bytes: Uint8Array.of(0xf4)});
+    await assert.rejects(pending, {name: 'AbortError'});
 });

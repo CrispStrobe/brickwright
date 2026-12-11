@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {openManualControls} from './lib/sim-lab-manual-controls.mjs';
+import {openSimLabExamples} from './lib/sim-lab-open-examples.mjs';
 
 const shots = 'artifacts/robot-lab-compact';
 mkdirSync(shots, {recursive: true});
@@ -117,7 +118,7 @@ try {
         assert.equal(await page.evaluate(() => window.__bwSimLab._pane.state.manualOverride), false);
         console.log(`PASS ${locale}: explicit manual override moves the physical shaft, stops on disable, folds away; Run uses 4× clock`);
 
-        await page.getByTestId('bw-sim-lab-examples').click();
+        await openSimLabExamples(page);
         const gallery = page.getByTestId('bw-sim-examples');
         await gallery.getByRole('searchbox').fill('clutch-bench');
         await gallery.locator('[data-model="clutch-bench.ldr"]').getByRole('button', {name: /Open model \+ program:|Modell \+ Programm öffnen:/}).click();

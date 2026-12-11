@@ -4,8 +4,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {
-    normalizeDeviceId,
-    resolveExampleBench
+    circuitGalleryExample, isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench
 } from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const example = {
@@ -55,4 +54,31 @@ test('device switching refuses before committing firmware when its reseated benc
     assert.ok(refusal >= 0, 'missing-bench refusal must exist');
     assert.ok(commit >= 0, 'retarget must atomically commit the authored source document');
     assert.ok(refusal < commit, 'missing-bench refusal must precede the source-document commit');
+});
+
+test('generated-only curated drawings remain loadable on their authored machine', () => {
+    const row = {authored: 'Arduino_Uno', files: {program: 'input.bw'},
+        devices: ['arduino_uno', 'PICO', 'pico', ' '],
+        benches: {Arduino_Uno: 'uno.json', Pico: 'pico.json'}};
+    assert.deepEqual(resolveExampleBench(row, 'arduino-uno'), {path: 'uno.json', retargeted: false});
+    assert.deepEqual(circuitGalleryExample(row).targets, ['arduino-uno', 'pico']);
+    assert.equal(circuitGalleryExample(row).files.circuit, 'uno.json');
+});
+
+test('an explicit wiring refusal outranks a cached generated path or override', () => {
+    const row = {...example, authored: 'stc12c5a60s2', transformRefused: {Arduino_Uno: 'D7 is unwired'}};
+    assert.deepEqual(resolveExampleBench(row, 'arduino-uno', undefined, 'override.json'),
+        {path: null, retargeted: true, error: 'D7 is unwired'});
+});
+
+test('shipped drawing-only lessons carry circuit notes and keep executable sources classified as programs', () => {
+    const folder = new URL('../overlay/scratch-gui/examples/', import.meta.url);
+    const index = JSON.parse(readFileSync(new URL('index.json', folder), 'utf8'));
+    const drawings = index.filter(row => row.files?.program && isDrawingOnlyExample(row));
+    assert.ok(drawings.length >= 500);
+    for (const example of drawings) {
+        const source = readFileSync(new URL(example.files.program, folder), 'utf8');
+        assert.ok(source.split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line)), example.id);
+    }
+    assert.equal(isDrawingOnlyExample(index.find(row => row.id === 'eater6502-bench')), false);
 });

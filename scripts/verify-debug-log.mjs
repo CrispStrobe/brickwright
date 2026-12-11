@@ -59,6 +59,51 @@ try {
     await open();
     assert.equal(await transcript.inputValue(), '');
     console.log('Debug log capture, Code and VM breadcrumbs, filter, clear, and disabled capture passed.');
+
+    await capture.check();
+    await dialog.getByRole('button', {name: 'Clear'}).click();
+    await dialog.getByRole('button', {name: 'Close'}).click();
+    await page.evaluate(() => {
+        window.dispatchEvent(new ErrorEvent('error', {error: new TypeError('Private exception payload')}));
+        window.dispatchEvent(new PromiseRejectionEvent('unhandledrejection', {
+            promise: Promise.resolve(), reason: 'Private rejection payload'
+        }));
+        const image = document.createElement('img');
+        document.body.appendChild(image);
+        image.dispatchEvent(new Event('error'));
+        image.remove();
+        document.body.dispatchEvent(new Event('webglcontextlost'));
+    });
+    const picker = page.getByTestId('bw-device-select');
+    await picker.selectOption('pico');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const examples = page.getByTestId('bw-code-examples-picker');
+    await examples.getByRole('button', {name: 'Automatic night light', exact: true}).click();
+    await page.waitForFunction(() => window.__bwExampleBench?.exampleId === '03-night-light');
+    await page.waitForFunction(() => sessionStorage.getItem('bw-diagnostic-session-v1')?.includes('handoff settled'));
+    await page.reload({waitUntil: 'domcontentloaded'});
+    await open();
+    const reopened = await transcript.inputValue();
+    for (const event of ['uncaught JavaScript error', 'unhandled promise rejection', 'resource load failed',
+        'WebGL context lost', 'machine switch started', 'machine switch settled', 'handoff requested', 'handoff settled']) {
+        assert.ok(reopened.includes(event), event);
+    }
+    assert.doesNotMatch(reopened, /Private exception payload|Private rejection payload|Private draft/);
+    await dialog.getByLabel('Severity').selectOption('error');
+    await dialog.getByLabel('Filter').fill('uncaught javascript');
+    assert.match(await transcript.inputValue(), /ERROR \[app\] uncaught JavaScript error.*TypeError.*#\d+/);
+    assert.doesNotMatch(await transcript.inputValue(), /promise rejection|resource load/);
+    await dialog.getByLabel('Filter').fill('does not match');
+    assert.equal(await transcript.getAttribute('placeholder'), 'No entries match the filters.');
+    assert.equal(await dialog.getByRole('button', {name: 'Copy'}).isDisabled(), true);
+    await capture.uncheck();
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('bw-diagnostic-session-v1')), null);
+    await dialog.getByRole('button', {name: 'Close'}).click();
+    await open();
+    assert.equal(await dialog.getByLabel('Filter').inputValue(), '');
+    assert.equal(await dialog.getByLabel('Severity').inputValue(), '');
+    console.log('Browser fault types, machine switches and example handoffs survive reload. Severity and privacy checks passed.');
 } finally {
     await browser.close();
 }
