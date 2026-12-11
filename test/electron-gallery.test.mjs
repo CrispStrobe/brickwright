@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {codeExampleBasicProfile, codeExampleVariantKey, examplesForCode, groupCodeExamples,
@@ -60,4 +62,15 @@ test('no legacy selection surface or substitute Electron execution engine', asyn
     assert.equal(routes.length, 1);
     assert.equal(routes[0].kind, 'export');
     assert.equal(routes[0].runnable, false);
+});
+
+test('the cross-platform audit counts each runnable edition on its own machine and profile exactly once', () => {
+    const script = fileURLToPath(new URL('../scripts/audit-code-example-coverage.mjs', import.meta.url));
+    const rows = JSON.parse(execFileSync(process.execPath, [script, '--cases'], {maxBuffer: 1 << 28}));
+    const ids = new Set(entries.map(example => example.id));
+    const actual = rows.flatMap(row => row.examples.filter(example => ids.has(example.id))
+        .map(example => [row.machine, row.language, row.profile, example.id]));
+    const expected = entries.filter(example => example.profile !== 'basic-ii')
+        .map(example => [example.machine, example.language, example.profile, example.id]);
+    assert.deepEqual(actual.sort(), expected.sort());
 });

@@ -31,6 +31,10 @@ function examplesForRoute (language, machine, route) {
         ...(route.riscvCompiler && {riscvCompiler: route.riscvCompiler})
     };
     const entries = examples.filter(example => {
+        // A lazy edition carries its own runtime. Mapping a regular source
+        // profile to an extra compiler action must not advertise that edition
+        // as runnable on the compiler target.
+        if (example.resource && example.profile && example.profile !== route.id) return false;
         if (!matchesCodeExampleScope(example, scope) &&
             !(scope.basicProfile === 'crispbasic' && route.id === 'crispbasic' &&
                 matchesCodeExampleScope(example, {...scope, machine: 'stage'}))) return false;
