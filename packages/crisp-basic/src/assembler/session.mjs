@@ -8,9 +8,19 @@ function stops(values, min) {
 }
 
 export async function createAssemblySession(source, {
-    assembler = 'nmos6502', input = '', maxInstructions, maxStatements, timeoutMs = 10000, workerURL
+    assembler = 'nmos6502', machine, keys, input = '', maxInstructions, maxStatements, timeoutMs = 10000, workerURL
 } = {}) {
     if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
+    if (machine !== undefined && (machine !== 'electron' || assembler !== 'nmos6502'))
+        throw new TypeError('Expected the Electron machine with nmos6502');
+    function held(values) {
+        if (values === undefined) return undefined;
+        if (!machine || !Array.isArray(values) || values.length > 128 ||
+            !Array.from(values).every(n => Number.isInteger(n) && n >= -128 && n <= -1))
+            throw new RangeError('Expected Electron keys as negative INKEY numbers');
+        return [...values];
+    }
+    const initialKeys = held(keys);
     if ([source, input].some(value => typeof value !== 'string' || value.length > 65536))
         throw new TypeError('Expected source and input strings up to 64 KiB each');
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 0x7fffffff)
@@ -24,7 +34,7 @@ export async function createAssemblySession(source, {
     const worker = node ? new (await import('node:worker_threads')).Worker(url, {execArgv: []}) :
         new Worker(url, {type: String(url).startsWith('blob:') ? 'classic' : 'module'});
     let pending, closed, timer;
-    let start = {source, options: {assembler, input, maxInstructions, maxStatements}};
+    let start = {source, options: {assembler, machine, keys: initialKeys, input, maxInstructions, maxStatements}};
 
     function finish(error) {
         if (closed) return;
@@ -52,11 +62,11 @@ export async function createAssemblySession(source, {
         worker.onmessageerror = () => finish(new Error('Invalid assembly worker message'));
     }
     return {
-        async resume(command = 'continue', {lines = [], addresses = [], watches = []} = {}) {
+        async resume(command = 'continue', {lines = [], addresses = [], watches = [], keys} = {}) {
             if (closed) throw closed;
             if (pending) throw new Error('Assembly worker already running');
             if (!['step', 'basic', 'continue'].includes(command)) throw new Error('Unknown assembly command');
-            const request = {start, command, lines: stops(lines, 1),
+            const request = {start, command, keys: held(keys), lines: stops(lines, 1),
                 addresses: stops(addresses, 0), watches: stops(watches, 0)};
             start = null;
             return new Promise((resolve, reject) => {

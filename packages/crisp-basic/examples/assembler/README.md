@@ -1,6 +1,6 @@
 # Run assembly subroutines from BASIC
 
-Choose NMOS 6502, W65C02 or [Z80](Z80.md) in the standalone lab. The
+Choose [Acorn Electron](ELECTRON.md), NMOS 6502, W65C02 or [Z80](Z80.md) in the standalone lab. The
 [Z80 walkthrough](Z80.md#follow-the-product-through-exx) covers alternate
 registers, indexed instructions, a memory table and stack operations.
 The examples below use the two 6502 profiles. See the

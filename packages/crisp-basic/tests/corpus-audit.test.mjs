@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {compileFixture, compilerProfiles, discoverCorpus, referenceRun, trackedFiles} from '../scripts/audit-corpus.mjs';
 import {prepareSource} from '../src/source.mjs';
+import {compileSource} from '../src/compiler/index.mjs';
 
 test('every tracked BASIC file is included exactly once in the corpus audit', async () => {
     const files = (await trackedFiles()).filter(filename => /\.(?:bas|bbc)$/i.test(filename));
@@ -33,6 +34,29 @@ test('the corpus gate does not turn a new unsupported construct into a passing r
     error => error.code === 'forbidden-feature' && error.line === 1 && error.basicLine === 100);
     assert.throws(() => compileFixture({id: 'interpreter:fixed line input and byte input', filename: 'changed.bas',
         source: 'END\n'}, compilerProfiles[0]), /refusal unexpectedly became accepted/);
+});
+
+test('six Electron lessons require the guest and compile on both explicit 6502 WebAssembly targets', async () => {
+    const lessons = (await discoverCorpus()).filter(f => f.sourcePath.startsWith('examples/assembler/electron/'));
+    assert.equal(lessons.length, 6);
+    for (const lesson of lessons) {
+        for (const profile of compilerProfiles) {
+            const result = compileFixture(lesson, profile);
+            assert.equal(result.status, 'expected-refusal', lesson.id);
+            assert.equal(result.diagnostics[0].code, profile.numericProfile === 'native-bbcsdl'
+                ? 'unsupported-assembler' : 'unsupported-memory-profile');
+        }
+        for (const backend of ['native', 'binary64']) {
+            const result = await referenceRun(lesson, backend, {});
+            assert.equal(result.status, 'unavailable-host-feature', lesson.id);
+            assert.match(result.reason, /Electron memory map/);
+        }
+        for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+            const options = {filename: lesson.filename, assembler: 'nmos6502', target};
+            const output = compileSource(lesson.source, options);
+            assert.deepEqual(output.sourceMap, prepareSource(lesson.source, options).sourceMap, lesson.id);
+        }
+    }
 });
 
 test('all eighteen starter activities retain precise SDL boundaries in all census profiles', async () => {

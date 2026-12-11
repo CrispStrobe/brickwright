@@ -4,7 +4,7 @@ import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
 import {CRISPBASIC_CIRCUIT_PROFILE} from './bw-matrix/code-languages.js';
-import basic6502Lessons, {w65c02Lessons, z80Lessons} from './code-example-basic-6502.js';
+import basic6502Lessons, {electronLessons, w65c02Lessons, z80Lessons} from './code-example-basic-6502.js';
 import {basicCompactLessons, basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {CRISPBASIC_CPM_PROFILE, crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
@@ -370,6 +370,7 @@ export const codeExampleStage = [
     ...basicCompactLessons('CP/M').map(lesson => entry(lesson, 'basic', lesson.basic, 'z80', 'simulator',
         {profile: CRISPBASIC_CPM_PROFILE})),
     ...basic6502Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbc6502'})),
+    ...electronLessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'electron6502'})),
     ...w65c02Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbcw65c02'})),
     ...z80Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbcz80asm'})),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',

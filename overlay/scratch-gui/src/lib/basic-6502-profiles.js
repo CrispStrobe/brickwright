@@ -3,6 +3,7 @@
 // selected CPU. This module has no dependency on the optional assembler.
 const cpus = new Map([
     ['bbc6502', Object.freeze({assembler: 'nmos6502', label: 'NMOS 6502'})],
+    ['electron6502', Object.freeze({assembler: 'nmos6502', machine: 'electron', label: 'Acorn Electron'})],
     ['bbcw65c02', Object.freeze({assembler: 'w65c02', label: 'W65C02'})],
     // The Z80 machine's 'bbc' route boots BBCBASIC.COM. This in-app profile
     // only executes isolated subroutines in the same worker as the 6502.

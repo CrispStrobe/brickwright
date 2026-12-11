@@ -6,7 +6,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 import {chromium} from 'playwright';
-import lessons, {w65c02Lessons, z80Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
+import lessons, {electronLessons, w65c02Lessons, z80Lessons} from '../overlay/scratch-gui/src/lib/code-example-basic-6502.js';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 import {p5BuildServer} from './lib/p5-build-server.mjs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
@@ -22,6 +22,9 @@ const [multiply, parameters, flag, z80Multiply, z80Table] = await Promise.all([
     supplier('multiply'), supplier('parameters'), supplier('flag', 'w65c02'),
     supplier('multiply', 'z80'), supplier('table', 'z80')
 ]);
+const [pixels, keys] = await Promise.all([supplier('pixels', 'electron'), supplier('keys', 'electron')]);
+const electronProject = {name: 'electron-pixels.sb3', id: 'electron6502',
+    source: pixels.replace('#&FF', '#&AA'), result: ['Cursor', 5, 2, 'Byte', 170]};
 const ordinary = 'PRINT "ordinary"\nEND\n';
 const edited = multiply.replace('base%=7', 'base%=30');
 const originalResult = [42, 70, 0, 54, 90, 0];
@@ -159,7 +162,13 @@ async function gallery (page) {
     await runGallery(page, 'bbcz80asm', z80Lessons, {
         multiply: [42], table: z80TableResult, indexed: [34], stack: [52, 18], real: [10.5, 21]
     });
+    await select(page, 'electron6502');
+    await runGallery(page, 'electron6502', electronLessons, {
+        pixels: ['Cursor', 5, 2, 'Byte', 255], colour: [], keys: ['BASIC', 0, 0, 'MOS', 0, 0],
+        tone: ['Hz', '440.140845'], irq: ['IRQ', 1], strings: []
+    });
     await select(page, 'bbc6502');
+    await button(page, 'electron').waitFor({state: 'detached'});
     await button(page, 'step').waitFor();
     await button(page, 'registers').waitFor({state: 'detached'});
 }
@@ -177,7 +186,21 @@ async function runGallery (page, cpu, rows, expected) {
         if (lesson.id === 'line') assert.equal(await button(page, 'input').inputValue(), 'Ada\n');
         await Promise.all([execution(page), run(page)]);
         await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
-        assert.deepEqual((await output(page).textContent()).trim().split(/\s+/), expected[lesson.id].map(String), lesson.id);
+        if (lesson.id === 'strings') {
+            assert.equal(await output(page).count(), 0);
+            assert.deepEqual(await samplePixels(page, 156, 131, 8), Array(8).fill(7));
+            await screenshot(page, 'electron-strings');
+        } else if (lesson.id === 'colour') {
+            assert.equal(await output(page).count(), 0);
+            assert.deepEqual(await samplePixels(page, 0, 0, 8, 32), [1, 3, 2, 6, 4, 5, 7, 0]);
+            await screenshot(page, 'electron-colour');
+        } else {
+            assert.deepEqual((await output(page).textContent()).trim().split(/\s+/), expected[lesson.id].map(String), lesson.id);
+        }
+        if (lesson.id === 'tone') {
+            assert.match(await button(page, 'preview').innerText(), /440\.14 Hz/);
+            await button(page, 'preview').click();
+        }
         if (lesson.id === 'mos') {
             assert.match(await button(page, 'screen').textContent(), /MODE 7.*40×25.*MOS calls 13/);
             assert.match(await output(page).textContent(), /^\n\n     Hello/);
@@ -212,7 +235,11 @@ async function restoreProject (page, buffer, project) {
         document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root.view.state.doc.toString() === source, project);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
     await Promise.all([execution(page), run(page)]);
-    await assertNumbers(page, project.result);
+    if (project.id === 'electron6502') {
+        await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
+        assert.deepEqual((await output(page).textContent()).trim().split(/\s+/), project.result.map(String));
+        assert.deepEqual(await samplePixels(page, 0, 0, 8), [7, 0, 7, 0, 7, 0, 7, 0]);
+    } else await assertNumbers(page, project.result);
 }
 
 async function trace (page) {
@@ -362,6 +389,65 @@ async function traceZ80 (page) {
     console.log('PASS Z80 completion, stack, EXX at 170 T, BASIC return, table write and separate edited drafts');
 }
 
+// Read the rendered canvas, independent of RAM and the worker's pixel buffer.
+// A nonzero row stride samples one pixel from each horizontal colour band.
+async function samplePixels (page, x, y, count, stride = 0) {
+    return button(page, 'electron-canvas').evaluate((canvas, {x, y, count, stride}) => {
+        const context = canvas.getContext('2d');
+        return Array.from({length: count}, (_, i) => {
+            const [r, g, b, a] = context.getImageData(x + (stride ? 0 : i), y + i * stride, 1, 1).data;
+            return a === 255 ? (r + 2 * g + 4 * b) / 255 : -1;
+        });
+    }, {x, y, count, stride});
+}
+
+async function traceElectron (page) {
+    await select(page, 'electron6502');
+    await button(page, 'key-66').waitFor();
+    assert.equal(await source(page), pixels);
+    await button(page, 'watches').fill('&3000');
+    await button(page, 'addresses').fill('&2009');
+    const [worker] = await Promise.all([execution(page), run(page)]);
+    await activeLine(page, 'LDA #&FF', 'address', 11);
+    assert.deepEqual(await samplePixels(page, 0, 0, 8), Array(8).fill(0));
+    await button(page, 'addresses').fill('');
+    await button(page, 'step').click();
+    await activeLine(page, 'STA &3000', 'write', 12);
+    assert.match(await button(page, 'screen').innerText(), /Cursor \(5, 2\)/);
+    assert.equal(await button(page, 'ram').locator('.watched.written').innerText(), 'FF');
+    assert.deepEqual(await samplePixels(page, 0, 0, 9), [7, 7, 7, 7, 7, 7, 7, 7, 0]);
+    assert.deepEqual(await samplePixels(page, 0, 1, 8), Array(8).fill(0));
+    await button(page, 'electron-canvas').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.match(await button(page, 'pixel').innerText(), /&3001 = 00/);
+    await button(page, 'step').click();
+    await activeLine(page, 'LDA #&81', 'cpu', 13);
+    await button(page, 'step').click();
+    await activeLine(page, 'STA &3001', 'cpu', 14);
+    assert.deepEqual(await samplePixels(page, 0, 1, 8), [7, 0, 0, 0, 0, 0, 0, 7]);
+    assert.match(await button(page, 'pixel').innerText(), /&3001 = 81/);
+    await screenshot(page, 'electron-step');
+    await Promise.all([worker.waitForEvent('close'), button(page, 'continue').click()]);
+
+    await typeIntoEditor(page, keys);
+    await button(page, 'watches').fill('&0070');
+    await button(page, 'key-1').click();
+    await button(page, 'key-66').click();
+    await run(page);
+    await activeLine(page, 'STX &70', 'write', 10);
+    await button(page, 'key-66').click();
+    await button(page, 'continue').click();
+    await output(page).filter({hasText: /BASIC\s+-1\s+-1\s+MOS\s+255\s+0/}).waitFor();
+    await button(page, 'release').click();
+    await button(page, 'watches').fill('');
+
+    await typeIntoEditor(page, electronProject.source);
+    await run(page);
+    await output(page).filter({hasText: /Byte 170/}).waitFor();
+    assert.deepEqual(await samplePixels(page, 0, 0, 8), [7, 0, 7, 0, 7, 0, 7, 0]);
+    console.log('PASS Electron display at STA, cursor, step, key change between scans and edited byte');
+}
+
 async function cancel (page) {
     const pause = async () => {
         const [worker] = await Promise.all([execution(page), button(page, 'step').click()]);
@@ -406,6 +492,8 @@ try {
     const cmosSaved = await saveProject(page, cmosProject);
     await traceZ80(page);
     const z80Saved = await saveProject(page, z80Project);
+    await traceElectron(page);
+    const electronSaved = await saveProject(page, electronProject);
     console.log('PASS disconnected project download and archive inspection');
     await page.close();
 
@@ -434,9 +522,11 @@ try {
     await restoreProject(page, z80Saved, z80Project);
     assert.match(await button(page, 'registers').innerText(), /HL′ 003F/);
     await screenshot(page, 'z80-reopened');
+    await restoreProject(page, electronSaved, electronProject);
+    await screenshot(page, 'electron-reopened');
     assert.deepEqual(serviceRequests, []);
     assert.deepEqual(errors, []);
-    console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0), W65C02 (0 0) and Z80 (63)');
+    console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0), W65C02 (0 0), Z80 (63) and Electron (&AA)');
 } catch (error) {
     if (page && !page.isClosed()) {
         try {

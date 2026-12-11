@@ -72,7 +72,7 @@ const importer = readFileSync(new URL(
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async runBasic () {', 'commandBasic6502 (command) {', 'stopBasic6502 () {',
-    "async resumeBasic6502 (command, {addresses = [], watches = [], input = ''} = {}) {",
+    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys} = {}) {",
     'stopCodeRun () {', 'disposeCodeRun () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n')
     .replace('import(/* webpackIgnore: true */ url.href)', 'loadWorkerModule(url)');
@@ -434,4 +434,115 @@ test('the importer displays MOS cells without VDU command bytes and keeps the ra
     assert.deepEqual([...line.memory.slice(0x710, 0x716)], [71, 114, 97, 99, 101, 13]);
     await editor.commandBasic6502('continue');
     assert.equal(normalized(editor.state.output), 'Name? Grace Hello, Grace Length 5');
+});
+
+const electron = basicProfileFor(null, 'electron6502');
+const electronExamples = examplesForCode.filter(item => item.profile === electron.id);
+const electronResults = {pixels: 'Cursor 5 2 Byte 255', colour: '', keys: 'BASIC 0 0 MOS 0 0',
+    tone: 'Hz 440.140845', irq: 'IRQ 1', strings: ''};
+
+test('Electron has a separate in-app route and six editable bilingual examples', () => {
+    const offline = {remoteImages: false, remoteToolchains: false};
+    const entry = codeIdeRouteSummary('basic', null, offline).routes.find(row => row.id === electron.id);
+    assert.ok(entry.available);
+    assert.equal(entry.output.format, 'Acorn Electron · BBC BASIC + 6502');
+    assert.deepEqual(electron.inlineCpu, {assembler: 'nmos6502', label: 'Acorn Electron', machine: 'electron'});
+    for (const device of ['eater6502', 'z80', 'pico']) assert.ok(!basicProfileCompatible(electron, device));
+    assert.deepEqual(electronExamples.map(row => row.id), Object.keys(electronResults).map(id => 'basic-electron6502-' + id));
+    assert.equal(electron.starter, electronExamples[0].source);
+    for (const item of electronExamples) {
+        assert.equal(matchesCodeExampleScope(item, {...scope, basicProfile: electron.id}), true);
+        for (const basicProfile of ['bbc6502', 'bbcw65c02', 'bbcz80asm', 'bbc', 'crispbasic']) {
+            assert.equal(matchesCodeExampleScope(item, {...scope, basicProfile}), false);
+        }
+        for (const locale of ['en', 'de']) assert.ok(item.title[locale] && item.description[locale]);
+    }
+});
+
+for (const [id, output] of Object.entries(electronResults)) {
+    test('Electron worker runs the exact supplier lesson ' + id, async t => {
+        const {source} = electronExamples.find(item => item.id === 'basic-electron6502-' + id);
+        const reference = new URL('../packages/crisp-basic/examples/assembler/electron/' + id + '.bas', import.meta.url);
+        assert.equal(source, readFileSync(reference, 'utf8').replace(/\r\n/g, '\n'));
+        const editor = fixture();
+        t.after(() => editor.stopBasic6502());
+        await editor.applyBasicProfile(electron);
+        editor.setActiveCode(source);
+        await editor.runBasic();
+        const snapshot = editor.state.assemblySnapshot;
+        assert.equal(snapshot.reason, 'end');
+        assert.equal(normalized(editor.state.output || ''), output);
+        const frame = snapshot.electron;
+        assert.ok(frame && snapshot.instructions > 0);
+        if (id === 'colour') {
+            assert.equal(frame.width, 160);
+            assert.equal(frame.height, 256);
+            const bands = [1, 3, 2, 6, 4, 5, 7, 0];
+            assert.equal(frame.pixels.length, 160 * 256);
+            assert.ok(frame.pixels.every((rgb, idx) => rgb === bands[Math.floor(idx / (160 * 32))]));
+        } else if (id === 'strings') {
+            assert.equal(snapshot.memory[0x5940], 0x88);
+            assert.deepEqual([...new Set(frame.pixels)].sort(), [0, 5, 6, 7]);
+            assert.equal(frame.pixels[128 * frame.width + 160], 7);
+        } else if (id === 'tone') {
+            assert.equal(frame.sound.enabled, true);
+            assert.equal(frame.sound.divisor, 70);
+            assert.equal(frame.sound.hz, 31250 / 71);
+            assert.equal(snapshot.memory[0xfe07], 2);
+        } else if (id === 'irq') {
+            assert.equal(snapshot.memory[0x72], 1);
+            assert.equal(frame.irq, false);
+        }
+    });
+}
+
+test('Electron video changes at the CPU write, then an edited byte survives the project round trip', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(electron);
+    await editor.resumeBasic6502('continue', {addresses: [0x2009]});
+    const before = editor.state.assemblySnapshot;
+    assert.equal(before.reason, 'address');
+    assert.equal(before.event.step.source.line, 11);
+    assert.equal(before.memory[0x3000], 0);
+    assert.equal(before.electron.pixels.some(Boolean), false);
+    await editor.resumeBasic6502('step', {watches: [0x3000]});
+    const after = editor.state.assemblySnapshot;
+    assert.equal(after.reason, 'write');
+    assert.equal(after.event.step.source.line, 12);
+    assert.equal(after.memory[0x3000], 255);
+    assert.deepEqual([...after.electron.pixels.slice(0, 9)], [7, 7, 7, 7, 7, 7, 7, 7, 0]);
+    assert.deepEqual([after.screen.x, after.screen.y, after.memory[0x70], after.memory[0x71]], [5, 2, 5, 2]);
+    assert.equal(before.electron.pixels.some(Boolean), false);
+    editor.stopBasic6502();
+    const edited = electron.starter.replace('#&FF', '#&AA');
+    editor.setActiveCode(edited);
+    await editor.applyBasicProfile(profile);
+    assert.equal(editor.activeCode(), profile.starter);
+    await editor.applyBasicProfile(electron);
+    assert.equal(editor.activeCode(), edited);
+    const saved = readCodeDocument(JSON.parse(serializeCodeDocument(editor.codeDocumentSnapshot())));
+    assert.equal(saved.generationOptions.basicProfile, 'electron6502');
+    const reopened = fixture();
+    t.after(() => reopened.stopBasic6502());
+    const restored = reopened.codeDocumentState(saved);
+    reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, saved)});
+    assert.equal(reopened.activeCode(), edited);
+    await reopened.runBasic();
+    assert.equal(normalized(reopened.state.output), 'Cursor 5 2 Byte 170');
+    assert.deepEqual([...reopened.state.assemblySnapshot.electron.pixels.slice(0, 8)], [7, 0, 7, 0, 7, 0, 7, 0]);
+});
+
+test('the importer updates held keys at a watchpoint without restarting the processor', async t => {
+    const editor = fixture();
+    t.after(() => editor.stopBasic6502());
+    await editor.applyBasicProfile(electron);
+    editor.setActiveCode(electronExamples.find(item => item.id === 'basic-electron6502-keys').source);
+    await editor.resumeBasic6502('continue', {keys: [-1, -66], watches: [0x70]});
+    assert.equal(editor.state.assemblySnapshot.reason, 'write');
+    assert.deepEqual(editor.state.assemblySnapshot.electron.keys, [-1, -66]);
+    assert.equal(editor.state.assemblySnapshot.memory[0x70], 255);
+    await editor.resumeBasic6502('continue', {keys: [-1]});
+    assert.equal(normalized(editor.state.output), 'BASIC -1 -1 MOS 255 0');
+    assert.deepEqual(editor.state.assemblySnapshot.electron.keys, [-1]);
 });

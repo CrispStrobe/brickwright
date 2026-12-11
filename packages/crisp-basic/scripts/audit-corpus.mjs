@@ -72,6 +72,12 @@ const assemblyFiles = new Map([
     ['nmos6502/mos', 5, 12, 2, 6],
     ['nmos6502/line', 6, 8, 2, 6],
     ['nmos6502/real', 5, 8, 2, 6],
+    ['electron/colour', 6, 12, 3, 6],
+    ['electron/irq', 6, 12, 3, 6],
+    ['electron/keys', 5, 8, 3, 6],
+    ['electron/pixels', 6, 8, 4, 6],
+    ['electron/strings', 17, 12, 14, 6],
+    ['electron/tone', 6, 8, 4, 6],
     ['z80/real', 5, 8, 2, 6],
     ['w65c02/flag', 4, 11, 1, 5]
 ].map(([name, line, column, dimLine, dimColumn]) => [`examples/assembler/${name}.bas`, {
@@ -192,6 +198,11 @@ function expectedOutcome(fixture, backend) {
 }
 
 export async function referenceRun(fixture, backend, options) {
+    if (isAssemblyFixture(fixture.sourcePath) && fixture.sourcePath.startsWith('examples/assembler/electron/')) {
+        return {status: 'unavailable-host-feature',
+            reason: 'Requires the NMOS 6502 guest and Electron memory map. See examples/assembler/ELECTRON.md ' +
+                'and tests/assembler-electron-wasm.test.mjs for the two compiled execution targets.'};
+    }
     if (isAssemblyFixture(fixture.sourcePath)) return {status: 'unavailable-host-feature',
         reason: 'Requires the matching assembler and CPU. Run the profile-specific checks in examples/assembler/EXISTING.md ' +
             'or the explicitly selected NMOS 6502 guest. The generic audit must never execute a listing on a different CPU.'};

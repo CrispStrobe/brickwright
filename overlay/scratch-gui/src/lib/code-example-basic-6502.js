@@ -338,3 +338,135 @@ END`),
 120 PRINT value
 130 END`)
 ];
+
+export const electronLessons = [
+    lesson('pixels', 'Light eight pixels with one store', 'Mit einem Schreibzugriff acht Pixel setzen',
+        'Watch &3000. Compare &70 and &71 with the cursor. Step twice to draw the next row. Try &AA instead of &FF.',
+        'Beobachte &3000. Vergleiche &70 und &71 mit dem Cursor. Zwei Schritte zeichnen die nächste Zeile. Ersetze &FF durch &AA.',
+        basicProfileFor(null, 'electron6502').starter),
+    lesson('colour', 'Paint eight colour bands', 'Acht Farbstreifen zeichnen',
+        'Watch &3A00 for the first yellow pixels. Change &03 to &30 in the colour table to turn the red band blue.',
+        'Beobachte &3A00 für die ersten gelben Pixel. Ersetze in der Farbtabelle &03 durch &30, um den roten Streifen blau zu färben.',
+        `10 REM Eight bands of ten pages each
+20 MODE 2
+30 DIM code% 63
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 LDA #0:STA &70
+80 LDA #&30:STA &71
+90 LDX #0:LDY #0
+100 .band LDA #10:STA &72
+110 LDA colours,X
+120 .fill STA (&70),Y
+130 INY:BNE fill
+140 INC &71:DEC &72:BNE fill
+150 INX:CPX #8:BNE band
+160 RTS
+170 .colours EQUB &03:EQUB &0F
+180 EQUB &0C:EQUB &3C
+190 EQUB &30:EQUB &33
+200 EQUB &3F:EQUB &00
+210 ]
+220 NEXT
+230 CALL code%
+240 END`),
+    lesson('keys', 'Scan two keys', 'Zwei Tasten abfragen',
+        'Select Shift and A. Watch &0070, release A and continue. Compare the earlier BASIC scan with the two MOS calls.',
+        'Wähle Umschalt und A. Halte bei &0070, löse A und setze fort. Vergleiche die BASIC-Abfrage mit den beiden MOS-Aufrufen.',
+        `10 REM Compare Shift and A in BASIC and MOS
+20 MODE 0
+30 DIM code% 31
+40 P%=code%
+50 [OPT 2
+60 LDA #129
+70 LDX #&FF
+80 LDY #&FF
+90 JSR &FFF4
+100 STX &70
+110 LDA #129
+120 LDX #&BE
+130 LDY #&FF
+140 JSR &FFF4
+150 STX &71
+160 RTS
+170 ]
+180 PRINT "BASIC ";INKEY(-1);" ";INKEY(-66)
+190 CALL code%
+200 PRINT "MOS ";?&70;" ";?&71
+210 END`),
+    lesson('tone', 'Tune the Electron', 'Den Electron stimmen',
+        'Watch &FE07, then preview the tone. Change n%=70 to n%=141 and compare the two frequencies.',
+        'Beobachte &FE07 und höre dir den Ton an. Ändere n%=70 in n%=141 und vergleiche die beiden Frequenzen.',
+        `10 REM The ULA divides 31250 by n%+1
+20 MODE 0
+30 n%=70
+40 DIM code% 15
+50 P%=code%
+60 [OPT 2
+70 LDA #n%
+80 STA &FE06
+90 LDA #2
+100 STA &FE07
+110 RTS
+120 ]
+130 CALL code%
+140 PRINT "Hz ";31250/(n%+1)
+150 END`),
+    lesson('irq', 'Return from a timer interrupt', 'Aus einem Timer-Interrupt zurückkehren',
+        'Watch &0072. Inspect the stacked return address, then step through PLA and RTI to resume the wait loop.',
+        'Halte bei &0072. Prüfe die Rücksprungadresse im Stapel. Gehe mit PLA und RTI zurück in die Warteschleife.',
+        `10 REM Wait for one ULA clock interrupt
+20 MODE 0
+30 DIM code% 63
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 SEI
+80 LDA #8:STA &FE00
+90 CLI
+100 .again LDA &72:BEQ again
+110 RTS
+120 .tick PHA
+130 LDA #&20:STA &FE05
+140 INC &72
+150 PLA:RTI
+160 ]
+170 NEXT
+180 ?&72=0
+190 ?&204=tick AND 255:?&205=tick DIV 256
+200 CALL code%
+210 PRINT "IRQ ";?&72
+220 END`),
+    lesson('strings', 'String art with a diamond', 'Fadengrafik mit einer Raute',
+        'Watch &5940. The 6502 draws a white diamond over BASIC graphics. Try factor%=3 to change the curves.',
+        'Beobachte &5940. Der 6502 zeichnet eine weiße Raute in die BASIC-Grafik. Probiere factor%=3 für andere Kurven.',
+        `10 REM Chords and a diamond in video RAM
+20 MODE 1
+30 VDU 19,1,6,0,0,0
+40 VDU 19,2,5,0,0,0
+50 ORIGIN 640,496
+60 factor%=2
+70 FOR i%=0 TO 119
+80 a=2*PI*i%/120
+90 b=a*factor%
+100 GCOL 0,1+i% DIV 60
+110 MOVE 600*COS(a),480*SIN(a)
+120 DRAW 600*COS(b),480*SIN(b)
+130 NEXT
+140 DIM code% 47
+150 FOR pass%=0 TO 2 STEP 2
+160 P%=code%
+170 [OPT pass%
+180 LDX #0
+190 .row LDA west,X:STA &5938,X
+200 LDA east,X:STA &5940,X
+210 INX:CPX #8:BNE row
+220 RTS
+230 .west EQUD &FF773311:EQUD &113377FF
+240 .east EQUD &FFEECC88:EQUD &88CCEEFF
+250 ]
+260 NEXT
+270 CALL code%
+280 END`)
+];

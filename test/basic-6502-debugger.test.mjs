@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import * as video from '../overlay/scratch-gui/src/lib/basic-electron-video.js';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 
 const gui = createRequire(process.env.BW_INTEGRATED_ROOT ?
@@ -18,7 +19,8 @@ const code = gui('@babel/core').transformSync(readFileSync(new URL(
     plugins: [gui.resolve('@babel/plugin-transform-modules-commonjs')]
 }).code;
 const module = {exports: {}};
-new Function('require', 'module', 'exports', code)(gui, module, module.exports);
+new Function('require', 'module', 'exports', code)(
+    name => name === '../../lib/basic-electron-video.js' ? video : gui(name), module, module.exports);
 const Panel = module.exports.default;
 const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
 
@@ -237,4 +239,95 @@ test('a gallery input stays editable until Run and the MOS read shows a service 
     assert.match(text(find('screen')), /Cursor \(0, 3\).*MOS calls 1/);
     update({exampleInput: {value: ''}, snapshot: null});
     assert.equal(find('toggle-input').props['aria-expanded'], false);
+});
+
+test('Electron panel latches simultaneous keys, renders the store and lets the learner inspect neighbouring bytes', async t => {
+    const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/electron/pixels.bas',
+        import.meta.url), 'utf8');
+    const session = await createAssemblySession(source, {machine: 'electron'});
+    t.after(() => session.stop());
+    const {requests, update, change, click, find} = mount(t);
+    update({machine: 'electron', cpuLabel: 'Acorn Electron'});
+    assert.equal(find('watches').props.placeholder, '&3000');
+    change('watches', '&3000');
+    click('key-1');
+    click('key-66');
+    click('continue');
+    assert.deepEqual(requests[0][1].keys, [-1, -66]);
+    const snapshot = await session.resume(...requests[0]);
+    update({snapshot, locale: 'de-DE'});
+    assert.equal(text(find('key-1')), 'Umschalt');
+    assert.equal(find('key-66').props['aria-pressed'], true);
+    assert.match(text(find('electron')), /MODE 0.*640×256.*Gedrückt -1, -66/);
+    assert.match(text(find('pixel')), /&3000 = FF.*RGB 7/);
+    const canvas = find('electron-canvas');
+    assert.equal(canvas.props.width, 640);
+    assert.equal(canvas.props.height, 256);
+    act(() => canvas.props.onKeyDown({key: 'ArrowDown', preventDefault () {}}));
+    assert.match(text(find('pixel')), /&3001 = 00.*RGB 0/);
+    act(() => canvas.props.onClick({clientX: 2, clientY: 0,
+        currentTarget: {getBoundingClientRect: () => ({width: 160, height: 120, top: 0, left: 0})}}));
+    assert.match(text(find('pixel')), /&3008 = 00/);
+    click('release');
+    click('step');
+    assert.deepEqual(requests[1][1].keys, []);
+    update({snapshot: await session.resume(...requests[1])});
+    assert.equal(find('key-66').props['aria-pressed'], false);
+    update({busy: true});
+    assert.equal(find('key-1').props.disabled, true);
+});
+
+test('the canvas maps physical RGB bits independently and the inspector distinguishes blank scan lines', () => {
+    const frame = {mode: 3, start: 0x4000, width: 640, height: 250,
+        pixels: new Uint8Array(640 * 250)};
+    frame.pixels.set([1, 2, 4, 7]);
+    const context = {
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData (image) { this.image = image; }, drawImage (...args) { this.args = args; }
+    };
+    const canvas = {getContext: () => context, width: 640, height: 250};
+    video.paintDisplay(canvas, frame);
+    assert.deepEqual([...context.image.data.slice(0, 16)], [255, 0, 0, 255, 0, 255, 0, 255,
+        0, 0, 255, 255, 255, 255, 255, 255]);
+    assert.equal(video.inspectPixel(frame, [], {x: 0, y: 9}).addr, null);
+    assert.equal(video.inspectPixel(frame, [], {x: 0, y: 10}).addr, 0x4280);
+    assert.deepEqual(video.inspectPixel(frame, [{address: 0x4289}, {address: 0xfe07}]),
+        {x: 8, y: 11, addr: 0x4289, colour: 0});
+    video.paintDetail({getContext: () => context, width: 32, height: 12}, canvas, 639, 249);
+    assert.deepEqual(context.args, [canvas, 608, 238, 32, 12, 0, 0, 32, 12]);
+});
+
+test('a ULA watch exposes a 400 ms tone preview only after an explicit click, and releases the audio device', async t => {
+    const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/electron/tone.bas',
+        import.meta.url), 'utf8');
+    const session = await createAssemblySession(source, {machine: 'electron'});
+    t.after(() => session.stop());
+    const {update, find} = mount(t);
+    const calls = [];
+    class AudioContext {
+        constructor () { this.currentTime = 3; calls.push('open'); }
+        async resume () { calls.push('resume'); }
+        async close () { calls.push('close'); }
+        createOscillator () {
+            return {frequency: {}, connect () {}, start (time) { calls.push([this.type, this.frequency.value, time]); },
+                stop (time) { calls.push(['stop', time]); }};
+        }
+        createGain () {
+            return {gain: {setValueAtTime () {}, linearRampToValueAtTime () {}}, connect () {}};
+        }
+    }
+    const previous = globalThis.window;
+    t.after(() => {
+        if (previous === undefined) delete globalThis.window;
+        else globalThis.window = previous;
+    });
+    globalThis.window = {AudioContext};
+    update({machine: 'electron', cpuLabel: 'Acorn Electron', locale: 'de',
+        snapshot: await session.resume('continue', {watches: [0xfe07]})});
+    assert.match(text(find('preview')), /Ton abspielen.*440\.14 Hz/);
+    assert.deepEqual(calls, []);
+    await act(async () => { await find('preview').props.onClick(); });
+    assert.deepEqual(calls, ['open', 'resume', ['square', 31250 / 71, 3], ['stop', 3.4]]);
+    update({snapshot: null});
+    assert.equal(calls.at(-1), 'close');
 });

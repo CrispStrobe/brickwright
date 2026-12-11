@@ -1,5 +1,7 @@
 # BBC MOS services for the portable 6502
 
+The [Electron profile](ELECTRON.md) extends these services with mapped video, held keys and ULA registers.
+
 Choose **NMOS 6502** or **W65C02**. Both the editable source interpreter
 and the independent WASM compiler connect seven BBC MOS entry points
 to the program's private memory and console. No ROM image is required.

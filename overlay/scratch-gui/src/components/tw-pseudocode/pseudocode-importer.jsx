@@ -11684,7 +11684,7 @@ ${document.code}` : document.code;
         });
     }
 
-    async resumeBasic6502 (command, {addresses = [], watches = [], input = ''} = {}) {
+    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys} = {}) {
         if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
             this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram || this.codeDevice()) return;
         const profile = this.selectedBasicProfile();
@@ -11714,11 +11714,13 @@ ${document.code}` : document.code;
                 const url = new URL('static/crispbasic/src/assembler/session.mjs', document.baseURI);
                 const {createAssemblySession} = await import(/* webpackIgnore: true */ url.href);
                 if (!current()) return;
-                const session = await createAssemblySession(source, {input, assembler: cpu.assembler});
+                const session = await createAssemblySession(source, {input, assembler: cpu.assembler,
+                    ...(cpu.machine && {machine: cpu.machine})});
                 if (!current()) return session.stop();
                 run.session = session;
             }
-            const stop = await run.session.resume(command, {lines: this.state.assemblyBreakpoints || [], addresses, watches});
+            const stop = await run.session.resume(command, {lines: this.state.assemblyBreakpoints || [], addresses, watches,
+                ...(cpu.machine === 'electron' && {keys: keys || []})});
             if (!current()) return;
             const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
             // Keep raw bytes in the snapshot. When the cursor moves via VDU,
@@ -14118,9 +14120,12 @@ ${document.code}` : document.code;
         ) : standalone?.ackTarget ? local(
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
+        ) : standalone?.inlineCpu?.machine === 'electron' ? local(
+            'Watch &3000, then press F5. The Electron display updates at every stop. Toggle keys before running or continuing. F11 steps into CALL or USR, F10 returns to BASIC.',
+            'Beobachte &3000 und drücke F5. Bei jedem Halt wird das Electron-Bild aktualisiert. Wähle vor dem Start oder Fortsetzen die gedrückten Tasten. F11 springt in CALL oder USR, F10 zurück zu BASIC.'
         ) : standalone?.inlineCpu ? local(
-            `Integer BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
-            `Ganzzahl-BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
+            `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
+            `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
         ) : standalone?.id === 'crispbasic-sdl' ? local(
             'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
             'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
@@ -16577,7 +16582,7 @@ ${document.code}` : document.code;
 
                 {inlineCpu &&
                     <React.Suspense fallback={null}>
-                        <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label}
+                        <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
                             exampleInput={this.state.assemblyExampleInput?.profile === standaloneProfile.id ?
                                 this.state.assemblyExampleInput : null}
                             ref={panel => { this._assemblyPanel = panel; }}

@@ -95,6 +95,29 @@ PRINT USR(entry) AND 255
 NEXT
 END
 `},
+    {id: 'electron6502', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('electron6502'),
+        starter: `10 REM One byte lights eight pixels
+20 MODE 0
+30 VDU 31,5,2
+40 DIM code% 31
+50 P%=code%
+60 [OPT 2
+70 LDA #134
+80 JSR &FFF4
+90 STX &70
+100 STY &71
+110 LDA #&FF
+120 STA &3000
+130 LDA #&81
+140 STA &3001
+150 STA &3002
+160 RTS
+170 ]
+180 CALL code%
+190 PRINT "Cursor ";?&70;" ";?&71
+200 PRINT "Byte ";?&3000
+210 END
+`},
     {id: 'bbcw65c02', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbcw65c02'),
         starter: `DIM c% 63
 FOR pass%=0 TO 2 STEP 2
@@ -252,6 +275,7 @@ const basicLabels = {
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc6502: 'BBC BASIC + NMOS 6502', bbcw65c02: 'BBC BASIC + W65C02',
+    electron6502: 'Acorn Electron · BBC BASIC + 6502',
     bbcz80asm: 'BBC BASIC + Z80 (portable)',
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',

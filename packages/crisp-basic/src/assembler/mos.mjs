@@ -2,6 +2,9 @@
 // Portable BBC MOS entry points. The guest CPU handles the call stack and
 // records service writes. All mutable state, including keyboard and VDU,
 // belongs to a single BASIC run. No ROM, host time, files or device access.
+import {electronVDU} from './electron-vdu.mjs';
+import {GRAPHICS_OPERATIONS as ops} from '../graphics-protocol.mjs';
+
 const modulus = 2 ** 40;
 const modes = [[80, 32], [40, 32], [20, 32], [80, 25], [40, 32], [20, 32], [40, 25], [40, 25]];
 const argumentsNeeded = [0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,5,0,0,1,9,8,5,0,0,4,4,0,2];
@@ -16,7 +19,7 @@ function unsupported(name, reason) {
 
 // Interpret the text subset of the raw output stream, including ordinary
 // BASIC PRINT and partial commands split over several OSWRCH calls.
-function textScreen() {
+function textScreen(video) {
     let mode, width, height, cells, x, y, command, pending = 0, disabled = false;
     const params = [];
     function reset(n) {
@@ -25,10 +28,11 @@ function textScreen() {
         cells = new Uint8Array(width * height).fill(32);
         x = y = 0;
     }
-    reset(7);
+    reset(video ? 0 : 7);
     function down() {
         if (++y < height) return;
         y--;
+        video?.scroll();
         cells.copyWithin(0, width);
         cells.fill(32, y * width);
     }
@@ -43,6 +47,7 @@ function textScreen() {
         if (pending) {
             params.push(b);
             if (--pending) return;
+            video?.command(command, params);
             if (command === 22 && params[0] < 8) reset(params[0]);
             if (command === 31 && params[0] < width && params[1] < height) [x, y] = params;
             return;
@@ -53,6 +58,7 @@ function textScreen() {
             params.length = 0;
             return;
         }
+        if (b < 32) video?.command(b, []);
         switch (b) {
             case 6: disabled = false; break;
             case 8: left(); break;
@@ -63,8 +69,8 @@ function textScreen() {
             case 13: x = 0; break;
             case 21: disabled = true; break;
             case 30: x = y = 0; break;
-            case 127: left(); cells[y * width + x] = 32; break;
-            default: if (b >= 32) { cells[y * width + x] = b; right(); }
+            case 127: left(); video?.draw(x, y, 32); cells[y * width + x] = 32; break;
+            default: if (b >= 32) { video?.draw(x, y, b); cells[y * width + x] = b; right(); }
         }
     }
     return {
@@ -74,16 +80,21 @@ function textScreen() {
             } else for (const b of data) byte(b);
         },
         position: () => ({x, y}),
-        character: () => ({x: cells[y * width + x], y: mode}),
+        character: () => ({x: video ? video.read(x, y) : cells[y * width + x], y: mode}),
         snapshot: () => ({mode, width, height, x, y, cells: cells.slice(), pending})
     };
 }
 
-export function createBBCMos({readKey, output}) {
-    const screen = textScreen(), queue = [], services = new Map();
+export function createBBCMos({readKey, output, electron}) {
+    const video = electron && electronVDU(electron);
+    const screen = textScreen(video), queue = [], services = new Map();
     let escaped = false, cycles = 0, waits = 0, calls = 0;
     const clocks = [0, 0];
-    const ticks = cpu => Math.floor((cycles + cpu.cycles) / 20000) + waits;
+    const ticks = cpu => electron ? Math.floor(electron.cycles / 20000) : Math.floor((cycles + cpu.cycles) / 20000) + waits;
+    function wait(n) {
+        if (electron) electron.advance(n * 20000);
+        else waits += n;
+    }
     function entry(pc, name, fn) {
         services.set(pc, {name, invoke(cpu, read) {
             calls++;
@@ -134,9 +145,13 @@ export function createBBCMos({readKey, output}) {
                 return {x: old ? 255 : 0};
             }
             case 129: {
+                if (electron && y === 255 && x >= 128) {
+                    const value = electron.keyDown(x - 256) ? 255 : 0;
+                    return {x: value, y: value, carry: false};
+                }
                 if (y & 128) unsupported('OSBYTE 129 keyboard scan', word(x, y));
                 const k = key();
-                if (k === undefined) { waits += word(x, y); return {y: 255, carry: true}; }
+                if (k === undefined) { wait(word(x, y)); return {y: 255, carry: true}; }
                 return escaped ? {y: 27, carry: true} : {x: k, y: 0, carry: false};
             }
             case 134: return {...screen.position(), carry: true};
@@ -146,6 +161,10 @@ export function createBBCMos({readKey, output}) {
                 if (queue.length === 31) return {carry: true};
                 queue.push(y);
                 return {carry: false};
+            case 150: case 151:
+                if (!electron) unsupported('OSBYTE', a);
+                return a === 150 ? {y: electron.read(0xfe00 + x)} :
+                    {writes: [{address: 0xfe00 + x, value: y}]};
             default: unsupported('OSBYTE', a);
         }
     });
@@ -203,6 +222,28 @@ export function createBBCMos({readKey, output}) {
         const [address, from] = a === 5 ? [block + 4, pointer] : [pointer, block + 4];
         return {writes: [{address, value: read(from)}]};
     });
-    return {services, observe: screen.observe, advance(n) { cycles += n; },
-        snapshot: () => calls ? {...screen.snapshot(), calls} : undefined};
+    // BASIC expressions and the compiled graphics import see the very
+    // same keyboard, cursor and logical pixels as MOS and machine code.
+    function graphics(operation, [a, b]) {
+        if (!electron) unsupported('graphics operation', operation);
+        switch (operation) {
+            case ops.POS: return [screen.position().x];
+            case ops.VPOS: return [screen.position().y];
+            case ops.POINT: return [video.point(a, b)];
+            case ops.GET: return [requiredKey()];
+            case ops.INKEY: {
+                if (a < -128 || a > 32767) unsupported('INKEY delay or scan', a);
+                if (a < 0) return [electron.keyDown(a) ? -1 : 0];
+                const value = key();
+                if (value !== undefined) return [value];
+                wait(a);
+                return [-1];
+            }
+            default: unsupported('graphics operation', operation);
+        }
+    }
+    return {services, graphics, observe: screen.observe, position: screen.position, advance(n) { cycles += n; },
+        time: () => clocks[0] + ticks({cycles: 0}),
+        setTime(n) { clocks[0] = (n >>> 0) - ticks({cycles: 0}); },
+        snapshot: () => calls || electron ? {...screen.snapshot(), calls} : undefined};
 }

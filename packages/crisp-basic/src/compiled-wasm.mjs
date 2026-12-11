@@ -9,6 +9,7 @@ import {copyWorkspace, workspaceTransport} from './compiled-wasm-workspace.mjs';
 import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from './debug-protocol.mjs';
 
 import {guestModules} from './assembler/format.mjs';
+import {assemblyMachine} from './assembler/electron-vdu.mjs';
 import {createBBCMos} from './assembler/mos.mjs';
 import {createCompiledGuest, guestImportArity} from './assembler/guest.mjs';
 
@@ -389,7 +390,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
             'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
             'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace',
-            'assembler', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
+            'assembler', 'machine', 'keys', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
         const {assembler, onAssembly, onGuestStep, onGuestCall, maxGuestInstructions} = options;
         if (assembler !== undefined && (typeof assembler !== 'string' || !Object.hasOwn(guestModules, assembler)))
@@ -397,7 +398,13 @@ export async function runCompiledWasm(wasm, options = {}) {
         if ([onAssembly, onGuestStep, onGuestCall].some(fn => fn !== undefined && typeof fn !== 'function'))
             fail('invalid-options', 'Expected a guest callback');
         if (maxGuestInstructions !== undefined) integer(maxGuestInstructions, 1, 1000000, 'maxGuestInstructions');
+        let electron;
+        try { electron = assemblyMachine(assembler, options.machine, options.keys); }
+        catch (error) { fail('invalid-options', errorText(error)); }
+        if (electron && options.onGraphics !== undefined)
+            fail('invalid-options', 'Electron provides its own graphics host');
         const mos = assembler === 'nmos6502' || assembler === 'w65c02' ? createBBCMos({
+            electron,
             readKey() {
                 if (inputOffset === input.length) return undefined;
                 const b = input[inputOffset++];
@@ -407,7 +414,7 @@ export async function runCompiledWasm(wasm, options = {}) {
             output(s) { deliver(1, Uint8Array.from(s, c => c.charCodeAt(0))); }
         }) : undefined;
         const guest = assembler !== undefined
-            ? createCompiledGuest({assembler, mos, onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
+            ? createCompiledGuest({assembler, mos, machine: electron, onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions}) : undefined;
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         let workspace;
@@ -418,7 +425,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         const outputCallbacks = [undefined, options.onStdout, options.onStderr];
         if (outputCallbacks.some(callback => callback !== undefined && typeof callback !== 'function'))
             fail('invalid-options', 'onStdout and onStderr must be functions');
-        const onGraphics = options.onGraphics;
+        const onGraphics = electron ? mos.graphics : options.onGraphics;
         if (onGraphics !== undefined && typeof onGraphics !== 'function')
             fail('invalid-options', 'onGraphics must be a function');
         const onDebug = options.onDebug;
@@ -740,6 +747,7 @@ export async function runCompiledWasm(wasm, options = {}) {
             const screen = mos.snapshot();
             if (screen) result.screen = screen;
         }
+        if (electron) result.electron = electron.snapshot();
         result.text = latin1(result.stdout);
         return result;
     } catch (error) {

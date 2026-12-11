@@ -3,6 +3,7 @@
 // Execution only touches a fresh guest, BASIC bindings and bounded text buffers.
 import {parseCompilerSource} from '../compiler/index.mjs';
 import {createGuest6502, createGuestRuntime} from './guest.mjs';
+import {assemblyMachine} from './electron-vdu.mjs';
 import {createBBCMos} from './mos.mjs';
 import {createZ80Call} from './bw-board/z80-guest.js';
 import {encodeZ80, Z80_FORMS} from './bw-board/z80-asm.js';
@@ -145,7 +146,7 @@ function builtin({name, hex: hexadecimal}, [a, b, c]) {
  * The returned iterator owns all live state. Snapshots contain copies only.
  */
 export function createAssemblyInterpreter(source, {
-    assembler = 'nmos6502', input = '', onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
+    assembler = 'nmos6502', machine, keys: heldKeys, input = '', onAssembly, maxInstructions = ASSEMBLY_LIMITS.defaultInstructions,
     maxStatements = ASSEMBLY_LIMITS.defaultStatements
 } = {}) {
     for (const [name, n] of Object.entries({maxInstructions, maxStatements})) {
@@ -158,16 +159,17 @@ export function createAssemblyInterpreter(source, {
         throw new RangeError('Expected Latin-1 input of at most 65536 bytes');
 
     if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
+    const electron = assemblyMachine(assembler, machine, heldKeys);
     const z80 = assembler === 'z80';
     const {main, prepared, parser} = parseCompilerSource(source, {assembler});
     const options = {trace: true, maxInstructions, onAssembly};
     const keys = input.replace(/\r\n?|\n/g, '\r');
     let cursor = 0;
-    const mos = z80 ? undefined : createBBCMos({output: write, readKey: () =>
+    const mos = z80 ? undefined : createBBCMos({electron, output: write, readKey: () =>
         cursor < keys.length ? keys.charCodeAt(cursor++) : undefined});
     const guest = z80 ? createGuestRuntime({...options, startCPU: createZ80Call,
         instruction: (form, pc, opt, values) => encodeZ80({...form, pc, values})}) :
-        createGuest6502({...options, assembler, mos});
+        createGuest6502({...options, assembler, mos, machine: electron});
     const numbers = new Map(prepared.lines.map(row => [row.line, row.basicLine]));
     const procedures = new Map(parser.definitions.map(def => [def.name, def]));
     const variables = new Map(), phases = new Map(), arrays = new Map();
@@ -292,12 +294,35 @@ export function createAssemblyInterpreter(source, {
         const base = e.base ? integer(yield* expr(e.base, operand)) : 0;
         return base + integer(yield* expr(e.address, operand));
     }
+    // Same 33-bit generator as compiler/runtime.mjs. The machine clock
+    // supplies the default seed and the state belongs to one interpreter.
+    let randomWord, randomBit;
+    function random(argument) {
+        const n = argument === undefined ? undefined : integer(argument);
+        if (n < 0) {
+            randomWord = n >>> 0;
+            randomBit = Number(!(n & 0x80000));
+            return n;
+        }
+        if (randomWord === undefined) {
+            randomWord = mos.time() >>> 0;
+            randomBit = Number(!randomWord);
+        }
+        if (n !== 0) {
+            const mixed = ((randomWord >>> 1) | (randomBit << 31)) ^ (randomWord << 12);
+            randomBit = randomWord & 1;
+            randomWord = (mixed ^ (mixed >>> 20)) >>> 0;
+        }
+        if (n === 0 || n === 1) return (((randomWord << 16) | (randomWord >>> 16)) >>> 0) / 4294967296;
+        return n === undefined ? randomWord | 0 : randomWord % n + 1;
+    }
     function* expr(e, operand = false) {
         switch (e.kind) {
             case 'number': return number(Number(e.value));
             case 'string': return string(e.value);
             case 'constant':
                 if (e.value === 'TRUE' || e.value === 'FALSE') return e.value === 'TRUE' ? -1 : 0;
+                if (electron && e.value === 'TIME') return mos.time() | 0;
                 if (e.value === 'PI') return Math.PI;
                 unsupported(e.value);
                 break;
@@ -326,9 +351,17 @@ export function createAssemblyInterpreter(source, {
             case 'builtin': {
                 const args = [];
                 for (const arg of e.args) args.push(yield* expr(arg, operand));
+                if (electron && e.name === 'RND') return random(args[0]);
                 return builtin(e, args);
             }
             case 'call': return yield* invoke(e, operand);
+            case 'graphics-value': {
+                if (!electron) unsupported(e.name);
+                const args = [];
+                for (const arg of e.args) args.push(integer(yield* expr(arg, operand)));
+                const [n] = mos.graphics(e.operation, args);
+                return e.name.endsWith('$') ? (n < 0 ? '' : String.fromCharCode(n)) : n;
+            }
             case 'guest-call': return yield* call(e);
             case 'guest-peek': {
                 const p = yield* address(e, operand);
@@ -407,7 +440,10 @@ export function createAssemblyInterpreter(source, {
                 hexadecimal = false;
                 write(' '.repeat((width - column % width) % width));
             } else if (item.kind === 'newline') write('\r\n');
-            else if (['spaces', 'tab'].includes(item.kind) && item.args.length === 1) {
+            else if (electron && item.kind === 'tab' && item.args.length === 2) {
+                const x = integer(yield* expr(item.args[0])), y = integer(yield* expr(item.args[1]));
+                vdu(31, x, y);
+            } else if (['spaces', 'tab'].includes(item.kind) && item.args.length === 1) {
                 let count = integer(yield* expr(item.args[0]));
                 if (count > ASSEMBLY_LIMITS.output) fail('Output limit reached', 'asm-output-limit');
                 if (item.kind === 'tab') {
@@ -496,6 +532,59 @@ export function createAssemblyInterpreter(source, {
         location = caller;
     }
 
+    function vdu(...bytes) {
+        write(String.fromCharCode(...bytes.map(b => b & 255)));
+        column = mos.position().x;
+    }
+    function* display(s) {
+        if (s.kind === 'vdu') {
+            for (const item of s.items) {
+                const n = integer(yield* expr(item.expr));
+                if (item.kind === 'word') vdu(n, n >> 8);
+                else if (item.kind === 'pad') vdu(n, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                else vdu(n);
+            }
+            return;
+        }
+        const args = [];
+        for (const arg of s.args ?? []) args.push(integer(yield* expr(arg)));
+        switch (s.kind) {
+            case 'vdu-mode': return vdu(22, integer(yield* expr(s.mode)));
+            case 'vdu-bytes': return vdu(...s.bytes);
+            case 'vdu-colour':
+                if (args.length > 2) unsupported('RGB colours');
+                return args.length === 1 ? vdu(17, args[0]) : vdu(19, ...args, 0, 0, 0);
+            case 'vdu-gcol': return vdu(18, args.length === 1 ? 0 : args[0], args.at(-1));
+            case 'vdu-circle': case 'vdu-rectangle': case 'vdu-line': {
+                if (s.dx) unsupported('Moving a rectangle');
+                const plot = (k, x, y) => vdu(25, k, x, x >> 8, y, y >> 8);
+                const x = integer(yield* expr(s.x ?? s.x1)), y = integer(yield* expr(s.y ?? s.y1));
+                if (s.kind === 'vdu-circle') {
+                    const r = integer(yield* expr(s.r));
+                    plot(4, x, y);
+                    plot(s.fill ? 153 : 145, r, 0);
+                } else if (s.kind === 'vdu-line') {
+                    const x2 = integer(yield* expr(s.x2)), y2 = integer(yield* expr(s.y2));
+                    plot(4, x, y);
+                    plot(5, x2, y2);
+                } else {
+                    const w = integer(yield* expr(s.w)), h = s.h ? integer(yield* expr(s.h)) : w;
+                    plot(4, x, y);
+                    if (s.mode === 'FILL') plot(97, w, h);
+                    else { plot(9, w, 0); plot(9, 0, h); plot(9, -w, 0); plot(9, 0, -h); }
+                }
+                return;
+            }
+            case 'vdu-origin': case 'vdu-plot': {
+                const k = s.k && integer(yield* expr(s.k));
+                const x = integer(yield* expr(s.x)), y = integer(yield* expr(s.y));
+                if (s.k) vdu(25, k, x, x >> 8, y, y >> 8);
+                else vdu(29, x, x >> 8, y, y >> 8);
+                return;
+            }
+            default: unsupported(s.kind);
+        }
+    }
     function* block(statements) {
         for (const s of statements) {
             if (s.kind === 'noop') continue;
@@ -506,6 +595,10 @@ export function createAssemblyInterpreter(source, {
                 continue;
             }
             yield point(s.t);
+            if (electron && s.kind.startsWith('vdu')) {
+                yield* display(s);
+                continue;
+            }
             switch (s.kind) {
                 case 'end': throw end;
                 case 'return':
@@ -536,6 +629,10 @@ export function createAssemblyInterpreter(source, {
                     break;
                 }
                 case 'assign': {
+                    if (electron && s.variable.kind === 'time' && s.op === '=') {
+                        mos.setTime(integer(yield* expr(s.value)));
+                        break;
+                    }
                     const cell = s.variable.indices ? yield* element(s.variable) : null;
                     const name = cell ? s.variable.name : scalar(s.variable);
                     if (!['=', '+=', '-=', '*=', '/='].includes(s.op)) unsupported(s.op);
@@ -612,10 +709,12 @@ export function createAssemblyInterpreter(source, {
     }
     return {
         events: run(),
+        ...(electron && {setKeys: values => electron.setKeys(values)}),
         snapshot: () => ({
             variables: Object.fromEntries(variables),
             arrays: Object.fromEntries(Array.from(arrays, ([name, {bounds, values}]) =>
                 [name, {bounds: bounds.slice(), values: values.slice()}])),
+            ...(electron && {electron: electron.snapshot()}),
             memory: guest.copyMemory(), text, ...(mos && {screen: mos.snapshot()})
         })
     };

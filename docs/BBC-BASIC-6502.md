@@ -1,5 +1,6 @@
 # Step from BBC BASIC into a 6502 or Z80 routine
 
+To work with video RAM, jump to [Draw pixels on an Acorn Electron](#draw-pixels-on-an-acorn-electron).
 For the portable Z80, jump to [Trace a Z80 register exchange](#trace-a-z80-register-exchange).
 
 In the **Code** tab, choose **Scratch stage → BAS → BBC BASIC + NMOS 6502**.
@@ -132,7 +133,63 @@ Look in **Problems** for a rejected NMOS instruction such as `STZ`.
 Separate multiple addresses with commas or spaces. **Stop** or **Shift+F5** ends
 the worker. An edit, profile change or closing the Code tab also ends the current
 session. Continuing a paused run preserves the BASIC expression, registers, stack
-and RAM. A new run starts with its own 64 KiB of memory.
+and RAM. Each run has a private 64 KiB address space. The Electron maps RAM in the lower 32 KiB.
+
+## Draw pixels on an Acorn Electron
+
+Select **Code → Scratch stage → BAS → Acorn Electron · BBC BASIC + 6502**.
+The first selection opens **Light eight pixels with one store**. To restore
+the original lesson after editing, open it again from **Examples**.
+
+1. Enter `&2009` in **After PC** and `&3000` in **On write**. Run once.
+   The 6502 has loaded `FF` into A. The screen and the enlarged **Detail**
+   view are black. OSBYTE 134 has already returned column 5 and row 2,
+   matching the cursor readout. The routine saved those values at `&70`
+   and `&71`.
+2. Click **Step into**. On editor line 12, `STA &3000` changes the first
+   display byte to `FF`. The eight leftmost pixels in row zero turn white
+   before the routine returns to BASIC. The RAM view follows the watch.
+3. Click the display or focus it and press an arrow key. **Detail** shows
+   a 32 × 12 crop, the selected pixel's coordinates, the underlying byte
+   and the physical colour. The RGB value uses 1 for red, 2 for green and
+   4 for blue. White is 7. Blank scan lines in modes 3 and 6 have no byte.
+4. Step twice. `&3001` now contains `81`, so only the outside two pixels
+   of the next row are white. Addresses advance down eight rows before
+   moving right. Select the ninth pixel on the top row to find `&3008`.
+5. Continue. BASIC prints `Cursor 5 2` and `Byte 255`. Clear both stops and
+   change `LDA #&FF` to `LDA #&AA`. Run again to see alternating pixels
+   and `Byte 170`. Save the project and reopen it to check that the
+   Electron profile and the edit return together.
+
+### Five more experiments
+
+Clear the previous stops before each lesson.
+
+| Example | On write | What to try |
+| --- | --- | --- |
+| Paint eight colour bands | `&3A00` | Inspect the first two yellow pixels in mode 2. Continue for all eight bands. Changing the first table byte from `&03` to `&30` makes the top band blue. |
+| Scan two keys | `&0070` | Select **Shift** and **A** before Run. At the stop, release **A** alone. Continue to compare `BASIC -1 -1` with `MOS 255 0`. |
+| Tune the Electron | `&FE07` | Click **Play tone** to hear a short preview at 440.14 Hz. Set `n%=141` for an octave lower. |
+| Return from a timer interrupt | `&0072` | Inspect the stack after the handler increments the byte. Step through `PLA` and `RTI`, then continue to see `IRQ 1`. |
+| String art with a diamond | `&5940` | The first `88` in the right half of the diamond covers part of the BASIC drawing. Try `factor%=3` to change the curves. |
+
+**Held keys** are switches. You can select several at once. The worker
+samples the selected set on Run and each resume. Hover over a key for
+its negative `INKEY` code. The **Input** box supplies a separate stream for
+line input. Opening another example or switching profiles releases the
+keys. Projects save the code and profile. Set the keys again after loading.
+
+The Electron profile executes mixed source without a ROM. Keep `DIM`
+blocks in `&2000`–`&2FFF`. Screen memory starts at `&3000` in modes 0–2.
+The debugger redraws at stops and on completion. The text transcript
+tracks MOS text cells and the display shows pixels from RAM. In the ULA
+register area the memory inspector records the last mapped writes.
+A CPU read can return a different value, such as the interrupt status at
+`&FE00`. Timer events use the model's guest clock. The IRQ example routes
+the interrupt directly through the address stored at `&0204`–`&0205`.
+The tone button plays a 400 ms square wave at the currently enabled pitch.
+The model omits ROM execution time, display contention and continuous
+audio playback. This profile does not boot cassette images.
 
 ## Trace a Z80 register exchange
 
@@ -188,7 +245,7 @@ browser needs the editor and modules cached separately.
 
 ## Scope and checks
 
-All three profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
+All four profiles use the [CrispBASIC source interpreter](../packages/crisp-basic/examples/assembler/INTERPRETER.md)
 with a separate [6502 CALL convention](../packages/crisp-basic/examples/assembler/CALL.md).
 Unsuffixed numbers use double precision. A `%` variable holds a signed
 32-bit integer and an `&` variable holds a byte. A real `CALL` argument
@@ -212,8 +269,8 @@ node scripts/verify-code-basic-6502.mjs packages/scratch-gui/build
 ```
 
 The browser check closes the HTTP server as well as putting Chromium offline.
-It checks the register and RAM values, cancellation and recovery, downloads an
-edited project for each CPU, runs all 39 profile and lesson combinations and
-reloads the app in an independently warmed browser context before importing
-all three saved files. Set `BW_BASIC_6502_ARTIFACTS`
+It checks registers, RAM, cancellation, recovery and the rendered canvas
+before and after a store. It downloads one edited project per profile,
+runs all 45 lesson combinations and reloads the app in an independently
+warmed browser context before importing all four saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep the screenshots and edited projects.

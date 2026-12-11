@@ -150,3 +150,22 @@ test('Z80 help follows indexed operand forms, immediate bits and variable branch
     assert.equal(await request('hover', 'DJNZ'), null);
     session.dispose();
 });
+
+test('Electron language services retain NMOS forms and resolve the IRQ handler in BASIC', async () => {
+    const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/electron/irq.bas',
+        import.meta.url), 'utf8');
+    const session = new CodeLanguageServiceSession();
+    session.update({...profile, profile: 'electron6502', runtime: 'electron6502', source});
+    const handler = await session.request('definition', {position: source.indexOf('tick AND') + 1});
+    assert.equal(source.slice(handler.value.from, handler.value.to), '.tick');
+    const position = source.indexOf('STA &FE00') + 2;
+    const options = (await session.request('completion', {position, explicit: true})).value.options;
+    assert.ok(options.some(option => option.label === 'STA' && option.detail === 'Acorn Electron'));
+    assert.ok(!options.some(option => option.label === 'STZ'));
+    const hover = (await session.request('hover', {position: source.indexOf('RTI') + 1})).value;
+    assert.equal(hover.signature, 'Acorn Electron · RTI');
+    assert.match(hover.text, /RTI.*&40.*6 cycles/);
+    session.update({...profile, source});
+    assert.equal(session.isCurrent(handler), false);
+    session.dispose();
+});

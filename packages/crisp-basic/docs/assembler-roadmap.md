@@ -210,10 +210,32 @@ has separate rules. Neither baseline constitutes portable assembler support.
   42 VDU bytes and 24 result bytes. The test models the calling contract
   and text cells. No firmware timing or graphics claim is implied.
 
+### Electron display and devices, 11 December 2026
+
+**ASM-11b** has a separate [Electron profile](../examples/assembler/ELECTRON.md)
+using bw-board `100549c2`. The reference probe boots an independent Electron
+emulator with OS and BASIC II. Two captures matched. Changing the immediate
+operand from FF to 81 changed eight lit pixels to two. All seven normalized
+mode hashes (601,600 RAM-backed pixels) and 24 key checks matched. The
+comparison omits inter-row blank lines in modes 3 and 6 and uses steady
+colours in mode 2. Five observed tone counter settings support the frequency
+scale. Neither analogue output nor IRQ timing was measured on hardware.
+
+The [source tests](../tests/assembler-electron.test.mjs) cover six device
+lessons, seven Starter workshops and isolation. The [compiler tests](../tests/assembler-electron-wasm.test.mjs)
+compare each lesson's instruction stream, VDU output, screen and final
+frame across source, direct WASM and WASM workers on both targets. In
+Brickwright the first store changes the rendered canvas at the watch,
+and an edited AA survives an offline project round trip. The assembled
+editor ran 45 lesson/profile combinations. The local webpack check used
+separate asset and code passes without minification or module concatenation.
+
 ### Next integration
 
-Start ASM-11b with a separately selected Electron memory map. Demonstrate
-a direct RAM write, a changed pixel and cursor readback in one stopped
-program. Then verify keyboard state, sound, timers and interrupt return.
-Preserve the portable profiles and their DIM ranges. ASM-09b, 10 and 12
-retain the independent acceptance criteria above.
+| ID | Scope | Definition of done |
+| --- | --- | --- |
+| ASM-11c | Live input and audio | Suspend a BASIC key poll, update simultaneous keys while running, resume at a deterministic tick and replay the same trace. Verify tone duration, cancellation, mute and a PIANO exercise. |
+| ASM-11d | Timing | Compare a timer-driven graphics fixture against an independent bus trace. Document contention, display-end timing and IRQ latency separately. |
+| ASM-11e | Starter | Qualify the remaining activities and launcher from a specified Starter revision with edited assembler, meaningful interaction and offline restoration. Verify input, display and audio for each applicable route. |
+
+ASM-09b, 10 and 12 retain their independent acceptance criteria.

@@ -1,0 +1,15 @@
+10 REM The ULA divides 31250 by n%+1
+20 MODE 0
+30 n%=70
+40 DIM code% 15
+50 P%=code%
+60 [OPT 2
+70 LDA #n%
+80 STA &FE06
+90 LDA #2
+100 STA &FE07
+110 RTS
+120 ]
+130 CALL code%
+140 PRINT "Hz ";31250/(n%+1)
+150 END

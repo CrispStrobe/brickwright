@@ -22,7 +22,7 @@ const cmos = profile(W65C02_FORMS, W65C02);
 const z80 = profile(Z80_FORMS, Z80, unavailableZ80);
 const select = options => options?.assembler === 'z80' ? z80 : options?.assembler === 'w65c02' ? cmos : nmos;
 
-const keywords = new Set('DIM PRINT INPUT FOR TO STEP NEXT REM END LET AND OR EOR NOT DIV MOD CALL USR IF THEN ELSE LEN ASC CHR$'.split(' '));
+const keywords = new Set('MODE VDU CLS CLG COLOUR GCOL MOVE DRAW PLOT ORIGIN TIME POINT GET GET$ INKEY INKEY$ POS VPOS TAB DIM PRINT INPUT FOR TO STEP NEXT REM END LET AND OR EOR NOT DIV MOD CALL USR IF THEN ELSE LEN ASC CHR$'.split(' '));
 const pattern = /"(?:[^"\n]|"")*"?|\.?[a-z_]\w*[%$]?|&[\da-f]+|\d+|\s+|./gi;
 const syntax = {imp: 'implied', acc: 'A', imm: '#n', zp: '&nn', zpx: '&nn,X', zpy: '&nn,Y',
     abs: '&nnnn', abx: '&nnnn,X', aby: '&nnnn,Y', ind: '(&nnnn)', izx: '(&nn,X)', izy: '(&nn),Y', rel: 'label',

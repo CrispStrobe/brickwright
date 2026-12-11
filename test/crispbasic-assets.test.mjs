@@ -70,6 +70,23 @@ test('the relocated runtime includes a working mixed BASIC and 6502 worker with 
     assert.equal((await session.resume('basic')).event.line, 23);
 });
 
+test('a relocated Electron worker renders a held-key scan and a watched screen write', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    assert.ok(manifest.files['src/assembler/bw-board/electron.js']);
+    assert.ok(manifest.files['src/assembler/electron-vdu.mjs']);
+    const {createAssemblySession} = await import(pathToFileURL(join(options.destination, 'src/assembler/session.mjs')).href);
+    const source = 'MODE 0:DIM c% 15:P%=c%:[OPT 2:LDA #&AA:STA &3000:RTS]:CALL c%:k%=INKEY(-66)';
+    const session = await createAssemblySession(source, {machine: 'electron'});
+    t.after(() => session.stop());
+    const stop = await session.resume('continue', {watches: [0x3000]});
+    assert.equal(stop.reason, 'write');
+    assert.equal(stop.memory[0x3000], 170);
+    assert.deepEqual([...stop.electron.pixels.slice(0, 8)], [7, 0, 7, 0, 7, 0, 7, 0]);
+    const end = await session.resume('continue', {keys: [-66]});
+    assert.equal(end.variables['k%'], -1);
+});
+
 test('relocated guest workers expose MOS text readback and the packaged compiler emits the Z80 ABI', async t => {
     const options = await fixture(t);
     const manifest = await packageCrispBasic(options);

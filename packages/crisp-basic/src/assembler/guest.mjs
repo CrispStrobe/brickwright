@@ -15,7 +15,7 @@ export function guestImportArity({module, name}) {
         module === guestModules.w65c02 ? cmosArity : null;
     return table && Object.hasOwn(table, name) ? table[name] : undefined;
 }
-const start = 0x2000, end = 0x8000;
+const start = 0x2000;
 function address(n, size) {
     if (!Number.isInteger(n) || n < 0 || n + size > 65536)
         throw new RangeError('Address outside guest memory');
@@ -32,7 +32,7 @@ function directive(id, n) {
     throw new RangeError('Data directive or operand out of range');
 }
 
-export function createGuest6502({assembler = 'nmos6502', mos, onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false} = {}) {
+export function createGuest6502({assembler = 'nmos6502', mos, machine, onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false} = {}) {
     if (assembler !== 'nmos6502' && assembler !== 'w65c02') throw new TypeError('Unknown assembler profile');
     const cmos = assembler === 'w65c02';
     const startCPU = cmos ? createW65C02Call : createNMOS6502Call;
@@ -52,7 +52,7 @@ export function createGuest6502({assembler = 'nmos6502', mos, onAssembly, onGues
         }
         return encode(form);
     }
-    const guest = createGuestRuntime({startCPU, instruction, mos, retainId: !cmos,
+    const guest = createGuestRuntime({startCPU, instruction, mos, machine, retainId: !cmos,
         onAssembly, onGuestStep, onGuestCall, maxInstructions, trace});
     const {beginCall, call, ...memory} = guest;
     // Preserve the fixed register order on the 6502 API and both WASM ABIs.
@@ -80,11 +80,14 @@ export function createCompiledGuest(options) {
 
 // The CPU owns instruction encoding and execution. Every profile gets the
 // same DIM, guest memory, source map and suspend/resume semantics.
-export function createGuestRuntime({startCPU, instruction, mos, retainId = false,
+export function createGuestRuntime({startCPU, instruction, mos, machine, retainId = false,
     onAssembly, onGuestStep, onGuestCall, maxInstructions, trace = false}) {
     for (const fn of [onAssembly, onGuestStep, onGuestCall])
         if (fn !== undefined && typeof fn !== 'function') throw new TypeError('Expected a guest callback');
-    const memory = new Uint8Array(65536);
+    // Reserve the maximum video aperture in every Electron mode. Changing
+    // mode while a program runs must never invalidate a DIM allocation.
+    const end = machine ? 0x3000 : 0x8000;
+    const memory = machine?.memory ?? new Uint8Array(65536);
     const view = new DataView(memory.buffer);
     const source = new Map();
     const allocations = [];
@@ -111,11 +114,18 @@ export function createGuestRuntime({startCPU, instruction, mos, retainId = false
     }
     function load(base, offset, width) {
         const p = scalar(base + offset, width);
+        if (machine && p + width > 0x8000) {
+            let result = 0;
+            for (let i = 0; i < width; i++) result |= machine.read(p + i) << (i * 8);
+            return result;
+        }
         return width === 1 ? memory[p] : view.getInt32(p, true);
     }
     function store(base, offset, width, value) {
         const p = scalar(base + offset, width);
-        if (width === 1) memory[p] = value;
+        if (machine && p + width > 0x8000) {
+            for (let i = 0; i < width; i++) machine.write(p + i, (value >>> (i * 8)) & 255);
+        } else if (width === 1) memory[p] = value;
         else view.setInt32(p, value, true);
         return 0;
     }
@@ -146,7 +156,7 @@ export function createGuestRuntime({startCPU, instruction, mos, retainId = false
     }
     function startCall(pc, registers, line) {
         if ((pc < start || pc >= top) && !mos?.services.has(pc)) throw new RangeError('Guest entry outside DIM arena at line ' + line);
-        return startCPU({...registers, memory, pc, maxInstructions, executable: allocations, services: mos?.services});
+        return startCPU({...registers, memory, machine, pc, maxInstructions, executable: allocations, services: mos?.services});
     }
     function mapped(step, line) {
         const row = source.get(step.before.pc);
@@ -173,5 +183,12 @@ export function createGuestRuntime({startCPU, instruction, mos, retainId = false
             if (done) return finish(cpu.snapshot(), pc, line);
         }
     }
-    return {alloc, load, store, emit, call, beginCall, copyMemory: () => memory.slice()};
+    return {alloc, load, store, emit, call, beginCall, copyMemory() {
+        const copy = memory.slice();
+        // Inspect bus reads except in the ULA page, where we retain the last write.
+        if (machine) for (let p = 0x8000; p < 65536; p++) {
+            if ((p >> 8) !== 0xfe) copy[p] = machine.read(p);
+        }
+        return copy;
+    }};
 }

@@ -1,0 +1,22 @@
+10 REM Wait for one ULA clock interrupt
+20 MODE 0
+30 DIM code% 63
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 SEI
+80 LDA #8:STA &FE00
+90 CLI
+100 .again LDA &72:BEQ again
+110 RTS
+120 .tick PHA
+130 LDA #&20:STA &FE05
+140 INC &72
+150 PLA:RTI
+160 ]
+170 NEXT
+180 ?&72=0
+190 ?&204=tick AND 255:?&205=tick DIV 256
+200 CALL code%
+210 PRINT "IRQ ";?&72
+220 END

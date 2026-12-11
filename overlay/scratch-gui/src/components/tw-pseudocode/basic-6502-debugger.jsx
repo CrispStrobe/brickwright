@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import React from 'react';
 import PropTypes from 'prop-types';
+import {inspectPixel, paintDisplay, paintDetail} from '../../lib/basic-electron-video.js';
 
 const LABELS = {
     en: {
         panel: cpu => `${cpu} debugger`, run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
         stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'Enter input before Run. End each OSWORD line with Enter.',
         cursor: 'Cursor', calls: 'MOS calls',
+        keys: 'Held keys', release: 'Release all', space: 'Space', enter: 'Return', shift: 'Shift',
+        pick: 'Select a pixel with a click or the arrow keys', detail: 'Detail', blank: 'Blank line',
+        preview: 'Play tone', noAudio: 'Audio is unavailable.', base: 'Base',
         addressHint: 'Hex addresses separated by spaces or commas, e.g. &2000 &201F',
         badAddress: 'Use up to 1024 addresses with 1–4 hex digits each.',
         ready: 'Ready', running: 'Running', breakpoint: 'BASIC breakpoint', cpu: 'CPU step',
@@ -22,6 +26,9 @@ const LABELS = {
         panel: cpu => `${cpu.replace(' ', '-')}-Debugger`, run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
         stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eingeben. Jede OSWORD-Zeile mit der Eingabetaste abschließen.',
         cursor: 'Cursor', calls: 'MOS-Aufrufe',
+        keys: 'Gedrückt', release: 'Alle lösen', space: 'Leertaste', enter: 'Eingabe', shift: 'Umschalt',
+        pick: 'Pixel per Klick oder Pfeiltasten auswählen', detail: 'Ausschnitt', blank: 'Leerzeile',
+        preview: 'Ton abspielen', noAudio: 'Audio ist nicht verfügbar.', base: 'Basis',
         addressHint: 'Hex-Adressen mit Leerzeichen oder Komma trennen, z. B. &2000 &201F',
         badAddress: 'Bis zu 1024 Adressen mit je 1–4 Hex-Ziffern eingeben.',
         ready: 'Bereit', running: 'Läuft', breakpoint: 'BASIC-Haltepunkt', cpu: 'CPU-Schritt',
@@ -66,6 +73,10 @@ const STYLE = `
     .bw-6502 .pointer {outline:2px solid #4c97ff; outline-offset:-2px; font-weight:bold}
     .bw-6502 .flag {display:inline-block; padding:0 3px; border-radius:3px}
     .bw-6502 .flag.set {background:#087567; color:white; font-weight:bold}
+    .bw-6502 .electron {gap:8px 16px; padding-block:6px}
+    .bw-6502 .electron canvas {display:block; background:black; border-radius:2px; image-rendering:pixelated;
+        box-shadow:0 0 0 1px #808080; width:160px; height:60px; margin:4px 0}
+    .bw-6502 .electron .display {height:120px; cursor:crosshair; margin:0}
     .bw-6502 .watched {box-shadow:inset 0 -2px #e87925}
 `;
 
@@ -218,10 +229,119 @@ const Z80Registers = ({cpu, t}) => <>
     </code>
 </>;
 
+const ElectronKeys = ({keys, onChange, busy, t}) => {
+    const choices = [[-1, t.shift], [-66, 'A'], [-82, 'S'], [-98, 'Z'], [-67, 'X'], [-99, t.space],
+        [-74, t.enter], [-26, '←'], [-58, '↑'], [-42, '↓'], [-122, '→']];
+    return <div className="row status" role="group" aria-label={t.keys}>
+        <strong>{t.keys}</strong>
+        {choices.map(([scan, name]) => <button key={scan} type="button" disabled={busy}
+            data-testid={`bw-6502-key${scan}`} title={`${name} · INKEY(${scan})`}
+            onClick={() => onChange(keys.includes(scan) ? keys.filter(n => n !== scan) : [...keys, scan])}
+            aria-pressed={keys.includes(scan)}>{name}</button>)}
+        <button type="button" data-testid="bw-6502-release" disabled={busy || !keys.length}
+            onClick={() => onChange([])}>{t.release}</button>
+    </div>;
+};
+
+// The paused ULA describes pitch. Preview a bounded square wave on a user
+// gesture only. Never leave a note playing while the debugger is stopped.
+const Tone = ({hz, t}) => {
+    const audio = React.useRef(null);
+    const [error, setError] = React.useState(false);
+    const stop = () => {
+        const context = audio.current;
+        audio.current = null;
+        if (context && context.state !== 'closed') context.close().catch(() => {});
+    };
+    React.useEffect(() => stop, [hz]);
+    const play = async () => {
+        stop();
+        setError(false);
+        let context;
+        try {
+            const Audio = window.AudioContext || window.webkitAudioContext;
+            context = new Audio();
+            audio.current = context;
+            await context.resume();
+            if (context !== audio.current) return;
+            const wave = context.createOscillator();
+            const gain = context.createGain();
+            wave.type = 'square';
+            wave.frequency.value = hz;
+            wave.connect(gain);
+            gain.connect(context.destination);
+            const now = context.currentTime;
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(.045, now + .01);
+            gain.gain.setValueAtTime(.045, now + .36);
+            gain.gain.linearRampToValueAtTime(0, now + .4);
+            wave.onended = () => { if (context === audio.current) stop(); };
+            wave.start(now);
+            wave.stop(now + .4);
+        } catch {
+            if (!context || audio.current === context) {
+                stop();
+                setError(true);
+            }
+        }
+    };
+    return <>
+        <button type="button" onClick={play} data-testid="bw-6502-preview" disabled={hz > 20000}>
+            {t.preview} · {hz.toFixed(2)} Hz
+        </button>
+        {error && <span role="alert">{t.noAudio}</span>}
+    </>;
+};
+
+const ElectronDisplay = ({snapshot, t}) => {
+    const frame = snapshot.electron;
+    const {width, height, sound} = frame;
+    const display = React.useRef(null), detail = React.useRef(null);
+    const [selection, setSelection] = React.useState(null);
+    const {x, y, colour, addr} = inspectPixel(frame, snapshot.lastStep?.writes || [],
+        selection?.frame === frame ? selection : null);
+    React.useLayoutEffect(() => {
+        if (display.current) paintDisplay(display.current, frame);
+    }, [frame]);
+    React.useLayoutEffect(() => {
+        if (detail.current) paintDetail(detail.current, display.current, x, y);
+    }, [frame, x, y]);
+    const pick = e => {
+        const bounds = e.currentTarget.getBoundingClientRect();
+        setSelection({frame, x: Math.floor((e.clientX - bounds.left) * width / bounds.width),
+            y: Math.floor((e.clientY - bounds.top) * height / bounds.height)});
+    };
+    const move = e => {
+        const delta = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+        if (!delta) return;
+        e.preventDefault();
+        setSelection({frame, x: x + delta[0], y: y + delta[1]});
+    };
+    return <div className="row status electron" data-testid="bw-6502-electron">
+        <canvas className="display" ref={display} width={width} height={height} tabIndex={0}
+            data-testid="bw-6502-electron-canvas" onClick={pick} onKeyDown={move}
+            title={t.pick} aria-label={t.pick} />
+        <div>
+            <strong>{t.detail} · ({x}, {y})</strong>
+            <canvas ref={detail} width={32} height={12} aria-label={t.detail} data-testid="bw-6502-detail" />
+            <code data-testid="bw-6502-pixel">{addr === null ? t.blank : `${address(addr)} = ${hex(snapshot.memory[addr])}`}
+                {` · RGB ${colour}`}</code>
+        </div>
+        <div>
+            <strong>MODE {frame.mode} · {width}×{height}</strong>
+            <div><code>{t.base} {address(frame.base)} · IRQ {Number(frame.irq)}</code></div>
+            <div><code>{t.keys} {frame.keys.join(', ') || '–'}</code></div>
+            {sound.enabled && <Tone hz={sound.hz} t={t} />}
+        </div>
+    </div>;
+};
+
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', exampleInput, onResume, onStop, onLine}, ref
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, exampleInput, onResume, onStop, onLine}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
+    const electron = machine === 'electron';
+    const [keys, setKeys] = React.useState([]);
     const [pcText, setPC] = React.useState('');
     const [watchText, setWatch] = React.useState('');
     const [input, setInput] = React.useState('');
@@ -231,6 +351,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     // the current program must leave the learner's keyboard buffer intact.
     React.useEffect(() => {
         if (exampleInput) {
+            setKeys([]);
             setInput(exampleInput.value);
             setShowInput(Boolean(exampleInput.value));
         }
@@ -246,7 +367,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const line = event?.kind === 'basic' ? event.line : event?.step?.source?.line;
     const reason = busy ? 'running' : snapshot?.reason || 'ready';
     const resume = command => {
-        if (!busy && addresses && watches) return onResume(command, {addresses, watches, input});
+        if (!busy && addresses && watches) return onResume(command, {addresses, watches, input,
+            ...(electron && {keys})});
     };
     React.useImperativeHandle(ref, () => ({resume}));
     const toggle = dest => setPC((addresses.includes(dest) ? addresses.filter(a => a !== dest) :
@@ -266,7 +388,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             <label title={t.addressHint}>{t.addresses} <input data-testid="bw-6502-addresses" value={pcText}
                 aria-invalid={!addresses} disabled={busy} onChange={e => setPC(e.target.value)} placeholder="&2000" /></label>
             <label title={t.addressHint}>{t.watches} <input data-testid="bw-6502-watches" value={watchText}
-                aria-invalid={!watches} disabled={busy} onChange={e => setWatch(e.target.value)} placeholder={z80 ? '&2023' : '&201F'} /></label>
+                aria-invalid={!watches} disabled={busy} onChange={e => setWatch(e.target.value)} placeholder={z80 ? '&2023' : electron ? '&3000' : '&201F'} /></label>
             <button type="button" data-testid="bw-6502-toggle-input" aria-expanded={showInput}
                 onClick={() => setShowInput(!showInput)}>{t.input}</button>
             {showInput && <textarea data-testid="bw-6502-input" aria-label={t.inputHint}
@@ -274,6 +396,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 value={input} onChange={e => setInput(e.target.value)} />}
             {(!addresses || !watches) && <div role="alert">{t.badAddress} {t.addressHint}</div>}
         </div>
+        {electron && <ElectronKeys keys={keys} onChange={setKeys} busy={busy} t={t} />}
         {snapshot && <div className="row status">
             <span role="status" data-testid="bw-6502-status" data-reason={reason} data-line={line}>
                 <strong>{reason === 'basic' ? 'BASIC' : t[reason]}</strong>
@@ -300,6 +423,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 <strong>MODE {screen.mode}</strong>
                 <code>{screen.width}×{screen.height} · {t.cursor} ({screen.x}, {screen.y}) · {t.calls} {screen.calls}</code>
             </div>}
+            {electron && snapshot.electron && <ElectronDisplay snapshot={snapshot} t={t} />}
             <div className="panes">
                 <Listing snapshot={snapshot} addresses={addresses} toggle={toggle} onLine={onLine} t={t} />
                 <Ram snapshot={snapshot} watches={watches} t={t} z80={z80} />
@@ -314,6 +438,7 @@ Basic6502Debugger.propTypes = {
     busy: PropTypes.bool.isRequired,
     locale: PropTypes.string,
     cpuLabel: PropTypes.string,
+    machine: PropTypes.string,
     exampleInput: PropTypes.shape({value: PropTypes.string.isRequired}),
     onResume: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,

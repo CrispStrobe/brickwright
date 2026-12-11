@@ -1,0 +1,24 @@
+10 REM Eight bands of ten pages each
+20 MODE 2
+30 DIM code% 63
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 LDA #0:STA &70
+80 LDA #&30:STA &71
+90 LDX #0:LDY #0
+100 .band LDA #10:STA &72
+110 LDA colours,X
+120 .fill STA (&70),Y
+130 INY:BNE fill
+140 INC &71:DEC &72:BNE fill
+150 INX:CPX #8:BNE band
+160 RTS
+170 .colours EQUB &03:EQUB &0F
+180 EQUB &0C:EQUB &3C
+190 EQUB &30:EQUB &33
+200 EQUB &3F:EQUB &00
+210 ]
+220 NEXT
+230 CALL code%
+240 END

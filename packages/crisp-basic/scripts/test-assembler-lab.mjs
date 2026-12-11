@@ -334,10 +334,210 @@ test('offline Z80 lab follows both banks, the stack, indexed bits, CALL and an e
     assert.deepEqual(requests, []);
 });
 
+test('offline Electron lab traces a store, edits pixels, scans keys and steps out of an interrupt', {timeout: 60000}, async t => {
+    const browser = await chromium.launch({executablePath: process.env.CRISP_BASIC_CHROMIUM || undefined});
+    t.after(() => browser.close());
+    const page = await browser.newPage({offline: true, viewport: {width: 1280, height: 800}});
+    page.setDefaultTimeout(5000);
+    const errors = [], requests = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+    const wait = async expected => {
+        await page.waitForFunction(label => [label, 'Error'].includes(document.querySelector('#badge').innerText), expected);
+        assert.equal(await page.innerText('#badge'), expected, await page.innerText('#status'));
+    };
+    const command = async (button, expected = 'Paused') => {
+        await page.click('#' + button);
+        await wait(expected);
+    };
+    const output = async () => (await page.innerText('#output')).trim().replace(/\s+/g, ' ');
+    const lesson = async (name, file) => {
+        await page.selectOption('#lesson', {label: name});
+        const source = await readFile(new URL('../examples/assembler/electron/' + file + '.bas', import.meta.url), 'utf8');
+        assert.equal(await page.inputValue('#editor'), source.replaceAll('\r\n', '\n'));
+        return source;
+    };
+    // Read the actual canvas rather than the interpreter's decoded values.
+    const row = (x, y, count = 8) => page.evaluate(([x, y, count]) => {
+        const bytes = document.querySelector('#display').getContext('2d').getImageData(x, y, count, 1).data;
+        return Array.from({length: count}, (_, i) => {
+            const p = i * 4;
+            return (bytes[p] ? 1 : 0) + (bytes[p + 1] ? 2 : 0) + (bytes[p + 2] ? 4 : 0);
+        });
+    }, [x, y, count]);
+    await page.goto(new URL('../.build/CrispBASIC-6502-Lab.html#electron', import.meta.url).href);
+    await wait('Paused');
+    assert.equal(await page.inputValue('#assembler'), 'electron');
+    assert.match(await page.innerText('#current'), /STA &3000/);
+    assert.match(await page.innerText('#mosInfo'), /Mode 0.*\(5,2\)/);
+    assert.equal(await page.innerText('#byte'), '&3000 &FF');
+    assert.equal(await page.innerText('#binary'), '11111111');
+    assert.deepEqual(await row(0, 0, 9), [7, 7, 7, 7, 7, 7, 7, 7, 0]);
+    assert.deepEqual(await row(0, 1), new Array(8).fill(0));
+    await command('step');
+    await command('step');
+    assert.equal(await page.innerText('#byte'), '&3001 &81');
+    assert.deepEqual(await row(0, 1), [7, 0, 0, 0, 0, 0, 0, 7]);
+    await command('run', 'Finished');
+    assert.equal(await output(), 'Cursor 5 2 Byte 255');
+    const pixels = await lesson('Pixels', 'pixels');
+    const edited = pixels.replace('LDA #&FF', 'LDA #&AA');
+    await page.fill('#editor', edited);
+    await command('tour');
+    assert.deepEqual(await row(0, 0), [7, 0, 7, 0, 7, 0, 7, 0]);
+    assert.equal(await page.innerText('#binary'), '10101010');
+    // The same CPU in the portable profile has no mapped display.
+    await page.selectOption('#assembler', 'nmos6502');
+    assert.equal(await page.isVisible('#video'), false);
+    assert.equal(await page.inputValue('#watch'), '');
+    await page.selectOption('#assembler', 'electron');
+    assert.equal(await page.inputValue('#editor'), edited.replaceAll('\r\n', '\n'));
+
+    await lesson('Colour bands', 'colour');
+    await command('run', 'Finished');
+    const colours = [];
+    for (let y = 0; y < 256; y += 32) colours.push(...await row(0, y, 1));
+    assert.deepEqual(colours, [1, 3, 2, 6, 4, 5, 7, 0]);
+    await page.click('#expand');
+    const box = await page.locator('#largeDisplay').boundingBox();
+    await page.mouse.click(box.x + box.width / 160, box.y + box.height * 32.5 / 256);
+    assert.equal(await page.innerText('#byte'), '&3A00 &0F');
+    await page.click('#byte');
+    assert.equal(await page.inputValue('#watch'), '3A00');
+    await command('run');
+    assert.match(await page.innerText('#write'), /3A00.*0F/);
+    assert.deepEqual(await row(0, 32, 4), [3, 3, 0, 0]);
+
+    await lesson('String art', 'strings');
+    await page.fill('#watch', '5940');
+    await command('run');
+    assert.equal(await page.innerText('#byte'), '&5940 &88');
+    assert.deepEqual(await row(156, 128), [0, 0, 0, 7, 7, 0, 0, 0]);
+    await command('run', 'Finished');
+    assert.deepEqual(await row(156, 131), new Array(8).fill(7));
+
+    await lesson('Held keys', 'keys');
+    await page.click('#quickKeys button:text-is("Shift")');
+    await page.click('#quickKeys button:text-is("A")');
+    await page.fill('#watch', '0070');
+    await command('run');
+    assert.equal(await output(), 'BASIC -1 -1');
+    assert.match(await page.innerText('#write'), /0070.*FF/);
+    await page.click('#quickKeys button:text-is("A")');
+    await command('run', 'Finished');
+    assert.equal(await output(), 'BASIC -1 -1 MOS 255 0');
+    await page.click('#allKeys');
+    assert.equal(await page.innerText('#held'), 'Shift');
+    await page.click('#release');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#quickKeys [aria-pressed=true]').count(), 0);
+    // The complete on-screen keyboard must map to real matrix positions.
+    await page.click('#allKeys');
+    assert.equal(await page.locator('#keyList button').count(), 54);
+    await page.locator('#keyList button').evaluateAll(keys => keys.forEach(key => key.click()));
+    await page.keyboard.press('Escape');
+    await page.fill('#watch', '');
+    await command('run', 'Finished');
+    assert.equal(await output(), 'BASIC -1 -1 MOS 255 255');
+
+    const tone = await lesson('ULA tone', 'tone');
+    await page.fill('#watch', 'FE07');
+    await command('run');
+    assert.match(await page.innerText('#write'), /FE07.*02/);
+    assert.equal(await page.innerText('#tone'), '♪ 440 Hz');
+    await page.evaluate(() => {
+        const start = OscillatorNode.prototype.start;
+        OscillatorNode.prototype.start = function (...args) {
+            window.preview = [this.type, Math.round(this.frequency.value)];
+            return start.apply(this, args);
+        };
+    });
+    await page.click('#tone');
+    await page.waitForFunction(() => window.preview);
+    assert.deepEqual(await page.evaluate(() => window.preview), ['square', 440]);
+    await command('run', 'Finished');
+    assert.equal(await output(), 'Hz 440.140845');
+    await page.fill('#editor', tone.replace('n%=70', 'n%=141'));
+    await command('run');
+    assert.equal(await page.innerText('#tone'), '♪ 220 Hz');
+
+    await lesson('Clock interrupt', 'irq');
+    assert.equal(await page.isDisabled('#tone'), true);
+    await page.fill('#watch', '0072');
+    await command('run');
+    assert.match(await page.innerText('#current'), /INC &72/);
+    await command('step');
+    assert.match(await page.innerText('#current'), /PLA/);
+    await command('step');
+    assert.match(await page.innerText('#current'), /RTI/);
+    await command('run', 'Finished');
+    assert.equal(await output(), 'IRQ 1');
+    for (const width of [1440, 1110, 900, 390, 360]) {
+        await page.setViewportSize({width, height: 820});
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        assert.equal(await page.evaluate(() => {
+            const display = document.querySelector('#display').getBoundingClientRect();
+            return display.width > 0 && display.top >= 0 && display.bottom <= innerHeight;
+        }), true);
+    }
+    assert.deepEqual(requests, []);
+    assert.deepEqual(errors, []);
+});
+
+test('offline Electron Starter workshops execute their editable 6502 routines inside the activity', {timeout: 90000}, async t => {
+    const {starterWorkshops, withAssembly} = await import('../examples/assembler/electron-starter.mjs');
+    const expected = {patterns: 2, sketch: 208, clock: 35, turtle: 4, greeter: 97, solver: 3, planets: 5};
+    const browser = await chromium.launch({executablePath: process.env.CRISP_BASIC_CHROMIUM || undefined});
+    t.after(() => browser.close());
+    const page = await browser.newPage({offline: true, viewport: {width: 1280, height: 800}});
+    page.setDefaultTimeout(12000);
+    const errors = [], requests = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
+    async function wait(label) {
+        await page.waitForFunction(label => [label, 'Error'].includes(document.querySelector('#badge').innerText), label);
+        assert.equal(await page.innerText('#badge'), label, await page.innerText('#status'));
+    }
+    const url = new URL('../.build/CrispBASIC-6502-Lab.html#electron', import.meta.url);
+    await page.goto(url.href);
+    await wait('Paused');
+    const menu = page.locator('#lesson optgroup[label="Electron Starter"] option');
+    assert.deepEqual(await menu.allTextContents(), Object.keys(expected).map(id => id.toUpperCase()));
+    const sources = await Promise.all(starterWorkshops.map(({id}) =>
+        readFile(new URL('../examples/electron-starter/' + id + '.bas', import.meta.url), 'utf8')));
+    for (const [i, {id, title, input}] of starterWorkshops.entries()) {
+        await page.selectOption('#lesson', {label: title});
+        assert.equal(await page.inputValue('#editor'), withAssembly(id, sources[i]));
+        assert.equal(await page.inputValue('#input'), input);
+        assert.equal(await page.innerText('#tour'), 'Trace 6502');
+        await page.click('#tour');
+        await wait('Paused');
+        assert.match(await page.innerText('#current'), /STA &72/);
+        assert.equal(await page.innerText('#memory .written'), expected[id].toString(16).toUpperCase().padStart(2, '0'));
+        await page.click('#run');
+        await wait('Finished');
+        assert.match(await page.innerText('#output'), new RegExp(title));
+        if (id === 'clock') assert.match(await page.innerText('#output'), /10:09:35/);
+        if (id === 'greeter') {
+            assert.match(await page.innerText('#output'), /Ada!/);
+            await page.fill('#input', 'grace\nGS3Q');
+            await page.fill('#editor', (await page.inputValue('#editor')).replace('AND #&DF', 'AND #&FF'));
+            await page.fill('#watch', '');
+            await page.click('#run');
+            await wait('Finished');
+            assert.match(await page.innerText('#output'), /grace!/);
+        }
+    }
+    await page.selectOption('#assembler', 'z80');
+    assert.equal(await menu.count(), 0);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(requests, []);
+});
+
 // A lab build needs only esbuild. With a C toolchain explicitly selected,
 // also run the compiled lessons against the regular browser host and worker.
 if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
-    test('compiled MOS, 6502 and Z80 lessons run in a browser and module workers on both targets', {timeout: 90000}, async t => {
+    test('compiled Electron, MOS, 6502 and Z80 lessons run in a browser and module workers on both targets', {timeout: 90000}, async t => {
         const {compileSource} = await import('../src/compiler/index.mjs');
         const {buildCompiledC} = await import('../src/compiler-targets.mjs');
         const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
@@ -360,12 +560,13 @@ if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
         });
         await page.goto(origin);
         const lesson = name => readFile(new URL('../examples/assembler/' + name + '.bas', import.meta.url), 'utf8');
-        const [multiply, parameters, flag, z80, table, line, real, z80Real] = await Promise.all([
+        const [multiply, parameters, flag, z80, table, line, real, z80Real, pixels] = await Promise.all([
             lesson('nmos6502/multiply'), lesson('nmos6502/parameters'), lesson('w65c02/flag'),
-            lesson('z80/multiply'), lesson('z80/table'), lesson('nmos6502/line'), lesson('nmos6502/real'), lesson('z80/real')
+            lesson('z80/multiply'), lesson('z80/table'), lesson('nmos6502/line'), lesson('nmos6502/real'), lesson('z80/real'), lesson('electron/pixels')
         ]);
         for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
-            for (const [assembler, source, expected, watched, input = ''] of [
+            for (const [assembler, source, expected, watched, input = '', machine] of [
+                ['nmos6502', pixels, 'Cursor 5 2 Byte 255', 0x3000, '', 'electron'],
                 ['nmos6502', multiply, '42 70 0 54 90 0', 0x201f],
                 ['nmos6502', parameters, 'Sum: 42 42', 0x700],
                 ['w65c02', flag, '42 42', 0x203f],
@@ -381,22 +582,30 @@ if (process.env.WASI_CC || process.env.EMCC || process.env.WASI_SDK_PATH) {
                 const sourcePath = join(dir, 'program.c'), output = join(dir, 'program.wasm');
                 await writeFile(sourcePath, compileSource(source, {target, assembler}).c);
                 await buildCompiledC({sourcePath, target, output});
-                const result = await page.evaluate(async ({encoded, assembler, watched, input}) => {
+                const result = await page.evaluate(async ({encoded, assembler, watched, input, machine}) => {
                     const {runCompiledWasm, runCompiledWasmInWorker} = await import('/browser.mjs');
                     const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
                     const writes = [];
-                    const direct = await runCompiledWasm(bytes, {assembler, input, onGuestStep(step) {
+                    const direct = await runCompiledWasm(bytes, {assembler, input, machine, onGuestStep(step) {
                         if (watched === null && step.text === 'EXX') writes.push([step.after.hl_, step.after.cycles]);
                         for (const {address, value} of step.writes) {
                             if (address === watched) writes.push([value, step.after.cycles, step.source?.line]);
                         }
                     }});
-                    const worker = await runCompiledWasmInWorker(bytes, {assembler, input});
-                    return {direct: direct.text, worker: worker.text, writes, codes: [direct.exitCode, worker.exitCode]};
-                }, {encoded: (await readFile(output)).toString('base64'), assembler, watched, input});
+                    const worker = await runCompiledWasmInWorker(bytes, {assembler, input, machine});
+                    const first = value => [...value.electron.pixels.slice(0, 9)];
+                    return {direct: direct.text, worker: worker.text, writes,
+                        samples: machine ? [first(direct), first(worker)] : [], codes: [direct.exitCode, worker.exitCode]};
+                }, {encoded: (await readFile(output)).toString('base64'), assembler, watched, input, machine});
                 assert.deepEqual(result.codes, [0, 0]);
                 assert.equal(result.direct, result.worker);
-                assert.deepEqual(result.direct.trim().split(/\s+/), expected.split(' '));
+                if (machine) {
+                    const row = [7, 7, 7, 7, 7, 7, 7, 7, 0];
+                    assert.deepEqual(result.samples, [row, row]);
+                    assert.deepEqual(result.writes, [[255, 26, 12]]);
+                    assert.equal(result.direct.slice(0, 5), '\x16\x00\x1f\x05\x02');
+                }
+                assert.deepEqual(result.direct.slice(machine ? 5 : 0).trim().split(/\s+/), expected.split(' '));
                 assert.ok(result.writes.length > 0);
                 if (watched === null) assert.equal(result.writes[0][0], Number(expected));
                 if (assembler === 'w65c02' && watched === 0x203f) assert.deepEqual(result.writes, [[parseInt(expected, 10), 22, 13]]);

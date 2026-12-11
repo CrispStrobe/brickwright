@@ -26,6 +26,7 @@ export const immediateCodeMirrorLanguage = language => {
     case 'micropython':
     case 'javascript':
     case 'bbc6502':
+    case 'electron6502':
     case 'bbcw65c02':
     case 'bbcz80asm':
         return undefined;
@@ -68,6 +69,7 @@ export const loadDeferredCodeMirrorLanguage = language => {
         return import(/* webpackChunkName: "bw-codemirror-lang-python" */ '@codemirror/lang-python')
             .then(module => module.python());
     case 'bbc6502':
+    case 'electron6502':
     case 'bbcw65c02':
     case 'bbcz80asm':
         return import(/* webpackChunkName: "bw-code-language-bbc6502" */ './cm-lang-bbc6502.js')

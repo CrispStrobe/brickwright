@@ -4,6 +4,7 @@ import {assemblyContext, scanAssembly, instructionHelp} from '../../../src/assem
 import {disasmZ80} from '../../../src/assembler/bw-board/z80-disasm.js';
 import {disasm6502} from '../../../src/assembler/bw-board/w65c02-disasm.js';
 import {NMOS6502_FORMS, W65C02_FORMS} from '../../../src/assembler/bw-board/m6502-asm.js';
+import {electronPanel} from './electron.mjs';
 
 const opcodes = forms => new Set(Object.values(forms).flatMap(row => Object.values(row)));
 const documented = {nmos6502: opcodes(NMOS6502_FORMS), w65c02: opcodes(W65C02_FORMS)};
@@ -49,13 +50,26 @@ lessons.push(
 );
 lessons.push(['Five-byte real', Z80_REAL,
     'Watch &0704. The exponent is the last byte in a fractional BBCZ80 number. Try 5.25.', 'real.bas']);
+const electronLesson = lessons.length;
+lessons.push(
+    ['Pixels', ELECTRON.pixels, 'Trace pixels stops after STA &3000. Step twice to light the two ends of the next row. Try &AA instead of &FF.', 'pixels.bas'],
+    ['Colour bands', ELECTRON.colour, 'Run, then click any stripe to find its byte. Watch &3A00 for the first yellow pair. Replace &03 with &30 to turn red into blue.', 'colour.bas'],
+    ['String art', ELECTRON.strings, 'Watch &5940 as the 6502 stamps a white diamond onto the BASIC drawing. Try factor%=3 and choose Expand.', 'strings.bas'],
+    ['Held keys', ELECTRON.keys, 'Select Shift and A, watch &0070 and run. Release A before continuing. Compare INKEY and OSBYTE 129.', 'keys.bas'],
+    ['ULA tone', ELECTRON.tone, 'Watch &FE07 and run. Click ♪ to hear the selected frequency. Change n%=70 to 141 to halve it.', 'tone.bas'],
+    ['Clock interrupt', ELECTRON.irq, 'Watch &0072. Step through PLA and RTI to see the interrupted loop resume, then continue to print IRQ 1.', 'irq.bas']
+);
+const starterLesson = lessons.length;
+lessons.push(...STARTER_WORKSHOPS);
 const librarySize = lessons.length;
 const el = id => document.getElementById(id);
 const cpuMenu = el('assembler');
-const recent = {nmos6502: 0, w65c02: flagLesson, z80: z80Lesson};
+const recent = {nmos6502: 0, w65c02: flagLesson, z80: z80Lesson, electron: electronLesson};
 let assembler = cpuMenu.value, followStack = false, traceExchange = false;
 const z80 = () => assembler === 'z80';
+const electron = () => cpuMenu.value === 'electron';
 const editor = el('editor'), paint = el('paint'), numbers = el('numbers'), watch = el('watch');
+const video = electronPanel(a => { watch.value = hex(a, 4); go(a & 0xffe0); });
 const lesson = el('lesson'), input = el('input'), suggestions = el('suggestions');
 const hex = (n, width = 2) => (n >>> 0).toString(16).toUpperCase().padStart(width, '0');
 const address = n => '&' + hex(n, 4);
@@ -64,6 +78,7 @@ const text = (id, value) => { el(id).textContent = value; };
 const lines = new Set(), addresses = new Set();
 let run, generation = 0, state, busy = false, scan, focusLine, menu, choice, page = 0x2000;
 let selected = 0, saved = MULTIPLY, filename = 'multiply.bas';
+const workshop = i => i >= starterLesson && i < librarySize;
 const drafts = new Map();
 function node(tag, value, style) {
     const element = document.createElement(tag);
@@ -90,8 +105,11 @@ function buttons() {
     for (const id of ['run','step','next','tour']) el(id).disabled = busy;
     text('run', run ? '▷ Continue' : '▷ Run');
     el('stop').disabled = !run && !busy;
-    el('tour').hidden = selected !== 0 && selected !== z80Lesson;
-    el('tour').title = z80() ? 'Break before USR and after EXX' : 'Break before USR and watch the store to &201F';
+    el('tour').hidden = ![0, z80Lesson, electronLesson].includes(selected) && !workshop(selected);
+    text('tour', workshop(selected) ? 'Trace 6502' : electron() ? 'Trace pixels' : 'Trace multiply');
+    el('tour').title = workshop(selected) ? 'Restart the activity and watch its routine write to &0072' :
+        electron() ? 'Restart and watch the first video byte at &3000' :
+        z80() ? 'Break before USR and after EXX' : 'Break before USR and watch the store to &201F';
 }
 function align() {
     paint.scrollTop = numbers.scrollTop = editor.scrollTop;
@@ -270,6 +288,8 @@ function showMemory() {
             const a = (start + k) & 65535, value = state?.memory[a] ?? 0;
             const cell = node('span', hex(value), value ? '' : 'zero');
             cell.title = address(a) + ' = ' + value;
+            if (electron() && (a & 0xff00) === 0xfe00)
+                cell.title += ' · ULA last write, CPU reads may differ';
             if (a === sp) {
                 cell.classList.add('pointer');
                 cell.title += ' · SP';
@@ -298,7 +318,7 @@ el('code').onclick = () => go(0x2000);
 watch.oninput = showMemory;
 watch.onchange = () => {
     const a = readAddress(watch);
-    if (a !== null) { watch.value = hex(a, 4); go(a & 0xffe0); }
+    if (a !== null) { watch.value = hex(a, 4); go(a & 0xffe0); video.inspect(a); }
 };
 
 function listing() {
@@ -343,9 +363,13 @@ function renderState() {
     text('current', last ? address(last.before.pc) + '   ' + last.text.replaceAll('$', '&') : 'Waiting for CALL or USR');
     const unit = z80() ? ' T' : ' cycles';
     text('cost', last ? '+' + (cpu.cycles - last.before.cycles) + unit : '');
-    text('stats', state ? state.instructions + ' instructions · ' + state.cycles + unit : '');
+    const count = state?.instructions;
+    text('stats', state ? count + (count === 1 ? ' instruction · ' : ' instructions · ') + state.cycles + unit : '');
     text('cpuName', cpuMenu.selectedOptions[0].text);
-    text('aux', z80() && cpu ? 'I ' + hex(cpu.i) + '  R ' + hex(cpu.r) : '');
+    const devices = state?.electron;
+    text('aux', devices ? 'ULA ' + hex(devices.status) + (devices.irq ? ' IRQ' : '') :
+        z80() && cpu ? 'I ' + hex(cpu.i) + '  R ' + hex(cpu.r) : '');
+    el('aux').title = devices ? 'Status at &FE00 · ' + devices.cycles + ' ticks · field ' + devices.frame : '';
     const registers = z80() ? ['pc','sp','ix','iy','af','bc','de','hl','af_','bc_','de_','hl_'] :
         ['pc','a','x','y','p','s'];
     el('registers').classList.toggle('z80', z80());
@@ -384,6 +408,7 @@ function renderState() {
     el('variables').replaceChildren(...(vars.length ? vars : [node('div','No variables yet.', 'empty')]));
     showOutput();
     showMemory();
+    video.render(electron(), state, readAddress(watch));
     listing();
     buttons();
 }
@@ -435,6 +460,7 @@ function clearRun(clearStops = false) {
         lines.clear();
         addresses.clear();
         watch.value = '';
+        video.release();
         go(0x2000);
         renderEditor();
     }
@@ -450,17 +476,20 @@ async function resume(command) {
         return;
     }
     const request = ++generation;
+    video.silence();
+    const keys = electron() ? {keys: video.keys()} : {};
     busy = true;
     buttons();
     suggestions.hidden = true;
     status('Running', 'Esc stops execution.');
     try {
         if (!run) {
-            const session = await createAssemblySession(editor.value, {workerURL, input: input.value, assembler});
+            const session = await createAssemblySession(editor.value, {workerURL, input: input.value, assembler,
+                ...(electron() ? {machine: 'electron', ...keys} : {})});
             if (generation !== request) { session.stop(); return; }
             run = session;
         }
-        const snapshot = await run.resume(command, {lines: [...lines], addresses: [...addresses], watches: a === null ? [] : [a]});
+        const snapshot = await run.resume(command, {lines: [...lines], addresses: [...addresses], watches: a === null ? [] : [a], ...keys});
         if (generation !== request) return;
         state = snapshot;
         if (traceExchange) {
@@ -504,6 +533,10 @@ el('stop').onclick = () => { clearRun(); status('Stopped', 'The next run starts 
 el('reset').onclick = () => clearRun(true);
 el('tour').onclick = () => {
     clearRun(true);
+    if (electron()) {
+        watch.value = workshop(selected) ? '0072' : '3000';
+        return resume('continue');
+    }
     const index = scan.rows.findIndex(r => /\bUSR\s*\(/.test(r.record));
     if (index < 0) {
         status('No USR', 'Insert a USR expression or open the original Multiply lesson.', 'error');
@@ -552,19 +585,27 @@ function load(index) {
     text('tip', index === flagLesson && assembler === 'nmos6502' ?
         'Bit flag uses W65C02 instructions. Run to find the first unsupported instruction or choose W65C02 above.' : tip);
     lesson.value = String(index);
-    recent[assembler] = index;
+    recent[cpuMenu.value] = index;
     clearRun(true);
 }
 function chooseCpu() {
-    assembler = cpuMenu.value;
+    assembler = electron() ? 'nmos6502' : cpuMenu.value;
     document.body.classList.toggle('z80', z80());
-    watch.placeholder = z80() ? '2023' : '201F';
+    document.body.classList.toggle('electron', electron());
+    text('ramSize', electron() ? '32 KiB' : '64 KiB');
+    watch.placeholder = electron() ? '3000' : z80() ? '2023' : '201F';
     el('stack').title = z80() ? 'Follow the stack pointer' : 'Show the end of page one';
     lesson.replaceChildren();
+    const workshops = node('optgroup');
+    workshops.label = 'Electron Starter';
     lessons.forEach(([name], i) => {
-        if (i >= librarySize || (i >= z80Lesson) === z80()) lesson.add(new Option(name, String(i)));
+        const compatible = electron() ? i >= electronLesson : z80() ? i >= z80Lesson && i < electronLesson : i < z80Lesson;
+        if (!compatible && i < librarySize) return;
+        if (i === starterLesson) lesson.append(workshops);
+        const group = workshop(i) ? workshops : lesson;
+        group.append(new Option(name, String(i)));
     });
-    load(recent[assembler]);
+    load(recent[cpuMenu.value]);
 }
 lesson.onchange = () => load(Number(lesson.value));
 cpuMenu.onchange = chooseCpu;
@@ -604,5 +645,7 @@ window.onbeforeunload = e => {
         e.returnValue = '';
     }
 };
+if (ELECTRON_FIRST || location.hash === '#electron') cpuMenu.value = 'electron';
 chooseCpu();
-resume('continue');
+if (electron()) el('tour').click();
+else resume('continue');

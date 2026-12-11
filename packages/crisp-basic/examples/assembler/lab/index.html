@@ -11,13 +11,14 @@
 <header>
     <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>Assembly Lab</span></div>
     <div class="spacer"></div>
-    <label id="profile">CPU
-        <select id="assembler" aria-label="Processor" title="Switch processor and return to its most recent program">
+    <label id="profile">Profile
+        <select id="assembler" aria-label="Processor" title="Switch profile and return to its most recent program">
             <option value="nmos6502">NMOS 6502</option>
             <option value="w65c02">W65C02</option>
             <option value="z80">Z80</option>
+            <option value="electron">Acorn Electron</option>
         </select>
-        <span>64 KiB</span>
+        <span id="ramSize">64 KiB</span>
     </label>
     <button id="help">Quick guide</button>
 </header>
@@ -70,6 +71,25 @@
         </section>
     </div>
     <div id="right">
+        <section id="video" hidden>
+            <div class="heading">
+                <h2>Video RAM</h2><span id="mode"></span><span class="spacer"></span>
+                <button id="expand" disabled>Expand</button>
+            </div>
+            <div class="monitor">
+                <canvas id="display" width="640" height="256" aria-label="Electron video RAM" title="Click a pixel to inspect its byte"></canvas>
+                <div class="loupe">
+                    <canvas id="zoom" width="120" height="120" aria-label="Eight by eight magnified pixels"></canvas>
+                    <button id="byte" title="Watch this byte in memory" disabled>Watch byte</button>
+                    <span id="binary">8 × 8</span>
+                </div>
+            </div>
+            <div class="foot">
+                <div id="quickKeys" role="group" aria-label="Hold keys on the next step or run"></div>
+                <button id="allKeys">Keys</button>
+                <span class="spacer"></span><button id="tone" disabled>♪ Off</button>
+            </div>
+        </section>
         <section id="machine">
             <div class="heading"><h2>Assembly listing</h2><span class="spacer"></span><span id="count"></span></div>
             <div class="listingRow legend"><span>Addr</span><span>Bytes</span><span>Instruction</span><span>Line</span></div>
@@ -83,8 +103,52 @@
     </div>
 </main>
 <footer><span id="tip"></span><button id="licenses">Licenses</button></footer>
+<dialog id="largeScreen" aria-labelledby="largeTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="largeTitle">Electron video RAM</h1>
+    <canvas id="largeDisplay" aria-label="Expanded Electron video RAM"></canvas>
+    <p>Click a pixel to inspect its byte in the debugger.</p>
+</dialog>
+<dialog id="keyboard" aria-labelledby="keysTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="keysTitle">Electron keys</h1>
+    <p>Select as many as you like. The worker samples these held keys when you run, continue or step.
+    Use Input for ordinary typed text.</p>
+    <div id="keyList"></div>
+    <p><button id="release">Release all</button> <span id="held"></span></p>
+</dialog>
 <dialog id="guide">
     <form method="dialog"><button>Close</button></form>
+    <h1>Light up the Electron display</h1>
+    <ol>
+        <li>Select <strong>Acorn Electron</strong>, open <strong>Pixels</strong> and choose <strong>Trace pixels</strong>.
+        The 6502 has just stored <code>&amp;FF</code> at <code>&amp;3000</code>. The eight white squares in the magnifier
+        are the first eight pixels on the top row in mode 0. The gold outline marks one byte.</li>
+        <li>Step twice. The store to <code>&amp;3001</code> lights the two ends of the row below.
+        Continue to see the cursor position returned by OSBYTE 134 and the decimal value of the first byte.
+        Try <code>LDA #&amp;AA</code> in place of <code>LDA #&amp;FF</code>.</li>
+        <li>Run <strong>Colour bands</strong> to fill 20 KiB with stripes. Click a pixel to find its address.
+        Select the address under the magnifier to watch its next write. Each mode 2 byte paints two pixels.</li>
+        <li>In <strong>String art</strong>, BASIC joins points on a circle to trace a curve. Watch <code>&amp;5940</code>
+        as the 6502 adds a diamond. Continue and choose <strong>Expand</strong>. Try <code>factor%=3</code>.</li>
+        <li>In <strong>Held keys</strong>, click <strong>Shift</strong> and <strong>A</strong>, watch <code>&amp;0070</code> and run.
+        Click A again before continuing. Compare the earlier BASIC results with the later OSBYTE scans.
+        Reset releases all keys.</li>
+        <li>Run <strong>ULA tone</strong> and click the note button to preview the frequency for a fraction of a second.
+        Change <code>n%=70</code> to <code>n%=141</code> and listen again.</li>
+        <li>In <strong>Clock interrupt</strong>, watch <code>&amp;0072</code>. The timer has interrupted the main loop.
+        Step through <code>PLA</code> and <code>RTI</code> to see how the processor gets back.</li>
+    </ol>
+    <p>This profile models selected Electron devices with an NMOS 6502, 32 KiB RAM and a separate MOS text view.
+    Use <code>&amp;2000</code> through <code>&amp;2FFF</code> for DIM blocks. The display shows mapped video RAM at each stop.
+    At ULA addresses in page <code>&amp;FE</code>, Memory shows last writes. CPU reads may differ.
+    The lab uses no firmware images.</p>
+    <h2>Follow a routine in Electron Starter</h2>
+    <p>With <strong>Acorn Electron</strong> selected, scroll down the program menu to <strong>Electron Starter</strong>.
+    Each workshop opens with a sample sequence in Input. Choose <strong>Trace 6502</strong> to stop when the
+    activity's machine code writes to <code>&amp;0072</code>. Choose <strong>Step into</strong> to inspect the next
+    instruction, or clear the watch and continue to the end. Change the input or source to try another run.
+    Save .bas downloads the complete listing, including your assembly edits.</p>
     <h1>Step from BASIC into a 6502</h1>
     <ol>
         <li>Open <strong>Multiply</strong> and choose <strong>Trace multiply</strong>. The program pauses just before USR on line 22. BASIC has assembled the routine with 7 as the operand at &amp;2008.</li>
@@ -126,7 +190,8 @@
     <p>Line numbers pause before BASIC statements. Addresses in the listing pause after that instruction. A watch pauses after a CPU write. Clear its field to remove it. Click the right side of a listing row to go to its source. An asterisk means the bytes have changed.</p>
     <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends the current run.</p>
     <h2>Offline source profile</h2>
-    <p>A private worker interprets the supported BASIC subset with a 64 KiB guest. Use arithmetic, loops, arrays, DEF FN, procedures and the included lessons. The portable BBC MOS subset runs on both 6502 profiles. Physical devices, file commands and native code are unavailable. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
+    <p>A private worker interprets the supported BASIC subset. The three portable processors have 64 KiB RAM each.
+    Use arithmetic, loops, arrays, DEF FN, procedures and the included lessons. The portable BBC MOS subset runs on both 6502 profiles. Physical devices, file commands and native code are unavailable. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
 </dialog>
 <dialog id="reference" aria-labelledby="referenceTitle">
     <form method="dialog"><button>Close</button></form>

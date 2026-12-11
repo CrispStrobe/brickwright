@@ -43,13 +43,16 @@ function advance({command, lines, addresses, watches}) {
 function receive({start, ...request}) {
     try {
         if (start) machine = createAssemblyInterpreter(start.source, {...start.options, onAssembly});
+        if (request.keys !== undefined) machine.setKeys(request.keys);
         const stop = advance(request);
         const state = machine.snapshot();
         const rows = Array.from(listing.values()).sort((a, b) => a.dest - b.dest);
         for (const row of rows) {
             row.changed = row.bytes.some((byte, i) => state.memory[row.dest + i] !== byte);
         }
-        send({...stop, ...state, listing: rows, truncated, instructions, cycles, lastStep}, [state.memory.buffer]);
+        const transfers = [state.memory.buffer];
+        if (state.electron) transfers.push(state.electron.pixels.buffer);
+        send({...stop, ...state, listing: rows, truncated, instructions, cycles, lastStep}, transfers);
     } catch (error) {
         const {line, column, basicLine, code, pc} = error;
         send({error: {message: String(error.message ?? error).slice(0, 4096), line, column, basicLine, code, pc}});
