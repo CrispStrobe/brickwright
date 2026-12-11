@@ -120,12 +120,13 @@
     {
       "id": "crispllvm-wasm",
       "name": "CrispLLVM Clang/LLD WebAssembly pack",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "kind": "compiler-toolchain",
       "targets": [
         "wasm32-unknown-unknown",
         "riscv32-console",
         "atmega328p-console",
+        "stm32f103-console",
         "wasm32-wasi-console"
       ],
       "compilerLicense": {
@@ -133,17 +134,17 @@
         "status": "permissive-declared",
         "licenseUrl": "https://github.com/llvm/llvm-project/blob/6532c21545b74e8dbc62183785d397da73e2442e/llvm/LICENSE.TXT",
         "sourceUrl": "https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.7",
-        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/18ca2ef4d245cf2ceec9f7fa5d8c648aeebb5c50",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/82cf6a67c9885cd13ddd1b2164d5f384c9c69dba",
         "note": "Clang and LLD built unmodified from the pinned LLVM release; compiler-host runtime notices (Emscripten MIT/NCSA, musl MIT) ship in notices/. Per-file licenses are in the pinned manifest."
       },
       "runtimeLicense": {
         "status": "declared-per-file",
-        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/18ca2ef4d245cf2ceec9f7fa5d8c648aeebb5c50/lock/package-allowlist.json",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/82cf6a67c9885cd13ddd1b2164d5f384c9c69dba/lock/package-allowlist.json",
         "note": "Every member carries its own license in the pinned manifest; target runtimes are inventoried separately from the compiler."
       },
       "delivery": "optional-user-download",
       "bundled": false,
-      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.2.0/",
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/0.3.0/",
       "cacheName": "bw-llvm-wasm-v1",
       "storage": "indexeddb",
       "files": [
@@ -205,11 +206,17 @@
         "runtime/atmega328p-console/include/bw_console.h",
         "runtime/atmega328p-console/libbwconsole.a",
         "runtime/atmega328p-console/libclang_rt.builtins.a",
+        "runtime/stm32f103-console/crt0.o",
+        "runtime/stm32f103-console/link.ld",
+        "runtime/stm32f103-console/include/bw_console.h",
+        "runtime/stm32f103-console/libbwconsole.a",
+        "runtime/stm32f103-console/libclang_rt.builtins.a",
         "runtime/wasm32-wasi-console/sysroot/lib/wasm32-wasip1/crt1-command.o",
         "runtime/wasm32-wasi-console/sysroot/lib/wasm32-wasip1/libc.a",
         "runtime/wasm32-wasi-console/sysroot/lib/wasm32-wasip1/libm.a",
         "runtime/wasm32-wasi-console/sysroot/lib/wasm32-wasip1/libsetjmp.a",
         "runtime/wasm32-wasi-console/lib/libclang_rt.builtins-wasm32.a",
+        "runtime/wasm32-wasi-console/lib/libcxxrt-lite.a",
         "runtime/wasm32-wasi-console/notices/WASI-LIBC-LICENSE",
         "runtime/wasm32-wasi-console/notices/WASI-LIBC-LICENSE-MIT",
         "runtime/wasm32-wasi-console/notices/MUSL-COPYRIGHT",
@@ -427,12 +434,12 @@
       "integrity": {
         "status": "manifest-pinned",
         "algorithm": "SHA-256",
-        "sourceRevision": "18ca2ef4d245cf2ceec9f7fa5d8c648aeebb5c50",
-        "release": "v0.2.0",
-        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.2.0",
+        "sourceRevision": "82cf6a67c9885cd13ddd1b2164d5f384c9c69dba",
+        "release": "v0.3.0",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.3.0",
         "manifest": {
-          "sha256": "50b69d58694e0ccf34fcde072ac4ef4b1acdb563b2e4451dd6c9b55aecd4a669",
-          "bytes": 105445
+          "sha256": "527242d220700e02f58b95ba425cb378f1c2f15462532cc967e7326d32dddc4b",
+          "bytes": 108883
         },
         "note": "The pinned manifest lists every member with its length and SHA-256; the app verifies the manifest against this pin and each member against the manifest before use."
       },
