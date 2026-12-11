@@ -6,12 +6,37 @@ A separate emulator also needs a **program tape**. Use JSON
 for a complete backup of the modern learner records before importing
 a tape, particularly for drawings, robot journeys and long practice histories.
 
+## Continue on the CPC 6128
+
+In the gallery, open the standalone **CPC 6128** edition of PIANO, SKETCH,
+SOLVER, PATTERNS, TURTLE, KEYBOARD or DODGEMS. Select the same learner
+to continue work from Z80, compact Wasm or a simulated PicoBB edition.
+Quit with **Q** (add Enter at a line prompt), wait for the BASIC prompt
+and press **Stop**. Use **Transfer work…** to save JSON or a data UEF.
+For example, play A and S on CPC, add D on Z80 and F back on CPC. The
+downloaded score should contain C, D, E and F in that order.
+
+Source edits pause learner access. Reopen the original listing to resume.
+INTRO visits, the standalone offline page and physical PicoBB sessions
+have no connection to the learner book. The [CPC guide](ELECTRON-CPC.md)
+describes the keys and the firmware tests.
+
+## Auf dem CPC 6128 weiterarbeiten
+
+In der Beispielbibliothek die gewünschte Aktivität direkt für **CPC 6128**
+öffnen und dieselbe Person wählen. Mit **Q** beenden, bei einer
+Zeileneingabe zusätzlich die Eingabetaste drücken. Sobald der BASIC-Prompt
+erscheint, **Stopp** wählen. Unter **Lernstand übertragen…** lässt sich der
+Stand als JSON oder UEF sichern. Änderungen am Programmtext unterbrechen
+die Verbindung zum Lernstand. Zum Fortsetzen die Originalfassung erneut öffnen.
+Aufrufe über INTRO und die Offline-Seite laufen ohne gespeicherten Lernstand.
+
 ## Take a melody to the Electron and back
 
 1. Open **Code → BAS → Examples → Examples library**, search for **PIANO** and
-   choose Z80, compact Wasm or either PicoBB profile. Choose a learner.
+   choose CPC 6128, Z80, compact Wasm or either PicoBB profile. Choose a learner.
    Play A, S, D, Space, G, F, D, S, A. Increase the tempo once and quit
-   with **Q**. Wait for the editor to become idle.
+   with **Q**. On CPC, press **Stop** at the BASIC prompt. Wait for the editor to become idle.
 2. Choose **Transfer work… → UEF…** next to PIANO. Read the transfer
    details and choose **Save UEF**. Keep the resulting **score.uef**.
    INTRO also lists saved work across activities.
@@ -45,8 +70,8 @@ result. Both walls remain when the search starts. See the
 
 ## Eine Melodie übertragen
 
-1. Unter **Beispiele → Beispielbibliothek** PIANO für Z80, kompaktes Wasm oder PicoBB
-   öffnen. Person wählen, spielen, mit **Q** beenden und warten.
+1. Unter **Beispiele → Beispielbibliothek** PIANO für CPC 6128, Z80, kompaktes Wasm oder PicoBB
+   öffnen. Person wählen, spielen, mit **Q** beenden und beim CPC am BASIC-Prompt **Stopp** wählen.
 2. Unter **Lernstand übertragen…** neben PIANO auf **UEF…** klicken.
    Nach der Vorschau mit **UEF speichern** die Datenkassette
    **score.uef** sichern.

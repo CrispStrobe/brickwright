@@ -107,6 +107,9 @@ For the [open CPC 6128](ELECTRON-CPC.md), choose **CPC 6128** in the
 same gallery. **Run** uses your numbered BASIC text. Click the display
 for keys and clear **10× · muted** for sound. The IDE mounts a temporary
 program disk. Only INTRO can launch the rest of the collection.
+Use **Home** for Tab. The seven unedited standalone [project activities](ELECTRON-CPC.md#continue-a-learner-project)
+share learner slots with Z80. Quit with **Q**, then press **Stop** before
+transferring work.
 
 For the 32 KiB Electron, choose a **BASIC II** row and select
 [the two local ROM files](ELECTRON-ROM-RUNNER.md). Run the listing and

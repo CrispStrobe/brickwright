@@ -16,7 +16,36 @@ To try the menu, choose **INTRO**. Press **G**, then **Space** to open the
 first of 14 cassette cards. **Space** starts the activity. Quit each activity
 with **Q** and add **Enter** at a line prompt. After the last return, type
 **B** and press **Enter** for the four book activities. From the menu, **L**
-and **Enter** switch languages. The session remembers visits.
+and **Enter** switch languages. The session remembers visits. Use **Home** (**Pos1**) for Tab in INTRO,
+KEYBOARD and PIANO. Tab itself moves keyboard focus in the browser.
+In PIANO, Studio uses **A** for middle C and the wide Electron layout
+uses **C**. The guided visit opens the wide layout.
+
+### Continue a learner project
+
+Choose a standalone **PIANO**, **SKETCH**, **SOLVER**, **PATTERNS**,
+**TURTLE**, **KEYBOARD** or **DODGEMS** listing. Select a learner and
+press **Run**. Quit the activity, wait for the BASIC prompt and press
+**Stop**. Keep the same learner to continue in Z80, compact Wasm or
+a supported simulated PicoBB edition. Use [Transfer work…](ELECTRON-TRANSFER.md)
+for a JSON backup or a data UEF to use with a BASIC II project tape.
+
+Only the original verified standalone source can use the selected slot.
+Edited programs, visits from INTRO, ordinary typed BASIC and the offline
+page run independently. Pressing Escape or returning to direct BASIC
+closes the connection for that run. Use Stop and Run to reconnect.
+
+The [firmware transfer tests](../test/electron-cpc-work.test.mjs) start
+all seven English activities in learner 2, export each project to UEF,
+preview and import into a separate learner 3, edit in German and export
+again. They check both notes, the original SKETCH coordinates, both maze
+walls, the bookmarked design, the other TURTLE page, the KEYBOARD totals
+and the DODGEMS record. The source learner remains unchanged.
+The tests then edit the seven tapes in the English Z80 and German compact Wasm interpreters in both orders.
+Each handoff goes through a fresh book and must reproduce the tape byte
+for byte before the next edit. Those tests supply scripted display callbacks.
+The browser test also decodes the downloaded PIANO tape before and
+after an actual CPC → Z80 → CPC visit.
 
 Selecting one row reads its verified source. Running INTRO loads the other
 37 sources into a read-only session disk so both languages work without
@@ -43,7 +72,7 @@ to **10× · Muted** for faster redraws. **Q** returns to INTRO.
 Restarting or stopping clears the session. Expand **BASIC source** to read
 the current file. There is no external storage or learner file transfer.
 
-An earlier local Chromium run completed this visit offline, produced a non-silent Web Audio
+A local Chromium run completed this visit offline, produced a non-silent Web Audio
 buffer, returned to INTRO and started German INTRO. The page fit a 365 px
 viewport and stopped cleanly. A separate firmware check used two Down
 arrows to select PIANO and checked the visit mark after the language change.
@@ -73,14 +102,21 @@ The display adapter fits INTRO to 25 rows, maps colours to four inks
 and places graphics text on the nearest text cell. The SOUND OFF
 replacement flushes the three channels with silent notes.
 
+The verified standalone BOOT adds a fourth entry at `&AF60`. It waits
+for the host to service a typed BBCZ80 CALL between emulation slices.
+The [adapter](../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js)
+uses the shared record definitions and maps the banked arrays to their
+logical order, including both TURTLE pages. All other BOOT programs
+install a single RET there. No memory snapshot enters the learner record.
+
 The hosted Chromium 151 run rejected a resizable Wasm heap view passed to
 `copyToChannel`. The page now copies samples into the channel's own array.
 The browser check still requires non-silent PIANO output and a return to
 INTRO, with no remote requests.
 
-## Baseline before the gallery and layout changes · 11 December 2026
+## Local firmware results · 11 December 2026
 
-All 38 editions booted, responded to [one scripted action](../scripts/probe-electron-profiles.mjs)
+All 38 editions booted, responded to [one scripted action](../scripts/probe-electron-cpc.mjs)
 in the selected language, changed screen RAM, quit and answered
 `PRINT 6*7` with 42 at the BASIC prompt. Both INTRO and both PIANO
 runs also produced non-silent AY output. The table gives English / German
@@ -90,32 +126,32 @@ boundaries. A deeper call between samples could leave less space.
 
 | Program | Input before quitting | Tokenized bytes | Smallest sampled free gap |
 | --- | --- | ---: | ---: |
-| INTRO | Space | 15,931 / 15,939 | 7,518 / 7,432 |
-| KEYBOARD | 9 | 21,962 / 22,077 | 539 / 448 |
-| SKETCH | Enter | 10,407 / 10,411 | 15,145 / 15,136 |
-| PIANO | A | 12,356 / 12,396 | 11,932 / 11,916 |
-| DODGEMS | J | 17,697 / 17,755 | 2,047 / 1,989 |
-| BIORHYTHMS | Enter | 7,397 / 7,432 | 18,256 / 18,215 |
-| CLOCK | Enter | 6,541 / 6,582 | 19,428 / 19,383 |
-| GOMOKU | T | 13,847 / 13,855 | 3,700 / 3,698 |
-| MESSAGE | Space | 4,243 / 4,287 | 22,046 / 21,989 |
-| PATTERNS | 1 2 S | 9,451 / 9,489 | 16,056 / 16,020 |
-| MARSLANDER | M | 17,423 / 17,482 | 6,226 / 6,201 |
-| BUGZAP | T | 17,027 / 17,103 | 6,256 / 6,196 |
-| ISLAND | 2 | 13,056 / 13,089 | 6,187 / 6,150 |
-| PLANETS | 2 | 9,730 / 9,729 | 11,915 / 11,919 |
-| BYE | N | 4,384 / 4,412 | 21,981 / 21,953 |
-| GREETER | Alex Enter | 16,233 / 16,387 | 8,498 / 8,339 |
-| RIVERGAME | C | 16,229 / 16,333 | 8,034 / 7,935 |
-| TURTLE | F 3 Enter | 17,904 / 18,003 | 2,412 / 2,286 |
-| SOLVER | 8 | 22,998 / 23,092 | 1,281 / 1,187 |
+| INTRO | Space | 15,976 / 15,984 | 7,471 / 7,374 |
+| KEYBOARD | 9 | 20,742 / 20,854 | 1,783 / 1,665 |
+| SKETCH | Enter | 10,802 / 10,806 | 14,702 / 14,691 |
+| PIANO | A | 12,508 / 12,548 | 11,766 / 11,747 |
+| DODGEMS | J | 17,826 / 17,884 | 1,889 / 1,831 |
+| BIORHYTHMS | Enter | 7,397 / 7,432 | 18,266 / 18,221 |
+| CLOCK | Enter | 6,541 / 6,582 | 19,403 / 19,353 |
+| GOMOKU | T | 13,857 / 13,865 | 3,692 / 3,682 |
+| MESSAGE | Space | 4,243 / 4,287 | 22,025 / 21,995 |
+| PATTERNS | 1 2 S | 9,842 / 9,880 | 15,552 / 15,495 |
+| MARSLANDER | M | 17,438 / 17,497 | 6,197 / 6,142 |
+| BUGZAP | T | 17,029 / 17,105 | 6,260 / 6,182 |
+| ISLAND | 2 | 13,062 / 13,095 | 6,156 / 6,146 |
+| PLANETS | 2 | 9,750 / 9,749 | 11,895 / 11,909 |
+| BYE | N | 4,384 / 4,412 | 21,983 / 21,955 |
+| GREETER | Alex Enter | 16,233 / 16,387 | 8,524 / 8,387 |
+| RIVERGAME | C | 16,229 / 16,333 | 8,040 / 7,929 |
+| TURTLE | F 3 Enter | 18,191 / 18,288 | 2,098 / 2,004 |
+| SOLVER | 8 | 22,791 / 22,882 | 1,459 / 1,380 |
 
-The table is a baseline for the earlier source set. See
-[layout and redraw checks](ELECTRON-CPC-LAYOUT.md) for new program sizes
-and console measurements. Repeat the firmware probe to compare free gaps,
-screen captures and emulated frames. Review dynamic labels, long KEYBOARD
-and SOLVER sessions, all 512 marks and full TURTLE pages. No physical CPC
-has been tested.
+Both guided routes also passed on this source set. In each language
+the firmware visited 14 cassette and four book activities, checked the
+corresponding responses, returned to the edited INTRO and answered a
+direct BASIC calculation at the end. The [layout report](ELECTRON-CPC-LAYOUT.md)
+covers the 38 rendered action screens and the six longer sessions. No
+physical CPC was used.
 
 ## Reproduce
 
@@ -127,21 +163,24 @@ Leave `CPC_RUNTIME_ROOT` unset unless comparing the original #2647 checkout.
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 node scripts/electron-cpc-catalog.mjs --check
-node --test test/electron-cpc*.test.mjs
+CPC_TAPE_DIR=/tmp/cpc-tapes node --test test/electron-cpc*.test.mjs
 node scripts/probe-electron-cpc.mjs --screens /tmp/cpc-screens > cpc-results.jsonl
+node scripts/probe-electron-cpc-sessions.mjs > cpc-sessions.jsonl
 node scripts/package-electron-cpc.mjs --out CrispBASIC-CPC.html
 ./node_modules/.bin/playwright install chromium
 node scripts/lib/electron-cpc-page.check.mjs CrispBASIC-CPC.html
 ```
 
 Open `/tmp/cpc-screens/index.html` to compare English and German displays.
-The capture reads the CPC's RGBA frame ten emulation slices after the action
-response. A long redraw may still be in progress. CI retains the images,
-index and offline page in the `electron-cpc` artifact for seven days.
+After the localized response the probe waits for another keyboard request
+and two display scans before capturing the RGBA frame. CI retains the
+images, index, JSON results, seven data tapes and offline page in the `electron-cpc` artifact
+for seven days.
 After a GUI build, use
 `node scripts/verify-electron-gallery.mjs http://127.0.0.1:8621/` with the
 build served at that address. The browser test edits the third menu entry
-to launch SKETCH and checks two returns in each UI language.
+to launch SKETCH twice, then visits PIANO, checks sound and mute and
+returns to INTRO a third time in each UI language.
 
 Use `--activity solver --language de` on the probe to repeat one edition.
 The JSON lines include the response, screen digest, measured gap, peak

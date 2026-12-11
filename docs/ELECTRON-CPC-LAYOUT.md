@@ -4,16 +4,16 @@
 
 ## Text and ink checks
 
-The adapter groups fixed text locations by procedure and screen clear. It projects BBC row `y` to `floor(25*y/32)`, preserves existing positions when possible and leaves room for subsequent labels. The last physical row is reserved for displays that already use BBC row 31 with a suppressed newline. Functions that draw parts of a shared screen reserve additional rows for their neighbours. This keeps the SOLVER title and preset apart, and separates the two KEYBOARD statistics lines.
+The adapter groups fixed text locations by procedure and screen clear. It projects BBC row `y` to `floor(25*y/32)`, preserves existing positions when possible and leaves room for subsequent labels. Text on the last physical row uses BBC row 31 with a suppressed newline. Functions that draw parts of a shared screen reserve additional rows for their neighbours. This keeps the SOLVER title and preset apart, and separates the two KEYBOARD statistics lines.
 
 | Static check over 38 listings | Previous | Current |
 | --- | ---: | ---: |
 | Drawing groups with fixed text | 206 | 206 |
-| Distinct row placements across those groups | 1,676 | 1,676 |
+| Distinct row placements across those groups | 1,676 | 1,678 |
 | Pairs of different BBC rows mapping to one CPC row within a group | 152 | 0 |
 | Initial literal labels extending beyond column 39 | 2 | 0 |
 
-The checks include fixed row arguments to ISLAND's text procedure and GOMOKU's side labels. Alternate branches can print at the same position. The counts measure potential collisions, including branches that may be mutually exclusive. A static check cannot prove that a variable-width string fits, a calculated coordinate is clear, or graphics stay behind the labels. A visual pass on the running firmware remains necessary.
+The checks include fixed row arguments to ISLAND's text procedure and GOMOKU's side labels. The two additional placements come from the GOMOKU column headings, now at a fixed height in both languages. Alternate branches can print at the same position. The counts measure potential collisions, including branches that may be mutually exclusive.
 
 INTRO's cassette list uses a loop, so the fixed-position count omits its
 fourteen entries. A distinct check verifies physical rows 2–9 and 11–16,
@@ -21,22 +21,87 @@ with the two side headings on rows 1 and 10 and instructions below the list.
 
 SKETCH retains all seven colour choices in the drawing history. Three foreground inks repeat across those choices. The eraser still selects paper. PATTERNS cycles foreground inks without selecting paper every fourth colour. PLANETS maps the selected planet and orbit inks to the same three foreground slots. Distinct source colours can share a displayed colour.
 
-## KEYBOARD workspace
+## Rendered action screens
 
-The CPC session starts with a new zero-filled 582-word workbook. The converter skips validation of imported history on this route because no file is imported. Revisit this step if CPC workbook transfer is added. Short unconditional statements now share numbered BASIC records.
+The [firmware probe](../scripts/probe-electron-cpc.mjs) follows the localized
+response through the next keyboard request. The pinned ROM passes through
+`&AD00` with the MOS entry in HL. The harness records OSWRCH output there
+alongside OSRDCH, OSLINE and OSBYTE 129 (INKEY). It waits for input **after**
+the response and runs two more display scans before reading the RGBA buffer.
+For ISLAND it checks both dusk and fixed mode. The German instructions
+already contain “2 Abend” on the daylight screen.
+
+The JSON field `redrawFrames` counts emulation slices from the first matching
+output to the next input call. The old ten-slice delay sometimes captured
+only the heading, the first few maze rows or a partly drawn planet.
+An unchanged screen for several slices can also occur while BASIC calculates
+the next point.
+
+| Rendered activity | Correction checked in English and German |
+| --- | --- |
+| PIANO, CLOCK | The edit mode sits below the tempo and octave. The hand legend clears the dial. |
+| GOMOKU | Letters sit between the cell summary and the board. Odd ranks from 1 to 19 use distinct rows. All 361 cells remain playable. |
+| MARSLANDER | The landing lab places the pad heading on row 3 and reserves rows 4–7 for up to four pad results. |
+| DODGEMS, BUGZAP | The road fits between six header and five footer lines. The launcher and its rail sit above the key legends. |
+| SOLVER | The large maze no longer covers the search keys. They occupy the last row below the editor controls. |
+| SKETCH, TURTLE | The drawing area, cursor and FREE paths fit between prompts. On GRID the 30 × 20 points fit above the column labels, position and goal. Only the displayed coordinates change. |
+| PATTERNS, PLANETS | The fan edges and the overlap meter clear the lower control legends. |
+| ISLAND | The selected time of day, sea state and controls remain visible against black in the dusk palette. |
+
+Each indexed capture covers one scripted action in one language. We also
+checked TURTLE's alternate page in both languages by entering `GRID` and
+pressing Return. The bottom labels 1, 5, 10, 15, 20, 25 and 30 should sit
+on a separate row above (1,1) and the goal (6,4). Text stamps snap to
+the nearest available row, so adjacent vertical stamps can share one
+text cell. Other help, editor and game states still need separate checks.
+
+## Workspace during longer sessions
+
+The CPC adapter packs short unconditional statements into shared records
+and removes optional spaces from KEYBOARD outside quoted strings, CHAIN
+and CASE headers. A new workbook has 582 zero-filled words. When a learner
+is selected, the host validates the stored counters before restoring them.
+The program keeps the practice date at least as recent as the latest entry.
 
 | Program | Earlier BBCZ80 bytes | Current BBCZ80 bytes | Bytes freed |
 | --- | ---: | ---: | ---: |
-| KEYBOARD EN | 21,962 | 21,295 | 667 |
-| KEYBOARD DE | 22,077 | 21,407 | 670 |
-| SOLVER EN | 22,998 | 22,964 | 34 |
-| SOLVER DE | 23,092 | 23,058 | 34 |
+| KEYBOARD EN | 21,962 | 20,742 | 1,220 |
+| KEYBOARD DE | 22,077 | 20,854 | 1,223 |
+| SOLVER EN | 22,998 | 22,791 | 207 |
+| SOLVER DE | 23,092 | 22,882 | 210 |
 
-These sizes come from the pinned BBCBASIC.COM tokeniser. The free gap between heap and stack must be remeasured on the CPC during play. Both KEYBOARD editions accepted `9`, showed the matching progress page and quit with `Q` on the BBCZ80 console.
+The [long sessions](../scripts/probe-electron-cpc-sessions.mjs) use the
+standalone BOOT, the pinned open firmware and the keyboard matrix. Each
+finished at a working BASIC prompt. Pairs are English / German.
+
+| Activity | Checked through the last action | Emulation slices | Minimum sampled gap in bytes |
+| --- | --- | ---: | ---: |
+| KEYBOARD | Two custom lessons, 12 hits, one miss, daily and finger charts, goal changed and reopened | 12,703 / 12,723 | 885 / 726 |
+| TURTLE | 576 attempted strokes on each 512-stroke page, full warnings, separate stamps and independent undo | 33,207 / 33,268 | 1,029 / 963 |
+| SOLVER | Weirs, shortest route of 68, two painted steps, one search step, resume, undo one mark | 44,971 / 44,963 | 636 / 471 |
+
+A separate [SKETCH test](../test/electron-cpc-work.test.mjs) restored
+511 marks in both languages. It added a bold dot, checked the full-picture
+warning on the next attempt and compared all 4,096 words with the expected
+drawing. The brush for the last dot occupies the final word of bank 4.
+Clearing the picture kept all 512 marks available for undo.
+
+The gaps measure the distance from the heap to the stack at the sampled
+points. Other inputs and deeper calls between samples can leave less room.
+Repeat these sessions after changing the listings, especially German SOLVER.
 
 ## SOLVER redraws
 
 The board initializer writes the top and bottom bits in each column and sets both outer columns solid. The 30 × 20 board still uses 704 cells including its border. The editor clears all 704 state words in one bank operation when there is no walker history. The walker keeps the original mask loop to preserve its glyphs. The renderer reads packed state at most once per cell and skips that read entirely while editing an idle board.
+
+With the open CPC firmware, the time from the editor waiting for `8` to
+the next input request on Weirs fell from 7,823 slices in each language
+to 4,103 EN and 4,101 DE. That saves about 47.6% of the emulated slices
+for this operation. The comparison bypassed only the `solver(result)`
+transformation in the converter and kept record packing, checkpoint calls
+and the same input tracking. These counts do not measure physical hardware.
+
+### Earlier console comparison
 
 A controlled English `8`, `Q` comparison reached the Weirs preset and the final prompt with the old and new listings. The diagnostic used the pinned bw-board BBCZ80 CP/M runner and the bundled BBCBASIC.COM. It intercepted calls to the BOOT entry points at `&AF00`, `&AF10` and `&AF40` to read, write or clear a separate 16 KiB byte array. The runner supplied one key at a time on input exhaustion. The measurements include entering the numbered program.
 
@@ -53,9 +118,9 @@ The German edition also reached Wehre, made three bank calls and returned to the
 After preparing the runtime described in the [CPC guide](ELECTRON-CPC.md), run the following commands from the repository root.
 
 ```sh
-node --test test/electron-cpc-layout.test.mjs test/electron-cpc.test.mjs
-node scripts/probe-electron-cpc.mjs --activity keyboard
-node scripts/probe-electron-cpc.mjs --activity solver
+node --test test/electron-cpc*.test.mjs
+node scripts/probe-electron-cpc.mjs --screens /tmp/cpc-screens > /tmp/cpc-results.jsonl
+node scripts/probe-electron-cpc-sessions.mjs
 ```
 
 Review the sampled free gap, slice count and rendered screens alongside the fixed-row and record-size checks. When testing annotations, draw a glyph, start a search, switch back to the walker and check that the drawing survives.
