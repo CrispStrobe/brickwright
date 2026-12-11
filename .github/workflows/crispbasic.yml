@@ -49,6 +49,7 @@ on:
       - 'scripts/lib/electron-z80-records.mjs'
       - 'scripts/lib/electron-z80-turtle.mjs'
       - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-electron-gallery.mjs'
       - 'scripts/verify-code-example-matrix.mjs'
       - 'scripts/audit-code-example-coverage.mjs'
       - 'scripts/probe-electron-profiles.mjs'
@@ -172,6 +173,7 @@ on:
       - 'scripts/lib/electron-z80-records.mjs'
       - 'scripts/lib/electron-z80-turtle.mjs'
       - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-electron-gallery.mjs'
       - 'scripts/verify-code-example-matrix.mjs'
       - 'scripts/audit-code-example-coverage.mjs'
       - 'scripts/probe-electron-profiles.mjs'
@@ -606,6 +608,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$url" >/dev/null
+          node scripts/verify-electron-gallery.mjs "$url" 2>&1 | tee "$proof/electron-gallery.log"
           node scripts/verify-code-electron-z80.mjs "$url" --intro-only 2>&1 | tee "$proof/electron-z80.log"
           node scripts/verify-code-example-matrix.mjs "$url" --route z80:basic:bbc \
             --ids basic-z80-bbc-greeting,basic-z80-bbc-rectangle-area --max-load-wait 10 \

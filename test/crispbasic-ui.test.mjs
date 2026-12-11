@@ -395,6 +395,13 @@ test('gallery selection never overwrites a retargeted, declined or edited listin
     assert.equal(editor.activeCode(), source);
     confirm = true;
     delayed = deferred();
+    const previousLearner = editor.choose('solver', 'bbc', 'z80');
+    await editor.selectElectronLearner('2');
+    delayed.resolve();
+    await previousLearner;
+    assert.equal(editor.state.basicLearner, '2');
+    assert.equal(editor.activeCode(), source);
+    delayed = deferred();
     const obsolete = editor.choose('solver', 'bbc', 'z80');
     Object.assign(editor.state, {libraryTarget: 'eater6502', basicProfile: 'ms'});
     delayed.resolve();
@@ -1169,4 +1176,26 @@ test('reopening a catalogue ID reacquires the trusted runtime without overwritin
     assert.equal(reopened.state.status, 'invalid');
     assert.equal(reopened.compiledElectronActive(), false);
     assert.equal(reopened._starterLesson, null);
+});
+
+test('reopening a gallery program resets consent and the previous machine even for the same example', async () => {
+    const editor = await galleryFixture();
+    assert.equal(await editor.choose('greeter', 'bbc', 'z80'), true);
+    const saved = JSON.parse(JSON.stringify(editor.state.codeDocument));
+    const initial = editor._starterLesson;
+    Object.assign(editor.state, {libraryTarget: 'pico', libraryProgram: {}, picoBasicMachine: {},
+        basicRememberVisitors: true, basicResults: 'old', basicLearner: '2'});
+    const state = editor.codeDocumentState(saved);
+    editor.setState({...state, ...editor.restoreStandaloneBasic({...editor.state, ...state}, saved)});
+    assert.equal(editor._starterLesson, null);
+    assert.equal(editor.state.basicRememberVisitors, false);
+    assert.equal(editor.state.basicResults, null);
+    assert.equal(editor.state.picoBasicMachine, null);
+    assert.equal(editor.state.libraryProgram, null);
+    assert.equal(editor.codeDevice(), 'z80');
+    await editor.restoreExampleResource();
+    assert.notEqual(editor._starterLesson, initial);
+    assert.equal(editor._starterLesson.id, 'greeter');
+    assert.equal(editor.state.basicLearner, '2');
+    assert.equal(editor.state.basicRememberVisitors, false);
 });

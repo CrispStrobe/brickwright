@@ -112,7 +112,7 @@ async function tour(frame, press, stop, expected, painted) {
     await step('Q', 'PROGRAMM WÄHLEN', 'intro-de');
 }
 
-async function play(browser, entry, {input, anchor}, {stop, slot = '1', context} = {}) {
+async function play(browser, entry, {input, anchor}, {stop, slot = '1', context, restored} = {}) {
     const page = context ? await context.newPage() : await browser.newPage(pageOptions);
     page.setDefaultTimeout(built ? 25000 : 12000);
     const expected = [entry.module];
@@ -140,6 +140,14 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context}
         if (built) {
             await openCodeAfterProjectLoad(page);
             await selectCodeLanguage(page, '📺 BAS');
+            if (restored) {
+                // On a warm start the document restores its verified edition before
+                // another lesson is picked. No player may start on its own.
+                await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
+                assert.equal(await page.locator('iframe[src*="crispbasic-sdl/viewer.html"]').count(), 0);
+                assert.deepEqual(loads.map(url => new URL(url).pathname.split('/').pop()), [restored.module]);
+                loads.length = 0;
+            }
             await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
             await chooseLesson(page, 'wasm-' + entry.language + '-' + entry.id);
             await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
@@ -308,9 +316,9 @@ try {
     const context = await browser.newContext(pageOptions);
     try {
         await play(browser, find('intro-en'), {}, {context, slot: '2'});
-        await play(browser, find('piano-en'), journey(find('piano-en')), {context, slot: '1'});
-        await play(browser, find('intro-de'), {}, {context, slot: '2', stop: 'worker'});
-        await play(browser, find('intro-en'), {}, {context, slot: '3', stop: 'download'});
+        await play(browser, find('piano-en'), journey(find('piano-en')), {context, slot: '1', restored: find('intro-en')});
+        await play(browser, find('intro-de'), {}, {context, slot: '2', stop: 'worker', restored: find('piano-en')});
+        await play(browser, find('intro-en'), {}, {context, slot: '3', stop: 'download', restored: find('intro-de')});
         // Read the persisted data through the Z80 project validator, outside
         // the Controller. Stop must not commit the third, unfinished note.
         const {origins} = await context.storageState();

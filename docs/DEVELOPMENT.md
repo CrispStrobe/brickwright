@@ -60,10 +60,15 @@ step that installs it. Use [the CLI guide](CLI.md) for terminal workflows and
 
 ### Play an Electron Starter listing in Code
 
-Choose **BASIC → CrispBASIC (in app) → Electron examples…**. Choose a
-listing under **English** or **Deutsch**. Save any edits before accepting
-the replacement prompt. The program opens with its controls in the status
-line. The editable BASIC listing contains both languages. Switch between
+Use **Code → BAS → Examples** (**Beispiele**) for the current machine
+and profile. To compare editions, open **Examples library**
+(**Beispielbibliothek**), select **All machines**, filter by **BASIC**
+and search for `electron` or a title. Expand one activity. Choose **EN**
+or **DE** beside the edition you want. The editor sets the machine and
+profile. Save any edits before accepting the replacement prompt.
+
+For **Full resolution** on Stage with **CrispBASIC (in app)**, see the
+controls in the status line. The listing contains both languages. Switch between
 English (`lang%=0`) and German (`lang%=1`) at the top, then choose **Run**.
 In PIANO focus **Direct keys**, then press A, S and D.
 Escape returns keyboard control to the page. The regular input form also
@@ -73,14 +78,19 @@ sessions retain their 60-second limit. The file-based INTRO tour requires
 the supplier’s launcher.
 
 For a separate display, select **CrispBASIC · SDL (Controller)** on the
-Stage. The same 18 bilingual activities are available in the picker. On
+Stage. The gallery offers the same 18 bilingual activities. On
 a cross-origin isolated host, press **Start** in the Controller to enable
 SDL input and audio. Other hosts use the VDU preview. The
-regular SDL listings start fresh. In **Wasm · English** or **Wasm · Deutsch**
-choose **INTRO · Wasm** for both tours, or any standalone compiled activity.
+regular SDL listings start fresh. Choose **Compact Wasm** for INTRO
+with both tours, or for any standalone compiled activity.
 Choose a learner before **Run Wasm**. The [compiled editions](ELECTRON-COMPILERS.md)
 share the Z80 slots below. Use **Q** to finish an activity and save its work.
 **Stop** discards the current compiled visit, including any unsaved work.
+
+For an original 32 KiB Electron, choose the **BASIC II** row and use
+**Export UEF** with an external emulator and your ROMs. See the
+[guided tours](../examples/electron-cassette/), [project tapes](ELECTRON-PROJECTS.md)
+and [learner exchange](ELECTRON-TRANSFER.md).
 
 See the [machine and firmware checks](ELECTRON-PROFILES.md) for measured
 compatibility and PicoBB export, the [compiler report](ELECTRON-COMPILERS.md)
@@ -89,9 +99,9 @@ for ISLAND and PLANETS.
 
 #### Continue a lesson
 
-Open **KEYBOARD**, **GREETER** or **RIVERGAME** from the Electron picker.
+Open **KEYBOARD**, **GREETER** or **RIVERGAME** from the gallery.
 Choose learner 1, 2 or 3 before pressing **Run**. Reopen the listing from the
-picker and choose the same number to continue, even after reloading or
+gallery and choose the same number to continue, even after reloading or
 switching between English and German. Each number keeps separate results
 for each activity. These slots are shared on this browser and origin.
 Anyone sharing this browser can read or clear them.
@@ -106,10 +116,11 @@ Anyone sharing this browser can read or clear them.
 - **Clear results** asks before removing one activity for one learner.
   If browser storage is unavailable, results stay in the current editor
   instance and a temporary-storage warning appears.
-- Edits and Circuit runs pause progress. The picker binds the exact
+- Edits and Circuit runs pause progress. The gallery binds the exact
   unmodified listing to its lesson. The BASIC file remains editable
-  and exported text contains no injected records. Use the picker again
-  after reopening a draft or project to enable the progress controls.
+  and exported text contains no injected records. Projects and drafts keep a gallery ID.
+  After importing plain text, choose the original in the gallery to
+  restore the progress controls.
 
 `npm run integrate` stages the [offline interpreter](../services/crispbasic-browser/README.md)
 when there is no local WASM build. To exercise the Code controls with the
@@ -122,12 +133,11 @@ languages.
 ### Run Electron activities on BBC BASIC (Z80)
 
 In **Code**, choose **BAS → Z80 bench → BBC BASIC (Z80)**. Pick an
-English or German listing under **Electron examples…**, press **Run**
+activity in **Examples**, select **EN** or **DE**, press **Run**
 and click **Direct keys**. The program receives Tab. Use Escape or
 Shift+Tab to leave the keyboard area. Stop ends the session and clears
-pending input and sound. The Z80 picker offers all 18 standalone activities
-plus **INTRO** in both languages. The in-app CrispBASIC picker keeps its 18
-standalone activities and the persistent learner slots described above.
+pending input and sound. The Z80 profile offers all 18 standalone activities
+plus **INTRO** in both languages.
 
 **Start with INTRO for a guided session.** At the welcome screen, press
 **G** for the cassette tour, **B** for the book tour or **Space** to browse.
@@ -140,7 +150,7 @@ Try **3** for PIANO, play **A**, then press **Q**. INTRO marks the visit.
 Choose **19** for BYE to check the count. Quitting a tour activity opens
 the next card. At a text prompt, finish **Q** with **Return**. The editor
 keeps the INTRO listing during transitions. Choose a standalone listing
-directly in the picker to edit its program.
+directly in the gallery to edit its program.
 
 Clock, language, visit flags and tour position travel between programs in
 one INTRO run. Starting a new run resets this menu state.
@@ -154,8 +164,8 @@ publish changes when the activity exits normally. Finish with **Q** before
 switching machines or closing the tab. At a text prompt, press Return too.
 
 Choose **Learner 1**, **2** or **3** before **Run**. A slot works in either
-language, both through INTRO and directly from the picker. Reopen the
-example from the picker after reloading the browser or opening a project.
+language, both through INTRO and directly from the gallery. Reopen the
+example from the gallery if you loaded plain source.
 The slot belongs to this browser and origin. Anyone using the same browser
 can read or clear it. The project and editable BASIC listing contain no
 saved records. Editing the listing pauses access.
@@ -217,12 +227,12 @@ counters through their shared learner slots.
 
 1. Select **INTRO** for the full collection, or a standalone activity to
    transfer just that lesson. Choose the source learner. Open **Transfer
-   work…**, review the selected records and click **Export**. A PIANO file
+   work…**, review the selected records and click **Export JSON**. A PIANO file
    includes the composition and playback settings. KEYBOARD includes its
    practice calendar, up to 730 days.
-2. On the other computer open an example from the picker. Choose the
+2. On the other computer open an example from the gallery. Choose the
    destination learner first. The language, machine and slot can all differ.
-   In **Transfer work…** choose **Open JSON file…** and review the preview.
+   In **Transfer work…** choose **Open JSON or UEF…** and review the preview.
    A standalone activity shows only its own records in a larger file.
 3. Select the records to import. If any would replace existing work,
    confirm the replacement and click **Import**. The other records and
@@ -230,11 +240,17 @@ counters through their shared learner slots.
    full, including its history. Use **Cancel** to leave everything as it
    was. Run the example to resume.
 
+For a [BASIC II project](ELECTRON-PROJECTS.md), select **UEF…** beside
+one saved activity, review its limits and use **Save UEF**. To bring a
+recording back, open its data file through the same transfer dialog.
+[Exchange a project](ELECTRON-TRANSFER.md) covers all seven formats and
+walks through a melody and a maze.
+
 **GREETER names and custom replies** are separate from the teaching
 counters. The visitor book starts unchecked at both export and import.
 Choose it only with permission. Enabling it for a lesson and transferring
 it are separate choices. After import, enable the visitor option again
-before running GREETER. Files are plain text and can contain personal
+before running GREETER. JSON files are plain text and can contain personal
 information, including practice dates and drawings. Store them privately.
 
 If the browser blocks storage, the editor can import and export using
@@ -252,9 +268,10 @@ before offering the preview. It rechecks selected destination values
 before writing and attempts to undo completed writes on a storage error.
 Avoid editing the same learner in two tabs during import.
 
-Run `node --test test/electron-wasm-records.test.mjs` for the cross-machine
-round trip. The staged Code browser checks include a real JSON download
-and file selection in two isolated browser contexts.
+Run `node --test test/electron-wasm-records.test.mjs test/electron-tape.test.mjs`
+for the cross-machine round trips. The staged Code browser checks cover
+JSON transfer between two isolated contexts and UEF exchange between
+learners.
 
 #### Activity controls
 
@@ -294,7 +311,7 @@ uses a padded board and winning-square masks. The [motion converter](../scripts/
 reuses unchanged traffic forecasts and skips collision scans only where
 both ends of a flight step are clear of the terrain and boundaries.
 
-The picker and packager share the list in
+The gallery and packager use the activities in
 [`live-electron-activities.js`](../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js).
 The [converter](../scripts/lib/electron-z80.mjs) starts from the pinned
 bilingual BASIC sources, selects the language, compacts the listing and

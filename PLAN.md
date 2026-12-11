@@ -1,5 +1,43 @@
 # Brickwright improvement plan
 
+## Shared Examples library and Electron projects · 11 December 2026
+
+[Integration PR #2668](https://github.com/CrispStrobe/brickwright/pull/2668)
+combines the two runtime branches for the [gallery roadmap in #2667](https://github.com/CrispStrobe/brickwright/pull/2667).
+Keep the original stacks and review the combined head before merging.
+
+| Work | Implemented in the integration branch | Still open |
+| --- | --- | --- |
+| EGallery-01 | 19 cards, 224 modern choices and 90 BASIC II choices, verified source on demand | Package the files for interpreted INTRO and exercise all CHAIN returns before offering it. |
+| EGallery-02 | Shared selection transaction, draft and SB3 identity, capability checks, learner isolation | Repeat the full browser and hardware matrix whenever the pinned runtimes change. |
+| EGallery-03 | Editable listings, visits, tours and project programs export as UEF. Both tours run in an external ROM-based emulator. | Integrated execution with user-supplied ROMs, keyboard focus and Stop remain separate work. |
+| EGallery-04 | Removed the separate selector. Packaged browser checks cover EN, DE and narrow screens. | Require green hosted checks for the current head before landing. |
+
+See [profiles and limits](docs/ELECTRON-PROFILES.md) and
+[transferring learner work](docs/ELECTRON-TRANSFER.md). Keep the gallery
+independent of each runtime. A new collection supplies labels, variant
+IDs, compatibility and a loader. File exchange belongs to the activity.
+
+### Next hardware and historical checks
+
+- **6502**. Repeat the [BIORHYTHMS trial](docs/ELECTRON-WAVE-6502.md)
+  with the longest sessions and both tours. For MARSLANDER compare a
+  fixed input sequence through landing and takeoff, including fuel,
+  position and velocity at each tick. For DODGEMS compare lane choice,
+  collision and score at each intersection. Retain the BASIC control and
+  record time, tokenized size and minimum workspace before adopting a change.
+- **Physical PicoBB**. Implement the optional
+  [companion terminal](docs/ELECTRON-PROFILES.md#physical-pico-limits).
+  Check real key input, redraws, note timing and disconnects on a board.
+- **CPC**. Add a BBC VDU, key and SOUND adapter, then repeat the
+  [38 firmware measurements](docs/ELECTRON-PROFILES.md#cpc-measurements)
+  including the peak workspace of TURTLE and SOLVER. Keep this edition
+  out of the gallery until screen, input and sound tests pass.
+- **Historical workflows**. Record repeatable input sequences and
+  observable transitions for KEYBOARD remediation, DODGEMS progression
+  and MARSLANDER rewards. Keep original-program observations separate
+  from tests of the new BASIC II editions.
+
 ## Code route regressions and coverage
 
 [Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.

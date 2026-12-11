@@ -4,7 +4,7 @@ These fourteen project editions run on an emulated 32 KiB Acorn Electron
 with BASIC II. A separate cassette holds your work. A file saved in
 one language opens in the other. The [guided tour](../examples/electron-cassette/README.md)
 keeps its own tape mounted throughout, so use the programs in
-`projects/` for this exercise. In **Code → BAS → Examples Gallery** select
+`projects/` for this exercise. In **Code → BAS → Examples → Examples library** select
 the activity, Acorn Electron BASIC II and its project variant. Export the
 program tape. To exchange a separate **data tape** with the modern
 profiles, see [Transfer work](ELECTRON-TRANSFER.md). The table uses the

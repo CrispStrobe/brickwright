@@ -6,6 +6,7 @@ import {asmEditorProfiles, asmProfileEnabled} from '../overlay/scratch-gui/src/l
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 import {basicProfileCompatible, codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
+import {sketchBoardCircuit} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
 import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
@@ -56,6 +57,7 @@ const signatures = [
     'runTclOnRiscv () {',
     'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\', origin = 0) {',
     'captureWiredCodeCircuit (kind) {',
+    'activeVisualSketchCircuit () {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
     'async runSketchOnAvr () {'
@@ -91,7 +93,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     };
     const vm = {runtime: {stc: {device: 'arduboy'}, bwDeviceId: 'arduboy'}, stopAll() {}};
     const Editor = codeDocumentEditorClass(source, methods, {
-        isArduboySketch, DEVICE_BY_ID: {
+        sketchBoardCircuit, isArduboySketch, DEVICE_BY_ID: {
             arduboy: {label: 'Arduboy', core: 'avr'}, z80: {label: 'Z80 bench', core: 'z80'},
             zx48: {label: 'ZX Spectrum 48K', core: 'z80'}, zx128: {label: 'ZX Spectrum 128K', core: 'z80'},
             i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}, pico: {label: 'Pico', core: 'rp2040'},

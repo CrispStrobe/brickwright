@@ -194,7 +194,7 @@ export default class ElectronFiles extends React.Component {
                             disabled={!ready} onClick={this.submit}
                             style={{...button, color: 'white', background: ready ? '#075985' : '#64748b'}}>
                             {importing ? (de ? 'Importieren' : 'Import') : tape ? (de ? 'UEF speichern' : 'Save UEF') : (de ? 'JSON exportieren' : 'Export JSON')}
-                            {' (' + selected.length + ')'}
+                            {!tape && ' (' + selected.length + ')'}
                         </button>
                     </div>
                 </div>

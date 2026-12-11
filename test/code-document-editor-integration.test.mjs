@@ -1105,3 +1105,15 @@ test('reopening an in-app BASIC autosave restores the standalone buffer without 
         }
     }
 });
+
+test('a BASIC machine change detaches the previous gallery edition from the new draft', async () => {
+    const {editor} = fixture({lang: 'basic', code: '10 PRINT "Z80"', target: 'z80'});
+    const exampleId = 'electron-piano-bbc-z80-en';
+    Object.assign(editor.state.codeDocument.generationOptions, {basicProfile: 'bbc', exampleId});
+    Object.assign(editor.state, {basicProfile: 'bbc', basicEdition: {key: exampleId}});
+    await editor.applyDeviceSelection('arduino-uno');
+    assert.equal(editor.state.basicProfile, 'bbc-c99');
+    assert.equal(editor.state.codeDocument.generationOptions.exampleId, undefined);
+    assert.equal(editor.state.basicEdition, null);
+    assert.equal(editor.activeCode(), '');
+});

@@ -2245,7 +2245,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidMount () {
-        this.restoreExampleResource();
+        if (this.state.codeDocument?.generationOptions?.exampleId) this.restoreExampleResource();
         // The Debugger pane announces its Code slot; it may already be mounted.
         window.addEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this.onCodeDebugSlot();
@@ -2633,8 +2633,9 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
-        if (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
-            prevState.basicProfile !== this.state.basicProfile) this.restoreExampleResource();
+        if (this.state.codeDocument?.generationOptions?.exampleId &&
+            (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
+                prevState.basicProfile !== this.state.basicProfile)) this.restoreExampleResource();
         // Before paint, like the ResizeObserver: a tier flip one frame later
         // re-rendered the bar under a click and closed the menu it had opened.
         if (this._codeBarNode && this.props.isVisible !== false) this.fitCodeBar();
@@ -2753,6 +2754,13 @@ class PseudocodeImporter extends React.Component {
         const profile = document.lang === 'basic' && document.generationOptions &&
             document.generationOptions.basicProfile;
         if (!profile) return {};
+        if (document.generationOptions.exampleId) {
+            // A reopened document can have the very same example ID. Reacquire
+            // the verified edition even then and never inherit visitor consent.
+            return {libraryTarget: resolveCodeTarget(document.target), libraryProgram: null, picoBasicMachine: null,
+                basicProfileDevice: resolveCodeTarget(document.target), basicEdition: null, basicRememberVisitors: false,
+                basicResults: null, basicRawOutput: '', basicConnectCircuit: false, basicConnectCad: false};
+        }
         const restored = this.restoreCodeBuffer(state, {lang: 'basic', code: document.code, profile});
         return restored.basicProfile ? restored : {};
     }
@@ -5099,8 +5107,9 @@ class PseudocodeImporter extends React.Component {
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),
             basicProfile: state.basicProfile || 'crispbasic', basicLineNumbers: state.basicLineNumbers !== false,
-            ...(state.lang === 'basic' && state.codeDocument?.generationOptions?.basicProfile === state.basicProfile &&
-                state.codeDocument.generationOptions.exampleId && {exampleId: state.codeDocument.generationOptions.exampleId}),
+            ...(state.lang === 'basic' && state.codeDocument?.generationOptions?.exampleId &&
+                state.codeDocument.generationOptions.basicProfile === state.basicProfile &&
+                {exampleId: state.codeDocument.generationOptions.exampleId}),
             ...(portableBasic ? {basicMode: 'crispbasic'} : {}),
             ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
     }
@@ -7850,11 +7859,12 @@ ${pseudo}`;
             }
             if (draftLanguage === 'basic' || (next && !this.codeModeSupported(ACK_BASIC_PROFILE, deviceId))) {
                 const keepSource = draftLanguage === 'basic' && next && previous?.id === next.id;
-                const code = keepSource ? this.activeCode() : '';
+                const code = keepSource ? this.activeCode() : (next?.standalone && this.state.buffers[next.id]) || '';
                 const generationOptions = {...document.generationOptions};
                 if (next) generationOptions.basicProfile = next.id;
                 else delete generationOptions.basicProfile;
                 if (!keepSource) delete generationOptions.basicMode;
+                if (!keepSource || document.target !== (deviceId || null)) delete generationOptions.exampleId;
                 const updated = editCodeDocument(document, {lang: 'basic', code, target: deviceId || null, generationOptions});
                 await new Promise(resolve => this.setState(state => ({
                     ...this.withRetainedDrafts(this.codeDocumentState({...updated, generationOptions}), state, 'basic', deviceId),
@@ -12335,7 +12345,8 @@ ${document.code}` : document.code;
 
     ownsCodeExampleSelection (request, state = this.state) {
         if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
-            request.isGalleryCurrent?.() === false) return false;
+            request.isGalleryCurrent?.() === false ||
+            (request.learner && request.learner !== (state.basicLearner || '1'))) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
         if (request.trainerMachine && state.buffers === request.buffers) {
             const route = this._codeRunRoute;
@@ -13832,6 +13843,7 @@ ${document.code}` : document.code;
             }
             let resourceState;
             if (example.resource) {
+                request.learner = this.state.basicLearner || '1';
                 const previous = this.state.codeDocument;
                 const idle = () => isCurrent() && this.state.codeDocument === previous &&
                     this.activeCodeMachine() === currentMachine && (!selectedProfile || this.selectedBasicProfile()?.id === selectedProfile.id) &&
@@ -14315,7 +14327,8 @@ ${document.code}` : document.code;
                         const counts = descriptions.reduce((map, description) =>
                             map.set(description, (map.get(description) || 0) + 1), new Map());
                         return <div key={key} data-testid="bw-catalog-card" data-group-id={example.groupId}
-                            style={full ? {minWidth: 0, alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
+                            style={full ? {minWidth: 0, gridColumn: expanded && localized ? '1 / -1' : undefined,
+                                alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
                                 {minWidth: 0}}>
                             <button type="button" disabled={catalogPicking && !multiple} data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}
@@ -14333,9 +14346,10 @@ ${document.code}` : document.code;
                                 {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
                             </button>
                             {multiple && expanded && <div style={{display: 'grid', gap: 4,
-                                ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
+                                ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1',
+                                    gridTemplateColumns: localized ? 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' : undefined} :
                                     {paddingInlineStart: 12, marginBlock: 4})}}>
-                                {localized ? <CodeExampleVariants variants={variants} describe={describe} load={load}
+                                {localized ? <CodeExampleVariants title={group.title} variants={variants} describe={describe} load={load}
                                     disabled={catalogPicking} locale={locale} quick={!full}
                                     current={item => inScope(item) && (item.machine === activeId) &&
                                         (!getProfile(item) || getProfile(item) === this.selectedBasicProfile()?.id)}
@@ -14568,6 +14582,9 @@ ${document.code}` : document.code;
         ) : standalone?.guestLibrary ? local(
             'Use numbered GW-BASIC source. Run BASIC boots a fresh FreeDOS floppy with your program. Use Controller for input and Save image to keep the guest disk.',
             'Verwende GW-BASIC mit Zeilennummern. BASIC ausführen startet eine neue FreeDOS-Diskette mit deinem Programm. Eingaben erfolgen im Controller. Abbild speichern sichert die Gastdiskette.'
+        ) : standalone?.exportOnly ? local(
+            'Select a BASIC II program in Examples library. Edit the numbered listing, then use Export UEF. Load the tape in an external Electron emulator with your own ROMs.',
+            'Wähle ein BASIC-II-Programm in der Beispielbibliothek. Bearbeite den nummerierten Quelltext und wähle „UEF exportieren“. Lade das Band in einem externen Electron-Emulator mit eigenen ROMs.'
         ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'

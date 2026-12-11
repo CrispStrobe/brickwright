@@ -6,6 +6,13 @@ loads 37 programs in sequence, ending back at INTRO with 18 visits.
 The [standalone ports](#eighteen-standalone-ports) also run individually.
 Four start in MODE 1, thirteen in MODE 4 or 5, and KEYBOARD in MODE 6.
 
+In **Code → BAS → Examples → Examples library**, filter by **Acorn
+Electron**, expand an activity and choose **EN** or **DE**. Use **Export
+UEF** to take the edited BASIC II listing to an external emulator with
+your ROMs. For a [project edition](ELECTRON-PROJECTS.md), use
+[Transfer work](ELECTRON-TRANSFER.md) in a modern profile to exchange
+the separate data tape.
+
 This experiment uses [Brickwright's ASCII listings](../scripts/probe-electron-profiles.mjs)
 generated from CrispBASIC revision `986aa687`, including the packed SOLVER.
 It boots a 32 KiB Electron in ElkJS with the stock Electron OS and BASIC II.
@@ -50,8 +57,8 @@ The first-key column counts ElkJS frames from RUN or the last line input. The co
 exclude entering the program. BIORHYTHMS takes about 15 seconds to draw
 at 50 frames per second even with per-cycle lookup tables.
 
-Separate [data cassette editions](ELECTRON-PROJECTS.md) of PIANO, SKETCH
-and SOLVER can save and load learner projects. The table covers the
+Separate [data cassette editions](ELECTRON-PROJECTS.md) of PIANO, SKETCH,
+SOLVER, PATTERNS, TURTLE, KEYBOARD and DODGEMS save learner projects. The table covers the
 standalone programs, and the tours use their own visitor editions.
 
 An earlier CLOCK port took 1,530 frames for its initial English dial.
@@ -232,8 +239,9 @@ FOR N%=1 TO 10:PROCfg:NEXT:PROCai:A%=GET:PRINT INT(x);" ";INT(y);" ";e%;" ";aj%;
 
 ### Virtual cassette round trips
 
-The [tape writer](../scripts/lib/electron-basic-ii-tape.mjs) packages the
-ROM-tokenized bytes as a single-file uncompressed UEF image. The uppercase
+The gallery and CLI share a [tape writer](../overlay/scratch-gui/src/lib/bw-basic/uef.js).
+The probe packages the ROM-tokenized bytes as a single-file uncompressed
+UEF image. The uppercase
 activity name is the same in both languages. The on-disk name selects the
 edition. A dummy byte, carrier tones and numbered blocks of up to 256 bytes
 feed the emulated tape device. Each block carries separate header and data

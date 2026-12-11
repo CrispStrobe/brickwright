@@ -7,7 +7,7 @@ a tape, particularly for drawings, robot journeys and long practice histories.
 
 ## Take a melody to the Electron and back
 
-1. Open **Code → BAS → Examples Gallery**, search for **PIANO** and
+1. Open **Code → BAS → Examples → Examples library**, search for **PIANO** and
    choose Z80, compact Wasm or either PicoBB profile. Choose a learner.
    Play A, S, D, Space, G, F, D, S, A. Increase the tempo once and quit
    with **Q**. Wait for the editor to become idle.
@@ -40,7 +40,7 @@ result. Both walls remain when the search starts. See the
 
 ## Eine Melodie übertragen
 
-1. In der **Beispielgalerie** PIANO für Z80, kompaktes Wasm oder PicoBB
+1. Unter **Beispiele → Beispielbibliothek** PIANO für Z80, kompaktes Wasm oder PicoBB
    öffnen. Person wählen, spielen, mit **Q** beenden und warten.
 2. Unter **Lernstand übertragen…** neben PIANO auf **UEF…** klicken.
    Nach der Vorschau mit **UEF speichern** die Datenkassette

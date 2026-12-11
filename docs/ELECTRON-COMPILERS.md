@@ -7,24 +7,26 @@ still requires a native host.
 
 ## Play a compiled edition in Brickwright
 
-1. Choose **Code → BAS → Stage → CrispBASIC · SDL (Controller)**.
-2. In **Electron examples…** scroll to **Wasm · English** or **Wasm · Deutsch**.
-   Choose **INTRO · Wasm** and a learner. Check for **Offline Wasm**.
+1. Open **Code → BAS → Examples → Examples library**. Choose **All
+   machines**, filter by **BASIC** and search for **Electron INTRO**.
+2. Expand **INTRO** and choose **EN** or **DE** on the **Compact Wasm**
+   row for Stage · CrispBASIC · SDL (Controller). Choose a learner and
+   check for **Offline Wasm**.
 3. Click **Run Wasm**, then **Start** in Controller Widgets. Press **G**
    for the cassette tour or **Space** for the menu. Type **3** and Return
    to open PIANO. Play **A S** and quit with **Q**. At the menu type
    **L** and Return to change languages, then **3** and Return to hear
    the same score with Return. Use **Q** to return and **Q** followed
    by Return to finish the menu.
-4. Select **PIANO · Wasm** directly to edit it. A change in the listing
+4. Choose **PIANO → Compact Wasm** in the gallery. Editing the listing
    switches Run to the SDL interpreter and pauses access to learner data.
    Undoing the change restores compiled execution for the same selection.
    An edited INTRO previews its menu and cards. To launch activities or
-   switch languages, reopen the original in the Wasm picker.
+   switch languages, reopen the original in the gallery.
 
-The regular groups keep the longer bilingual sources. The Wasm groups load
+The **Full resolution** rows keep the longer bilingual sources. **Compact Wasm** loads
 the matching single-language, compact BASIC listing and its application.
-They require a secure, cross-origin isolated host with WebGL, WebAssembly,
+It requires a secure, cross-origin isolated host with WebGL, WebAssembly,
 shared memory and gzip decompression. On a non-isolated host use a regular
 example for VDU preview. No compilation service or circuit is required for
 the packaged modules. All assets must be installed or served locally for
@@ -33,9 +35,10 @@ disconnected use. A previously visited web page may lack uncached editions.
 The [loader](../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js)
 verifies the source, compressed file and decompressed module against an
 [embedded catalogue](../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json).
-A failed check leaves the existing editor buffer intact. The selection is
-local to the current editor session. Saving a listing saves its BASIC text.
-An imported program cannot use a filename or REM marker to select a binary.
+A failed check leaves the current editor buffer intact. A saved project
+can restore the gallery ID against the local catalogue.
+Plain BASIC exports contain only the listing. An imported program cannot
+use a filename or REM marker to select a binary.
 
 ### Tours and saved work
 
@@ -48,7 +51,7 @@ selected learner stay in place. **Start** is needed only once per session.
 The editor keeps the original INTRO source throughout the tour.
 
 All [12 saved activities](DEVELOPMENT.md#saved-z80-work) share three
-browser-local slots with the Z80. The selected activity receives a
+browser-local slots with Z80 and both PicoBB profiles. The selected activity receives a
 private in-memory snapshot of its own data. GREETER names, greetings
 and rules require the separate visitor checkbox. **Clear saved work**
 on INTRO clears all 12 for that learner after confirmation.
@@ -62,7 +65,9 @@ Tour position, clock and visit flags end with that INTRO run.
 After exiting, use [**Transfer work…**](DEVELOPMENT.md#transfer-saved-work)
 to export selected records or import them into a different browser or
 learner slot. INTRO offers all 12 activities. GREETER visitor details
-require a separate choice in each direction.
+require a separate choice in each direction. Seven activities also
+[exchange UEF data tapes](ELECTRON-TRANSFER.md) with the
+[BASIC II project editions](ELECTRON-PROJECTS.md).
 
 The [isolated SDL viewer](../overlay/scratch-gui/static/crispbasic-sdl/compiled-viewer.mjs)
 runs the compiled worker with ordered VDU delivery and synchronous graphics
@@ -102,7 +107,7 @@ The worker journeys check activity-specific answers, localized output and
 requested pitches. The [Chromium probe](../scripts/verify-electron-wasm.mjs)
 uses actual keyboard events, checks for painted pixels, watches the compiled
 worker's display bytes, and samples PIANO's Web Audio output. Its built mode
-checks the Code picker, edits and learner controls. Run it with `--intro`
+checks the Code gallery, edits and learner controls. Run it with `--intro`
 for the language switch, clock, two learner scores, reload and Stop during
 a key read or a pending download. Worker tests also traverse every stop in
 both languages and exchange scores and drawings with BBC BASIC (Z80).
