@@ -122,21 +122,26 @@ try {
     await led.click();
     await sdcc.page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'led0'));
     assert.equal(await sdcc.machine.inputValue(), 'z80');
-    const request = sdcc.page.waitForRequest(req => req.method() === 'POST' &&
-        req.url() === 'https://stc-compiler.vercel.app/compile');
+    // A wired Z80 run keeps the Circuit pane in place and does not open the
+    // debugger (keepCircuitView for wiredZ80Board, #2502 / 44a9e62af,
+    // docs/CIRCUIT-WORKFLOWS.md "Run a program on the wired Z80 bench").
+    // The proof of the run is the compile and the lit LEDs on that bench.
+    const designer = sdcc.page.locator('[data-bw-circuit-stage-slot]');
+    await designer.waitFor();
+    const compile = sdcc.page.waitForResponse(response => response.request().method() === 'POST' &&
+        response.url() === 'https://stc-compiler.vercel.app/compile');
     await sdcc.page.getByTestId('bw-run-c-z80').click();
-    assert.equal((await request).postDataJSON().target, 'z80');
-    const sdccDebug = sdcc.page.locator('[data-debug-panel]:visible').first();
-    await sdccDebug.waitFor();
-    await sdcc.page.locator('[data-debug-panel]:is([data-debug-phase=running],[data-debug-phase=paused]):visible')
-        .first().waitFor().catch(async error => {
-            throw new Error(await sdccDebug.innerText() + '\n' +
-                await sdcc.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
-        });
+    const compiled = await compile;
+    assert.equal(compiled.request().postDataJSON().target, 'z80');
+    assert.ok(compiled.ok(), `Z80 compiler returned HTTP ${compiled.status()}`);
     await sdcc.page.waitForFunction(() => {
         const board = window.__circuit?.board;
         return board && [0, 1, 2, 3].some(index => board.ledBrightnessNow(`led${index}`) > 0.01);
+    }).catch(async error => {
+        const notice = await sdcc.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+        throw new Error(`The SDCC example did not light its wired LEDs. ${notice || ''}`, {cause: error});
     });
+    assert.equal(await designer.isVisible(), true);
     await sdcc.page.close();
     console.log('The twelve SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
 
