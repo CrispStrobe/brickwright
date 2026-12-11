@@ -10,7 +10,8 @@ import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/ele
 import picoSources from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.json' with {type: 'json'};
 import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
 import {picoEdition, picoListing} from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js';
-import {loadElectronSource, loadElectronWasm} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import {loadElectronSource, loadElectronWasm, readAsset} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import * as codeExampleLibrary from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
 import {openLearnerBook, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
@@ -50,6 +51,7 @@ function between(source, start, end) {
 // dependencies) plus conversion, on the shared fixture's production document
 // adapters and neutral machine hooks; only the VM and worker edges belong here.
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
+    between(editorSource, '    async chooseCodeExample (', '    // Closing the picker') +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
     {liveActivities, openLearnerBook, recordsActivity, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
@@ -99,8 +101,8 @@ function fixture({loadGate = null, disposeGate = null, runFailure = null, dispos
             basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicActivityTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
             basicCrispSimulationLimit: 'simulation-limit',
             basicCrispResetDone: 'reset', basicInputKeyError: 'one Latin-1 character'},
-        setState(update) { const patch = typeof update === 'function' ? update(this.state) : update;
-            if (patch) Object.assign(this.state, patch); },
+        setState(update, done) { const patch = typeof update === 'function' ? update(this.state) : update;
+            if (patch) Object.assign(this.state, patch); done?.(); },
         setHighlightedLine(line) { highlights.push(line); },
         async loadCrispBasicRunner() {
             if (loadGate) await loadGate.promise;
@@ -331,95 +333,88 @@ test('the Circuit profile captures its board and controller before the runtime i
     await pending;
 });
 
-test('Electron selection uses the running profile and never overwrites a retargeted or edited listing', async () => {
-    const requests = [];
-    const gate = deferred();
-    const source = '1 REM SPDX-License-Identifier: BSD-3-Clause\n2 REM BW-LIVE\n3 END\n';
-    const hints = {'keyboard-de.bas': '9 Statistik', 'solver-en.bas': 'P run'};
-    let delayed = false, body = source, confirm = true;
+const packaged = createCrispBasicPackage(undefined, {bundled: true});
+const base = new URL('../overlay/scratch-gui/', import.meta.url);
+const fromDisk = async url => new Response(readFileSync(url));
+async function galleryFixture (override = {}) {
+    const {files} = await packaged;
     const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, openLearnerBook, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
-        window: {confirm: () => confirm},
-        fetch: async url => {
-            requests.push(url.pathname);
-            if (delayed) await gate.promise;
-            return {ok: true, json: async () => hints, text: async () => body};
-        }
+        liveActivities, openLearnerBook, recordsActivity, picoEdition, picoListing, electronCatalogue, picoSources,
+        readAsset, createElectronSession, pickLocale: () => 'en', setProjectTitle: String, confirmAsync: async () => true,
+        document: {baseURI: 'https://example.invalid/ide/'}, window: {},
+        loadElectronWasm: entry => loadElectronWasm(entry, {base, fetcher: fromDisk}),
+        loadElectronSource: (entry, options) => loadElectronSource(entry, {...options, base,
+            fetcher: async url => url.pathname.includes('/electron-pico/') ?
+                new Response(files.get('electron-pico/' + entry.source)) : fromDisk(url)}),
+        fetch: async url => new Response(files.get(url.pathname.replace('/ide/static/crispbasic/', ''))),
+        ...override
     });
     const {editor} = fixture();
     Object.setPrototypeOf(editor, Picker.prototype);
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    editor.props.dispatch = () => {};
+    editor.basicProfileLabel = String;
+    editor.publishGameControls = editor.revealCodeExampleOutput = () => {};
+    editor.retireStaleTrainers = async () => {};
     editor.loadElectronLearning = async () => learning;
-    Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
-    assert.equal(editor.electronStarterIds().length, 18);
-    Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
-    assert.deepEqual(editor.electronStarterIds(), liveActivities);
-    await editor.loadElectronStarter('en-missing');
-    assert.deepEqual(requests, []);
-    await editor.loadElectronStarter('de-keyboard');
-    assert.deepEqual(requests, ['/ide/static/crispbasic/electron-z80/de-keyboard.bas',
-        '/ide/static/crispbasic/electron/controls.json']);
-    assert.equal(editor.activeCode(), source);
+    editor.compiledElectronAvailable = () => true;
+    Object.assign(editor.L, {basicExampleError: 'invalid', basicWasmStarterError: 'unverified', stError: String, openDone: String});
+    editor.choose = (name, profile, edition, language = 'en') => {
+        const id = ['electron', name, profile, edition, language].join('-');
+        const row = codeExampleLibrary.examplesForCode.find(item => item.id === id);
+        assert.ok(row, id);
+        return editor.chooseCodeExample(row, row.machine, undefined, true);
+    };
+    return editor;
+}
+
+test('gallery selection never overwrites a retargeted, declined or edited listing', async () => {
+    let confirm = true, delayed, invalid;
+    const {files} = await packaged;
+    const editor = await galleryFixture({confirmAsync: async () => confirm, fetch: async url => {
+        if (delayed) await delayed.promise;
+        return new Response(invalid || files.get(url.pathname.replace('/ide/static/crispbasic/', '')));
+    }});
+    assert.equal(await editor.choose('keyboard', 'bbc', 'z80', 'de'), true);
+    const source = editor.activeCode();
+    assert.match(source, /REM BW-LIVE/);
     assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
-    assert.equal(editor.state.status, '9 Statistik');
     assert.equal(editor.state.basicLineNumbers, true);
     assert.equal(editor.state.codeDocument.target, 'z80');
-    assert.equal(editor.state.codeDocument.generationOptions.basicProfile, 'bbc');
     assert.equal(editor.selectedBasicProfile().id, 'bbc');
     assert.ok(editor.electronLessonActive());
-    assert.equal(editor._starterLesson.z80, true);
-    assert.equal(editor._z80Book.persistent, false);
     editor.selectElectronLearner('3');
     assert.equal(editor.state.basicLearner, '3');
-    for (const invalid of ['<!doctype html>', '10 PRINT 42', '2 REM BW-LIVE\n1 END']) {
-        body = invalid;
-        await editor.loadElectronStarter('en-solver');
-        assert.equal(editor.state.status, 'invalid');
+    for (invalid of ['<!doctype html>', '10 PRINT 42', '2 REM BW-LIVE\n1 END', source]) {
+        await assert.rejects(editor.choose('solver', 'bbc', 'z80'), /invalid/);
         assert.equal(editor.activeCode(), source);
     }
-    body = source + '4 REM alternate\n';
+    invalid = null;
     confirm = false;
-    await editor.loadElectronStarter('en-solver');
+    await editor.choose('solver', 'bbc', 'z80');
     assert.equal(editor.activeCode(), source);
-    assert.equal(requests.at(-2), '/ide/static/crispbasic/electron-z80/solver.bas');
     confirm = true;
-    delayed = true;
-    const obsolete = editor.loadElectronStarter('en-solver');
+    delayed = deferred();
+    const obsolete = editor.choose('solver', 'bbc', 'z80');
     Object.assign(editor.state, {libraryTarget: 'eater6502', basicProfile: 'ms'});
-    assert.deepEqual(editor.electronStarterIds(), []);
-    gate.resolve();
+    delayed.resolve();
     await obsolete;
     assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
     assert.equal(editor.activeCode(), source);
     Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc'});
-    const edited = editor.loadElectronStarter('en-solver');
+    const edited = editor.choose('solver', 'bbc', 'z80');
     editor.setActiveCode('10 PRINT 123');
     await edited;
     assert.equal(editor.activeCode(), '10 PRINT 123');
     editor.academyOwnsDocument = () => true;
-    assert.deepEqual(editor.electronStarterIds(), []);
+    assert.equal(await editor.choose('solver', 'bbc', 'z80'), undefined);
 });
 
-test('PicoBB picker loads verified listings into the selected profile’s editable buffer', async () => {
-    const {files} = await createCrispBasicPackage(undefined, {bundled: true});
-    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, picoEdition, picoListing, electronCatalogue, picoSources, openLearnerBook, recordsActivity,
-        loadElectronSource: (entry, options) => loadElectronSource(entry, {
-            ...options, base: 'https://example.invalid/ide/',
-            fetcher: async url => new Response(files.get(url.pathname.replace('/ide/static/crispbasic/', '')))
-        }),
-        document: {baseURI: 'https://example.invalid/ide/'}, window: {confirm: () => true},
-        fetch: async () => ({ok: true, json: async () => ({'piano-de.bas': 'Tab Layout'})})
-    });
+test('both PicoBB gallery routes retain editable listings and the selected learner', async () => {
     for (const profile of ['pico-bbcbasic', 'pico-crispbasic']) {
-        const {editor} = fixture();
-        Object.setPrototypeOf(editor, Picker.prototype);
-        Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
-        Object.assign(editor.state, {libraryTarget: 'pico', basicProfile: profile});
-        editor.loadElectronLearning = async () => learning;
+        const editor = await galleryFixture();
         const initial = editor.state.buffers.basic;
-        assert.equal(editor.electronStarterIds().length, 19);
-        await editor.loadElectronStarter('de-piano');
-        assert.equal(editor.state.status, 'Tab Layout');
+        assert.equal(await editor.choose('piano', profile, 'pico', 'de'), true);
         assert.equal(editor.selectedBasicProfile()?.id, profile);
         assert.match(editor.activeCode(), /^2 REM BW-PICOBB de piano$/m);
         assert.match(editor.activeCode(), /OPENOUT\("project.out"\)/);
@@ -433,32 +428,19 @@ test('PicoBB picker loads verified listings into the selected profile’s editab
     }
 });
 
-test('SDL Controller picker opens both readable editions without inheriting an in-app learner slot', async () => {
-    const source = 'REM SPDX-License-Identifier: BSD-3-Clause\nlang%=1\nPROCmain\nEND\n';
-    const requests = [];
-    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, openLearnerBook, recordsActivity, document: {baseURI: 'https://example.invalid/ide/'},
-        window: {confirm: () => true},
-        fetch: async url => {
-            requests.push(url.pathname);
-            return {ok: true, json: async () => ({'keyboard-de.bas': '9 Statistik', 'keyboard-en.bas': '9 Progress'}),
-                text: async () => url.pathname.includes('-en.') ? source.replace('lang%=1', 'lang%=0') : source};
+test('full resolution in both Stage profiles stays byte-identical to the supplier editions', async () => {
+    const {files} = await packaged;
+    const editor = await galleryFixture();
+    for (const profile of ['crispbasic', 'crispbasic-sdl']) {
+        for (const lang of ['en', 'de']) {
+            for (const name of liveActivities.filter(id => id !== 'intro')) {
+                assert.equal(await editor.choose(name, profile, 'full', lang), true);
+                assert.equal(editor.selectedBasicProfile().id, profile);
+                assert.equal(editor.state.basicFilename, name + '-' + lang + '.bas');
+                assert.equal(editor.activeCode(), files.get('electron/' + editor.state.basicFilename).toString());
+                if (profile === 'crispbasic-sdl') assert.equal(editor._starterLesson, null);
+            }
         }
-    });
-    const {editor} = fixture();
-    Object.setPrototypeOf(editor, Picker.prototype);
-    Object.assign(editor.L, {basicStarterError: 'invalid', basicStarterReplace: id => id});
-    Object.assign(editor.state, {basicProfile: 'crispbasic-sdl', basicEngine: 'crispbasic-sdl'});
-    assert.equal(editor.selectedBasicProfile()?.id, 'crispbasic-sdl');
-    assert.equal(editor.electronStarterIds().length, 18);
-    assert.ok(!editor.electronStarterIds().includes('intro'));
-    for (const lang of ['en', 'de']) {
-        await editor.loadElectronStarter(lang + '-keyboard');
-        assert.equal(requests.at(-2), '/ide/static/crispbasic/electron/keyboard-' + lang + '.bas');
-        assert.equal(editor.state.basicFilename, 'keyboard-' + lang + '.bas');
-        assert.equal(editor.selectedBasicProfile()?.id, 'crispbasic-sdl');
-        assert.equal(editor.activeCode(), lang === 'de' ? source : source.replace('lang%=1', 'lang%=0'));
-        assert.equal(editor._starterLesson, null);
     }
 });
 
@@ -1131,23 +1113,9 @@ test('opening an old portable listing alone cannot grant Circuit access', async 
     await pending;
 });
 
-test('the Wasm picker binds verified INTRO, revokes access on edit and forgets identity on exact source import', async () => {
-    const base = new URL('../overlay/scratch-gui/', import.meta.url);
-    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
-        liveActivities, openLearnerBook, recordsActivity, electronCatalogue, createElectronSession,
-        document: {baseURI: base.href}, window: {confirm: () => true},
-        loadElectronWasm: entry => loadElectronWasm(entry, {base, fetcher: async url => new Response(readFileSync(url))}),
-        fetch: async () => Response.json({'intro-en.bas': 'G tour', 'piano-de.bas': 'A spielt C'})
-    });
-    const {editor} = fixture();
-    Object.setPrototypeOf(editor, Picker.prototype);
-    Object.assign(editor.L, {basicStarterReplace: id => id, openDone: name => name});
-    Object.assign(editor.state, {basicProfile: 'crispbasic-sdl', basicEngine: 'crispbasic-sdl'});
-    editor.loadElectronLearning = async () => learning;
-    editor.compiledElectronAvailable = () => true;
-    editor.publishGameControls = () => {};
-    await editor.loadElectronStarter('wasm-en-intro');
-    assert.equal(editor.state.status, 'G tour');
+test('the Wasm gallery binds verified INTRO, revokes access on edit and forgets identity on exact source import', async () => {
+    const editor = await galleryFixture();
+    assert.equal(await editor.choose('intro', 'crispbasic-sdl', 'wasm'), true);
     assert.equal(editor.state.basicFilename, 'intro-en.bas');
     assert.ok(editor.electronLessonActive());
     assert.ok(editor.compiledElectronActive());
@@ -1167,8 +1135,8 @@ test('the Wasm picker binds verified INTRO, revokes access on edit and forgets i
     await assert.rejects(selected.electron.advance({}, signal), /selection changed/);
     editor.setActiveCode(source);
     assert.ok(editor.electronLessonActive());
-    await editor.loadElectronStarter('wasm-de-piano');
-    assert.equal(editor.state.status, 'A spielt C');
+    await editor.choose('piano', 'crispbasic-sdl', 'wasm', 'de');
+    assert.ok(editor.state.status);
     assert.ok(editor.electronLessonActive());
     assert.equal(editor.state.basicLearner, '2');
     const imported = editor.activeCode();
@@ -1177,4 +1145,28 @@ test('the Wasm picker binds verified INTRO, revokes access on edit and forgets i
     assert.equal(editor.state.basicFilename, 'piano-de.bas');
     assert.equal(editor.compiledElectronActive(), false);
     assert.equal(editor.electronLessonActive(), false);
+});
+
+test('reopening a catalogue ID reacquires the trusted runtime without overwriting edits or accepting a forged route', async () => {
+    const original = await galleryFixture();
+    await original.choose('piano', 'crispbasic-sdl', 'wasm', 'de');
+    const source = original.activeCode();
+    original.setActiveCode(source + 'REM edits\n');
+    const saved = JSON.stringify(original.codeDocumentSnapshot());
+    assert.doesNotMatch(saved, /wasm\.bin|application":|basicResults|basicRememberVisitors/);
+    const reopened = await galleryFixture();
+    reopened.setState(reopened.codeDocumentState(JSON.parse(saved)));
+    await reopened.restoreExampleResource();
+    assert.equal(reopened.state.basicFilename, 'piano-de.bas');
+    assert.equal(reopened.activeCode(), source + 'REM edits\n');
+    assert.equal(reopened.compiledElectronActive(), false);
+    reopened.setActiveCode(source);
+    assert.equal(reopened.compiledElectronActive(), true);
+    const forged = JSON.parse(saved);
+    forged.generationOptions.exampleId = 'https://example.invalid/untrusted.wasm';
+    reopened.setState(reopened.codeDocumentState(forged));
+    await reopened.restoreExampleResource();
+    assert.equal(reopened.state.status, 'invalid');
+    assert.equal(reopened.compiledElectronActive(), false);
+    assert.equal(reopened._starterLesson, null);
 });

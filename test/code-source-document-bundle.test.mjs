@@ -395,3 +395,25 @@ test('P5 checksum reopens from SB3 beside the edited ACK and resident-board sour
         assert.equal(selectPascalEngine(restored, 'gpascal').code, guest.code);
     });
 });
+
+test('SB3 keeps the exact gallery edition and editable source without learner records or executable data', async () => {
+    await withBrowser(async () => {
+        for (const [profile, edition, target] of [['crispbasic-sdl', 'wasm', null], ['basic-ii', 'project', 'acorn-electron'],
+            ['bbc', 'z80', 'z80'], ['pico-crispbasic', 'pico', 'pico']]) {
+            const exampleId = 'electron-piano-' + profile + '-' + edition + '-de';
+            const item = library.examplesForCode.find(row => row.id === exampleId);
+            assert.equal(item.profile, profile);
+            const code = '10 REM My edited version\r\n20 END\r\n';
+            const saved = serializeCodeDocument(createCodeDocument({lang: 'basic', target, code,
+                generationOptions: {basicProfile: profile, exampleId}}));
+            globalThis.localStorage = memoryStorage({[CODE_AUTOSAVE_KEY]: saved, 'bw-electron-z80-v1-1-piano': 'private'});
+            const result = await attachBrickwrightState(new Blob([await archive()]));
+            const zip = await JSZip.loadAsync(await result.arrayBuffer());
+            const sidecar = await zip.file(BUNDLE_PATH).async('text');
+            assert.doesNotMatch(sidecar, /private|wasm\.bin|learner/i);
+            globalThis.localStorage = memoryStorage({});
+            assert.equal((await extractBrickwrightState(await result.arrayBuffer())).outcome, 'loaded');
+            assert.equal(globalThis.localStorage.getItem(CODE_AUTOSAVE_KEY), saved);
+        }
+    });
+});

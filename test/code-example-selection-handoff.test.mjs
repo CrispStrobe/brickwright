@@ -66,7 +66,7 @@ function fixture (bindings = {}) {
         CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, confirmTrainerDraftReplacement,
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
-        window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
+        window, CustomEvent: class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } },
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
             removeItem: key => storage.delete(key)},
         ...bindings
@@ -881,7 +881,7 @@ test('a passive catalog selection opens the right Circuit pane without touching 
         target = event.detail;
         target.onResult({ok: true});
     });
-    const isolated = fixture({window: browser, fetch: () => assert.fail('a passive placeholder was fetched')});
+    const isolated = fixture({window: browser, CustomEvent, fetch: () => assert.fail('a passive placeholder was fetched')});
     isolated.editor.activeCodeMachine = () => 'pico';
     const source = isolated.editor.state.buffers.pseudocode;
     isolated.editor.state.codeExampleLibrary.codeExampleMachines = codeExampleMachines;

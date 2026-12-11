@@ -77,7 +77,7 @@ import {
 import {
     summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
-import {liveActivities} from '../../lib/bw-basic/live-electron-activities.js';
+import CodeExampleVariants from './code-example-variants.jsx';
 import ElectronFiles from './electron-files.jsx';
 import {openLearnerBook, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
@@ -188,7 +188,7 @@ import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
 import {createElectronSession} from '../../lib/bw-basic/electron-wasm-session.js';
 import picoSources from '../../lib/bw-basic/electron-pico.json';
 import {picoEdition, picoListing} from '../../lib/bw-basic/electron-pico.js';
-import {loadElectronSource, loadElectronWasm} from '../../lib/bw-basic/electron-wasm.js';
+import {loadElectronSource, loadElectronWasm, readAsset} from '../../lib/bw-basic/electron-wasm.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile,
     loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
@@ -405,7 +405,6 @@ const L10N = {
         basicCrispTimeout: 'CrispBASIC reached the 60-second run limit.',
         basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
         basicKeys: 'Direct keys · click here and type',
-        basicStarter: 'Electron examples…',
         basicWasmStarterError: 'Could not verify the compiled edition. Try the regular BASIC example.',
         basicZ80Budget: 'Z80 instruction limit reached. Check for an endless loop.',
         basicZ80OutputLimit: 'Z80 output reached 8 MiB. Run again to start a new session.',
@@ -427,8 +426,7 @@ const L10N = {
         basicConfirmClear: (name, slot) => `Clear ${name} results for learner ${slot}?`,
         basicProgress: (id, v) => !v ? 'New' : id === 'keyboard' ? `Hits ${v[1]} · Misses ${v[2]}` :
             id === 'rivergame' ? `Solved ${v[0]} · Hints ${v[6]}` : `Visits ${v[0]} · ${v[4]}/${v[5]} correct`,
-        basicStarterReplace: name => `Replace the current BASIC listing with ${name}? Save any edits you want to keep first.`,
-        basicStarterError: 'Unable to open the packaged Electron listing.',
+        basicExampleError: 'Unable to open the packaged Electron listing.',
         basicKeysHelp: 'Use letters, arrows, Space and Enter. Esc or Shift+Tab releases the keyboard.',
         basicCrispOutputLimit: 'CrispBASIC reached the output limit.',
         basicCrispSimulationLimit: 'CrispBASIC reached a circuit simulation limit.',
@@ -861,7 +859,6 @@ const L10N = {
         basicCrispTimeout: 'CrispBASIC hat die Laufzeitgrenze von 60 Sekunden erreicht.',
         basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
         basicKeys: 'Direkte Tasten · hier klicken und tippen',
-        basicStarter: 'Electron-Beispiele…',
         basicWasmStarterError: 'Die kompilierte Version konnte nicht geprüft werden. Versuche das normale BASIC-Beispiel.',
         basicZ80Budget: 'Z80-Befehlsgrenze erreicht. Prüfe das Programm auf Endlosschleifen.',
         basicZ80OutputLimit: 'Die Z80-Ausgabe hat 8 MiB erreicht. Starte das Programm erneut.',
@@ -883,8 +880,7 @@ const L10N = {
         basicConfirmClear: (name, slot) => `Ergebnisse für ${name} von Person ${slot} löschen?`,
         basicProgress: (id, v) => !v ? 'Neu' : id === 'keyboard' ? `${v[1]} Treffer · ${v[2]} Fehler` :
             id === 'rivergame' ? `Gelöst ${v[0]} · Tipps ${v[6]}` : `Besuche ${v[0]} · ${v[4]}/${v[5]} richtig`,
-        basicStarterReplace: name => `Aktuellen BASIC-Text durch ${name} ersetzen? Änderungen bitte zuvor speichern.`,
-        basicStarterError: 'Das mitgelieferte Electron-Beispiel konnte nicht geöffnet werden.',
+        basicExampleError: 'Das mitgelieferte Electron-Beispiel konnte nicht geöffnet werden.',
         basicKeysHelp: 'Buchstaben, Pfeiltasten, Leertaste und Eingabetaste verwenden. Esc oder Umschalt+Tab gibt die Tastatur frei.',
         basicCrispOutputLimit: 'CrispBASIC hat die Ausgabegrenze erreicht.',
         basicCrispSimulationLimit: 'CrispBASIC hat eine Grenze der Schaltungssimulation erreicht.',
@@ -2249,6 +2245,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidMount () {
+        this.restoreExampleResource();
         // The Debugger pane announces its Code slot; it may already be mounted.
         window.addEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this.onCodeDebugSlot();
@@ -2636,6 +2633,8 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
+            prevState.basicProfile !== this.state.basicProfile) this.restoreExampleResource();
         // Before paint, like the ResizeObserver: a tier flip one frame later
         // re-rendered the bar under a click and closed the menu it had opened.
         if (this._codeBarNode && this.props.isVisible !== false) this.fitCodeBar();
@@ -3514,6 +3513,7 @@ class PseudocodeImporter extends React.Component {
         const target = lang === 'pseudocode' ? codeTargetFromSource(lang, code) : retainMachine ? machine : null;
         const preserveBasic = lang === 'basic' && this.state.lang === 'basic' && target === machine;
         const generationOptions = preserveBasic ? this.codeGenerationOptions() : undefined;
+        if (generationOptions) delete generationOptions.exampleId;
         const document = createCodeDocument({lang, code, target, generationOptions, runtime: this.codeRuntimeFor(lang, target)});
         const next = this.codeDocumentState(document);
         if (standalone) next.buffers[standalone.id] = code;
@@ -3530,16 +3530,14 @@ class PseudocodeImporter extends React.Component {
             sqlProfile: lang === 'sql' && preserveGuestProfile ? this.state.sqlProfile : null,
             logoProfile: lang === 'logo' && preserveGuestProfile ? this.state.logoProfile : null,
             authoredSources: {[lang]: code}, uploads: [], importedPython: lang === 'micropython',
-            basicFilename: lang === 'basic' ? name : 'editor.bas',
+            basicFilename: lang === 'basic' ? name : 'editor.bas', basicEdition: null,
             status: this.L.openDone(name, LANG_LABEL[lang] || lang)
         });
     }
 
     clearImportedCodeContext () {
         // Even an exact copy with the same filename is a new document.
-        this._starterRequest = null;
-        this._starterWasm = null;
-        this._starterLesson = null;
+        this._restoringResource?.abort();
         this.cancelLibraryProgramRun();
         this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
@@ -4955,6 +4953,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        this._restoringResource?.abort();
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this._codeBarObserver?.disconnect();
         this._ideSlotObserver?.disconnect();
@@ -5100,6 +5099,8 @@ class PseudocodeImporter extends React.Component {
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),
             basicProfile: state.basicProfile || 'crispbasic', basicLineNumbers: state.basicLineNumbers !== false,
+            ...(state.lang === 'basic' && state.codeDocument?.generationOptions?.basicProfile === state.basicProfile &&
+                state.codeDocument.generationOptions.exampleId && {exampleId: state.codeDocument.generationOptions.exampleId}),
             ...(portableBasic ? {basicMode: 'crispbasic'} : {}),
             ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
     }
@@ -5165,7 +5166,11 @@ class PseudocodeImporter extends React.Component {
             (options.basicMode === 'crispbasic' || !document.target);
         const basicProfile = legacyBrowser ? 'crispbasic' : options.basicProfile || 'crispbasic';
         const portable = options.basicMode === 'crispbasic' && (basicProfile === 'crispbasic' || basicProfile === 'crispbasic-circuit');
-        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
+        const restored = restoreCodeDocumentState(document, Object.keys(LANG_LABEL));
+        return {...restored,
+            ...(options.exampleId && document.lang === 'basic' && basicProfileFor(document.target, basicProfile)?.standalone ?
+                {buffers: {...restored.buffers, [basicProfile]: document.code}} : {}),
+            ...(this.state?.basicEdition && this.state.basicEdition.key !== options.exampleId && {basicEdition: null}),
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
             basicProfile, basicEngine: basicProfile === 'bbc' ? 'z80' : 'crispbasic',
             basicLineNumbers: options.basicLineNumbers !== false, basicPortableLibrary: portable,
@@ -11250,29 +11255,20 @@ ${document.code}` : document.code;
         return data.visitors === undefined ? label : label + ' · ' + this.L.basicWorkCount(id, data.visitors);
     }
 
-    selectElectronLearner (slot, clear = false) {
+    async selectElectronLearner (slot, clear = false) {
         if (!/^[123]$/.test(slot) || this.state.running || this.state.busy ||
             this.state.basicResetting || !this.electronLessonActive()) return;
         const {id, shared} = this._starterLesson;
         if (clear) {
             const prompt = shared ? this.L.basicClearWorkPrompt : this.L.basicConfirmClear;
-            if (!window.confirm(prompt(id.toUpperCase(), slot))) return;
+            const owner = this._starterLesson;
+            if (!await confirmAsync(prompt(id.toUpperCase(), slot)) || this._unmounted ||
+                owner !== this._starterLesson || this.state.basicLearner !== slot || !this.electronLessonActive() ||
+                this.state.running || this.state.busy || this.state.basicResetting) return;
             if (shared) this._z80Book.clear(id, slot);
             else this._starterBook.write(id, slot, null);
         }
         this.setState({basicLearner: slot, basicRememberVisitors: false, basicResults: this.electronResults(slot)});
-    }
-
-    electronStarterIds () {
-        if (this.state.lang !== 'basic' || this.academyOwnsDocument()) return [];
-        const profile = this.selectedBasicProfile();
-        if (!profile || profile === this.state.libraryProgram?.basicProfile) return [];
-        if (profile.id === 'bbc' && this.codeDevice() === 'z80') return liveActivities;
-        if (profile.media === 'picobb-rp2040' && this.codeDevice() === 'pico') return liveActivities;
-        if (!['crispbasic', 'crispbasic-sdl'].includes(profile.id) || this.codeDevice()) return [];
-        return ['keyboard', 'sketch', 'piano', 'dodgems', 'biorhythms', 'clock',
-            'gomoku', 'message', 'patterns', 'marslander', 'bugzap', 'island',
-            'planets', 'bye', 'greeter', 'rivergame', 'turtle', 'solver'];
     }
 
     loadElectronLearning (url) {
@@ -11297,72 +11293,118 @@ ${document.code}` : document.code;
         return picoListing(entry, await loadElectronSource(entry, {signal, picoSources}));
     }
 
-    async loadElectronStarter (value) {
-        const match = /^(wasm-)?(en|de)-([a-z]+)$/.exec(value);
-        if (!match) return;
-        const [, compiled, language, id] = match;
-        if (compiled && (this.selectedBasicProfile()?.id !== 'crispbasic-sdl' ||
-            !this.compiledElectronAvailable())) return;
-        const request = this._starterRequest = {};
-        const route = this._codeRunRoute;
-        const profile = this.selectedBasicProfile()?.id;
-        const z80 = profile === 'bbc';
-        const pico = this.selectedBasicProfile()?.media === 'picobb-rp2040';
-        const current = this.activeCode();
-        const documentAtStart = this.state.codeDocument;
-        const available = () => !this._unmounted && this._starterRequest === request &&
-            !this.state.busy && !this.state.running && !this.state.basicResetting &&
-            this._codeRunRoute === route && this.selectedBasicProfile()?.id === profile &&
-            (compiled && id === 'intro' ? this.electronStarterIds().length > 0 : this.electronStarterIds().includes(id)) &&
-            this.state.codeDocument === documentAtStart && this.activeCode() === current;
-        if (!available()) return;
+    get _starterLesson () {
+        return this.state.basicEdition?.lesson || null;
+    }
+
+    get _starterWasm () {
+        return this.state.basicEdition?.wasm || null;
+    }
+
+    exampleUnavailable (example) {
+        const de = this.props.locale?.startsWith('de');
+        if (example.requires === 'isolated-wasm' && !this.compiledElectronAvailable()) {
+            return de ? 'Wasm benötigt eine isolierte Browserumgebung.' : 'Wasm needs an isolated browser context.';
+        }
+        if (example.requires === 'machine-media' && !remoteMachineImagesAllowed()) {
+            return de ? 'Maschinendownloads sind deaktiviert.' : 'Machine downloads are disabled.';
+        }
+        return '';
+    }
+
+    // Prepare without touching the current document, learner or running program.
+    // The shared gallery transaction installs the returned state only after it
+    // has rechecked ownership and the user has accepted replacement.
+    async prepareExampleResource (example, signal) {
+        const reason = this.exampleUnavailable(example);
+        if (reason) throw new Error(reason);
+        const {resource, profile} = example;
+        if (resource.provider !== 'electron') throw new Error('Unknown example provider');
+        const {id, language, edition, asset} = resource;
+        const compiled = edition === 'wasm';
+        const pico = edition === 'pico';
+        const z80 = edition === 'z80';
+        const shared = z80 || pico || compiled;
         const activity = id + '-' + language + '.bas';
         const filename = z80 ? (language === 'de' ? 'de-' : '') + id + '.bas' : activity;
+        const folder = new URL('static/crispbasic/electron/', document.baseURI);
+        const entry = compiled && electronCatalogue.editions.find(item => item.source === activity);
+        const slot = this.state.basicLearner || '1';
+        const base = {basicLearner: slot, basicRememberVisitors: false, basicResults: null, basicRawOutput: ''};
+        if (profile === 'basic-ii') {
+            const {loadBasicII, basicIIHelp} = await import('../../lib/bw-basic/electron-basic-ii.js');
+            const source = await loadBasicII(asset, {signal});
+            const status = basicIIHelp(asset, this.props.locale);
+            return {source, state: {...base, basicFilename: asset.filename, status,
+                basicEdition: {key: example.id, tape: asset, source}}};
+        }
         try {
-            const folder = new URL('static/crispbasic/electron/', document.baseURI);
-            const learningURL = new URL('learning.mjs', folder).href;
-            const entry = compiled && electronCatalogue.editions.find(item => item.source === activity);
-            const shared = z80 || pico || Boolean(compiled);
             const [listing, help, api] = await Promise.all([
-                pico ? this.loadPicoEdition(id, language) : compiled ? loadElectronWasm(entry) :
-                    fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder)),
-                fetch(new URL('controls.json', folder)),
+                pico ? this.loadPicoEdition(id, language, signal) : compiled ? loadElectronWasm(entry, {signal}) :
+                    fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder), {signal, redirect: 'error'})
+                        .then(response => readAsset(response, asset.bytes, asset.sha256))
+                        .then(bytes => new TextDecoder('utf-8', {fatal: true}).decode(bytes)),
+                fetch(new URL('controls.json', folder), {signal}),
                 (shared ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
-                    this.loadElectronLearning(learningURL) : null
+                    this.loadElectronLearning(new URL('learning.mjs', folder).href) : null
             ]);
-            if ((!compiled && !pico && !listing.ok) || !help.ok) throw new Error('Missing Electron listing');
-            const [source, hints] = await Promise.all([pico ? listing : compiled ? listing.source : listing.text(), help.json()]);
-            const controls = hints[activity];
-            // Some static servers return their HTML shell for a missing path.
-            const valid = pico ? picoEdition(source)?.id === id : z80 ? /^\d+ REM BW-LIVE$/m.test(source) && this.z80BasicNumberingIssue(source) === null :
-                /^PROCmain$/m.test(source);
-            if (!valid || typeof controls !== 'string') throw new Error('Invalid listing');
-            if (!available()) return;
-            if (current.trim() && current !== source && !window.confirm(this.L.basicStarterReplace(filename))) return;
+            const source = compiled ? listing.source : listing;
+            const controls = help.ok && (await help.json())[activity];
+            if (typeof controls !== 'string' || (pico && picoEdition(source)?.id !== id) ||
+                (z80 && this.z80BasicNumberingIssue(source) !== null)) throw new Error('Invalid listing');
             if (api && !this._starterBook) {
                 this._z80Book = openLearnerBook(() => window.localStorage, api);
                 this._starterBook = this._z80Book.progress;
             }
-            this._starterWasm = compiled ? {...listing, entry} : null;
-            this._starterLesson = api ? {id, filename, source, api, z80, pico, shared, profile, compiled: Boolean(compiled)} : null;
-            const slot = this.state.basicLearner || '1';
-            if (z80 || (pico && !this.standaloneBasicProfile())) {
-                // Pin the machine on a formerly targetless document.
-                const target = pico ? 'pico' : 'z80';
-                const edited = editCodeDocument(this.codeDocumentSnapshot(), {
-                    lang: 'basic', code: source, target, runtime: null,
-                    generationOptions: {...this.codeGenerationOptions(), basicProfile: profile, basicLineNumbers: true}
-                });
-                this.setState({...this.withRetainedDrafts(this.codeDocumentState(edited), this.state, 'basic', target),
-                    authoredSources: {...this.state.authoredSources, basic: source},
-                    basicWarnings: [], basicGenerationFailed: false});
-            } else this.setActiveCode(source);
-            this.setState({basicFilename: filename, basicDiagnostic: null, status: controls,
-                basicLearner: slot, basicRememberVisitors: false,
-                basicResults: this._starterLesson ? this.electronResults(slot) : null,
-                basicConnectCircuit: false, basicConnectCad: false, output: null, basicRawOutput: ''});
+            const wasm = compiled ? {...listing, entry} : null;
+            const lesson = api ? {id, filename, source, api, z80, pico, shared, profile, compiled} : null;
+            return {source, state: {...base, basicFilename: filename, status: controls,
+                basicEdition: {key: example.id, lesson, wasm, source},
+                basicResults: lesson ? (shared ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot)) : null}};
         } catch (error) {
-            if (available()) this.setState({status: compiled ? this.L.basicWasmStarterError : this.L.basicStarterError});
+            if (signal?.aborted) throw error;
+            throw new Error(compiled ? this.L.basicWasmStarterError : this.L.basicExampleError);
+        }
+    }
+
+    // Only the catalogue ID travels with the document. Resolve it against the
+    // local catalogue on reopen. Never load an executable or URL from a project.
+    async restoreExampleResource () {
+        const {codeDocument: owner, lang, basicEdition, basicProfile} = this.state;
+        const key = owner?.generationOptions?.exampleId;
+        if (lang !== 'basic' || owner?.lang !== lang || !key || basicEdition?.key === key ||
+            this.academyOwnsDocument()) return;
+        this._restoringResource?.abort();
+        const controller = this._restoringResource = new AbortController();
+        const current = () => !this._unmounted && !controller.signal.aborted && this.state.codeDocument === owner &&
+            this.state.lang === lang && this.state.basicProfile === basicProfile && !this.academyOwnsDocument();
+        try {
+            const library = this.state.codeExampleLibrary ||
+                await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
+            const example = library.examplesForCode.find(item => item.resource && item.id === key);
+            if (!current()) return;
+            if (!example || example.profile !== basicProfile ||
+                example.machine !== (this.codeDevice() || 'stage')) throw new Error(this.L.basicExampleError);
+            const prepared = await this.prepareExampleResource(example, controller.signal);
+            if (current()) this.setState(prepared.state);
+        } catch (error) {
+            if (current()) this.setState({status: error.message});
+        }
+    }
+
+    async exportExampleTape () {
+        const {basicEdition} = this.state;
+        const source = this.activeCode();
+        const isCurrent = () => !this._unmounted && basicEdition === this.state.basicEdition &&
+            this.selectedBasicProfile()?.id === 'basic-ii' && source === this.activeCode();
+        try {
+            if (!basicEdition?.tape) throw new Error(this.L.basicExampleError);
+            const {exportBasicII} = await import('../../lib/bw-basic/electron-basic-ii.js');
+            const {filename, bytes} = await exportBasicII(basicEdition.tape, source);
+            if (isCurrent()) await downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}),
+                {allowBrowserShare: false, isCurrent});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         }
     }
 
@@ -11998,6 +12040,12 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (selection?.exportOnly) return;
+        if (this.state.codeDocument?.generationOptions?.exampleId &&
+            this.state.codeDocument.generationOptions.exampleId !== this.state.basicEdition?.key) {
+            this.setState({status: this.L.basicExampleError});
+            return;
+        }
         if (selection?.sourceTarget === 'cpm8080') {
             if (crispBasicCpmAvailable(this.codeDevice())) return this.compileCrispBasic({runOnBoard: true});
             return;
@@ -12381,7 +12429,7 @@ ${document.code}` : document.code;
             setCircuitView({fullWidth: true, dock: 'off'});
             window.dispatchEvent(new CustomEvent('bw-focus-example-canvas'));
         } else if (idle) {
-            setCircuitView({fullWidth: false, dock: idle.machine ? 'off' : 'top', rightPaneVisible: !idle.machine});
+            setCircuitView({fullWidth: false, dock: 'off', rightPaneVisible: !idle.machine});
         }
     }
 
@@ -13705,9 +13753,9 @@ ${document.code}` : document.code;
             return false;
         }
         const catalogCircuit = isDrawingOnlyExample(example);
-        const changesTarget = !catalogCircuit && (example.source != null || example.files?.program || example.origin === 'bundled') &&
+        const changesTarget = !catalogCircuit && (example.resource || example.source != null || example.files?.program || example.origin === 'bundled') &&
             exampleMachine !== currentMachine;
-        if (changesTarget) {
+        if (changesTarget && !example.resource) {
             const machineLabel = id => id ? codeProfileMachines.find(machine => machine.id === id)?.label || id : this.L.noChips;
             const prompt = locale === 'de' ?
                 `„${title}“ für ${machineLabel(exampleMachine)} laden und von ${machineLabel(currentMachine)} wechseln?` :
@@ -13743,7 +13791,7 @@ ${document.code}` : document.code;
             if (!await confirmAsync(prompt) || !isCurrent()) return;
         } else if (example.confirmReplace && !changesTarget && this.state.lang === example.language &&
             this.activeCode().trim() && (!await confirmAsync(this.L.asmExampleReplace) || !isCurrent())) return;
-        if (exampleProfile && selectedProfile && exampleProfile !== selectedProfile.id) {
+        if (!example.resource && exampleProfile && selectedProfile && exampleProfile !== selectedProfile.id) {
             const profile = this.basicProfileLabel(exampleProfile);
             const prompt = locale === 'de' ? `„${title}“ benötigt das Profil ${profile}. Profil wechseln und Beispiel laden?` :
                 `“${title}” uses the ${profile} profile. Switch profiles and load the example?`;
@@ -13781,6 +13829,31 @@ ${document.code}` : document.code;
                 this.setState({codeExampleTitle: title});
                 this.props.dispatch(setProjectTitle(title));
                 return true;
+            }
+            let resourceState;
+            if (example.resource) {
+                const previous = this.state.codeDocument;
+                const idle = () => isCurrent() && this.state.codeDocument === previous &&
+                    this.activeCodeMachine() === currentMachine && (!selectedProfile || this.selectedBasicProfile()?.id === selectedProfile.id) &&
+                    !this.state.busy && !this.state.running &&
+                    !this.state.basicResetting && !this.academyOwnsDocument();
+                if (!idle()) return;
+                const prepared = await this.prepareExampleResource(example, signal);
+                if (!idle()) return;
+                const destination = basicProfileFor(exampleMachine, exampleProfile);
+                if (destination?.id !== exampleProfile) throw new Error(this.L.basicExampleError);
+                const existing = this.state.buffers[destination.standalone ? destination.id : example.language];
+                const replace = (existing?.trim() && existing !== prepared.source) ||
+                    (this.activeCode().trim() && this.activeCode() !== prepared.source);
+                if (changesTarget || replace || (selectedProfile && exampleProfile !== selectedProfile.id)) {
+                    const target = codeProfileMachines.find(row => row.id === exampleMachine)?.label || this.L.noChips;
+                    const label = [title, example.sourceLocale.toUpperCase(), target, this.basicProfileLabel(exampleProfile)].join(' · ');
+                    const prompt = locale === 'de' ? '„' + label + '“ laden? Vorhandenen Code vorher speichern.' :
+                        'Load “' + label + '”? Save any edits you want to keep first.';
+                    if (!await confirmAsync(prompt) || !idle()) return;
+                }
+                example = {...example, source: prepared.source};
+                resourceState = prepared.state;
             }
             const sketchBench = example.sketchBoardOutput && sketchBoardCircuit(exampleMachine, example.outputLed);
             if (sketchBench) {
@@ -13831,7 +13904,7 @@ ${document.code}` : document.code;
             const standalone = chosenBasicProfile?.standalone;
             const previousProgram = this.state.libraryProgram;
             const replacesGuestProgram = chosenBasicProfile?.circuitHost || chosenBasicProfile?.sourceTarget === 'cpm8080';
-            const libraryProgram = previousProgram?.language === language && currentMachine === machine &&
+            const libraryProgram = !resourceState && previousProgram?.language === language && currentMachine === machine &&
                 !replacesGuestProgram ? previousProgram : null;
             this.leaveCardiac();
             this.leaveCp1();
@@ -13859,6 +13932,7 @@ ${document.code}` : document.code;
                 return true;
             }
             const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
+            if (resourceState) options.exampleId = example.id;
             const pascal = language === 'pascal' && nextRunProfile ? {
                 engine: example.pascalEngine || 'ack', provider: example.pascalProvider || null,
                 profiles: {[machine || 'scratch-stage']: nextRunProfile}
@@ -13869,7 +13943,8 @@ ${document.code}` : document.code;
             const retained = retainPascalExampleDrafts(document, this.state.codeDocument);
             const editor = this.withRetainedDrafts(this.codeDocumentState(retained), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
-                ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
+                ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers,
+                    ...(resourceState && {basic: this.state.buffers.basic || ''}), [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
                 ...(nextRunProfile && {[runKey]: nextRunProfile}),
                 ...(example.riscvCompiler && {riscvCRoute: example.riscvCompiler, riscvCanRetryServer: false}),
@@ -13881,7 +13956,8 @@ ${document.code}` : document.code;
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [], cpcFrame: null,
-                langMenuOpen: false, emptyTabOffer: null, conversionReport: null
+                langMenuOpen: false, emptyTabOffer: null, conversionReport: null,
+                basicEdition: null, ...resourceState
             })) return;
             if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
                 !await this.compileCodeExample(request, {preserveHistory: true})) return;
@@ -14090,7 +14166,9 @@ ${document.code}` : document.code;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (!query || library.matchesCodeExampleSearch(query, [
-                    title(example), example.title?.en, example.title?.de, example.id,
+                    title(example), example.title?.en, example.title?.de, example.id, example.collection,
+                    example.summary?.en, example.summary?.de, example.editionLabel?.en, example.editionLabel?.de,
+                    ...((example.keywords && Array.isArray(example.keywords)) ? example.keywords : []),
                     getProfile(example) && this.basicProfileLabel(getProfile(example)), example.runProfile,
                     ...(Array.isArray(example.routes) ? example.routes : []),
                     ...(machine ? [machine, machineLabel(machine)] : targets.flatMap(id => [id, machineLabel(id)])),
@@ -14188,7 +14266,8 @@ ${document.code}` : document.code;
                     !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(group => {
                         const {key, variants} = group;
                         const example = variants[0];
-                        const multiple = variants.length > 1;
+                        const localized = variants.every(variant => variant.sourceLocale);
+                        const multiple = localized || variants.length > 1;
                         const expanded = this.state.catalogVariantKey === key;
                         const selectedMachine = machine || null;
                         const load = variant => this.selectCatalogVariant(async () => {
@@ -14209,6 +14288,11 @@ ${document.code}` : document.code;
                             const target = machine ? machineLabel(machine) : targets.length > 1 ?
                                 local(`${targets.length} machines`, `${targets.length} Maschinen`) :
                                 device ? machineLabel(device) : surfaces.includes('stage') ? this.L.noChips : null;
+                            if (variant.sourceLocale) {
+                                const edition = variant.editionLabel?.[locale] || variant.editionLabel?.en;
+                                const profile = getProfile(variant) && this.basicProfileLabel(getProfile(variant));
+                                return [...new Set([...(full ? (variant.routeLabel ? [variant.routeLabel] : [target, profile]) : []), edition].filter(Boolean))].join(' · ');
+                            }
                             const ackPlatform = variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
                             const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :
                                 ackInAppRoutes(variant.language).find(route => route.platform === ackPlatform));
@@ -14224,13 +14308,13 @@ ${document.code}` : document.code;
                                 ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
                             ].filter(Boolean).join(' · ');
                         };
-                        const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
+                        const subtitle = localized ? [example.collection, example.summary?.[locale]].filter(Boolean).join(' · ') : multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : '');
                         const descriptions = variants.map(variant => describe(variant));
                         const counts = descriptions.reduce((map, description) =>
                             map.set(description, (map.get(description) || 0) + 1), new Map());
-                        return <div key={key} data-testid="bw-catalog-card"
+                        return <div key={key} data-testid="bw-catalog-card" data-group-id={example.groupId}
                             style={full ? {minWidth: 0, alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
                                 {minWidth: 0}}>
                             <button type="button" disabled={catalogPicking && !multiple} data-keep-open={multiple || undefined}
@@ -14251,7 +14335,12 @@ ${document.code}` : document.code;
                             {multiple && expanded && <div style={{display: 'grid', gap: 4,
                                 ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
                                     {paddingInlineStart: 12, marginBlock: 4})}}>
-                                {variants.map((variant, index) => <button type="button"
+                                {localized ? <CodeExampleVariants variants={variants} describe={describe} load={load}
+                                    disabled={catalogPicking} locale={locale} quick={!full}
+                                    current={item => inScope(item) && (item.machine === activeId) &&
+                                        (!getProfile(item) || getProfile(item) === this.selectedBasicProfile()?.id)}
+                                    unavailable={item => this.exampleUnavailable(item)} /> :
+                                    variants.map((variant, index) => <button type="button"
                                     key={`${index}:${library.codeExampleVariantKey(variant)}`} disabled={catalogPicking}
                                     style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
@@ -15178,7 +15267,9 @@ ${document.code}` : document.code;
         const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
         const openSeBasic = basicRunProfile?.openSe;
         const openSeBasicReady = openSeBasic && remoteMachineImagesAllowed() && remoteToolchainsAllowed();
-        const basicRunDisabled = (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
+        const basicRunDisabled = Boolean(this.state.codeDocument?.generationOptions?.exampleId &&
+            this.state.codeDocument.generationOptions.exampleId !== this.state.basicEdition?.key) ||
+            (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
         const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
@@ -15483,7 +15574,7 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-    
+
                         <React.Fragment>
                             {applies('spike-arena') ? (
                                 <button onClick={() => this.openSpikeArena()} title={this.L.openSpikeArenaTitle}
@@ -15537,7 +15628,7 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {basicRunProfile && !basicRunProfile.compiled ? (
+                        {basicRunProfile && !basicRunProfile.compiled && !basicRunProfile.exportOnly ? (
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
@@ -16269,7 +16360,8 @@ ${document.code}` : document.code;
                 </option>}
             </>;
         };
-        const starterIds = this.electronStarterIds();
+        const showEdition = !this.academyOwnsDocument() && this.state.basicEdition &&
+            this.state.basicEdition.key === this.state.codeDocument?.generationOptions?.exampleId;
         const selectedBasicId = ackBasicActive ? ACK_BASIC_PROFILE : basicProfile?.id;
         const basicProfileOnMachine = profile => profile.id === ACK_BASIC_PROFILE ?
             ackBasicAvailable(codeDevice, profileEnvironment) : basicProfileCompatible(profile, codeDevice);
@@ -16309,36 +16401,24 @@ ${document.code}` : document.code;
                         <span aria-hidden="true">⇄</span><span data-basic-option-label>{this.L.basicPortableLibrary}</span>
                     </label>
                 ) : null}
-                {starterIds.length > 0 &&
-                    <select aria-label={this.L.basicStarter} title={this.L.basicStarter} value=""
-                        data-testid="bw-crispbasic-electron" style={{maxWidth: '15em'}}
-                        disabled={this.state.running || this.state.busy || this.state.basicResetting}
-                        onChange={event => this.loadElectronStarter(event.target.value)}>
-                        <option value="" disabled>{this.L.basicStarter}</option>
-                        {(german ? ['de', 'en'] : ['en', 'de']).map(language =>
-                            <optgroup key={language} label={language === 'de' ? 'Deutsch' : 'English'}>
-                                {starterIds.map(id =>
-                                    <option key={id} value={language + '-' + id}>{id.toUpperCase()}</option>)}
-                            </optgroup>)}
-                        {basicProfile?.id === 'crispbasic-sdl' && (german ? ['de', 'en'] : ['en', 'de']).map(language =>
-                            <optgroup key={'wasm-' + language} disabled={!this.compiledElectronAvailable()}
-                                label={'Wasm · ' + (language === 'de' ? 'Deutsch' : 'English')}>
-                                {liveActivities.map(id =>
-                                    <option key={id} value={'wasm-' + language + '-' + id}>{id.toUpperCase()} · Wasm</option>)}
-                            </optgroup>)}
-                    </select>}
-                {starterIds.length > 0 && basicProfile?.media === 'picobb-rp2040' && picoEdition(this.activeCode()) &&
+                {showEdition && basicProfile?.exportOnly && this.state.basicEdition.tape &&
+                    <button type="button" data-testid="bw-basic-export-uef" disabled={this.state.running || this.state.busy}
+                        title={german ? 'Für externen Electron-Emulator mit eigenen ROMs' : 'For an external Electron emulator with your own ROMs'}
+                        onClick={() => this.exportExampleTape()}>
+                        {german ? 'UEF exportieren' : 'Export UEF'}
+                    </button>}
+                {showEdition && basicProfile?.media === 'picobb-rp2040' && picoEdition(this.activeCode()) &&
                     <span data-testid="bw-electron-pico">
                         {german ? 'PicoBB · Grafik und Ton im Simulator · Direkte Tasten anklicken' :
                             'PicoBB · Graphics and audio in simulation · Click Direct keys'}
                     </span>}
-                {starterIds.length > 0 && basicProfile?.id === 'crispbasic-sdl' && this._starterWasm &&
+                {showEdition && basicProfile?.id === 'crispbasic-sdl' && this._starterWasm &&
                     this._starterWasm.filename === this.state.basicFilename &&
                     <span data-testid="bw-electron-execution">
                         {this.compiledElectronActive() ? (german ? 'Wasm · offline' : 'Offline Wasm') :
                             (german ? 'Bearbeitet · SDL-Interpreter' : 'Edited · SDL interpreter')}
                     </span>}
-                {starterIds.length > 0 && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
+                {showEdition && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
                         basicProfile?.id === this._starterLesson.profile &&
                         (this.electronLessonActive() ? <>
                             <select data-testid="bw-electron-learner" aria-label={this.L.basicLearner}

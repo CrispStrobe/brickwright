@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Real Chromium, worker, SDL threads, keyboard, WebGL canvas and Web Audio.
 // The observer reads the worker's output. It never sends a graphics reply.
+import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -140,9 +141,7 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context}
             await openCodeAfterProjectLoad(page);
             await selectCodeLanguage(page, '📺 BAS');
             await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
-            const picker = page.getByTestId('bw-crispbasic-electron');
-            assert.equal(await picker.locator('option[value^="wasm-"]:enabled').count(), 38);
-            await picker.selectOption('wasm-' + entry.language + '-' + entry.id);
+            await chooseLesson(page, 'wasm-' + entry.language + '-' + entry.id);
             await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
             assert.match(await runLabel(), /Run Wasm/);
             if (entry.id === 'intro' || entry.id === 'piano') {

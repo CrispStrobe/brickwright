@@ -8,6 +8,7 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
+import {basicIIAssets} from './package-electron-basic-ii.mjs';
 import {liveActivities, liveListing} from './lib/electron-z80.mjs';
 import {wasmRecordSource} from './lib/electron-wasm-records.mjs';
 import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
@@ -119,6 +120,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
             }
         }
     }
+    for (const [path, source] of (await basicIIAssets()).files) files.set(path, source);
     files.set('electron/controls.json', Buffer.from(JSON.stringify(help)));
     await copy('THIRD-PARTY-NOTICES.md');
     await copy('LICENSE', 'LICENSE.txt');

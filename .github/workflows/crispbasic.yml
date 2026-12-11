@@ -57,6 +57,11 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/**'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'test/electron-pico.test.mjs'
+      - 'test/electron-gallery.test.mjs'
+      - 'scripts/electron-gallery.mjs'
+      - 'scripts/lib/electron-gallery-journey.mjs'
+      - 'overlay/scratch-gui/src/lib/code-example-electron.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/code-example-variants.jsx'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -175,6 +180,11 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/**'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'test/electron-pico.test.mjs'
+      - 'test/electron-gallery.test.mjs'
+      - 'scripts/electron-gallery.mjs'
+      - 'scripts/lib/electron-gallery-journey.mjs'
+      - 'overlay/scratch-gui/src/lib/code-example-electron.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/code-example-variants.jsx'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -450,7 +460,11 @@ jobs:
           npm run package:crispbasic:check
       - name: Verify source round trips, controller profiles and coupled CAD physics
         working-directory: .
-        run: npm run test:crispbasic-integration
+        run: |
+          npm run test:crispbasic-integration
+          node scripts/electron-gallery.mjs --check
+          node --test test/electron-gallery.test.mjs test/code-example-selection-handoff.test.mjs
+          node --test --test-name-pattern 'SB3 keeps the exact gallery' test/code-source-document-bundle.test.mjs
       - name: Verify real BASIC against the shipped CAD physics worker
         working-directory: .
         run: node --test test/crispbasic-wasm/cad-physics.test.mjs

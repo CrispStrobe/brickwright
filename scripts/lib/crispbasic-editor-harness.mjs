@@ -40,6 +40,8 @@ export function createCrispBasicEditorHarness(sourceText) {
     // already receives them from the shared codeDocumentEditorClass fixture.
     const methods = extractCrispBasicEditorMethods(sourceText)
         .replace("'../../lib/bw-basic/live-bbc-z80.js'", "'/test-gui/lib/bw-basic/live-bbc-z80.js'") +
+        extract(sourceText, '    async chooseCodeExample (', '    // Closing the picker') +
+        extract(sourceText, '    beginCodeExampleSelection () {', '    async compileCodeExample (') +
         extract(sourceText, '    codeRuntimeFor (lang, target) {', '    authoredCodeState (') +
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
         extract(sourceText, '    cancelLibraryBuild () {', '    finishLibraryBuild (') +
@@ -49,10 +51,10 @@ export function createCrispBasicEditorHarness(sourceText) {
     const resetStart = "                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (";
     const resetEnd = '                        ) : null}';
     const controls = extract(sourceText,
-        '                        {basicRunProfile && !basicRunProfile.compiled ? (', resetStart) +
+        '                        {basicRunProfile && !basicRunProfile.compiled && !basicRunProfile.exportOnly ? (', resetStart) +
         extract(sourceText, resetStart, resetEnd) + resetEnd;
     const circuitControls = extract(sourceText,
-        '                {starterIds.length > 0 &&',
+        '                {showEdition && basicProfile?.exportOnly',
         '                {!this.standaloneBasicProfile() && <label');
     const diagnosticStart = "                {this.state.lang === 'basic' && this.state.basicDiagnostic ? (";
     const diagnosticEnd = '                ) : null}';
@@ -71,9 +73,15 @@ export function createCrispBasicEditorHarness(sourceText) {
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {liveActivities} from '/test-gui/lib/bw-basic/live-electron-activities.js';
+import {modernExamples} from '/test-gui/lib/code-example-electron.js';
+import {readAsset} from '/test-gui/lib/bw-basic/electron-wasm.js';
+import {confirmAsync} from '/test-gui/lib/native-dialog.js';
+const pickLocale = () => 'en';
+const setProjectTitle = String;
+const isDrawingOnlyExample = () => false;
+const exampleCircuitWithoutBench = () => null;
 import {openLearnerBook, recordsActivity} from '/test-gui/lib/bw-basic/z80-work.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
+import {prepareCompiledBasic, isCrispBasicConsoleRunProfile, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
@@ -90,16 +98,16 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
     from '/test-gui/lib/bw-debug/microbit-basic-firmware.js';
 import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
-import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
+import {recordDiagnostic, diagnosticErrorFields} from '/test-gui/lib/bw-diagnostic-log.js';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '/test-gui/lib/code-problems.js';
 import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import ElectronFiles from '/test-gui/components/tw-pseudocode/electron-files.js';
 import VduTerminal from '/terminal.js';
-import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
+import {gwBasicProfile, codeProfileMachines, isSpectrumDevice, basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
     retroCodeTarget, ACK_BASIC_PROFILE}
     from '/test-gui/lib/bw-matrix/code-languages.js';
-import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
+import {createCodeDocument, retainPascalExampleDrafts, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
     from '/test-gui/lib/code-source-document.js';
 import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
@@ -124,7 +132,12 @@ export default class CrispBasicEditorHarness extends React.Component {
                 basic: props.source || 'PRINT "CrispBASIC"\\n'},
             output: '', basicRawOutput: '', basicIsBbc: false, running: false,
             crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null,
-            codeProblems: null
+            codeProblems: null,
+            codeExampleLibrary: {
+                examplesForCode: modernExamples, codeExampleBasicProfile: row => row.profile,
+                codeExampleMachines: row => row.machine === 'stage' ? [] : [row.machine],
+                resolveCodeExampleTarget: row => row.machine === 'stage' ? null : row.machine
+            }
         };
     }
     componentDidMount() {
@@ -132,6 +145,14 @@ export default class CrispBasicEditorHarness extends React.Component {
         window.crispBasicEditor = this;
         this.props.onReady?.(this);
     }
+    activeCodeMachine() { return this.codeDevice() || null; }
+    codeActionPreference() { return null; }
+    leaveCardiac() {}
+    leaveCp1() {}
+    publishGameControls() {}
+    replaceCatalogExample() {}
+    retireStaleTrainers() {}
+    revealCodeExampleOutput() {}
     get highlightedLine() {
         return this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null;
     }
@@ -149,7 +170,7 @@ ${browserBasic}
 ${cpcDisplayBinding}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
-        const starterIds = this.electronStarterIds();
+        const showEdition = this.state.basicEdition;
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
         const retroTarget = retroCodeTarget(codeDevice);
 ${basicRunBindings}
@@ -169,7 +190,7 @@ ${basicRunBindings}
 
 export function mountCrispBasicEditor(element, props = {}) {
     const root = createRoot(element);
-    root.render(<CrispBasicEditorHarness {...props} />);
+    root.render(<CrispBasicEditorHarness dispatch={() => {}} {...props} />);
     return () => root.unmount();
 }
 `;
