@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import test from 'node:test';
 import {join} from 'node:path';
+import {capacityTape} from './helpers/electron-capacity.mjs';
+import {editOnStage, fullPracticeArchive} from './helpers/electron-capacity-stage.mjs';
+import {capacityEdit} from './helpers/electron-capacity-edits.mjs';
 import {fixture as learnerFixture} from './helpers/electron-learner.mjs';
 import * as api from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {starterEditions} from '../scripts/probe-electron-profiles.mjs';
@@ -12,7 +15,7 @@ import {cpcDisk} from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc.js';
 import {cpcLearners} from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js';
 import {z80Book} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import {tapeProjects, tapeExport, tapeImport} from '../overlay/scratch-gui/src/lib/bw-basic/electron-tape.js';
-import {exportPreview} from '../overlay/scratch-gui/src/lib/bw-basic/electron-archive.js';
+import {exportPreview, importPreview} from '../overlay/scratch-gui/src/lib/bw-basic/electron-archive.js';
 
 const [editions, com, runtime] = await Promise.all([
     starterEditions(), readFile(new URL('../overlay/scratch-gui/static/roms/bbcbasic.com', import.meta.url)), cpcRuntime()
@@ -26,7 +29,7 @@ function fixture (id, slot) {
     return {id, slot, api, book, open, data};
 }
 
-async function play (options, language, keys) {
+async function play (options, language, keys, limit = 12000) {
     const {id, slot, book} = options;
     let changes = 0;
     const learner = {slot, book, current: () => true, changed: () => changes++, today: new Date(2026, 11, 10)};
@@ -36,7 +39,7 @@ async function play (options, language, keys) {
         m.run(190);
         assert.deepEqual(m.loads, ['BOOT', (language + id).toUpperCase()]);
         m.type(keys + (id === 'turtle' ? 'Q\r' : 'Q'));
-        assert.ok(m.run(12000, text => text.endsWith('\r\n>')), m.text().slice(-160));
+        assert.ok(m.run(limit, text => text.endsWith('\r\n>')), m.text().slice(-160));
         assert.ok(changes, 'No checkpoint on ' + id);
         assert.equal(book.results(id, '1'), null);
         return id === 'keyboard' ? book.progress.read(id, slot) : book.read(id, slot);
@@ -220,3 +223,46 @@ for (const language of ['en', 'de']) {
         }
     });
 }
+
+for (const id of tapeProjects) {
+    test(id + ' at capacity · English CPC → German CPC → compact Wasm → live Z80', async () => {
+        let bytes = await capacityTape(id);
+        for (const [language, slot] of [['en', '2'], ['de', '3']]) {
+            const work = fixture(id, slot);
+            (await tapeImport(work, bytes)).apply([id]);
+            const {keys, verify} = capacityEdit(id, bytes);
+            await play(work, language, keys, 90000);
+            const tape = tapeExport(exportPreview(work), id);
+            bytes = tape.bytes;
+            verify(bytes);
+            if (process.env.CPC_TAPE_DIR) {
+                const dir = join(process.env.CPC_TAPE_DIR, 'capacity', language);
+                await mkdir(dir, {recursive: true});
+                await writeFile(join(dir, tape.filename), bytes);
+            }
+        }
+        await editOnStage(id, bytes, ['wasm', 'z80']);
+    });
+}
+
+test('German CPC rolls a full calendar forward, preserving 729 earlier days in JSON and 27 on UEF', async () => {
+    const id = 'keyboard';
+    const work = fixture(id, '2');
+    const archive = await fullPracticeArchive();
+    importPreview(work, archive).apply([id]);
+    const before = work.book.progress.days('2');
+    assert.equal(before.length, 730);
+    await play(work, 'de', '1xa');
+    const latest = work.book.progress.days('2');
+    assert.deepEqual(latest[0].slice(0, 3), [before[0][0] + 1, 1, 1]);
+    assert.deepEqual(latest.slice(1), before.slice(0, 729));
+
+    const snapshot = exportPreview(work);
+    const copy = fixture(id, '1');
+    importPreview(copy, snapshot.encode([id])).apply([id]);
+    assert.deepEqual(copy.book.progress.days('1'), latest);
+    const tape = fixture(id, '3');
+    (await tapeImport(tape, tapeExport(snapshot, id).bytes)).apply([id]);
+    assert.deepEqual(tape.book.progress.days('3'), latest.slice(0, 28));
+    assert.deepEqual(tape.book.progress.read(id, '3'), work.book.progress.read(id, '2'));
+});

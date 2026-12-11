@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {cpcCapacityTape} from './helpers/electron-capacity.mjs';
+import {capacityEdit} from './helpers/electron-capacity-edits.mjs';
+import {tapeProjects, tapeExport, tapeImport} from '../overlay/scratch-gui/src/lib/bw-basic/electron-tape.js';
 import {VduDecoder} from 'bw-board/vdu-decoder.js';
 import * as api from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
@@ -262,5 +265,21 @@ for (const [id, [english, german]] of Object.entries(journeys)) {
         if (id === 'bugzap') assert.deepEqual(data['tryRun%'], [1, 3]);
         if (id === 'marslander') assert.deepEqual(data['flightReason%'], [2, 2]);
         if (id === 'gomoku') assert.equal(data['completed%'], 1);
+    });
+}
+
+// Start with the two CPC edits and continue in both profiles. Each hop
+// actually restores and saves a new LittleFS volume over the emulated UART.
+for (const id of tapeProjects) {
+    test('Full tape · PicoBB → German CrispBASIC PicoBB · ' + id, {skip}, async () => {
+        let bytes = await cpcCapacityTape(id);
+        for (const language of ['en', 'de']) {
+            const work = learner(id);
+            (await tapeImport(work, bytes)).apply([id]);
+            const {keys, verify} = capacityEdit(id, bytes);
+            await visit(work, language, keys + (id === 'turtle' ? 'Q\r' : 'Q'));
+            bytes = tapeExport(exportPreview(work), id).bytes;
+            verify(bytes);
+        }
     });
 }

@@ -100,6 +100,57 @@ result. Both walls remain when the search starts. See the
 The other learner records continue to use JSON. Visitor names and replies
 require independent opt-in for JSON and never enter a project tape.
 
+## Full projects across interpreters
+
+The [capacity fixtures](../test/helpers/electron-capacity.mjs) fill the
+variable-length formats and exercise both slots or tracks in the fixed
+ones. These are synthetic projects. Each new learner imports a UEF, runs
+the actual activity and exports the edit. The [expected changes](../test/helpers/electron-capacity-edits.mjs)
+are calculated directly from the file layout. The whole tape, including
+untouched blocks and the final field, must match.
+
+| Activity | Initial work | Action checked after import |
+| --- | --- | --- |
+| PIANO | 96 positions with rests, three lengths and a final C♯8 | Try a 97th position and change tempo. Keep all 96 entries. |
+| SKETCH | 512 marks with different inks, shapes and mirrors | Undo the last mark and replace it with a different brush. Preserve the first 511. |
+| SOLVER | 30 × 20 Tunnels board with an edited wall | Toggle the cell beside the start. Keep the other cells and both endpoints. |
+| PATTERNS | Two recipes made with 99 and 98 | Swap the live recipe and bookmark, including phase and pair. |
+| TURTLE | 256 FREE strokes and 256 stamped GRID strokes | Switch pages. Keep both poses and all 512 strokes. |
+| KEYBOARD | 582 values, 28 daily summaries and a 20-lesson goal | Switch layout while preserving practice and review data. |
+| DODGEMS | Track records of 99,999,999 and 98,765,432 at speed 9 | Switch track and keep each record with its own track. |
+
+The English CPC saved each project for the German CPC. The German tapes
+then passed through compact Wasm and live BBC Z80, and separately through
+both emulated PicoBB profiles using the pinned console image and LittleFS.
+The other Stage test runs Z80 first. All seven formats also passed through
+the integrated NMOS cassette drive with a synthetic ROM that copies the
+file using the filing calls. That check covers transport only. The optional
+ElkJS tests load and save the projects in the actual BASIC II listings.
+The physical PicoBB terminal has no learner-file bridge.
+
+A second KEYBOARD test starts with a full 730-day JSON calendar. Adding
+a new day on German CPC keeps the preceding 729 summaries in JSON. UEF
+contains the new day and the preceding 27. The Stage test also resumes on
+the same day and checks that the history advances only once. Each format
+has a damaged final-field case with valid checksums. Import must refuse
+it before replacing any work.
+
+### Replay the same files
+
+After installing the locked dependencies, run these from the project root.
+Use a new output directory. The CPC test saves both language versions.
+Without `CPC_CAPACITY_DIR` the other jobs compute the same expected edits
+independently. Supplying the directory requires actual matching files.
+
+```sh
+export CPC_TAPE_DIR="$(mktemp -d)"
+node --test test/electron-cpc-work.test.mjs
+export CPC_CAPACITY_DIR="$CPC_TAPE_DIR/capacity"
+node --test test/electron-learner-capacity.test.mjs test/crispbasic-electron-session.test.mjs
+PICOBB_UF2=/path/to/bbcbasic_console_pico_filesystem.uf2 node --expose-gc --test --test-name-pattern="Full tape" test/electron-pico.test.mjs
+ELKJS=/path/to/elkjs node --test test/electron-learner-capacity.test.mjs
+```
+
 ## Interoperability and verification
 
 Transfer accepts one sequential project file per UEF with implicit serial
