@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Real Chromium, worker, SDL threads, keyboard, WebGL canvas and Web Audio.
 // The observer reads the worker's output. It never sends a graphics reply.
+import {checkFullIntro} from './lib/electron-full-intro-journey.mjs';
+import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -111,7 +113,7 @@ async function tour(frame, press, stop, expected, painted) {
     await step('Q', 'PROGRAMM WÄHLEN', 'intro-de');
 }
 
-async function play(browser, entry, {input, anchor}, {stop, slot = '1', context} = {}) {
+async function play(browser, entry, {input, anchor}, {stop, slot = '1', context, restored} = {}) {
     const page = context ? await context.newPage() : await browser.newPage(pageOptions);
     page.setDefaultTimeout(built ? 25000 : 12000);
     const expected = [entry.module];
@@ -139,10 +141,16 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context}
         if (built) {
             await openCodeAfterProjectLoad(page);
             await selectCodeLanguage(page, '📺 BAS');
+            if (restored) {
+                // On a warm start the document restores its verified edition before
+                // another lesson is picked. No player may start on its own.
+                await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
+                assert.equal(await page.locator('iframe[src*="crispbasic-sdl/viewer.html"]').count(), 0);
+                assert.deepEqual(loads.map(url => new URL(url).pathname.split('/').pop()), [restored.module]);
+                loads.length = 0;
+            }
             await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
-            const picker = page.getByTestId('bw-crispbasic-electron');
-            assert.equal(await picker.locator('option[value^="wasm-"]:enabled').count(), 38);
-            await picker.selectOption('wasm-' + entry.language + '-' + entry.id);
+            await chooseLesson(page, 'wasm-' + entry.language + '-' + entry.id);
             await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
             assert.match(await runLabel(), /Run Wasm/);
             if (entry.id === 'intro' || entry.id === 'piano') {
@@ -296,6 +304,16 @@ try {
     browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
         args: ['--enable-unsafe-swiftshader']});
     const journeys = await starterEditions();
+    if (process.argv.includes('--full-intro')) {
+        if (!built) throw Error('--full-intro requires --built');
+        await checkFullIntro(browser, 'http://127.0.0.1:' + server.address().port + '/', pageOptions, journeys);
+    } else await checkCompiled(journeys);
+} finally {
+    await browser?.close();
+    server.close();
+}
+
+async function checkCompiled (journeys) {
     const find = name => catalogue.editions.find(e => e.source === name + '.bas');
     const journey = entry => journeys.find(e => e.id === entry.id && e.language === entry.language);
     assert.equal(catalogue.editions.length, 38);
@@ -309,9 +327,9 @@ try {
     const context = await browser.newContext(pageOptions);
     try {
         await play(browser, find('intro-en'), {}, {context, slot: '2'});
-        await play(browser, find('piano-en'), journey(find('piano-en')), {context, slot: '1'});
-        await play(browser, find('intro-de'), {}, {context, slot: '2', stop: 'worker'});
-        await play(browser, find('intro-en'), {}, {context, slot: '3', stop: 'download'});
+        await play(browser, find('piano-en'), journey(find('piano-en')), {context, slot: '1', restored: find('intro-en')});
+        await play(browser, find('intro-de'), {}, {context, slot: '2', stop: 'worker', restored: find('piano-en')});
+        await play(browser, find('intro-en'), {}, {context, slot: '3', stop: 'download', restored: find('intro-de')});
         // Read the persisted data through the Z80 project validator, outside
         // the Controller. Stop must not commit the third, unfinished note.
         const {origins} = await context.storageState();
@@ -325,7 +343,4 @@ try {
     } finally {
         await context.close();
     }
-} finally {
-    await browser?.close();
-    server.close();
 }

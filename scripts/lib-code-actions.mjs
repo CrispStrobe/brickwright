@@ -95,12 +95,12 @@ export async function openPythonProfile (page) {
  * project-fetcher-hoc selects Blocks on the transition to a showing project.
  * Open Code after that transition, including on a warm browser restart.
  */
-export async function openCodeAfterProjectLoad (page, {timeout = 30000} = {}) {
+export async function openCodeAfterProjectLoad (page, {timeout = 30000, tabName = 'Code'} = {}) {
     await page.waitForFunction(() => {
         const state = window.__brickwrightStore?.getState()?.scratchGui?.projectState?.loadingState;
         return state === 'SHOWING_WITH_ID' || state === 'SHOWING_WITHOUT_ID';
     }, null, {timeout});
-    const code = {name: 'Code', exact: true};
+    const code = {name: tabName, exact: true};
     await page.getByRole('tab', code).click({timeout});
     await page.getByRole('tab', {...code, selected: true}).waitFor({timeout});
 }

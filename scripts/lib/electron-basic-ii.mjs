@@ -6,7 +6,7 @@ import {planets} from './electron-basic-ii-planets.mjs';
 import {island} from './electron-basic-ii-island.mjs';
 import {gomoku} from './electron-basic-ii-gomoku.mjs';
 import {greeter, rivergame} from './electron-basic-ii-lessons.mjs';
-import {compact} from './electron-basic-ii-compact.mjs';
+import {compact, tightenKeywords} from './electron-basic-ii-compact.mjs';
 import {marslander, bugzap} from './electron-basic-ii-motion.mjs';
 
 import {sketch, turtle} from './electron-basic-ii-drawing.mjs';
@@ -245,6 +245,13 @@ export function basicII ({id, slim, language = 'en'}) {
     // No padding after the line number. Each space costs a byte in RAM.
     const listing = Object.hasOwn(packed, id) ? compact(lines) : lines;
     return listing.map((line, i) => {
+        // A single MARSLANDER run can keep both the landing lab and log
+        // variables alive during the next automatic descent. Reclaim 312
+        // bytes in MODE 4 without shortening text or changing any names.
+        // Keep the numbered branches and DATA readable for the tape tools.
+        if (id === 'marslander' && i >= 4) {
+            line = line.split(/("[^"]*")/).map((part, j) => j % 2 ? part : tightenKeywords(part)).join('');
+        }
         const numbered = (i + 1) + line;
         if (!line || numbered.length > 255 || /[^ -~]/.test(line)) throw Error('Invalid BASIC II line ' + numbered);
         return numbered;

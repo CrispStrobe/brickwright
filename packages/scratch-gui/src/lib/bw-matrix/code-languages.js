@@ -51,6 +51,7 @@ export const gwBasicProfile = {
 
 const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicProfiles = [
+    {id: 'basic-ii', device: 'acorn-electron', dialect: 'bbc', localRoms: true, standalone: true},
     {id: OPENSE_BASIC_PROFILE, device: 'zx48', dialect: 'sinclair', standalone: true, afterDefault: true, openSe: true},
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: CRISPBASIC_CPM_PROFILE, device: 'z80', dialect: 'bbc', compiled: true, sourceTarget: 'cpm8080'},
@@ -278,6 +279,7 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 }
 
 const basicLabels = {
+    'basic-ii': 'Acorn Electron · BASIC II (32 KiB · ROMs / UEF)',
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc6502: 'BBC BASIC + NMOS 6502', bbcw65c02: 'BBC BASIC + W65C02',
@@ -320,7 +322,8 @@ export const basicProfileAvailable = (profile, {remoteImages = true, remoteToolc
 
 const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .map(profile => profile.id === CRISPBASIC_CPM_PROFILE ?
+        .map(profile => profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
+            profile.id === CRISPBASIC_CPM_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', basicProfileAvailable(profile)) :
             profile.id === CRISPBASIC_RISCV_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains && riscvHosted) :
@@ -539,7 +542,7 @@ export const codeProfileMachines = Object.freeze([
     ...DEVICES,
     ...Object.entries({
         ...Object.fromEntries(Object.entries(COWGOL_MACHINES).map(([id, profile]) => [id, profile.label])),
-        'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1', microtronic: 'Microtronic',
+        'acorn-electron': 'Acorn Electron', 'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1', microtronic: 'Microtronic',
         rcx: 'LEGO RCX', spike: 'LEGO SPIKE', w65c02: 'W65C02', zx48: 'ZX Spectrum 48K', zx128: 'ZX Spectrum 128K'
     }).filter(([id]) => !deviceById(id)).map(([id, label]) => ({id, label}))
 ]);

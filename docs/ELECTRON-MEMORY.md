@@ -6,6 +6,14 @@ loads 37 programs in sequence, ending back at INTRO with 18 visits.
 The [standalone ports](#eighteen-standalone-ports) also run individually.
 Four start in MODE 1, thirteen in MODE 4 or 5, and KEYBOARD in MODE 6.
 
+In **Code → BAS → Examples → Examples library**, filter by **Acorn
+Electron**, expand an activity and choose **EN** or **DE**. Run
+[in the editor with local ROMs](ELECTRON-ROM-RUNNER.md) or use **Export
+UEF** to take the edited BASIC II listing to an external emulator with
+your ROMs. For a [project edition](ELECTRON-PROJECTS.md), use
+[Transfer work](ELECTRON-TRANSFER.md) in a modern profile to exchange
+the separate data tape.
+
 This experiment uses [Brickwright's ASCII listings](../scripts/probe-electron-profiles.mjs)
 generated from CrispBASIC revision `986aa687`, including the packed SOLVER.
 It boots a 32 KiB Electron in ElkJS with the stock Electron OS and BASIC II.
@@ -36,7 +44,7 @@ OSBYTE 4 to deliver key codes and restore its previous value on normal exit.
 | GREETER | 4 | 14,221 / 14,378 | 1,471 / 1,271 | 46 / 47 | T taught a greeting. Returning as ada found Ada's page. A new priority rule won the first prediction. |
 | RIVERGAME | 4 | 14,986 / 15,090 | 2,504 / 2,401 | 75 / 75 | H suggested the chicken. F left an unsafe pair. U undid the move. C 0 F C G 0 C completed a shortest route. |
 | BUGZAP | 4 | 15,430 / 15,511 | 994 / 914 | 53 / 54 | T 3 predicted 170 points in 360 simulated ms. Space J J hit on tick 18. M entered the relay. |
-| MARSLANDER | 4 | 16,022 / 16,084 | 713 / 659 | 78 / 77 | M showed 3,000 points. Z Z Z exceeded the tilt limit. R 2 showed a safe touchdown without a delivery. |
+| MARSLANDER | 4 | 15,710 / 15,772 | 1,025 / 971 | 77 / 77 | M showed 3,000 points. Z Z Z exceeded the tilt limit. R 2 showed a safe touchdown without a delivery. |
 | KEYBOARD | 6 | 16,253 / 16,284 | 1,197 / 1,166 | 110 / 111 | 6 and `aAAAa` completed the Caps lesson. D advanced a day. The history showed a clean lesson and the coach offered `a` for review. |
 | SKETCH | 5 | 9,651 / 9,643 | 2,187 / 2,196 | 177 / 177 | B K K Return drew a box. The test filled, undid, redid, cleared and restored the picture. |
 | DODGEMS | 4 | 13,384 / 13,449 | 2,193 / 2,126 | 121 / 122 | J scored six points. U rewound but kept the record. T J 4 I N locked the crossing to ring 3. |
@@ -50,8 +58,8 @@ The first-key column counts ElkJS frames from RUN or the last line input. The co
 exclude entering the program. BIORHYTHMS takes about 15 seconds to draw
 at 50 frames per second even with per-cycle lookup tables.
 
-Separate [data cassette editions](ELECTRON-PROJECTS.md) of PIANO, SKETCH
-and SOLVER can save and load learner projects. The table covers the
+Separate [data cassette editions](ELECTRON-PROJECTS.md) of PIANO, SKETCH,
+SOLVER, PATTERNS, TURTLE, KEYBOARD and DODGEMS save learner projects. The table covers the
 standalone programs, and the tours use their own visitor editions.
 
 An earlier CLOCK port took 1,530 frames for its initial English dial.
@@ -151,6 +159,10 @@ keywords. The ASCII source omits many spaces to save RAM.
   columns. The [motion adapter](../scripts/lib/electron-basic-ii-motion.mjs)
   recalculates sine and cosine when the heading changes. It keeps the
   previous terrain drawing during clear flight high above the pads.
+  The [combined session](ELECTRON-HISTORICAL.md) exposed a second-landing
+  storage error after visiting both the lab and log. Dropping optional
+  spaces recovered 312 bytes per language. Both editions now complete
+  the three practice flights and show all three log entries in one run.
 
 ### Five activities that outgrew even MODE 6
 
@@ -232,8 +244,9 @@ FOR N%=1 TO 10:PROCfg:NEXT:PROCai:A%=GET:PRINT INT(x);" ";INT(y);" ";e%;" ";aj%;
 
 ### Virtual cassette round trips
 
-The [tape writer](../scripts/lib/electron-basic-ii-tape.mjs) packages the
-ROM-tokenized bytes as a single-file uncompressed UEF image. The uppercase
+The gallery and CLI share a [tape writer](../overlay/scratch-gui/src/lib/bw-basic/uef.js).
+The probe packages the ROM-tokenized bytes as a single-file uncompressed
+UEF image. The uppercase
 activity name is the same in both languages. The on-disk name selects the
 edition. A dummy byte, carrier tones and numbered blocks of up to 256 bytes
 feed the emulated tape device. Each block carries separate header and data
@@ -293,8 +306,8 @@ activities before the final return to INTRO showed 18 of 18.
 
 | Tour | UEF bytes | Files loaded | Smallest gap at a key | Where observed |
 | --- | ---: | ---: | ---: | --- |
-| English | 388,077 | 37 | 639 bytes | First INTRO |
-| German | 389,176 | 37 | 595 bytes | MARSLANDER |
+| English | 387,718 | 37 | 639 bytes | First INTRO |
+| German | 388,770 | 37 | 606 bytes | First INTRO |
 
 The measurements use ElkJS accelerated tape speed and do not predict
 physical cassette timing.

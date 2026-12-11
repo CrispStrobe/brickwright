@@ -10,7 +10,15 @@ import {projectEdition, projectIds} from './lib/electron-basic-ii-projects.mjs';
 import {basicTape, dataTape} from './lib/electron-basic-ii-tape.mjs';
 import {runPrompts} from './probe-electron-memory.mjs';
 
-const samples = {piano: 'ASD GFDSA+', sketch: 'V2RRR++BKKKK\r3EJJMM', solver: '9D '};
+const samples = {
+    piano: 'ASD GFDSA+', sketch: 'V2RRR++BKKKK\r3EJJMM', solver: '9D ',
+    patterns: '12SC', turtle: 'SQUARE\rGRID\rPAINT X;F 3;R 90;F 5\r',
+    keyboard: '6aAAAa\tD', dodgems: 'JUT4'
+};
+
+// TURTLE reads complete commands. The other editors use single keys.
+export const fileKeys = (id, load = false) => id === 'turtle' ?
+    (load ? '!\rL ' : '') + '!\rS Q\r' : (load ? '!L ' : '') + '!S Q';
 
 export async function projectRun (checkout, edition, keys, data, invalid = false) {
     const saved = [];
@@ -29,6 +37,9 @@ export async function projectRun (checkout, edition, keys, data, invalid = false
         assert.equal(output.includes(de ? 'Falsche Daten' : 'Invalid data'), invalid);
     }
     const recorder = {
+        // The ROM validates both endpoints for each of up to 512 strokes
+        // before returning control. Keep a finite, activity-specific bound.
+        frameBudget: edition.id === 'turtle' && data?.length > 1024 ? 8000 : 2500,
         open (name) {
             assert.equal(name, edition.dataName);
             opened++;
@@ -55,9 +66,9 @@ export async function projectRun (checkout, edition, keys, data, invalid = false
 export async function exchange (checkout, en, de) {
     // Every invocation boots a new Electron. The second and third machines
     // use OPENIN from the tape ROM and then record a new file via OPENOUT.
-    const first = await projectRun(checkout, en, samples[en.id] + '!S Q');
-    const second = await projectRun(checkout, de, '!L !S Q', first.bytes);
-    const third = await projectRun(checkout, en, '!L !S Q', second.bytes);
+    const first = await projectRun(checkout, en, samples[en.id] + fileKeys(en.id));
+    const second = await projectRun(checkout, de, fileKeys(en.id, true), first.bytes);
+    const third = await projectRun(checkout, en, fileKeys(en.id, true), second.bytes);
     assert.deepEqual(second.bytes, first.bytes);
     assert.deepEqual(third.bytes, first.bytes);
     const {bytes} = first;
@@ -68,10 +79,32 @@ export async function exchange (checkout, en, de) {
     } else if (en.id === 'sketch') {
         assert.equal(bytes[4], 1);
         assert.ok(bytes.length >= 37);
-    } else {
+    } else if (en.id === 'solver') {
         assert.equal(bytes.length, 652);
         assert.equal(bytes[4], 20);
-    }
+    } else if (en.id === 'patterns') {
+        assert.equal(bytes[10], 13); // fan 12
+        assert.equal(bytes[23], 13);
+        assert.notEqual(bytes[7], bytes[20]); // live and bookmarked palette
+    } else if (en.id === 'turtle') {
+        assert.equal(bytes[4], 1);
+        assert.equal(bytes.readUInt16LE(6), 4);
+        assert.equal(bytes.readUInt16LE(23), 2);
+        assert.equal(bytes[27], 88); // X stamp
+        assert.equal(bytes.readUInt32LE(28), 6);
+        assert.equal(bytes.readUInt32LE(32), 4);
+    } else if (en.id === 'keyboard') {
+        assert.equal(bytes.readUInt32LE(4), 3);
+        assert.equal(bytes.readUInt32LE(8), 1);
+        assert.equal(bytes.readUInt32LE(12), 5);
+        assert.equal(bytes.readUInt32LE(28), 1);
+        assert.equal(bytes.readUInt32LE(1748), 2);
+    } else if (en.id === 'dodgems') {
+        assert.equal(bytes[4], 1);
+        assert.equal(bytes[5], 4);
+        assert.equal(bytes.readUInt32LE(6), 0);
+        assert.equal(bytes.readUInt32LE(10), 6);
+    } else assert.fail('No sample assertions for ' + en.id);
     return {data: bytes, minimumFreeAtKey: Math.min(first.minimum, second.minimum, third.minimum)};
 }
 
@@ -79,7 +112,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const {values: {out, activity, elkjs}} = parseArgs({options: {
         out: {type: 'string'}, elkjs: {type: 'string'}, activity: {type: 'string'}
     }});
-    if (activity && !projectIds.includes(activity)) throw Error('Choose piano, sketch or solver');
+    if (activity && !projectIds.includes(activity)) throw Error('Choose ' + projectIds.join(', '));
     const reports = [];
     if (out) await mkdir(out);
     const write = async (file, data) => {

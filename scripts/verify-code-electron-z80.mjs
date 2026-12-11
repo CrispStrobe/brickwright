@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Serve the production build on loopback and pass its URL as the first argument.
+import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
@@ -88,9 +89,7 @@ async function check(browser, id, lang) {
         await selectCodeMachine(page, 'z80');
         await test('basic-profile').selectOption('bbc');
         await page.waitForFunction(() => document.querySelector('[data-testid=bw-basic-profile]')?.value === 'bbc');
-        const selector = test('crispbasic-electron');
-        assert.equal(await selector.locator('optgroup option').count(), 2 * liveActivities.length);
-        await selector.selectOption(lang + '-' + id);
+        await chooseLesson(page, lang + '-' + id);
         await page.locator('.cm-content').filter({hasText: 'REM BW-LIVE'}).first().waitFor();
         await test('basic-run').click();
         await canvas.waitFor();

@@ -8,6 +8,8 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
+import {cpcListing} from './lib/electron-cpc.mjs';
+import {basicIIAssets} from './package-electron-basic-ii.mjs';
 import {liveActivities, liveListing} from './lib/electron-z80.mjs';
 import {wasmRecordSource} from './lib/electron-wasm-records.mjs';
 import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
@@ -104,7 +106,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
     // Plain, editable BASIC files include their own translations. The only
     // metadata the picker reads separately is its IDE status-line help.
-    // The Z80 INTRO ships here. The compiled INTRO has its own Wasm catalogue.
+    // Full-resolution INTRO and its companions share the standalone listings.
     const starter = join(packageRoot, 'examples/electron-starter');
     await copy('web/learning.mjs', 'electron/learning.mjs', starter);
     const {programs} = json(await required(starter, 'manifest.json'));
@@ -117,7 +119,9 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
             const filename = id + '-' + language + '.bas';
             help[filename] = language === 'en' ? controls : de[id]?.controls;
             if (!help[filename]) throw new Error('Missing controls for ' + filename);
-            if (id !== 'intro') files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
+            const readable = starterSource(source, id, language);
+            files.set('electron/' + filename, Buffer.from(readable));
+            files.set('electron-cpc/' + filename, Buffer.from(cpcListing({readable, id, language})));
             const recordSource = wasmRecordSource({id, language, raw: source}, {pico: true});
             if (recordSource) files.set('electron-pico/' + filename, Buffer.from(recordSource));
             if (liveActivities.includes(id)) {
@@ -126,6 +130,26 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
             }
         }
     }
+    // A matched runtime for the banked Starter editions only. Keep the older
+    // general-purpose desktop and Compact CPC profiles independent.
+    const cpcRoot = join(ROOT, 'services/electron-cpc');
+    for (const name of [
+        'src/lib/retro-chips.js',
+        'static/chips/LICENSE',
+        'static/chips/NOTICE',
+        'static/chips/manifest.json',
+        'static/chips/bw-chips.mjs',
+        'static/chips/bw-chips.wasm',
+        'static/cpc-open/LICENSE-Spleen',
+        'static/cpc-open/LICENSE-open-cpc-firmware',
+        'static/cpc-open/NOTICE-crispbasic-cpc.md',
+        'static/cpc-open/manifest.json',
+        'static/cpc-open/cpc-firmware.rom',
+        'static/cpc-open/crispbasic-cpc.rom',
+        'static/cpc-open/crispbasic-cpc-asm.rom',
+        'static/cpc-open/cpc-ext.rom'
+    ]) await copy(name, 'electron-cpc/' + name, cpcRoot);
+    for (const [path, source] of (await basicIIAssets()).files) files.set(path, source);
     files.set('electron/controls.json', Buffer.from(JSON.stringify(help)));
     await copy('THIRD-PARTY-NOTICES.md');
     await copy('LICENSE', 'LICENSE.txt');

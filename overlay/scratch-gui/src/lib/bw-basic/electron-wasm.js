@@ -10,8 +10,8 @@ async function verify (bytes, length, expected) {
     return bytes;
 }
 
-async function readAsset (response, length, expected) {
-    if (!response.ok) throw new Error('Could not load the compiled Electron edition.');
+export async function readAsset (response, length, expected) {
+    if (!response.ok) throw new Error('Could not load the Electron edition.');
     const bytes = new Uint8Array(length);
     const reader = response.body.getReader();
     let offset = 0;

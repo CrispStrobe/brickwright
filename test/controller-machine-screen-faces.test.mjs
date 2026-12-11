@@ -110,7 +110,8 @@ test('CPCBasic draws into the CPC face and the Z80 bench BBC BASIC into the code
     assert.match(cpcbasic, /window\.bwMountScreenSession\?\.\(\{\s*face: 'cpc'/);
     assert.match(cpcbasic, /if \(release\) frames\.publish\(cpcFrame\);\s*else this\.setState\(\{cpcFrame\}\);/);
     assert.match(cpcbasic, /\.finally\(\(\) => release\?\.\(\)\)/);
-    const bbc = editor.slice(editor.indexOf('            const isBbc = profile === \'bbc\';'), editor.indexOf('    // Fetch examples/index.json once'));
+    // The PicoBB terminal reached this branch with #2648: isBbc also covers pico.
+    const bbc = editor.slice(editor.indexOf('            const isBbc = profile === \'bbc\' || Boolean(pico);'), editor.indexOf('    // Fetch examples/index.json once'));
     assert.match(bbc, /bwMountCodeDisplay\?\.\(\{vdu: true, output: '', inputMethod: null,/);
     assert.match(bbc, /keyDown: key => live\.keyDown\(key\), keyUp: key => live\.keyUp\(key\)/);
     assert.match(bbc, /display\?\.update\(\{output: runner\.programRaw, inputMethod: runner\.inputMethod\}\)/);

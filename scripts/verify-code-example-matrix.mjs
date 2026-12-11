@@ -496,7 +496,7 @@ async function loadExample (page, row, example) {
             for (let index = 0; index < cards; index++) {
                 const head = card.nth(index).getByTestId('bw-catalog-item');
                 if (await head.getAttribute('aria-expanded') === 'false') await head.click();
-                const variant = card.nth(index).locator(`[data-testid=bw-catalog-variant][title="${example.id}"]`);
+                const variant = card.nth(index).locator(`[data-testid=bw-catalog-variant]:is([data-variant-id="${example.id}"], [title="${example.id}"])`);
                 if (await variant.count()) { await variant.first().click(); return true; }
             }
             await sleep(250);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Browser check of the real Code controls, interpreter, canvas and Web Audio.
 // The surrounding editor shell supplies a local, digest-checked firmware image.
+import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -83,7 +84,6 @@ try {
         };
     });
     await page.goto(base);
-    const picker = page.getByTestId('bw-crispbasic-electron');
     const keys = page.getByTestId('bw-crispbasic-direct-keys');
     const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
     const see = async label => {
@@ -100,9 +100,8 @@ try {
         await page.evaluate(() => { window.painted = ''; });
         for (const key of names) await page.keyboard.press(key);
     };
-    await picker.waitFor();
-    assert.equal(await picker.locator('optgroup option').count(), 38);
-    await picker.selectOption('en-intro');
+    await page.getByTestId('bw-crispbasic-source').waitFor();
+    await chooseLesson(page, 'en-intro');
     await page.getByTestId('bw-electron-pico').waitFor();
     await page.getByTestId('bw-basic-run').click();
     await see('WELCOME TO ELECTRON STARTER');
@@ -140,7 +139,7 @@ try {
     await press('l', 'Enter');
     await see('PIANOSeite Abesucht');
     await press('q', 'Enter');
-    await picker.waitFor();
+    await page.getByTestId('bw-crispbasic-source').waitFor();
     await page.waitForFunction(() => !window.crispBasicEditor.state.running);
     const filesButton = page.getByTestId('bw-electron-files');
     const slot = page.getByTestId('bw-electron-learner');
@@ -153,11 +152,11 @@ try {
     const exported = await readFile(await download.path());
     assert.deepEqual(JSON.parse(exported).records[0].value['pianoScore%'], [321, 323]);
     await page.reload();
-    await picker.waitFor();
+    await page.getByTestId('bw-crispbasic-source').waitFor();
     await page.evaluate(() => new Promise(resolve => window.crispBasicEditor.setState({
         basicProfile: 'pico-crispbasic', libraryTarget: 'pico'
     }, resolve)));
-    await picker.selectOption('de-piano');
+    await chooseLesson(page, 'de-piano');
     await page.waitForFunction(() => window.crispBasicEditor.activeCode().includes('REM BW-PICOBB de piano'));
     assert.match(await results.innerText(), /2\/96/);
     await slot.selectOption('2');

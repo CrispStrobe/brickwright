@@ -84,11 +84,13 @@ Entscheidung einzeln prüfen.
 ## Saving projects · Projekte speichern
 
 The separate [project editions](../../docs/ELECTRON-PROJECTS.md) of
-PIANO, SKETCH and SOLVER can use a data cassette. Press **!** then
+PIANO, SKETCH, SOLVER, PATTERNS, TURTLE, KEYBOARD and DODGEMS support
+data cassettes. Press **!** (followed by **Return** in TURTLE), then
 **S** to save or **L** to load. Use a separate writable tape for saving.
 
 Die [Projektversionen](../../docs/ELECTRON-PROJECTS.md) von PIANO,
-SKETCH und SOLVER unterstützen Datenkassetten. **!** drücken, dann
+SKETCH, SOLVER, PATTERNS, TURTLE, KEYBOARD und DODGEMS unterstützen
+Datenkassetten. **!** drücken (in TURTLE mit **Enter** bestätigen), dann
 **S** zum Speichern oder **L** zum Laden. Zum Speichern eine eigene
 beschreibbare Kassette verwenden.
 

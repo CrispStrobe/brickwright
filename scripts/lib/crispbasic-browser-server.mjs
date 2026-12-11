@@ -19,6 +19,9 @@ export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, 
     // Serve that exact packaged module at the URL obtained by browser resolution.
     staticModules.set('/packages/crisp-basic/src/compiler/compact-platforms.mjs',
         resolve(compilerAssets, 'src/compiler/compact-platforms.mjs'));
+    for (const path of ['scripts/electron-starter-locale.mjs', 'examples/electron-starter/web/tour.mjs']) {
+        staticModules.set('/packages/crisp-basic/' + path, resolve(gui, '../../../packages/crisp-basic', path));
+    }
     const directories = new Map([
         ['/test-gui/lib/', resolve(gui, 'lib')],
         ['/vendor/bw-board/', boardSource],

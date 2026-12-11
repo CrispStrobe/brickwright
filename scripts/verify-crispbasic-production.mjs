@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Drive the complete production webpack application. Every served byte comes
 // from build/: no source modules, extracted React methods or replacement host.
+import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir, readFile, stat, writeFile} from 'node:fs/promises';
@@ -1162,10 +1163,9 @@ scenario('production Compile BASIC loads the locked C99 compiler and retains aut
 scenario('production Electron lessons persist across language changes, reload and a learner switch',
     async (page, evidence, record) => {
         const control = id => page.getByTestId('bw-electron-' + id);
-        const picker = page.getByTestId('bw-crispbasic-electron');
         const slot = control('learner');
         const select = async (id, language) => {
-            await picker.selectOption(language + '-' + id);
+            await chooseLesson(page, language + '-' + id);
             await waitForCodeStatus(page, JSON.parse(await readFile(
                 resolve(build, 'static/crispbasic/electron/controls.json'), 'utf8'))[id + '-' + language + '.bas']);
             await slot.selectOption('2');
@@ -1188,7 +1188,6 @@ scenario('production Electron lessons persist across language changes, reload an
             await noInterpreterWorkers(page);
         };
         await codeTab(page);
-        assert.equal(await picker.locator('option:enabled').count(), 36);
         await select('greeter', 'en');
         await play('A', 'd', 'a', 'Enter');
         assert.match(await control('results').textContent(), /Visits 1/);
@@ -1224,7 +1223,6 @@ scenario('production Electron lessons persist across language changes, reload an
 scenario('production Electron catalogue runs all 36 editions in Code', async (page, evidence, record) => {
     await page.evaluate(monitorAudio);
     await codeTab(page);
-    const picker = page.getByTestId('bw-crispbasic-electron');
     const controls = JSON.parse(await readFile(resolve(build, 'static/crispbasic/electron/controls.json'), 'utf8'));
     const press = key => page.keyboard.press(key === '→' ? 'ArrowRight' :
         key === '\r' ? 'Enter' : key === ' ' ? 'Space' : key);
@@ -1234,7 +1232,7 @@ scenario('production Electron catalogue runs all 36 editions in Code', async (pa
             const filename = id + '-' + language + '.bas';
             const trial = {filename};
             record.editions.push(trial);
-            await picker.selectOption(language + '-' + id);
+            await chooseLesson(page, language + '-' + id);
             await waitForCodeStatus(page, controls[filename]);
             assert.ok(evidence.requests.some(url => url.endsWith('/electron/' + filename)), filename);
             await page.evaluate(() => { window.meters.length = 0; });
@@ -1272,7 +1270,7 @@ scenario('production Electron catalogue runs all 36 editions in Code', async (pa
     for (const [id, workshop] of Object.entries(starterWorkshops)) {
         for (const language of ['en', 'de']) {
             const filename = id + '-' + language + '.bas';
-            await picker.selectOption(language + '-' + id);
+            await chooseLesson(page, language + '-' + id);
             await waitForCodeStatus(page, controls[filename]);
             await page.evaluate(() => { window.starterText = ''; });
             await page.getByTestId('bw-basic-run').click();

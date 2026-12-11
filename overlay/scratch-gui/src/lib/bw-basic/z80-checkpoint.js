@@ -5,7 +5,7 @@ import {trimProject} from './z80-projects.js';
 // The service is installed explicitly for one unmodified lesson. Inspect
 // only its declared CALL arguments. Both ends of every array must agree
 // with the reviewed dimensions, even when the stored prefix is short.
-function transfer (mem, ix, fields, record, load) {
+export function transferFields (mem, ix, fields, record, load) {
     const view = new DataView(mem.buffer, mem.byteOffset, mem.byteLength);
     const size = fields.reduce((n, f) => n + f.args.length, 0);
     if (mem[ix] !== size || ix + 1 + 3 * size > mem.length) throw Error('Invalid Electron CALL');
@@ -49,7 +49,7 @@ function transfer (mem, ix, fields, record, load) {
     }
 }
 
-export function checkpoint ({book, id, slot, remember = false, changed, current, today = new Date()}) {
+export function checkpoint ({book, id, slot, remember = false, changed, current, today = new Date()}, transfer = transferFields) {
     if (!book || !/^[123]$/.test(slot)) throw Error('Invalid Electron learner');
     const groups = Object.hasOwn(projects, id) && projects[id];
     const allowed = groups && (id !== 'greeter' || remember);

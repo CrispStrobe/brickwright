@@ -127,6 +127,37 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    A steam-train hiss flicker was reported and has not been investigated.
    *Done when:* reproduced and fixed, or closed with the owner.
 
+## Shared Examples library and Electron projects · 11 December 2026
+
+[Integration PR #2668](https://github.com/CrispStrobe/brickwright/pull/2668)
+combines the two runtime branches for the [gallery roadmap in #2667](https://github.com/CrispStrobe/brickwright/pull/2667).
+Keep the original stacks and review the combined head before merging.
+
+| Work | Implemented in the integration branch | Still open |
+| --- | --- | --- |
+| EGallery-01 | 19 cards and 372 choices. The 266 modern choices include 38 CPC editions. Of the 106 BASIC II choices, 16 use optional 6502 routines. Both full-resolution interpreters launch editable INTRO with all 18 companions. | Repeat the edited launcher, language switch and all returns when the supplier changes. |
+| EGallery-02 | Shared selection transaction, draft and SB3 identity, capability checks, learner isolation | Repeat the full browser and hardware matrix whenever the pinned runtimes change. |
+| EGallery-03 | [In-app BASIC II](docs/ELECTRON-ROM-RUNNER.md) with private ROMs, keyboard, Stop and seven data tapes. UEF export remains available without ROMs. | Check physical timing, sustained play, additional ROM revisions and hardware key scans. |
+| EGallery-04 | Removed the separate selector. Packaged browser checks cover EN, DE and narrow screens. | Require green hosted checks for the current head before landing. |
+
+See [profiles and limits](docs/ELECTRON-PROFILES.md) and
+[transferring learner work](docs/ELECTRON-TRANSFER.md). Keep the gallery
+independent of each runtime. A new collection supplies labels, variant
+IDs, compatibility and a loader. File exchange belongs to the activity.
+
+### Electron ports and longer sessions · 11 December 2026
+
+| Work | Local result | Next check |
+| --- | --- | --- |
+| [CPC 6128](docs/ELECTRON-CPC.md) | All 38 standalone actions, both 18-visit firmware tours and three edited INTRO returns per language in Chromium passed locally. The browser checks cover PIANO sound and mute. | Require hosted checks on the latest head and repeat the tests after firmware changes. |
+| [CPC layout and speed](docs/ELECTRON-CPC-LAYOUT.md) | Reviewed 38 action screens, both TURTLE GRID views and 32 teaching screens. Fixed Home/Pos1 instructions, typing feedback, charts and both PIANO staves. Checked 1,678 fixed row placements. All six longer sessions passed. SKETCH reached 512 marks in both languages. KEYBOARD saves 1,221/1,224 bytes. Weirs takes about 48% fewer emulation slices. | Check other help and editor states and adjacent GRID stamps. Monitor German SOLVER's 471-byte sampled minimum gap. |
+| [CPC CLOCK](docs/ELECTRON-CPC-LAYOUT.md#clock-and-the-midnight-exercise) | Both languages showed 27 consecutive seconds across midnight. The restored dial matched all 16,384 display bytes of a fresh draw at 00:00:11. | Initial face construction still takes about eight emulated seconds. Check large digits separately. |
+| [CPC learner work](docs/ELECTRON-TRANSFER.md) | All seven full tapes passed EN CPC → DE CPC → compact Wasm → live Z80 and both simulated PicoBB profiles. KEYBOARD rolls 730 days in JSON and exports the latest 28. The browser checks downloading a continued score. | Repeat the full exchanges in the BASIC II listings with private ROMs. Edited listings, guided visits and the offline page remain session-only. |
+| [PicoBB terminal](docs/ELECTRON-PICO-UART.md) | Optional Web Serial action uses the computer for graphics, keys and sound. The pinned firmware in rp2040js ran edited INTRO → PIANO → visited INTRO. | On a physical board check both languages, key latency, redraws, note spacing and disconnect recovery. Keep learner files disabled on this route. |
+| [BIORHYTHMS](docs/ELECTRON-WAVE-6502.md) | Opt-in standalone, visit and guided tour. The earlier 6502 wide plot used about 37% fewer frames. All four accelerated listings save 252 bytes. The NMOS plotter passed 8,172 calls and 223,728 points. | Strongest default candidate. Recheck date correction, help, calendar limits and both language tours with the pinned ROMs before switching. |
+| [MARSLANDER and DODGEMS](docs/ELECTRON-MOTION-6502.md#gallery-choices) | Opt-in standalone, visit and guided tour plus DODGEMS project tape. The synthetic NMOS drive tests exercise 148 loads and 46 learner transfers, including all seven formats. All 88 existing source hashes are unchanged. | Repeat the four 37-load tours and the long sessions with local firmware. Keep MARSLANDER optional given its 321-byte minimum sampled gap. Check DODGEMS cached comparisons and data compatibility on physical media. |
+| [Historical comparisons](docs/ELECTRON-HISTORICAL.md) | 109 archived trials cover all 19 entries and 403 checkpoints. Matched 15 displays across reports. Reproduced the 2,952-day exercise on both CPC editions. | Resolve open scoring, controls, timing and teaching questions with new observations. Keep the historical material separate from the new activities. |
+
 ## Code route regressions and coverage
 
 [Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.

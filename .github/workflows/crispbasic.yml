@@ -49,6 +49,7 @@ on:
       - 'scripts/lib/electron-z80-records.mjs'
       - 'scripts/lib/electron-z80-turtle.mjs'
       - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-electron-gallery.mjs'
       - 'scripts/verify-code-example-matrix.mjs'
       - 'scripts/audit-code-example-coverage.mjs'
       - 'scripts/probe-electron-profiles.mjs'
@@ -57,6 +58,25 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/**'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'test/electron-pico.test.mjs'
+      - 'test/electron-pico-uart.test.mjs'
+      - 'scripts/lib/electron-cpc*'
+      - 'scripts/lib/electron-profile-cpc.mjs'
+      - 'scripts/lib/electron-z80*.mjs'
+      - 'scripts/probe-electron-cpc*.mjs'
+      - 'scripts/package-electron-cpc.mjs'
+      - 'test/electron-cpc*.test.mjs'
+      - 'test/helpers/electron-learner.mjs'
+      - 'test/helpers/electron-capacity*.mjs'
+      - 'test/electron-learner-capacity.test.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-cpc*.js'
+      - 'scripts/electron-cpc-catalog.mjs'
+      - 'services/electron-cpc/**'
+      - 'test/electron-gallery.test.mjs'
+      - 'scripts/electron-gallery.mjs'
+      - 'scripts/lib/electron-gallery-journey.mjs'
+      - 'scripts/lib/electron-full-intro-journey.mjs'
+      - 'overlay/scratch-gui/src/lib/code-example-electron.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/code-example-variants.jsx'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -175,6 +195,7 @@ on:
       - 'scripts/lib/electron-z80-records.mjs'
       - 'scripts/lib/electron-z80-turtle.mjs'
       - 'scripts/verify-code-electron-z80.mjs'
+      - 'scripts/verify-electron-gallery.mjs'
       - 'scripts/verify-code-example-matrix.mjs'
       - 'scripts/audit-code-example-coverage.mjs'
       - 'scripts/probe-electron-profiles.mjs'
@@ -183,6 +204,25 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/**'
       - 'overlay/scratch-gui/static/electron-wasm/**'
       - 'test/electron-pico.test.mjs'
+      - 'test/electron-pico-uart.test.mjs'
+      - 'scripts/lib/electron-cpc*'
+      - 'scripts/lib/electron-profile-cpc.mjs'
+      - 'scripts/lib/electron-z80*.mjs'
+      - 'scripts/probe-electron-cpc*.mjs'
+      - 'scripts/package-electron-cpc.mjs'
+      - 'test/electron-cpc*.test.mjs'
+      - 'test/helpers/electron-learner.mjs'
+      - 'test/helpers/electron-capacity*.mjs'
+      - 'test/electron-learner-capacity.test.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-cpc*.js'
+      - 'scripts/electron-cpc-catalog.mjs'
+      - 'services/electron-cpc/**'
+      - 'test/electron-gallery.test.mjs'
+      - 'scripts/electron-gallery.mjs'
+      - 'scripts/lib/electron-gallery-journey.mjs'
+      - 'scripts/lib/electron-full-intro-journey.mjs'
+      - 'overlay/scratch-gui/src/lib/code-example-electron.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/code-example-variants.jsx'
       - 'scripts/*-crisplib-circuit.mjs'
       - 'scripts/lib/crisplib-circuit-browser.mjs'
       - 'overlay/scratch-gui/static/ack-circuit/**'
@@ -265,7 +305,7 @@ jobs:
   picobb:
     name: Electron Starter on the emulated PicoBB
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -286,10 +326,58 @@ jobs:
           sha=$(node -p "require('./scripts/picobb/picobb.lock.json').firmware.flash.sha256")
           echo "$sha  $file" | sha256sum --check
           echo "PICOBB_UF2=$file" >> "$GITHUB_ENV"
-      - name: Check 38 PicoBB editions and 12 bilingual LittleFS round trips
-        run: node --expose-gc --test test/electron-pico.test.mjs
+      - name: Check 38 PicoBB editions, 12 LittleFS journeys and seven full tapes
+        run: node --expose-gc --test --test-concurrency=1 test/electron-pico.test.mjs test/electron-pico-uart.test.mjs
       - name: Play and transfer PIANO in both PicoBB editor profiles in Chromium
         run: node scripts/verify-electron-pico.mjs
+
+  electron-cpc:
+    name: Electron Starter on the open CPC 6128
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the locked BBCZ80 runner
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the packaged pin, source catalogue, layouts and English and German tours
+        run: |
+          node scripts/electron-cpc-catalog.mjs --check
+          export CPC_TAPE_DIR="$RUNNER_TEMP/cpc-tapes"
+          export CPC_TEACHING_DIR="$RUNNER_TEMP/cpc-teaching"
+          node --test test/electron-cpc*.test.mjs test/electron-learner-capacity.test.mjs
+      - name: Replay the actual full CPC tapes through the Electron cassette drive
+        run: |
+          CPC_CAPACITY_DIR="$RUNNER_TEMP/cpc-tapes/capacity" node --test --test-name-pattern="NMOS drive preserves" test/crispbasic-electron-session.test.mjs
+      - name: Capture 38 firmware screens and run the six longer sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/probe-electron-cpc.mjs --screens "$RUNNER_TEMP/cpc-screens" | tee "$RUNNER_TEMP/cpc-results.jsonl"
+          node scripts/probe-electron-cpc-sessions.mjs | tee "$RUNNER_TEMP/cpc-sessions.jsonl"
+      - name: Package and play the offline CPC page in Chromium
+        run: |
+          ./node_modules/.bin/playwright install --with-deps chromium
+          node scripts/package-electron-cpc.mjs --out "$RUNNER_TEMP/CrispBASIC-CPC.html"
+          node scripts/lib/electron-cpc-page.check.mjs "$RUNNER_TEMP/CrispBASIC-CPC.html"
+      - name: Retain the bilingual firmware screens and the offline page
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: electron-cpc-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/cpc-screens/
+            ${{ runner.temp }}/cpc-teaching/
+            ${{ runner.temp }}/cpc-tapes/
+            ${{ runner.temp }}/cpc-results.jsonl
+            ${{ runner.temp }}/cpc-sessions.jsonl
+            ${{ runner.temp }}/CrispBASIC-CPC.html
+          if-no-files-found: warn
+          retention-days: 7
 
   compiler:
     if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}
@@ -468,7 +556,13 @@ jobs:
         working-directory: .
         env:
           EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
-        run: npm run test:crispbasic-integration
+        run: |
+          npm run test:crispbasic-integration
+          node scripts/electron-gallery.mjs --check
+          node scripts/package-electron-basic-ii.mjs --check
+          node --test test/crispbasic-electron-session.test.mjs
+          node --test test/electron-gallery.test.mjs test/code-example-selection-handoff.test.mjs
+          node --test --test-name-pattern 'SB3 keeps the exact gallery' test/code-source-document-bundle.test.mjs
       - name: Verify real BASIC against the shipped CAD physics worker
         working-directory: .
         run: node --test test/crispbasic-wasm/cad-physics.test.mjs
@@ -612,9 +706,13 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 3
         run: node scripts/verify-electron-wasm.mjs --built
-      - name: Play both Electron Z80 menus and check ordinary BBC BASIC examples
+      - name: Run both edited full-resolution INTRO interpreters in English and German
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 5
+        run: node scripts/verify-electron-wasm.mjs --built --full-intro
+      - name: Check gallery exports, edited CPC menus, Z80 visits and ordinary BBC BASIC
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           proof=artifacts/crispbasic-production
@@ -623,6 +721,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$url" >/dev/null
+          node scripts/verify-electron-gallery.mjs "$url" 2>&1 | tee "$proof/electron-gallery.log"
           node scripts/verify-code-electron-z80.mjs "$url" --intro-only 2>&1 | tee "$proof/electron-z80.log"
           node scripts/verify-code-example-matrix.mjs "$url" --route z80:basic:bbc \
             --ids basic-z80-bbc-greeting,basic-z80-bbc-rectangle-area --max-load-wait 10 \

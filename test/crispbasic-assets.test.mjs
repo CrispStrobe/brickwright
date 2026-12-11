@@ -319,13 +319,15 @@ test('clean web builds include the pinned interpreter, its audio modules and mat
     }
     const listings = [...files.keys()].filter(name => name.startsWith('electron/') && name.endsWith('.bas'));
     const help = JSON.parse(files.get('electron/controls.json'));
-    assert.equal(listings.length, 36);
+    assert.equal(listings.length, 38);
     assert.deepEqual(files.get('electron/learning.mjs'),
         await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/web/learning.mjs')));
-    assert.ok(!listings.some(path => path.includes('/intro-')));
-    assert.deepEqual(Object.keys(help).sort(), [...listings.map(path => basename(path)), 'intro-en.bas', 'intro-de.bas'].sort());
+    assert.deepEqual(Object.keys(help).sort(), listings.map(path => basename(path)).sort());
+    const intro = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/intro.bas'), 'utf8');
     const piano = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8');
     for (const language of ['en', 'de']) {
+        assert.equal(files.get('electron/intro-' + language + '.bas').toString('utf8'),
+            starterSource(intro, 'intro', language));
         const source = files.get('electron/piano-' + language + '.bas').toString('utf8');
         assert.equal(source, starterSource(piano, 'piano', language));
         assert.match(source, /Rücktaste löscht/);

@@ -6,6 +6,36 @@ virtual cassettes contain newly written BASIC programs. Each guided tour
 loads 37 files in sequence, starting with INTRO and returning to it after
 each of the 18 activities.
 
+## Export from Brickwright · Aus Brickwright exportieren
+
+Open **Code → BAS → Examples → Examples library**, search for **PIANO** or **INTRO**
+and expand the activity. Pick **EN** or **DE** on the **Acorn Electron**
+row for the cassette you want. **Export UEF** puts the current numbered
+listing on a virtual tape. Supply your own Electron emulator and ROMs.
+
+| Gallery choice | Example download | How to use it |
+| --- | --- | --- |
+| Single program | `piano.uef` | Play once and return to BASIC. Choose `intro.uef` to start a menu session. |
+| Visit + return | `visit-piano.uef` | Start INTRO, select PIANO, then swap to this tape at the card. Leave it mounted for the return to INTRO. |
+| Guided tour | `tour.uef` | Select INTRO and open its tour edition. Each menu copy on this tape uses your edited INTRO. |
+| Project tape | `project-piano.uef` | Start this program, then use a separate [data cassette](../../docs/ELECTRON-PROJECTS.md) for the melody. |
+
+The gallery names each download so it can share one folder with the
+other editions. For example, the menu's `visit/de-PIANO.uef` corresponds
+to `visit-de-piano.uef`. Keep line numbers increasing, use printable
+ASCII and write BASIC keywords in full capitals. The exporter checks
+line lengths and program space for the initial screen mode. Test edits
+in an emulator to check syntax, execution and remaining workspace.
+
+Unter **Code → BAS → Beispiele → Beispielbibliothek** nach **PIANO** oder **INTRO** suchen.
+Das Programm aufklappen und in der gewünschten Zeile für den **Acorn
+Electron** die Sprache **DE** oder **EN** wählen. **UEF exportieren**
+übernimmt den bearbeiteten Quelltext. Für einen **Besuch** zuerst INTRO
+laden und auf der Programmkarte die Besuchskassette einlegen. Beim
+**Rundgang** bleibt dieselbe Kassette eingelegt. Zur **Projektkassette**
+gehört eine zweite Kassette für eigene Daten. Zur Ausführung einen
+eigenen Electron-Emulator mit ROMs verwenden.
+
 ## Take the guided tour
 
 1. Mount **tour.uef** at the start. Enter these three commands separately,
@@ -85,18 +115,35 @@ Escape abbrechen und INTRO bei Bedarf von vorn laden. Sprache, Auswahl,
 besuchte Programme, Tourposition und gestellte Uhr bleiben innerhalb der
 Sitzung erhalten. Eigene Entwürfe gehen beim Programmwechsel verloren.
 
-For **!** followed by **S** (save) or **L** (load), use the separate
-[project editions](../../docs/ELECTRON-PROJECTS.md) of PIANO, SKETCH
-and SOLVER. Keep the tour tape mounted during a tour.
+To save or load your work, use the separate
+[project editions](../../docs/ELECTRON-PROJECTS.md) of PIANO, SKETCH,
+SOLVER, PATTERNS, TURTLE, KEYBOARD and DODGEMS. Keep the tour tape
+mounted during a tour.
 
-Zum Speichern (**!**, **S**) und Laden (**!**, **L**) die separaten
-[Projektversionen](../../docs/ELECTRON-PROJECTS.md) von PIANO, SKETCH
-und SOLVER verwenden. Beim Rundgang bleibt die Tour-Kassette eingelegt.
+Zum Speichern und Laden die separaten
+[Projektversionen](../../docs/ELECTRON-PROJECTS.md) von PIANO, SKETCH,
+SOLVER, PATTERNS, TURTLE, KEYBOARD und DODGEMS verwenden.
+Beim Rundgang bleibt die Tour-Kassette eingelegt.
 
 [Activity controls · Bedienung](../electron-basic-ii/README.md) ·
 [English startup](intro.bas) · [Deutscher Start](de-intro.bas)
 
 ## Rebuild
+
+The gallery ships 88 verified text files for 90 selections. Both tours
+reuse the matching INTRO and visit listings. The browser loads the
+selected source on demand, then fetches only the additional listings
+needed for a multi-file export. No ROM is needed to create a UEF.
+After reviewing changes to the ports, run
+`node scripts/package-electron-basic-ii.mjs` to refresh source hashes.
+The optional ROM test compares every exported program byte for byte
+with the Electron's own tokenizer and plays both complete gallery tours.
+
+```sh
+node scripts/package-electron-basic-ii.mjs --check
+node --test test/electron-basic-ii-gallery.test.mjs
+ELKJS=/path/to/elkjs node --test test/electron-basic-ii-gallery.test.mjs
+```
 
 See the [emulator requirements](../../docs/ELECTRON-MEMORY.md#reproduction).
 Use a new directory for each export. Without `--elkjs` the generator writes
@@ -116,8 +163,8 @@ keys and recorded 14 sound calls. The last INTRO showed 18 visits.
 
 | Tour | UEF bytes | Loads | Smallest gap at a key request |
 | --- | ---: | ---: | --- |
-| `tour.uef` | 388,077 | 37 | 639 bytes in INTRO |
-| `de-tour.uef` | 389,176 | 37 | 595 bytes in MARSLANDER |
+| `tour.uef` | 387,718 | 37 | 639 bytes in INTRO |
+| `de-tour.uef` | 388,770 | 37 | 606 bytes in INTRO |
 
 Use `--language en` or `--language de` to build one tour. The ROM-backed
 test separately swaps individual tapes mid-session. The standalone
