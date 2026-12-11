@@ -107,17 +107,23 @@ function restore (storage, changes) {
     }
 }
 
-export function importPreview ({book, api, slot, id, open = () => window.localStorage}, text) {
-    scope({slot, id});
+export function importPreview (options, text) {
     check(typeof text === 'string' && text.length <= archiveLimit && new TextEncoder().encode(text).length <= archiveLimit);
     const file = JSON.parse(text);
     check(exact(file, ['format', 'version', 'records']) && file.format === format && file.version === version &&
         Array.isArray(file.records) && file.records.length > 0 && file.records.length <= names.length);
+    return recordsPreview(options, file.records);
+}
+
+// UEF and JSON share validation, scope, confirmation, rollback and stale
+// storage checks. This path stages records only, never executable listings.
+export function recordsPreview ({book, api, slot, id, open = () => window.localStorage}, records) {
+    scope({slot, id});
     const seen = new Set();
     const changes = new Map();
     const rows = [];
     const store = book.temporaryStore || open();
-    for (const entry of file.records) {
+    for (const entry of records) {
         check(exact(entry, ['name', 'value']) && !seen.has(entry.name));
         const {name, value} = entry;
         seen.add(name);

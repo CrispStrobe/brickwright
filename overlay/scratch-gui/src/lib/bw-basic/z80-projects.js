@@ -26,7 +26,9 @@ function piano (v) {
         array(v['pianoScore%'], v['pianoTotal%'], n => {
             const octave = (n >> 4) & 15;
             return between(n, 0, 1279) && (n & 15) <= 13 && between(octave, 3, 8) &&
-                (octave !== 8 || (n & 15) === 1) && [1, 2, 4].includes(n >> 8);
+                // The wide keyboard's last key is C#8 (index 1, stored as 2).
+                // Retain low nibble 1 for previously accepted C8 records.
+                (octave !== 8 || [1, 2].includes(n & 15)) && [1, 2, 4].includes(n >> 8);
         });
 }
 

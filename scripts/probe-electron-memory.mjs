@@ -154,7 +154,7 @@ export async function runPrompts (checkout, commands, play, sound, tape, recorde
         const loading = tape && (input === 'LOAD""' || sheila.tapeMotor);
         if (!frames) tapeFrames = 0;
         if (loading) tapeFrames++;
-        if (++frames - tapeFrames > (running ? 2500 : 500) || tapeFrames > 16000) {
+        if (++frames - tapeFrames > (running ? (recorder?.frameBudget ?? 2500) : 500) || tapeFrames > 16000) {
             throw Error('No prompt after ' + (input ?? 'boot') + ' ' + output.slice(-120));
         }
         // While inserting numbered lines we only need CPU execution.
