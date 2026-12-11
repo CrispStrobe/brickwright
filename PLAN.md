@@ -1,5 +1,15 @@
 # Brickwright improvement plan
 
+## Electron Starter — one Code Examples Gallery (approved 2026-12-11)
+
+[EGallery-01–04 roadmap](docs/ELECTRON-GALLERY-ROADMAP.md): catalogue and
+edition variants, shared selection/routing and learner-state ownership,
+original Electron BASIC II and cassette integration, removal of the
+separate Electron dropdown and packaged-IDE qualification. All editions
+must use Code → BAS → Examples Gallery; preserve the full-featured/high-
+resolution sources and add machine-specific variants without downgrading
+them. Implementation remains open; use exact-head green CI for merging.
+
 ## Shared Code IDE across languages and targets — 2026-12-01
 
 Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),
