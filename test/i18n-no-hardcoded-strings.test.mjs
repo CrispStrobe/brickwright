@@ -167,7 +167,7 @@ const PROPER_NOUN_LABELS = {
         'CrispBASIC → Intel HEX', 'CrispBASIC · micro:bit V2', 'CrispBASIC · Calliope mini 1.x', 'Clang (CrispLLVM)']),
     // The CrispLLVM pack's profile names: the compiler, its output target and the
     // profile's runtime kind, in the form of the ACK target labels above.
-    'lib/llvm-wasm/llvm-route.js': new Set(['Clang · WebAssembly (freestanding)']),
+    'lib/llvm-wasm/llvm-route.js': new Set(['Clang · WebAssembly (freestanding)', 'Clang · C console (WASI, printf)']),
     'lib/crispbasic-compiler.js': new Set([
         'Native computer', 'Raspberry Pi Pico', 'Arduino Uno / ATmega328P', 'Arduino Nano',
         'Arduino Mega', 'ATmega168P', 'RISC-V console', 'NodeMCU ESP8266', 'Adafruit PyBadge',
