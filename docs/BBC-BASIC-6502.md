@@ -514,6 +514,28 @@ runs all 121 lesson combinations, edits and restores PIANO and reloads the app i
 warmed browser context before importing all four saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep the screenshots and edited projects.
 
+## Change gravity in MARSLANDER
+
+Choose **Starter · MARSLANDER · EN · Expanded** or its German edition.
+Press **F** in live play. The game pauses for a vertical descent over
+the pad. **1** coasts to a crash at 51.84 m/s. **2** burns the remaining
+fuel and lands at 45.12 m/s. The two columns compare BASIC with the
+editable 6502 routine. Free flight keeps its original physics.
+
+For a repeatable debugger run, put `FNQ` in **Input**, set an F9
+breakpoint on `CALL flight%` and press F5. BASIC has updated `labDown%`
+to 1212. The 6502 value `cpuDown%` is still 1200.
+
+1. Press F11 to reach `STA &7A`. In **Edit operand**, change `ADC #12` to
+   `ADC #6` and apply. Save a checkpoint, stop and restore. The same store
+   should remain highlighted.
+2. Set **On write** to `&74` and continue. The low byte of speed is now
+   `&B6`. Clear the watch.
+3. Break at the first `IF labDiff%=0 THEN` after the call. Compare
+   `labDown%` and `cpuDown%`. Dividing each by 25 gives 48.48 m/s and
+   48.24 m/s. The [experiment notes](../packages/crisp-basic/examples/assembler/ELECTRON-EXPANDED.md#marslander-final-approach)
+   explain the units and how to count work on each side.
+
 ## Check the compiled Electron route
 
 With the integrated GUI dependencies installed, set `WASI_SDK_PATH` to
@@ -540,7 +562,7 @@ NODE_ENV=production npm --prefix packages/scratch-gui run build
 BW_ELECTRON_BROWSER=1 node scripts/verify-code-basic-6502.mjs
 ```
 
-The browser drives both compiled debuggers, runs all 19 English Expanded
+The browser replays the MARSLANDER edit on both compiled targets, runs all 19 English Expanded
 activities across alternating targets and reloads the combined project
 offline in a separate warmed browser. The offline run uses the interpreter.
 Compiled checkpoint restoration still needs a matching compiler. These

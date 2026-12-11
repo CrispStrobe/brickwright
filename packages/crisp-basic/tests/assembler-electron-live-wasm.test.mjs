@@ -274,17 +274,19 @@ for (const {id, lang, source, input} of expandedWorkshops) {
     });
 }
 
-test('the larger Electron C stack stays inside fixed memory and respects explicit budgets and profiles', async t => {
+test('the graphics stack is independent of CPU and respects fixed memory and explicit budgets', async t => {
     const dir = await mkdtemp(join(tmpdir(), 'cb-electron-stack-'));
     t.after(() => rm(dir, {recursive: true, force: true}));
     const target = 'wasm32-wasi', output = join(dir, 'app.wasm'), sourcePath = join(dir, 'app.c');
     for (const [assembler, source, limits, expectedKiB] of [
-        ['nmos6502', 'k%=GET', {}, 512],
+        ['nmos6502', 'k%=GET', {}, 1024],
         ['nmos6502', 'k%=GET', {stackBytes: 65536}, 64],
         ['nmos6502', 'k%=GET', {memoryBytes: 1024 * 1024}, 64],
         ['nmos6502', 'DIM code% 7:PRINT code%', {}, 64],
-        ['w65c02', 'k%=GET', {}, 64],
-        [null, 'k%=GET', {}, 64]
+        ['w65c02', 'k%=GET', {}, 1024],
+        ['z80', 'k%=GET', {}, 1024],
+        [null, 'k%=GET', {}, 1024],
+        [null, 'PRINT 42', {}, 64]
     ]) {
         await writeFile(sourcePath, compileSource(source, {target, assembler}).c);
         const {resources} = await buildCompiledC({target, output, sourcePath, ...limits});

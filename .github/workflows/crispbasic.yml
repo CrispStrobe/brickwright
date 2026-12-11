@@ -523,6 +523,9 @@ jobs:
           BW_ENABLE_CAD: '1'
           BW_ENABLE_FPGA: '1'
           BW_SYNTHESIS_ENDPOINT: https://synth.crispstro.be/api
+          # Only the CI build has this loopback compiler. The browser test
+          # starts its own service and shuts it down before offline recovery.
+          BW_CRISPBASIC_WASM_ENDPOINT: http://127.0.0.1:18087/compile
         # The Controller regression boots the hash-locked Pico firmware.
         run: |
           npm run sync:picomicropython
@@ -604,6 +607,27 @@ jobs:
           node scripts/verify-code-compiled-wasm.mjs --built "$output/wasm32-wasi-loop.wasm" "$output/wasm32-wasi-finite.wasm" "$cowgol" vdu \
             "$output/unhandled-dim.wasm" "$output/unhandled-data.wasm" \
             2>&1 | tee artifacts/crispbasic-production/compiled-vdu.log
+      - name: Check out the same pinned SDK installer for the Electron compiler
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: packages/crisp-basic/.build/emsdk
+          persist-credentials: false
+      - name: Trace compiled Electron projects and reopen their collection offline
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          BW_ELECTRON_BROWSER: '1'
+          BW_CRISPBASIC_WASM_ENDPOINT: http://127.0.0.1:18087/compile
+          BW_BASIC_6502_ARTIFACTS: artifacts/crispbasic-production/compiled-electron
+          EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
+        run: |
+          set -euo pipefail
+          packages/crisp-basic/.build/emsdk/emsdk install 3.1.64
+          packages/crisp-basic/.build/emsdk/emsdk activate 3.1.64
+          node scripts/verify-code-basic-6502.mjs 2>&1 | tee artifacts/crispbasic-production/compiled-electron.log
       - name: Retain production qualification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

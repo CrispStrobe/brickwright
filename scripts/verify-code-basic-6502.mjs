@@ -715,6 +715,58 @@ async function germanControls (page, record) {
     console.log('PASS German Starter progress controls, JSON and project reload without compiling');
 }
 
+// Exercise a full Starter listing with source locations on both sides of a live edit.
+async function descent (page, target, lang) {
+    const lesson = starterLessons.find(row => row.id === 'starter-marslander-' + lang + '-expanded');
+    const line = text => lesson.source.split('\n').indexOf(text) + 1;
+    const check = (text, reason) => activeLine(page, text, reason, line(text));
+    await pickLesson(page, lesson.title.en);
+    await button(page, 'backend').selectOption(target);
+    await button(page, 'input').fill('FNQ');
+    await moveCursor(page, 'CALL flight%');
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor();
+    await page.keyboard.press('F5');
+    await check('CALL flight%', 'breakpoint');
+    assert.match(await button(page, 'variables').innerText(), /labDown% = 1212/);
+    assert.match(await button(page, 'variables').innerText(), /cpuDown% = 1200/);
+    await page.keyboard.press('F11');
+    await check('STA &7A', 'cpu');
+    await button(page, 'operand').selectOption(String(line('ADC #12')));
+    await button(page, 'byte').fill('6');
+    await button(page, 'apply').click();
+    await check('STA &7A', 'patch');
+    assert.match(await source(page), /\nADC #6\n/);
+    await button(page, 'checkpoint').click();
+    await button(page, 'saved').waitFor();
+    await button(page, 'stop').click();
+    await button(page, 'restore').click();
+    await check('STA &7A', 'restored');
+    assert.match(await button(page, 'registers').innerText(), /STA &7A/);
+    await button(page, 'watches').fill('&74');
+    await button(page, 'continue').click();
+    await check('.drift STX &74', 'write');
+    assert.equal(await button(page, 'ram').locator('.watched.written').innerText(), 'B6');
+    await screenshot(page, 'flight-store-' + target);
+    await button(page, 'watches').fill('');
+    await moveCursor(page, 'IF labDiff%=0 THEN');
+    await page.keyboard.press('F9');
+    await button(page, 'continue').click();
+    await check('IF labDiff%=0 THEN', 'breakpoint');
+    assert.match(await button(page, 'variables').innerText(), /labDown% = 1212/);
+    assert.match(await button(page, 'variables').innerText(), /cpuDown% = 1206/);
+    await screenshot(page, 'flight-end-' + target);
+    for (const token of ['CALL flight%', 'IF labDiff%=0 THEN']) {
+        await moveCursor(page, token);
+        await page.keyboard.press('F9');
+    }
+    await page.locator('.cm-bw-breakpoint').waitFor({state: 'detached'});
+    await button(page, 'stop').click();
+    await button(page, 'forget').click();
+    await button(page, 'saved').waitFor({state: 'detached'});
+    console.log('PASS ' + target + ' · MARSLANDER · ' + lang + ' · 1212 vs 1206 after checkpoint replay');
+}
+
 async function compiledCollection (page) {
     const starters = starterLessons.filter(row => row.id.endsWith('-en-expanded'));
     assert.equal(starters.length, 19);
@@ -802,6 +854,7 @@ async function compiledBrowser () {
     try {
         await select(page, 'electron6502');
         for (const target of targets) await mixedTrace(page, target);
+        for (const [i, target] of targets.entries()) await descent(page, target, i ? 'de' : 'en');
         collection = await compiledCollection(page);
         assert.ok(serviceRequests.length > 0 && serviceRequests.every(url => url === compiledURL), serviceRequests);
         serviceRequests.length = 0;

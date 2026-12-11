@@ -51,11 +51,16 @@ for (const [target, lang] of [['wasm32-wasi', 'en'], ['wasm32-brickwright', 'de'
         const first = await game.resume('step');
         assert.equal(first.lastStep.text, 'STA $7A');
         const edited = source.replace('ADC #12', 'ADC #6');
-        assert.equal((await game.resume('patch', {source: edited})).reason, 'patch');
+        const patched = await game.resume('patch', {source: edited});
+        assert.equal(patched.reason, 'patch');
+        assert.deepEqual(patched.event, first.event);
+        assert.equal(patched.event.step.source.line, line('STA &7A'));
         const saved = await game.resume('checkpoint');
         game.stop();
         const restored = open(edited);
-        assert.equal((await restored.resume('restore', saved)).reason, 'restored');
+        const replay = await restored.resume('restore', saved);
+        assert.equal(replay.reason, 'restored');
+        assert.deepEqual(replay.event, first.event);
         const write = await play(restored, '', {watches: [0x74]});
         assert.equal(write.reason, 'write');
         assert.equal(write.memory[0x74], 1206 & 255);

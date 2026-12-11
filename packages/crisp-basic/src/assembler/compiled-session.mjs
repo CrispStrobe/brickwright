@@ -97,6 +97,14 @@ export function createCompiledElectronSession(source, {target, build, starterDat
     const controller = new AbortController();
     const {signal} = controller;
     let current = source, bytes, worker, frame, busy = false, rows = [], size = 0;
+    // Patching an operand leaves execution at the same stop. Track its
+    // kind separately so replay and live edits keep the source highlight
+    // without changing the raw frames covered by checkpoint checksums.
+    let cpuStop = false;
+    function accept(next) {
+        if (next.reason !== 'patch') cpuStop = ['cpu', 'write', 'address'].includes(next.reason);
+        frame = next;
+    }
     function stop(error = Object.assign(new Error('Compiled Electron worker stopped'), {code: 'cancelled'})) {
         controller.abort(error);
         worker?.cancel();
@@ -121,7 +129,7 @@ export function createCompiledElectronSession(source, {target, build, starterDat
         }
         worker?.cancel();
         worker = launch(bytes, starterData, debug);
-        frame = await worker.entry;
+        accept(await worker.entry);
         requireValid(frame.reason === 'entry');
     }
     const canBack = () => {
@@ -129,14 +137,13 @@ export function createCompiledElectronSession(source, {target, build, starterDat
         return rows.length > 1 || rows[0][2] > Number(['cpu', 'write', 'address'].includes(rows[0][1]));
     };
     function snapshot(reason = frame.reason, message = frame.message) {
-        const cpu = ['cpu', 'write', 'address'].includes(frame.reason);
         return {variables: {}, arrays: {}, ...frame, reason, message, backend: target, live: true,
-            event: cpu ? {kind: 'cpu', step: frame.lastStep} : frame.event,
+            event: cpuStop ? {kind: 'cpu', step: frame.lastStep} : frame.event,
             canBack: canBack(), canCheckpoint: !!rows?.length && frame.reason !== 'end'};
     }
     async function replay(history) {
         for (const [reply, reason, instructions] of history) {
-            frame = await worker.advance(reply);
+            accept(await worker.advance(reply));
             if (frame.reason !== reason || frame.instructions !== instructions)
                 throw new Error('Compiled Electron replay diverged at a debugger stop');
         }
@@ -193,7 +200,7 @@ export function createCompiledElectronSession(source, {target, build, starterDat
         if (!worker) await start(source);
         const next = await worker.advance(action.reply);
         if (next.reason === 'rejected') return snapshot('rejected', next.message);
-        frame = next;
+        accept(next);
         if (command === 'patch') current = options.source;
         if (frame.reason === 'end') {
             rows = null;
