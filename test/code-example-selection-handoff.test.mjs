@@ -21,6 +21,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
+    'activeCode () {',
     'loadCatalog () {',
     'async runViaBlocksOnDevice () {',
     '_publishControlsFor (source) {',
@@ -106,6 +107,22 @@ for (const {codeExample} of crispLibCircuitExamples().find(example => example.id
         assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
     });
 }
+
+test('all Electron Starter selections preserve the exact source used by Open and play', async () => {
+    const library = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
+    const {editor} = fixture();
+    editor.basicProfileLabel = id => id;
+    editor.setState({lang: 'basic', basicProfile: 'electron6502', libraryTarget: null, codeExampleLibrary: library});
+    const lessons = library.examplesForCode.filter(item => item.id.startsWith('basic-electron6502-starter-'));
+    assert.equal(lessons.length, 38);
+    for (const lesson of lessons) {
+        assert.equal(await editor.chooseCodeExample(lesson, 'stage'), true, lesson.id);
+        assert.equal(editor.selectedBasicProfile().id, 'electron6502');
+        // A whitespace change here would disable the live launcher for a pristine draft.
+        assert.equal(editor.activeCode(), lesson.source, lesson.id);
+        assert.equal(editor.state.assemblyExampleInput.value, lesson.assemblyInput, lesson.id);
+    }
+});
 
 test('a CrispBASIC Circuit example reseats and rebinds the source for the selected ESP8266', async () => {
     const lesson = codeExampleStage.find(row => row.language === 'basic' && row.crispLibCircuitBench === 'pwm');
