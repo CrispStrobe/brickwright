@@ -1083,7 +1083,9 @@ test('opening the P5 checksum uses its Stage profile and restores the original A
 
 test('reopening an in-app BASIC autosave restores the standalone buffer without inventing a machine', () => {
     const listing = '10 REM INTRO\n20 PRINT "PIANO"\n';
-    for (const basicProfile of ['crispbasic-sdl', 'crispbasic-cpc', 'c64-basic']) {
+    // CrispBASIC CPC and the C64 BASIC profiles live under their simulated
+    // machines since #2638/#2647; only device-less in-app profiles restore here.
+    for (const basicProfile of ['crispbasic-sdl']) {
         for (const remote of [true, false]) {
             const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'activeCode () {'), {
                 remoteMachineImagesAllowed: () => remote
