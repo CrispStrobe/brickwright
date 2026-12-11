@@ -14,6 +14,7 @@ import {createServer} from 'node:http';
 import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {llvmCxxAvailable, llvmProfile, llvmSignatureAvailable} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
 import inventory from '../overlay/scratch-gui/src/lib/runtime-package-inventory.json' with {type: 'json'};
 
 const record = inventory.packages.find(pkg => pkg.id === 'crispllvm-wasm');
@@ -231,6 +232,59 @@ try {
         await page.getByTestId('bw-code-stop').click();
         await page.waitForFunction(() => /Stopped/.test(document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''));
         console.log(`LLVM-12 C console journey: PASS (${(await statusText()).trim()})`);
+
+        // Both C++20 choices reuse the same editable buffer. The lightweight
+        // runtime must not acquire libc++ headers from a previous request.
+        const choose = async id => page.getByTestId('bw-c-profile').selectOption(id);
+        const lite = 'bw-run-c-llvm-cxx';
+        const standard = 'bw-run-c-llvm-libcxx';
+        const runConsole = async (id, code, output) => {
+            await page.getByTestId(id).click();
+            await page.waitForFunction(expected => document.querySelector('[data-testid="bw-code-editor"]')
+                ?.dataset.codeOperationStatus?.includes(expected), `exited with code ${code}`, {timeout: 120000});
+            assert.match(await page.getByTestId('bw-code-output').innerText(), output);
+        };
+        await choose(lite);
+        assert.match(await page.getByTestId('bw-cxx-limits').innerText(), /No C\+\+ standard library/);
+        await setSource('#include <stdio.h>\ntemplate<int N> consteval int answer() { return N * 7; }\n' +
+            'int main() { constexpr int x = answer<6>(); printf("lite=%d\\n", x); return x; }');
+        await runConsole(lite, 42, /lite=42/);
+        await setSource('int main() { throw 42; }');
+        await check.click();
+        await problem.waitFor();
+        assert.match(await problem.innerText(), /throw|exception/i);
+        await problem.click();
+        const words = '#include <vector>\n#include <string>\n#include <algorithm>\n#include <stdio.h>\n' +
+            'int main() { std::vector<std::string> v{"wasm", "clang"}; std::sort(v.begin(), v.end());\n' +
+            '  for (const auto& word : v) puts(word.c_str()); return 48; }';
+        if (llvmSignatureAvailable(record)) {
+            await setSource('int scale(int x, int factor);\nint main() { return scale(6, ');
+            await page.keyboard.press('Control+Shift+Space');
+            const parameter = page.getByTestId('bw-code-language-help').locator('mark');
+            await parameter.waitFor();
+            assert.equal(await parameter.innerText(), 'int factor');
+            console.log('LLVM-13 parameter help: PASS');
+        } else assert.equal(await page.getByTestId('bw-code-signature').count(), 0);
+        if (llvmCxxAvailable(record, llvmProfile('wasm32-wasi-libcxx'))) {
+            await choose(standard);
+            await setSource(words);
+            await runConsole(standard, 48, /clang\s+wasm/);
+            await page.waitForFunction(() => JSON.parse(localStorage.getItem('bw-code-autosave') || 'null')
+                ?.llvm?.profile === 'wasm32-wasi-libcxx');
+            await page.reload({waitUntil: 'domcontentloaded'});
+            await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            assert.equal(await page.getByTestId('bw-c-profile').inputValue(), standard);
+            assert.match(await editor.innerText(), /std::sort/);
+            await choose(lite);
+            console.log('LLVM-12 C++20 libc++ and reload: PASS');
+        } else {
+            assert.equal(await page.getByTestId('bw-c-profile').locator(`option[value="${standard}"]`).count(), 0);
+            await setSource(words);
+        }
+        await check.click();
+        await problem.waitFor();
+        assert.match(await problem.innerText(), /vector.*not found/i);
+        console.log('LLVM-12 C++20 lite and header isolation: PASS');
 
         // An empty C buffer: switching languages then has nothing to convert.
         await editor.click();

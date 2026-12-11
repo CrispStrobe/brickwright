@@ -10,7 +10,7 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
-import {LLVM_ROUTE_ID, LLVM_PROFILES, DEFAULT_LLVM_PROFILE} from '../llvm-wasm/llvm-route.js';
+import {LLVM_ROUTE_ID, LLVM_PROFILES, DEFAULT_LLVM_PROFILE, llvmCxxAvailable} from '../llvm-wasm/llvm-route.js';
 import {llvmAvrAvailable} from '../llvm-wasm/llvm-avr.js';
 import {llvmBasicAvailable, BASIC_LLVM_PROFILE} from '../llvm-wasm/llvm-basic.js';
 import {llvmStm32Available, STM32_LLVM_ROUTE} from '../llvm-wasm/llvm-stm32.js';
@@ -381,6 +381,11 @@ const cRows = context => {
     // LLVM-12: hosted C on the WASI console, where the pinned pack declares it.
     if (!device && llvmPackRecord()?.targets?.includes('wasm32-wasi-console')) {
         rows.push(run(LLVM_PROFILES['wasm32-wasi-console'].route, LLVM_PROFILES['wasm32-wasi-console'].label, 'browser'));
+    }
+    if (!device) {
+        for (const profile of Object.values(LLVM_PROFILES)) {
+            if (llvmCxxAvailable(llvmPackRecord(), profile)) rows.push(run(profile.route, profile.label, 'browser'));
+        }
     }
     // LLVM-06: C for the STM32F103 (a LabWired chip, not a project device) on the Debug panel.
     if (!device && llvmStm32Available()) rows.push(run(STM32_LLVM_ROUTE, 'Clang · STM32F103 Blue Pill (LabWired)', 'browser'));

@@ -103,3 +103,64 @@ test('completion checks the active pin without rereading the compiler payload on
     assert.equal(seen.length, 0);
     assert.ok(await provider.completion(context, {position: position - 2, explicit: true}));
 });
+
+test('C++ completion and overload help use editor.cpp and the exact requested library', async () => {
+    const target = 'wasm32-wasi-console';
+    const source = 'int scale(int, int);\nint main() { return scale(6, ';
+    const label = 'int scale(int, int)';
+    const from = label.lastIndexOf('int');
+    const result = {items, signatures: [{signature: label, activeRange: [from, from + 3], activeParameter: 'int'},
+        {signature: 'int scale(int, short)'}]};
+    const seen = [];
+    let support = false;
+    const provider = createCrispLlvmCProvider({
+        record: () => record, inspect: async () => ({complete: true}),
+        compiler: async () => ({adapter: {ADAPTER_VERSION: '0.7.0'},
+            manifest: {targets: {[target]: {libcxx: {request: {cxxLibrary: 'libc++'}}}}},
+            compiler: {capabilities: async () => ({cxxLibraries: {[target]: support ? ['libc++'] : []}}),
+                submit: req => { seen.push(req); return {result, cancel () {}}; }}})
+    });
+    const ctx = {...context, profile: 'wasm32-wasi-libcxx', source, llvmSignature: true};
+    assert.deepEqual([...codeLanguageCapabilities(ctx)], ['completion', 'signature']);
+    const cursor = {position: source.length, explicit: true};
+    assert.equal(await provider.completion(ctx, cursor), null);
+    assert.equal(await provider.signature(ctx, cursor), null);
+    assert.deepEqual(seen, []);
+    support = true;
+    assert.ok(await provider.completion(ctx, cursor));
+    const {CodeLanguageServiceSession} = await import('../overlay/scratch-gui/src/lib/code-language-service.js');
+    const session = new CodeLanguageServiceSession({loadProvider: async () => provider});
+    session.update({...ctx, sourceIdentity: 'cpp'});
+    const reply = await session.request('signature', cursor);
+    assert.equal(reply.value.label, label);
+    assert.deepEqual(reply.value.activeRange, {from, to: from + 3});
+    assert.equal(reply.value.text, 'int scale(int, short)');
+    assert.equal(seen.length, 2);
+    for (const req of seen) {
+        assert.equal(req.cxxLibrary, 'libc++');
+        assert.deepEqual(req.units, ['editor.cpp']);
+        assert.equal(req.at.file, 'editor.cpp');
+        assert.equal(req.operation, 'complete');
+    }
+    session.update({...ctx, profile: 'wasm32-wasi-cxx', sourceIdentity: 'cpp'});
+    assert.equal(session.isCurrent(reply), false);
+    assert.ok(await session.request('signature', cursor));
+    assert.equal(Object.hasOwn(seen.at(-1), 'cxxLibrary'), false);
+    session.dispose();
+});
+
+test('signature help rejects legacy adapters and never guesses a callback parameter span', async () => {
+    const {provider, seen} = harness();
+    assert.equal(await provider.signature(context, {position}), null);
+    assert.deepEqual(seen, []);
+    const {signatureHelp} = await import('../overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js');
+    const callback = 'void (*fn)(int, int)';
+    const label = `void apply(${callback}, int)`;
+    const start = label.indexOf(callback);
+    const item = {signature: label, activeParameter: callback, activeRange: [start, start + callback.length]};
+    assert.deepEqual(signatureHelp([item], position).activeRange, {from: start, to: start + callback.length});
+    for (const bad of [[0, 3], [-1, 2], null, [0, 100000], [1, 1]]) {
+        assert.equal(signatureHelp([{...item, activeRange: bad}], position).activeRange, undefined);
+    }
+    assert.equal(signatureHelp([], position), null);
+});

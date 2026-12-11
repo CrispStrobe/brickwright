@@ -7,6 +7,8 @@ import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui
 // belong to the individual fixture; no replacement document model lives here.
 import {ACK_SOURCE_LANGUAGES, isAckSourceLanguage} from '../../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/python-code-profiles.js';
+import {LLVM_PROFILES, llvmProfile, llvmSignatureAvailable, DEFAULT_LLVM_PROFILE} from '../../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
+import {llvmPackRecord} from '../../overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext}
     from '../../overlay/scratch-gui/src/lib/code-problems.js';
@@ -75,6 +77,7 @@ const adapterSignatures = [
     'clearImportedCodeContext () {',
     'codeGenerationOptions (state = this.state) {',
     'ideEditorIdentity () {',
+    'codeLanguageServiceContext () {',
     'codeProblemContext (state = this.state) {',
     'beginCodeProblems () {',
     'codeProblemPatch (ticket, error, options, state = this.state) {',
@@ -133,7 +136,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
-    const environment = {...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext,
+    const environment = {LLVM_PROFILES, llvmProfile, llvmSignatureAvailable, DEFAULT_LLVM_PROFILE, llvmPackRecord,
+        ...documentApi, CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext,
         NO_CODE_PROBLEMS: Object.freeze([]),
         isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,

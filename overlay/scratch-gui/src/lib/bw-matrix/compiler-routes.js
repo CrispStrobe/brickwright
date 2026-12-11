@@ -66,7 +66,7 @@ const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map
 
 export const compilerMatrix = Object.freeze([
     ...(llvmPackRecord() ? [{label: 'Clang (CrispLLVM)', machine: 'None / In-app',
-        execution: 'Freestanding C to WebAssembly; runs the declared main() export in a browser worker',
+        execution: 'Freestanding C and WASI console programs in C or C++20 in a browser Worker',
         available: () => Boolean(llvmPackRecord()),
         requirement: 'Optional CrispLLVM pack download (Clang/LLD WebAssembly, pinned release manifest)'}] : []),
     {label: 'Pascal-P5 1.4', machine: 'None / In-app', execution: 'Edited Pascal source to P-code and Controller output',

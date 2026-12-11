@@ -175,8 +175,8 @@ export async function removeLlvmPack ({record = llvmPackRecord(), ...options} = 
 
 /** A compiler over the INSTALLED pack only; compiling never downloads. */
 export async function createLlvmCompiler ({record = llvmPackRecord(), limits, ...options} = {}) {
-    const {adapter} = await loadLlvmAdapter({record, from: 'cache', ...options});
+    const {adapter, manifest} = await loadLlvmAdapter({record, from: 'cache', ...options});
     const compiler = adapter.createCompiler({cacheName: record.cacheName, storage: LLVM_STORAGE,
         manifestSha256: record.integrity.manifest.sha256}, limits ? {limits} : {});
-    return {adapter, compiler};
+    return {adapter, compiler, manifest};
 }

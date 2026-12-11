@@ -6,6 +6,13 @@
 export const LLVM_ROUTE_ID = 'llvm-wasm';
 export const LLVM_PRODUCER = 'crispllvm-clang';
 export const LLVM_FILENAME = 'editor.c';
+export const LLVM_CXX_FILENAME = 'editor.cpp';
+const WASI = 'wasm32-wasi-console';
+
+const cxxProfile = (id, route, action, label, cxxLibrary) => Object.freeze({
+    id, route, action, label, kind: 'wasi', target: WASI, filename: LLVM_CXX_FILENAME,
+    entry: null, opt: '-O2', runTimeoutMs: 30000, cxxLibrary
+});
 
 /** The first run profile: freestanding C, no imports, one exported entry. */
 export const LLVM_PROFILES = Object.freeze({
@@ -44,23 +51,51 @@ export const LLVM_PROFILES = Object.freeze({
         entry: null,
         opt: '-O2',
         runTimeoutMs: 30000
-    })
+    }),
+    'wasm32-wasi-cxx': cxxProfile('wasm32-wasi-cxx', 'llvm-cxx', 'bw-run-c-llvm-cxx', 'Clang · C++20 (WASI, lite)'),
+    'wasm32-wasi-libcxx': cxxProfile('wasm32-wasi-libcxx', 'llvm-libcxx', 'bw-run-c-llvm-libcxx',
+        'Clang · C++20 (WASI, libc++)', 'libc++')
 });
 export const llvmProfileForRoute = route => Object.values(LLVM_PROFILES).find(p => p.route === route) || null;
 export const DEFAULT_LLVM_PROFILE = 'wasm32-freestanding';
-export const llvmProfile = id => LLVM_PROFILES[id] || null;
+export const llvmProfile = id => Object.hasOwn(LLVM_PROFILES, id) ? LLVM_PROFILES[id] : null;
+
+// Inventory discovery is entirely local. An installed pack has to pass both
+// the verified manifest and Worker capability checks before opting into libc++.
+export function llvmCxxAvailable (record, profile) {
+    if (!record?.targets?.includes(WASI) || profile?.filename !== LLVM_CXX_FILENAME) return false;
+    const files = profile.cxxLibrary ? ['libcxx/headers.bin', 'libcxx/lib/libc++.a', 'libcxx/lib/libc++abi.a'] :
+        ['lib/libcxxrt-lite.a'];
+    return files.every(file => record.files?.includes(`runtime/${WASI}/${file}`));
+}
+
+export function llvmSignatureAvailable (record) {
+    const match = /^(\d+)\.(\d+)\.\d+$/.exec(record?.adapterVersion || '');
+    return Boolean(match && (Number(match[1]) > 0 || Number(match[2]) >= 6));
+}
+
+export async function llvmLibrarySupported ({manifest, compiler}, profile) {
+    if (!profile.cxxLibrary) return true;
+    const advertised = manifest?.targets?.[profile.target]?.libcxx?.request?.cxxLibrary;
+    if (advertised !== profile.cxxLibrary || typeof compiler?.capabilities !== 'function') return false;
+    const caps = await compiler.capabilities();
+    const libraries = caps?.cxxLibraries?.[profile.target];
+    return Array.isArray(libraries) && libraries.includes(profile.cxxLibrary);
+}
 
 export function llvmBuildRequest (source, {profile = DEFAULT_LLVM_PROFILE, packageIdentity = null, documentId = null,
     revision = null} = {}) {
     const selected = llvmProfile(profile);
     if (!selected) throw new Error(`Unknown LLVM profile ${profile}`);
+    const filename = selected.filename || LLVM_FILENAME;
     return {
         target: selected.target,
+        ...(selected.cxxLibrary ? {cxxLibrary: selected.cxxLibrary} : {}),
         opt: selected.opt,
-        units: [LLVM_FILENAME],
+        units: [filename],
         exports: selected.entry ? [selected.entry] : [],
-        files: {[LLVM_FILENAME]: String(source)},
-        ...(documentId != null ? {sources: {[LLVM_FILENAME]: {documentId: String(documentId), revision}}} : {}),
+        files: {[filename]: String(source)},
+        ...(documentId != null ? {sources: {[filename]: {documentId: String(documentId), revision}}} : {}),
         ...(packageIdentity ? {package: {manifestSha256: packageIdentity.manifestSha256}} : {})
     };
 }
@@ -70,14 +105,14 @@ export function llvmBuildRequest (source, {profile = DEFAULT_LLVM_PROFILE, packa
  * {diagnostics:[{severity, message, code, filename, line, column}]}. Link errors
  * carry no source location; a symbol is kept in the message.
  */
-export function llvmProblemValue (result) {
+export function llvmProblemValue (result, filename = LLVM_FILENAME) {
     const diagnostics = (result?.diagnostics || [])
         .filter(d => d && (d.severity === 'error' || d.severity === 'warning'))
         .map(d => ({
             severity: d.severity,
             message: d.symbol && !String(d.message).includes(d.symbol) ? `${d.message} (${d.symbol})` : d.message,
             code: d.code,
-            filename: d.file || (d.stage === 'link' ? 'link' : LLVM_FILENAME),
+            filename: d.file || (d.stage === 'link' ? 'link' : filename),
             line: Number.isSafeInteger(d.line) ? d.line : null,
             column: Number.isSafeInteger(d.column) ? d.column : null
         }));

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Run with a local extracted v0.3.0 release, the pinned bw-board source,
+// Run with the extracted pinned release, the pinned bw-board source,
 // Playwright and node scripts/sync-labwired-wasm.mjs. No assembled app needed.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -16,6 +16,7 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'), record.integrity.
 assert.equal(bytes.length, record.integrity.manifest.bytes);
 const manifest = JSON.parse(bytes);
 assert.equal(manifest.version, record.version);
+assert.equal(manifest.adapter, record.adapterVersion || '0.5.0');
 assert.deepEqual(Object.keys(manifest.targets), record.targets);
 assert.deepEqual(['manifest.json', ...manifest.files.map(f => f.path)], record.files);
 
@@ -61,6 +62,57 @@ try {
     assert.ok(downloads >= record.files.length);
     const installed = downloads;
     await page.reload();
+    const cxxResult = await page.evaluate(async () => {
+        const [pack, route, problems, service] = await Promise.all([
+            import('/app/llvm-wasm/llvm-pack.js'), import('/app/llvm-wasm/llvm-route.js'),
+            import('/app/code-problems.js'), import('/app/code-language-service.js')
+        ]);
+        const handle = await pack.createLlvmCompiler();
+        const record = pack.llvmPackRecord();
+        const profile = 'wasm32-wasi-libcxx';
+        const lite = 'wasm32-wasi-cxx';
+        const available = route.llvmCxxAvailable(record, route.llvmProfile(profile));
+        const request = (source, id) => route.llvmBuildRequest(source, {profile: id,
+            packageIdentity: pack.llvmPackIdentity(record)});
+        const run = async (source, id) => {
+            if (!await route.llvmLibrarySupported(handle, route.llvmProfile(id))) throw new Error('unsupported runtime');
+            const result = await handle.compiler.compile(request(source, id));
+            if (!result.ok) throw new Error(result.log);
+            let output = '';
+            const receipt = await handle.adapter.runWasiInWorker(result.artifact, {
+                onOutput: (fd, chunk) => { if (fd === 1) output += chunk; }
+            }).result;
+            return [receipt.exitCode, receipt.stdout, output];
+        };
+        const liteRun = await run('#include <stdio.h>\ntemplate<int N> consteval int n() {return N * 7;}\n' +
+            'int main() {constexpr int v = n<6>(); printf("lite=%d\\n",v); return v;}', lite);
+        const invalid = 'int main() { throw 42; }';
+        const error = await handle.compiler.compile({...request(invalid, lite), operation: 'check'});
+        const rows = problems.normalizeCodeProblems(route.llvmProblemValue(error, 'editor.cpp'),
+            {sourceIdentity: 'cpp', source: invalid, language: 'c', filename: 'editor.cpp'},
+            {producer: route.LLVM_PRODUCER, sourceKind: 'authored'});
+        const stdRun = available ? await run('#include <vector>\n#include <string>\n#include <algorithm>\n#include <stdio.h>\n' +
+            'int main() { std::vector<std::string> v{"wasm","clang"}; std::sort(v.begin(),v.end());' +
+            'for (const auto &word : v) puts(word.c_str()); return 48; }', profile) : null;
+        handle.compiler.dispose();
+        const session = new service.CodeLanguageServiceSession({onError: err => { throw err; }});
+        const prefix = (available ? '#include <vector>\n' : '') +
+            'int scale(int x, int factor);\nint main() { return scale(6, ';
+        session.update({language: 'c', runtime: 'crispllvm', profile: available ? profile : lite,
+            sourceIdentity: 'cpp', source: prefix, llvmSignature: route.llvmSignatureAvailable(record)});
+        const signature = await session.request('signature', {position: prefix.length});
+        const label = signature?.value.label;
+        const range = signature?.value.activeRange;
+        session.dispose();
+        return {liteRun, stdRun, diagnostic: !error.ok && rows[0]?.from === invalid.indexOf('throw'),
+            signature: label, parameter: range ? label.slice(range.from, range.to) : null};
+    });
+    console.log(JSON.stringify(cxxResult));
+    assert.deepEqual(cxxResult.liteRun, [42, 'lite=42\n', 'lite=42\n']);
+    assert.ok(cxxResult.diagnostic);
+    const wasi = manifest.targets['wasm32-wasi-console'];
+    assert.deepEqual(cxxResult.stdRun, wasi.libcxx ? [48, 'clang\nwasm\n', 'clang\nwasm\n'] : null);
+    assert.equal(cxxResult.parameter, manifest.adapter === '0.5.0' ? null : 'int factor');
     const result = await page.evaluate(async () => {
         const [pack, route, problems, service, stm32, debug, identity, machine, controller,
             engine, catalog, board, driver] = await Promise.all([
@@ -126,7 +178,7 @@ try {
     });
     console.log(JSON.stringify(result));
     assert.equal(downloads, installed, 'analysis and compilation must not download pack members');
-    assert.equal(result.adapter, '0.5.0');
+    assert.equal(result.adapter, manifest.adapter);
     assert.ok(result.checked && result.located && result.completed);
     assert.deepEqual(result.stops, [[8, '0', '1'], [8, '1', '2'], [8, '5', '3'], [8, '14', '4']]);
     assert.equal(result.stepped, 3);

@@ -103,3 +103,83 @@ test('a missing pack, a cancellation or an edit cannot publish a syntax reply', 
         assert.equal(editor.state.batch, undefined);
     }
 });
+
+const target = 'wasm32-wasi-console';
+const standard = 'wasm32-wasi-libcxx';
+const lite = 'wasm32-wasi-cxx';
+const manifest = {targets: {[target]: {libcxx: {request: {cxxLibrary: 'libc++'}}}}};
+const libraries = {cxxLibraries: {[target]: ['libc++']}};
+
+test('the two C++ profiles differ only in the opt-in runtime and keep the .cpp unit throughout the request', () => {
+    const tasks = [lite, standard].map(profile => route.llvmBuildRequest(source, {profile, documentId: 'lesson', revision: 3}));
+    assert.deepEqual(tasks[0], {target, opt: '-O2', units: ['editor.cpp'], exports: [],
+        files: {'editor.cpp': source}, sources: {'editor.cpp': {documentId: 'lesson', revision: 3}}});
+    assert.deepEqual(tasks[1], {...tasks[0], cxxLibrary: 'libc++'});
+    const record = {targets: [target], files: ['lib/libcxxrt-lite.a', 'libcxx/headers.bin', 'libcxx/lib/libc++.a',
+        'libcxx/lib/libc++abi.a'].map(path => `runtime/${target}/${path}`)};
+    for (const profile of [lite, standard]) {
+        const selected = route.llvmProfile(profile);
+        assert.ok(route.llvmCxxAvailable(record, selected));
+        assert.equal(route.llvmCxxAvailable({...record, targets: []}, selected), false);
+        for (const item of record.files) {
+            const reduced = {...record, files: record.files.filter(file => file !== item)};
+            assert.equal(route.llvmCxxAvailable(reduced, selected), item.includes('lite.a') === (profile === standard));
+        }
+    }
+    assert.throws(() => route.llvmBuildRequest('bad', {profile: 'constructor'}), /Unknown LLVM profile/);
+});
+
+test('neither Run nor Check may silently substitute the lite runtime on an old or inconsistent adapter', async () => {
+    for (const check of [true, false]) {
+        for (const [metadata, caps] of [[{}, libraries], [manifest, {}], [manifest, {cxxLibraries: {[target]: 'libc++'}}]]) {
+            const {editor, seen} = fixture(null);
+            const handle = await editor.llvmCompiler();
+            editor.llvmCompiler = async () => ({manifest: metadata, compiler: {...handle.compiler, capabilities: async () => caps}});
+            await editor.runCWithLlvm(standard, check);
+            editor.flush();
+            assert.deepEqual(seen, []);
+            assert.match(editor.state.status, /does not support libc\+\+/);
+            assert.equal(editor.state.busy, false);
+        }
+    }
+});
+
+test('C++ syntax errors navigate to authored UTF-16 offsets, never to library headers', async () => {
+    const {editor, seen} = fixture({ok: false, stage: 'check', diagnostics: [
+        {...diagnostic, file: 'editor.cpp'}, {...diagnostic, file: 'vector'}]});
+    const handle = await editor.llvmCompiler();
+    editor.llvmCompiler = async () => ({manifest, compiler: {...handle.compiler, capabilities: async () => libraries}});
+    const cpp = {...context, filename: 'editor.cpp'};
+    editor.beginCodeProblems = () => editor._codeProblems.begin(cpp);
+    editor.codeProblemPatch = (ticket, error, opts) => ({batch: editor._codeProblems.publish(ticket, cpp, error, opts)});
+    await editor.runCWithLlvm(standard, true);
+    editor.flush();
+    assert.equal(seen[0].operation, 'check');
+    assert.equal(seen[0].cxxLibrary, 'libc++');
+    assert.deepEqual(editor.state.batch.problems.map(item => item.from), [point, null]);
+});
+
+test('an edit during capability discovery prevents submitting stale C++ source', async () => {
+    const {editor, seen} = fixture(null);
+    const handle = await editor.llvmCompiler();
+    let release;
+    editor.llvmCompiler = async () => ({manifest, compiler: {...handle.compiler,
+        capabilities: () => new Promise(resolve => { release = resolve; })}});
+    const pending = editor.runCWithLlvm(standard);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    editor.state.buffers = {c: 'changed'};
+    release(libraries);
+    await pending;
+    editor.flush();
+    assert.deepEqual(seen, []);
+    assert.equal(editor.state.running, false);
+});
+
+test('the Parameters control follows the adapter version recorded by the release pin', () => {
+    for (const adapterVersion of [undefined, '0.5.0', '0.5.99', 'broken']) {
+        assert.equal(route.llvmSignatureAvailable({adapterVersion}), false);
+    }
+    for (const adapterVersion of ['0.6.0', '0.7.0', '0.10.0', '1.0.0']) {
+        assert.ok(route.llvmSignatureAvailable({adapterVersion}));
+    }
+});

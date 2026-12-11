@@ -13,7 +13,7 @@ import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeSty
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
 import {LLVM_ROUTE_ID, LLVM_PROFILES, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
-    llvmBuildSummary, runLlvmExport} from '../../lib/llvm-wasm/llvm-route.js';
+    llvmBuildSummary, runLlvmExport, llvmLibrarySupported, llvmSignatureAvailable} from '../../lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
 import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
@@ -1283,7 +1283,7 @@ const CODE_FILES = {
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
-const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg'].join(',');
+const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg', '.cpp', '.cc'].join(',');
 
 // The pseudocode buffer used to be the only thing kept across reloads, and it
 // was kept wrong: the editor's onChange (setActiveCode) CLEARS every buffer
@@ -3371,6 +3371,7 @@ class PseudocodeImporter extends React.Component {
         if (!ext) return null;
         if (ext === 's' || ext === 'lst') return 'asm';
         if (ext === 'lg') return 'logo';
+        if (ext === 'cpp' || ext === 'cc') return 'c';
         const {lang} = this.state;
         if (CODE_FILES[lang]?.ext === ext) return lang;
         if (ext === 'py') {
@@ -3447,12 +3448,22 @@ class PseudocodeImporter extends React.Component {
             (isDosSourceLanguage(lang) || lang === 'pascal-m' || standalone);
         const retainMachine = standalone || guest ||
             (machine && CODE_FILES[lang].ext !== 'e' && this.codeModeSupported(lang, machine));
-        const target = lang === 'pseudocode' ? codeTargetFromSource(lang, code) : retainMachine ? machine : null;
+        const cpp = lang === 'c' && /\.(cpp|cc)$/i.test(name);
+        const target = lang === 'pseudocode' ? codeTargetFromSource(lang, code) : !cpp && retainMachine ? machine : null;
         const preserveBasic = lang === 'basic' && this.state.lang === 'basic' && target === machine;
         const generationOptions = preserveBasic ? this.codeGenerationOptions() : undefined;
         const document = createCodeDocument({lang, code, target, generationOptions, runtime: this.codeRuntimeFor(lang, target)});
         const next = this.codeDocumentState(document);
         if (standalone) next.buffers[standalone.id] = code;
+        // A C++ source file belongs to the in-app WASI console even if a board
+        // was selected before Open. A subsequent .c file must use C again.
+        if (lang === 'c' && !target) {
+            const previous = this.codeActionPreference('run:c:');
+            const lite = LLVM_PROFILES['wasm32-wasi-cxx'].action;
+            const standard = LLVM_PROFILES['wasm32-wasi-libcxx'].action;
+            if (cpp) next['run:c:'] = previous === standard ? standard : lite;
+            else if ([lite, standard].includes(previous)) next['run:c:'] = LLVM_PROFILES['wasm32-wasi-console'].action;
+        }
 
         const preserveGuestProfile = this.state.lang === lang && target === machine;
         this.setState({
@@ -4115,6 +4126,9 @@ class PseudocodeImporter extends React.Component {
         if (lang === 'asm' && this.state.asmMode === 'listing') return 'program.lst';
         const {basicFilename} = this.state;
         if (lang === 'basic' && basicFilename !== 'editor.bas' && /\.bas$/i.test(basicFilename || '')) return basicFilename;
+        if (lang === 'c' && !this.codeDevice() && llvmProfile(this.codeLanguageServiceContext().profile)?.filename === 'editor.cpp') {
+            return 'program.cpp';
+        }
         const f = CODE_FILES[lang] || CODE_FILES.pseudocode;
         // The pseudocode names itself after its target, which is the one piece
         // of identity a .bw always carries.
@@ -4174,7 +4188,7 @@ class PseudocodeImporter extends React.Component {
         const code = this.activeCode() || '';
         if (!code.trim()) { this.setState({status: this.L.saveEmpty}); return; }
         const name = this.saveFileName();
-        const mime = (CODE_FILES[this.state.lang] || CODE_FILES.pseudocode).mime;
+        const mime = name.endsWith('.cpp') ? 'text/x-c++src' : (CODE_FILES[this.state.lang] || CODE_FILES.pseudocode).mime;
         const vm = this.props.vm;
         const route = this._codeRunRoute;
         const request = this._codeSaveRequest = {};
@@ -6761,8 +6775,16 @@ ${pseudo}`;
                         'The Clang pack is not installed (optional download).')});
                 return;
             }
-            const {compiler, adapter} = await this.llvmCompiler();
+            const handle = await this.llvmCompiler();
             if (!current()) return;
+            if (profile.cxxLibrary && !await llvmLibrarySupported(handle, profile)) {
+                if (current()) this.setState({status: de ? 'Dieses Clang-Paket unterstützt libc++ nicht.' :
+                    'This Clang pack does not support libc++.'});
+                return;
+            }
+            if (!current()) return;
+            const {compiler, adapter} = handle;
+            const filename = profile.filename || LLVM_FILENAME;
             const document = compileState.codeDocument;
             const input = llvmBuildRequest(source, {profile: profile.id, packageIdentity: identity,
                 documentId: this.ideEditorIdentity?.() ?? null, revision: document?.revision ?? null});
@@ -6772,18 +6794,18 @@ ${pseudo}`;
             if (!result.ok) {
                 this.setState(state => ownsResult(state) ? {output: result.log, llvmPackState: packState,
                     status: de ? 'Clang hat Fehler gemeldet (siehe Probleme).' : 'Clang reported errors (see Problems).',
-                    ...this.codeProblemPatch(problemTicket, llvmProblemValue(result),
-                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : null);
+                    ...this.codeProblemPatch(problemTicket, llvmProblemValue(result, filename),
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename}, state)} : null);
                 return;
             }
             if (checkOnly) {
                 // A syntax check never starts a runner or records a build on the document.
-                const warnings = llvmProblemValue(result);
+                const warnings = llvmProblemValue(result, filename);
                 this.setState(state => ownsResult(state) ? {output: result.log, llvmPackState: packState,
                     status: warnings.diagnostics.length ? (de ? 'Clang meldet Warnungen.' : 'Clang reported warnings.') :
                         (de ? 'Syntaxprüfung bestanden.' : 'Syntax check passed.'),
                     ...this.codeProblemPatch(problemTicket, warnings.diagnostics.length ? warnings : null,
-                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state)} : null);
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename}, state)} : null);
                 return;
             }
             const runningLabel = profile.kind === 'wasi' ? (de ? 'Programm läuft…' : 'Program running…') :
@@ -13011,6 +13033,7 @@ ${document.code}` : document.code;
             language,
             runtime: consoleRuntime ? 'javascript-console' : llvmChoice ? 'crispllvm' : null,
             profile: llvmChoice ? llvmChoice.id : this.state.jsExecution || 'classic',
+            ...(llvmChoice ? {llvmSignature: llvmSignatureAvailable(llvmPackRecord())} : {}),
             environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
                 this.state.libraryTarget, this.state.libraryProgram?.interpreter])
         };
@@ -13031,8 +13054,10 @@ ${document.code}` : document.code;
             state.asmMode, state.asmDialect, state.jsExecution, state.riscvCRoute,
             state.logoProfile, state.sqlProfile, state.codeDocument?.pascal,
             this._codeRunRoute?.profile, this._codeRunRoute?.action]);
-        const filename = language === 'basic' ? state.basicFilename || 'editor.bas' :
-            language === 'python' ? 'editor.py' : language === 'pseudocode' ? 'editor.bw' : `editor.${language || 'txt'}`;
+        const clang = language === 'c' && !target && Object.values(LLVM_PROFILES)
+            .find(candidate => candidate.action === this.codeActionPreference('run:c:'));
+        const filename = clang?.filename || (language === 'basic' ? state.basicFilename || 'editor.bas' :
+            language === 'python' ? 'editor.py' : language === 'pseudocode' ? 'editor.bw' : `editor.${language || 'txt'}`);
         return captureCodeProblemContext({sourceIdentity: this.ideEditorIdentity(), source, language, profile, filename,
             revision: state.codeDocument?.revision ?? null, vm: this.props.vm, route: this._codeRunRoute,
             document: state.codeDocument, buffers: state.buffers});
@@ -15287,6 +15312,24 @@ ${document.code}` : document.code;
                                     ▶ {german ? 'Clang · C-Konsole' : 'Clang · C console'}
                                 </button>
                             ) : null}
+                        {hasCProfile('llvm-cxx') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-cxx')}
+                                    disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) || !this.activeCode().trim()}
+                                    data-code-action-selectable-while-disabled
+                                    data-testid={menu ? 'bw-run-c-llvm-cxx-menu' : 'bw-run-c-llvm-cxx'}
+                                    style={actionBtn}>
+                                    ▶ {german ? 'Clang · C++20 (WASI, ohne Standardbibliothek)' : 'Clang · C++20 (WASI, lite)'}
+                                </button>
+                            ) : null}
+                        {hasCProfile('llvm-libcxx') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-libcxx')}
+                                    disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) || !this.activeCode().trim()}
+                                    data-code-action-selectable-while-disabled
+                                    data-testid={menu ? 'bw-run-c-llvm-libcxx-menu' : 'bw-run-c-llvm-libcxx'}
+                                    style={actionBtn}>
+                                    ▶ {LLVM_PROFILES['wasm32-wasi-libcxx'].label}
+                                </button>
+                            ) : null}
                         {hasCProfile('smallerc') ? (
                                 <button data-code-action="run" onClick={this.runCOn8086} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-8086-menu" : "bw-run-c-8086"}
@@ -16489,6 +16532,13 @@ ${document.code}` : document.code;
                         {renderRuntimeProfileChoices(genericProfiles)}
                     </select>
                 </label>
+                {language === 'c' && !codeDevice && hasCProfile('llvm-cxx') &&
+                    [LLVM_PROFILES['wasm32-wasi-cxx'].action, LLVM_PROFILES['wasm32-wasi-libcxx'].action].includes(choice?.id) &&
+                    <small data-testid="bw-cxx-limits">{choice.id === LLVM_PROFILES['wasm32-wasi-libcxx'].action ?
+                        (german ? 'libc++ mit vector, string und algorithm' : 'libc++ with vector, string and algorithm') :
+                        (german ? 'Ohne C++-Standardbibliothek' : 'No C++ standard library')}
+                        {german ? ' · printf · keine Ausnahmen, RTTI oder Threads' : ' · printf · no exceptions, RTTI or threads'}
+                    </small>}
                 {language === 'c' && codeDevice === 'riscv32' && <label title={this.L.runCRiscvRouteTitle}>
                     Compiler{' '}
                     <select value={this.state.riscvCRoute}

@@ -29,6 +29,7 @@ const record = {
     id: 'crispllvm-wasm',
     name: 'CrispLLVM Clang/LLD WebAssembly pack',
     version,
+    adapterVersion: manifest.adapter,
     kind: 'compiler-toolchain',
     targets: Object.keys(manifest.targets || {}),
     compilerLicense: {

@@ -17,7 +17,12 @@ const CRISPLLVM_C = Object.freeze({
     id: 'crispllvm-c',
     capabilities: Object.freeze(['completion'])
 });
-const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console', 'stm32f103-console'];
+const CRISPLLVM_SIGNATURE = Object.freeze({
+    id: 'crispllvm-c',
+    capabilities: Object.freeze(['completion', 'signature'])
+});
+const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console', 'stm32f103-console',
+    'wasm32-wasi-cxx', 'wasm32-wasi-libcxx'];
 
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
@@ -26,7 +31,7 @@ const descriptorFor = context => {
     if (context.language === 'javascript' && context.runtime === 'javascript-console' &&
         ['classic', 'owned-console-v1'].includes(context.profile)) return JAVASCRIPT_CONSOLE;
     if (context.language === 'c' && context.runtime === 'crispllvm' && CRISPLLVM_PROFILES.includes(context.profile)) {
-        return CRISPLLVM_C;
+        return context.llvmSignature === true ? CRISPLLVM_SIGNATURE : CRISPLLVM_C;
     }
     return null;
 };
@@ -38,7 +43,7 @@ let crispLlvmProvider;
 export const loadCodeLanguageProvider = context => {
     const descriptor = descriptorFor(context);
     if (!descriptor) return Promise.resolve(null);
-    if (descriptor === CRISPLLVM_C) {
+    if (descriptor === CRISPLLVM_C || descriptor === CRISPLLVM_SIGNATURE) {
         if (!crispLlvmProvider) {
             crispLlvmProvider = import(/* webpackChunkName: "bw-code-language-crispllvm-c" */
                 './code-language-services/crispllvm-c.js').then(module => module.default).catch(error => {
@@ -64,6 +69,7 @@ const snapshot = context => Object.freeze({
     revision: context?.revision ?? null,
     language: context?.language || '',
     runtime: context?.runtime || '',
+    llvmSignature: context?.llvmSignature,
     profile: context?.profile || '',
     environment: context?.environment || '',
     source: typeof context?.source === 'string' ? context.source : '',
@@ -118,8 +124,11 @@ const normalizeValue = (operation, value, source) => {
     }
     if (operation === 'signature') {
         if (typeof value.label !== 'string' || !Array.isArray(value.parameters)) return null;
-        return Object.freeze({...range,
-            label: boundedString(value.label),
+        const label = boundedString(value.label);
+        const span = value.activeRange;
+        const highlight = validRange(span, label.length) && span.to > span.from;
+        return Object.freeze({...range, label,
+            ...(highlight ? {activeRange: Object.freeze({from: span.from, to: span.to})} : {}),
             parameters: Object.freeze(value.parameters.slice(0, 128).map(boundedString)),
             activeParameter: Number.isSafeInteger(value.activeParameter) && value.activeParameter >= 0 ?
                 value.activeParameter : 0,

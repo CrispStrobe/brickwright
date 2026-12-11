@@ -13,6 +13,7 @@ profile switches.
 | `.cow` or `.cowgol` | **Cowgol · EM22 (Controller)** or the corresponding EM44 profile | **Say hello** |
 | Portable-integer BBC BASIC | **CrispBASIC · EM22 (Controller)** or the corresponding EM44 profile | **Add two values from a static array** |
 | Freestanding C, compiled in your browser | **Clang · WebAssembly** (optional Clang pack) | A `main()` that returns 42 |
+| C++20 in the browser | **Clang · C++20 (WASI, lite)** | [Print a template result](#run-c20-on-the-wasi-console) |
 
 BASIC has separate ACK BASIC and CrispBASIC routes. In Code, confirm the
 compiler in the profile. On the command line, use `ack build` for ACK BASIC
@@ -145,6 +146,55 @@ int main(void) { return scale(6); }
 standard library and no `printf`. Clang's errors appear in **Problems** on
 their line. **Stop** ends a `main()` that does not return. A saved project
 reopens on this profile and records the pack version it was built with.
+
+## Run C++20 on the WASI console
+
+In **Code**, choose **C** with no board selected. The profile picker offers
+C++20 modes for the same source. They use the optional Clang pack, run
+in a separate Worker, stream console output and support **Stop**. Opening
+a `.cc` or `.cpp` file also selects the C++ console. Saving source produces
+`program.cpp`. After a successful run, a saved project remembers the selected
+profile and the pack’s manifest digest.
+
+**Clang · C++20 (WASI, lite)** supports templates, lambdas, constructors and
+`constexpr` without the C++ standard library. Use C headers for console I/O.
+
+```cpp
+#include <stdio.h>
+
+template<int N> consteval int answer() { return N * 7; }
+
+int main() {
+    constexpr int x = answer<6>();
+    printf("lite=%d\n", x);
+    return x;
+}
+```
+
+This prints `lite=42` and returns 42. Packs with libc++ also offer **Clang · C++20 (WASI, libc++)**
+for standard library headers and static linking with libc++ and libc++abi.
+The following program prints `clang` and then `wasm` on separate lines.
+
+```cpp
+#include <algorithm>
+#include <stdio.h>
+#include <string>
+#include <vector>
+
+int main() {
+    std::vector<std::string> words{"wasm", "clang"};
+    std::sort(words.begin(), words.end());
+    for (const auto& word : words) puts(word.c_str());
+    return 48;
+}
+```
+
+Both profiles omit exceptions, RTTI, threads and thread-safe initialization of
+local statics. The console has no filesystem or interactive input. Use **Check
+syntax** to inspect a source file without running it. **Ctrl+Space** requests
+Clang completions. With adapter 0.6.0 or later, **Ctrl+Shift+Space** inside a call shows overloads and
+highlights the current parameter when Clang supplies its range. Errors in
+`editor.cpp` link to the edited source in **Problems**.
 
 ## Open the right output in Brickwright
 
