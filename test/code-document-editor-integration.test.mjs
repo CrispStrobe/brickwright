@@ -1080,3 +1080,28 @@ test('opening the P5 checksum uses its Stage profile and restores the original A
     assert.equal(pane.state.codeDocument.pascal.provider, 'standalone-pascal');
     assert.equal(selectPascalEngine(pane.codeDocumentSnapshot(), 'ack').code, original);
 });
+
+test('reopening an in-app BASIC autosave restores the standalone buffer without inventing a machine', () => {
+    const listing = '10 REM INTRO\n20 PRINT "PIANO"\n';
+    for (const basicProfile of ['crispbasic-sdl', 'crispbasic-cpc', 'c64-basic']) {
+        for (const remote of [true, false]) {
+            const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'activeCode () {'), {
+                remoteMachineImagesAllowed: () => remote
+            });
+            const editor = new Editor();
+            const saved = createCodeDocument({lang: 'basic', code: listing, target: null, generationOptions: {basicProfile}});
+            const state = editor.codeDocumentState(saved);
+            const buffers = {...state.buffers, pseudocode: '# learner draft\n', 'pico-crispbasic': 'REM Pico'};
+            editor.state = {...state, ...editor.restoreStandaloneBasic({...state, buffers, libraryTarget: 'pico'}, saved)};
+            assert.equal(editor.codeDevice(), null);
+            assert.equal(editor.selectedBasicProfile().id, basicProfile);
+            assert.equal(editor.activeCode(), listing);
+            assert.equal(editor.state.buffers.pseudocode, buffers.pseudocode);
+            assert.equal(editor.state.buffers['pico-crispbasic'], 'REM Pico');
+
+            const pico = editor.restoreCodeBuffer({buffers}, {lang: 'basic', profile: 'pico-crispbasic', code: listing});
+            assert.equal(pico.basicProfile, remote ? 'pico-crispbasic' : undefined);
+            assert.equal(pico.buffers.pseudocode, (remote ? 'DEVICE PICO\n' : '') + buffers.pseudocode);
+        }
+    }
+});
