@@ -81,7 +81,9 @@ interactive display/input/timing/sound syntax. Supply an `onGraphics`
 provider or select the built-in Electron machine. The
 [live Electron host](examples/assembler/ELECTRON-COMPILED.md) accepts
 keyboard input, steps a 6502 and watches writes while compiled BASIC waits.
-WASI can combine these stops with `--debug` and `onDebug` for BASIC breakpoints.
+Both targets combine these stops with `--debug`. Use the
+[mixed Electron session](examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr)
+for source stops, scalar and array inspection and return from USR.
 Ordinary VDU-only and console applications retain their
 existing imports. The [graphics ABI](docs/compiled-graphics-abi.md) defines
 every admitted operation and its exact `i32` argument/result contract.

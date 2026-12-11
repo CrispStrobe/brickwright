@@ -267,8 +267,12 @@ combinations across the four mixed-language profiles.
   with the active Code document in its project archive.
 - **ASM-05 and ASM-11c, compiled execution.** Both [WASM hosts](../examples/assembler/ELECTRON-COMPILED.md)
   support interactive stops without unwinding the BASIC stack. The
-  worker needs shared memory. The WASI debugger can inspect BASIC
-  variables between CPU stops. The browser check sends a real key,
+  worker needs shared memory. The [mixed debugger](../examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr)
+  supports BASIC breakpoints and statement steps on both targets. It
+  inspects scalars and multidimensional arrays at a BASIC stop, steps
+  into USR and returns through RTS. Tests restore a checkpoint before
+  the call, change a source breakpoint from the guest, step across two
+  statements on one line and rewind through the return. The browser check sends a real key,
   breaks at a BASIC line, watches a video write and steps through RTS.
   The [compiled session](../src/assembler/compiled-session.mjs) records
   input, timing, debugger stops and literal operand edits. Rewind reuses
@@ -284,8 +288,9 @@ combinations across the four mixed-language profiles.
   time, guided tour position, visits and DODGEMS records in Code.
   The [local word port](../examples/assembler/ELECTRON-COMPILED.md#local-starter-data)
   carries validated records for the 16 other expanded activities. The
-  interpreter and both code generators have exercised the transfer hooks.
-  Compiled execution of these additional hooks needs separate qualification.
+  interpreter and both compiled workers ran all 76 gallery listings.
+  The expanded checks compare completed records against the interpreter
+  and replay a paused guest store with fresh and transferred data.
   The standalone Assembly Lab still runs the source interpreter.
 - **ASM-09b, NMOS 6502 and W65C02.** The [object writer and linker](../examples/assembler/STATIC-6502.md)
   reject dynamic operands and emit relocatable ACK objects. All 151 and
@@ -300,8 +305,8 @@ combinations across the four mixed-language profiles.
 | ID | Scope | Definition of done |
 | --- | --- | --- |
 | ASM-11d | Timing | Extend the calibration to display-end requests, indexed instructions and measured IRQ latency. |
-| ASM-11e | Transfers | Run the new records through both compiled workers, project reload, independent file exchange and reset across languages. |
-| ASM-11c | Compiled UI | Qualify the full optimized editor with the deployed service. Add WASI BASIC statement stops and variable inspection alongside CPU replay. |
+| ASM-11e | Transfers | Repeat the gallery, project reload and reset checks on the hosted editor with its configured build service. |
+| ASM-11c | Compiled UI | Qualify the deployed editor and compiler service together, including cancellation and a mixed source checkpoint. |
 | ASM-09b | Further targets | Add a qualified static unit for another processor and test its own object relocations, entry convention, error paths and memory costs. |
 
 ASM-10 and ASM-12 retain their independent acceptance criteria.

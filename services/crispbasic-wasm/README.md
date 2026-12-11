@@ -43,8 +43,13 @@ Set `WASI_SDK_PATH` to the WASI SDK 25 root when starting the service.
 Both `wasm32-wasi` and `wasm32-brickwright` support a third request
 field, `"assembler": "nmos6502"`, alongside `source` and `target`.
 The service passes the selected guest profile to the pinned frontend and
-echoes it in `X-Wasm-Assembler`. The Electron client checks that header
-and accepts only WASI, NMOS 6502 and graphics imports. The machine runs
+echoes it in `X-Wasm-Assembler`. A CPU-only request permits WASI, NMOS
+6502 and graphics imports. For the mixed Electron panel, send the
+additional field `"debug": true`. The server requires the NMOS profile for
+this option and echoes `X-Wasm-Debug: mixed-1`. The client checks both
+headers and requires one each of the `crispbasic_debug` functions
+`probe`, `write` and `read_command`. The worker verifies their signatures.
+Use matching client and service versions for mixed debugging. The machine runs
 locally in a worker. The service receives the BASIC listing at build time,
 including any numeric Starter clock, visit, tour or score values embedded
 in its execution copy. The editor keeps typed input, debugger events
@@ -59,4 +64,6 @@ two-field contract.
 Run `WASI_SDK_PATH=/path/to/wasi-sdk node --test test/crispbasic-wasm-build.test.mjs`
 from the repository root to compile the mixed BASIC and assembly fixture
 over loopback on both targets. It reads a key, watches a display RAM
-write and steps through the return to BASIC.
+write and steps through the return to BASIC. The mixed case additionally
+reads a two-dimensional array cell outside the preview, restores a
+statement breakpoint from a fresh build and checks the result of USR.

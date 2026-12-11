@@ -477,12 +477,12 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         change('backend', backend);
         assert.deepEqual(selected, [backend]);
         assert.equal(find('restore').props.disabled, false);
-        assert.match(text(find('backend-note')), /sends the BASIC listing.*BASIC stepping/);
+        assert.match(text(find('backend-note')), /sends the BASIC listing.*BASIC breakpoint.*F10.*F11/);
         click('restore');
         assert.deepEqual(requests.pop(), ['restore', {backend}]);
-        assert.throws(() => find('basic'));
+        assert.equal(find('basic').props.disabled, false);
         ref.current.resume('basic');
-        assert.equal(requests.length, 0);
+        assert.deepEqual(requests.pop(), ['basic', {addresses: [], watches: [], input: '', keys: [], backend}]);
         const lessons = [{id: 'basic-electron6502-starter-piano-en', source},
             {id: 'basic-electron6502-starter-intro-en-expanded', source: 'INTRO'}];
         update({lessons});
@@ -501,9 +501,9 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
                 return createAssemblySession(listing, {machine: 'electron', live: true});
             const {createCompiledElectronSession} = await import('../packages/crisp-basic/src/assembler/compiled-session.mjs');
             const {buildCrispBasicWasm} = await import('../services/crispbasic-wasm/server.mjs');
-            return createCompiledElectronSession(listing, {target: backend,
-                async build (source, target, {assembler, signal}) {
-                    return {bytes: await buildCrispBasicWasm({source, target, assembler}, signal), target};
+            return createCompiledElectronSession(listing, {target: backend, debug: true,
+                async build (source, target, {assembler, signal, debug}) {
+                    return {bytes: await buildCrispBasicWasm({source, target, assembler, debug}, signal), target};
                 }});
         };
         const session = await launch(source);
@@ -515,6 +515,22 @@ for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.match(text(find('status')), /Write.*&3000/);
         assert.match(text(find('pixel')), /&3000 = FF/);
         assert.throws(() => find('variables'));
+        update({snapshot: {...frame, backend, reason: 'breakpoint', event: {kind: 'basic', line: 8, basicLine: 90, depth: 1},
+            variables: {'title$': 'Piano', 'n%%': '9007199254740993'},
+            arrays: {'score%': {bounds: [12, 7], values: ['1', '2'], partial: true}}}});
+        assert.match(text(find('status')), /BASIC breakpoint.*Line 8.*BASIC 90.*Depth 1/);
+        const pane = find('variables');
+        assert.match(text(pane), /title\$ = "Piano".*n%% = 9007199254740993.*score%.*1, 2, …/);
+        const indices = pane.findByType('input');
+        for (const value of ['1', '0,-1', '13,0', '2,8', '0,,3', '2,3.5']) {
+            act(() => indices.props.onChange({target: {value}}));
+            assert.equal(pane.findByType('button').props.disabled, true);
+        }
+        act(() => indices.props.onChange({target: {value: '12, 7'}}));
+        assert.equal(pane.findByType('button').props.disabled, false);
+        act(() => { pane.findByType('button').props.onClick(); });
+        assert.deepEqual(requests.pop(), ['inspect', {backend, element: {name: 'score%', indices: [12, 7]}}]);
+        update({snapshot: {...frame, live: true, backend}});
         click('back');
         const [rewind, controls] = requests.pop();
         assert.equal(controls.backend, backend);

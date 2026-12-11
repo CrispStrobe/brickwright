@@ -38,15 +38,16 @@ test('debug protocol validators and default non-debug invariance', () => {
     assert.equal(compileSource(sample).c, compileSource(sample, {debug: false}).c);
     assert.doesNotMatch(compileSource(sample).c, /cb_debug_hook/);
     assert.throws(() => compileSource(sample, {debug: 'true'}), TypeError);
-    const wasm = compileSource(sample, {target: 'wasm32-wasi', debug: true});
-    assert.equal(wasm.metadata.debugProtocol, 1);
-    assert.equal(wasm.metadata.numericProfile, 'binary64');
-    assert.match(wasm.c, /import_module\("crispbasic_debug"\), import_name\("read_command"\)/);
-    assert.doesNotMatch(wasm.c, /CRISPBASIC_DBG_(?:EVT|CMD)_FD|#include <poll.h>/);
-    assert.doesNotMatch(compileSource(sample, {target: 'wasm32-wasi'}).c, /crispbasic_debug|cb_debug_hook/);
-    assert.throws(() => compileSource('10 REM debugger\n20 PRINT POINT(0,0)\n', {target: 'wasm32-wasi', debug: true}),
-        error => error.code === 'unsupported-graphics-target' && error.line === 2 && error.basicLine === 20);
-    assert.throws(() => compileSource(sample, {target: 'wasm32-brickwright', debug: true}), TypeError);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const wasm = compileSource(sample, {target, debug: true});
+        assert.equal(wasm.metadata.debugProtocol, 1);
+        assert.equal(wasm.metadata.numericProfile, 'binary64');
+        assert.match(wasm.c, /import_module\("crispbasic_debug"\), import_name\("read_command"\)/);
+        assert.doesNotMatch(wasm.c, /CRISPBASIC_DBG_(?:EVT|CMD)_FD|#include <poll.h>/);
+        assert.doesNotMatch(compileSource(sample, {target}).c, /crispbasic_debug|cb_debug_hook/);
+        assert.throws(() => compileSource('10 REM debugger\n20 PRINT POINT(0,0)\n', {target, debug: true}),
+            error => error.code === 'unsupported-graphics-target' && error.line === 2 && error.basicLine === 20);
+    }
     assert.throws(() => compileSource(sample, {target: 'pico', debug: true}), TypeError);
     assert.throws(() => compileSource(sample, {target: 'native', numericProfile: 'portable-integer', debug: true}), TypeError);
     assert.throws(() => compileSource(sample, {debug: true, allowNativeGraphics: true}), TypeError);

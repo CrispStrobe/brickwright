@@ -176,20 +176,30 @@ no build. A compiled restore requires choosing its matching target.
 ASM-11e now separates [completed Starter work](BBC-BASIC-6502.md#save-completed-starter-work)
 from the live input journal. The editor prepares line-preserving transfer
 hooks and supplies each expanded listing with its own local record.
-All 76 listing scripts completed in the interpreter and all 152 target
-combinations generated C. The new transfer path still needs real compiled
-runs and rendered browser checks. Reopen a project in a fresh editor,
-load its progress, switch language and backend, edit one activity and
-verify that a failed import or full storage leaves the previous save intact.
+The [worker tests](../test/basic-electron-compiled-matrix.test.mjs)
+ran all 76 listings on both compiled targets with debugging on and off.
+For the 38 Expanded listings on each target the debugger stopped at USR,
+inspected the caller, watched the write to &72, restored the guest, stepped
+one instruction and returned through RTS to BASIC. That covered 76 clean
+runs and 64 more with records saved in the other language. The final
+instruction counts, &72, &73 and activity state matched the source worker.
 
-The next debugger check is the optimized editor against a configured
-service. Exercise a stopped build, project load, restored audio and a fresh
-run on a different backend. Follow with WASI BASIC breakpoints, variable
-inspection and replay across a BASIC stop plus a guest write in one call.
-The Brickwright target currently exposes CPU stops only.
+Both compiled backends now share [BASIC and 6502 controls](BBC-BASIC-6502.md#trace-a-piano-note-in-compiled-basic).
+On Chromium 141 with a local compiler the editor stopped at BASIC line
+120, showed the indexed score, entered CLC, watched &73, restored the
+store and returned to BASIC at line 130 with pitch%=101. A separate
+19-activity run alternated compiled targets, reopened the project in
+a fresh offline context, reset and imported JSON and continued PIANO in
+German without changing SOLVER. Failed imports and a full storage quota
+are covered by the editor tests.
 
-**Planned as separate slices:** JavaScript source debugging; integration
-of the existing [compiled CrispBASIC debug protocol](../packages/crisp-basic/docs/debug-protocol.md).
+Repeat on a deployed isolated origin with the matching compiler. Include
+cancellation during a build, audio after replay and a fresh run on another
+backend. Original 32 KiB workspace, cassette and timing comparisons remain
+separate from the host-backed teaching environment.
+
+**Other profiles** still need JavaScript source debugging and wider adoption
+of the [compiled CrispBASIC debug protocol](../packages/crisp-basic/docs/debug-protocol.md).
 Prioritize other runtimes by verified supplier hooks.
 
 **Done when, per slice:** the real runtime proves its advertised breakpoint,

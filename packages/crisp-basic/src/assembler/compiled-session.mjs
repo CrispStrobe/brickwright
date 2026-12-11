@@ -42,9 +42,10 @@ function decode(text, source, target) {
         requireValid(Array.isArray(row) && row.length === 4);
         const [request, reason, instructions, old] = row;
         requireValid(Number.isInteger(instructions) && instructions >= 0 && instructions <= limit &&
-            ['input', 'slice', 'cpu', 'address', 'write', 'patch'].includes(reason));
+            ['input', 'slice', 'cpu', 'address', 'write', 'patch', 'basic', 'breakpoint'].includes(reason));
         limit = instructions;
         const reply = electronReply(request);
+        requireValid(reply.command !== 'inspect');
         if (reply.command === 'patch') {
             requireValid(i > 0 && reason === 'patch' && literalByte(old));
             const index = reply.line - 1, match = immediate.exec(lines[index]);
@@ -60,12 +61,12 @@ function decode(text, source, target) {
 
 // A worker can wait a long time for its user. Bound each active request,
 // including a whole replay, independently of time spent at the controls.
-function launch(bytes, starterData) {
+function launch(bytes, starterData, mixedDebug) {
     const session = createCompiledWasmSession({timeoutMs: 0x7fffffff});
     let send, pending, text = '';
     const receive = () => new Promise((resolve, reject) => { pending = {resolve, reject}; });
     const entry = receive();
-    session.run(bytes, {assembler: 'nmos6502', machine: 'electron', starterData,
+    session.run(bytes, {assembler: 'nmos6502', machine: 'electron', starterData, mixedDebug,
         onStdout(chunk) {
             for (let i = 0; i < chunk.length; i += 8192)
                 text += String.fromCharCode(...chunk.subarray(i, i + 8192));
@@ -88,8 +89,8 @@ function launch(bytes, starterData) {
     }};
 }
 
-export function createCompiledElectronSession(source, {target, build, starterData, timeoutMs = 30000} = {}) {
-    if (!['wasm32-wasi', 'wasm32-brickwright'].includes(target) || typeof build !== 'function' ||
+export function createCompiledElectronSession(source, {target, build, starterData, debug = false, timeoutMs = 30000} = {}) {
+    if (!['wasm32-wasi', 'wasm32-brickwright'].includes(target) || typeof build !== 'function' || typeof debug !== 'boolean' ||
         typeof source !== 'string' || source.length > 65536 || !Number.isInteger(timeoutMs) ||
         timeoutMs < 1 || timeoutMs > 0x7fffffff) throw new TypeError('Invalid compiled Electron session options');
     starterData = copyStarterData(starterData);
@@ -111,7 +112,7 @@ export function createCompiledElectronSession(source, {target, build, starterDat
             });
             let artifact;
             try {
-                artifact = await Promise.race([cancelled, build(original, target, {signal, assembler: 'nmos6502'})]);
+                artifact = await Promise.race([cancelled, build(original, target, {signal, assembler: 'nmos6502', ...(debug && {debug})})]);
                 signal.throwIfAborted();
             } finally { signal.removeEventListener('abort', cancel); }
             if (artifact.target !== target || !(artifact.bytes instanceof Uint8Array))
@@ -119,7 +120,7 @@ export function createCompiledElectronSession(source, {target, build, starterDat
             bytes = Uint8Array.from(artifact.bytes);
         }
         worker?.cancel();
-        worker = launch(bytes, starterData);
+        worker = launch(bytes, starterData, debug);
         frame = await worker.entry;
         requireValid(frame.reason === 'entry');
     }
@@ -129,7 +130,7 @@ export function createCompiledElectronSession(source, {target, build, starterDat
     };
     function snapshot(reason = frame.reason, message = frame.message) {
         const cpu = ['cpu', 'write', 'address'].includes(frame.reason);
-        return {...frame, reason, message, variables: {}, arrays: {}, backend: target, live: true,
+        return {variables: {}, arrays: {}, ...frame, reason, message, backend: target, live: true,
             event: cpu ? {kind: 'cpu', step: frame.lastStep} : frame.event,
             canBack: canBack(), canCheckpoint: !!rows?.length && frame.reason !== 'end'};
     }
@@ -171,13 +172,23 @@ export function createCompiledElectronSession(source, {target, build, starterDat
                 rows, frame: value, check: checksum([current, target, rows, value])})};
         }
         if (command === 'back' && worker) return back();
+        if (command === 'inspect' && worker) {
+            if (frame.event?.kind !== 'basic') return snapshot('rejected', 'Inspect an array at a BASIC stop');
+            const {name, indices} = options.element ?? {};
+            const reply = electronReply({command, name, indices});
+            const next = await worker.advance(reply);
+            requireValid(next.reason === 'inspection');
+            // Reads are side-effect free. Leave the stop, history and checksum unchanged.
+            return {...snapshot(), arrayCell: next.arrayCell};
+        }
         let action;
         if (command === 'patch' && worker) {
             action = edit(current, options.source);
             if (!action) return snapshot('rejected', 'Change exactly one immediate byte on its own line');
-        } else if (command === 'continue' || command === 'step') {
-            const {keys, input, elapsedCs, addresses, watches} = options;
-            action = {reply: electronReply({command, keys, input, elapsedCs, addresses, watches})};
+        } else if (command === 'continue' || command === 'step' || (debug && command === 'basic')) {
+            const {keys, input, elapsedCs, addresses, watches, lines} = options;
+            action = {reply: electronReply({command, keys, input, elapsedCs, addresses, watches,
+                ...(debug && {lines})})};
         } else throw new Error('Unsupported compiled Electron debugger command');
         if (!worker) await start(source);
         const next = await worker.advance(action.reply);

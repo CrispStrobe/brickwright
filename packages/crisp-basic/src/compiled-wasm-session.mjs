@@ -191,7 +191,7 @@ function receiveGraphics(active, message) {
 
 // Only one callback can own the suspended WASM stack at a time. Both
 // transports share backpressure, cancellation and the ordered sequence.
-function debugChannel(onDebug, onElectronStop) {
+function debugChannel(onDebug, onElectronStop, mixedDebug) {
     if (onDebug === undefined && onElectronStop === undefined) return null;
     if (onDebug !== undefined && typeof onDebug !== 'function') throw new TypeError('onDebug must be a function');
     if (onElectronStop !== undefined && typeof onElectronStop !== 'function')
@@ -202,7 +202,7 @@ function debugChannel(onDebug, onElectronStop) {
     const header = Int32Array.BYTES_PER_ELEMENT;
     const buffer = new SharedArrayBuffer(header + (onElectronStop ? MAX_ELECTRON_REPLY_BYTES : MAX_DEBUG_COMMAND_BYTES));
     return {reply: new Int32Array(buffer, 0, 1), replyBytes: new Uint8Array(buffer, header),
-        callback: onDebug, onElectronStop, controller: new AbortController(), sequence: 0, expected: 'entry', depth: 0,
+        callback: onDebug, onElectronStop, mixedDebug, controller: new AbortController(), sequence: 0, expected: 'entry', depth: 0,
         breakpoints: null, pending: false, error: null};
 }
 
@@ -218,7 +218,14 @@ function receiveDebug(active, message) {
         if (!callback) throw new Error('Missing callback for this debugger');
         if (electron) {
             event = message.event;
-            if (!['entry', 'input', 'slice', 'address', 'write', 'cpu', 'patch', 'rejected'].includes(event?.reason) ||
+            const basic = ['basic', 'breakpoint', 'inspection'].includes(event?.reason);
+            if (basic && (!channel.mixedDebug || event.event?.kind !== 'basic' ||
+                !Number.isSafeInteger(event.event.line) || event.event.line < 1 ||
+                !Number.isSafeInteger(event.event.basicLine) || event.event.basicLine < 0 ||
+                !Number.isSafeInteger(event.event.depth) || event.event.depth < 0 ||
+                !event.variables || !event.arrays || (event.reason === 'inspection' && !event.arrayCell)))
+                throw new Error('Invalid mixed BASIC stop');
+            if ((!basic && !['entry', 'input', 'slice', 'address', 'write', 'cpu', 'patch', 'rejected'].includes(event?.reason)) ||
                 (message.sequence === 1) !== (event.reason === 'entry') || channel.expected === 'inspect' ||
                 !(event.memory instanceof Uint8Array) || event.memory.length !== 65536 ||
                 !(event.electron?.pixels instanceof Uint8Array) || event.electron.pixels.length > 640 * 256 ||
@@ -399,7 +406,7 @@ export class CompiledWasmSession {
             if (this.#active) throw sessionError('busy', 'Compiled WASM session is already running');
             if (lastRunId === Number.MAX_SAFE_INTEGER) throw new Error('Compiled WASM run identifiers exhausted');
             graphics = graphicsChannel(onGraphics, copied.maxGraphicsRequests);
-            debug = debugChannel(onDebug, onElectronStop);
+            debug = debugChannel(onDebug, onElectronStop, copied.mixedDebug);
             stream = outputChannel(onStdout, onStderr, copied.maxOutputBytes, Boolean(graphics || debug));
         } catch (error) { return Promise.reject(error); }
 

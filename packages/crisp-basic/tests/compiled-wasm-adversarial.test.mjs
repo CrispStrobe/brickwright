@@ -332,12 +332,37 @@ test('direct WASM debugger checks the full import set and exact argument and res
     const mixed = probe({imports: [...debugImports, millis], body: call => [...call('millis'), 0x1a]});
     let calls = 0;
     const simulationHost = {millis() { calls++; return 0; }};
-    for (const application of [mixed, await WebAssembly.compile(mixed)]) {
-        for (const options of [{}, {simulationHost}])
-            await assert.rejects(runCompiledWasm(application, {onDebug: () => 'continue', ...options}),
-                {code: 'invalid-abi', message: /Brickwright simulation imports/});
+    const applications = [mixed, await WebAssembly.compile(mixed)];
+    for (const application of applications) {
+        await assert.rejects(runCompiledWasm(application, {onDebug: () => 'continue'}), {code: 'missing-simulation'});
+        await assert.rejects(runCompiledWasm(application, {simulationHost}), {code: 'missing-debug'});
     }
     assert.equal(calls, 0);
+    for (const application of applications) {
+        const result = await runCompiledWasm(application, {onDebug: () => 'continue', simulationHost});
+        assert.equal(result.exitCode, 0);
+    }
+    assert.equal(calls, 2);
+});
+
+test('Electron statement probe requires the full debugger ABI and an explicit mixed session', async () => {
+    const hook = {module: 'crispbasic_debug', name: 'probe', signature: [[I32], [I32]]};
+    const basic = {onDebug: () => 'continue'};
+    const live = {assembler: 'nmos6502', machine: 'electron', onElectronStop: () => ({}), mixedDebug: true};
+    for (const imports of [[hook], [hook, debugImports[0]], [hook, debugImports[1]], [...debugImports, hook, hook],
+        [...debugImports, {...hook, signature: [[], [I32]]}], [...debugImports, {...hook, signature: [[I32], []]}]]) {
+        await assert.rejects(runCompiledWasm(probe({imports}), live), {code: 'invalid-abi'});
+    }
+    const previous = probe({imports: debugImports});
+    for (const wasm of [previous, await WebAssembly.compile(previous)])
+        await assert.rejects(runCompiledWasm(wasm, live), {code: 'missing-debug'});
+
+    // Ordinary onDebug callers can still run a new NMOS command. The probe
+    // never requests an unprompted pause outside the mixed controller.
+    const wasm = probe({imports: [...debugImports, hook], body: call => equals(call('probe', constant(5)), 0)});
+    assert.equal((await runCompiledWasm(wasm, basic)).exitCode, 0);
+    await assert.rejects(runCompiledWasm(wasm, {...basic, ...live}), {code: 'invalid-options'});
+    await assert.rejects(runCompiledWasm(wasm, {mixedDebug: true}), {code: 'invalid-options'});
 });
 
 test('direct WASM debugger accepts a fragmented 1 MiB event and rejects the next payload byte', async () => {

@@ -230,8 +230,8 @@ the choice.
 | Execution | How to use it |
 | --- | --- |
 | Interpreter (offline) | The default. Use F9 to break on BASIC lines, F10 to advance to BASIC, or inspect variables and arrays. |
-| Wasm · WASI | Compile the active listing for WASI. Use F11 to step the 6502, **After PC** to stop after an address and **On write** to watch RAM. |
-| Wasm · Brickwright | Compile for the Brickwright target and use the same CPU debugger and Electron devices. This profile does not attach a GPIO circuit. |
+| Wasm · WASI | Compile for WASI. Use F9 for a source breakpoint, F10 for BASIC and F11 for the 6502. Read scalars and array cells at BASIC stops. |
+| Wasm · Brickwright | Use the same mixed debugger and Electron devices with the Brickwright compiler target. This profile has no attached GPIO circuit. |
 
 Both Wasm choices use the [configured build service](../services/crispbasic-wasm/README.md#electron-debugger)
 and require an isolated page with shared memory. The panel explains a missing
@@ -248,7 +248,36 @@ With **Run**, the initial Input box is sent once. **Play live** starts with
 the keyboard instead. At a compiled pause, **Continue** reopens the live
 display. F11 runs to the next guest instruction or input wait. The CPU
 listing, register view, video, sound, heat map and **Edit operand** work
-on both targets. Use the interpreter for BASIC source stops and variables.
+on both targets.
+
+### Trace a PIANO note in compiled BASIC
+
+1. Choose **Starter · PIANO · EN** in the teaching edition, then select
+   either Wasm target. Find `playPitch%=USR(extra%) AND 255`. Click the
+   gutter there or put the cursor on that line and press F9.
+2. Choose **Play live** and press **A**. At the breakpoint the Variables
+   pane shows `A% = 100`. The assignment is still pending. F11 executes
+   `STA &72`. Look for hexadecimal `64` in A and in memory at `&72`.
+3. Set **On write** to `&73`. For an octave higher, use **Edit operand**
+   to change `ADC #0` to `ADC #48` and apply the change. Continue to the
+   watched store. Expect `94` in hexadecimal, or 148 in decimal.
+4. Save a checkpoint if you want to revisit the store. Press F10 to run
+   through RTS. The next BASIC statement is SOUND. Inspect `playPitch%`
+   for 148, or 100 if you kept the original operand. Clear the watch,
+   continue and press **Q** to exit.
+
+BASIC stops show the editor line, BASIC line number and call depth. Each
+resume uses the current set of up to 64 editor lines. A breakpoint can
+stop on successive statements separated by a colon. New breakpoints also
+apply when set during a 6502 pause. F10 enters procedures and functions
+and can first encounter an input wait, address stop or watched write.
+
+To inspect an array, enter one zero-based index per dimension, separated
+by commas, and choose **Read**. Bounds are inclusive. Reading a cell
+does not advance the program. Previews show up to 16 cells per array,
+128 cells total, with an ellipsis for more. The
+[worked example](../packages/crisp-basic/examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr)
+uses `score%(1)` and shows where the program stores a USR result.
 
 ### Continue a paused project
 
@@ -485,11 +514,26 @@ a WASI SDK 25 installation. Run these commands in the repository root.
 BW_ELECTRON_MATRIX=1 node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs \
   test/basic-6502-*.test.mjs test/crispbasic-wasm-build.test.mjs
 BW_ELECTRON_MATRIX=1 node --test test/basic-electron-compiled-matrix.test.mjs
+BW_ELECTRON_MATRIX=1 BW_ELECTRON_DEBUG=1 node --test test/basic-electron-compiled-matrix.test.mjs
 ```
 
-The first command exercises the panel and the project archive. The second
-builds 76 gallery listings twice through a loopback service. It delivers
-one key at a time and compares final instruction counts and the two bytes
-at `&72` and `&73` with source execution. These checks cover the supplied
-input paths. They do not establish compatibility with original Electron RAM
-or exact video and interrupt timing.
+Each matrix builds all 76 listings for both targets through a loopback
+service and compares instruction counts, `&72`, `&73` and saved records
+with source execution. The debug pass also breaks on each Expanded USR,
+restores the watched store and checks the return to BASIC.
+
+To run the Chromium test, set the same loopback endpoint for both the
+integrated build and test. The script starts and closes its own service.
+
+```sh
+export BW_CRISPBASIC_WASM_ENDPOINT=http://127.0.0.1:18087/compile
+NODE_ENV=production npm --prefix packages/scratch-gui run build
+BW_ELECTRON_BROWSER=1 node scripts/verify-code-basic-6502.mjs
+```
+
+The browser drives both compiled debuggers, runs all 19 English Expanded
+activities across alternating targets and reloads the combined project
+offline in a separate warmed browser. The offline run uses the interpreter.
+Compiled checkpoint restoration still needs a matching compiler. These
+tests cover the supplied input paths. Physical Electron RAM and exact
+video and interrupt timing need separate checks.

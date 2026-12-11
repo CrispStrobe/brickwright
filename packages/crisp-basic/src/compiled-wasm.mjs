@@ -24,7 +24,7 @@ const errno = Object.freeze({SUCCESS: 0, BADF: 8, FAULT: 21, INVAL: 28, SPIPE: 7
 const I32 = 0x7f, I64 = 0x7e;
 const graphicsSignature = [[I32, I32, I32, I32, I32], [I32]];
 const fileSignature = [[I32, I32, I32, I32], [I32]];
-const debugSignatures = Object.freeze({write: [[I32, I32], []], read_command: [[I32, I32], [I32]]});
+const debugSignatures = Object.freeze({probe: [[I32], [I32]], write: [[I32, I32], []], read_command: [[I32, I32], [I32]]});
 export const WASM_DEBUG_COMMANDS = Object.freeze(['step', 'next', 'stepOut', 'continue', 'inspect']);
 const signatures = Object.freeze({
     args_get: [[I32, I32], [I32]], args_sizes_get: [[I32, I32], [I32]],
@@ -152,12 +152,11 @@ function allowedImport(item) {
 function hasDebugTransport(imports, liveElectron = false) {
     const debugImports = imports.filter(item => item.module === 'crispbasic_debug');
     if (!debugImports.length) return false;
-    if (debugImports.length !== 2 || new Set(debugImports.map(item => item.name)).size !== 2)
+    const names = new Set(debugImports.map(item => item.name));
+    if (debugImports.length !== names.size || !names.has('write') || !names.has('read_command'))
         fail('invalid-abi', 'Compiled WASM debugging requires both write and read_command exactly once');
     if (!liveElectron && imports.some(item => item.module === 'crispbasic_graphics'))
         fail('invalid-abi', 'Combined compiled WASM graphics and debugging requires live Electron');
-    if (imports.some(item => item.module === 'crispbasic'))
-        fail('invalid-abi', 'Compiled WASI debugging cannot use Brickwright simulation imports');
     return true;
 }
 
@@ -189,7 +188,7 @@ export function validateWasmDebugEvent(event, expected, depth, breakpoints) {
 
 // A stop or snapshot may arrive in many small guest writes. Keep one bounded
 // buffer and accept one command after the newline that completes each event.
-function wasmDebugTransport(onDebug, guestBuffer) {
+function wasmDebugTransport(onDebug, guestBuffer, mixed) {
     const bytes = new Uint8Array(1024 * 1024);
     let length = 0, pendingEvent = null, expected = 'entry', depth = 0;
     let breakpoints, pendingCommand;
@@ -204,11 +203,21 @@ function wasmDebugTransport(onDebug, guestBuffer) {
         let event;
         try { event = parseDebugEvent(latin1(bytes.subarray(0, length))); }
         catch (error) { fail('invalid-debug', errorText(error)); }
-        validateWasmDebugEvent(event, expected, depth, breakpoints);
+        if (mixed) {
+            // The mixed controller inspects several bindings inside the worker
+            // before publishing a single screen + RAM + BASIC stop to the UI.
+            if (expected === 'entry' || expected === 'continue') {
+                if (event.event !== 'stopped' || (expected === 'entry' ?
+                    event.reason !== 'entry' || event.depth !== 0 :
+                    event.reason !== 'pause' || !mixed.probe(event.line)))
+                    fail('invalid-debug', 'Unexpected mixed BASIC stop');
+            } else if (event.event !== expected) fail('invalid-debug', 'Unexpected BASIC inspection response');
+        } else validateWasmDebugEvent(event, expected, depth, breakpoints);
         if (event.event === 'stopped') depth = event.depth;
         return event;
     }
     const imports = {
+        probe: line => Number(mixed?.probe(line) ?? false),
         write(pointer, size) {
             const fragment = guestBuffer(pointer, size);
             if (pendingEvent || pendingCommand)
@@ -237,6 +246,12 @@ function wasmDebugTransport(onDebug, guestBuffer) {
                 return size;
             }
             if (!pendingEvent) fail('invalid-debug', 'Debugger requested a command without a complete event');
+            if (mixed) {
+                const {command, payload, response} = mixed.debug(pendingEvent);
+                expected = response;
+                pendingEvent = null;
+                return writeCommand(encodeDebugCommand(command, payload), guestBuffer(pointer, capacity));
+            }
             let command;
             try { command = onDebug(pendingEvent); }
             catch (error) { fail('debug-callback', `onDebug: ${errorText(error)}`); }
@@ -261,7 +276,8 @@ function wasmDebugTransport(onDebug, guestBuffer) {
         }
     };
     return {imports, finish() {
-        if (length || pendingEvent || pendingCommand || expected === 'inspect')
+        if (length || pendingEvent || pendingCommand || expected === 'inspect' ||
+            (mixed && expected !== 'entry' && expected !== 'continue'))
             fail('invalid-debug', 'Incomplete compiled WASM debugger exchange at exit');
     }};
 }
@@ -394,7 +410,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
             'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
             'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace',
-            'assembler', 'machine', 'keys', 'starterData', 'onElectronStop', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
+            'assembler', 'machine', 'keys', 'starterData', 'mixedDebug', 'onElectronStop', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
         const {assembler, onAssembly, onGuestStep, onGuestCall, maxGuestInstructions, onElectronStop} = options;
         if (assembler !== undefined && (typeof assembler !== 'string' || !Object.hasOwn(guestModules, assembler)))
@@ -411,10 +427,13 @@ export async function runCompiledWasm(wasm, options = {}) {
             fail('invalid-options', 'Electron provides its own graphics host');
         if (onElectronStop !== undefined && (!electron || typeof onElectronStop !== 'function'))
             fail('invalid-options', 'onElectronStop requires an Electron machine and a function');
+        const {mixedDebug = false} = options;
+        if (typeof mixedDebug !== 'boolean' || mixedDebug && (!onElectronStop || options.onDebug !== undefined))
+            fail('invalid-options', 'Mixed debugging requires a live Electron session without a separate onDebug callback');
         const input = inputBytes(options.input ?? '');
         if (onElectronStop && input.length > 65536) fail('input-limit', 'Electron input queue exceeds 64 KiB');
         const live = onElectronStop && createLiveElectron({
-            machine: electron, input: latin1(input), onStop: onElectronStop, onGuestStep, maxGuestInstructions,
+            machine: electron, mixedDebug, input: latin1(input), onStop: onElectronStop, onGuestStep, maxGuestInstructions,
             fail: (code, error) => fail(code, errorText(error))
         });
         const mos = assembler === 'nmos6502' || assembler === 'w65c02' ? createBBCMos({
@@ -498,6 +517,8 @@ export async function runCompiledWasm(wasm, options = {}) {
         if (required && assembler !== required)
             fail(guest ? 'assembler-mismatch' : 'missing-assembler', 'Guest assembly requires assembler: ' + required);
         const usesDebug = hasDebugTransport(imports, !!live);
+        if (mixedDebug && !imports.some(i => i.module === 'crispbasic_debug' && i.name === 'probe'))
+            fail('missing-debug', 'Recompile with debug and the NMOS 6502 profile for mixed debugging');
         const exports = WebAssembly.Module.exports(module);
         if (!exports.some(item => item.name === '_start' && item.kind === 'function') ||
             !exports.some(item => item.name === 'memory' && item.kind === 'memory'))
@@ -537,8 +558,8 @@ export async function runCompiledWasm(wasm, options = {}) {
             const view = checkMemory(), address = asU32(pointer), length = asU32(size);
             if (!range(address, length, view)) fail('invalid-debug', 'Debugger buffer outside compiled WASM memory');
             return new Uint8Array(view.buffer, address, length);
-        }) : null;
-        if (debug && !onDebug) fail('missing-debug', 'Compiled debugging imports require an onDebug host callback');
+        }, mixedDebug ? live : null) : null;
+        if (debug && !onDebug && !mixedDebug) fail('missing-debug', 'Compiled debugging imports require an onDebug host callback');
         const descriptor = fd => fd <= 2 && !closed.has(fd);
         const vectors = (pointer, count, resultPointer, view) => {
             if (count > MAX_IOVECS || !range(pointer, count * 8, view) || !range(resultPointer, 4, view)) return null;

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Run after building the GUI with its packaged CrispBASIC source modules.
 // node scripts/verify-code-basic-6502.mjs [directory-containing-index.html]
+// BW_ELECTRON_BROWSER=1 runs the mixed debugger and compiled transfer check.
+// Build the GUI and run this script with the same loopback endpoint, e.g.
+// BW_CRISPBASIC_WASM_ENDPOINT=http://127.0.0.1:18087/compile. Set WASI_SDK_PATH
+// for the compiler started by the test. The source suite needs neither.
 import assert from 'node:assert/strict';
 import {readFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
@@ -59,7 +63,7 @@ const source = page => editor(page).evaluate(el => el.cmTile.root.view.state.doc
 const profile = page => page.getByTestId('bw-basic-profile');
 const output = page => page.getByTestId('bw-basic-output');
 const button = (page, id) => page.getByTestId('bw-6502-' + id);
-const codeTab = page => page.getByRole('tab', {name: 'Code', exact: true}).click();
+const codeTab = page => page.getByRole('tab', {name: /^(?:Code|Skripte)$/}).click();
 const screenshot = (page, name) => artifacts && page.screenshot({path: path.join(artifacts, name + '.png')});
 const run = page => page.getByTestId('bw-basic-run').click();
 async function activeLine (page, text, reason, number) {
@@ -85,7 +89,7 @@ async function assertNumbers (page, expected) {
     assert.deepEqual((await output(page).textContent()).trim().split(/\s+/).map(Number), expected);
 }
 
-async function enter (page, cacheShell = false) {
+async function enter (page, cacheShell = false, german = false) {
     await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
     const url = 'http://127.0.0.1:' + server.address().port + '/';
     page.setDefaultTimeout(shareOfBudget(1 / 6, 30_000));
@@ -100,7 +104,7 @@ async function enter (page, cacheShell = false) {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-right-pane-hidden', '1');
     });
-    const response = await page.goto(url);
+    const response = await page.goto(german ? url + '?locale=de' : url);
     assert.ok(response.ok(), 'Build a GUI with the 6502 assembler assets first');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     // Only a navigation controlled by the service worker warms the app shell.
@@ -293,7 +297,7 @@ async function saveSong (page, keys, notes, project) {
     for (const key of keys) await page.keyboard.press(key);
     await Promise.all([worker.waitForEvent('close'), page.keyboard.press('q')]);
     await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
-    await button(page, 'progress').locator('summary').click();
+    await openProgress(page);
     await button(page, 'save-work').click();
     await page.waitForFunction(n => JSON.parse(localStorage.getItem('bw-code-autosave'))?.electronStarter
         ?.state.piano['pianoTotal%'] === n, notes.length);
@@ -581,10 +585,244 @@ async function cancel (page) {
     console.log('PASS Stop, profile switch and edit terminate workers, unsupported opcode and CALL recovery');
 }
 
-const newPage = () => browser.newPage({locale: 'en-US', viewport: {width: 1140, height: 1080}});
+const compiledURL = process.env.BW_CRISPBASIC_WASM_ENDPOINT || 'http://127.0.0.1:18087/compile';
+const targets = ['wasm32-wasi', 'wasm32-brickwright'];
+const mixedSource = `10 MODE 0
+20 DIM extra% 15,score%(42)
+30 P%=extra%
+40 [OPT 2
+50 CLC
+60 ADC #48
+70 STA &73
+80 RTS
+90 ]
+100 score%(1)=53
+110 A%=score%(1)
+120 pitch%=USR(extra%) AND 255
+130 score%(2)=pitch%
+140 PRINT ;pitch%
+150 END
+`;
+async function mixedTrace (page, target) {
+    await button(page, 'backend').selectOption(target);
+    await typeIntoEditor(page, mixedSource);
+    await moveCursor(page, 'pitch%=USR');
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor();
+    await page.keyboard.press('F5');
+    await activeLine(page, 'pitch%=USR', 'breakpoint', 12);
+    assert.match(await button(page, 'variables').innerText(), /A% = 53/);
+    assert.match(await button(page, 'variables').innerText(), /score%.*53/);
+    const indices = page.getByLabel('score% · Indices');
+    await indices.fill('43');
+    const read = button(page, 'variables').getByRole('button', {name: 'Read'});
+    assert.ok(await read.isDisabled());
+    await indices.fill('1');
+    await read.click();
+    await button(page, 'array-cell').filter({hasText: 'score%(1) = 53'}).waitFor();
+    // A real .sb3 can be opened locally without recompiling the listing.
+    // Only an explicit restore may reach the service.
+    await button(page, 'checkpoint').click();
+    await button(page, 'saved').waitFor();
+    await button(page, 'stop').click();
+    const project = {name: 'USR-' + target + '.sb3', id: 'electron6502', source: mixedSource};
+    const bytes = await saveProject(page, project, code => {
+        assert.equal(code.electronCheckpoint.backend, target);
+        assert.deepEqual(code.electronCheckpoint.lines, [12]);
+        assert.equal(JSON.parse(code.electronCheckpoint.history).rows.at(-1)[1], 'breakpoint');
+    });
+    const count = serviceRequests.length;
+    await typeIntoEditor(page, ordinary);
+    await openProject(page, bytes, project);
+    await button(page, 'saved').waitFor();
+    assert.equal(await button(page, 'backend').inputValue(), 'source');
+    assert.ok(await button(page, 'restore').isDisabled());
+    await button(page, 'backend').selectOption(target);
+    assert.equal(serviceRequests.length, count);
+    await button(page, 'restore').click();
+    await activeLine(page, 'pitch%=USR', 'restored', 12);
+    assert.match(await button(page, 'variables').innerText(), /A% = 53/);
+    await button(page, 'forget').click();
+    await button(page, 'saved').waitFor({state: 'detached'});
+    await moveCursor(page, 'pitch%=USR');
+    await page.keyboard.press('F9');
+    await page.locator('.cm-bw-breakpoint').waitFor({state: 'detached'});
+    await page.keyboard.press('F11');
+    await activeLine(page, 'CLC', 'cpu', 5);
+    assert.match(await button(page, 'registers').innerText(), /A 35/);
+    await button(page, 'watches').fill('&73');
+    await button(page, 'continue').click();
+    await activeLine(page, 'STA &73', 'write', 7);
+    assert.equal(await button(page, 'ram').locator('.watched.written').innerText(), '65');
+    assert.match(await button(page, 'registers').innerText(), /A 65/);
+    await button(page, 'checkpoint').click();
+    await button(page, 'saved').waitFor();
+    await button(page, 'stop').click();
+    await button(page, 'restore').click();
+    await activeLine(page, 'STA &73', 'restored', 7);
+    await button(page, 'ram').locator('input').fill('&0060');
+    assert.equal(await button(page, 'ram').locator('.watched.written').innerText(), '65');
+    await button(page, 'basic').click();
+    await activeLine(page, 'score%(2)=pitch%', 'basic', 13);
+    assert.match(await button(page, 'variables').innerText(), /pitch% = 101/);
+    await editor(page).focus();
+    await page.keyboard.press('F10');
+    await activeLine(page, 'PRINT ;pitch%', 'basic', 14);
+    assert.match(await button(page, 'variables').innerText(), /score%.*53.*101/);
+    await screenshot(page, 'compiled-' + target);
+    await button(page, 'watches').fill('');
+    await button(page, 'continue').click();
+    await assertNumbers(page, [101]);
+    await button(page, 'forget').click();
+    await button(page, 'saved').waitFor({state: 'detached'});
+    console.log('PASS ' + target + ' · BASIC breakpoint, array, F11, watched store, checkpoint replay, F10 and USR result');
+}
+
+async function openProgress (page) {
+    const details = button(page, 'progress');
+    if (await details.getAttribute('open') === null) await details.locator('summary').click();
+}
+async function exportProgress (page) {
+    const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'export-work').click()]);
+    assert.equal(file.suggestedFilename(), 'Electron-Starter.json');
+    return JSON.parse(await readFile(await file.path(), 'utf8'));
+}
+
+async function importProgress (page, record) {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button(page, 'import-work').click()]);
+    await chooser.setFiles({name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(record))});
+    assert.deepEqual(await exportProgress(page), record);
+}
+
+async function germanControls (page, record) {
+    await enter(page, false, true);
+    await select(page, 'electron6502');
+    await pickLesson(page, starterLessons.find(row => row.id === 'starter-piano-de-expanded').title.de);
+    await button(page, 'backend').selectOption('wasm32-brickwright');
+    assert.equal(await button(page, 'basic').innerText(), 'Weiter bis BASIC');
+    await openProgress(page);
+    assert.equal(await button(page, 'import-work').innerText(), 'JSON importieren');
+    await importProgress(page, record);
+    assert.equal(await button(page, 'save-work').innerText(), 'Im Projekt sichern');
+    await button(page, 'save-work').click();
+    await button(page, 'load-work').waitFor();
+    await button(page, 'reset-work').click();
+    await button(page, 'save-work').waitFor({state: 'detached'});
+    await button(page, 'load-work').click();
+    assert.deepEqual(await exportProgress(page), record);
+    await screenshot(page, 'compiled-de');
+    await disconnect(page);
+    console.log('PASS German Starter progress controls, JSON and project reload without compiling');
+}
+
+async function compiledCollection (page) {
+    const starters = starterLessons.filter(row => row.id.endsWith('-en-expanded'));
+    assert.equal(starters.length, 19);
+    for (const [i, lesson] of starters.entries()) {
+        const target = targets[i % 2];
+        await pickLesson(page, lesson.title.en);
+        await button(page, 'backend').selectOption(target);
+        assert.equal(await button(page, 'input').inputValue(), lesson.assemblyInput);
+        // Record a known short score for the cross-language continuation.
+        if (lesson === pianoLesson) await button(page, 'input').fill('A SQ');
+        await button(page, 'continue').click();
+        const stop = page.locator('[data-testid="bw-6502-status"]:is([data-reason="paused"], [data-reason="end"])');
+        await stop.waitFor();
+        if (await stop.getAttribute('data-reason') === 'paused') await button(page, 'continue').click();
+        await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
+        assert.match(await button(page, 'status').innerText(), /[1-9]\d* instructions/);
+        console.log('PASS ' + target + ' · ' + lesson.title.en);
+    }
+    await openProgress(page);
+    const record = await exportProgress(page);
+    assert.equal(record.visits, 131071);
+    assert.deepEqual(record.state.piano['pianoScore%'].slice(0, 3), [321, 320, 323]);
+    for (const starter of starters) {
+        const name = starter.id.split('-')[1];
+        if (name === 'intro') assert.equal(record.state.selection, 2);
+        else assert.ok(record.state[name === 'clock' ? 'clockCs' : name] !== undefined, name);
+    }
+    await button(page, 'save-work').click();
+    await button(page, 'load-work').waitFor();
+    await pickLesson(page, introLesson.title.en);
+    const bytes = await saveProject(page, songProject, code => assert.deepEqual(code.electronStarter, record));
+    return {bytes, record};
+}
+
+async function offlineCollection (page, {bytes, record}) {
+    await enter(page, true);
+    const trigger = page.getByTestId('bw-code-examples-trigger');
+    await trigger.click();
+    const picker = page.getByTestId('bw-code-examples-picker');
+    await picker.getByRole('button', {name: lessons[0].title.en, exact: true}).waitFor();
+    await page.keyboard.press('Escape');
+    await picker.waitFor({state: 'hidden'});
+    await disconnect(page);
+    assert.ok((await page.reload()).fromServiceWorker());
+    await openProject(page, bytes, songProject);
+    await openProgress(page);
+    assert.equal(await button(page, 'save-work').count(), 0);
+    await button(page, 'load-work').click();
+    assert.deepEqual(await exportProgress(page), record);
+    await button(page, 'reset-work').click();
+    await button(page, 'save-work').waitFor({state: 'detached'});
+    await importProgress(page, record);
+    await pickLesson(page, starterLessons.find(row => row.id === 'starter-piano-de-expanded').title.en);
+    await button(page, 'live').click();
+    await button(page, 'live-state').filter({hasText: 'Waiting'}).waitFor();
+    await page.keyboard.press('d');
+    await page.keyboard.press('q');
+    await page.locator('[data-testid="bw-6502-status"][data-reason="end"]').waitFor();
+    await openProgress(page);
+    const changed = await exportProgress(page);
+    assert.deepEqual(changed.state.piano['pianoScore%'].slice(0, 4), [321, 320, 323, 325]);
+    assert.deepEqual(changed.state.solver, record.state.solver);
+    console.log('PASS independent offline .sb3, JSON export/reset/import and German PIANO extension with other records preserved');
+}
+
+// Compile only against the real loopback service. The separately warmed
+// interpreter below must recover the saved work with both origins closed.
+async function compiledBrowser () {
+    const endpoint = new URL(compiledURL);
+    assert.equal(endpoint.origin + '/compile', compiledURL);
+    assert.equal(endpoint.hostname, '127.0.0.1');
+    assert.equal(endpoint.protocol, 'http:');
+    const isolated = (_, response) => {
+        response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    };
+    server.prependListener('request', isolated);
+    page = await newPage();
+    await enter(page);
+    assert.ok(await page.evaluate(() => crossOriginIsolated));
+    const {createCrispBasicWasmServer} = await import('../services/crispbasic-wasm/server.mjs');
+    const compiler = createCrispBasicWasmServer({origins: [new URL(page.url()).origin]});
+    await new Promise((resolve, reject) => compiler.once('error', reject).listen(Number(endpoint.port), endpoint.hostname, resolve));
+    let collection;
+    try {
+        await select(page, 'electron6502');
+        for (const target of targets) await mixedTrace(page, target);
+        collection = await compiledCollection(page);
+        assert.ok(serviceRequests.length > 0 && serviceRequests.every(url => url === compiledURL), serviceRequests);
+        serviceRequests.length = 0;
+    } finally {
+        await new Promise(resolve => compiler.close(resolve));
+    }
+    await disconnect(page);
+    await page.close();
+    page = await newPage('de-DE');
+    await germanControls(page, collection.record);
+    await page.close();
+    server.removeListener('request', isolated);
+    page = await newPage();
+    await offlineCollection(page, collection);
+    assert.deepEqual(serviceRequests, []);
+    assert.deepEqual(errors, []);
+}
+
+const newPage = (locale = 'en-US') => browser.newPage({locale, viewport: {width: 1140, height: 1080}});
 let page;
-try {
-    if (artifacts) await mkdir(artifacts, {recursive: true});
+async function offlineBrowser () {
     page = await newPage();
     await enter(page);
     await languageService(page);
@@ -632,7 +870,7 @@ try {
     await restoreProject(page, electronSaved, electronProject);
     await screenshot(page, 'electron-reopened');
     await openProject(page, song, songProject);
-    await button(page, 'progress').locator('summary').click();
+    await openProgress(page);
     assert.equal(await button(page, 'save-work').count(), 0);
     await button(page, 'load-work').click();
     await button(page, 'save-work').waitFor();
@@ -643,6 +881,12 @@ try {
     assert.deepEqual(serviceRequests, []);
     assert.deepEqual(errors, []);
     console.log('PASS ' + browser.version() + ' · offline .sb3 imports rerun NMOS (180 44 0 192 64 0), W65C02 (0 0), Z80 (63) and Electron (&AA)');
+}
+
+try {
+    if (artifacts) await mkdir(artifacts, {recursive: true});
+    if (process.env.BW_ELECTRON_BROWSER === '1') await compiledBrowser();
+    else await offlineBrowser();
 } catch (error) {
     if (page && !page.isClosed()) {
         try {

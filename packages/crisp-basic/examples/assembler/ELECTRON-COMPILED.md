@@ -117,9 +117,10 @@ The edit affects the current DIM block. Reassembly or a new run restores
 the program's compiled operand. To keep the change, edit and recompile
 the BASIC source.
 
-For BASIC breakpoints, inspection and statement stepping, use
-`--debug` on WASI and supply the existing `onDebug` callback as well.
-The Brickwright target supports CPU stepping and watchpoints.
+Both compiled targets accept `--debug`. Use the [mixed session](#step-from-basic-into-usr)
+to control both languages from one prompt. The separate low-level
+[`onDebug` callback](../../docs/debug-protocol.md#compiled-wasi-debugger)
+still supports stepping into, over and out of BASIC procedures.
 The [Assembly Lab](ELECTRON.md) uses the source interpreter.
 
 ## Resume a compiled session
@@ -172,10 +173,67 @@ After 8,192 recorded replies, 250,000 guest instructions or 1 MiB of
 journal characters, a run can continue without further rewind or save.
 The Code document has a smaller shared size limit of 512 KiB.
 
-The adapter handles CPU stepping, address stops and write watches.
-For BASIC statement stepping and variable inspection in Code, choose
-the source interpreter. The low-level WASI debugger callback remains
-available separately.
+## Step from BASIC into USR
+
+Start a session with `debug: true`. The build callback must pass both
+`debug` and `assembler` to `compileSource`. The default remains a CPU-only
+session for callers with uninstrumented modules. Try this listing on
+`wasm32-wasi` and `wasm32-brickwright`.
+
+```basic
+10 MODE 0
+20 DIM extra% 15,score%(42)
+30 P%=extra%
+40 [OPT 2
+50 CLC
+60 ADC #48
+70 STA &73
+80 RTS
+90 ]
+100 score%(1)=53
+110 A%=score%(1)
+120 pitch%=USR(extra%) AND 255
+130 score%(2)=pitch%
+140 PRINT ;pitch%
+150 END
+```
+
+```js
+const session = createCompiledElectronSession(source, {target, build, debug: true});
+try {
+    const before = await session.resume('continue', {lines: [12]});
+    console.log(before.event.basicLine, before.variables['A%']); // 120, "53"
+    const read = await session.resume('inspect', {element: {name: 'score%', indices: [1]}});
+    console.log(read.arrayCell.value); // "53"
+    console.log((await session.resume('step')).lastStep.text); // CLC
+    const store = await session.resume('continue', {watches: [0x73]});
+    console.log(store.memory[0x73]); // 101
+    const after = await session.resume('basic');
+    console.log(after.event.basicLine, after.variables['pitch%']); // 130, "101"
+    console.log((await session.resume('basic')).arrays['score%'].values[2]); // "101"
+} finally {
+    session.stop();
+}
+```
+
+- `lines` selects up to 64 physical editor lines, starting at 1. Resend
+  the list on each advance. A changed set takes effect even from inside
+  a 6502 call. A line containing several statements can stop more than once.
+- `basic` stops before the next executable statement, including inside a
+  procedure or function. Input, CPU watches and address stops can intervene.
+  At a BASIC stop, `event` has `line`, `basicLine` and `depth`. CPU stops
+  show the registers and memory of the last retired instruction.
+- Scalars and array cells preserve numeric values as decimal text. BASIC
+  strings are returned as strings. The first 128 dimensioned arrays include
+  inclusive bounds and row-major previews of up to 16 cells each. Previewing
+  stops after 128 cells or when the character count reaches 65,536.
+  `partial` indicates more cells and `arraysTruncated` indicates more arrays.
+  Read any ordinary cell by name and indices at a BASIC stop. Unavailable
+  cells yield `null`. A read changes neither the run nor its checkpoint.
+- A checkpoint at a BASIC statement also checks the bindings on replay.
+  Step back can return to a previous BASIC stop at the same instruction count
+  or to the last retired instruction before a BASIC stop. It does not record
+  every BASIC statement crossed by Continue.
 
 ## Local Starter data
 

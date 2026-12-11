@@ -10,6 +10,8 @@ import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {exerciseDebugger, source} from './fixtures/wasm-debug-call.mjs';
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
+import {runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
+import {verifyCompiledWasm} from '../src/compiler-extended-targets.mjs';
 
 const root = new URL('../', import.meta.url);
 const fixture = '/tests/fixtures/wasm-debug-call.mjs';
@@ -26,13 +28,19 @@ const expected = {
     freshText: '2\r\n0\r\n', state: 'idle'
 };
 
-test('compiled WASI debugger steps, inspects, cancels and restarts in Node and browser workers', {timeout: 120000}, async t => {
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(target + ' debugger steps, inspects, cancels and restarts in Node and browser workers',
+        {timeout: 120000}, t => exerciseTarget(t, target));
+}
+
+async function exerciseTarget(t, target) {
     const directory = await mkdtemp(join(tmpdir(), 'crispbasic wasm debug '));
     t.after(() => rm(directory, {recursive: true, force: true}));
     await writeFile(join(directory, 'call.bas'), source);
     const cli = fileURLToPath(new URL('bin/crispbasic.mjs', root));
-    const build = JSON.parse(execFileSync(process.execPath, [cli, 'compile', 'call.bas', '--target', 'wasi',
+    const build = JSON.parse(execFileSync(process.execPath, [cli, 'compile', 'call.bas', '--target', target,
         '--debug', '--json'], {cwd: directory, encoding: 'utf8'}));
+    assert.equal(build.metadata.target, target);
     assert.equal(build.metadata.debugProtocol, 1);
     const wasm = await readFile(join(directory, 'call.wasm'));
     await assert.rejects(runCompiledWasm(wasm), {code: 'missing-debug'});
@@ -48,7 +56,7 @@ test('compiled WASI debugger steps, inspects, cancels and restarts in Node and b
 80 CALL code%
 90 PRINT ;?&3000
 100 END`);
-    execFileSync(process.execPath, [cli, 'compile', 'electron.bas', '--target', 'wasi',
+    execFileSync(process.execPath, [cli, 'compile', 'electron.bas', '--target', target,
         '--assembler', 'nmos6502', '--debug', '--json'], {cwd: directory, encoding: 'utf8'});
     const electron = await readFile(join(directory, 'electron.wasm'));
 
@@ -127,4 +135,57 @@ test('compiled WASI debugger steps, inspects, cancels and restarts in Node and b
         });
     }
     t.diagnostic('Node ' + process.version + ', ' + wasm.length + ' bytes of WASM');
+}
+
+test('minimal Electron listings keep the mixed ABI without inventing a stop for REM', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'crispbasic debug minimal '));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const cli = fileURLToPath(new URL('bin/crispbasic.mjs', root));
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        for (const source of ['PRINT ;4', 'REM no statements']) {
+            await writeFile(join(directory, 'minimal.bas'), source);
+            execFileSync(process.execPath, [cli, 'compile', 'minimal.bas', '--target', target,
+                '--assembler', 'nmos6502', '--debug'], {cwd: directory});
+            const bytes = await readFile(join(directory, 'minimal.wasm'));
+            const stops = [];
+            const result = await runCompiledWasmInWorker(bytes, {
+                assembler: 'nmos6502', machine: 'electron', mixedDebug: true,
+                onElectronStop(frame) {
+                    stops.push(frame.reason);
+                    return {command: 'basic'};
+                }
+            });
+            const executable = source.startsWith('PRINT');
+            assert.deepEqual(stops, executable ? ['entry', 'basic'] : ['entry']);
+            assert.equal(result.text, executable ? '4\r\n' : '');
+            assert.equal(result.exitCode, 0);
+        }
+    }
+});
+
+test('Brickwright debugger preserves explicit simulation ownership and request limits', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'crispbasic debug simulation '));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    await writeFile(join(directory, 'clock.bas'), '10 PROCdelay(37)\n20 t%=FNmillis\n30 PRINT ;t%\n40 END\n');
+    execFileSync(process.execPath, [fileURLToPath(new URL('bin/crispbasic.mjs', root)),
+        'compile', 'clock.bas', '--target', 'wasm-brickwright', '--debug'], {cwd: directory});
+    const bytes = await readFile(join(directory, 'clock.wasm'));
+    assert.throws(() => verifyCompiledWasm(bytes, 'wasm32-wasi'), /Unsupported WebAssembly import crispbasic\./);
+    const simulation = {target: 'uno'};
+    for (const run of [runCompiledWasm, runCompiledWasmInWorker]) {
+        await assert.rejects(run(bytes, {onDebug: () => 'continue'}), {code: 'missing-simulation'});
+        await assert.rejects(run(bytes, {simulation}), {code: 'missing-debug'});
+        await assert.rejects(run(bytes, {simulation, maxSimulationRequests: 1, onDebug: () => 'continue'}),
+            {code: 'simulation-limit'});
+        const events = [];
+        const result = await run(bytes, {simulation, onDebug(e) {
+            events.push(e.event === 'variables' ? e.variables : e.basicLine);
+            if (e.reason === 'entry') return {command: 'continue', lineKind: 'basic', breakpoints: [30]};
+            return e.event === 'stopped' ? 'inspect' : 'continue';
+        }});
+        assert.deepEqual(events, [10, 30, [integer('t%', '37')]]);
+        assert.equal(result.simulationTimeMs, 37);
+        assert.equal(result.text, '37\r\n');
+        assert.equal(result.exitCode, 0);
+    }
 });

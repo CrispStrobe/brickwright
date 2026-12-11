@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // A blocking import keeps the compiled BASIC stack intact. The worker parks
 // at that import while the UI owns an independent copy of the guest frame.
+import {encodeDebugCommand, validateBreakpoints} from './debug-protocol.mjs';
 import {instructionId} from './assembler/format.mjs';
 import {observeElectron} from './assembler/electron-monitor.mjs';
 import {GRAPHICS_OPERATIONS as ops} from './graphics-protocol.mjs';
@@ -8,12 +9,17 @@ import {GRAPHICS_OPERATIONS as ops} from './graphics-protocol.mjs';
 const MAX_INPUT = 65536;
 const SLICE = 2000;
 // Worst-case JSON encoding of Latin-1 control bytes, two 1024-address
-// lists, 128 switches and the record fields.
+// lists, 128 switches, 64 lines and the record fields.
 export const MAX_ELECTRON_REPLY_BYTES = 6 * MAX_INPUT + 16384;
 
 export function electronReply(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value))
         throw new TypeError('Expected an Electron resume record');
+    if (value.command === 'inspect') {
+        const {command, ...element} = value;
+        const {name, indices} = JSON.parse(encodeDebugCommand('inspectElement', element));
+        return {command, name, indices};
+    }
     if (value.command === 'patch') {
         const {line, mnemonic, before, value: byte} = value;
         if (Object.keys(value).some(k => !['command', 'line', 'mnemonic', 'before', 'value'].includes(k)) ||
@@ -23,14 +29,14 @@ export function electronReply(value) {
             throw new TypeError('Expected one immediate operand patch with a line, mnemonic and two bytes');
         return {command: 'patch', line, mnemonic, before, value: byte};
     }
-    if (Object.keys(value).some(k => !['input', 'keys', 'elapsedCs', 'command', 'addresses', 'watches', 'untilInstruction'].includes(k)))
+    if (Object.keys(value).some(k => !['input', 'keys', 'elapsedCs', 'command', 'addresses', 'watches', 'lines', 'untilInstruction'].includes(k)))
         throw new TypeError('Expected an Electron resume record');
     const {input = '', keys, elapsedCs = 0, command = 'continue', addresses = [], watches = []} = value;
     if (typeof input !== 'string' || input.length > MAX_INPUT || /[^\x00-\xff]/.test(input))
         throw new TypeError('Expected at most 64 KiB of Latin-1 input');
     if (!Number.isInteger(elapsedCs) || elapsedCs < 0 || elapsedCs > 32767)
         throw new RangeError('Expected 0 to 32767 elapsed centiseconds');
-    if (command !== 'step' && command !== 'continue') throw new TypeError('Expected step or continue');
+    if (!['step', 'basic', 'continue'].includes(command)) throw new TypeError('Expected step, basic or continue');
     function list(items, max, minValue, maxValue) {
         if (!Array.isArray(items) || items.length > max) throw new TypeError('Invalid Electron key or address list');
         const copy = Array.from(items);
@@ -42,15 +48,18 @@ export function electronReply(value) {
     if (untilInstruction !== undefined && (!Number.isSafeInteger(untilInstruction) || untilInstruction < 1))
         throw new RangeError('Invalid Electron instruction counter');
     return {command, input, elapsedCs, ...(untilInstruction !== undefined && {untilInstruction}),
+        ...(value.lines !== undefined && {lines: validateBreakpoints(value.lines)}),
         ...(keys !== undefined && {keys: list(keys, 128, -128, -1)}),
         addresses: list(addresses, 1024, 0, 65535), watches: list(watches, 1024, 0, 65535)};
 }
 
-export function createLiveElectron({machine, input, onStop, onGuestStep, maxGuestInstructions, fail}) {
+export function createLiveElectron({machine, mixedDebug, input, onStop, onGuestStep, maxGuestInstructions, fail}) {
     const monitor = observeElectron(machine);
     let queue = input.replace(/\r\n?|\n/g, '\r'), cursor = 0;
     let guest, mos, lastStep = null, instructions = 0, cycles = 0, spent = 0;
     let step, watches, addresses, untilInstruction;
+    let singleStatement = false, lines = new Set(), inspection;
+    const probe = line => singleStatement || lines.has(line);
     const listing = new Map();
     let truncated = false;
     function assembled(row) {
@@ -79,8 +88,10 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
         try { return electronReply(result); }
         catch (error) { fail('invalid-electron', error); }
     }
-    function stop(reason, event = null) {
-        let reply = respond({reason, event, ...snapshot()});
+    function stop(reason, event = null, bindings = {}, arrayCell) {
+        // The requested cell belongs to the read reply only. A later patch
+        // must produce the same snapshot on replay without that UI-only read.
+        let reply = respond({reason, event, ...bindings, ...(arrayCell && {arrayCell}), ...snapshot()});
         // An edit targets one existing source-mapped immediate in the live
         // DIM block. No WASM code, stack slot or BASIC variable is writable.
         while (reply.command === 'patch') {
@@ -89,9 +100,17 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
             try {
                 guest.patchImmediates([{line, id: instructionId({mnemonic, mode: 'imm'}), before, value}]);
             } catch (error) { message = String(error.message).slice(0, 1024); }
-            reply = respond({reason: message ? 'rejected' : 'patch', message, event, ...snapshot()});
+            reply = respond({reason: message ? 'rejected' : 'patch', message, event, ...bindings, ...snapshot()});
+        }
+        if (reply.command === 'inspect') {
+            if (event?.kind !== 'basic') fail('invalid-electron', 'Inspect an array at a BASIC stop');
+            return reply;
         }
         try {
+            if (!mixedDebug && (reply.command === 'basic' || reply.lines?.length))
+                throw new Error('BASIC controls require mixed debugging');
+            singleStatement = reply.command === 'basic';
+            lines = new Set(reply.lines);
             if (queue.length - cursor + reply.input.length > MAX_INPUT) throw new RangeError('Electron input queue exceeds 64 KiB');
             if (reply.keys !== undefined) machine.setKeys(reply.keys);
             if (reply.input) {
@@ -107,6 +126,50 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
             watches = new Set(reply.watches);
             spent = 0;
         } catch (error) { fail('invalid-electron', error); }
+    }
+    // WASM imports cannot suspend the C stack between inspector commands.
+    // Ask the existing hook for its values in this worker, then park once.
+    // Limit the preview across all arrays. An explicit read can reach any cell.
+    function* inspect({line, basicLine, depth}) {
+        const event = {kind: 'basic', line, basicLine, depth};
+        const scalars = yield {command: 'inspect', response: 'variables'};
+        const variables = Object.fromEntries(scalars.variables.map(({name, value}) => [name, value]));
+        const {names} = yield {command: 'listArrays', response: 'arrays'};
+        const arrays = Object.create(null);
+        let budget = 128, chars = 0;
+        for (const name of names.slice(0, 128)) {
+            const {upperBounds: bounds} = yield {command: 'inspectArray', payload: {name}, response: 'array'};
+            if (!bounds) continue;
+            const count = bounds.reduce((size, bound) => size * (bound + 1), 1);
+            const values = [];
+            for (let n = 0; n < Math.min(16, count) && budget && chars < 65536; ++n) {
+                let offset = n;
+                const indices = bounds.slice();
+                for (let axis = bounds.length - 1; axis >= 0; --axis) {
+                    indices[axis] = offset % (bounds[axis] + 1);
+                    offset = Math.floor(offset / (bounds[axis] + 1));
+                }
+                const {value} = yield {command: 'inspectElement', payload: {name, indices}, response: 'arrayElement'};
+                values.push(value?.value ?? null);
+                chars += value?.value.length ?? 0;
+                budget--;
+            }
+            arrays[name] = {bounds, values, partial: values.length < count};
+        }
+        const bindings = {variables, arrays, arraysTruncated: names.length > 128};
+        let request = stop(lines.has(line) ? 'breakpoint' : 'basic', event, bindings);
+        while (request) {
+            const {name, indices} = request;
+            const {value} = yield {command: 'inspectElement', payload: {name, indices}, response: 'arrayElement'};
+            request = stop('inspection', event, bindings, {name, indices, value: value?.value ?? null});
+        }
+    }
+    function debug(record) {
+        if (record.event === 'stopped' && probe(record.line)) inspection = inspect(record);
+        const next = inspection?.next(record);
+        if (next && !next.done) return next.value;
+        inspection = undefined;
+        return {command: 'continue', response: 'continue'};
     }
     // Polling only INKEY(0), a switch or TIME should yield too, even
     // if BASIC never makes a CALL. Pure computation still needs a deadline.
@@ -175,7 +238,7 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
         }
         return line.charCodeAt(index++);
     }
-    return {readKey, pendingInput, snapshot, stdin, graphics, poll, assembled,
+    return {readKey, pendingInput, probe, debug, snapshot, stdin, graphics, poll, assembled,
         bind(runtime, services) {
             guest = runtime;
             mos = services;

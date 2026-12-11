@@ -16,7 +16,7 @@ By default write program.c and build a native executable with GCC.
   -o, --output PATH    Executable/firmware path; with --emit-c, the C file path
   --emit-c            Write target C without invoking a toolchain
   --assembler NAME    Select nmos6502, w65c02 or z80 for a compiled WASM application
-  --debug             Include source debugger hooks for native POSIX or wasm32-wasi
+  --debug             Include source debugger hooks for native POSIX, wasm32-wasi or wasm32-brickwright
   --emit-project      Export an Arduino SDK project ZIP without building firmware
   --allow-crisplib-crc8  Enable a CRC-8/SMBUS byte update with --emit-c and CrispLib
   --allow-crisplib-q8  Enable raw Q8.8 multiplication with --emit-c and CrispLib

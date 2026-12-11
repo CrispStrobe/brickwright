@@ -417,3 +417,144 @@ for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
         assert.deepEqual(frame.electron.starter.output, Int32Array.of(-7, 153));
     });
 }
+
+const pitched = `10 MODE 0
+20 DIM extra% 31,notes%(1,12),labels$(2):P%=extra%
+30 [OPT 2
+40 STA &72
+50 CLC
+60 ADC #7
+70 STA &73
+80 RTS
+90 ]
+100 A%=35:notes%(1,11)=42:labels$(2)="C":wide%%=9007199254740993
+110 pitch%=USR(extra%) AND 255
+120 notes%(0,0)=pitch%:PRINT ;pitch%
+130 END`;
+
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(target + ' · BASIC stops, indexed reads and replay on both sides of USR', async t => {
+        const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
+        const bytes = await build(t, pitched, target, true);
+        const open = (listing = pitched) => {
+            const session = createCompiledElectronSession(listing, {target, debug: true,
+                build(text, selected, {debug, assembler}) {
+                    assert.equal(text, pitched);
+                    assert.equal(selected, target);
+                    assert.equal(debug, true);
+                    assert.equal(assembler, 'nmos6502');
+                    return {target, bytes};
+                }});
+            t.after(() => session.stop());
+            return session;
+        };
+        const session = open();
+        const first = await session.resume('basic');
+        assert.equal(first.event.line, 1);
+        assert.equal(first.reason, 'basic');
+        const before = await session.resume('continue', {lines: [11]});
+        assert.equal(before.reason, 'breakpoint');
+        assert.deepEqual(before.event, {kind: 'basic', line: 11, basicLine: 110, depth: 0});
+        assert.equal(before.variables['A%'], '35');
+        assert.equal(before.variables['wide%%'], '9007199254740993');
+        assert.equal(before.variables['pitch%'], undefined);
+        assert.equal(before.instructions, 0);
+        assert.equal(before.memory[0x2003], 0x69);
+        assert.deepEqual(before.arrays['labels$'].values, ['', '', 'C']);
+        assert.deepEqual(before.arrays['notes%'].bounds, [1, 12]);
+        assert.equal(before.arrays['notes%'].partial, true);
+        const {checkpoint} = await session.resume('checkpoint');
+        const read = indices => session.resume('inspect', {element: {name: 'notes%', indices}});
+        assert.equal((await read([1, 11])).arrayCell.value, '42');
+        assert.equal((await read([2, 0])).arrayCell.value, null);
+        assert.equal((await read([1])).arrayCell.value, null);
+        assert.equal((await session.resume('checkpoint')).checkpoint, checkpoint);
+        session.stop();
+        const fresh = open();
+        assert.deepEqual(await fresh.resume('restore', {checkpoint}), {...before, reason: 'restored'});
+        const cpu = await fresh.resume('step');
+        assert.equal(cpu.reason, 'cpu');
+        assert.equal(cpu.event.step.source.line, 4);
+        assert.equal(cpu.lastStep.after.a, 35);
+        assert.equal(cpu.memory[0x72], 35);
+        assert.equal((await fresh.resume('back')).event.line, 11);
+        const write = await fresh.resume('basic', {watches: [0x73]});
+        assert.equal(write.reason, 'write');
+        assert.equal(write.memory[0x73], 42);
+        // Arm a new source breakpoint while suspended in the guest.
+        const after = await fresh.resume('continue', {lines: [12]});
+        assert.equal(after.reason, 'breakpoint');
+        assert.equal(after.lastStep.text, 'RTS');
+        assert.equal(after.variables['pitch%'], '42');
+        assert.equal(after.arrays['notes%'].values[0], '0');
+        const next = await fresh.resume('basic');
+        assert.equal(next.reason, 'basic');
+        assert.equal(next.event.line, 12);
+        assert.equal(next.arrays['notes%'].values[0], '42');
+        assert.equal((await fresh.resume('back')).arrays['notes%'].values[0], '0');
+        assert.equal((await fresh.resume('back')).lastStep.text, 'RTS');
+        assert.equal((await fresh.resume('basic')).variables['pitch%'], '42');
+        assert.match((await fresh.resume()).text, /42\r\n$/);
+
+        const patched = open();
+        assert.equal((await patched.resume('continue', {lines: [1]})).reason, 'breakpoint');
+        await patched.resume('continue', {lines: [11]});
+        await patched.resume('inspect', {element: {name: 'notes%', indices: [1, 11]}});
+        const source = pitched.replace('ADC #7', 'ADC #8');
+        assert.equal((await patched.resume('patch', {source})).event.line, 11);
+        const saved = await patched.resume('checkpoint');
+        const resumed = open(source);
+        assert.equal((await resumed.resume('restore', saved)).event.line, 11);
+        assert.equal((await resumed.resume('basic')).variables['pitch%'], '43');
+        assert.match((await resumed.resume()).text, /43\r\n$/);
+    });
+}
+
+test('mixed debugger rejects missing instrumentation and invalid controls before continuing', async t => {
+    const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
+    const target = 'wasm32-wasi';
+    const bytes = await build(t, pitched, target);
+    const session = () => createCompiledElectronSession(pitched, {target, debug: true, build: () => ({target, bytes})});
+    await assert.rejects(session().resume('basic'), {code: 'missing-debug'});
+    await assert.rejects(session().resume('continue', {lines: [0]}), /breakpoint/);
+    await assert.rejects(session().resume('continue', {lines: Array(65).fill(1)}), /at most 64/);
+    await assert.rejects(runCompiledWasm(bytes, {...options, mixedDebug: true}), {code: 'invalid-options'});
+});
+
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(target + ' · open an earlier CPU-only PIANO checkpoint and finish the held note in BASIC', async t => {
+        const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
+        const source = withAssembly('piano', await readFile(new URL('../examples/electron-starter/piano.bas', import.meta.url), 'utf8'));
+        const site = source.split('\n').findIndex(line => line.includes('playPitch%=USR(extra%)')) + 1;
+        assert.ok(site);
+        const open = debug => {
+            const session = createCompiledElectronSession(source, {target, debug,
+                build: async text => ({bytes: await build(t, text, target, debug), target})});
+            t.after(() => session.stop());
+            return session;
+        };
+        const legacy = open(false);
+        const cpu = await legacy.resume('continue', {input: 'a', watches: [0x72]});
+        assert.equal(cpu.reason, 'write');
+        const saved = await legacy.resume('checkpoint');
+        legacy.stop();
+        const current = open(true);
+        const restored = await current.resume('restore', saved);
+        assert.deepEqual(restored, {...cpu, reason: 'restored'});
+        const returned = await current.resume('basic');
+        assert.equal(returned.event.line, site + 1);
+        assert.equal(returned.variables['playPitch%'], '100');
+        assert.equal(returned.lastStep.text, 'RTS');
+        const second = await current.resume('continue', {input: 'a', lines: [site]});
+        assert.equal(second.reason, 'breakpoint');
+        assert.equal(second.variables['A%'], '100');
+        assert.ok(second.event.depth > 0);
+        assert.equal((await current.resume('step')).memory[0x72], 100);
+        const edit = source.replace('ADC #0', 'ADC #48');
+        assert.equal((await current.resume('patch', {source: edit})).reason, 'patch');
+        const higher = await current.resume('basic');
+        assert.equal(higher.variables['playPitch%'], '148');
+        assert.equal(higher.memory[0x73], 148);
+        assert.equal((await current.resume('continue', {input: 'q'})).reason, 'end');
+    });
+}

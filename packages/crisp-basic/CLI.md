@@ -87,7 +87,9 @@ describes scripting, exact values, resource limits and cleanup.
 
 To debug in a Node or browser worker, use `crispbasic compile program.bas
 --target wasm32-wasi --debug -o program.wasm` and pass `onDebug` to the worker
-session. [Compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger)
+session. The same option works with `--target wasm32-brickwright`.
+Add `--assembler nmos6502` for the [mixed Electron session](examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr).
+[Compiled debugger](docs/debug-protocol.md#compiled-wasi-debugger)
 
 ## Run and inspect
 

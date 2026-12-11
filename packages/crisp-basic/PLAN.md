@@ -1,7 +1,7 @@
 # CrispBASIC work plan
 
 For desktop packaging, start with **the Linux ARM64 clean installation**. The [Linux x86-64 installation record](validation/linux-x64-install-20261205/README.md) provides the compiler and SDL checks.
-For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [HISTORY.md](HISTORY.md) for completed work and its evidence.
+For debugger work, start with **hosted verification of the mixed debugger in Code**. See [HISTORY.md](HISTORY.md) for completed work and its evidence.
 
 ## Inline assembly
 
@@ -27,8 +27,9 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 - [x] **Select an Electron backend in Code.** [Brickwright #2666](https://github.com/CrispStrobe/brickwright/pull/2666) shares CPU controls, keyboard, video and sound across source and both compiled targets. The compiled choices require isolation and a configured build service. Local focused checks passed. Full hosted editor qualification remains open.
 - [x] **Connect the expanded Starter menu in Brickwright.** Carry the clock, guided tours, visit mask and separate DODGEMS scores across language and backend changes.
 - [x] **Provide a local Starter data port.** Source and compiled Electron workers accept bounded, replay-checked data independently of the compiler and keyboard. Brickwright uses it for scores, both drawing pages, saved patterns, typing statistics and additional activity records.
-- [ ] **Qualify transfers end to end.** Exercise the [Starter records](examples/assembler/ELECTRON-EXPANDED.md#continuing-in-brickwright) on both compiled targets. Include independent file exchange, deletion, an archive reopened in a clean profile and a hosted editor run.
-- [ ] **Complete compiled BASIC inspection in Code.** Connect the WASI statement debugger to the Electron panel, exercise a BASIC breakpoint before a watched CALL and verify mixed replay. Keep CPU-only capabilities explicit on the Brickwright target.
+- [x] **Qualify [Starter records](examples/assembler/ELECTRON-EXPANDED.md#continuing-in-brickwright) locally.** Brickwright tested both compiled workers, independent file exchange, deletion and a collection of all 19 activities reopened from a project.
+- [x] **Inspect [compiled BASIC in Code](examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr).** Both targets stop on physical lines, step through BASIC and 6502, inspect scalars and array cells, rewind and resume across USR.
+- [ ] **Repeat on the deployed editor.** Verify the matching compiler endpoint, isolated worker, build cancellation and saved project with a mixed breakpoint.
 
 ## Compact EM and compiler compatibility
 
@@ -54,7 +55,8 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 
 ## Debugger and graphics
 
-- [ ] **Add breakpoints to the WASI worker.** Set and clear a BASIC-line breakpoint across a call, then verify cancellation and a fresh run. In Brickwright, adopt the [WASI source-step API](docs/debug-protocol.md#compiled-wasi-debugger) and verify stepping and reset from the Code tab. Qualify interpreter, Windows native and EM transports separately. [SC06](docs/ack-em-roadmap.md#sc06)
+- [x] **Set and clear compiled breakpoints.** [Both Wasm workers](docs/debug-protocol.md#compiled-wasi-debugger) cover calls, cancellation and a fresh run. The Electron Code tab exposes statement steps, BASIC stops and array inspection.
+- [ ] **Qualify remaining debugger transports.** Check interpreter, Windows native and EM separately. [SC06](docs/ack-em-roadmap.md#sc06)
 - [ ] **Qualify Windows compiled graphics (SC02).** Exercise draw/readback, input, cancellation and child cleanup on the Windows transport. For combined graphics and debugging, pause a drawing program, inspect it and resume the same graphics stream. [Graphics contract](GRAPHICS.md)
 
 ## Consumer adoption and later backends

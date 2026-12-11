@@ -2401,7 +2401,6 @@ class PseudocodeImporter extends React.Component {
             // independent of any compiler and visit choices in the last one.
             this._electronStarterState = undefined;
             this._electronProject = (this._electronProject || 0) + 1;
-            this.setState({electronCompiled: false});
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
@@ -2599,7 +2598,6 @@ class PseudocodeImporter extends React.Component {
         if (prevProps.vm !== this.props.vm || prevState.lang !== this.state.lang ||
             prevState.basicProfile !== this.state.basicProfile) {
             this._electronStarterState = undefined;
-            if (this.state.electronCompiled) this.setState({electronCompiled: false});
         }
         // Even an identical replacement project must retire the old worker.
         if ((this._assemblyRun || this.state.assemblySnapshot) &&
@@ -11773,7 +11771,7 @@ ${document.code}` : document.code;
         });
     }
 
-    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend} = {}) {
+    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend, element} = {}) {
         if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
             this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram || this.codeDevice()) return;
         const profile = this.selectedBasicProfile();
@@ -11787,8 +11785,8 @@ ${document.code}` : document.code;
         const restoring = command === 'restore';
         const selected = backend ?? run?.backend ?? 'source';
         const compiled = selected !== 'source';
-        if (compiled && (cpu.machine !== 'electron' || !['wasm32-wasi', 'wasm32-brickwright'].includes(selected) ||
-            command === 'basic')) return;
+        if (compiled && (cpu.machine !== 'electron' || !['wasm32-wasi', 'wasm32-brickwright'].includes(selected))) return;
+        if (command === 'inspect' && (!compiled || !run || this.state.assemblySnapshot?.event?.kind !== 'basic')) return;
         if (run && run.backend !== selected && command !== 'forget') return;
         if (restoring && (run || cpu.machine !== 'electron' || saved?.source !== source ||
             selected !== (saved.record.backend ?? 'source'))) return;
@@ -11871,7 +11869,7 @@ ${document.code}` : document.code;
                 const listing = run.starter?.source ?? source;
                 const starterData = run.starter?.starterData;
                 const session = compiled ?
-                    runtime.createCompiledElectronSession(listing, {target: selected, build: buildCrispBasicWasm, starterData}) :
+                    runtime.createCompiledElectronSession(listing, {target: selected, build: buildCrispBasicWasm, debug: true, starterData}) :
                     await runtime.createAssemblySession(listing, {input: run.live ? '' : input, assembler: cpu.assembler, starterData,
                         ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
                         ...(live && starterVisits !== undefined && {starterVisits})});
@@ -11887,6 +11885,7 @@ ${document.code}` : document.code;
                 await run.session.resume(command, {...stops, ...(cpu.machine === 'electron' && {keys: keys || []}),
                     ...(restoring && {checkpoint: saved.record.history}),
                     ...(firstInput && {input}),
+                    ...(command === 'inspect' && {element}),
                     ...(command === 'patch' && {source: run.starter?.adapt(patch) ?? patch})});
             if (!current()) return;
             if (run.live) stop.live = true;
@@ -14303,8 +14302,8 @@ ${document.code}` : document.code;
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
         ) : standalone?.inlineCpu?.machine === 'electron' ? local(
-            'Watch &3000, then press F5. The Electron display updates at every stop. Toggle keys before running or continuing. F11 steps the 6502. In the interpreter, F10 returns to BASIC.',
-            'Beobachte &3000 und drücke F5. Bei jedem Halt wird das Electron-Bild aktualisiert. Wähle vor dem Start oder Fortsetzen die gedrückten Tasten. F11 führt einen 6502-Befehl aus. Im Interpreter führt F10 zurück zu BASIC.'
+            'Watch &3000, then press F5. The Electron display updates at every stop. Toggle keys before running or continuing. F11 steps the 6502. F10 stops before the next BASIC statement.',
+            'Beobachte &3000 und drücke F5. Bei jedem Halt wird das Electron-Bild aktualisiert. Wähle vor dem Start oder Fortsetzen die gedrückten Tasten. F11 führt einen 6502-Befehl aus. F10 hält vor der nächsten BASIC-Anweisung.'
         ) : standalone?.inlineCpu ? local(
             `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
             `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
@@ -16743,7 +16742,7 @@ ${document.code}` : document.code;
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
-                            {...(inlineCpu?.machine === 'electron' && this.state.electronCompiled ? {} : inlineCpu ? {
+                            {...(inlineCpu ? {
                                 breakpoints: this.state.assemblyBreakpoints || [],
                                 onBreakpointsChange: assemblyBreakpoints => this.setState({assemblyBreakpoints})
                             } : this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
@@ -16766,7 +16765,6 @@ ${document.code}` : document.code;
                     <React.Suspense fallback={null}>
                         <Basic6502Debugger key={standaloneProfile.id + (this._electronProject || 0)}
                             cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
-                            onBackendChange={backend => this.setState({electronCompiled: backend !== 'source'})}
                             source={inlineCpu.machine === 'electron' && !academyReadOnly ? this.activeCode() : undefined}
                             compilerAvailable={inlineCpu.machine === 'electron' && crispBasicWasmBuildAvailable()}
                             lessons={this.state.codeExampleLibrary?.examplesForCode}

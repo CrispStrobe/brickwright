@@ -107,7 +107,7 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
             (guestImportArity(item) !== undefined ||
              (item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
              (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)) ||
-             (target === 'wasm32-wasi' && item.module === 'crispbasic_debug' && ['write', 'read_command'].includes(item.name)) ||
+             (item.module === 'crispbasic_debug' && ['write', 'read_command', 'probe'].includes(item.name)) ||
              (['crispbasic_graphics', 'crispbasic_file'].includes(item.module) && item.name === 'request'));
         if (!allowed) throw new Error(`Unsupported WebAssembly import ${item.module}.${item.name}`);
     }

@@ -290,8 +290,10 @@ The public entry points are `@crispstrobe/crispbasic/compiled-native/debug` and
 `@crispstrobe/crispbasic/debug/protocol`; see the exact
 [protocol and capability boundary](docs/debug-protocol.md).
 
-The WASI transport delivers source stops and scalar snapshots through two
-typed imports. A worker waits for each debugger reply while the UI thread
+Both compiled WebAssembly transports deliver source stops and scalar
+snapshots through two typed imports. The NMOS debug profile also checks
+a physical line through a [statement probe](docs/debug-protocol.md#mixed-electron-statements-and-6502-calls)
+so the Electron panel can change BASIC controls during a guest call. A worker waits for each debugger reply while the UI thread
 stays available. The host can terminate the worker during a stop or a running
 loop and start a fresh instance. [WASI transport and callback API](docs/debug-protocol.md#compiled-wasi-debugger)
 

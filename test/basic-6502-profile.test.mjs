@@ -79,7 +79,7 @@ const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async starterProgress (action, visits, file) {',
     'async runBasic () {', 'commandBasic6502 (command) {', 'stopBasic6502 () {',
-    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend} = {}) {",
+    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend, element} = {}) {",
     'stopCodeRun () {', 'disposeCodeRun () {', 'writeAutosave () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n')
     .replace('import(/* webpackIgnore: true */ url.href)', 'loadWorkerModule(url)');
@@ -87,10 +87,10 @@ const methods = [
 function fixture (loadWorkerModule = async url => {
     assert.equal(url.pathname, '/preview/static/crispbasic/src/assembler/session.mjs');
     return {createAssemblySession};
-}, buildCrispBasicWasm) {
+}, buildCrispBasicWasm, downloadBlob) {
     const Editor = codeDocumentEditorClass(importer, methods, {
         prepareStarter, validStarterState, starterFile, validStarterFile, buildCrispBasicWasm, loadWorkerModule, BW_AUTOSAVE_KEY: 'bw-code-autosave',
-        document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false
+        document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false, downloadBlob
     });
     const editor = new Editor();
     editor.invalidateArcadeReport = () => {};
@@ -756,10 +756,10 @@ for (const backend of backends) test(backend + ' · a paused, edited PIANO survi
         removeItem: key => storage.delete(key)
     };
     const builds = [];
-    const open = () => backend === 'source' ? fixture() : fixture(compiledRuntime, async (source, target, {signal, assembler}) => {
+    const open = () => backend === 'source' ? fixture() : fixture(compiledRuntime, async (source, target, {signal, assembler, debug}) => {
         const {buildCrispBasicWasm} = await import('../services/crispbasic-wasm/server.mjs');
         builds.push({source, target});
-        return {bytes: await buildCrispBasicWasm({source, target, assembler}, signal), target};
+        return {bytes: await buildCrispBasicWasm({source, target, assembler, debug}, signal), target};
     });
     const editor = open(), reopened = open();
     editor.loadCodeExampleLibrary();
@@ -825,7 +825,7 @@ for (const backend of backends) test(backend + ' · a paused, edited PIANO survi
     assert.equal(JSON.parse(storage.get('bw-code-autosave')).electronCheckpoint, undefined);
 });
 
-test('a completed song and drawing cross a project archive without recording the keyboard journal', async t => {
+test('all 19 Expanded activities share a saved project across languages without recording private input', async t => {
     const {attachBrickwrightState, extractBrickwrightState} = await import('../overlay/scratch-gui/src/lib/bw-project-bundle.js');
     const storage = new Map();
     const old = {localStorage: global.localStorage, window: global.window, CustomEvent: global.CustomEvent};
@@ -838,17 +838,40 @@ test('a completed song and drawing cross a project archive without recording the
         removeItem: key => storage.delete(key)
     };
     const {run, lesson} = await import('./helpers/electron-starter.mjs');
-    const first = run('piano-en-expanded', 'A SQ');
-    const work = run('turtle-en-expanded', 'SQUARE\nGRID\nF 3\nQ\n', first);
+    // Build a single collection by actually completing each workshop. A
+    // returning INTRO skips the first-visit prompt, so select PIANO directly.
+    let work, visits = 0;
+    const inputs = {intro: '3\n', piano: 'A SQ', turtle: 'SQUARE\nGRID\nF 3\nQ\n', greeter: 'Aziraphale\nQ'};
+    for (const {id, input} of expandedWorkshops.filter(row => row.lang === 'en')) {
+        const name = id + '-en-expanded';
+        const visit = visitWorkshop(electronExamples, lesson(name).source, visits);
+        visits = visit.visited;
+        work = run(name, inputs[id] ?? input, {state: work?.state, visits: visit.starterVisits});
+        if (id === 'intro') assert.equal(work.next, lesson('piano-en-expanded'));
+        else if (id === 'clock') assert.equal(work.state.clockCs, 3657500);
+        else assert.ok(work.state[id], id);
+    }
+    assert.equal(visits, 131071);
+    assert.doesNotMatch(JSON.stringify(work.state), /Aziraphale|28\/02\/2024|01\/03\/2024/);
+    let input;
+    const exporter = fixture(undefined, undefined, (name, blob, {isCurrent}) => {
+        assert.equal(name, 'Electron-Starter.json');
+        assert.equal(blob.type, 'application/json');
+        assert.ok(isCurrent());
+        input = blob;
+    });
+    await exporter.applyBasicProfile(electron);
+    exporter._electronStarterState = work.state;
+    await exporter.starterProgress('export', visits);
+    assert.deepEqual(JSON.parse(await input.text()), starterFile(work.state, visits));
     const editor = fixture(), reopened = fixture();
     t.after(() => { editor.stopBasic6502(); reopened.stopBasic6502(); });
     await editor.applyBasicProfile(electron);
     editor.setActiveCode(lesson('piano-de-expanded').source);
-    const input = new Blob([JSON.stringify(starterFile(work.state, 32772))]);
-    assert.equal(await editor.starterProgress('import', 0, input), 32772);
+    assert.equal(await editor.starterProgress('import', 0, input), visits);
     assert.deepEqual(editor._electronStarterState, work.state);
-    await editor.starterProgress('save', 32772);
-    assert.equal(editor.state.savedStarter.visits, 32772);
+    await editor.starterProgress('save', visits);
+    assert.equal(editor.state.savedStarter.visits, visits);
     // Exercise the draft replacement used by both the picker and Open and play.
     const saved = editor.state.savedStarter;
     const original = editor.codeDocumentSnapshot();
@@ -880,7 +903,7 @@ test('a completed song and drawing cross a project archive without recording the
     reopened.setState({...restored, ...reopened.restoreStandaloneBasic(restored, doc)});
     assert.equal(reopened._assemblyRun, undefined);
     assert.equal(reopened._electronStarterState, undefined);
-    assert.equal(await reopened.starterProgress('load'), 32772);
+    assert.equal(await reopened.starterProgress('load'), visits);
     const player = {pause () {}, async play (session) {
         let stop = await session.resume('continue', {input: 'DQ'});
         while (stop.reason === 'slice') stop = await session.resume();
@@ -889,7 +912,10 @@ test('a completed song and drawing cross a project archive without recording the
     await reopened.resumeBasic6502('live', {player});
     assert.equal(reopened.state.assemblySnapshot?.reason, 'end', reopened.state.status);
     assert.equal(reopened._electronStarterState.piano['pianoTotal%'], 4);
-    assert.deepEqual(reopened._electronStarterState.turtle, work.state.turtle);
+    for (const key of Object.keys(work.state)) {
+        if (!['piano', 'clockCs', 'selection'].includes(key))
+            assert.deepEqual(reopened._electronStarterState[key], work.state[key], key);
+    }
     assert.equal(reopened.state.savedStarter.state.piano['pianoTotal%'], 3);
     const keep = reopened._electronStarterState;
     await assert.rejects(reopened.starterProgress('import', 0, new Blob(['{}'])), /Invalid Starter/);
@@ -897,11 +923,17 @@ test('a completed song and drawing cross a project archive without recording the
     assert.equal(reopened._electronStarterState, keep);
     const write = global.localStorage.setItem;
     global.localStorage.setItem = () => { throw new Error('storage full'); };
-    await reopened.starterProgress('save', 32772);
+    await reopened.starterProgress('save', visits);
     assert.equal(reopened.state.savedStarter.state.piano['pianoTotal%'], 3);
     global.localStorage.setItem = write;
+    const pending = Promise.withResolvers();
+    const staleImport = reopened.starterProgress('import', 0, {size: input.size, text: () => pending.promise});
     assert.equal(await reopened.starterProgress('reset'), 0);
+    pending.resolve(await input.text());
+    assert.equal(await staleImport, undefined);
     assert.equal(reopened._electronStarterState, undefined);
+    assert.equal(await reopened.starterProgress('load'), visits);
+    assert.deepEqual(reopened._electronStarterState, work.state);
     await reopened.starterProgress('remove');
     assert.equal(JSON.parse(storage.get('bw-code-autosave')).electronStarter, undefined);
 });

@@ -9,7 +9,7 @@ const LABELS = {
         panel: cpu => `${cpu} debugger`, run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
         execution: 'Execution', source: 'Interpreter (offline)', cpuStep: 'Step 6502',
         noCompiler: 'Wasm needs an enabled build service.', noIsolation: 'Wasm needs a cross-origin isolated page with shared memory.',
-        compiled: 'Starting or restoring sends the BASIC listing and any Starter clock, tour and score values to the configured compiler. Step and set stops on the 6502. BASIC stepping, line breakpoints and variables require the interpreter.',
+        compiled: 'Starting or restoring sends the BASIC listing and any Starter clock, tour and score values to the configured compiler. Click the gutter for a BASIC breakpoint. F10 stops before the next BASIC statement. F11 runs to the next 6502 instruction.',
         selectBackend: name => `Select ${name} to restore this checkpoint.`,
         stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'Enter input before Run. End each OSWORD line with Enter.',
         cursor: 'Cursor', calls: 'MOS calls',
@@ -34,7 +34,7 @@ const LABELS = {
         badAddress: 'Use up to 1024 addresses with 1–4 hex digits each.',
         ready: 'Ready', running: 'Running', breakpoint: 'BASIC breakpoint', cpu: 'CPU step',
         address: 'Instruction stop', write: 'Write', end: 'Finished', line: 'Line', unmapped: 'No matching source',
-        cycles: 'cycles', instructions: 'instructions', inspect: 'Inspect', listing: 'Listing', variables: 'Variables',
+        cycles: 'cycles', instructions: 'instructions', inspect: 'Inspect', listing: 'Listing', variables: 'Variables', indices: 'Indices', read: 'Read', depth: 'Depth', limited: 'Showing the first 128 arrays',
         stack: 'Stack', code: 'Code', start: 'RAM start', changed: 'Changed since assembly', originally: 'Assembled',
         toggle: 'Toggle stop after', truncated: 'Listing limited to 2048 rows', empty: 'No values yet',
         previous: 'Previous', next: 'Next', stored: 'Stored at', last: 'Last instruction',
@@ -45,7 +45,7 @@ const LABELS = {
         panel: cpu => `${cpu.replace(' ', '-')}-Debugger`, run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
         execution: 'Ausführung', source: 'Interpreter (offline)', cpuStep: '6502-Einzelschritt',
         noCompiler: 'Wasm benötigt einen aktivierten Compiler-Dienst.', noIsolation: 'Wasm benötigt eine isolierte Seite mit gemeinsamem Speicher (Cross-Origin Isolation).',
-        compiled: 'Beim Starten und Laden erhält der Compiler-Dienst den BASIC-Quelltext und ggf. Uhrzeit, Tour und Punktestände der Starter-Reihe. Einzelschritte und Haltepunkte gelten für den 6502. Für Einzelschritte, Haltepunkte und Variablen in BASIC wähle den Interpreter.',
+        compiled: 'Beim Starten und Laden erhält der Compiler-Dienst den BASIC-Quelltext und ggf. Uhrzeit, Tour und Punktestände der Starter-Reihe. Klicke für einen BASIC-Haltepunkt an den Zeilenrand. F10 hält vor der nächsten BASIC-Anweisung. F11 führt den nächsten 6502-Befehl aus.',
         selectBackend: name => `Wähle ${name}, um diesen Stand zu laden.`,
         stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eingeben. Jede OSWORD-Zeile mit der Eingabetaste abschließen.',
         cursor: 'Cursor', calls: 'MOS-Aufrufe',
@@ -70,7 +70,7 @@ const LABELS = {
         badAddress: 'Bis zu 1024 Adressen mit je 1–4 Hex-Ziffern eingeben.',
         ready: 'Bereit', running: 'Läuft', breakpoint: 'BASIC-Haltepunkt', cpu: 'CPU-Schritt',
         address: 'Befehl ausgeführt', write: 'Schreibzugriff', end: 'Fertig', line: 'Zeile', unmapped: 'Kein passender Quelltext',
-        cycles: 'Takte', instructions: 'Befehle', inspect: 'Anzeigen', listing: 'Listing', variables: 'Variablen',
+        cycles: 'Takte', instructions: 'Befehle', inspect: 'Anzeigen', listing: 'Listing', variables: 'Variablen', indices: 'Indizes', read: 'Lesen', depth: 'Tiefe', limited: 'Die ersten 128 Felder werden angezeigt',
         stack: 'Stapel', code: 'Code', start: 'RAM-Start', changed: 'Seit dem Assemblieren geändert', originally: 'Erzeugt',
         toggle: 'Haltepunkt umschalten nach', truncated: 'Listing auf 2048 Zeilen begrenzt', empty: 'Noch keine Werte',
         previous: 'Zurück', next: 'Weiter', stored: 'Gespeichert bei', last: 'Letzter Befehl',
@@ -100,6 +100,9 @@ const STYLE = `
     .bw-6502 [aria-invalid=true] {border-color:#dc2626}
     .bw-6502 [role=alert] {border-left:3px solid #dc2626; padding-left:6px}
     .bw-6502 .panes {display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+    .bw-6502 .bindings {display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px}
+    .bw-6502 .bindings > code {padding:2px 5px; background:rgba(76,151,255,.10); border-radius:3px}
+    .bw-6502 .bindings > div {min-width:0; flex:1 1 100%}
     .bw-6502 .pane {border-top:1px solid rgba(127,140,141,.25); min-width:0; padding:4px 6px}
     .bw-6502 .scroll {max-height:112px; overflow:auto; overflow-wrap:anywhere}
     .bw-6502 .entry {display:flex; align-items:center; gap:4px}
@@ -263,19 +266,45 @@ const Listing = ({snapshot, addresses, toggle, onLine, t}) => {
     </div>;
 };
 
-const Variables = ({snapshot, t}) => {
+// The compiler returns decimal text so 64-bit integers never pass through
+// JavaScript's number conversion. Quote BASIC strings, including empty ones.
+const binding = (name, value) => value === null ? '–' : name.endsWith('$') ? JSON.stringify(value) : String(value);
+
+const ArrayInspector = ({name, array, t, cell, read}) => {
+    const [text, setText] = React.useState(array.bounds.map(() => '0').join(','));
+    const indices = text.split(',').map(token => /^\s*\d+\s*$/.test(token) ? Number(token) : NaN);
+    const valid = indices.length === array.bounds.length && indices.every((n, i) => n <= array.bounds[i]);
+    return <div>
+        <code>{name}({array.bounds.join(', ')}) = [{array.values.map(value => binding(name, value)).join(', ')}
+            {array.partial ? ', …' : ''}]</code>
+        <div className="row">
+            <label>{t.indices} <input aria-label={`${name} · ${t.indices}`} value={text} aria-invalid={!valid}
+                maxLength={384} onChange={e => setText(e.target.value)} /></label>
+            <button type="button" disabled={!valid} onClick={() => read({name, indices})}>{t.read}</button>
+            {cell?.name === name && <code data-testid="bw-6502-array-cell">
+                {name}({cell.indices.join(', ')}) = {binding(name, cell.value)}
+            </code>}
+        </div>
+    </div>;
+};
+
+const Variables = ({snapshot, t, read}) => {
     const variables = Object.entries(snapshot.variables);
     const arrays = Object.entries(snapshot.arrays);
+    const compiled = snapshot.backend && snapshot.backend !== 'source';
     return <div className="pane" data-testid="bw-6502-variables">
         <strong>{t.variables}</strong>
-        <div className="scroll">
+        <div className={compiled ? 'scroll bindings' : 'scroll'}>
             {!variables.length && !arrays.length && t.empty}
-            {variables.map(([name, value]) => <div key={name}>
-                <code>{name} = {JSON.stringify(value)}</code>
-            </div>)}
-            {arrays.map(([name, array]) => <div key={`${name}()`}>
-                <code>{name}({array.bounds.join(', ')}) = {JSON.stringify(array.values)}</code>
-            </div>)}
+            {variables.map(([name, value]) => compiled ?
+                <code key={name}>{name} = {binding(name, value)}</code> :
+                <div key={name}><code>{name} = {JSON.stringify(value)}</code></div>)}
+            {arrays.map(([name, array]) => compiled ?
+                <ArrayInspector key={`${name}()`} name={name} array={array} cell={snapshot.arrayCell} read={read} t={t} /> :
+                <div key={`${name}()`}>
+                    <code>{name}({array.bounds.join(', ')}) = {JSON.stringify(array.values)}</code>
+                </div>)}
+            {snapshot.arraysTruncated && <small>{t.limited}</small>}
         </div>
     </div>;
 };
@@ -542,12 +571,12 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const livePause = electron && paused && snapshot.live;
     const reason = busy ? 'running' : ['input', 'slice'].includes(snapshot?.reason) ? 'paused' : snapshot?.reason || 'ready';
     const resume = (command, patch) => {
-        if (busy || playing || !addresses || !watches || cannotBuild || (compiled && command === 'basic')) return;
+        if (busy || playing || !addresses || !watches || cannotBuild) return;
         const options = {addresses, watches, input, ...(electron && {keys, backend})};
         if (command === 'checkpoint') options.starterVisits = visits.current;
         // Run and F11 also start a live session when using the Wasm worker.
         if (!paused && electron && (command === 'live' ||
-            (compiled && (command === 'continue' || command === 'step')))) {
+            (compiled && ['continue', 'step', 'basic'].includes(command)))) {
             const {visited, starterVisits} = visitWorkshop(lessons, source, visits.current);
             visits.current = visited;
             if (starterVisits !== undefined) options.starterVisits = starterVisits;
@@ -596,7 +625,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 {electron && !paused && <button type="button" data-testid="bw-6502-live" title={t.playHint}
                     disabled={busy || cannotBuild || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
                 {command('step', compiled ? t.cpuStep : t.step, 'F11')}
-                {!compiled && command('basic', t.basic, 'F10')}
+                {command('basic', t.basic, 'F10')}
                 {livePause && source && <button type="button" data-testid="bw-6502-checkpoint"
                     disabled={busy || !snapshot.canCheckpoint || !addresses || !watches}
                     title={t.saveHint} onClick={() => resume('checkpoint')}>
@@ -661,7 +690,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                 {transferError && <span role="alert">{t.invalidWork}</span>}
             </div>
         </details>}
-        {electron && !playing && (unavailable || compiled) &&
+        {electron && !playing && !paused && (unavailable || compiled) &&
             <span className="backend-note" data-testid="bw-6502-backend-note">{unavailable || t.compiled}</span>}
         {playing ? <LiveScreen player={player.current} frame={liveStop?.electron} waiting={liveStop?.reason === 'input'} t={t} /> : <>
         {electron && <ElectronKeys keys={keys} onChange={setKeys} busy={busy} t={t} />}
@@ -669,6 +698,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             <span role="status" data-testid="bw-6502-status" data-reason={reason} data-line={line}>
                 <strong>{reason === 'basic' ? 'BASIC' : t[reason]}</strong>
                 {line ? ` · ${t.line} ${line}` : event?.kind === 'cpu' && ` · ${last.service || t.unmapped}`}
+                {event?.kind === 'basic' && Number.isInteger(event.depth) &&
+                    ` · BASIC ${event.basicLine} · ${t.depth} ${event.depth}`}
                 {reason === 'rejected' && <span role="alert"> {snapshot.message}</span>}
                 {reason === 'write' && last.writes.map(w => ` · ${address(w.address)} ← ${hex(w.value)}`)}
                 {` · ${snapshot.instructions} ${t.instructions} · ${snapshot.cycles} ${z80 ? 'T' : t.cycles}`}
@@ -688,6 +719,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
                         i !== 2 && (cpu.p & (128 >> i)) ? flag : '·').join('')}</code>
                 </>}
             </div>}
+            {snapshot.backend && snapshot.backend !== 'source' && event?.kind === 'basic' &&
+                <Variables snapshot={snapshot} t={t} read={element => onResume('inspect', {backend, element})} />}
             {screen && <div className="row status" data-testid="bw-6502-screen">
                 <strong>MODE {screen.mode}</strong>
                 <code>{screen.width}×{screen.height} · {t.cursor} ({screen.x}, {screen.y}) · {t.calls} {screen.calls}</code>
