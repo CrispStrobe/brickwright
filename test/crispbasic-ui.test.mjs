@@ -483,10 +483,22 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     assert.equal(f.editor.selectedBasicProfile().id, 'bbc');
     f.editor.state.basicLineNumbers = false;
     f.editor.state.buffers.basic = source;
-    await f.editor.runBasic();
+    f.editor.basicProfileLabel = () => 'BBC BASIC (Z80)';
+    // The Acorn build needs the Controller's screen face; without one the live
+    // CP/M runner and the editor's Direct keys take the run (#2648).
+    const previousWindow = globalThis.window;
+    const updates = [];
+    globalThis.window = {bwMountCodeDisplay: () => ({update: patch => updates.push(patch), close () {}})};
+    try {
+        await f.editor.runBasic();
+    } finally {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    }
     assert.equal(f.created, 0);
     assert.deepEqual(calls, [['fetch', 'static/roms/bbcbasic-acorn.com'], ['image', [1, 2, 3]],
-        ['start', source, {maxSteps: 200_000_000, inputs: []}]], 'without a Controller the run is scripted, as before');
+        ['start', source, {maxSteps: Infinity, interactive: true}]], 'the Controller face makes the run interactive');
+    assert.ok(updates.length > 0);
     assert.equal(f.editor.state.output, 'retro');
     assert.equal(f.editor.state.running, false);
     assert.equal(f.editor.state.buffers.basic, source);
@@ -1271,13 +1283,16 @@ test('typing in direct mode cannot consume shortcuts or send to an INPUT line or
         [228, 136, 137, 138, 139, 9, 8, 127, 32]);
 });
 
-test('opening an old portable listing alone cannot grant Circuit access', async () => {
+test('a portable listing on a board resolves to the board\'s circuit-host profile', async () => {
+    // Main's 4529c25e8 resolves a board's portable CrispBASIC to its circuit-host
+    // profile everywhere (Run, generation, saved document); the Electron branch's
+    // earlier rule that the portable flag alone never binds Circuit predates it.
     const f = fixture();
     Object.assign(f.editor.state, {libraryTarget: 'arduino-uno', basicPortableLibrary: true,
         basicProfile: 'crispbasic', basicConnectCircuit: false});
     const pending = f.editor.runBasic();
     await f.entered.promise;
-    assert.equal(f.runnerOptions.circuit, undefined);
+    assert.equal(f.runnerOptions.circuit?.expectedController?.id, 'crispbasic-circuit');
     f.completion.resolve(done);
     await pending;
 });

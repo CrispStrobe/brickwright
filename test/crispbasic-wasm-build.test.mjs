@@ -142,7 +142,10 @@ test('Electron requires isolation before uploading and restricts builds to its g
     await assert.rejects(build({assembler: undefined}), /unsupported module: crispbasic_6502/);
     artifact = graphicsWasm();
     assert.deepEqual((await build()).bytes, artifact);
-    await assert.rejects(build({assembler: undefined}), /unsupported module: crispbasic_graphics/);
+    // Compiled Electron Starter editions draw through the same graphics request
+    // without an assembler (#2648); a renamed import is still refused
+    // (crispbasic-electron-wasm.test.mjs).
+    assert.deepEqual((await build({assembler: undefined})).bytes, artifact);
     artifact = compiledSessionFixture('workspace');
     await assert.rejects(build(), /unsupported module: crispbasic_file/);
 });

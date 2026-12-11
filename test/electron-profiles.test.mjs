@@ -62,7 +62,10 @@ test('CPC firmware and CPCBasic give different diagnostics for the same MESSAGE 
     assert.equal(report.length, 2);
     for (const {cpc} of report) {
         assert.match(cpc.cpcbasic.diagnostic, /Expected = in 2/);
-        assert.match(cpc.slim.error, /Syntax error at line 8/);
+        // CrispBASIC CPC a427a51 (re-vendored with #2647) accepts the slim
+        // listing's line 8 that the earlier ROM rejected; it now reaches its menu.
+        assert.equal(cpc.slim.error, undefined);
+        assert.notEqual(cpc.slim.status, 'interpreter-error');
         assert.equal(cpc.translated.status, 'text-action');
         assert.equal(cpc.translated.observed, true);
         assert.equal(cpc.translated.prompt, true);
@@ -70,9 +73,10 @@ test('CPC firmware and CPCBasic give different diagnostics for the same MESSAGE 
 });
 
 test('the shared PROCmain entry is rejected by Compact CPC, Compact C64 and the open C64 BASIC ROM', async () => {
-    const [{default: create}, os, slot0, slot1, kernal, basic, chars, prg, charset] = await Promise.all([
+    const [{default: create}, os, slot0, slot1, slot2, ext, kernal, basic, chars, prg, charset] = await Promise.all([
         import(new URL('chips/bw-chips.mjs', assets)), bytes('cpc-open/cpc-firmware.rom'),
         bytes('cpc-open/compact-cpc-slot0.rom'), bytes('cpc-open/compact-cpc-slot1.rom'),
+        bytes('cpc-open/compact-cpc-slot2.rom'), bytes('cpc-open/cpc-ext.rom'),
         bytes('c64-open/kernal.bin'), bytes('c64-open/basic.bin'), bytes('c64-open/chargen.bin'),
         bytes('c64-open/compact-c64.prg'), bytes('cpcbasic/cpcCharset.js')
     ]);
@@ -82,7 +86,9 @@ test('the shared PROCmain entry is rejected by Compact CPC, Compact C64 and the 
     const source = '1 REM SPDX-License-Identifier: BSD-3-Clause\n2 PROCmain\n3 END\n4 DEF PROCmain\n5 PRINT 42\n6 ENDPROC';
     for (const profile of ['compact-cpc', 'compact-c64', 'c64-basic']) {
         const cpc = profile === 'compact-cpc';
-        const roms = cpc ? {os, basic: slot0, upper: [{slot: 1, bytes: slot1}]} :
+        // The re-vendored Compact CPC needs all three upper slots plus the firmware's
+        // extension ROM in slot 7, as loadCompactCpcRoms ships them (#2647).
+        const roms = cpc ? {os, basic: slot0, upper: [{slot: 1, bytes: slot1}, {slot: 2, bytes: slot2}, {slot: 7, bytes: ext}]} :
             {kernal, basic, chars, prg: profile === 'compact-c64' ? prg : null};
         let tick;
         const session = await createRetroSession({profile, core, roms, source, audio: false,

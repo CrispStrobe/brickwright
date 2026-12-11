@@ -12427,9 +12427,12 @@ ${document.code}` : document.code;
         this.closeBbcZ80Screen();
         try {
             const isBbc = profile === 'bbc';
-            // Electron Starter Z80 lessons keep the CP/M runner and its learner
-            // records; any other BBC listing runs the Acorn (Tube) build below.
-            const acorn = isBbc && !(this._starterLesson?.z80 && this.electronLessonActive());
+            // With a Controller screen face, a BBC listing runs the Acorn (Tube)
+            // build below (graphics, sound, INKEY$ on the face). Electron Starter
+            // Z80 lessons, and runs without a Controller, keep the live CP/M runner
+            // with its learner records and the editor's Direct keys.
+            const acorn = isBbc && Boolean(globalThis.window?.bwMountCodeDisplay) &&
+                !(this._starterLesson?.z80 && this.electronLessonActive());
             let display = null;
             let acornRunner = null;
             if (acorn) {

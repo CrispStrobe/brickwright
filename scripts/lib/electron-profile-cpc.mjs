@@ -147,15 +147,17 @@ function cpcBasic (worker, code) {
 }
 
 export async function probeCpc (editions, record) {
-    const [{default: create}, os, basic, assembler, com, worker] = await Promise.all([
+    const [{default: create}, os, basic, assembler, ext, com, worker] = await Promise.all([
         import(new URL('chips/bw-chips.mjs', assets)), bytes('cpc-open/cpc-firmware.rom'),
-        bytes('cpc-open/crispbasic-cpc.rom'), bytes('cpc-open/crispbasic-cpc-asm.rom'), bytes('roms/bbcbasic.com'),
+        bytes('cpc-open/crispbasic-cpc.rom'), bytes('cpc-open/crispbasic-cpc-asm.rom'), bytes('cpc-open/cpc-ext.rom'),
+        bytes('roms/bbcbasic.com'),
         createCpcBasicWorkerSource('http://localhost/', async url => ({
             ok: true, text: () => readFile(new URL('cpcbasic/' + url.pathname.split('/').at(-1), assets), 'utf8')
         }))
     ]);
     const core = await create();
-    const roms = {os, basic, upper: [{slot: 1, bytes: assembler}]};
+    // As loadOpenCpcRoms ships them: the firmware's extension ROM sits in slot 7 (#2647).
+    const roms = {os, basic, upper: [{slot: 1, bytes: assembler}, {slot: 7, bytes: ext}]};
     await checkTransfer(core, roms, com);
     for (const edition of editions) {
         const {id, language, readable, numbered} = edition;
