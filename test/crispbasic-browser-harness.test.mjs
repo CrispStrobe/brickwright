@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import * as galleryApi from '../overlay/scratch-gui/src/lib/code-example-electron.js';
 import * as wasmApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import * as cpcWorkApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js';
 import * as dialogApi from '../overlay/scratch-gui/src/lib/native-dialog.js';
 import * as workApi from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -120,6 +121,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     const namespaces = new Map([
         ['/test-gui/lib/code-example-electron.js', galleryApi],
         ['/test-gui/lib/bw-basic/electron-wasm.js', wasmApi],
+        ['/test-gui/lib/bw-basic/electron-cpc-work.js', cpcWorkApi],
         ['/test-gui/lib/native-dialog.js', dialogApi],
         ['/test-gui/lib/bw-basic/z80-work.js', workApi],
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
