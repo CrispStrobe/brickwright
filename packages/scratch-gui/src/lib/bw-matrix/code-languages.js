@@ -50,7 +50,7 @@ export const gwBasicProfile = {
 
 const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicProfiles = [
-    {id: 'basic-ii', device: 'acorn-electron', dialect: 'bbc', exportOnly: true, standalone: true},
+    {id: 'basic-ii', device: 'acorn-electron', dialect: 'bbc', localRoms: true, standalone: true},
     {id: OPENSE_BASIC_PROFILE, device: 'zx48', dialect: 'sinclair', standalone: true, afterDefault: true, openSe: true},
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: CRISPBASIC_CPM_PROFILE, device: 'z80', dialect: 'bbc', compiled: true, sourceTarget: 'cpm8080'},
@@ -182,7 +182,7 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 }
 
 const basicLabels = {
-    'basic-ii': 'Acorn Electron · BASIC II (32 KiB · UEF)',
+    'basic-ii': 'Acorn Electron · BASIC II (32 KiB · ROMs / UEF)',
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
@@ -222,7 +222,7 @@ export const basicProfileAvailable = (profile, {remoteImages = true, remoteToolc
 
 const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .map(profile => profile.exportOnly ? {...run(profile.id, basicProfileName(profile.id), 'export'), runnable: false} :
+        .map(profile => profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
             profile.id === CRISPBASIC_CPM_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', basicProfileAvailable(profile)) :
             profile.id === CRISPBASIC_RISCV_PROFILE ?

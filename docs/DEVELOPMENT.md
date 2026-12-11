@@ -74,11 +74,27 @@ In PIANO focus **Direct keys**, then press A, S and D.
 Escape returns keyboard control to the page. The regular input form also
 accepts a single character or a line. In the standalone browser profile
 a run can last ten minutes or emit 8 MiB of output. Circuit and interpreted Controller
-sessions retain their 60-second limit. The file-based INTRO tour requires
-the supplier’s launcher.
+sessions retain their 60-second limit.
+
+For the full-resolution **INTRO**, press Space at the welcome screen.
+Type **3** and Enter to visit PIANO. Play **A**, press **Q** to return,
+then type **L** and Enter to change language. Your visit stays marked.
+Type **Q** and Enter to finish. Changes to the bilingual title survive
+the return. Keep the unnumbered language setting, PROCmain and END,
+named slots and CHAIN statements. Selecting INTRO loads and checks 18
+bilingual companion files. Its visits stay in this run. To continue a
+learner record, select that activity directly.
+
+The restricted interpreter uses the supplier’s tour protocol between
+workers. Only the packaged menu entries can be requested. Isolated SDL
+tokenizes the two versions of INTRO and all 36 visits with BBCSDL in
+a private memory filesystem and executes CHAIN. The editable source stays
+in the Code document. The offline SDL export uses the same preparation.
+Run `node scripts/verify-electron-wasm.mjs --built --full-intro` after
+building the GUI to exercise both interpreters in Chromium.
 
 For a separate display, select **CrispBASIC · SDL (Controller)** on the
-Stage. The gallery offers the same 18 bilingual activities. On
+Stage. The gallery offers the same 18 bilingual activities and INTRO. On
 a cross-origin isolated host, press **Start** in the Controller to enable
 SDL input and audio. Other hosts use the VDU preview. The
 regular SDL listings start fresh. Choose **Compact Wasm** for INTRO
@@ -87,8 +103,9 @@ Choose a learner before **Run Wasm**. The [compiled editions](ELECTRON-COMPILERS
 share the Z80 slots below. Use **Q** to finish an activity and save its work.
 **Stop** discards the current compiled visit, including any unsaved work.
 
-For an original 32 KiB Electron, choose the **BASIC II** row and use
-**Export UEF** with an external emulator and your ROMs. See the
+For the 32 KiB Electron, choose a **BASIC II** row and select
+[the two local ROM files](ELECTRON-ROM-RUNNER.md). Run the listing and
+click the screen to type. **Export UEF** also works without ROMs. See the
 [guided tours](../examples/electron-cassette/), [project tapes](ELECTRON-PROJECTS.md)
 and [learner exchange](ELECTRON-TRANSFER.md).
 

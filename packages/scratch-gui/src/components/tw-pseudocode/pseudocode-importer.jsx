@@ -4961,6 +4961,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        this._electronPicker = this._electronRoms = this._electronPicture = this._electronTape = null;
         this._restoringResource?.abort();
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this._codeBarObserver?.disconnect();
@@ -10823,8 +10824,24 @@ ${document.code}` : document.code;
                 } : null);
             }});
             // Leave board leases and controller sessions on the shorter limit.
-            result = await run.runner.run(executable, {filename: run.filename, interactive: true,
-                ...(useCircuit || display ? {timeoutMs: 60000} : {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024})});
+            const limits = useCircuit || display ? {timeoutMs: 60000} :
+                {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024};
+            const intro = !useCircuit && this.activeFullIntro();
+            if (intro) {
+                let first = true;
+                result = await intro.run(code, {
+                    ...limits,
+                    current: () => owns() && !run.cancelled && this.activeFullIntro() === intro,
+                    execute: (listing, options) => {
+                        if (!first) this.setState(s => ({basicOutputRunId: s.basicOutputRunId + 1, basicRawOutput: '',
+                            basicInputMethod: null, basicInputValue: '', basicInputError: ''}));
+                        first = false;
+                        return run.runner.run(listing, {...options, interactive: true});
+                    }
+                });
+            } else {
+                result = await run.runner.run(executable, {filename: run.filename, interactive: true, ...limits});
+            }
         } catch (error) {
             failure = error;
         } finally {
@@ -11118,7 +11135,8 @@ ${document.code}` : document.code;
             }
             const url = new URL('static/crispbasic-sdl/program.mjs', document.baseURI).href;
             const {makeStandaloneSdl} = await import(/* webpackIgnore: true */ url);
-            const html = await makeStandaloneSdl(code, title);
+            const intro = !fromPseudocode && this.activeFullIntro();
+            const html = await makeStandaloneSdl(intro ? intro.sdl(code) : code, title);
             await downloadBlob(fromPseudocode ? 'pen-drawing-sdl.html' : 'crispbasic-sdl.html',
                 new Blob([html], {type: 'text/html;charset=utf-8'}));
         } catch (error) {
@@ -11160,7 +11178,8 @@ ${document.code}` : document.code;
             }
             const run = {active: true};
             const current = () => !this._unmounted && this._crispSdlRun === run;
-            run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
+            const intro = this.activeFullIntro();
+            run.session = mountCrispBasicSdl(intro ? intro.sdl(code) : code, this.props.projectTitle || 'CrispBASIC', {
                 onStatus: message => { if (current()) this.setState({status: message}); },
                 onFinish: message => {
                     run.active = false;
@@ -11285,6 +11304,14 @@ ${document.code}` : document.code;
         return import(/* webpackIgnore: true */ url);
     }
 
+    activeFullIntro () {
+        const {basicEdition, codeDocument, lang, basicFilename} = this.state;
+        return basicEdition?.intro && basicEdition.key === codeDocument?.generationOptions?.exampleId &&
+            lang === 'basic' && !this.codeDevice() && !this.academyOwnsDocument() &&
+            basicEdition.intro.profile === this.selectedBasicProfile()?.id &&
+            basicEdition.intro.filename === basicFilename ? basicEdition.intro : null;
+    }
+
     compiledElectronAvailable () {
         return globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function' &&
             typeof DecompressionStream === 'function' && Boolean(globalThis.crypto?.subtle);
@@ -11345,18 +11372,20 @@ ${document.code}` : document.code;
             const {loadBasicII, basicIIHelp} = await import('../../lib/bw-basic/electron-basic-ii.js');
             const source = await loadBasicII(asset, {signal});
             const status = basicIIHelp(asset, this.props.locale);
-            return {source, state: {...base, basicFilename: asset.filename, status,
+            return {source, state: {...base, basicFilename: asset.filename, status, electronMediaError: '',
                 basicEdition: {key: example.id, tape: asset, source}}};
         }
         try {
-            const [listing, help, api] = await Promise.all([
+            const [listing, help, api, companions] = await Promise.all([
                 pico ? this.loadPicoEdition(id, language, signal) : compiled ? loadElectronWasm(entry, {signal}) :
                     fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder), {signal, redirect: 'error'})
                         .then(response => readAsset(response, asset.bytes, asset.sha256))
                         .then(bytes => new TextDecoder('utf-8', {fatal: true}).decode(bytes)),
                 fetch(new URL('controls.json', folder), {signal}),
                 (shared ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
-                    this.loadElectronLearning(new URL('learning.mjs', folder).href) : null
+                    this.loadElectronLearning(new URL('learning.mjs', folder).href) : null,
+                edition === 'full' && id === 'intro' ? import('../../lib/bw-basic/electron-full-intro.js')
+                    .then(module => module.loadFullIntro(language, {signal})) : null
             ]);
             const source = compiled ? listing.source : listing;
             const controls = help.ok && (await help.json())[activity];
@@ -11369,7 +11398,8 @@ ${document.code}` : document.code;
             const wasm = compiled ? {...listing, entry} : null;
             const lesson = api ? {id, filename, source, api, z80, pico, shared, profile, compiled} : null;
             return {source, state: {...base, basicFilename: filename, status: controls,
-                basicEdition: {key: example.id, lesson, wasm, source},
+                basicEdition: {key: example.id, lesson, wasm, source,
+                    ...(companions ? {intro: {...companions, profile, filename}} : {})},
                 basicResults: lesson ? (shared ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot)) : null}};
         } catch (error) {
             if (signal?.aborted) throw error;
@@ -11400,6 +11430,128 @@ ${document.code}` : document.code;
         } catch (error) {
             if (current()) this.setState({status: error.message});
         }
+    }
+
+    // Session-only media. Never put ROMs or data files in the source document,
+    // learner slot, serialised project, local storage or download diagnostics.
+    async readElectronMedia (input, project = false) {
+        const files = Array.from(input.files);
+        input.value = '';
+        if (!files.length || this.state.running) return;
+        const owner = this.state.basicEdition;
+        const token = this._electronPicker = {};
+        const current = () => !this._unmounted && this._electronPicker === token && !this.state.running &&
+            this.selectedBasicProfile()?.id === 'basic-ii' && this.state.basicEdition === owner;
+        const german = this.props.locale?.startsWith('de');
+        try {
+            if (project) {
+                const [{archiveLimit}, {decodeProjectTape}] = await Promise.all([
+                    import('../../lib/bw-basic/electron-archive.js'), import('../../lib/bw-basic/electron-tape.js')
+                ]);
+                if (files.length !== 1 || files[0].size > archiveLimit) throw Error();
+                const {name, data} = await decodeProjectTape(await files[0].arrayBuffer());
+                if (owner?.tape?.kind !== 'project' || name !== owner.tape.id) throw Error();
+                if (current()) {
+                    this._electronTape = {owner, data};
+                    this.setState({status: '', electronMediaError: ''});
+                }
+            } else {
+                const {electronRoms} = await import('../../lib/bw-basic/electron-roms.js');
+                const pair = await electronRoms(files);
+                if (current()) {
+                    this._electronRoms = pair;
+                    this.setState({status: '', electronMediaError: ''});
+                }
+            }
+        } catch {
+            if (current()) this.setState({electronMediaError: project ?
+                (german ? 'Passende UEF-Datenkassette wählen.' : 'Choose a matching UEF data tape.') :
+                (german ? 'Electron OS und BASIC II gemeinsam auswählen (je 16 KiB).' :
+                    'Select the supported Electron OS and BASIC II files together (16 KiB each).')});
+        }
+    }
+
+    async downloadElectronData () {
+        const tape = this._electronTape;
+        const isCurrent = () => !this._unmounted && tape === this._electronTape && tape?.owner === this.state.basicEdition &&
+            this.selectedBasicProfile()?.id === 'basic-ii';
+        if (!tape?.label || !isCurrent()) return;
+        try {
+            const {dataTape} = await import('../../lib/bw-basic/uef.js');
+            const bytes = dataTape(tape.label, tape.data);
+            if (isCurrent()) await downloadBlob(tape.label + '.uef', new Blob([bytes], {type: 'application/octet-stream'}),
+                {allowBrowserShare: false, isCurrent});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    async runElectronBasic (source) {
+        const roms = this._electronRoms;
+        if (!roms || this._retroBasicRun) return;
+        const owner = this.state.basicEdition;
+        const controller = new AbortController();
+        const matchesSource = () => this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'basic-ii' &&
+            this.activeCode() === source && this.state.basicEdition === owner;
+        const run = this._retroBasicRun = {controller, matchesSource, frame: null};
+        const current = () => !this._unmounted && this._retroBasicRun === run && matchesSource();
+        const finish = error => {
+            if (!current()) return;
+            this.disposeCodeRun();
+            this.setState({status: error ? this.L.stError(error.message) : '', output: error ? error.message : null});
+        };
+        this._electronPicker = null;
+        this._electronPicture = null;
+        this._z80Sound?.stop();
+        this.setState({running: true, status: this.L.basicLoading, basicRawOutput: '', basicIsBbc: false,
+            output: null, basicDiagnostic: null, basicInputError: '', basicDirectKeys: false, electronMediaError: ''});
+        try {
+            const {createElectronSession} = await import('../../lib/bw-basic/electron-session.js');
+            if (!current()) return;
+            const tape = this._electronTape;
+            const runner = run.live = createElectronSession({
+                roms, source, selection: owner?.tape, audio: true, signal: controller.signal,
+                data: owner && tape?.owner === owner ? tape.data : undefined,
+                onSave: (label, data) => {
+                    if (!current()) return;
+                    this._electronTape = {owner, label, data};
+                    this.setState({electronMediaError: ''});
+                }
+            });
+            this._z80Sound = runner.sound;
+            const picture = this._electronPicture = {owner, source};
+            this.setState({status: '', basicDirectKeys: true}, () => {
+                if (current()) this._electronCanvas?.focus({preventScroll: true});
+            });
+            const tick = async timestamp => {
+                run.frame = null;
+                if (!current()) return;
+                try {
+                    const result = runner.frame(timestamp, this.state.electronFast);
+                    if (result.pending) {
+                        await result.pending;
+                        if (!current()) return;
+                    }
+                    const canvas = this._electronCanvas;
+                    if (canvas && (!result.waiting || !run.waiting || run.output !== result.output)) {
+                        const {width, height, data} = runner.render();
+                        if (canvas.width !== width) canvas.width = width;
+                        if (canvas.height !== height) canvas.height = height;
+                        canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+                    }
+                    run.waiting = result.waiting;
+                    run.output = result.output;
+                    if (picture.current !== result.current || picture.line !== result.line) {
+                        picture.current = result.current;
+                        picture.line = result.line;
+                        this.setState({status: result.current});
+                    }
+                    if (result.done) return finish();
+                    if (current()) run.frame = requestAnimationFrame(tick);
+                } catch (error) { finish(error); }
+            };
+            run.frame = requestAnimationFrame(tick);
+        } catch (error) { finish(error); }
     }
 
     async exportExampleTape () {
@@ -12050,7 +12202,6 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
-        if (selection?.exportOnly) return;
         if (this.state.codeDocument?.generationOptions?.exampleId &&
             this.state.codeDocument.generationOptions.exampleId !== this.state.basicEdition?.key) {
             this.setState({status: this.L.basicExampleError});
@@ -12099,6 +12250,7 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (profile === 'basic-ii') return this.runElectronBasic(code);
         if (isRetroProfile(profile)) return this.runRetroMachine(profile, code);
         if (profile === 'cpcbasic') {
             this.disposeCodeRun();
@@ -14582,9 +14734,9 @@ ${document.code}` : document.code;
         ) : standalone?.guestLibrary ? local(
             'Use numbered GW-BASIC source. Run BASIC boots a fresh FreeDOS floppy with your program. Use Controller for input and Save image to keep the guest disk.',
             'Verwende GW-BASIC mit Zeilennummern. BASIC ausführen startet eine neue FreeDOS-Diskette mit deinem Programm. Eingaben erfolgen im Controller. Abbild speichern sichert die Gastdiskette.'
-        ) : standalone?.exportOnly ? local(
-            'Select a BASIC II program in Examples library. Edit the numbered listing, then use Export UEF. Load the tape in an external Electron emulator with your own ROMs.',
-            'Wähle ein BASIC-II-Programm in der Beispielbibliothek. Bearbeite den nummerierten Quelltext und wähle „UEF exportieren“. Lade das Band in einem externen Electron-Emulator mit eigenen ROMs.'
+        ) : standalone?.id === 'basic-ii' ? local(
+            'Select your Electron OS and BASIC II ROMs together (16 KiB each). They stay in memory until reload. Run the numbered listing and click the screen to type. Export UEF works without ROMs.',
+            'Eigene ROMs für Electron OS und BASIC II gemeinsam wählen (je 16 KiB). Sie bleiben bis zum Neuladen im Speicher. Programm starten und zum Tippen auf den Bildschirm klicken. UEF-Export geht auch ohne ROMs.'
         ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
@@ -15286,6 +15438,7 @@ ${document.code}` : document.code;
         const openSeBasicReady = openSeBasic && remoteMachineImagesAllowed() && remoteToolchainsAllowed();
         const basicRunDisabled = Boolean(this.state.codeDocument?.generationOptions?.exampleId &&
             this.state.codeDocument.generationOptions.exampleId !== this.state.basicEdition?.key) ||
+            (basicRunProfile?.id === 'basic-ii' && !this._electronRoms) ||
             (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
         const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
@@ -15645,7 +15798,7 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {basicRunProfile && !basicRunProfile.compiled && !basicRunProfile.exportOnly ? (
+                        {basicRunProfile && !basicRunProfile.compiled ? (
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
@@ -16418,7 +16571,45 @@ ${document.code}` : document.code;
                         <span aria-hidden="true">⇄</span><span data-basic-option-label>{this.L.basicPortableLibrary}</span>
                     </label>
                 ) : null}
-                {showEdition && basicProfile?.exportOnly && this.state.basicEdition.tape &&
+                {basicProfile?.id === 'basic-ii' && <>
+                    <input hidden multiple type="file" data-testid="bw-electron-rom-files"
+                        ref={node => { this._electronRomInput = node; }}
+                        onChange={event => this.readElectronMedia(event.target)} />
+                    {this._electronRoms ?
+                        <button type="button" data-testid="bw-electron-forget" disabled={this.state.running}
+                            onClick={() => {
+                                this._electronPicker = this._electronRoms = this._electronPicture = null;
+                                this.setState({electronMediaError: '', electronFast: false, status: ''});
+                            }}>{german ? 'ROMs entfernen' : 'Forget ROMs'}</button> :
+                        <button type="button" data-testid="bw-electron-roms" disabled={this.state.running}
+                            title={german ? 'Beide ROMs auswählen. Sie bleiben lokal bis zum Neuladen.' :
+                                'Select both files together. They stay local until reload.'}
+                            onClick={() => this._electronRomInput.click()}>
+                            {german ? 'OS + BASIC II laden…' : 'Load OS + BASIC II…'}
+                        </button>}
+                    {this._electronRoms && <label title={german ? 'Schneller rechnen, auch bei Spielen mit Zeitlimit' :
+                        'Speed up redraws and timed activities'}>
+                        <input type="checkbox" data-testid="bw-electron-fast" checked={Boolean(this.state.electronFast)}
+                            onChange={event => this.setState({electronFast: event.target.checked})} />
+                        {german ? 'Schnell' : 'Fast'}
+                    </label>}
+                    {showEdition && this.state.basicEdition.tape?.kind === 'project' && <>
+                        <input hidden type="file" accept=".uef,.gz" data-testid="bw-electron-data-file"
+                            ref={node => { this._electronDataInput = node; }}
+                            onChange={event => this.readElectronMedia(event.target, true)} />
+                        <button type="button" disabled={this.state.running} data-testid="bw-electron-mount"
+                            onClick={() => this._electronDataInput.click()}>
+                            {this._electronTape?.owner === this.state.basicEdition ?
+                                (german ? 'Daten wechseln…' : 'Change data…') : (german ? 'Daten laden…' : 'Mount data…')}
+                        </button>
+                        {this._electronTape?.owner === this.state.basicEdition && this._electronTape.label &&
+                            <button type="button" onClick={() => this.downloadElectronData()} data-testid="bw-electron-data">
+                                {this._electronTape.label}.uef ↓
+                            </button>}
+                    </>}
+                    {this.state.electronMediaError && <span role="alert">{this.state.electronMediaError}</span>}
+                </>}
+                {showEdition && basicProfile?.id === 'basic-ii' && this.state.basicEdition.tape &&
                     <button type="button" data-testid="bw-basic-export-uef" disabled={this.state.running || this.state.busy}
                         title={german ? 'Für externen Electron-Emulator mit eigenen ROMs' : 'For an external Electron emulator with your own ROMs'}
                         onClick={() => this.exportExampleTape()}>
@@ -17244,6 +17435,15 @@ ${document.code}` : document.code;
                         const {width, height, pixels} = cpcFrame;
                         canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
                     }} />}
+                {this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'basic-ii' && this._electronPicture &&
+                    this._electronPicture.source === this.activeCode() && this._electronPicture.owner === this.state.basicEdition &&
+                    <div style={{minHeight: 0, flex: '1 1 42%', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+                        <canvas tabIndex={0} aria-label={german ? 'Electron-Bildschirm und Tastatur' : 'Electron screen and keyboard'}
+                            data-testid="bw-electron-display" data-program={this._electronPicture.current}
+                            ref={canvas => { this._electronCanvas = canvas; }} onKeyDown={event => this.directBasicKey(event)}
+                            style={{minHeight: 0, maxWidth: '100%', height: '100%', aspectRatio: '4/3', imageRendering: 'pixelated'}} />
+                        {this._electronPicture.line != null && <code>{this._electronPicture.line}_</code>}
+                    </div>}
                 {/* VDU terminal for BBC BASIC — renders DRAW/MOVE/PLOT graphics */}
                 {showBasicVdu ? (
                     <React.Suspense fallback={null}>

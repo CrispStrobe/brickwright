@@ -20,7 +20,7 @@ const catalogue = manifest.programs.map(({id, summary}) => {
         assert.equal(wasm.editions.filter(e => e.id === id && e.language === language && e.source === source).length, 1);
         const z80 = files['electron-z80/' + filename];
         const full = files['electron/' + source];
-        assert.ok(z80 && (full || id === 'intro'));
+        assert.ok(z80 && full);
         languages[language] = {z80, full};
     }
     return {id, summary: {en: summary, de: de[id].summary}, languages};

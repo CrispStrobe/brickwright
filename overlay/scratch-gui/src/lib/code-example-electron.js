@@ -35,7 +35,7 @@ export const modernExamples = activities.flatMap(activity => ['en', 'de'].flatMa
     const {full, z80} = activity.languages[language];
     const make = (edition, machine, profile, asset) => variant(activity, language, edition, machine, profile, asset);
     return [
-        ...(full ? [make('full', 'stage', 'crispbasic', full), make('full', 'stage', 'crispbasic-sdl', full)] : []),
+        make('full', 'stage', 'crispbasic', full), make('full', 'stage', 'crispbasic-sdl', full),
         make('wasm', 'stage', 'crispbasic-sdl'),
         make('z80', 'z80', 'bbc', z80),
         make('pico', 'pico', 'pico-bbcbasic'), make('pico', 'pico', 'pico-crispbasic')

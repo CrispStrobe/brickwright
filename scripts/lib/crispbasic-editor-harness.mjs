@@ -39,6 +39,7 @@ export function createCrispBasicEditorHarness(sourceText) {
     // Keep these adapters out of extractCrispBasicEditorMethods: its Node caller
     // already receives them from the shared codeDocumentEditorClass fixture.
     const methods = extractCrispBasicEditorMethods(sourceText)
+        .replace("'../../lib/bw-basic/electron-full-intro.js'", "'/test-gui/lib/bw-basic/electron-full-intro.js'")
         .replace("'../../lib/bw-basic/live-bbc-z80.js'", "'/test-gui/lib/bw-basic/live-bbc-z80.js'") +
         extract(sourceText, '    async chooseCodeExample (', '    // Closing the picker') +
         extract(sourceText, '    beginCodeExampleSelection () {', '    async compileCodeExample (') +
@@ -51,10 +52,10 @@ export function createCrispBasicEditorHarness(sourceText) {
     const resetStart = "                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (";
     const resetEnd = '                        ) : null}';
     const controls = extract(sourceText,
-        '                        {basicRunProfile && !basicRunProfile.compiled && !basicRunProfile.exportOnly ? (', resetStart) +
+        '                        {basicRunProfile && !basicRunProfile.compiled ? (', resetStart) +
         extract(sourceText, resetStart, resetEnd) + resetEnd;
     const circuitControls = extract(sourceText,
-        '                {showEdition && basicProfile?.exportOnly',
+        "                {basicProfile?.id === 'basic-ii' && <>",
         '                {!this.standaloneBasicProfile() && <label');
     const diagnosticStart = "                {this.state.lang === 'basic' && this.state.basicDiagnostic ? (";
     const diagnosticEnd = '                ) : null}';

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Real Chromium, worker, SDL threads, keyboard, WebGL canvas and Web Audio.
 // The observer reads the worker's output. It never sends a graphics reply.
+import {checkFullIntro} from './lib/electron-full-intro-journey.mjs';
 import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -303,6 +304,16 @@ try {
     browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
         args: ['--enable-unsafe-swiftshader']});
     const journeys = await starterEditions();
+    if (process.argv.includes('--full-intro')) {
+        if (!built) throw Error('--full-intro requires --built');
+        await checkFullIntro(browser, 'http://127.0.0.1:' + server.address().port + '/', pageOptions, journeys);
+    } else await checkCompiled(journeys);
+} finally {
+    await browser?.close();
+    server.close();
+}
+
+async function checkCompiled (journeys) {
     const find = name => catalogue.editions.find(e => e.source === name + '.bas');
     const journey = entry => journeys.find(e => e.id === entry.id && e.language === entry.language);
     assert.equal(catalogue.editions.length, 38);
@@ -332,7 +343,4 @@ try {
     } finally {
         await context.close();
     }
-} finally {
-    await browser?.close();
-    server.close();
 }

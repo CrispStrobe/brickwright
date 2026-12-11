@@ -65,7 +65,7 @@ try {
             await project.locator('[data-variant-id="electron-piano-basic-ii-project-' + locale + '"]').click();
             await get('basic-export-uef').waitFor();
             assert.equal(await get('basic-profile').inputValue(), 'basic-ii');
-            assert.equal(await get('basic-run').count(), 0);
+            assert.ok(await get('basic-run').isDisabled());
             // Check the program, visit, project and tour tapes produced from
             // the active editor text. Include companions in the byte comparison.
             const folder = new URL('../packages/scratch-gui/build/', import.meta.url);
@@ -92,7 +92,7 @@ try {
                 await card.locator('[data-variant-id="' + key + '"]').click();
                 await get('catalog-panel').waitFor({state: 'hidden'});
                 assert.equal(await get('basic-profile').inputValue(), 'basic-ii');
-                assert.equal(await get('basic-run').count(), 0);
+                assert.ok(await get('basic-run').isDisabled());
                 await verifyDownload(entry);
             }
             console.log(locale, entries.length, 'editor tape exports matched byte for byte');

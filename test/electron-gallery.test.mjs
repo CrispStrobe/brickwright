@@ -22,7 +22,7 @@ test('only metadata enters the shared catalogue, with one card per activity and 
     assert.deepEqual(groups.map(group => group.title.toLowerCase()).sort(), [...liveActivities].sort());
     assert.equal(new Set(entries.map(codeExampleVariantKey)).size, entries.length);
     assert.equal(new Set(entries.map(row => row.id)).size, entries.length);
-    assert.equal(entries.length, 224 + 76 + 2 * projectIds.length);
+    assert.equal(entries.length, 228 + 76 + 2 * projectIds.length);
     for (const item of entries) {
         assert.equal(item.source, undefined);
         assert.equal(item.resource.asset?.program, undefined);
@@ -42,7 +42,7 @@ test('only metadata enters the shared catalogue, with one card per activity and 
 for (const language of ['en', 'de']) {
     const standalone = liveActivities.filter(id => id !== 'intro');
     for (const [machine, profile, edition, ids] of [
-        ['stage', 'crispbasic', 'full', standalone], ['stage', 'crispbasic-sdl', 'full', standalone],
+        ['stage', 'crispbasic', 'full', liveActivities], ['stage', 'crispbasic-sdl', 'full', liveActivities],
         ['stage', 'crispbasic-sdl', 'wasm', liveActivities], ['z80', 'bbc', 'z80', liveActivities],
         ['pico', 'pico-bbcbasic', 'pico', liveActivities], ['pico', 'pico-crispbasic', 'pico', liveActivities],
         ['acorn-electron', 'basic-ii', 'standalone', liveActivities], ['acorn-electron', 'basic-ii', 'visit', standalone],
@@ -60,8 +60,8 @@ test('no legacy selection surface or substitute Electron execution engine', asyn
     assert.ok(source.includes('bw-code-examples-trigger'));
     const routes = codeLanguageRoutes('basic', 'acorn-electron');
     assert.equal(routes.length, 1);
-    assert.equal(routes[0].kind, 'export');
-    assert.equal(routes[0].runnable, false);
+    assert.equal(routes[0].kind, 'simulator');
+    assert.equal(routes[0].requires, 'local-roms');
 });
 
 test('the cross-platform audit counts each runnable edition on its own machine and profile exactly once', () => {
@@ -70,7 +70,7 @@ test('the cross-platform audit counts each runnable edition on its own machine a
     const ids = new Set(entries.map(example => example.id));
     const actual = rows.flatMap(row => row.examples.filter(example => ids.has(example.id))
         .map(example => [row.machine, row.language, row.profile, example.id]));
-    const expected = entries.filter(example => example.profile !== 'basic-ii')
+    const expected = entries
         .map(example => [example.machine, example.language, example.profile, example.id]);
     assert.deepEqual(actual.sort(), expected.sort());
 });

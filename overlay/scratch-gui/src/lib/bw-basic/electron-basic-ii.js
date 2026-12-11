@@ -24,11 +24,11 @@ export function basicIIHelp (selection, locale = 'en') {
     const de = locale.startsWith('de');
     if (kind === 'visit') {
         const name = id.toUpperCase();
-        return de ? `Im Electron-Emulator zuerst INTRO starten. Bei der Karte für ${name} diese UEF einlegen und Enter drücken.` :
-            `Start INTRO in your Electron emulator. At the ${name} card, mount this UEF and press Return.`;
+        return de ? `In der App führt Q zu INTRO. Extern zuerst INTRO starten. Bei der Karte für ${name} diese UEF einlegen und Enter drücken.` :
+            `In the app, Q returns to INTRO. For external use start INTRO in your Electron emulator. At the ${name} card, mount this UEF and press Return.`;
     }
-    const boot = de ? 'UEF im Electron-Emulator mit eigenen ROMs laden. MODE 6, LOAD"", RUN.' :
-        'Mount the UEF in an Electron emulator with your ROMs. MODE 6, LOAD"", RUN.';
+    const boot = de ? 'Mit eigenen ROMs starten und Bildschirm anklicken. Extern UEF einlegen, MODE 6, LOAD"", RUN.' :
+        'Load both ROMs, run and click the screen. For external use mount the UEF, MODE 6, LOAD"", RUN.';
     if (kind === 'tour') return boot + (de ? ' G startet den Rundgang. Kassette eingelegt lassen.' :
         ' Press G for the tour. Keep the tape mounted.');
     if (kind === 'project') {

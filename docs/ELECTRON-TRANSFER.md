@@ -1,7 +1,8 @@
 # Exchange a project with a 32 KiB Acorn Electron
 
-Use two files. The **program tape** starts the editor in BASIC II. The
-**data tape** holds one learner project in either language. Use JSON
+The **data tape** holds one learner project in either language. The
+[in-app Electron](ELECTRON-ROM-RUNNER.md) runs the listing directly.
+A separate emulator also needs a **program tape**. Use JSON
 for a complete backup of the modern learner records before importing
 a tape, particularly for drawings, robot journeys and long practice histories.
 
@@ -15,9 +16,13 @@ a tape, particularly for drawings, robot journeys and long practice histories.
    details and choose **Save UEF**. Keep the resulting **score.uef**.
    INTRO also lists saved work across activities.
 3. In the same gallery, select **PIANO → Acorn Electron → BASIC II →
-   Project tape** in English or German. Choose **Export UEF**. This
-   produces a program for an external Electron emulator with its own ROMs.
-4. Mount that program in an emulator with tape filing enabled. Disable
+   Project tape** in English or German. To stay in Brickwright, choose
+   **Load OS + BASIC II…**, select both ROMs and choose **Mount data…**
+   to open **score.uef**. Run the program, click the screen, press **!**,
+   **L**, Space and **P**. Add a note, press **!** and **S**, then download
+   **score.uef ↓** and continue at step 6.
+4. For an external emulator choose **Export UEF** in step 3.
+   Mount that program in an emulator with tape filing enabled. Disable
    reset on tape changes. Enter `MODE 6`, `LOAD""` and `RUN`, separately.
    On the score, press **!** and swap to **score.uef**. Press **L**,
    start playback, wait for **Done** or **Fertig**, then press Space.

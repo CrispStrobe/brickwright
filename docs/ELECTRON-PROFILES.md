@@ -6,15 +6,18 @@ other editions, open **Examples library**, choose **All machines** and
 filter by **BASIC**. Expand one activity and select **EN** or **DE** on
 the desired row. The editor selects the machine and profile.
 
-- **Full resolution** offers the 18 bilingual standalone listings on Stage
-  with either CrispBASIC interpreter. Disk-based INTRO needs companion files.
+- **Full resolution** offers INTRO and 18 bilingual standalone listings
+  on Stage with either CrispBASIC interpreter. Choose
+  [INTRO](DEVELOPMENT.md#play-an-electron-starter-listing-in-code) to
+  load the verified companions and keep menu edits across visits.
 - **Compact Wasm** on Stage, **BBC BASIC** on the Z80 bench and both
   [PicoBB profiles](#play-the-picobb-editions) include INTRO and all 18
   activities. See the [Controller guide](ELECTRON-COMPILERS.md#play-a-compiled-edition-in-brickwright)
   for browser requirements and the [learner guide](ELECTRON-TRANSFER.md)
   for exchanging saved projects.
-- **Acorn Electron · BASIC II** offers editable 32 KiB listings for
-  **Export UEF**. Use an external emulator with your ROMs for
+- **Acorn Electron · BASIC II** offers editable 32 KiB listings.
+  [Load your OS and BASIC II ROMs](ELECTRON-ROM-RUNNER.md) to run them
+  here. Use **Export UEF** without ROMs to prepare tapes for
   [single programs](../examples/electron-basic-ii/),
   [visits and tours](../examples/electron-cassette/) or
   [project tapes](ELECTRON-PROJECTS.md).
@@ -30,11 +33,12 @@ applications separately.
 
 | Machine and Code profile | Source | Observed result | Remaining limitations |
 | --- | --- | --- | --- |
-| Stage · `crispbasic` | Readable bilingual | 36 standalone Code journeys | The gallery omits disk-based INTRO on this profile. |
+| Stage · `crispbasic` | Readable bilingual | 36 standalone journeys and all 36 full-resolution INTRO visits in the worker | Fixed companion list and shared run budget. |
 | Z80 bench · `bbc` | Adapted and numbered | 38 Code journeys including INTRO | Uses the CP/M adapter for sound, state and handoff. |
-| Stage · `crispbasic-sdl` | Readable bilingual | 36 standalone actions and two INTRO menu checks in Chromium | INTRO was supplied directly to the viewer. Its companion files are absent. |
+| Stage · `crispbasic-sdl` | Readable bilingual | 36 standalone actions and 36 CHAIN visits from edited INTRO in Chromium | Interactive SDL requires isolation. |
 | Stage · `crispbasic-sdl` · Wasm | Single-language with interactive line prompts | 38 compiled editions with INTRO, both tours and 12 shared learner records | Requires isolation. Exit with Q to save. Edits run in the interpreter. |
 | [Acorn Electron · slim inputs](ELECTRON-MEMORY.md#what-actually-happened-on-run) | Numbered single-language ASCII | 34/38 fit for entry in MODE 6. None started unchanged. | KEYBOARD and SOLVER exceeded entry space. The others needed BASIC II adaptations. |
+| [Acorn Electron · BASIC II in Code](ELECTRON-ROM-RUNNER.md) | 32 KiB ports on the pinned NMOS 6502 | 36 standalone actions, two 37-file tours and seven EN → DE → EN data tape round trips | Requires the supported local ROMs. MOS-level keys and files. Approximate timing. |
 | [Acorn Electron · BASIC II ports](ELECTRON-MEMORY.md#eighteen-standalone-ports) | Adapted MODE 1, 4, 5 and 6 listings | 36 standalone responses, prompt returns and tape round trips in ElkJS. Two [37-file tours](ELECTRON-MEMORY.md#intro-and-sequential-tours) completed. | Some redraws take seconds. Physical cassette timing remains untested. |
 | Pico · `pico-bbcbasic` and `pico-crispbasic` · gallery | Numbered ASCII with the PicoBB terminal adapter | 38 actions with VDU graphics and prompt returns, plus 12 activities with shared learner records. | Exit with Q to save. The simulator supplies the display and speaker. |
 | Pico · same profiles · plain UART | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | The default console omits graphics and SOUND. |

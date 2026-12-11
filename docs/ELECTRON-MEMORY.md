@@ -7,7 +7,8 @@ The [standalone ports](#eighteen-standalone-ports) also run individually.
 Four start in MODE 1, thirteen in MODE 4 or 5, and KEYBOARD in MODE 6.
 
 In **Code → BAS → Examples → Examples library**, filter by **Acorn
-Electron**, expand an activity and choose **EN** or **DE**. Use **Export
+Electron**, expand an activity and choose **EN** or **DE**. Run
+[in the editor with local ROMs](ELECTRON-ROM-RUNNER.md) or use **Export
 UEF** to take the edited BASIC II listing to an external emulator with
 your ROMs. For a [project edition](ELECTRON-PROJECTS.md), use
 [Transfer work](ELECTRON-TRANSFER.md) in a modern profile to exchange

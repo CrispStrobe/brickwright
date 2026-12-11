@@ -52,7 +52,7 @@ async function expand (input) {
     }
 }
 
-export async function tapeImport (options, input, german = false) {
+export async function decodeProjectTape (input) {
     const {name: label, data} = readDataTape(await expand(input));
     const name = tapeProjects.find(key => formats[key].id === label.toLowerCase());
     check(name && data.length > 6);
@@ -61,6 +61,12 @@ export async function tapeImport (options, input, german = false) {
     check(view.getUint16(0, true) === spec.type && view.getUint16(2, true) === data.length - 6 &&
         view.getUint16(data.length - 2, true) === checksum(data));
     const value = spec.unpack(data.subarray(4, -2));
+    return {name, value, data};
+}
+
+export async function tapeImport (options, input, german = false) {
+    const {name, value} = await decodeProjectTape(input);
+    const spec = formats[name];
     const plan = recordsPreview(options, [{name, value}]);
     return {...plan, notice: plan.rows.length ? spec.notice[german ? 1 : 0] : ''};
 }

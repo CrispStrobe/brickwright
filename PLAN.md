@@ -8,9 +8,9 @@ Keep the original stacks and review the combined head before merging.
 
 | Work | Implemented in the integration branch | Still open |
 | --- | --- | --- |
-| EGallery-01 | 19 cards, 224 modern choices and 90 BASIC II choices, verified source on demand | Package the files for interpreted INTRO and exercise all CHAIN returns before offering it. |
+| EGallery-01 | 19 cards, 228 modern choices and 90 BASIC II choices. Both full-resolution interpreters launch editable INTRO with all 18 companions. | Repeat the edited launcher, language switch and all returns when the supplier changes. |
 | EGallery-02 | Shared selection transaction, draft and SB3 identity, capability checks, learner isolation | Repeat the full browser and hardware matrix whenever the pinned runtimes change. |
-| EGallery-03 | Editable listings, visits, tours and project programs export as UEF. Both tours run in an external ROM-based emulator. | Integrated execution with user-supplied ROMs, keyboard focus and Stop remain separate work. |
+| EGallery-03 | [In-app BASIC II](docs/ELECTRON-ROM-RUNNER.md) with private ROMs, keyboard, Stop and seven data tapes. UEF export remains available without ROMs. | Check physical timing, sustained play, additional ROM revisions and hardware key scans. |
 | EGallery-04 | Removed the separate selector. Packaged browser checks cover EN, DE and narrow screens. | Require green hosted checks for the current head before landing. |
 
 See [profiles and limits](docs/ELECTRON-PROFILES.md) and
@@ -20,12 +20,14 @@ IDs, compatibility and a loader. File exchange belongs to the activity.
 
 ### Next hardware and historical checks
 
-- **6502**. Repeat the [BIORHYTHMS trial](docs/ELECTRON-WAVE-6502.md)
-  with the longest sessions and both tours. For MARSLANDER compare a
-  fixed input sequence through landing and takeoff, including fuel,
-  position and velocity at each tick. For DODGEMS compare lane choice,
-  collision and score at each intersection. Retain the BASIC control and
-  record time, tokenized size and minimum workspace before adopting a change.
+- **6502**. The [motion trials](docs/ELECTRON-MOTION-6502.md) shortened
+  the MARSLANDER first delivery by 11.9% and two DODGEMS comparisons by
+  25.2% against the gallery. Keep these and the
+  [BIORHYTHMS trial](docs/ELECTRON-WAVE-6502.md) separate until the
+  longest combined sessions, the DODGEMS project tape and both tours
+  pass in both languages. Compare ending state, display, score, sound,
+  tokenized bytes and minimum workspace with the current BASIC editions.
+  DODGEMS spent 489 additional bytes of workspace in the comparison test.
 - **Physical PicoBB**. Implement the optional
   [companion terminal](docs/ELECTRON-PROFILES.md#physical-pico-limits).
   Check real key input, redraws, note timing and disconnects on a board.

@@ -613,6 +613,54 @@ for (const language of ['en', 'de']) {
     });
 }
 
+test('edited full-resolution INTRO visits PIANO, changes language and stops a child', {timeout: 40000}, async t => {
+    const {page, requests} = await pageFor(t);
+    page.on('dialog', dialog => dialog.accept());
+    const editor = page.getByTestId('bw-crispbasic-source');
+    const direct = page.getByTestId('bw-crispbasic-direct-keys');
+    const press = async (...keys) => {
+        await direct.click();
+        for (const key of keys) await page.keyboard.press(key);
+    };
+    const wait = text => page.waitForFunction(text => crispBasicEditor.state.basicRawOutput.includes(text) &&
+        crispBasicEditor.state.basicInputMethod === 'key', text, {timeout: 6000});
+    for (const language of ['en', 'de']) {
+        const de = language === 'de';
+        const start = requests.length;
+        await chooseLesson(page, language + '-intro');
+        await page.waitForFunction(language => crispBasicEditor.state.basicFilename === 'intro-' + language + '.bas', language);
+        const programs = requests.slice(start).filter(url => /\/electron\/.*\.bas$/.test(url));
+        assert.equal(new Set(programs).size, 19);
+        assert.equal(await page.getByTestId('bw-electron-learner').count(), 0);
+        const source = (await editor.inputValue()).replace('ELECTRON STARTER"', 'MY MENU"');
+        await editor.fill(source);
+        await page.getByTestId('bw-basic-run').click();
+        await wait(de ? 'WILLKOMMEN' : 'WELCOME');
+        await press('Space');
+        await wait('MY MENU');
+        await press('3', 'Enter');
+        await wait(de ? 'Rücktaste löscht' : 'Backspace delete');
+        await press('a', 'q');
+        await wait(de ? 'besucht' : 'visited');
+        await wait('MY MENU');
+        await press('l', 'Enter');
+        await wait(de ? 'visited' : 'besucht');
+        await wait('MY MENU');
+        if (de) {
+            await press('3', 'Enter');
+            await wait('Backspace delete');
+            await page.getByTestId('bw-crispbasic-stop').click();
+        } else {
+            await press('q', 'Enter');
+        }
+        await page.waitForFunction(() => !crispBasicEditor.state.running);
+        assert.equal(await editor.inputValue(), source);
+        assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+        assert.equal(await page.evaluate(de => crispBasicEditor.state.status === (de ?
+            crispBasicEditor.L.basicCrispStopped : crispBasicEditor.L.basicCrispCompleted(0)), de), true);
+    }
+});
+
 test('an edited document survives a delayed or declined Electron selection', {timeout: 15000}, async t => {
     const {page} = await pageFor(t);
     const editor = page.getByTestId('bw-crispbasic-source');

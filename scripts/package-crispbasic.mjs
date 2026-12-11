@@ -98,7 +98,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
     // Plain, editable BASIC files include their own translations. The only
     // metadata the picker reads separately is its IDE status-line help.
-    // The Z80 INTRO ships here. The compiled INTRO has its own Wasm catalogue.
+    // Full-resolution INTRO and its companions share the standalone listings.
     const starter = join(packageRoot, 'examples/electron-starter');
     await copy('web/learning.mjs', 'electron/learning.mjs', starter);
     const {programs} = json(await required(starter, 'manifest.json'));
@@ -111,7 +111,7 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, 
             const filename = id + '-' + language + '.bas';
             help[filename] = language === 'en' ? controls : de[id]?.controls;
             if (!help[filename]) throw new Error('Missing controls for ' + filename);
-            if (id !== 'intro') files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
+            files.set('electron/' + filename, Buffer.from(starterSource(source, id, language)));
             const recordSource = wasmRecordSource({id, language, raw: source}, {pico: true});
             if (recordSource) files.set('electron-pico/' + filename, Buffer.from(recordSource));
             if (liveActivities.includes(id)) {
