@@ -140,6 +140,15 @@ bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
 new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
 device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
 owner decision on required status checks (T11).
+## Electron Starter — one Code Examples Gallery (approved 2026-12-11)
+
+[EGallery-01–04 roadmap](docs/ELECTRON-GALLERY-ROADMAP.md): catalogue and
+edition variants, shared selection/routing and learner-state ownership,
+original Electron BASIC II and cassette integration, removal of the
+separate Electron dropdown and packaged-IDE qualification. All editions
+must use Code → BAS → Examples Gallery; preserve the full-featured/high-
+resolution sources and add machine-specific variants without downgrading
+them. Implementation remains open; use exact-head green CI for merging.
 
 ## Shared Code IDE across languages and targets — 2026-12-01
 
