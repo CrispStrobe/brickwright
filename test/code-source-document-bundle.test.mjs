@@ -398,9 +398,15 @@ test('P5 checksum reopens from SB3 beside the edited ACK and resident-board sour
 
 test('SB3 keeps the exact gallery edition and editable source without learner records or executable data', async () => {
     await withBrowser(async () => {
-        for (const [profile, edition, target] of [['crispbasic-sdl', 'wasm', null], ['basic-ii', 'project', 'acorn-electron'],
+        for (const [profile, edition, target, activity = 'piano'] of [
+            ['crispbasic-cpc', 'cpc', null], ['crispbasic-cpc', 'cpc', null, 'intro'],
+            ['basic-ii', 'project6502', 'acorn-electron', 'dodgems'],
+            ['basic-ii', 'tour6502', 'acorn-electron', 'intro'],
+            ['basic-ii', 'visit6502', 'acorn-electron', 'biorhythms'],
+            ['basic-ii', 'standalone6502', 'acorn-electron', 'marslander'],
+            ['crispbasic-sdl', 'wasm', null], ['basic-ii', 'project', 'acorn-electron'],
             ['bbc', 'z80', 'z80'], ['pico-crispbasic', 'pico', 'pico']]) {
-            const exampleId = 'electron-piano-' + profile + '-' + edition + '-de';
+            const exampleId = 'electron-' + activity + '-' + profile + '-' + edition + '-de';
             const item = library.examplesForCode.find(row => row.id === exampleId);
             assert.equal(item.profile, profile);
             const code = '10 REM My edited version\r\n20 END\r\n';

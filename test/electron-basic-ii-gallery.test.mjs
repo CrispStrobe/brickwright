@@ -6,11 +6,12 @@ import {readFile} from 'node:fs/promises';
 import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
 import {basicIIAssets} from '../scripts/package-electron-basic-ii.mjs';
 import {ports} from '../scripts/probe-electron-basic-ii.mjs';
+import {activities, trafficProject, trialDeck} from '../scripts/probe-electron-6502-sessions.mjs';
 import {deck, replayTour} from '../scripts/probe-electron-cassette.mjs';
 import {runPrompts} from '../scripts/probe-electron-memory.mjs';
 import {projectIds} from '../scripts/lib/electron-basic-ii-projects.mjs';
 import {tokenizeBasicII} from '../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-tokenize.js';
-import {basicIIEditions, basicIIHelp, loadBasicII, exportBasicII} from '../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii.js';
+import {basicIIEditions, basicIIHelp, basicIIKind, basicIIVisits, loadBasicII, exportBasicII} from '../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii.js';
 
 const {files} = await createCrispBasicPackage(undefined, {bundled: true});
 const options = {
@@ -69,7 +70,7 @@ function unpack (bytes) {
 test('Package pins every BASIC II listing and each gallery variant exports its own cassette', async () => {
     const target = new URL('../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-catalog.js', import.meta.url);
     assert.equal(await readFile(target, 'utf8'), (await basicIIAssets()).catalogue);
-    assert.equal(basicIIEditions.length, 38 + 36 + 2 + projectIds.length * 2);
+    assert.equal(basicIIEditions.length, 38 + 36 + 2 + projectIds.length * 2 + 16);
     const names = new Set();
     for (const language of ['en', 'de']) {
         const rows = basicIIEditions.filter(e => e.language === language);
@@ -90,9 +91,11 @@ test('Package pins every BASIC II listing and each gallery variant exports its o
             names.add(filename);
             const records = unpack(bytes);
             const expected = [entry.tapeName];
-            if (kind === 'visit') expected.push('intro');
-            if (kind === 'tour') {
+            if (basicIIKind(kind) === 'visit') expected.push('intro');
+            if (basicIIKind(kind) === 'tour') {
                 for (const visit of visits) expected.push(visit.tapeName, 'intro');
+            }
+            if (kind === 'tour') {
                 assert.equal(sha256(bytes), language === 'de' ?
                     '0bcaa25737b25c2feda3dd6f04dd6e02b75c5c97d38335e1572b825b95941429' :
                     '5fa17be08cb6b728b80bc1d670f02c8956f7d101b26a68f9e28fab35b2ef71d2');
@@ -103,8 +106,60 @@ test('Package pins every BASIC II listing and each gallery variant exports its o
     }
 });
 
+test('The 6502 rows reproduce the trial media and retain edited INTRO on all 18 returns', async () => {
+    const editions = await ports();
+    for (const language of ['en', 'de']) {
+        const trial = trialDeck(editions, language);
+        const entry = select('intro', 'tour6502', language);
+        const source = await loadBasicII(entry, options);
+        const tape = await exportBasicII(entry, source, options);
+        assert.deepEqual(Buffer.from(tape.bytes), trial.tape);
+        assert.equal(sha256(tape.bytes), language === 'de' ?
+            '0df625f4ac19b434eb313d2d46528e98b6a55d1f6312665937c324098079a061' :
+            '5a6c3c3bae45b38cf08981b99330907ca46822f52b15e5acc65eaf4a2b76df50');
+        const edited = source.replace('ELECTRON STARTER', 'MY EDITED INTRO ');
+        assert.notEqual(edited, source);
+        const records = unpack((await exportBasicII(entry, edited, options)).bytes);
+        assert.equal(records.length, 37);
+        const changed = tokenizeBasicII(edited, entry.mode);
+        for (const [i, record] of records.entries()) {
+            assert.deepEqual(record.program, i % 2 ? trial.visits[(i - 1) / 2].program : changed);
+        }
+        const roster = basicIIVisits(entry).filter(v => v.language === language);
+        assert.equal(roster.length, 18);
+        for (const [i, visit] of roster.entries()) {
+            const fixture = trial.visits[i];
+            assert.equal(visit.id, fixture.edition.id);
+            const fast = activities.includes(visit.id);
+            assert.equal(visit.kind, fast ? 'visit6502' : 'visit');
+            if (!fast) continue;
+            const listing = await loadBasicII(visit, options);
+            assert.deepEqual(Buffer.from((await exportBasicII(visit, listing, options)).bytes), fixture.tape);
+            const single = select(visit.id, 'standalone6502', language);
+            assert.notEqual(await loadBasicII(single, options),
+                await loadBasicII(select(visit.id, 'standalone', language), options));
+        }
+        const traffic = trafficProject(editions.find(e => e.id === 'dodgems' && e.language === language));
+        assert.equal(await loadBasicII(select('dodgems', 'project6502', language), options),
+            traffic.lines.join('\n') + '\n');
+    }
+});
+
+test('The accelerated tour rejects a corrupted visitor without falling back to BASIC', async () => {
+    const entry = select('intro', 'tour6502');
+    const source = await loadBasicII(entry, options);
+    const donor = await loadBasicII(select('dodgems', 'visit6502'), options);
+    const fetcher = (url, opts) => url.pathname.endsWith('/visit6502-dodgems.bas') ?
+        new Response('x' + donor.slice(1)) : options.fetcher(url, opts);
+    await assert.rejects(exportBasicII(entry, source, {...options, fetcher}), /verification/);
+    await assert.rejects(loadBasicII({...entry, id: 'piano', kind: 'project6502'}, options), /Unknown/);
+});
+
 test('Cassette instructions follow the UI locale and distinguish visit, tour and project', () => {
     assert.match(basicIIHelp(select('intro', 'tour'), 'de-DE'), /Rundgang/);
+    assert.match(basicIIHelp(select('intro', 'tour6502'), 'de-DE'), /Rundgang/);
+    assert.match(basicIIHelp(select('biorhythms', 'visit6502'), 'en'), /INTRO.*BIORHYTHMS/);
+    assert.match(basicIIHelp(select('dodgems', 'project6502'), 'en'), /blank tape/);
     assert.match(basicIIHelp(select('piano', 'visit', 'de'), 'en'), /INTRO.*PIANO/);
     assert.match(basicIIHelp(select('turtle', 'project'), 'de'), /! \+ Enter/);
     assert.match(basicIIHelp(select('piano', 'project'), 'en'), /blank tape/);
@@ -169,10 +224,10 @@ test('External Electron ROM loads the edited PIANO UEF and displays its new temp
         }, null, cassette.bytes);
     });
 
-test('External Electron ROM matches all gallery program bytes and replays both browser-generated tours',
+test('External Electron ROM matches all gallery program bytes and replays four browser-generated tours',
     {skip: !process.env.ELKJS}, async () => {
         const programs = [];
-        for (const entry of basicIIEditions.filter(e => e.kind !== 'tour')) {
+        for (const entry of basicIIEditions.filter(e => basicIIKind(e.kind) !== 'tour')) {
             const source = await loadBasicII(entry, options);
             const tape = await exportBasicII(entry, source, options);
             programs.push({entry, source, bytes: unpack(tape.bytes)[0].program});
@@ -190,14 +245,19 @@ test('External Electron ROM matches all gallery program bytes and replays both b
         await runPrompts(process.env.ELKJS, compare());
         const editions = await ports();
         for (const language of ['en', 'de']) {
-            const group = deck(editions, language);
-            const entry = select('intro', 'tour', language);
-            group.tape = (await exportBasicII(entry, await loadBasicII(entry, options), options)).bytes;
-            for (const file of [group.menu, ...group.visits]) {
-                file.program = programs.find(p => p.entry.tapeName === file.id && p.entry.language === language).bytes;
+            for (const kind of ['tour', 'tour6502']) {
+                const group = deck(editions, language);
+                const entry = select('intro', kind, language);
+                group.tape = (await exportBasicII(entry, await loadBasicII(entry, options), options)).bytes;
+                const visits = basicIIVisits(entry);
+                for (const file of [group.menu, ...group.visits]) {
+                    const item = file === group.menu ? select('intro', 'standalone', language) :
+                        visits.find(v => v.tapeName === file.id);
+                    file.program = programs.find(p => p.entry === item).bytes;
+                }
+                const result = await replayTour(process.env.ELKJS, group);
+                assert.equal(result.files.length, 37);
+                assert.equal(result.files.reduce((n, f) => n + f.keys, 0), 223);
             }
-            const result = await replayTour(process.env.ELKJS, group);
-            assert.equal(result.files.length, 37);
-            assert.equal(result.files.reduce((n, f) => n + f.keys, 0), 223);
         }
     });

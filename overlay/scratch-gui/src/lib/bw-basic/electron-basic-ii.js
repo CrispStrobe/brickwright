@@ -7,9 +7,21 @@ import {readAsset} from './electron-wasm.js';
 export const basicIIEditions = Object.freeze(catalogue.flatMap(
     ([id, language, kind, mode, filename, tapeName, sourceBytes, sourceSha256]) => {
         const entry = Object.freeze({id, language, kind, mode, filename, tapeName, sourceBytes, sourceSha256});
-        return id === 'intro' ? [entry, Object.freeze({...entry, kind: 'tour'})] : [entry];
+        return id === 'intro' ? [entry, Object.freeze({...entry, kind: 'tour'}),
+            Object.freeze({...entry, kind: 'tour6502'})] : [entry];
     }
 ));
+
+// Preserve the edition ID in saved projects. Normalize only when deciding
+// how to operate the drive. Both UEF and CHAIN use the same 18 positions,
+// including the other language for L in INTRO.
+export const basicIIKind = kind => kind?.replace(/6502$/, '');
+const visits = Object.freeze(basicIIEditions.filter(e => e.kind === 'visit'));
+const replacements = basicIIEditions.filter(e => e.kind === 'visit6502');
+const accelerated = Object.freeze(visits.map(visit =>
+    replacements.find(e => e.tapeName === visit.tapeName) || visit
+));
+export const basicIIVisits = entry => (entry?.kind.endsWith('6502') ? accelerated : visits);
 
 function resolveEdition ({id, language, kind}) {
     const entry = basicIIEditions.find(e => e.id === id && e.language === language && e.kind === kind);
@@ -20,7 +32,9 @@ function resolveEdition ({id, language, kind}) {
 // The visit tape is part of a running INTRO session. Booting it directly
 // would skip the return trip. Keep these hints out of the gallery rows.
 export function basicIIHelp (selection, locale = 'en') {
-    const {kind, id} = resolveEdition(selection);
+    const entry = resolveEdition(selection);
+    const {id} = entry;
+    const kind = basicIIKind(entry.kind);
     const de = locale.startsWith('de');
     if (kind === 'visit') {
         const name = id.toUpperCase();
@@ -52,7 +66,8 @@ export async function loadBasicII (selection, {base = document.baseURI, fetcher 
 // An edited tour menu replaces every copy of INTRO, including the last.
 export async function exportBasicII (selection, source, options = {}) {
     const entry = resolveEdition(selection);
-    const {language, kind} = entry;
+    const {language} = entry;
+    const kind = basicIIKind(entry.kind);
     const [{tokenizeBasicII}, {collectionTape}] = await Promise.all([
         import('./electron-basic-ii-tokenize.js'), import('./uef.js')
     ]);
@@ -64,9 +79,9 @@ export async function exportBasicII (selection, source, options = {}) {
     if (kind === 'visit') {
         files.push(await companion(resolveEdition({id: 'intro', language, kind: 'standalone'})));
     } else if (kind === 'tour') {
-        const visits = basicIIEditions.filter(item => item.language === language && item.kind === 'visit');
-        for (const visit of await Promise.all(visits.map(companion))) files.push(visit, main);
-        filename = language === 'de' ? 'de-tour.uef' : 'tour.uef';
+        const companions = basicIIVisits(entry).filter(item => item.language === language);
+        for (const visit of await Promise.all(companions.map(companion))) files.push(visit, main);
+        filename = (language === 'de' ? 'de-' : '') + entry.kind + '.uef';
     }
     options.signal?.throwIfAborted();
     return {filename, bytes: collectionTape(files)};

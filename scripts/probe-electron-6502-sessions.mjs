@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
-// Optional trial media only. Do not change the gallery listings or their pins.
+// Share the opt-in visitor and project sources with the 6502 gallery rows.
 import assert from 'node:assert/strict';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
@@ -42,8 +42,12 @@ function visitor (base) {
     return edition;
 }
 
+export function acceleratedDeck (editions, language) {
+    return deck(editions.map(visitor), language);
+}
+
 export function trialDeck (editions, language) {
-    const group = deck(editions.map(visitor), language);
+    const group = acceleratedDeck(editions, language);
     const {menu, visits} = group;
     menu.program = program({...menu, mode: 1});
     for (const visit of visits) {

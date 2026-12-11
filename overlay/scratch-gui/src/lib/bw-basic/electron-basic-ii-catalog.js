@@ -88,5 +88,19 @@ export default [
     ["solver","de","visit",4,"visit-de-solver.bas","dsolver",14570,"01021265b7774ca561dc4e56421a3b741a51800cafb9b2b8c93418e528382050"],
     ["solver","de","project",4,"project-de-solver.bas","solver",15152,"f7b45eee50fef3e536149168ed2b860ebec88e9bdc34a546808d3581cc2552e0"],
     ["bye","de","standalone",1,"de-bye.bas","bye",5605,"4d2a77252ce52ba7b15364bf19279ad7454b476dc692c5aa065f17cc3686e690"],
-    ["bye","de","visit",1,"visit-de-bye.bas","dbye",5681,"7d435713792d439e9cf64ee293bb80a8a5d5d615f87c1696eb468562a08435b7"]
+    ["bye","de","visit",1,"visit-de-bye.bas","dbye",5681,"7d435713792d439e9cf64ee293bb80a8a5d5d615f87c1696eb468562a08435b7"],
+    ["biorhythms","en","standalone6502",1,"standalone6502-biorhythms.bas","biorhythms",8227,"39f32c58503b19f9ad0e03b316b6cc82df6c8ec20f23195f5fc1b8770e45c25c"],
+    ["biorhythms","en","visit6502",1,"visit6502-biorhythms.bas","ebiorhythm",8306,"ea0ecafda340e3892e71722a6a143eb5cf3600f8e75c47e5a0854e76918240b9"],
+    ["marslander","en","standalone6502",4,"standalone6502-marslander.bas","marslander",18818,"2c94b314e2919b9843bdba297156b9fb0b20f060293c8a538271be419f3cc675"],
+    ["marslander","en","visit6502",4,"visit6502-marslander.bas","emarslande",18921,"a25fb81a0e781bb12ef2f9dd0fc4091adbd7d82d3fca6a2f8febfcde1927a95d"],
+    ["dodgems","en","standalone6502",4,"standalone6502-dodgems.bas","dodgems",16081,"7f7f3cc1e759be2cba87bcc3d99c91d5ef82ff06792033be023afde3c82ad368"],
+    ["dodgems","en","visit6502",4,"visit6502-dodgems.bas","edodgems",16164,"52ee7ceec230c269ca36e558679f61de5deddb6679351ec908acb26fefcd4f00"],
+    ["dodgems","en","project6502",4,"project6502-dodgems.bas","dodgems",16848,"32ae7505aed531f8b3c39508d9e11ad35f7a9af28b21d573d625a66aa1228198"],
+    ["biorhythms","de","standalone6502",1,"standalone6502-de-biorhythms.bas","biorhythms",8262,"4d7c67d786385181ef4e5b9b66001fe72d2320e663806e62f08a44fce68b9494"],
+    ["biorhythms","de","visit6502",1,"visit6502-de-biorhythms.bas","dbiorhythm",8341,"53a6436db9edc3fc6b8ab3fc3666673ebdbd59c0051cd9b84b56564a398f4371"],
+    ["marslander","de","standalone6502",4,"standalone6502-de-marslander.bas","marslander",18880,"2f90d34f35133d6fc53be53cbed6c6f2c5e857afafb177bcfc5f3a1987f695a8"],
+    ["marslander","de","visit6502",4,"visit6502-de-marslander.bas","dmarslande",18983,"1aae3fcd259602416a1f0d8d62efd55b1e392a25fe345dc1716f1d8b91533ae2"],
+    ["dodgems","de","standalone6502",4,"standalone6502-de-dodgems.bas","dodgems",16146,"5f9442dc7a51bc82ce7df582a9477a996ca7599ef4e4852f3ce26409eed4b843"],
+    ["dodgems","de","visit6502",4,"visit6502-de-dodgems.bas","ddodgems",16229,"c0217b29581f653ff697ead40a6d26a57a40ea458723ed2b5dcd925cd0658723"],
+    ["dodgems","de","project6502",4,"project6502-de-dodgems.bas","dodgems",16916,"cb1af2a3fa931eb42c12b5c99df1ea4a079bb5f267cc46c8da0133edfcc376b4"]
 ];

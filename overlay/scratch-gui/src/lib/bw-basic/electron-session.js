@@ -3,7 +3,7 @@
 // The unmodified BASIC II ROM interprets the tokenized program. MOS still
 // handles graphics, text, cursor state, TIME and the real interrupt vectors.
 import {createElectronMachine} from './electron-machine.js';
-import {basicIIEditions, loadBasicII} from './electron-basic-ii.js';
+import {basicIIEditions, basicIIKind, basicIIVisits, loadBasicII} from './electron-basic-ii.js';
 import {tokenizeBasicII} from './electron-basic-ii-tokenize.js';
 import {formats} from './electron-tape-projects.js';
 import {z80Sound} from './z80-sound.js';
@@ -16,20 +16,21 @@ const OSRDCH = 0xffe0;
 const OSFIND = 0xffce;
 const OSBPUT = 0xffd4;
 const OSBGET = 0xffd7;
-const visits = basicIIEditions.filter(e => e.kind === 'visit');
 
 export const createElectronSession = ({roms, source, selection, data, onSave, onLoad, onSound,
     audio = false, now = () => performance.now(), ...options}) => {
     const entry = selection && basicIIEditions.find(e => e.kind === selection.kind && e.id === selection.id &&
         e.language === selection.language);
     if (selection && !entry) throw Error('Unknown BASIC II edition');
+    const kind = basicIIKind(entry?.kind);
+    const visits = basicIIVisits(entry);
     const main = tokenizeBasicII(source, entry?.mode ?? 6);
     const machine = createElectronMachine(roms);
     const {cpu, ram, read, step} = machine;
     const word = p => read(p) | (read((p + 1) & 65535) << 8);
     const commands = ['MODE 6', 'LOAD""'];
-    const menu = entry?.id === 'intro' || entry?.kind === 'visit';
-    if (entry?.kind === 'visit') {
+    const menu = entry?.id === 'intro' || kind === 'visit';
+    if (kind === 'visit') {
         const index = visits.filter(v => v.language === entry.language).indexOf(entry) + 1;
         commands.push(`Z%=&454C53:R%=${Number(entry.language === 'de')}:U%=${index}`);
     }
@@ -38,7 +39,7 @@ export const createElectronSession = ({roms, source, selection, data, onSave, on
     if (menu) programs.set(entry.tapeName.toUpperCase(), main);
     const sound = z80Sound({now, onSound, audio});
     const keys = [];
-    const label = entry?.kind === 'project' && formats[entry.id].id.toUpperCase();
+    const label = kind === 'project' && formats[entry.id].id.toUpperCase();
     let tape = data;
     let channel;
     let line = '';

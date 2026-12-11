@@ -22,7 +22,7 @@ test('only metadata enters the shared catalogue, with one card per activity and 
     assert.deepEqual(groups.map(group => group.title.toLowerCase()).sort(), [...liveActivities].sort());
     assert.equal(new Set(entries.map(codeExampleVariantKey)).size, entries.length);
     assert.equal(new Set(entries.map(row => row.id)).size, entries.length);
-    assert.equal(entries.length, 228 + 76 + 2 * projectIds.length);
+    assert.equal(entries.length, 7 * 38 + 76 + 2 * projectIds.length + 16);
     for (const item of entries) {
         assert.equal(item.source, undefined);
         assert.equal(item.resource.asset?.program, undefined);
@@ -35,13 +35,27 @@ test('only metadata enters the shared catalogue, with one card per activity and 
             assert.ok(matchesCodeExampleSearch('electron ' + item.summary[locale], [item.collection, item.summary[locale]]));
         }
         assert.equal(matchesCodeExampleScope(item, {machine: 'pico', language: 'c'}), false);
-        assert.equal(matchesCodeExampleScope(item, {language: 'basic', basicProfile: 'crispbasic-cpc'}), false);
+        assert.equal(matchesCodeExampleScope(item, {language: 'basic', basicProfile: 'crispbasic-cpc'}),
+            item.resource.edition === 'cpc');
+        if (item.resource.edition === 'cpc') {
+            assert.ok(item.resource.asset.bytes > 0);
+            assert.match(item.resource.asset.sha256, /^[a-f0-9]{64}$/);
+        }
+        if (item.resource.edition.endsWith('6502')) {
+            assert.ok(['en', 'de'].every(locale => item.editionLabel[locale].includes('6502')));
+        }
     }
 });
 
 for (const language of ['en', 'de']) {
+    const accelerated = ['biorhythms', 'marslander', 'dodgems'];
     const standalone = liveActivities.filter(id => id !== 'intro');
     for (const [machine, profile, edition, ids] of [
+        ['stage', 'crispbasic-cpc', 'cpc', liveActivities],
+        ['acorn-electron', 'basic-ii', 'standalone6502', accelerated],
+        ['acorn-electron', 'basic-ii', 'visit6502', accelerated],
+        ['acorn-electron', 'basic-ii', 'project6502', ['dodgems']],
+        ['acorn-electron', 'basic-ii', 'tour6502', ['intro']],
         ['stage', 'crispbasic', 'full', liveActivities], ['stage', 'crispbasic-sdl', 'full', liveActivities],
         ['stage', 'crispbasic-sdl', 'wasm', liveActivities], ['z80', 'bbc', 'z80', liveActivities],
         ['pico', 'pico-bbcbasic', 'pico', liveActivities], ['pico', 'pico-crispbasic', 'pico', liveActivities],

@@ -6,6 +6,7 @@ import {asciiText, starterEditions} from '../scripts/probe-electron-profiles.mjs
 import {cpcBoot, cpcListing} from '../scripts/lib/electron-cpc.mjs';
 import {cpcMachine, cpcRuntime} from '../scripts/lib/electron-cpc-runtime.mjs';
 import {cpcRecords} from '../scripts/lib/electron-profile-cpc.mjs';
+import {cpcDisk, editorRecords} from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc.js';
 
 const [editions, com] = await Promise.all([
     starterEditions(), readFile(new URL('../overlay/scratch-gui/static/roms/bbcbasic.com', import.meta.url))
@@ -24,7 +25,8 @@ test('the CPC set contains 38 ASCII programs without private CP/M calls or unava
             assert.ok(source.includes('CHAIN "' + (language === 'en' ? 'de' : 'en') + 'intro"'));
             assert.ok(source.includes('r%=((3+c%-o%*9)*32+24) DIV 25'));
         } else assert.ok(source.includes('IF Z%=&454C53 CHAIN "' + language + 'intro"'));
-        assert.ok(tokens(source).length < 0xab80 - 0x4300, key);
+        const data = editorRecords(com, source);
+        assert.ok(data.length < 0xab80 - 0x4300, key);
     }
     assert.throws(() => cpcBoot('enintro"\nEND'), /Invalid CPC/);
 });
@@ -85,6 +87,30 @@ test('CPC matrix arrows select PIANO, Q returns to the marked menu, L changes la
     }
 });
 
+const local = {
+    base: 'https://gallery.invalid/',
+    fetcher: async url => {
+        const [, id, language] = /\/([a-z]+)-(en|de)\.bas$/.exec(url.pathname);
+        return new Response(programs.get(language + id));
+    }
+};
+
+test('editor disk scopes CHAIN, rejects bad records and refuses changed companions', async () => {
+    const entry = {id: 'piano', language: 'de'};
+    const source = '1 PRINT "MY EDIT"\r\n2 END\r\n';
+    const disk = await cpcDisk(entry, source, com, {base: local.base, fetcher: assert.fail});
+    assert.deepEqual(disk.names(), ['BOOT', 'DEPIANO']);
+    assert.deepEqual(disk.get('DEPIANO'), tokens(source.replaceAll('\r', '')));
+    assert.equal(disk.get('ENINTRO'), null);
+    assert.equal(disk.get('../x'), null);
+    assert.equal(disk.set, undefined);
+    for (const bad of ['RUN', '1 END\n1 PRINT 2', '2 END\n1 END', '1 PRINT "ä"', '1 REM ' + 'A'.repeat(240)]) {
+        assert.throws(() => editorRecords(com, bad), /CPC line/);
+    }
+    await assert.rejects(cpcDisk({id: 'intro', language: 'en'}, programs.get('enintro'), com,
+        {...local, fetcher: async () => new Response('1 END')}), /asset length/);
+});
+
 // Follow the cassette and book cards in sequence on the same 6128.
 // Match new OSWRCH output and every CHAIN, including the actual return
 // after BYE. Only type an answer after the selected file has loaded.
@@ -96,8 +122,12 @@ const tours = [
 for (const language of ['en', 'de']) test(language + ' CPC guided cassette and book tours, all 18 visits', async () => {
     const de = language === 'de';
     const runtime = await cpcRuntime();
-    const disk = new Map([['BOOT', tokens(cpcBoot(language + 'intro'))]]);
-    for (const [name, source] of programs) if (name.startsWith(language)) disk.set(name.toUpperCase(), tokens(source));
+    const complete = de ? 'Tour beendet' : 'Tour complete';
+    const marker = de ? 'EDIT beendet' : 'EDIT complete';
+    const source = programs.get(language + 'intro').replace(complete, marker);
+    assert.ok(source.includes(marker));
+    const disk = await cpcDisk({id: 'intro', language}, source, com, local);
+    assert.equal(disk.names().length, 39);
     const m = await cpcMachine(runtime, disk);
     const intro = language.toUpperCase() + 'INTRO';
     const loads = ['BOOT', intro];
@@ -126,7 +156,7 @@ for (const language of ['en', 'de']) test(language + ' CPC guided cassette and b
                 m.run(190);
                 send(input.slice(0, quit), asciiText(anchor));
                 m.run(10);
-                send(input.slice(quit), i + 1 < ids.length ? card : (de ? 'Tour beendet' : 'Tour complete'));
+                send(input.slice(quit), i + 1 < ids.length ? card : marker);
                 loads.push(intro);
                 assert.deepEqual(m.loads, loads);
                 console.log(language, id, 'answered and returned', m.report());

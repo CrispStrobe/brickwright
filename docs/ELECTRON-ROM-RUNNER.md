@@ -96,9 +96,10 @@ node --test test/electron-roms.test.mjs test/crispbasic-electron-machine.test.mj
 node scripts/verify-electron-roms.mjs http://127.0.0.1:8879/
 ```
 
-The Node checks cover reset and interrupts, all seven normalized mode
-rasters, 36 standalone actions, both 37-file tours, edited source, visits,
-absent media and seven English → German → English project transfers.
+The Node checks with the local ROM pair cover reset and interrupts, all
+seven normalized mode rasters, 36 original and six accelerated standalone
+actions, four 37-file tours, edited source, visits, absent media and seven
+English → German → English project transfers.
 The browser check uses the file picker, screen, keyboard, Web Audio, data
 download and upload, Stop and Forget. Hosted checks run the synthetic
 fixtures without firmware. The [external experiment](ELECTRON-MEMORY.md)
@@ -106,17 +107,45 @@ remains independently reproducible.
 
 ## Accelerated visitors
 
-The session test also opens the [6502 trial listings](ELECTRON-MOTION-6502.md#longer-sessions-and-tours)
-through the normal edited-source path. Both languages of BIORHYTHMS,
-MARSLANDER and DODGEMS produced their expected responses and returned to
-the packaged INTRO with one visit marked. The German trial project cleared
-eight boards, opened the traffic lab and saved a BEST record of 1,120.
-The English trial and then the standard German project loaded and saved
-that same UEF byte for byte. These checks use the supported local ROMs.
+Choose the **6502** row on BIORHYTHMS, MARSLANDER or DODGEMS to open
+an editable listing. A single program exits to BASIC. A visit returns to
+INTRO with one activity marked. On DODGEMS, the 6502 project edition
+also accepts the usual BEST data tape. The ordinary rows stay available.
 
-To repeat one visit in the editor, open the corresponding BASIC II visit
-in Examples. Replace its listing with the contents of the matching file
-under `visit/` in the trial pack and run it. Use the same language for
-the selection and listing. Quitting the activity loads the usual INTRO.
-Launching the full tour from the shared gallery still loads the regular
-companions. The combined trial tour was tested separately in ElkJS.
+For a complete run, choose the **6502** tour on INTRO. Press **G** and
+follow the cards. The drive selects the three accelerated visitors and
+15 regular ones in their original positions. Changing the language with
+**L** keeps the same choice of visitors. **Export UEF** produces
+`tour6502.uef` or `de-tour6502.uef` with your edited menu at the start
+and after every visit. On an external emulator choose the tape for the
+desired language before starting the tour.
+
+### What the tests establish
+
+The earlier [trial](ELECTRON-MOTION-6502.md#longer-sessions-and-tours)
+ran both tours in ElkJS. In the integrated runner, the six trial visitors
+were pasted into the editor and returned to INTRO. The German DODGEMS
+trial cleared eight boards, opened the traffic lab and saved 1,120 points.
+The English trial and regular German project preserved the same UEF.
+
+The packaged editions now have two levels of checks.
+
+- Without firmware, the gallery tests compare the complete exported
+  tapes with the trial pack. Original 6502 test code issues MOS calls to
+  the same virtual drive for all 148 program loads across four tours.
+  It also reads and rewrites all seven project formats across English
+  and German. The 23 byte-for-byte exchanges include all four DODGEMS
+  project choices with a 1,120-point BEST record. These fixtures exercise
+  the processor and file service. They do not interpret the BASIC listings.
+- With `ELECTRON_ROMS` set, the session tests run the actual packaged
+  listings. They check four complete tours, an edited menu with a language
+  switch, six accelerated visits, the full campaign and mixed-edition
+  project exchange. Repeat these checks before changing the defaults.
+
+```sh
+node scripts/package-electron-basic-ii.mjs --check
+node --test test/electron-basic-ii-gallery.test.mjs test/crispbasic-electron-session.test.mjs
+```
+
+To check the exported tapes independently, set `ELKJS` to the
+[pinned checkout](ELECTRON-MEMORY.md#reproduction) for the gallery test.

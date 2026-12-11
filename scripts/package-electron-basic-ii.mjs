@@ -9,6 +9,9 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {ports} from './probe-electron-basic-ii.mjs';
 import {deck} from './probe-electron-cassette.mjs';
+import {activities, acceleratedDeck, trafficProject} from './probe-electron-6502-sessions.mjs';
+import {motionEdition} from './lib/electron-motion-6502.mjs';
+import {waveEdition} from './probe-electron-wave-6502.mjs';
 import {projectIds, projectEdition} from './lib/electron-basic-ii-projects.mjs';
 
 const target = new URL('../overlay/scratch-gui/src/lib/bw-basic/electron-basic-ii-catalog.js', import.meta.url);
@@ -34,6 +37,18 @@ export async function basicIIAssets () {
             add(edition);
             add({...edition, lines}, 'visit', id);
             if (projectIds.includes(edition.id)) add(projectEdition(edition), 'project');
+        }
+    }
+    // Keep all original files, tape positions and IDs. An accelerated
+    // tour shares its INTRO and the fifteen unchanged visitor listings.
+    for (const language of ['en', 'de']) {
+        const {visits} = acceleratedDeck(editions, language);
+        for (const {edition, lines, id} of visits) {
+            if (!activities.includes(edition.id)) continue;
+            const base = editions.find(e => e.id === edition.id && e.language === language);
+            add(base.id === 'biorhythms' ? waveEdition(base) : motionEdition(base), 'standalone6502');
+            add({...edition, lines}, 'visit6502', id);
+            if (base.id === 'dodgems') add(trafficProject(base), 'project6502');
         }
     }
     const catalogue = '// SPDX-License-Identifier: BSD-3-Clause\n' +

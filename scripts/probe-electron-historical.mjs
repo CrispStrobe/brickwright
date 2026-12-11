@@ -13,32 +13,58 @@ import {runPrompts} from './probe-electron-memory.mjs';
 const sha = data => createHash('sha256').update(data).digest('hex');
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 
-// Project three reports from CrispBASIC 986aa687 onto the trials used in
-// this comparison. Pin the input events together with their observations.
+// Select paired event logs and display digests, never guest code or images.
+// Keep the order stable so one digest pins every selected event and hash.
 export async function observations (supplier) {
     const rows = [];
     const hashes = {};
-    const groups = ['lab-20261210', 'followup-20261210/driving', 'followup-20261210/flights'];
-    for (const group of groups) {
-        const dir = join(supplier, 'validation', 'electron-starter-' + group);
-        const [cases, frames] = await Promise.all([json(join(dir, 'cases.json')), json(join(dir, 'frames.json'))]);
+    const groups = [
+        ['lab-20261210/', /^(hunt-|board-two$|block-|pulse-width-|river-first$|greeter-return$)/],
+        ['followup-20261210/driving/', /^b[56]-/],
+        ['followup-20261210/flights/', /^(coast-\d|range-|burn-|ten-)/],
+        ['depth-20261210/book-', /^book-/],
+        ['studio-20261210/piano-', /^piano-/],
+        ['studio-20261210/workshop-', /^(sketch-fill$|design-|intro-|digital$)/],
+        ['studio-20261210/transport-', /^load-/]
+    ];
+    const reports = await Promise.all(groups.map(async ([group, selected]) => {
+        const prefix = join(supplier, 'validation', 'electron-starter-' + group);
+        const [cases, frames] = await Promise.all([json(prefix + 'cases.json'), json(prefix + 'frames.json')]);
+        return {cases, frames, selected};
+    }));
+    for (const {cases, frames, selected} of reports) {
         assert.equal(frames.emulator, '31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107');
         assert.equal(frames.image, 'f935988b2c30a87c6bb57d5e35f2e4bd71d816a3986e78c89fdaeebeef1cccf6');
         for (const trial of cases) {
             const [id, , ...events] = trial;
-            if (!/^(hunt-|board-two$|b[56]-|coast-\d|range-|burn-|ten-)/.test(id)) continue;
+            if (!selected.test(id)) continue;
             rows.push(trial);
             let index = 0;
             for (const event of events) {
                 if (event !== '!') continue;
                 const name = id + '-' + (++index);
+                assert.ok(!Object.hasOwn(hashes, name), 'Duplicate display ' + name);
+                assert.match(frames.hashes[name], /^[a-f0-9]{64}$/, name);
                 hashes[name] = frames.hashes[name];
             }
         }
     }
-    assert.equal(sha(JSON.stringify({rows, hashes})), '8ab2bd3e435ee1e20a861a6b56dc820b0c473d32a44fab3d31631a56f745d4ce',
-        'Expected the 51 input sequences and 104 screen digests from the pinned English cassette reports');
+    assert.equal(sha(JSON.stringify({rows, hashes})), '8fed446689c5b535edecf5ed651a3404a4f81e1126253ce7bf583c50c374cf8b',
+        'Expected the 76 input sequences and 280 screen digests from the pinned English cassette reports');
     return {rows, hashes};
+}
+
+// Repeat the supplier's SKETCH crop measurement only on a local replay.
+// The cursor interrupts the horizontal line between x=311 and x=316.
+function greenSamples (pixels) {
+    const samples = [];
+    for (let y = 220; y <= 279; y++) {
+        for (let x = 290; x <= 354; x++) {
+            const i = 4 * (640 * y + x);
+            if (pixels[i] === 0 && pixels[i + 1] === 255 && pixels[i + 2] === 0) samples.push([x, y]);
+        }
+    }
+    return samples;
 }
 
 export async function compareFrames (hashes, directory) {
@@ -46,6 +72,11 @@ export async function compareFrames (hashes, directory) {
         const pixels = await readFile(join(directory, name + '.rgba'));
         assert.equal(pixels.length, 640 * 512 * 4, name);
         assert.equal(sha(pixels), digest, name);
+        if (name === 'sketch-fill-5') assert.deepEqual(greenSamples(pixels), []);
+        if (name === 'sketch-fill-6') {
+            const row = [304, 305, 306, 307, 308, 309, 310, 311, 316, 317, 318, 319];
+            assert.deepEqual(greenSamples(pixels), row.map(x => [x, 246]));
+        }
     }
 }
 
@@ -68,8 +99,49 @@ export function displayGroups (hashes) {
         count(['b6-coast-' + coast, 'b6-pulse-' + pulse]));
     assert.deepEqual(drive, [1, 2, 2, 2]);
     assert.deepEqual(burn, [1, 2, 1, 1]);
+    // Aligned displays can say more than the number of different frames.
+    // Both GOMOKU trials share four exchanges. The fifth move differs.
+    const blocks = Array.from({length: 8}, (_, i) => count(['block-six-' + (i + 1), 'block-eleven-' + (i + 1)]));
+    assert.deepEqual(blocks, [1, 1, 1, 1, 1, 2, 2, 2]);
+    for (const id of ['block-six', 'block-eleven']) assert.equal(count([id + '-6', id + '-7']), 1);
+    const pulses = [1, 2, 3].map(i => count([0, 1, 5, 12].map(width => 'pulse-width-' + width + '-' + i)));
+    assert.deepEqual(pulses, [1, 3, 3]);
+    for (const i of [2, 3]) assert.equal(count(['pulse-width-1-' + i, 'pulse-width-5-' + i]), 1);
+    for (const id of ['river-first', 'greeter-return']) {
+        assert.equal(count([1, 2, 3, 4].map(i => id + '-' + i)), 4);
+    }
+
+    // Both TURTLE prompts and SOLVER share their first display. The first
+    // commands produce three different frames, even the rejected input.
+    for (const [i, expected] of [[1, 1], [2, 3]]) {
+        assert.equal(count(['book-turtle-', 'book-checks-', 'book-solver-'].map(prefix => prefix + i)), expected);
+    }
+    assert.equal(count(['sketch-fill-5', 'sketch-fill-6']), 2);
+    assert.equal(count([3, 4, 5, 6].map(i => 'piano-visibility-' + i)), 1);
+    assert.equal(count(['piano-visibility-6', 'piano-visibility-7']), 2);
+    // Rapid taps 24 and 25 match the displays after paced taps 19 and 24.
+    for (const [rapid, paced] of [[1, 5], [2, 10]]) {
+        assert.equal(count(['piano-scroll-' + rapid, 'piano-pace-' + paced]), 1);
+    }
+    assert.equal(count(['piano-pace-1', 'piano-pace-14']), 1);
+
+    assert.equal(count(['design-gate-1', 'design-gate-2']), 1);
+    for (const pair of ['00', '34', '99']) {
+        const frame = i => 'design-' + pair + '-' + i;
+        assert.equal(count([frame(1), frame(2)]), 1);
+        assert.equal(count([frame(3), frame(4), frame(5)]), 1);
+        assert.equal(count([frame(2), frame(3), frame(6)]), 3);
+    }
+    assert.equal(count(['design-00-3', 'design-34-3', 'design-99-3']), 3);
+    assert.equal(count(['digital-2', 'digital-3', 'digital-4']), 3);
+    // Manual tape transport adds two prompts. Align the welcome through
+    // the advance question, then compare the KEYBOARD opening.
+    for (const i of [1, 2, 3, 4, 5, 6, 7]) {
+        assert.equal(count(['load-by-hand-' + (i === 7 ? 9 : i + 1), 'load-motor-' + i]), 1);
+    }
     return {checkpoints: Object.keys(hashes).length, distinct: new Set(Object.values(hashes)).size,
-        huntDistinctByCheckpoint: hunt, burnDistinctByBand: burn};
+        huntDistinctByCheckpoint: hunt, burnDistinctByBand: burn,
+        blockDistinctByCheckpoint: blocks, pulseDistinctByCheckpoint: pulses};
 }
 
 const expect = (screen, label) => assert.ok(screen.includes(label), 'Missing ' + label + ' in ' + screen.slice(-900));

@@ -17,6 +17,7 @@ on:
       - 'test/electron-6502-sessions.test.mjs'
       - 'scripts/probe-electron-historical.mjs'
       - 'test/electron-historical.test.mjs'
+      - 'packages/crisp-basic/validation/electron-starter-*/**/*.json'
       - 'test/electron-roms.test.mjs'
       - 'scripts/probe-electron-projects.mjs'
       - 'test/electron-wave-6502.test.mjs'

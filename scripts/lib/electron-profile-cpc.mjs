@@ -5,37 +5,14 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {createCpcBasicWorkerSource} from '../../overlay/scratch-gui/src/lib/code-execution-workers.js';
-import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
+import {cpcRecords} from '../../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-records.js';
 import {createRetroSession} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
 import {liveListing} from './electron-z80.mjs';
 
 const assets = new URL('../../overlay/scratch-gui/static/', import.meta.url);
 const bytes = name => readFile(new URL(name, assets));
 
-// Both ROMs use BBCZ80 records. Let BBCBASIC.COM tokenise the whole file
-// then ask for its bounds in direct mode instead of executing it on CP/M.
-class Tokeniser extends BbcZ80Runner {
-    _type (text) {
-        super._type(text === 'RUN\r' ? 'PRINT PAGE,TOP\r' : text);
-    }
-}
-
-export function cpcRecords (com, source) {
-    const runner = new Tokeniser({com}).start(source);
-    assert.equal(runner.runToCompletion().reason, 'ok');
-    const bounds = /PRINT PAGE,TOP\r\n *(\d+) +(\d+)\r\n>$/.exec(runner.rawOutput);
-    assert.ok(bounds, 'No tokenised program bounds');
-    const data = runner.mem.slice(Number(bounds[1]), Number(bounds[2]));
-    let offset = 0;
-    for (const line of source.trimEnd().split('\n')) {
-        const length = data[offset];
-        assert.ok(length >= 4 && data[offset + length - 1] === 13, 'Incomplete BBCZ80 record');
-        assert.equal(data[offset + 1] | data[offset + 2] << 8, parseInt(line, 10), 'Dropped BASIC line');
-        offset += length;
-    }
-    assert.deepEqual([...data.slice(offset)], [0, 255, 255], 'Unexpected BBCZ80 program terminator');
-    return data;
-}
+export {cpcRecords};
 
 const TXT_OUTPUT = 0xbb5a;
 

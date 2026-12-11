@@ -8960,6 +8960,7 @@ ${pseudo}`;
         const run = this._retroMachineRun;
         if (!run) return;
         this._retroMachineRun = null;
+        run.controller?.abort();
         if (this._codeRunRequest === run.request) {
             this._codeRunRequest = null;
             if (!this._unmounted) this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
@@ -8984,7 +8985,10 @@ ${pseudo}`;
         }
         this.disposeCodeRun();
         const request = {vm: this.props.vm, lang: 'basic', profile};
-        const run = {request, session: null};
+        const owner = this.state.basicEdition;
+        const cpc = profile === 'crispbasic-cpc' && owner?.key === this.state.codeDocument?.generationOptions?.exampleId &&
+            !this.academyOwnsDocument() && owner?.cpc;
+        const run = {request, session: null, controller: new AbortController()};
         this._retroMachineRun = run;
         this._codeRunRequest = request;
         const owns = () => !this._unmounted && this._codeRunRequest === request;
@@ -9007,6 +9011,13 @@ ${pseudo}`;
                     chipsKeyCode(event.key, spec.machine) === null) return;
                 event.preventDefault();
                 if (heldKeys.has(event.key)) return;
+                if (cpc && this.state.cpcFast) {
+                    if (!event.repeat) {
+                        run.session.keyDown(event.key);
+                        run.session.keyUp(event.key);
+                    }
+                    return;
+                }
                 heldKeys.add(event.key);
                 run.session.keyDown(event.key);
             });
@@ -9022,22 +9033,28 @@ ${pseudo}`;
             const context = canvas.getContext('2d');
             this._retroDisplay = window.bwMountCodeDisplay?.({canvas});
             if (!this._retroDisplay) throw new Error('The Controller display is unavailable.');
-            if (!roms) {
+            if (!cpc && !roms) {
                 roms = spec.machine === 'c64' ? await (spec.compact ? loadCompactC64Roms() : loadOpenC64Roms()) :
                     spec.compact ? await loadCompactCpcRoms() : await loadOpenCpcRoms();
             }
             if (!owns()) return;
-            const session = await createRetroSession({profile, source: code, roms,
-                onFrame: ({width, height, pixels, aspect}) => {
-                    if (!owns()) return;
-                    if (canvas.width !== width || canvas.height !== height) {
-                        canvas.width = width;
-                        canvas.height = height;
-                        canvas.style.aspectRatio = String(aspect);
-                        canvas.style.width = `min(100%, 960px, calc(72vh * ${aspect}))`;
-                    }
-                    context.putImageData(new ImageData(pixels, width, height), 0, 0);
-                }});
+            const onFrame = ({width, height, pixels, aspect}) => {
+                if (!owns()) return;
+                if (canvas.width !== width || canvas.height !== height) {
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.style.aspectRatio = String(aspect);
+                    canvas.style.width = `min(100%, 960px, calc(72vh * ${aspect}))`;
+                }
+                context.putImageData(new ImageData(pixels, width, height), 0, 0);
+            };
+            const session = cpc ?
+                await import('../../lib/bw-basic/electron-cpc.js').then(({startCpcEdition}) => startCpcEdition({
+                    edition: cpc, source: code, onFrame, signal: run.controller.signal,
+                    german: pickLocale(this.props.locale) === 'de', fast: () => this.state.cpcFast,
+                    onLoad: name => { if (owns()) canvas.dataset.cpcProgram = name; }
+                })) :
+                await createRetroSession({profile, source: code, roms, onFrame});
             if (!owns()) {
                 session.stop();
                 return;
@@ -11361,6 +11378,7 @@ ${document.code}` : document.code;
         const compiled = edition === 'wasm';
         const pico = edition === 'pico';
         const z80 = edition === 'z80';
+        const cpc = edition === 'cpc' && profile === 'crispbasic-cpc';
         const shared = z80 || pico || compiled;
         const activity = id + '-' + language + '.bas';
         const filename = z80 ? (language === 'de' ? 'de-' : '') + id + '.bas' : activity;
@@ -11378,7 +11396,7 @@ ${document.code}` : document.code;
         try {
             const [listing, help, api, companions] = await Promise.all([
                 pico ? this.loadPicoEdition(id, language, signal) : compiled ? loadElectronWasm(entry, {signal}) :
-                    fetch(new URL(z80 ? '../electron-z80/' + filename : filename, folder), {signal, redirect: 'error'})
+                    fetch(new URL(z80 ? '../electron-z80/' + filename : cpc ? '../electron-cpc/' + filename : filename, folder), {signal, redirect: 'error'})
                         .then(response => readAsset(response, asset.bytes, asset.sha256))
                         .then(bytes => new TextDecoder('utf-8', {fatal: true}).decode(bytes)),
                 fetch(new URL('controls.json', folder), {signal}),
@@ -11398,7 +11416,9 @@ ${document.code}` : document.code;
             const wasm = compiled ? {...listing, entry} : null;
             const lesson = api ? {id, filename, source, api, z80, pico, shared, profile, compiled} : null;
             return {source, state: {...base, basicFilename: filename, status: controls,
+                ...(cpc ? {cpcFast: true} : {}),
                 basicEdition: {key: example.id, lesson, wasm, source,
+                    ...(cpc ? {cpc: {id, language}} : {}),
                     ...(companions ? {intro: {...companions, profile, filename}} : {})},
                 basicResults: lesson ? (shared ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot)) : null}};
         } catch (error) {
@@ -11450,7 +11470,7 @@ ${document.code}` : document.code;
                 ]);
                 if (files.length !== 1 || files[0].size > archiveLimit) throw Error();
                 const {name, data} = await decodeProjectTape(await files[0].arrayBuffer());
-                if (owner?.tape?.kind !== 'project' || name !== owner.tape.id) throw Error();
+                if (!['project', 'project6502'].includes(owner?.tape?.kind) || name !== owner.tape.id) throw Error();
                 if (current()) {
                     this._electronTape = {owner, data};
                     this.setState({status: '', electronMediaError: ''});
@@ -16641,6 +16661,13 @@ ${document.code}` : document.code;
                         <span aria-hidden="true">⇄</span><span data-basic-option-label>{this.L.basicPortableLibrary}</span>
                     </label>
                 ) : null}
+                {showEdition && basicProfile?.id === 'crispbasic-cpc' && this.state.basicEdition.cpc &&
+                    <label title={german ? 'Für Ton und normale Spielzeit ausschalten' :
+                        'Turn off for sound and normal game timing'}>
+                        <input type="checkbox" data-testid="bw-cpc-fast" checked={Boolean(this.state.cpcFast)}
+                            onChange={event => this.setState({cpcFast: event.target.checked})} />
+                        {german ? '10× · stumm' : '10× · muted'}
+                    </label>}
                 {basicProfile?.id === 'basic-ii' && <>
                     <input hidden multiple type="file" data-testid="bw-electron-rom-files"
                         ref={node => { this._electronRomInput = node; }}
@@ -16663,7 +16690,7 @@ ${document.code}` : document.code;
                             onChange={event => this.setState({electronFast: event.target.checked})} />
                         {german ? 'Schnell' : 'Fast'}
                     </label>}
-                    {showEdition && this.state.basicEdition.tape?.kind === 'project' && <>
+                    {showEdition && ['project', 'project6502'].includes(this.state.basicEdition.tape?.kind) && <>
                         <input hidden type="file" accept=".uef,.gz" data-testid="bw-electron-data-file"
                             ref={node => { this._electronDataInput = node; }}
                             onChange={event => this.readElectronMedia(event.target, true)} />

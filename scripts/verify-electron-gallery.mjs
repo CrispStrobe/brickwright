@@ -93,9 +93,45 @@ try {
                 await get('catalog-panel').waitFor({state: 'hidden'});
                 assert.equal(await get('basic-profile').inputValue(), 'basic-ii');
                 assert.ok(await get('basic-run').isDisabled());
+                assert.equal(await get('electron-mount').count(), ['project', 'project6502'].includes(entry.kind) ? 1 : 0);
                 await verifyDownload(entry);
             }
             console.log(locale, entries.length, 'editor tape exports matched byte for byte');
+            const start = requests.length;
+            await chooseLesson(page, locale + '-intro', {full: true, profile: 'crispbasic-cpc', edition: 'cpc'});
+            assert.deepEqual(requests.slice(start), ['/static/crispbasic/electron-cpc/intro-' + locale + '.bas']);
+            assert.ok(await get('cpc-fast').isChecked());
+            assert.equal(await get('electron-learner').count(), 0);
+            const editor = get('code-editor').locator('.cm-content');
+            const listing = await readFile(new URL('static/crispbasic/electron-cpc/intro-' + locale + '.bas', folder), 'utf8');
+            // An edited CHAIN target must reach SKETCH when we select PIANO.
+            // On return the same edited menu must resolve that target again.
+            const edited = listing.replace('e$(2)="piano"', 'e$(2)="sketch"');
+            assert.notEqual(edited, listing);
+            await editor.click();
+            await page.keyboard.press('ControlOrMeta+a');
+            await page.keyboard.insertText(edited);
+            await get('basic-run').click();
+            const canvas = page.locator('[data-retro-screen="crispbasic-cpc"]');
+            const see = async id => {
+                await page.locator('[data-cpc-program="' + (locale + id).toUpperCase() + '"]').waitFor({timeout: 30000});
+                await page.waitForTimeout(1200);
+            };
+            await see('intro');
+            await canvas.press('Space');
+            await page.waitForTimeout(1000);
+            for (let visit = 0; visit < 2; visit++) {
+                await canvas.press('3');
+                await canvas.press('Enter');
+                await see('sketch');
+                await canvas.press('q');
+                await see('intro');
+            }
+            assert.equal(requests.slice(start).filter(name => name.includes('/electron-cpc/')).length, 38);
+            await get('cpc-fast').uncheck();
+            await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
+            await get('basic-run').and(page.locator(':enabled')).waitFor();
+            console.log(locale, 'CPC editor changes survived two CHAIN returns');
             await chooseLesson(page, locale + '-piano', {full: true, profile: 'bbc', edition: 'z80'});
             await get('electron-learner').waitFor();
             await chooseLesson(page, locale + '-sketch', {full: true, profile: 'crispbasic', edition: 'full'});

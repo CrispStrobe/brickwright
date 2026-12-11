@@ -1,4 +1,4 @@
-# What happens after a mistake, a cleared board or a landing?
+# Comparing fourteen Electron Starter activities
 
 | Question | Archived English cassette | Brickwright BASIC II, English and German |
 | --- | --- | --- |
@@ -9,14 +9,15 @@
 ## Evidence and limits
 
 The [comparison probe](../scripts/probe-electron-historical.mjs) checks a
-subset of CrispBASIC's existing English cassette records. It pairs **51
-input sequences with 104 display hashes** from the 10 December 2026
-reports. They represent 59 distinct full displays. This count includes
+subset of CrispBASIC's existing English cassette records. It pairs **76
+input sequences with 280 display hashes** from the 10 December 2026
+reports. They represent 182 distinct full displays. This count includes
 redraws and repeated frames. The digest comparisons below are a new
 analysis of those records. The historical program was not rerun for this
 report. The linked supplier reports are the source of screen readings.
 
-We separately ran the [standalone Brickwright listings](../examples/electron-basic-ii/)
+For the three detailed sessions in the table below, we separately ran
+the [standalone Brickwright listings](../examples/electron-basic-ii/)
 on 11 December in the pinned 32 KiB ElkJS machine with the Electron OS and
 BASIC II. The probe enters each listing at the prompt, sends keys at MOS
 input calls, checks the new VDU output after each action and requires a
@@ -125,25 +126,131 @@ generator now saves 312 tokenized bytes by dropping optional spaces
 outside quoted text. Both listings retain the lab, all twelve log slots
 and the existing physics. Both complete the route.
 
+## Drawing, mazes, music and tactics
+
+The additional comparisons below pair recorded English observations with
+[previously measured bilingual BASIC II behaviour](ELECTRON-MEMORY.md#eighteen-standalone-ports).
+They add **25 input sequences and 176 checkpoints**. Only the archived
+display relationships were rechecked for this extension. Replaying the
+archived software or running the BASIC II editions again requires local
+media. Equal digests prove that the sampled displays match. They cannot
+tell us whether the program accepted a key or changed hidden state.
+
+### TURTLE and SOLVER — when does the same command mean the same thing?
+
+The three [book trials](../packages/crisp-basic/validation/electron-starter-depth-20261210/book.md#replaying-the-archived-prompts)
+open on the same display. The next three hashes differ. TURTLE advances
+from (1,1) to (1,6) on `PROCFORWARD(2+3)` in one trial and refuses zero
+distance in another. SOLVER loads maze 1. The two TURTLE trials show
+distances of 2.5 and 3.9 advancing two and three cells respectively.
+After two 45-degree turns and a move in SOLVER, another 2.5 advances two
+cells. A later loop crosses a wall. A visible difference after rejected
+input says nothing by itself about the turtle's position.
+
+* In [Brickwright TURTLE](../test/electron-drawing.test.mjs), type
+  `GRID`, `PAINT X`, then `FOR I=1 TO 4:PROCFORWARD(I):NEXT`. The
+  four lengths add to ten. The cursor reaches (1,11) and keeps the mark X.
+  A single undo can recover the initial position. FREE and GRID keep
+  separate histories. The named recipe and rollback checks run after exit
+  at the BASIC prompt.
+* [Brickwright SOLVER](../test/electron-solver.test.mjs) starts with
+  collision checks. Press **N X T W H** for a search step, stop, walk,
+  blocked move and hint. **T 4 Return**, then `R 90:F 9:L 90:F 6:L 90:F 7`
+  reaches the exit in 22 steps. The test compares the eleven map distances
+  against an independent search. FREE allows wall crossing. The layouts
+  and numbering differ from the cassette.
+
+### SKETCH — what does F fill?
+
+In [sketch-fill](../packages/crisp-basic/validation/electron-starter-studio-20261210/sketch.md#what-the-tape-showed),
+the display sampled after **2 F** differs from the one after a rightward
+move. The supplier found twelve green samples in a crop, all at y = 246.
+The optional raw-frame check now counts their positions too. It expects
+none before movement and exactly x = 304–311 and 316–319 after movement.
+A second row with the same sample count fails the test. This says little
+about the full extent of the fill because the cursor covers some pixels.
+
+In Brickwright, **F** selects a horizontal fill and **G** previews a
+connected fill. The [drawing test](../test/electron-drawing.test.mjs)
+probes two adjacent scan lines after exit. It also constructs a mirrored
+triangle by typing **R R R + + 1 T K K K Return**. Use **8 N N 2 G Return**
+to fill the panes, **U** to undo and **Y** to redo. The test checks four
+interior pixels and one exterior pixel.
+
+### PIANO — when does notation change?
+
+The [PIANO trials](../packages/crisp-basic/validation/electron-starter-studio-20261210/piano.md#cassette-trials)
+record a stable display after **C V B**, then **O**, **N M** and **P**.
+Only the final **C** changes it. The first rapid 24-key display matches
+the display after 19 paced taps. Another rapid **C** gives the same display
+as paced tap 24. Paced taps 12 and 48 also give identical displays. The
+paced run left 46 extra callbacks between taps. The supplier saw an
+18-note stave and a fresh stave on tap 19. Counting keys alone would
+misidentify the screen contents. Neither run establishes the sound heard.
+
+In [Brickwright Studio](../scripts/probe-electron-basic-ii.mjs), **A S**
+records two notes and **P** replays them. The bilingual probe observes
+pitches 53, 61, 53 and 61 at the MOS sound service, then **3 A S** completes
+the ear exercise. This checks requested sounds independently of notation.
+Use **@** to switch to the Electron layout.
+
+### GOMOKU — can one block prevent the next win?
+
+In the [paired board trials](../packages/crisp-basic/validation/electron-starter-lab-20261210/README.md#gomoku-and-bugzap),
+the first five displays agree. After J10, M10, I10 and L10 the computer
+holds K7 through K10. Blocking K6 permits K11 and blocking K11 permits K6.
+Both show 1–0. The sixth displays differ, remain stable for another 500
+callbacks in each run, and still differ after the rematch key. A common
+outcome does not imply a common final frame.
+
+In [Brickwright Fivefold](../test/electron-gomoku.test.mjs), try **T D W
+Space** to win at K10. In a separate route the test wins on the top edge,
+takes the move back and enters a fork exercise. The hint and reply
+identify two threats and the computer's block. A separate model compares
+the assembled search against edge, fork and dense positions. Those tests
+do not reconstruct the archive's move policy.
+
+## Six additional controls
+
+The [lesson and firing records](../packages/crisp-basic/validation/electron-starter-lab-20261210/README.md#teaching-dialogues)
+and [studio records](../packages/crisp-basic/validation/electron-starter-studio-20261210/README.md#what-the-new-runs-showed)
+supply the following screen readings. The right column uses the
+[documented Brickwright probes](ELECTRON-MEMORY.md).
+
+| Activity | English cassette observation | Brickwright BASIC II check |
+| --- | --- | --- |
+| GREETER | Four distinct screens. FINE, KIM and HI taught a greeting. SAD and KIM recalled it. | Ada and ada share a page. A new rule wins a prediction. |
+| RIVERGAME | Four distinct screens follow the opening and C, B, F with Return. The display includes procedure calls. | H suggests the chicken. F leaves danger. U reverses the mistake. C 0 F C G 0 C solves in seven crossings. |
+| BUGZAP | At the same starting display, Space for 1 and 5 callbacks produced matching intermediate and final screens. Holding for 12 produced different screens despite the same 20 points. Zero scored zero. | The T 3 trial predicts and earns 170 points in 360 simulated milliseconds. The units and scoring rules differ. |
+| PATTERNS | Three matched trials show no visible change after the first digit. 00, 34 and 99 give distinct drawings, each stable over two waits. Repeating the same pair changes each picture. | 1 2 selects a fan and S saves it for comparison. The earlier run did not check all three archived digit pairs. |
+| INTRO | Manual and automatic loading agree on seven aligned displays, including the opening of KEYBOARD. Manual loading adds two prompts. | The bilingual tours retain a visit marker as each program returns to the menu. No tape motor timing is inferred. |
+| CLOCK | The three distinct digital displays read 0:00:01, 0:00:11 and 0:00:21 after a start at 23:59:45. | A blank hour selects noon. The earlier BASIC II check leaves this midnight sequence open. |
+
 ## Reproduce
 
-Use Node 22 or later. For the recorded English inputs, set `supplier`
-to a full [CrispBASIC checkout at 986aa687](https://github.com/CrispStrobe/crispbasic/tree/986aa68725757edbe5ea18761db4b40fd13f9267).
-For the new BASIC II runs follow the [local ROM setup](ELECTRON-MEMORY.md#reproduction).
-The first two commands run independently. Supply both paths for the full regression test.
+Use Node 22 or later. The default test reads the fourteen JSON files
+in the bundled supplier directory. An external [CrispBASIC checkout at 986aa687](https://github.com/CrispStrobe/crispbasic/tree/986aa68725757edbe5ea18761db4b40fd13f9267)
+also works.
+For the BASIC II runs follow the [local ROM setup](ELECTRON-MEMORY.md#reproduction).
+The first two Node commands need no ROMs. The historical probe's
+`--elkjs` option repeats the first three detailed sessions. The remaining
+commands exercise the bilingual standalone ports and targeted ROM tests.
 
 ```sh
-supplier=/path/to/crispbasic
-elkjs=/path/to/elkjs
+supplier=packages/crisp-basic
+node --test test/electron-historical.test.mjs
 node scripts/probe-electron-historical.mjs --supplier "$supplier"
+elkjs=/path/to/elkjs
 node scripts/probe-electron-historical.mjs --elkjs "$elkjs"
-ELECTRON_OBSERVATIONS="$supplier" ELKJS="$elkjs" node --test test/electron-historical.test.mjs
+node scripts/probe-electron-basic-ii.mjs --elkjs "$elkjs"
+ELECTRON_OBSERVATIONS="$supplier" ELKJS="$elkjs" node --test test/electron-historical.test.mjs \
+    test/electron-drawing.test.mjs test/electron-solver.test.mjs test/electron-gomoku.test.mjs
 ```
 
 To check a fresh historical replay, follow the supplier's
 [image and driver instructions](https://github.com/CrispStrobe/crispbasic/tree/986aa68725757edbe5ea18761db4b40fd13f9267/validation/electron-starter-workflows-20261210#repeat-the-historical-observations-separately)
 with an authorised local English cassette and trusted emulator. The driver
-creates about 130 MiB of private RGBA files. The last command hashes each
+creates about 350 MiB of private RGBA files. The last command hashes each
 raw display. Keep the image, ROMs and captures outside the repository.
 
 ```sh

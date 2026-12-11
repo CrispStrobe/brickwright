@@ -1,9 +1,10 @@
 # BIORHYTHMS 6502 plotting trial
 
 The [standalone probe](../scripts/probe-electron-wave-6502.mjs) generates
-two additional BASIC II listings and program tapes on request. The gallery,
-packaged tours and checked-in examples retain their current plotter.
-There are also [optional visitor and tour tapes](ELECTRON-MOTION-6502.md#longer-sessions-and-tours).
+the two BASIC II program tapes available in **Examples → Acorn Electron →
+BIORHYTHMS** on the 6502 rows. The usual BIORHYTHMS and INTRO selections
+retain their BASIC plotter. Choose the [6502 visitor or guided tour](ELECTRON-MOTION-6502.md#gallery-choices)
+to use the assembly routine with INTRO.
 The trial uses the same 32 KiB Acorn Electron configuration
 and [pinned ElkJS checkout](ELECTRON-MEMORY.md#reproduction).
 

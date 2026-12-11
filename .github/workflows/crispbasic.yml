@@ -64,7 +64,10 @@ on:
       - 'scripts/lib/electron-z80*.mjs'
       - 'scripts/probe-electron-cpc.mjs'
       - 'scripts/package-electron-cpc.mjs'
-      - 'test/electron-cpc.test.mjs'
+      - 'test/electron-cpc*.test.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-cpc*.js'
+      - 'scripts/electron-cpc-catalog.mjs'
+      - 'services/electron-cpc/**'
       - 'test/electron-gallery.test.mjs'
       - 'scripts/electron-gallery.mjs'
       - 'scripts/lib/electron-gallery-journey.mjs'
@@ -196,7 +199,10 @@ on:
       - 'scripts/lib/electron-z80*.mjs'
       - 'scripts/probe-electron-cpc.mjs'
       - 'scripts/package-electron-cpc.mjs'
-      - 'test/electron-cpc.test.mjs'
+      - 'test/electron-cpc*.test.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-cpc*.js'
+      - 'scripts/electron-cpc-catalog.mjs'
+      - 'services/electron-cpc/**'
       - 'test/electron-gallery.test.mjs'
       - 'scripts/electron-gallery.mjs'
       - 'scripts/lib/electron-gallery-journey.mjs'
@@ -316,26 +322,12 @@ jobs:
           node-version: 22
       - name: Install the locked BBCZ80 runner
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Get only the pinned open CPC runtime from the retro integration
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-          ref: 79c5e0dce6084e05d259682ab23596a24560ccd4
-          path: cpc-runtime
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /overlay/scratch-gui/static/chips/
-            /overlay/scratch-gui/static/cpc-open/
-            /overlay/scratch-gui/src/lib/retro-chips.js
-      - name: Run the bank, keyboard, bilingual menu and 38 firmware checks
-        env:
-          CPC_RUNTIME_ROOT: ${{ github.workspace }}/cpc-runtime
+      - name: Verify the packaged pin, source catalogue, layouts and English and German tours
         run: |
-          node --test test/electron-cpc.test.mjs
+          node scripts/electron-cpc-catalog.mjs --check
+          node --test test/electron-cpc*.test.mjs
           node scripts/probe-electron-cpc.mjs
       - name: Package and play the offline CPC page in Chromium
-        env:
-          CPC_RUNTIME_ROOT: ${{ github.workspace }}/cpc-runtime
         run: |
           ./node_modules/.bin/playwright install --with-deps chromium
           node scripts/package-electron-cpc.mjs --out "$RUNNER_TEMP/CrispBASIC-CPC.html"
@@ -519,6 +511,8 @@ jobs:
         run: |
           npm run test:crispbasic-integration
           node scripts/electron-gallery.mjs --check
+          node scripts/package-electron-basic-ii.mjs --check
+          node --test test/crispbasic-electron-session.test.mjs
           node --test test/electron-gallery.test.mjs test/code-example-selection-handoff.test.mjs
           node --test --test-name-pattern 'SB3 keeps the exact gallery' test/code-source-document-bundle.test.mjs
       - name: Verify real BASIC against the shipped CAD physics worker
@@ -655,9 +649,9 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 5
         run: node scripts/verify-electron-wasm.mjs --built --full-intro
-      - name: Play both Electron Z80 menus and check ordinary BBC BASIC examples
+      - name: Check gallery exports, edited CPC menus, Z80 visits and ordinary BBC BASIC
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           proof=artifacts/crispbasic-production
