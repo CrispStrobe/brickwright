@@ -94,3 +94,18 @@ for (const lang of ['en', 'de']) {
         step('q\r');
     });
 }
+
+for (const language of ['en', 'de']) {
+    test(language + ' INTRO retains a PIANO visit when switching language before BYE', () => {
+        const step = tour(language);
+        step('', 'WELCOME TO ELECTRON STARTER', 'WILLKOMMEN BEI ELECTRON STARTER');
+        step(' ', 'CHOOSE AN ACTIVITY', 'PROGRAMM WÄHLEN');
+        step('3\r', 'P I A N O');
+        step('a', 'Note C4   Pitch 53', 'Ton C4   Tonhöhe 53');
+        step('q', 'PIANOSide Avisited', 'PIANOSeite Abesucht');
+        step('l\r', 'PIANOSide Avisited', 'PIANOSeite Abesucht');
+        step('19\r', 'Activities visited   1 / 17', 'Programme besucht   1 / 17');
+        step('q', 'CHOOSE AN ACTIVITY', 'PROGRAMM WÄHLEN');
+        step('q\r');
+    });
+}

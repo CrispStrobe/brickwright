@@ -147,9 +147,10 @@ one INTRO run. Starting a new run resets this menu state.
 
 #### Saved Z80 work
 
-The same slots and records work in the Controller's **Wasm** editions.
-The Z80 saves at activity checkpoints. Compiled programs publish their
-checkpoints when the activity exits normally. Finish with **Q** before
+The same slots and records work in the Controller's **Wasm** editions
+and [both emulated PicoBB profiles](ELECTRON-PROFILES.md#play-the-picobb-editions).
+The Z80 saves at activity checkpoints. Compiled Wasm and PicoBB programs
+publish changes when the activity exits normally. Finish with **Q** before
 switching machines or closing the tab. At a text prompt, press Return too.
 
 Choose **Learner 1**, **2** or **3** before **Run**. A slot works in either
@@ -180,7 +181,7 @@ slot and press Return for playback. A different learner gets a separate score.
 | TURTLE | Both 512-stroke pages, fractional positions, headings, ink, stamps, active page, target and both 32-command undo histories. Typed commands and named recipes remain local to one visit. |
 
 KEYBOARD, GREETER and RIVERGAME share their numeric progress with the
-in-app slots. The other records are shared by Z80 and compiled Wasm. Use **Clear saved work**
+in-app slots. Z80, compiled Wasm and emulated PicoBB share all twelve records. Use **Clear saved work**
 from one listing to reset that activity. The same button in INTRO clears
 all twelve for this learner, including shared counters. Both ask first.
 The visitor option starts unchecked whenever you select an example or
@@ -209,7 +210,7 @@ a warning indicates that work is temporary for the current editor instance.
 #### Transfer saved work
 
 Use **Transfer work…** (**Lernstand übertragen…**) beside the learner
-selector. This control appears while an unedited Z80 or compiled Wasm
+selector. This control appears while an unedited Z80, compiled Wasm or PicoBB
 example with saved work support is idle. Exit with **Q** first. The
 regular in-app KEYBOARD, RIVERGAME and GREETER also see the imported
 counters through their shared learner slots.
