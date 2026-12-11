@@ -33,8 +33,8 @@ try {
                 const filename = resolve(build, asset || 'index.html');
                 const path = relative(build, filename);
                 if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) { response.writeHead(403).end(); return; }
-                response.writeHead(200, {'Content-Type': mediaTypes[extname(filename)] || 'application/octet-stream'})
-                    .end(await readFile(filename));
+                const data = await readFile(filename);
+                response.writeHead(200, {'Content-Type': mediaTypes[extname(filename)] || 'application/octet-stream'}).end(data);
             } catch { response.writeHead(404).end(); }
         });
         await new Promise((ready, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ready); });
@@ -93,6 +93,7 @@ try {
         document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''), null, {timeout: 600000});
     assert.ok(packRequests.some(u => u.endsWith('/manifest.json')), 'the install fetched the pinned manifest');
 
+    const installed = packRequests.length;
     const trace = async label => process.env.LLVM_ROUTE_TRACE && console.log(`[trace] ${label}: profile=${
         await page.getByTestId('bw-c-profile').inputValue().catch(() => '?')} status=${await status.innerText()}`);
     const runFor = async expected => {
@@ -123,8 +124,9 @@ try {
     await syntax.click();
     await setSource('static int scale(int x) { return 7 * x; }\nint main(void) { return sca');
     await page.keyboard.press('Control+Space');
-    await page.locator('.cm-tooltip-autocomplete .cm-completionLabel').filter({hasText: /^scale$/}).first().waitFor();
-    await page.keyboard.press('Escape');
+    await page.locator('.cm-tooltip-autocomplete .cm-completionLabel').filter({hasText: /^scale$/}).first().click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"] .cm-content')
+        ?.textContent.includes('return scale'));
     console.log('LLVM-13 syntax-only, located error and Clang completion: PASS');
     await setSource(source(8));
     await runFor('main() returned 48');
@@ -148,8 +150,11 @@ try {
     await setSource(source(8));
     await runFor('main() returned 48');
     // Reload: the autosaved document keeps source, route and pack identity.
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bw-code-autosave') || 'null'));
-    assert.equal(saved?.llvm?.manifestSha256, record.integrity.manifest.sha256);
+    await page.waitForFunction(pin => {
+        const saved = JSON.parse(localStorage.getItem('bw-code-autosave') || 'null');
+        return saved?.llvm?.manifestSha256 === pin && saved.llvm.profile === 'wasm32-freestanding' &&
+            saved.code.includes('return x * 8');
+    }, record.integrity.manifest.sha256);
     await page.reload({waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     assert.equal(await page.getByTestId('bw-c-profile').inputValue(), 'bw-run-c-llvm');
@@ -260,6 +265,7 @@ try {
         await serialShows('f103 says 42');
         console.log('LLVM-06 STM32F103 journey: PASS');
     }
+    assert.equal(packRequests.length, installed, 'no compiler downloads after explicit installation');
 } catch (error) {
     // Say where the journey stood: the status line, the output pane and a screenshot.
     const page = browser?.contexts()[0]?.pages()[0];
