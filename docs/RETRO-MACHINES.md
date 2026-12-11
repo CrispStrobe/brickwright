@@ -66,23 +66,39 @@ with a lane file in `lanes/`, as described in LANES.md.
 ### Brickwright
 
 - **T-B1: land the retro-machine stack (#2647, which contains #2641 and #2638).**
-  Current state: a merge of `origin/main` into `feat/retro-followups` is being resolved hunk by
-  hunk in `pseudocode-importer.jsx`, `retro-chips.js`, `gui.jsx`, `controller-panel-view.jsx`,
-  `machine-terminal.jsx` and three tests. Keep both sides:
-  - main's circuit-host, CP/M and i18n error paths;
-  - our screen faces and the Acorn BBC BASIC (Z80) runner.
+  Current state:
+  - #2647 targets `main`, and `feat/retro-followups` already contains one merge of main
+    (`79c5e0d`). On that tree the focused suites (276 files) fail only the 2 tests that also
+    fail on main (`arcade-export-refusal-report`, `makecode-arcade-do-while-source-warning`).
+  - Main then moved again (#2637), so a second merge of `origin/main` is being resolved, in:
+    - `gui.jsx`, `controller-panel-view.jsx`, `pseudocode-importer.jsx`
+    - `controller-machine-faces.js`, `scripts/verify-code-cpcbasic.mjs`
+    - `test/cardiac-integration-routing.test.mjs`
+
+  Keep both sides: main's circuit-host, CP/M and i18n error paths, and our screen faces and the
+  Acorn BBC BASIC (Z80) runner, which the 6502 path does not use.
 
   **Done when:**
   - #2647 is merged to main;
   - #2641 and #2638 show as merged (their commits are contained);
-  - `test/retro-chips.test.mjs` (16+) and the face, joystick and overlay-pair suites pass;
-  - the remaining failures equal main's;
-  - a production-build browser check passes: CPC ESC break, a Compact CPC SAVE/LOAD round trip, the C64 joystick and RESTORE, and bugzap.
+  - the focused suites fail only what main fails;
+  - a production-build browser check passes, which has not run since the first merge: CPC
+    ESC break, a Compact CPC SAVE/LOAD round trip, the C64 joystick and RESTORE, and bugzap.
 
-- **T-B2: decide #2639 (BASIC example sweep).** #2647 fixes the BBC BASIC (Z80) "Sorry at line 8"
-  error with the unmodified Acorn build. #2639 fixed the same error another way.
-  **Done when** #2639 is rebased onto main with only its non-overlapping fixes (the SDL pop-up
-  note in the face, the other profiles), or closed with a comment pointing to #2647.
+- **T-B2: reduce #2639 (BASIC example sweep), then rebase it onto main after T-B1.**
+  - **Drop** what #2647 already covers: its Z80 text host (`bbc-z80-text-host.js`), its
+    importer changes for the `bbc` path and the "Keys for the program" field.
+  - **Keep:**
+    - the SDL pop-up window (`sdlWindowMount`, the COOP header in `vercel.json`, the viewer
+      start hint);
+    - the BBC-dialect guard for MS, CBM and Locomotive profiles (`basic-dialect-check.js`);
+    - the compiler refusal messages (`explainCompileRefusal`);
+    - the sweep scripts and doc.
+  - **Re-check** its CrispBASIC CPC change (numbering unnumbered listings, 10 frames after each
+    typed line) against the new 6128 RAM map.
+
+  **Done when** the reduced PR is merged, and the matrix row for BBC BASIC (Z80) is re-measured
+  with the Acorn runner.
 
 - **T-B3: re-vendor after ROM changes.** Run `node scripts/vendor-retro-machines.mjs` whenever
   chips `bw-web`, open-cpc-firmware, crispbasic or Pascuals-BASIC main move.
@@ -143,6 +159,18 @@ with a lane file in `lanes/`, as described in LANES.md.
   | C64 BASIC | 136/157 typed, 92 ran without error |
   | Compact CPC | 18/47 without error, 17 stopped on missing files |
   | CPC asm | 110 ran |
+
+### Open draft PRs at this checkpoint
+
+Each draft is unverified on its final head. Finish its verification, then merge it.
+
+| PR | Content | Definition of done |
+|---|---|---|
+| chips #6 | CPC 8255 modes 1 and 2, port C input levels, UM6845R VSYNC | as in T-H1 |
+| chips #7 | C64 TOD alarm edge and prescaler wrap, VIC-II phi1 bus on open I/O | as in T-H1 |
+| bw-board #868 | 80386 SingleStepTests 166 → 19 failures | `test/i80386-*` failures equal master's, incl. `i80386-adapter` and `i80386-debug-memory-read` with node_modules present |
+| Musashi #3 | DIVU zero-divide vector classified; opt-in address errors (about 92% match) | smoke 7/7, 68000 suite without new failures, flag off by default |
+| Pascuals-BASIC #7 | more entry points, I/O ERROR #n, RND seed | T-P1 |
 
 ### open-cpc-firmware
 
