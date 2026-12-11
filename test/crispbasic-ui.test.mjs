@@ -943,9 +943,11 @@ test('MODE selects its text grid and colour depth; COLOUR l,r,g,b redefines a lo
     // MODE 1: 40x32 text in four colours; COLOUR 0,10,14,30 = VDU 19,0,16,10,14,30.
     const t = terminal(vdu(22, 1, 19, 0, 16, 10, 14, 30, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0, 12, 17, 2, 31, 39, 31) + 'Z');
     assert.deepEqual([t.component._cols, t.component._rows], [40, 32]);
-    assert.ok(t.paints.some(paint => paint.join() === 'fillRect,#0a0e1e,0,0,320,256'), 'CLS paints the redefined background');
-    assert.deepEqual(t.paints.filter(paint => paint[0] === 'fillText'), [['fillText', '#ffff00', 'Z', 314, 254.5]],
-        'logical colour 2 is yellow in MODE 1 and the cell is 8x8 at row 31');
+    // BBC BASIC for SDL draws MODE 1 on 640x512 pixels (bbcwin3.html#modes), so the
+    // 40x32 grid has 16x16 cells, as the MODE 1 and 9 test below also requires.
+    assert.ok(t.paints.some(paint => paint.join() === 'fillRect,#0a0e1e,0,0,640,512'), 'CLS paints the redefined background');
+    assert.deepEqual(t.paints.filter(paint => paint[0] === 'fillText'), [['fillText', '#ffff00', 'Z', 626, 509]],
+        'logical colour 2 is yellow in MODE 1 and the cell is 16x16 at row 31');
     assert.deepEqual(t.component.state.unsupported, [], 'OFF (VDU 23,1) is not reported');
     // Text past the last row scrolls once a MODE is selected.
     t.update(t.component.props.output + vdu(10));
@@ -1202,8 +1204,13 @@ test('MODE 1 and 9 paint the last cell, preserve split RGB and isolate each run'
         t.update(t.component.props.output + vdu(20, 255, 17, 12, 31, 39, 31) + 'ü');
         assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'ü', 626, 509]);
         assert.deepEqual(t.component.state.unsupported, []);
+        // BBC BASIC for SDL's default 'pending scroll' (VDU 23,16 bit 0 = 0): the next
+        // character scrolls the 40x32 screen and lands at the start of row 31 rather
+        // than being reported as outside the grid.
         t.update(t.component.props.output + 'Z');
-        assert.match(t.component.state.unsupported[0], /40x32/);
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'Z', 2, 509]);
+        assert.ok(t.operations.some(op => op[0] === 'drawImage'));
+        assert.deepEqual(t.component.state.unsupported, []);
         t.update('Y', 2);
         assert.deepEqual([canvas.width, canvas.height], [320, 256]);
         assert.deepEqual(t.paints.at(-1), ['fillText', '#ffffff', 'Y', 2, 13]);
@@ -1214,8 +1221,10 @@ test('MODE 9 draws circles, ellipses and transparent VDU 5 text at the graphics 
     const t = terminal(vdu(22, 9, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0) +
         plot(4, 100, 100) + plot(153, 20, 0) +
         plot(4, 100, 100) + plot(4, 160, 100) + plot(197, 160, 120) + vdu(5) + 'B' + vdu(4) + 'C');
-    assert.deepEqual(t.operations.find(op => op[0] === 'arc').slice(1, 4), [50, 461, 10]);
-    assert.deepEqual(t.operations.find(op => op[0] === 'ellipse').slice(1, 5), [50, 461, 30, 10]);
+    // CIRCLE paints with ctx.ellipse and equal radii, as the CIRCLE test above pins;
+    // the canvas call is a preview detail, the geometry is what BBC BASIC defines.
+    assert.deepEqual(t.operations.filter(op => op[0] === 'ellipse').map(op => op.slice(1, 5)),
+        [[50, 461, 10, 10], [50, 461, 30, 10]]);
     assert.deepEqual(t.operations.filter(op => op[0] === 'fillText'),
         [['fillText', 'B', 82, 464], ['fillText', 'C', 2, 13]]);
     assert.deepEqual(t.component.state.unsupported, []);
