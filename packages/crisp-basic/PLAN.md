@@ -23,8 +23,11 @@ For debugger work, start with **WASI breakpoints and Code-tab adoption**. See [H
 - [x] **Reopen a [live source pause](examples/assembler/ELECTRON.md#save-and-restore-a-live-pause).** Save an input history, reproduce a nested wait or a paused USR and retain the debugger's edit boundary.
 - [x] **Suspend [compiled Electron programs](examples/assembler/ELECTRON-COMPILED.md).** WASI and Brickwright workers accept live keyboard, time, 6502 execution slices, watches, steps and in-memory edits.
 - [x] **Emit [ACK objects and Eater firmware](examples/assembler/STATIC-6502.md).** ASM-09b covers NMOS 6502 and W65C02 static units, relocation and a serial result in an independent machine simulator.
-- [ ] **Carry learner records between expanded activities.** Preserve clock and tour position through a return to INTRO and qualify export/import of learner files.
-- [ ] **Adopt the compiled live API in Code.** Provide an explicit compiled route with capability checks and document how compiled edits differ from source edits. Compiled reverse execution and persistent continuations remain open.
+- [x] **Replay a [compiled Electron pause](examples/assembler/ELECTRON-COMPILED.md#resume-a-compiled-session).** Both targets can rewind within a long Continue, recompile from a saved listing, restore an edited CALL and resume with new input.
+- [x] **Select an Electron backend in Code.** [Brickwright #2666](https://github.com/CrispStrobe/brickwright/pull/2666) shares CPU controls, keyboard, video and sound across source and both compiled targets. The compiled choices require isolation and a configured build service. Local focused checks passed. Full hosted editor qualification remains open.
+- [x] **Connect the expanded Starter menu in Brickwright.** Carry the clock, guided tours, visit mask and separate DODGEMS scores across language and backend changes.
+- [ ] **Extend learner records.** Keep achievements, songs, drawings and typing records across activities. Verify independent export/import, language changes and deletion. Keep personal data out of build requests.
+- [ ] **Complete compiled BASIC inspection in Code.** Connect the WASI statement debugger to the Electron panel, exercise a BASIC breakpoint before a watched CALL and verify mixed replay. Keep CPU-only capabilities explicit on the Brickwright target.
 
 ## Compact EM and compiler compatibility
 

@@ -1,5 +1,12 @@
 # Brickwright improvement plan
 
+## Electron in Code — 11 December 2026
+
+- [x] **ASM-11c** shares the [Electron debugger](docs/BBC-BASIC-6502.md#choose-how-to-run-electron) across the offline interpreter and two optional compiled Wasm targets. A single gallery feeds all three. Rewind and restore reproduce the paused CPU and live operand edits.
+- [x] **ASM-11e** carries language, visits, clock, cassette and book tours, and both DODGEMS records between activities. The execution copy retains physical source lines.
+- [ ] **Qualify the hosted editor** with an isolated origin, the configured compiler, cancellation and a saved compiled project. Add WASI BASIC stepping and variable inspection to the [runtime roadmap](docs/CODE-IDE-ROADMAP.md#ide-08--runtime-expansion).
+- [ ] **Continue Starter records** with achievements, songs, drawings and typing histories. Test independent save, load, reset, language changes and private local storage of user-created material.
+
 ## Shared Code IDE across languages and targets — 2026-12-01
 
 Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),

@@ -187,6 +187,7 @@ import {createRetroSession, forgetCpcRoms, isRetroProfile, loadCompactC64Roms, l
     RETRO_PROFILES, retroErrorMessage, storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
+import {prepareStarter, validStarterState} from '../../lib/basic-electron-starter-state.js';
 import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
     CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
@@ -2396,6 +2397,11 @@ class PseudocodeImporter extends React.Component {
                 this.setState({status: refusal()});
                 return;
             }
+            // A newly imported project starts with a fresh offline panel,
+            // independent of any compiler and visit choices in the last one.
+            this._electronStarterState = undefined;
+            this._electronProject = (this._electronProject || 0) + 1;
+            this.setState({electronCompiled: false});
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
@@ -2590,6 +2596,11 @@ class PseudocodeImporter extends React.Component {
         if (prevState.basicProfile !== this.state.basicProfile && this.state.assemblyBreakpoints?.length) {
             this.setState({assemblyBreakpoints: []});
         }
+        if (prevProps.vm !== this.props.vm || prevState.lang !== this.state.lang ||
+            prevState.basicProfile !== this.state.basicProfile) {
+            this._electronStarterState = undefined;
+            if (this.state.electronCompiled) this.setState({electronCompiled: false});
+        }
         // Even an identical replacement project must retire the old worker.
         if ((this._assemblyRun || this.state.assemblySnapshot) &&
             (this.props.isVisible === false || prevProps.vm !== this.props.vm ||
@@ -2713,7 +2724,11 @@ class PseudocodeImporter extends React.Component {
                 xs.every(n => Number.isInteger(n) && n >= min && n <= max);
             if (numbers(saved.lines, 1, 65535, 1024) && numbers(saved.addresses, 0, 65535, 1024) &&
                 numbers(saved.watches, 0, 65535, 1024) && numbers(saved.keys, -128, -1, 128) &&
-                numbers([saved.visits], 0, 131071, 1)) {
+                numbers([saved.visits], 0, 131071, 1) &&
+                [undefined, 'wasm32-wasi', 'wasm32-brickwright'].includes(saved.backend) &&
+                (saved.starter === undefined || (typeof saved.starter?.id === 'string' &&
+                    saved.starter.id.length < 100 && numbers([saved.starter.visits], 0, 131071, 1) &&
+                    validStarterState(saved.starter.state)))) {
                 restored.savedElectron = {source: document.code, record: saved};
             }
         }
@@ -11710,7 +11725,7 @@ ${document.code}` : document.code;
         });
     }
 
-    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits} = {}) {
+    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend} = {}) {
         if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
             this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram || this.codeDevice()) return;
         const profile = this.selectedBasicProfile();
@@ -11722,8 +11737,13 @@ ${document.code}` : document.code;
         const live = command === 'live';
         const saved = this.state.savedElectron;
         const restoring = command === 'restore';
-        if (restoring && (run || cpu.machine !== 'electron' || saved?.source !== source)) return;
-        if (restoring && !this.state.codeExampleLibrary) this.loadCodeExampleLibrary();
+        const selected = backend ?? run?.backend ?? 'source';
+        const compiled = selected !== 'source';
+        if (compiled && (cpu.machine !== 'electron' || !['wasm32-wasi', 'wasm32-brickwright'].includes(selected) ||
+            command === 'basic')) return;
+        if (run && run.backend !== selected && command !== 'forget') return;
+        if (restoring && (run || cpu.machine !== 'electron' || saved?.source !== source ||
+            selected !== (saved.record.backend ?? 'source'))) return;
         // Publish a checkpoint only if autosave actually accepts it. If storage
         // is full, keep the previous record and the error raised by autosave.
         const storeCheckpoint = (next, current) => {
@@ -11747,7 +11767,8 @@ ${document.code}` : document.code;
                 if (!current()) return;
                 if (!result.checkpoint) throw new Error(result.message);
                 const record = {history: result.checkpoint, lines: this.state.assemblyBreakpoints || [],
-                    addresses, watches, keys: keys || [], visits: starterVisits || 0};
+                    addresses, watches, keys: keys || [], visits: starterVisits || 0,
+                    ...(compiled && {backend: selected}), ...(run.seed && {starter: run.seed})};
                 // Refuse over-budget history before changing the previous save.
                 const document = this.codeDocumentSnapshot();
                 if (document.code !== source || document.lang !== 'basic' ||
@@ -11766,10 +11787,11 @@ ${document.code}` : document.code;
             (['patch', 'back'].includes(command) && !run?.live)) return;
         if (!run) {
             this.disposeCodeRun();
-            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems(), live: live || restoring};
+            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems(),
+                backend: selected, live: live || restoring || compiled};
             this._assemblyRun = run;
             recordDiagnostic('code', 'BASIC execution resolved', {profile: profile.id,
-                machine: 'scratch-stage', execution: 'worker'});
+                machine: 'scratch-stage', execution: compiled ? selected : 'worker'});
         }
         // Recheck both the request and source revision after every async boundary,
         // including a late module load and React's deferred state publication.
@@ -11782,24 +11804,42 @@ ${document.code}` : document.code;
             ...(!run.session && {assemblySnapshot: null, output: null})});
         try {
             if (!run.session) {
-                const url = new URL('static/crispbasic/src/assembler/session.mjs', document.baseURI);
-                const {createAssemblySession} = await import(/* webpackIgnore: true */ url.href);
+                const url = new URL(compiled ? 'static/crispbasic/src/assembler/compiled-session.mjs' :
+                    'static/crispbasic/src/assembler/session.mjs', document.baseURI);
+                const [runtime] = await Promise.all([import(/* webpackIgnore: true */ url.href),
+                    restoring && !this.state.codeExampleLibrary && this.loadCodeExampleLibrary()]);
                 if (!current()) return;
-                const session = await createAssemblySession(source, {input: run.live ? '' : input, assembler: cpu.assembler,
-                    ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
-                    ...(live && starterVisits !== undefined && {starterVisits})});
+                // Only built-in lessons get a handoff. The prepared listing never
+                // replaces the learner's draft. Old checkpoints used plain source.
+                if (run.live && (!restoring || saved.record.starter)) {
+                    const seed = restoring ? saved.record.starter :
+                        {visits: starterVisits ?? 0, state: this._electronStarterState};
+                    run.starter = prepareStarter(this.state.codeExampleLibrary?.examplesForCode, source,
+                        {id: seed.id, visits: seed.visits, state: seed.state, compiled});
+                    if (run.starter.id) run.seed = {id: run.starter.id, visits: seed.visits, state: seed.state};
+                }
+                const listing = run.starter?.source ?? source;
+                const session = compiled ?
+                    runtime.createCompiledElectronSession(listing, {target: selected, build: buildCrispBasicWasm}) :
+                    await runtime.createAssemblySession(listing, {input: run.live ? '' : input, assembler: cpu.assembler,
+                        ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
+                        ...(live && starterVisits !== undefined && {starterVisits})});
                 if (!current()) return session.stop();
                 run.session = session;
             }
             const stops = {lines: this.state.assemblyBreakpoints || [], addresses, watches};
             // The panel paints transient frames locally. Only a real stop or
             // an explicit pause needs to rerender the whole Code workspace.
+            const firstInput = compiled && !run.started && !restoring && !live;
+            run.started = true;
             const stop = live ? await player.play(run.session, stops, current) :
                 await run.session.resume(command, {...stops, ...(cpu.machine === 'electron' && {keys: keys || []}),
                     ...(restoring && {checkpoint: saved.record.history}),
-                    ...(command === 'patch' && {source: patch})});
+                    ...(firstInput && {input}),
+                    ...(command === 'patch' && {source: run.starter?.adapt(patch) ?? patch})});
             if (!current()) return;
             if (run.live) stop.live = true;
+            if (stop.reason === 'end' && run.seed) this._electronStarterState = run.starter.finish(stop);
             const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
             // Keep raw bytes in the snapshot. When the cursor moves via VDU,
             // show text cells instead of embedding command bytes in the output.
@@ -14212,8 +14252,8 @@ ${document.code}` : document.code;
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
         ) : standalone?.inlineCpu?.machine === 'electron' ? local(
-            'Watch &3000, then press F5. The Electron display updates at every stop. Toggle keys before running or continuing. F11 steps into CALL or USR, F10 returns to BASIC.',
-            'Beobachte &3000 und drücke F5. Bei jedem Halt wird das Electron-Bild aktualisiert. Wähle vor dem Start oder Fortsetzen die gedrückten Tasten. F11 springt in CALL oder USR, F10 zurück zu BASIC.'
+            'Watch &3000, then press F5. The Electron display updates at every stop. Toggle keys before running or continuing. F11 steps the 6502. In the interpreter, F10 returns to BASIC.',
+            'Beobachte &3000 und drücke F5. Bei jedem Halt wird das Electron-Bild aktualisiert. Wähle vor dem Start oder Fortsetzen die gedrückten Tasten. F11 führt einen 6502-Befehl aus. Im Interpreter führt F10 zurück zu BASIC.'
         ) : standalone?.inlineCpu ? local(
             `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
             `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
@@ -16652,7 +16692,7 @@ ${document.code}` : document.code;
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
-                            {...(inlineCpu ? {
+                            {...(inlineCpu?.machine === 'electron' && this.state.electronCompiled ? {} : inlineCpu ? {
                                 breakpoints: this.state.assemblyBreakpoints || [],
                                 onBreakpointsChange: assemblyBreakpoints => this.setState({assemblyBreakpoints})
                             } : this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
@@ -16673,8 +16713,11 @@ ${document.code}` : document.code;
 
                 {inlineCpu &&
                     <React.Suspense fallback={null}>
-                        <Basic6502Debugger key={standaloneProfile.id} cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
+                        <Basic6502Debugger key={standaloneProfile.id + (this._electronProject || 0)}
+                            cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
+                            onBackendChange={backend => this.setState({electronCompiled: backend !== 'source'})}
                             source={inlineCpu.machine === 'electron' && !academyReadOnly ? this.activeCode() : undefined}
+                            compilerAvailable={inlineCpu.machine === 'electron' && crispBasicWasmBuildAvailable()}
                             lessons={this.state.codeExampleLibrary?.examplesForCode}
                             checkpoint={this.state.savedElectron?.source === this.activeCode() ?
                                 this.state.savedElectron.record : null}

@@ -22,7 +22,7 @@ export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
     'src/compiled-wasm-electron.mjs', 'src/compiled-wasm-session.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm.mjs',
     'src/compiled-wasm-workspace.mjs', 'src/graphics-protocol.mjs', 'src/sdl-stream.mjs', 'src/debug-protocol.mjs',
     'src/bbc-sound.mjs', 'src/web-audio-sound.mjs',
-    'src/assembler/session.mjs', 'src/assembler/electron-checkpoint.mjs', 'src/assembler/debug-worker.mjs', 'src/assembler/interpreter.mjs',
+    'src/assembler/session.mjs', 'src/assembler/compiled-session.mjs', 'src/assembler/electron-checkpoint.mjs', 'src/assembler/debug-worker.mjs', 'src/assembler/interpreter.mjs',
     'src/assembler/electron-vdu.mjs', 'src/assembler/bw-board/electron.js',
     'src/assembler/electron-audio.mjs', 'src/assembler/electron-keys.mjs', 'src/assembler/electron-monitor.mjs',
     'src/assembler/arguments.mjs', 'src/assembler/mos.mjs', 'src/assembler/guest.mjs', 'src/assembler/bw-board/nmos6502-guest.js',

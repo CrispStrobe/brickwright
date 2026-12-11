@@ -7,6 +7,10 @@ import {inspectPixel, paintDisplay, paintDetail} from '../../lib/basic-electron-
 const LABELS = {
     en: {
         panel: cpu => `${cpu} debugger`, run: 'Run', resume: 'Continue', step: 'Step into', basic: 'Next BASIC',
+        execution: 'Execution', source: 'Interpreter (offline)', cpuStep: 'Step 6502',
+        noCompiler: 'Wasm needs an enabled build service.', noIsolation: 'Wasm needs a cross-origin isolated page with shared memory.',
+        compiled: 'Starting or restoring sends the BASIC listing and any Starter clock, tour and score values to the configured compiler. Step and set stops on the 6502. BASIC stepping, line breakpoints and variables require the interpreter.',
+        selectBackend: name => `Select ${name} to restore this checkpoint.`,
         stop: 'Stop', addresses: 'After PC', watches: 'On write', input: 'Input', inputHint: 'Enter input before Run. End each OSWORD line with Enter.',
         cursor: 'Cursor', calls: 'MOS calls',
         keys: 'Held keys', release: 'Release all', space: 'Space', enter: 'Return', shift: 'Shift',
@@ -16,7 +20,7 @@ const LABELS = {
         restored: 'Restored', expired: 'History limit reached',
         saveHint: 'Include this paused run and its typed input in the project. Use File to download it.',
         playHint: 'Play from the keyboard. The Input box is for Run only.',
-        focus: 'Click the display to play. Use Pause to inspect BASIC and the 6502.',
+        focus: 'Click the display to play. Use Pause to inspect the machine.',
         patch: 'Operand updated', rejected: 'Edit refused', apply: 'Apply', operand: 'Edit operand', value: 'New byte',
         heat: 'Video writes per 256-byte page', history: 'ULA and IRQ history', stalls: 'wait ticks', flash: 'Flash phase',
         patchHint: 'Change one immediate byte in RAM and in the editor. Execution stays paused.',
@@ -34,6 +38,10 @@ const LABELS = {
     },
     de: {
         panel: cpu => `${cpu.replace(' ', '-')}-Debugger`, run: 'Start', resume: 'Weiter', step: 'Einzelschritt', basic: 'Weiter bis BASIC',
+        execution: 'Ausführung', source: 'Interpreter (offline)', cpuStep: '6502-Einzelschritt',
+        noCompiler: 'Wasm benötigt einen aktivierten Compiler-Dienst.', noIsolation: 'Wasm benötigt eine isolierte Seite mit gemeinsamem Speicher (Cross-Origin Isolation).',
+        compiled: 'Beim Starten und Laden erhält der Compiler-Dienst den BASIC-Quelltext und ggf. Uhrzeit, Tour und Punktestände der Starter-Reihe. Einzelschritte und Haltepunkte gelten für den 6502. Für Einzelschritte, Haltepunkte und Variablen in BASIC wähle den Interpreter.',
+        selectBackend: name => `Wähle ${name}, um diesen Stand zu laden.`,
         stop: 'Stopp', addresses: 'Nach PC', watches: 'Schreiben', input: 'Eingabe', inputHint: 'Vor dem Start eingeben. Jede OSWORD-Zeile mit der Eingabetaste abschließen.',
         cursor: 'Cursor', calls: 'MOS-Aufrufe',
         keys: 'Gedrückt', release: 'Alle lösen', space: 'Leertaste', enter: 'Eingabe', shift: 'Umschalt',
@@ -43,7 +51,7 @@ const LABELS = {
         restored: 'Wiederhergestellt', expired: 'Verlaufslimit erreicht',
         saveHint: 'Speichert die Pause und alle Eingaben im Projekt. Über Datei kannst du das Projekt herunterladen.',
         playHint: 'Mit der Tastatur spielen. Das Eingabefeld gilt nur für Start.',
-        focus: 'Zum Spielen ins Bild klicken. Mit Pause kannst du BASIC und den 6502 untersuchen.',
+        focus: 'Zum Spielen ins Bild klicken. Mit Pause kannst du den Rechner untersuchen.',
         patch: 'Operand geändert', rejected: 'Änderung abgelehnt', apply: 'Übernehmen', operand: 'Operand ändern', value: 'Neuer Bytewert',
         heat: 'Bildschirmspeicher · Zugriffe je 256 Byte', history: 'ULA und IRQ im Verlauf', stalls: 'Wartetakte', flash: 'Blinkphase',
         patchHint: 'Ein Byte im RAM und im Editor ändern. Das Programm bleibt angehalten.',
@@ -106,6 +114,8 @@ const STYLE = `
     .bw-6502 .heat {display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); gap:2px; margin-top:5px}
     .bw-6502 .heat button {padding:0; min-height:13px; border-radius:1px}
     .bw-6502 .patch select {font:inherit; max-width:100%}
+    .bw-6502 .backend select {font:inherit; max-width:100%; min-height:25px; border-radius:4px}
+    .bw-6502 .backend-note {font-size:inherit; padding:3px 6px; display:block; overflow-wrap:anywhere}
     .bw-6502 .watched {box-shadow:inset 0 -2px #e87925}
 `;
 
@@ -443,11 +453,19 @@ const OperandEditor = ({source, snapshot, onApply, t}) => {
 };
 
 const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
-    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint,
-        onWorkshop, onResume, onStop, onLine}, ref
+    {snapshot, busy, locale, cpuLabel = 'NMOS 6502', machine, source, exampleInput, lessons, checkpoint, compilerAvailable,
+        onWorkshop, onResume, onStop, onLine, onBackendChange}, ref
 ) {
     const t = LABELS[/^de/i.test(locale || '') ? 'de' : 'en'];
     const electron = machine === 'electron';
+    // This is a local choice, never inferred from a project or its saved history.
+    const [selection, setSelection] = React.useState('source');
+    const backend = electron ? selection : 'source';
+    const compiled = backend !== 'source';
+    const backends = {source: t.source, 'wasm32-wasi': 'Wasm · WASI', 'wasm32-brickwright': 'Wasm · Brickwright'};
+    const isolated = globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function';
+    const unavailable = [!compilerAvailable && t.noCompiler, !isolated && t.noIsolation].filter(Boolean).join(' ');
+    const savedBackend = checkpoint?.backend || 'source';
     const [keys, setKeys] = React.useState([]);
     const [pcText, setPC] = React.useState('');
     const [watchText, setWatch] = React.useState('');
@@ -485,6 +503,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const addresses = parseList(pcText);
     const watches = parseList(watchText);
     const paused = snapshot && snapshot.reason !== 'end';
+    const cannotBuild = compiled && !paused && Boolean(unavailable);
+    const canRestore = savedBackend === backend && !cannotBuild;
     const last = snapshot?.lastStep;
     const z80 = cpuLabel === 'Z80';
     const cpu = last?.after;
@@ -494,18 +514,20 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const livePause = electron && paused && snapshot.live;
     const reason = busy ? 'running' : ['input', 'slice'].includes(snapshot?.reason) ? 'paused' : snapshot?.reason || 'ready';
     const resume = (command, patch) => {
-        if (busy || playing || !addresses || !watches) return;
-        const options = {addresses, watches, input, ...(electron && {keys})};
+        if (busy || playing || !addresses || !watches || cannotBuild || (compiled && command === 'basic')) return;
+        const options = {addresses, watches, input, ...(electron && {keys, backend})};
         if (command === 'checkpoint') options.starterVisits = visits.current;
+        // Run and F11 also start a live session when using the Wasm worker.
+        if (!paused && electron && (command === 'live' ||
+            (compiled && (command === 'continue' || command === 'step')))) {
+            const {visited, starterVisits} = visitWorkshop(lessons, source, visits.current);
+            visits.current = visited;
+            if (starterVisits !== undefined) options.starterVisits = starterVisits;
+        }
         if (command === 'live' || (livePause && command === 'continue')) {
             if (!electron || (paused && !livePause)) return;
             if (!player.current) player.current = createLiveDisplay(setLiveStop);
             const active = player.current;
-            if (!livePause) {
-                const {visited, starterVisits} = visitWorkshop(lessons, source, visits.current);
-                visits.current = visited;
-                if (starterVisits !== undefined) options.starterVisits = starterVisits;
-            }
             setLiveStop(livePause ? snapshot : null);
             setSilent(!active.start(livePause ? snapshot.electron : undefined, keys));
             setPlaying(true);
@@ -523,29 +545,41 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const toggle = dest => setPC((addresses.includes(dest) ? addresses.filter(a => a !== dest) :
         [...addresses, dest]).map(address).join(' '));
     const command = (id, name, key) => <button type="button" data-testid={`bw-6502-${id}`}
-        className={id === 'continue' ? 'run' : ''} disabled={busy || !addresses || !watches}
+        className={id === 'continue' ? 'run' : ''} disabled={busy || cannotBuild || !addresses || !watches}
         title={`${name} (${key})`} onClick={() => resume(id)}>{name}</button>;
     return <section className={playing ? 'bw-6502 live' : 'bw-6502'} data-testid="bw-6502-debugger" aria-label={t.panel(cpuLabel)}>
         <style>{STYLE}</style>
         <div className="row bar">
             <strong>{cpuLabel}</strong>
+            {electron && <label className="backend">{t.execution} <select data-testid="bw-6502-backend"
+                value={backend} disabled={busy || playing || Boolean(paused)}
+                onChange={e => {
+                    setSelection(e.target.value);
+                    onBackendChange?.(e.target.value);
+                }}>
+                {Object.entries(backends).map(([id, name]) => <option key={id} value={id}
+                    disabled={id !== 'source' && Boolean(unavailable)}>{name}</option>)}
+            </select></label>}
             {playing ? <button type="button" className="run" data-testid="bw-6502-pause"
                 onClick={() => player.current.pause()}>{t.pause}</button> : <>
                 {next && <button type="button" className="run" data-testid="bw-6502-next-workshop"
-                    disabled={busy} onClick={() => onWorkshop(next)}>{t.open} · {next.title[/^de/i.test(locale || '') ? 'de' : 'en']}</button>}
+                    disabled={busy || cannotBuild} onClick={() => onWorkshop(next)}>{t.open} · {next.title[/^de/i.test(locale || '') ? 'de' : 'en']}</button>}
                 {command('continue', paused ? t.resume : t.run, 'F5')}
                 {electron && !paused && <button type="button" data-testid="bw-6502-live" title={t.playHint}
-                    disabled={busy || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
-                {command('step', t.step, 'F11')}
-                {command('basic', t.basic, 'F10')}
+                    disabled={busy || cannotBuild || !addresses || !watches} onClick={() => resume('live')}>{t.live}</button>}
+                {command('step', compiled ? t.cpuStep : t.step, 'F11')}
+                {!compiled && command('basic', t.basic, 'F10')}
                 {livePause && source && <button type="button" data-testid="bw-6502-checkpoint"
                     disabled={busy || !snapshot.canCheckpoint || !addresses || !watches}
                     title={t.saveHint} onClick={() => resume('checkpoint')}>
                     {snapshot.canCheckpoint ? t.checkpoint : t.expired}</button>}
                 {electron && source && checkpoint && <>
                     {!paused && <button type="button" data-testid="bw-6502-restore"
-                        disabled={busy} onClick={() => onResume('restore')}>{t.restore}</button>}
+                        disabled={busy || !canRestore} onClick={() => {
+                            if (!busy && canRestore) return compiled ? onResume('restore', {backend}) : onResume('restore');
+                        }}>{t.restore}</button>}
                     <span data-testid="bw-6502-saved" title={t.saveHint}>{t.saved}</span>
+                    {!paused && savedBackend !== backend && <span>{t.selectBackend(backends[savedBackend])}</span>}
                     <button type="button" data-testid="bw-6502-forget" disabled={busy}
                         onClick={() => onResume('forget')}>{t.forget}</button>
                 </>}
@@ -569,6 +603,8 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             {(!addresses || !watches) && <div role="alert">{t.badAddress} {t.addressHint}</div>}
             </>}
         </div>
+        {electron && !playing && (unavailable || compiled) &&
+            <span className="backend-note" data-testid="bw-6502-backend-note">{unavailable || t.compiled}</span>}
         {playing ? <LiveScreen player={player.current} frame={liveStop?.electron} waiting={liveStop?.reason === 'input'} t={t} /> : <>
         {electron && <ElectronKeys keys={keys} onChange={setKeys} busy={busy} t={t} />}
         {snapshot && <div className="row status">
@@ -604,7 +640,7 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
             <div className="panes">
                 <Listing snapshot={snapshot} addresses={addresses} toggle={toggle} onLine={onLine} t={t} />
                 <Ram snapshot={snapshot} watches={watches} t={t} z80={z80} />
-                <Variables snapshot={snapshot} t={t} />
+                {(!snapshot.backend || snapshot.backend === 'source') && <Variables snapshot={snapshot} t={t} />}
             </div>
         </>}
         </>}
@@ -617,6 +653,8 @@ Basic6502Debugger.propTypes = {
     locale: PropTypes.string,
     cpuLabel: PropTypes.string,
     machine: PropTypes.string,
+    compilerAvailable: PropTypes.bool,
+    onBackendChange: PropTypes.func,
     source: PropTypes.string,
     lessons: PropTypes.array,
     checkpoint: PropTypes.object,

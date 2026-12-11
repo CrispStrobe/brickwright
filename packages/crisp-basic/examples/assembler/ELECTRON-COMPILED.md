@@ -119,10 +119,63 @@ the BASIC source.
 
 For BASIC breakpoints, inspection and statement stepping, use
 `--debug` on WASI and supply the existing `onDebug` callback as well.
-The Brickwright target supports CPU stepping and watchpoints. Reverse
-stepping and saving a paused continuation are source-interpreter
-features. The live compiled interface is available to hosts through
-the API. The [Assembly Lab](ELECTRON.md) uses the source interpreter.
+The Brickwright target supports CPU stepping and watchpoints.
+The [Assembly Lab](ELECTRON.md) uses the source interpreter.
+
+## Resume a compiled session
+
+The [session adapter](../../src/assembler/compiled-session.mjs) exposes
+the same asynchronous CPU controls on both targets. Brickwright uses it
+for the two Wasm options in the existing Electron panel. Supply a trusted
+`build(source, target, {assembler, signal})` function that returns
+`{bytes, target}` with the compiled bytes in a Uint8Array. The callback
+owns compiler selection and must honour cancellation.
+
+```js
+import {createCompiledElectronSession} from './src/assembler/compiled-session.mjs';
+
+// Use the key.bas listing above. The first resume builds and runs it.
+const options = {target: 'wasm32-wasi', build};
+const first = createCompiledElectronSession(source, options);
+await first.resume('continue', {input: 'a', watches: [0x3000]});
+await first.resume('step');
+const {checkpoint} = await first.resume('checkpoint');
+first.stop();
+
+const reopened = createCompiledElectronSession(source, options);
+try {
+    const frame = await reopened.resume('restore', {checkpoint});
+    console.log(frame.memory[0x3000]); // 97
+    await reopened.resume('back');
+    console.log((await reopened.resume()).text);
+} finally {
+    reopened.stop();
+}
+```
+
+A pause includes the resident listing, CPU source location, video, RAM
+and sound. `resume('patch', {source: revisedListing})` accepts one literal
+immediate on its own line. Keep the revised listing if the result is
+`patch`. A new run compiles the revised listing. A restore reconstructs
+the earlier operand in the build copy and replays the edit when it was
+originally applied. Rewind stops at the edit boundary. With no intervening
+instruction it returns to the preceding wait or stop.
+
+A checkpoint contains bounded input and controls, including typed text.
+It carries no executable, compiler endpoint, worker address or RAM image.
+The adapter compares the source, target, stop sequence and final frame
+to detect incompatible replays. The checksum detects accidental drift
+and does not authenticate a project. Starting or restoring in Code sends
+the prepared BASIC listing to the configured compiler. Rewinding reuses
+the current build. Pauses do not consume the 30-second request deadline.
+After 8,192 recorded replies, 250,000 guest instructions or 1 MiB of
+journal characters, a run can continue without further rewind or save.
+The Code document has a smaller shared size limit of 512 KiB.
+
+The adapter handles CPU stepping, address stops and write watches.
+For BASIC statement stepping and variable inspection in Code, choose
+the source interpreter. The low-level WASI debugger callback remains
+available separately.
 
 ## Qualification
 

@@ -37,6 +37,13 @@ export function crispBasicWasmBuildAvailable () {
     catch { return false; }
 }
 
+// Both Electron ABIs park the worker for keyboard and debugger replies.
+// Refuse the build before sending editor text if that transport cannot run.
+const electronTransportAvailable = () => typeof SharedArrayBuffer === 'function' &&
+    typeof Atomics === 'object' && typeof Atomics.wait === 'function' &&
+    (globalThis.crossOriginIsolated === true ||
+        (typeof window === 'undefined' && globalThis.crossOriginIsolated === undefined));
+
 const sha256 = async data => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
     byte => byte.toString(16).padStart(2, '0')).join('');
 
@@ -73,10 +80,20 @@ const ALLOWED_IMPORTS = {
     'wasm32-brickwright': new Set(['wasi_snapshot_preview1', 'crispbasic'])
 };
 
-const validate = async (bytes, target) => {
+// Electron has a guest processor and a display, with no attached GPIO
+// circuit on either target. The worker verifies exact signatures on load.
+const electronImports = new Set(['alloc', 'load', 'store', 'emit', 'call']);
+const electronImport = item => item.kind === 'function' && (
+    item.module === 'wasi_snapshot_preview1' ||
+    (item.module === 'crispbasic_6502' && electronImports.has(item.name)) ||
+    (item.module === 'crispbasic_graphics' && item.name === 'request')
+);
+
+const validate = async (bytes, target, assembler) => {
     if (bytes.length < 8 || !WebAssembly.validate(bytes)) throw new Error('The compiler returned an invalid Wasm module.');
     const module = await WebAssembly.compile(bytes);
-    const foreign = WebAssembly.Module.imports(module).find(item => !ALLOWED_IMPORTS[target].has(item.module));
+    const foreign = WebAssembly.Module.imports(module).find(item =>
+        assembler ? !electronImport(item) : !ALLOWED_IMPORTS[target].has(item.module));
     if (foreign) {
         throw new Error(target === 'wasm32-wasi' && foreign.module === 'crispbasic' ?
             'The compiler returned a Brickwright GPIO module for the WASI target.' :
@@ -87,19 +104,24 @@ const validate = async (bytes, target) => {
     }
 };
 
-export async function buildCrispBasicWasm (source, target, {signal, endpointURL = endpoint,
+export async function buildCrispBasicWasm (source, target, {signal, endpointURL = endpoint, assembler,
     fetcher = globalThis.fetch, validateArtifact = validate} = {}) {
     if (!remoteToolchainsAllowed()) throw new Error('Remote toolchains are disabled.');
     const url = compilerURL(endpointURL);
     if (!url || !CRISPBASIC_WASM_TARGETS.includes(target)) throw new Error('The CrispBASIC Wasm target is unavailable.');
+    if (assembler !== undefined && assembler !== 'nmos6502') throw new Error('Unsupported Wasm assembler.');
+    if (assembler && !electronTransportAvailable()) {
+        throw new Error('Compiled Electron needs cross-origin isolation and SharedArrayBuffer.');
+    }
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a BASIC program first.');
     const text = new TextEncoder().encode(source);
     if (text.length > MAX_SOURCE_BYTES) throw new Error('BASIC source exceeds 128 KiB.');
     const deadline = AbortSignal.timeout(25000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
     const sourceDigest = await sha256(text);
+    signal.throwIfAborted();
     const response = await fetcher(url, {method: 'POST', signal, credentials: 'omit', redirect: 'error',
-        headers: {'Content-Type': 'application/json'}, body: JSON.stringify({source, target})});
+        headers: {'Content-Type': 'application/json'}, body: JSON.stringify({source, target, assembler})});
     if (!response.ok) {
         let detail;
         try { detail = JSON.parse(new TextDecoder().decode(await readBounded(response, 4096))).error; }
@@ -107,13 +129,14 @@ export async function buildCrispBasicWasm (source, target, {signal, endpointURL 
         throw new Error(typeof detail === 'string' ? detail : `Wasm build failed (HTTP ${response.status}).`);
     }
     if (response.headers.get('Content-Type')?.split(';')[0] !== 'application/wasm' ||
-        response.headers.get('X-Wasm-Target') !== target || response.headers.get('X-Source-SHA256') !== sourceDigest) {
-        throw new Error('The Wasm compiler response did not match this source and target.');
+        response.headers.get('X-Wasm-Target') !== target || response.headers.get('X-Source-SHA256') !== sourceDigest ||
+        response.headers.get('X-Wasm-Assembler') !== (assembler ?? null)) {
+        throw new Error('The Wasm compiler response did not match this source, target and assembler.');
     }
     const bytes = await readBounded(response, MAX_ARTIFACT_BYTES);
     const digest = await sha256(bytes);
     if (response.headers.get('X-Artifact-SHA256') !== digest) throw new Error('Wasm artifact SHA-256 mismatch.');
-    await validateArtifact(bytes, target);
+    await validateArtifact(bytes, target, assembler);
     signal?.throwIfAborted();
     return {bytes, target, sha256: digest};
 }

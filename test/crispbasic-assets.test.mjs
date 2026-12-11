@@ -58,6 +58,8 @@ test('the relocated runtime includes a working mixed BASIC and 6502 worker with 
     const options = await fixture(t);
     const manifest = await packageCrispBasic(options);
     assert.ok(manifest.files['src/assembler/bw-board/LICENSE']);
+    const compiled = await import(pathToFileURL(join(options.destination, 'src/assembler/compiled-session.mjs')).href);
+    assert.equal(typeof compiled.createCompiledElectronSession, 'function');
     const url = pathToFileURL(join(options.destination, 'src/assembler/session.mjs'));
     const {createAssemblySession} = await import(url.href);
     const source = await readFile(join(root, 'packages/crisp-basic/examples/assembler/nmos6502/multiply.bas'), 'utf8');

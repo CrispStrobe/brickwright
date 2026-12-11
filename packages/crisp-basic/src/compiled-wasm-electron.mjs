@@ -23,7 +23,7 @@ export function electronReply(value) {
             throw new TypeError('Expected one immediate operand patch with a line, mnemonic and two bytes');
         return {command: 'patch', line, mnemonic, before, value: byte};
     }
-    if (Object.keys(value).some(k => !['input', 'keys', 'elapsedCs', 'command', 'addresses', 'watches'].includes(k)))
+    if (Object.keys(value).some(k => !['input', 'keys', 'elapsedCs', 'command', 'addresses', 'watches', 'untilInstruction'].includes(k)))
         throw new TypeError('Expected an Electron resume record');
     const {input = '', keys, elapsedCs = 0, command = 'continue', addresses = [], watches = []} = value;
     if (typeof input !== 'string' || input.length > MAX_INPUT || /[^\x00-\xff]/.test(input))
@@ -38,7 +38,11 @@ export function electronReply(value) {
             throw new RangeError('Invalid Electron key or address');
         return copy;
     }
-    return {command, input, elapsedCs, ...(keys !== undefined && {keys: list(keys, 128, -128, -1)}),
+    const {untilInstruction} = value;
+    if (untilInstruction !== undefined && (!Number.isSafeInteger(untilInstruction) || untilInstruction < 1))
+        throw new RangeError('Invalid Electron instruction counter');
+    return {command, input, elapsedCs, ...(untilInstruction !== undefined && {untilInstruction}),
+        ...(keys !== undefined && {keys: list(keys, 128, -128, -1)}),
         addresses: list(addresses, 1024, 0, 65535), watches: list(watches, 1024, 0, 65535)};
 }
 
@@ -46,11 +50,23 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
     const monitor = observeElectron(machine);
     let queue = input.replace(/\r\n?|\n/g, '\r'), cursor = 0;
     let guest, mos, lastStep = null, instructions = 0, cycles = 0, spent = 0;
-    let step, watches, addresses;
+    let step, watches, addresses, untilInstruction;
+    const listing = new Map();
+    let truncated = false;
+    function assembled(row) {
+        if (listing.size < 2048 || listing.has(row.dest)) listing.set(row.dest, row);
+        else truncated = true;
+    }
     const pendingInput = line => line ? queue.includes('\r', cursor) || queue.includes('\x1b', cursor) : cursor < queue.length;
     const readKey = () => cursor < queue.length ? queue.charCodeAt(cursor++) : undefined;
-    const snapshot = () => ({instructions, cycles, lastStep: lastStep && structuredClone(lastStep),
-        memory: guest.copyMemory(), screen: mos.snapshot(), electron: monitor.snapshot()});
+    function snapshot() {
+        const memory = guest.copyMemory();
+        const rows = Array.from(listing.values(), row => ({...row, bytes: row.bytes.slice(),
+            changed: row.bytes.some((byte, i) => memory[row.dest + i] !== byte)}));
+        return {instructions, cycles, lastStep: lastStep && structuredClone(lastStep),
+            memory, screen: mos.snapshot(), electron: monitor.snapshot(), truncated,
+            listing: rows.sort((a, b) => a.dest - b.dest)};
+    }
 
     function respond(state) {
         let result;
@@ -86,6 +102,7 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
             // Explicit per-CALL safety limits remain hard even on resume.
             if (maxGuestInstructions === undefined) guest.renew();
             step = reply.command === 'step';
+            untilInstruction = reply.untilInstruction;
             addresses = new Set(reply.addresses);
             watches = new Set(reply.watches);
             spent = 0;
@@ -112,7 +129,7 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
             if (onGuestStep) onGuestStep(structuredClone(value));
             if (value.writes.some(w => watches.has(w.address))) stop('write');
             else if (addresses.has(value.before.pc)) stop('address');
-            else if (step) stop('cpu');
+            else if (step || instructions === untilInstruction) stop('cpu');
             else poll();
         }
     }
@@ -158,7 +175,7 @@ export function createLiveElectron({machine, input, onStop, onGuestStep, maxGues
         }
         return line.charCodeAt(index++);
     }
-    return {readKey, pendingInput, snapshot, stdin, graphics, poll,
+    return {readKey, pendingInput, snapshot, stdin, graphics, poll, assembled,
         bind(runtime, services) {
             guest = runtime;
             mos = services;

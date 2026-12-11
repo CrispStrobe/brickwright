@@ -16,7 +16,7 @@ const held = keys => keys === null || (Array.isArray(keys) && keys.length <= 128
 
 // FNV-1a detects accidental changes and drift across runtime revisions.
 // It is not authentication. Every file is validated before use.
-function checksum(value) {
+export function checksum(value) {
     let hash = 2166136261;
     const add = n => { hash = Math.imul(hash ^ n, 16777619); };
     const text = JSON.stringify(value, (_, item) => {

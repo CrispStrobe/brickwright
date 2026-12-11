@@ -196,7 +196,7 @@ test('live transport rejects malformed replies, preserves cancellation, and leav
     const wasm = await build(t, 'PRINT "Ready":k%=GET:PRINT ;k%');
     await assert.rejects(runCompiledWasm(wasm, {onElectronStop: () => ({})}), {code: 'invalid-options'});
     await assert.rejects(runCompiledWasm(wasm, {...options, onElectronStop: async () => ({})}), {code: 'async-electron'});
-    for (const reply of [{keys: [66]}, {input: '♩'}, {command: 'back'}, {watches: [-1]}, {elapsedCs: -1}])
+    for (const reply of [{keys: [66]}, {input: '♩'}, {command: 'back'}, {watches: [-1]}, {elapsedCs: -1}, {untilInstruction: -1}])
         await assert.rejects(runCompiledWasm(wasm, {...options, onElectronStop: () => reply}), {code: 'invalid-electron'});
     await assert.rejects(runCompiledWasmInWorker(wasm, {...options, onElectronStop: () => ({input: '♩'})}),
         {code: 'electron-callback', message: /Latin-1/});
@@ -292,4 +292,98 @@ test('the larger Electron C stack stays inside fixed memory and respects explici
         assert.equal(resources.linearMemoryBytes, limits.memoryBytes ?? 16 * 1024 * 1024);
         assert.equal(resources.memoryGrowth, false);
     }
+});
+
+const replayListing = `10 MODE 0
+20 DIM code% 31:P%=code%
+30 [OPT 2
+40 STA &72
+50 CLC
+60 ADC #0
+70 STA &73
+80 RTS
+90 ]
+100 A%=GET
+110 CALL code%
+120 PRINT ;?&73
+130 PRINT GET$
+140 END`;
+
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(target + ' · compiled debugger rewinds within Continue and restores a patched CALL', async t => {
+        const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
+        const original = await build(t, replayListing, target);
+        let builds = 0;
+        const open = source => {
+            const session = createCompiledElectronSession(source, {target, async build(text, requested, {assembler}) {
+                builds++;
+                assert.equal(assembler, 'nmos6502');
+                assert.equal(text, replayListing);
+                assert.equal(requested, target);
+                return {bytes: original, target};
+            }});
+            t.after(() => session.stop());
+            return session;
+        };
+        const session = open(replayListing);
+        assert.equal((await session.resume()).reason, 'input');
+        const write = await session.resume('continue', {input: 'A', elapsedCs: 3, keys: [-66], watches: [0x73]});
+        assert.equal(write.reason, 'write');
+        assert.equal(write.memory[0x73], 65);
+        assert.equal(write.listing.length, 5);
+        assert.equal(write.event.step.source.line, 7);
+        let back = await session.resume('back');
+        assert.equal(back.instructions, write.instructions - 1);
+        assert.equal(back.lastStep.text, 'ADC #$00');
+        assert.equal(back.memory[0x73], 0);
+        back = await session.resume('back');
+        assert.equal(back.lastStep.text, 'CLC');
+        assert.equal(back.memory[0x72], 65);
+        assert.equal((await session.resume('patch', {source: replayListing + '\n150 END'})).reason, 'rejected');
+        const edited = replayListing.replace('#0', '#&20');
+        const patch = await session.resume('patch', {source: edited});
+        assert.equal(patch.reason, 'patch');
+        assert.equal(patch.canBack, false);
+        assert.equal(patch.listing.find(row => row.line === 6).bytes[1], 32);
+        assert.equal((await session.resume('step')).lastStep.after.a, 97);
+        const paused = await session.resume('continue', {addresses: [0x2005]});
+        assert.equal(paused.reason, 'address');
+        assert.equal(paused.memory[0x73], 97);
+        assert.equal(builds, 1);
+        const {checkpoint} = await session.resume('checkpoint');
+        session.stop();
+        assert.ok(checkpoint.length < 2048);
+        assert.ok(!checkpoint.includes('MODE 0'));
+        const corrupted = JSON.parse(checkpoint);
+        corrupted.rows[0][0].input = 'B';
+        await assert.rejects(open(edited).resume('restore', {checkpoint: JSON.stringify(corrupted)}), /checkpoint/);
+        await assert.rejects(open(replayListing).resume('restore', {checkpoint}), /checkpoint/);
+        assert.equal(builds, 1);
+        const fresh = open(edited);
+        const restored = await fresh.resume('restore', {checkpoint});
+        assert.equal(builds, 2);
+        assert.deepEqual(restored, {...paused, reason: 'restored'});
+        assert.equal((await fresh.resume('back')).lastStep.text, 'ADC #$20');
+        assert.equal((await fresh.resume()).reason, 'input');
+        const end = await fresh.resume('continue', {input: 'Z'});
+        assert.equal(end.reason, 'end');
+        assert.match(end.text, /97\r\nZ/);
+    });
+}
+
+test('compiled debugger cancels a pending build and a non-yielding BASIC loop', async t => {
+    const {createCompiledElectronSession} = await import('../src/assembler/compiled-session.mjs');
+    const target = 'wasm32-wasi';
+    const stalled = createCompiledElectronSession(replayListing, {target, build: (source, target, {signal}) =>
+        new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)))});
+    const running = stalled.resume();
+    await assert.rejects(stalled.resume(), /already running/);
+    stalled.stop();
+    await assert.rejects(running, {code: 'cancelled'});
+    const idle = createCompiledElectronSession(replayListing, {target, timeoutMs: 25, build: () => new Promise(() => {})});
+    await assert.rejects(idle.resume(), {code: 'timeout'});
+    const source = 'REPEAT:UNTIL FALSE';
+    const bytes = await build(t, source);
+    const loop = createCompiledElectronSession(source, {target, timeoutMs: 300, build: () => ({bytes, target})});
+    await assert.rejects(loop.resume(), {code: 'timeout'});
 });

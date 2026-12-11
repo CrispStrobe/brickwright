@@ -221,6 +221,33 @@ the paused program available. **Step back** reconstructs a prior step
 from a bounded recording of guest input. It cannot cross an accepted edit,
 the end of the program or the recording limit.
 
+### Choose how to run Electron
+
+Use **Execution** in the Electron debugger. Switching execution keeps the
+same draft and Examples gallery. Stop the current session before changing
+the choice.
+
+| Execution | How to use it |
+| --- | --- |
+| Interpreter (offline) | The default. Use F9 to break on BASIC lines, F10 to advance to BASIC, or inspect variables and arrays. |
+| Wasm · WASI | Compile the active listing for WASI. Use F11 to step the 6502, **After PC** to stop after an address and **On write** to watch RAM. |
+| Wasm · Brickwright | Compile for the Brickwright target and use the same CPU debugger and Electron devices. This profile does not attach a GPIO circuit. |
+
+Both Wasm choices use the [configured build service](../services/crispbasic-wasm/README.md#electron-debugger)
+and require an isolated page with shared memory. The panel explains a missing
+requirement before sending any source. Each new compiled run and explicit
+compiled restore sends a BASIC listing to that service. For Starter lessons
+the execution copy can include numeric clock, visit, tour and score values.
+Keys and checkpoint histories stay local during execution. **Stop** cancels
+an outstanding build or worker. Source edits remain in the editor after a
+build failure.
+
+With **Run**, the initial Input box is sent once. **Play live** starts with
+the keyboard instead. At a compiled pause, **Continue** reopens the live
+display. F11 runs to the next guest instruction or input wait. The CPU
+listing, register view, video, sound, heat map and **Edit operand** work
+on both targets. Use the interpreter for BASIC source stops and variables.
+
 ### Continue a paused project
 
 1. In **Play live**, pause or stop at a breakpoint or write watch. Choose **Save checkpoint**. Look for **Checkpoint in project** and check for any save error.
@@ -228,11 +255,20 @@ the end of the program or the recording limit.
 3. Load the project and return to the Electron debugger. Opening the file leaves the listing idle. **Restore checkpoint** starts a fresh worker, replays the session and checks the result before allowing Step, Step back or Resume.
 4. **Remove checkpoint** keeps the listing. Editing the listing also detaches the previous checkpoint. Save a new one after a live edit.
 
+For a compiled checkpoint, select the matching Wasm target first.
+Restore rebuilds the original listing, replays any immediate edits at
+their original stops and checks the resulting machine state. A fresh
+run compiles the current editor text, including accepted edits. **Step
+back** reuses the existing build. It can rewind a single 6502 instruction
+inside a longer Continue or return to a previous input wait.
+
 The recording reconstructs the suspended BASIC expression and variables,
 CPU registers, RAM, screen, simulated sound, pending guest input and
 debugger history. Physical keys must be pressed again. Sound resumes on
-a user gesture. Replay is limited to 250,000 events, 8,192 requests and
-1,048,576 characters of recorded input and edits. The whole Code document
+a user gesture. The source recording covers up to 250,000 interpreter
+events. The compiled recording covers up to 250,000 CPU instructions.
+Both allow up to 8,192 requests. Source input and edits or the serialized
+compiled journal have a limit of 1,048,576 characters. The whole Code document
 must also fit in 512 KiB of UTF-8. A corrupt or incompatible recording can
 fail to restore. The source remains available for a fresh run.
 
@@ -249,6 +285,26 @@ Each program starts its own worker. The menu links require an unchanged
 listing from the gallery so edits stay in the editor. BYE counts each of the
 17 activities opened live from this panel once, across both languages.
 Switching profile or unmounting the debugger clears that count.
+
+Expanded INTRO also carries the following progress between completed
+activities, including a change of execution backend or language.
+
+- Use **T** to set a time such as `12:05:04`. Play another activity and
+  return to CLOCK. The clock advances during emulated runs and wraps at
+  midnight. Pauses and compilation time do not advance it.
+- Start the cassette or book tour. Finish the activity and return to
+  INTRO for the next card. Guided activities can start on a special page,
+  such as the wide PIANO keyboard.
+- DODGEMS keeps separate best scores for streets and rings. Practice
+  leaves the records untouched.
+
+The handoff applies to the bundled gallery listings. It uses a prepared
+copy with the same line numbers, leaving the editor text intact.
+Expanded INTRO writes the selected menu, language and tour to `&78–&7A`.
+The clock uses `&7C–&7F`, and DODGEMS uses `&80–&88`. Ending expanded
+INTRO without a selection clears this progress. A saved checkpoint carries
+the initial values used by that run. Other achievements, compositions,
+drawings and typing history remain local to the activity.
 
 **Held keys** stay latched during play. Physical keys also update the
 Electron matrix, including several held at once. A quick tap reaches at
@@ -348,10 +404,10 @@ The worker allows 100,000 BASIC statements
 per scripted run, 100,000 instructions per guest call and one million instructions across
 the session. Live Electron execution yields to the editor after at most
 2,000 BASIC or CPU events. Pending input and the rolling text log each
-hold up to 64 KiB. Live input and reverse execution use the source
-interpreter in this editor. The [compiled host API](../packages/crisp-basic/examples/assembler/ELECTRON-COMPILED.md)
-supports live stops separately. A browser can
-run edited code without a compiler service. The normal CrispBASIC, BBCSDL,
+hold up to 64 KiB in the source interpreter. The optional
+[compiled host](../packages/crisp-basic/examples/assembler/ELECTRON-COMPILED.md)
+uses a 2,000-operation slice for guest instructions and input or clock
+polls and a separate deadline for unresponsive programs. The normal CrispBASIC, BBCSDL,
 SDL web, Eater and Z80 routes retain their separate capabilities. The two 6502 CPUs encode
 151 and 212 documented forms respectively. BRK, WAI and STP need machine
 services outside the guest. Full BBC machine emulation, physical peripherals
@@ -372,3 +428,21 @@ before and after a store. It downloads one edited project per profile,
 runs all 121 lesson combinations, edits and restores PIANO and reloads the app in an independently
 warmed browser context before importing all four saved files. Set `BW_BASIC_6502_ARTIFACTS`
 to a directory to keep the screenshots and edited projects.
+
+## Check the compiled Electron route
+
+With the integrated GUI dependencies installed, set `WASI_SDK_PATH` to
+a WASI SDK 25 installation. Run these commands in the repository root.
+
+```sh
+BW_ELECTRON_MATRIX=1 node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs \
+  test/basic-6502-*.test.mjs test/crispbasic-wasm-build.test.mjs
+BW_ELECTRON_MATRIX=1 node --test test/basic-electron-compiled-matrix.test.mjs
+```
+
+The first command exercises the panel and the project archive. The second
+builds 76 gallery listings twice through a loopback service. It delivers
+one key at a time and compares final instruction counts and the two bytes
+at `&72` and `&73` with source execution. These checks cover the supplied
+input paths. They do not establish compatibility with original Electron RAM
+or exact video and interrupt timing.

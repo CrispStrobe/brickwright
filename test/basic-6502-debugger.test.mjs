@@ -435,3 +435,126 @@ test('checkpoints are explicit and carry the address stops and held keys back in
     update({snapshot: {...snapshot, canCheckpoint: false}});
     assert.equal(find('checkpoint').props.disabled, true);
 });
+
+function setIsolation (t, isolated) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'crossOriginIsolated');
+    Object.defineProperty(globalThis, 'crossOriginIsolated', {value: isolated, configurable: true});
+    t.after(() => {
+        if (previous) Object.defineProperty(globalThis, 'crossOriginIsolated', previous);
+        else delete globalThis.crossOriginIsolated;
+    });
+}
+
+test('Electron starts offline and explains disabled compiler choices without changing other CPU panels', t => {
+    setIsolation(t, false);
+    const {requests, find, update, click} = mount(t);
+    assert.throws(() => find('backend'));
+    update({machine: 'electron', source: 'END', compilerAvailable: false});
+    assert.equal(find('backend').props.value, 'source');
+    const disabled = () => find('backend').findAllByType('option').map(item => item.props.disabled);
+    assert.deepEqual(disabled(), [false, true, true]);
+    assert.match(text(find('backend-note')), /build service.*cross-origin isolated/);
+    update({locale: 'de-DE', compilerAvailable: true});
+    assert.match(text(find('backend-note')), /isolierte Seite/);
+    assert.deepEqual(disabled(), [false, true, true]);
+    click('continue');
+    assert.equal(requests.pop()[1].backend, 'source');
+});
+
+for (const backend of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(backend + ' in the Electron panel shares CPU controls and requires explicit selection for restore', async t => {
+        setIsolation(t, true);
+        const source = readFileSync(new URL('../packages/crisp-basic/examples/assembler/electron/pixels.bas',
+            import.meta.url), 'utf8');
+        const {requests, ref, find, update, change, click} = mount(t);
+        const checkpoint = {backend, addresses: [], watches: [0x3000], keys: [], visits: 0};
+        const selected = [];
+        update({machine: 'electron', compilerAvailable: true, source, checkpoint, onBackendChange: value => selected.push(value)});
+        assert.equal(find('backend').props.value, 'source');
+        assert.equal(find('restore').props.disabled, true);
+        click('restore');
+        assert.equal(requests.length, 0);
+        change('backend', backend);
+        assert.deepEqual(selected, [backend]);
+        assert.equal(find('restore').props.disabled, false);
+        assert.match(text(find('backend-note')), /sends the BASIC listing.*BASIC stepping/);
+        click('restore');
+        assert.deepEqual(requests.pop(), ['restore', {backend}]);
+        assert.throws(() => find('basic'));
+        ref.current.resume('basic');
+        assert.equal(requests.length, 0);
+        const lessons = [{id: 'basic-electron6502-starter-piano-en', source},
+            {id: 'basic-electron6502-starter-intro-en-expanded', source: 'INTRO'}];
+        update({lessons});
+        change('addresses', '&2010');
+        change('watches', '&3000');
+        click('key-66');
+        click('step');
+        assert.deepEqual(requests.pop(), ['step', {addresses: [0x2010], watches: [0x3000],
+            input: '', keys: [-66], backend}]);
+        update({busy: true});
+        assert.equal(find('backend').props.disabled, true);
+        // Use the shared CPU frame shape in the offline tests. The compiler
+        // matrix renders actual compiled frames from each target in React.
+        const launch = async listing => {
+            if (process.env.BW_ELECTRON_MATRIX !== '1')
+                return createAssemblySession(listing, {machine: 'electron', live: true});
+            const {createCompiledElectronSession} = await import('../packages/crisp-basic/src/assembler/compiled-session.mjs');
+            const {buildCrispBasicWasm} = await import('../services/crispbasic-wasm/server.mjs');
+            return createCompiledElectronSession(listing, {target: backend,
+                async build (source, target, {assembler, signal}) {
+                    return {bytes: await buildCrispBasicWasm({source, target, assembler}, signal), target};
+                }});
+        };
+        const session = await launch(source);
+        t.after(() => session.stop());
+        const frame = await session.resume('continue', {watches: [0x3000]});
+        update({busy: false, snapshot: {...frame, variables: undefined, arrays: undefined, live: true, backend}});
+        assert.equal(find('backend').props.disabled, true);
+        assert.equal(text(find('back')), 'Step back');
+        assert.match(text(find('status')), /Write.*&3000/);
+        assert.match(text(find('pixel')), /&3000 = FF/);
+        assert.throws(() => find('variables'));
+        click('back');
+        const [rewind, controls] = requests.pop();
+        assert.equal(controls.backend, backend);
+        const earlier = await session.resume(rewind);
+        assert.equal(earlier.instructions, frame.instructions - 1);
+        update({snapshot: {...earlier, live: true, backend}});
+        assert.match(text(find('pixel')), /&3000 = 00/);
+        change('byte', '&AA');
+        click('apply');
+        const [command, edit] = requests.pop();
+        assert.equal(command, 'patch');
+        assert.equal(edit.backend, backend);
+        assert.match(edit.patch, /#&AA/);
+        const patched = await session.resume('patch', {source: edit.patch});
+        assert.equal(patched.reason, 'patch');
+        update({source: edit.patch, snapshot: {...patched, live: true, backend}});
+        assert.equal(find('back').props.disabled, true);
+        click('checkpoint');
+        const [save, saved] = requests.pop();
+        assert.equal(saved.backend, backend);
+        const {checkpoint: history} = await session.resume(save);
+        session.stop();
+        const fresh = await launch(edit.patch);
+        t.after(() => fresh.stop());
+        const restored = await fresh.resume('restore', {checkpoint: history});
+        update({snapshot: {...restored, live: true, backend}, checkpoint: {...checkpoint, visits: saved.starterVisits}});
+        assert.match(text(find('status')), /Restored/);
+        assert.deepEqual(restored.memory, patched.memory);
+        await act(async () => { await ref.current.resume('continue'); });
+        const [resume, options] = requests.pop();
+        assert.equal(resume, 'live');
+        assert.equal(options.backend, backend);
+        assert.equal(typeof options.player.play, 'function');
+        options.player.pause();
+        update({snapshot: null, source: 'INTRO'});
+        click('continue');
+        assert.equal(requests.pop()[1].starterVisits, 4);
+        update({source, checkpoint: {...checkpoint, backend: undefined}});
+        assert.equal(find('restore').props.disabled, true);
+        change('backend', 'source');
+        assert.equal(find('restore').props.disabled, false);
+    });
+}

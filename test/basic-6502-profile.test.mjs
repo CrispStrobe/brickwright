@@ -6,6 +6,8 @@ import test from 'node:test';
 import {createLiveDisplay, visitWorkshop, workshopTarget} from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
 import {expandedWorkshops} from '../packages/crisp-basic/examples/assembler/electron-expanded.mjs';
 import {withAssembly, starterWorkshops, byeSource} from '../packages/crisp-basic/examples/assembler/electron-starter.mjs';
+import {prepareStarter, validStarterState} from '../overlay/scratch-gui/src/lib/basic-electron-starter-state.js';
+import {createCompiledElectronSession} from '../packages/crisp-basic/src/assembler/compiled-session.mjs';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
 import {basicProfileFor, basicProfileCompatible, codeLanguageRoutes}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -76,7 +78,7 @@ const importer = readFileSync(new URL(
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async runBasic () {', 'commandBasic6502 (command) {', 'stopBasic6502 () {',
-    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits} = {}) {",
+    "async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend} = {}) {",
     'stopCodeRun () {', 'disposeCodeRun () {', 'writeAutosave () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n')
     .replace('import(/* webpackIgnore: true */ url.href)', 'loadWorkerModule(url)');
@@ -84,9 +86,10 @@ const methods = [
 function fixture (loadWorkerModule = async url => {
     assert.equal(url.pathname, '/preview/static/crispbasic/src/assembler/session.mjs');
     return {createAssemblySession};
-}) {
+}, buildCrispBasicWasm) {
     const Editor = codeDocumentEditorClass(importer, methods, {
-        loadWorkerModule, BW_AUTOSAVE_KEY: 'bw-code-autosave', document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false
+        prepareStarter, validStarterState, buildCrispBasicWasm, loadWorkerModule, BW_AUTOSAVE_KEY: 'bw-code-autosave',
+        document: {baseURI: 'http://localhost/preview/'}, remoteMachineImagesAllowed: () => false
     });
     const editor = new Editor();
     editor.invalidateArcadeReport = () => {};
@@ -709,7 +712,37 @@ test('BYE receives one visit per activity across both languages, only in a live 
     assert.equal(stop.variables['S%'], bye.visited);
 });
 
-test('a paused, edited PIANO survives the project archive, explicit restore, rewind and a new key', async t => {
+const compiledRuntime = async url => {
+    assert.equal(url.pathname, '/preview/static/crispbasic/src/assembler/compiled-session.mjs');
+    return {createCompiledElectronSession};
+};
+
+test('Stop during a compiled build aborts it and preserves a newer draft and status', async () => {
+    const gate = Promise.withResolvers();
+    const editor = fixture(compiledRuntime, (source, target, {assembler, signal}) => {
+        gate.resolve({source, target, assembler, signal});
+        return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+    });
+    await editor.applyBasicProfile(electron);
+    const backend = 'wasm32-wasi';
+    editor.setActiveCode('PRINT 123');
+    const pending = editor.resumeBasic6502('step', {backend});
+    const build = await gate.promise;
+    assert.equal(build.assembler, 'nmos6502');
+    assert.equal(build.target, backend);
+    assert.equal(build.source, 'PRINT 123');
+    editor.stopBasic6502();
+    editor.setActiveCode('PRINT 456');
+    editor.setState({status: 'edited'});
+    await pending;
+    assert.equal(build.signal.aborted, true);
+    assert.equal(editor.state.status, 'edited');
+    assert.equal(editor.activeCode(), 'PRINT 456');
+    assert.equal(editor.state.assemblySnapshot, null);
+});
+
+const backends = process.env.BW_ELECTRON_MATRIX === '1' ? ['source', 'wasm32-wasi', 'wasm32-brickwright'] : ['source'];
+for (const backend of backends) test(backend + ' · a paused, edited PIANO survives the project archive, explicit restore, rewind and a new key', async t => {
     const {attachBrickwrightState, extractBrickwrightState} = await import('../overlay/scratch-gui/src/lib/bw-project-bundle.js');
     const storage = new Map();
     const old = {localStorage: global.localStorage, window: global.window, CustomEvent: global.CustomEvent};
@@ -721,13 +754,20 @@ test('a paused, edited PIANO survives the project archive, explicit restore, rew
         getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
         removeItem: key => storage.delete(key)
     };
-    const editor = fixture(), reopened = fixture();
+    const builds = [];
+    const open = () => backend === 'source' ? fixture() : fixture(compiledRuntime, async (source, target, {signal, assembler}) => {
+        const {buildCrispBasicWasm} = await import('../services/crispbasic-wasm/server.mjs');
+        builds.push({source, target});
+        return {bytes: await buildCrispBasicWasm({source, target, assembler}, signal), target};
+    });
+    const editor = open(), reopened = open();
+    editor.loadCodeExampleLibrary();
     t.after(() => { editor.stopBasic6502(); reopened.stopBasic6502(); });
     const source = starter('piano', 'de').source;
     await editor.applyBasicProfile(electron);
     editor.setActiveCode(source);
     const player = {pause () {}, play: (worker, stops) => worker.resume('continue', {...stops, input: 'a'})};
-    await editor.resumeBasic6502('live', {player, watches: [0x72]});
+    await editor.resumeBasic6502('live', {player, backend, watches: [0x72]});
     await editor.commandBasic6502('step');
     await editor.resumeBasic6502('patch', {patch: source.replace('ADC #0', 'ADC #48')});
     await editor.commandBasic6502('step');
@@ -756,7 +796,15 @@ test('a paused, edited PIANO survives the project archive, explicit restore, rew
     assert.deepEqual(reopened.state.savedElectron.record.watches, [0x73]);
     assert.equal(reopened.state.savedElectron.record.visits, 4);
     assert.equal(reopened.state.codeExampleLibrary, undefined);
-    await reopened.commandBasic6502('restore');
+    assert.equal(reopened.state.savedElectron.record.backend ?? 'source', backend);
+    assert.equal(reopened.state.savedElectron.record.starter.id, starter('piano', 'de').id);
+    if (backend !== 'source') {
+        await reopened.commandBasic6502('restore');
+        assert.equal(reopened._assemblyRun, undefined, 'Restore needs an explicit matching compiler choice');
+        assert.deepEqual(builds, [{source, target: backend}]);
+    }
+    await reopened.resumeBasic6502('restore', {backend});
+    if (backend !== 'source') assert.deepEqual(builds, Array(2).fill({source, target: backend}));
     assert.ok(reopened.state.codeExampleLibrary.examplesForCode.includes(starter('piano', 'de')));
     assert.deepEqual(reopened.state.assemblySnapshot, {...paused, reason: 'restored'});
     assert.deepEqual(reopened.state.assemblyBreakpoints, [65535]);

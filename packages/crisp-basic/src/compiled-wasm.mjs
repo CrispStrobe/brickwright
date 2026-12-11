@@ -427,7 +427,9 @@ export async function runCompiledWasm(wasm, options = {}) {
             output(s) { deliver(1, Uint8Array.from(s, c => c.charCodeAt(0))); }
         }) : undefined;
         const guest = assembler !== undefined
-            ? createCompiledGuest({assembler, mos, machine: electron, onAssembly, onGuestStep, onGuestCall, maxInstructions: maxGuestInstructions, trace: !!live}) : undefined;
+            ? createCompiledGuest({assembler, mos, machine: electron, onGuestStep, onGuestCall,
+                onAssembly: live ? row => { live.assembled(row); onAssembly?.(structuredClone(row)); } : onAssembly,
+                maxInstructions: maxGuestInstructions, trace: !!live}) : undefined;
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         let workspace;

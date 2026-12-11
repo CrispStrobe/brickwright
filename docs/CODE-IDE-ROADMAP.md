@@ -164,6 +164,21 @@ routes whose compiler/runtime supports them.
 
 ## IDE-08 — Runtime expansion
 
+### Electron execution and replay, 11 December 2026
+
+The [Electron panel](BBC-BASIC-6502.md#choose-how-to-run-electron) now
+shares one gallery and one editable draft across the offline interpreter
+and two optional compiled workers. ASM-11c covers 6502 watchpoints,
+instruction stepping, immediate edits, rewind and explicit checkpoint
+restore on both targets. Opening a project runs no program and initiates
+no build. A compiled restore requires choosing its matching target.
+
+The next debugger check is the optimized editor against a configured
+service. Exercise a stopped build, project load, restored audio and a fresh
+run on a different backend. Follow with WASI BASIC breakpoints, variable
+inspection and replay across a BASIC stop plus a guest write in one call.
+The Brickwright target currently exposes CPU stops only.
+
 **Planned as separate slices:** JavaScript source debugging; integration
 of the existing [compiled CrispBASIC debug protocol](../packages/crisp-basic/docs/debug-protocol.md).
 Prioritize other runtimes by verified supplier hooks.

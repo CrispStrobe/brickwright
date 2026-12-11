@@ -270,8 +270,19 @@ combinations across the four mixed-language profiles.
   worker needs shared memory. The WASI debugger can inspect BASIC
   variables between CPU stops. The browser check sends a real key,
   breaks at a BASIC line, watches a video write and steps through RTS.
-  Edits change the current DIM bytes. Compiled checkpoints, reverse steps
-  and the Code route selector are still open.
+  The [compiled session](../src/assembler/compiled-session.mjs) records
+  input, timing, debugger stops and literal operand edits. Rewind reuses
+  the artifact in a new worker and can stop inside a long Continue.
+  Restore rebuilds from the listing, checks the replayed stops and compares
+  the final machine snapshot. Both targets pass restore inside CALL.
+- **ASM-06 and ASM-11e, Brickwright.** [Code #2666](https://github.com/CrispStrobe/brickwright/pull/2666)
+  adds two compiled choices to the existing Electron panel. The source
+  interpreter remains the offline default. Focused Chromium checks cover
+  German INTRO to PIANO, a write watch, rewind, a live octave edit and
+  explicit restore. A separate archive test restores the paused program
+  from a project after clearing storage. Expanded INTRO shares emulated
+  time, guided tour position, visits and DODGEMS records in Code.
+  The standalone Assembly Lab still runs the source interpreter.
 - **ASM-09b, NMOS 6502 and W65C02.** The [object writer and linker](../examples/assembler/STATIC-6502.md)
   reject dynamic operands and emit relocatable ACK objects. All 151 and
   212 forms are tested. ACK `em_led` and the local linker agree at three
@@ -285,8 +296,8 @@ combinations across the four mixed-language profiles.
 | ID | Scope | Definition of done |
 | --- | --- | --- |
 | ASM-11d | Timing | Extend the calibration to display-end requests, indexed instructions and measured IRQ latency. |
-| ASM-11e | Transfers | Keep clock, guided tour and learner records across activity changes. Verify independently exported and imported learner projects. |
-| ASM-11c | Compiled UI | Select the compiled worker in Code, check isolation requirements before launch, preserve source edits on rebuild and qualify cancellation. |
+| ASM-11e | Transfers | Retain additional achievements and learner creations. Verify independent file transfer and resets across languages. |
+| ASM-11c | Compiled UI | Qualify the full optimized editor with the deployed service. Add WASI BASIC statement stops and variable inspection alongside CPU replay. |
 | ASM-09b | Further targets | Add a qualified static unit for another processor and test its own object relocations, entry convention, error paths and memory costs. |
 
 ASM-10 and ASM-12 retain their independent acceptance criteria.

@@ -24,6 +24,7 @@
     "./graphics": "./src/vdu-replay.mjs",
     "./compiler/catalog": "./src/compiler-target-catalog.mjs",
     "./assembler/session": "./src/assembler/session.mjs",
+    "./assembler/compiled-session": "./src/assembler/compiled-session.mjs",
     "./assembler/static-6502": "./src/assembler/static-6502.mjs",
     "./assembler/editor": "./src/assembler/editor.mjs",
     "./compiled-wasm": "./src/compiled-wasm.mjs",

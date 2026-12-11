@@ -56,7 +56,7 @@ with `node scripts/sync-assembler-expanded.mjs`. The adapter sets
 `lang%` in BASIC, keeping both versions of each `FNtr$` phrase in the
 exported source. The Electron teaching font includes Latin-1 German letters.
 
-- The expanded activities target the mixed source interpreter. They
+- The expanded activities run in the source interpreter and on both compiled targets. They
   retain the longer algorithms and use host-side BASIC arrays, with up
   to 16,384 cells per machine. This does not establish that a listing fits
   in the RAM of an original 32 KiB Electron.
@@ -71,9 +71,11 @@ exported source. The Electron teaching font includes Latin-1 German letters.
 - Expanded INTRO keeps menu numbers 1–17, 18 for the welcome screen and
   19 for BYE. A selection returns a local identifier in `starter$`.
   File-based CHAIN is disabled. Each activity starts in a fresh machine.
-  Clock practice and tour position stay local to INTRO. Switching
-  activities does not carry the clock or resume a guided tour.
-- Learner records belong to the running activity. A saved machine
+  The standalone lab keeps clock practice and tour position local to
+  INTRO. The Brickwright Code panel connects these workers using the
+  selected activity, language, visit count, clock, guided tour position
+  and the street and ring records in DODGEMS.
+- Other learner records belong to the running activity. A saved machine
   checkpoint includes recorded input, which can contain names or text.
   There is no automatic cross-day storage of the typing charts or
   automatic transfer of learner files.
