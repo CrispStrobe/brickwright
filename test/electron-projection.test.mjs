@@ -88,3 +88,33 @@ test('ISLAND emits MODE 5 wave vertices within one pixel of a sine, including sh
             }
         });
     });
+
+test('MARSLANDER completes the first delivery in 45 redraw batches with the expected score',
+    {skip: !process.env.ELKJS}, async () => {
+        for (const {lines} of await ports('marslander')) {
+            const elapsed = [];
+            function* commands () {
+                yield 'MODE 6';
+                for (const line of lines) assert.equal((yield line).output, '>', line);
+                const startup = yield 'RUN';
+                assert.doesNotMatch(startup.output, / at line \d+/);
+                assert.equal(elapsed.length, 1);
+                elapsed.length = 0;
+                yield '@%=0:PROCbt:an%=TRUE:cc%=TRUE';
+                let final;
+                for (let i = 0; i < 45; i++) {
+                    const result = yield 'FOR N%=1 TO 10:PROCfg:NEXT:PROCai:A%=GET:PRINT INT(x);" ";INT(y);" ";e%;" ";aj%;" ";bu%';
+                    assert.doesNotMatch(result.output, / at line \d+/);
+                    final = result.output;
+                }
+                assert.match(final, /315 186 1 1 3192\s*>$/);
+                assert.equal(elapsed.length, 45);
+                assert.ok(Math.max(...elapsed) <= 200, 'Peak frame count ' + Math.max(...elapsed));
+                assert.ok(elapsed.reduce((a, b) => a + b) < 6500);
+            }
+            await runPrompts(process.env.ELKJS, commands(), ({frames}) => {
+                elapsed.push(frames);
+                return 81;
+            });
+        }
+    });

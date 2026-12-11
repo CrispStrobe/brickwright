@@ -1,12 +1,12 @@
-# Thirteen Electron Starter activities for BASIC II
+# Eighteen Electron Starter activities for BASIC II
 
 For an interactive menu, use the [bilingual cassette launcher](../electron-cassette/README.md).
 Für den geführten Rundgang die [Kassettenversion mit Menü](../electron-cassette/README.md) wählen.
 
-Choose one of the 26 standalone programs below. Each runs on the emulated
-32 KiB Acorn Electron at PAGE 3584. The program selects its own display
-mode. The four MODE 1 programs reserve 20 KiB for the screen. The nine
-larger programs use 10 KiB in MODE 4 or 5.
+Choose one of 18 activities in English or German. All 36 standalone
+programs run on the emulated 32 KiB Acorn Electron at PAGE 3584. Each
+selects its own display mode. Four use 20 KiB for the screen in MODE 1.
+Thirteen use 10 KiB in MODE 4 or 5. KEYBOARD uses 8 KiB in text MODE 6.
 
 **To load a virtual cassette**, mount the desired `.uef` file in an
 Electron emulator, select tape filing, then type `MODE 6`, `LOAD""` and
@@ -37,9 +37,21 @@ und Entwürfe bleiben nur im laufenden Programm erhalten.
 
 ## First steps · Erste Schritte
 
+In KEYBOARD, press **Ctrl-I** to leave a typing exercise, then **Q** at
+the lesson menu. In TURTLE and SOLVER, press **Return** after each command.
+
+In KEYBOARD führt **Strg-I** von der Tippübung zurück zum Menü. Dort
+beendet **Q** das Programm. In TURTLE und SOLVER jeden Befehl mit
+**Return** bestätigen.
+
 | English | Deutsch | Mode | Try this | Zum Ausprobieren |
 | --- | --- | ---: | --- | --- |
 | [PIANO](piano.bas) | [Klavier](de-piano.bas) | 4 | Play A S. Press P and wait for playback. Press 3, then A S to repeat the phrase. @ changes the key layout. | A S spielen. P spielt die Aufnahme ab. Danach 3 drücken und A S nachspielen. @ wechselt die Tastenbelegung. |
+| [KEYBOARD](keyboard.bas) | [Tipptrainer](de-keyboard.bas) | 6 | Press 6 and type `aAAAa` exactly. Ctrl-I returns to the menu. Press 9 then F for results by finger. | 6 drücken und genau `aAAAa` tippen. Mit Strg-I zurück zum Menü. 9 und F zeigen die Auswertung nach Fingern. |
+| [SKETCH](sketch.bas) | [Zeichnen](de-sketch.bas) | 5 | B K K then Return draws a box. Press 8 N to move inside, then 2 G and Return to fill it. U undoes, Y redoes. | B K K und Return zeichnen ein Rechteck. Mit 8 N ins Innere gehen, mit 2 G und Return ausfüllen. U macht den Schritt rückgängig, Y wiederholt ihn. |
+| [DODGEMS](dodgems.bas) | [Kurvenfahrt](de-dodgems.bas) | 4 | J advances to the next junction. U rewinds. T starts a game on three rings. N moves one step. L opens the lab. | J führt zur nächsten Kreuzung. U spult zurück. T startet ein Spiel auf drei Ringen. N geht einen Schritt weiter. L öffnet das Labor. |
+| [TURTLE](turtle.bas) | [Schildkröte](de-turtle.bas) | 5 / 4 | Enter `GRID`, then `F 3;R 90;F 5` to reach the first target. `Z` undoes the route. `FREE` returns to the colour drawing. | `GRID` eingeben, dann mit `F 3;R 90;F 5` zum ersten Ziel gehen. `Z` nimmt die Strecke zurück. `FREE` zeigt wieder die farbige Zeichnung. |
+| [SOLVER](solver.bas) | [Labyrinth](de-solver.bas) | 4 | Press 4 then Return. Enter `R 90:F 9:L 90:F 6:L 90:F 7` for a shortest route in 22 steps. `Z` undoes one action. | 4 und Return drücken. `R 90:F 9:L 90:F 6:L 90:F 7` führt in 22 Schritten auf kürzestem Weg zum Ziel. `Z` nimmt eine Aktion zurück. |
 | [PATTERNS](patterns.bas) | [Muster](de-patterns.bas) | 5 | Type 12 for a fan, then S to keep it. F changes family, B swaps designs. H opens the lesson. | 12 für einen Fächer, dann S zum Merken. F wechselt die Form, B tauscht beide Bilder. H öffnet die Anleitung. |
 | [GOMOKU](gomoku.bas) | [Fünferreihe](de-gomoku.bas) | 4 | T opens six puzzles. In the first, D then W moves to K10. Space closes the gap. H explains a move, E tests it and U undoes an exchange. | T startet sechs Aufgaben. Bei der ersten führen D und W nach K10. Die Leertaste schließt die Lücke. H gibt einen Tipp, E prüft den Zug und U nimmt ihn samt Antwort zurück. |
 | [ISLAND](island.bas) | [Insel](de-island.bas) | 5 | W opens the wave lab. Press K twice, then Return. S starts sailing. Use I J K L to steer, G for a course hint and U to undo. | W öffnet das Wellenlabor. Zweimal K, dann Return. S startet die Segelschule. Mit I J K L steuern, G für einen Tipp, U für einen Schritt zurück. |
@@ -56,9 +68,9 @@ und Entwürfe bleiben nur im laufenden Programm erhalten.
 Allow a few seconds for a picture to appear. In particular the first sine
 plot takes about 15 seconds at 50 Hz. The MODE 4 programs use two colours
 and 40 columns. The MODE 5 activities use four colours and 20 columns,
-switching to MODE 4 for explanations. The design and board keys also work
-without cursor keys. Try comma and period or minus and plus in PATTERNS,
-and WASD in GOMOKU. BUGZAP and MARSLANDER advance in visible steps.
+with MODE 4 for longer lessons and the TURTLE grid. For alternatives to
+the cursor keys, try comma and period or minus and plus in PATTERNS, and
+WASD in GOMOKU. BUGZAP and MARSLANDER advance in visible steps.
 The timing and landing labs let you test one decision at a time.
 
 Der Bildaufbau dauert mehrere Sekunden, bei den Sinuskurven anfangs etwa
@@ -69,19 +81,35 @@ und Plus, in GOMOKU die Tasten WASD. BUGZAP und MARSLANDER bewegen sich
 in sichtbaren Schritten. Im Zeitlabor und im Landelabor lässt sich jede
 Entscheidung einzeln prüfen.
 
+## Saving projects · Projekte speichern
+
+The separate [project editions](../../docs/ELECTRON-PROJECTS.md) of
+PIANO, SKETCH and SOLVER can use a data cassette. Press **!** then
+**S** to save or **L** to load. Use a separate writable tape for saving.
+
+Die [Projektversionen](../../docs/ELECTRON-PROJECTS.md) von PIANO,
+SKETCH und SOLVER unterstützen Datenkassetten. **!** drücken, dann
+**S** zum Speichern oder **L** zum Laden. Zum Speichern eine eigene
+beschreibbare Kassette verwenden.
+
 ## Rebuild
 
 From the repository root with the pinned CrispBASIC sources available,
 use a new output directory for each export.
 
 ```sh
-node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
+node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs \
+  test/electron-keyboard.test.mjs test/electron-drawing.test.mjs \
+  test/electron-projection.test.mjs test/electron-solver.test.mjs
 node scripts/probe-electron-basic-ii.mjs --out basic-ii-text
 node scripts/probe-electron-basic-ii.mjs --elkjs /path/to/elkjs --tape --out basic-ii-checked
-ELKJS=/path/to/elkjs node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs
+ELKJS=/path/to/elkjs node --test \
+  test/electron-memory.test.mjs test/electron-gomoku.test.mjs \
+  test/electron-keyboard.test.mjs test/electron-drawing.test.mjs \
+  test/electron-projection.test.mjs test/electron-solver.test.mjs
 ```
 
-The text export reproduces the 26 numbered ASCII files. The optional
+The text export reproduces the 36 numbered ASCII files. The optional
 [emulator setup](../../docs/ELECTRON-MEMORY.md#reproduction) runs the
 activities and writes the ROM-tokenized programs as `.bbc` files. A raw
 program contains PAGE up to, but excluding, TOP, including the CR FF end
@@ -92,7 +120,17 @@ compares the loaded bytes and repeats the activity and sound checks before
 writing the files. Omit `--tape` to skip this second pass. Use `--activity piano`
 to build or check a single pair.
 
-The [adapter](../../scripts/lib/electron-basic-ii.mjs) targets these thirteen
-slim programs. Edit the upstream BASIC and regenerate both languages
-together. See the [measurements](../../docs/ELECTRON-MEMORY.md#thirteen-standalone-ports)
-for timing, free space and the limits of the tests.
+On the pinned emulator, all 36 cassettes reloaded byte for byte across
+1,685 tape blocks. The replay supplied 406 keys in total. The smallest
+gap between workspace and stack at a key request was 659 bytes in German
+MARSLANDER. See the [measurements](../../docs/ELECTRON-MEMORY.md)
+for timing and the limits of the tests.
+
+To build the optional project editions separately, run
+
+```sh
+node scripts/probe-electron-projects.mjs --out /tmp/projects --elkjs /path/to/elkjs
+```
+
+Edit the upstream BASIC or the [adapter](../../scripts/lib/electron-basic-ii.mjs)
+and regenerate both languages together.

@@ -65,7 +65,8 @@ test('KEYBOARD scores an editable Q, a miss, a clean retry and finger course pro
         // The miss on f leaves its review weight at three. One new
         // correct first attempt should reduce it by one.
         yield* prompt('PRINT b%(11)', '3');
-        yield* prompt('PROCeo(8,0):FOR I%=1 TO LEN(aj$):PROCdw(MID$(aj$,I%,1),I%*10):NEXT');
+        yield* prompt('PROCeo(8,0):PROCdw("f",10):PRINT b%(11)', '2');
+        yield* prompt('FOR I%=2 TO LEN(aj$):PROCdw(MID$(aj$,I%,1),I%*10):NEXT');
         yield* prompt('PRINT b%(6);b%(5);b%(0);b%(435);b%(440)', '11232');
         yield* prompt('PROCeo(5,0):PRINT LEN(aj$);INSTR(aj$,"Q")', '120');
         yield* prompt('PROCeo(10,0):PROCdw("Q",10):PROCdw("f",20):PRINT b%(11)', '0');
