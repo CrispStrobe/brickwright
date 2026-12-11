@@ -53,6 +53,21 @@ const disconnect = async page => {
     await page.context().setOffline(true);
     assert.equal(await page.evaluate(() => navigator.onLine), false);
 };
+async function reloadOffline (page) {
+    const offline = await page.reload();
+    assert.ok(offline.ok() && offline.fromServiceWorker());
+    // A new renderer may report navigator.onLine=true after a service worker
+    // navigation. Prove that even an uncached request cannot reach the origin.
+    assert.equal(server.listening, false);
+    assert.equal(await page.evaluate(async () => {
+        try {
+            await fetch('/offline-probe-' + crypto.randomUUID(), {cache: 'no-store'});
+            return true; // Even an HTTP 404 would mean a reachable server.
+        } catch (error) { if (error.name !== 'TypeError') throw error; }
+        return false;
+    }), false, 'unexpected response from the stopped origin');
+}
+
 const browser = await chromium.launch({
     headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage']
@@ -854,7 +869,7 @@ async function offlineCollection (page, {bytes, record}) {
     await page.keyboard.press('Escape');
     await picker.waitFor({state: 'hidden'});
     await disconnect(page);
-    assert.ok((await page.reload()).fromServiceWorker());
+    await reloadOffline(page);
     await openProject(page, bytes, songProject);
     await openProgress(page);
     assert.equal(await button(page, 'save-work').count(), 0);
@@ -906,6 +921,7 @@ async function compiledBrowser () {
         } finally {
             await new Promise(resolve => compiler.close(resolve));
         }
+        assert.equal(compiler.listening, false);
         await disconnect(page);
         return result;
     };
@@ -920,8 +936,9 @@ async function compiledBrowser () {
         }
         return savedProjects;
     });
-    assert.ok((await page.reload()).fromServiceWorker());
-    assert.ok(await page.evaluate(() => crossOriginIsolated && !navigator.onLine));
+    await reloadOffline(page);
+    assert.ok(await page.evaluate(() => crossOriginIsolated && typeof SharedArrayBuffer === 'function'),
+        'compiled restore needs an isolated document from the offline cache');
     assert.equal(projects.length, targets.length);
     for (const {project, bytes, target, step, store, watch, edited, line} of projects) {
         await openProject(page, bytes, project);
@@ -978,18 +995,7 @@ async function offlineBrowser () {
     await enter(page, true);
     const song = await gallery(page);
     await select(page, 'crispbasic');
-    const offline = await page.reload();
-    assert.ok(offline.ok() && offline.fromServiceWorker());
-    // A new renderer may report navigator.onLine=true after a service worker
-    // navigation. Prove that even an uncached request cannot reach the origin.
-    assert.equal(server.listening, false);
-    assert.equal(await page.evaluate(async () => {
-        try {
-            await fetch('/offline-probe-' + crypto.randomUUID(), {cache: 'no-store'});
-            return true; // Even an HTTP 404 would mean a reachable server.
-        } catch (error) { if (error.name !== 'TypeError') throw error; }
-        return false;
-    }), false, 'unexpected response from the stopped origin');
+    await reloadOffline(page);
     await restoreProject(page, saved, nmosProject);
     await screenshot(page, 'reopened');
     await restoreProject(page, cmosSaved, cmosProject);
