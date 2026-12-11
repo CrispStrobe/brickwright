@@ -10,6 +10,10 @@ on:
       - 'overlay/scratch-gui/src/lib/bw-basic/uef.js'
       - 'scripts/package-electron-basic-ii.mjs'
       - 'scripts/probe-electron-wave-6502.mjs'
+      - 'scripts/probe-electron-motion-6502.mjs'
+      - 'scripts/lib/electron-motion-6502.mjs'
+      - 'test/electron-motion-6502.test.mjs'
+      - 'test/electron-roms.test.mjs'
       - 'scripts/probe-electron-projects.mjs'
       - 'test/electron-wave-6502.test.mjs'
       - 'test/electron-tape.test.mjs'
@@ -43,7 +47,7 @@ jobs:
         with:
           node-version: 22
       - name: Check the storage inventory, branches and bilingual listings without ROM images
-        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs test/electron-projects.test.mjs test/electron-wave-6502.test.mjs test/electron-tape.test.mjs test/electron-basic-ii-gallery.test.mjs
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs test/electron-projects.test.mjs test/electron-wave-6502.test.mjs test/electron-motion-6502.test.mjs test/electron-roms.test.mjs test/electron-tape.test.mjs test/electron-basic-ii-gallery.test.mjs
       - name: Reproduce the exported source files in a fresh directory
         run: |
           node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"

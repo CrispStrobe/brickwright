@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'scripts/package-electron-wasm.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-full-intro.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-machine.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-session.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-roms.js'
       - 'scripts/verify-electron-wasm.mjs'
       - 'overlay/scratch-gui/src/lib/bw-basic/electron-wasm*'
       - 'overlay/scratch-gui/static/electron-wasm/**'

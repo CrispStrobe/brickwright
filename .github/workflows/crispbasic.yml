@@ -61,6 +61,7 @@ on:
       - 'test/electron-gallery.test.mjs'
       - 'scripts/electron-gallery.mjs'
       - 'scripts/lib/electron-gallery-journey.mjs'
+      - 'scripts/lib/electron-full-intro-journey.mjs'
       - 'overlay/scratch-gui/src/lib/code-example-electron.js'
       - 'overlay/scratch-gui/src/components/tw-pseudocode/code-example-variants.jsx'
       - 'scripts/*-crisplib-circuit.mjs'
@@ -185,6 +186,7 @@ on:
       - 'test/electron-gallery.test.mjs'
       - 'scripts/electron-gallery.mjs'
       - 'scripts/lib/electron-gallery-journey.mjs'
+      - 'scripts/lib/electron-full-intro-journey.mjs'
       - 'overlay/scratch-gui/src/lib/code-example-electron.js'
       - 'overlay/scratch-gui/src/components/tw-pseudocode/code-example-variants.jsx'
       - 'scripts/*-crisplib-circuit.mjs'
@@ -597,6 +599,10 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 3
         run: node scripts/verify-electron-wasm.mjs --built
+      - name: Run both edited full-resolution INTRO interpreters in English and German
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 5
+        run: node scripts/verify-electron-wasm.mjs --built --full-intro
       - name: Play both Electron Z80 menus and check ordinary BBC BASIC examples
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         timeout-minutes: 5
