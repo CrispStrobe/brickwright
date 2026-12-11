@@ -35,8 +35,10 @@ the whole handoff; the history behind it is in `lanes/2026-12-09-wiring-gate.md`
   Circuit 9009fdab3); every fix from the functional matrix run (SmallerC/8086 delivery,
   AVR/ARM/STC debugger open, KIM-1 selection ownership, CrispBASIC profile resolution,
   micro:bit/Calliope); and the repair of every unit-test failure found in a full local run.
-- #2609 (`integrate/main-green-20261209`) has merged into main; #2637 now targets main
-  with auto-merge on green.
+- #2609 and then #2637 have both merged into main (#2637 as 10b14e92c, 2026-12-11).
+  Main has no required status checks, so `gh pr merge --auto` merged #2637 at once,
+  before CI on its final head. That head (cb3d756ed) merged main in; its CI is main's
+  push CI on 10b14e92c.
 - Pins: bw-board a4e8d567, bw-circuit-ui afc665ee (from the #2609 base), sb3-creator
   f7c50205 = sb3-creator main after merging its stack #300 -> #302 -> #301 (identical tree
   to the green fa7ec87f; the 47 stale ESP8266 MCU seats are gone).
@@ -57,8 +59,8 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
 
 ### Tasks
 
-1. **Get #2637 green and merged.**
-   Watch the CrispBASIC production job. For each failing script in the step (in order:
+1. **Get main green after #2637.**
+   Watch every workflow on main at 10b14e92c (and later). In the CrispBASIC production job, For each failing script in the step (in order:
    `verify-code-machine-and-serial-widget`, `-wired-examples`, `-example-repairs`,
    `-wired-run`, `-pseudocode-roms`, `-arduboy-python`, `-spectrum-examples`,
    `-stage-c-examples`), reproduce against a local production build: `npm run integrate`
@@ -68,8 +70,9 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    product regressed or the script predates a deliberate change (42ca7a807 and 9009fdab3
    landed with [skip ci], so several scripts were never updated); fix the right side and
    say which in the commit.
-   *Done when:* every workflow on the #2637 head is success or skipped, and the PR has
-   auto-merged into main.
+   *Done when:* every workflow on main is success or skipped. If auto-merge on green is
+   wanted in future, the owner has to add required status checks to main's branch
+   protection first; without them, auto-merge merges immediately.
 
 2. **Finish the two open matrix cases.**
    Mega CrispBASIC `ssd1306-stop` (no fresh output after Stop) and `servo-stop` (hosted
