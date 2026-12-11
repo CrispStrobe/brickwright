@@ -122,6 +122,13 @@ export async function cpcMachine ({core, roms, createRetroSession}, programs) {
     };
     return {
         loads, type, run, screen, stop: session.stop,
+        frame () {
+            // Read the rendered display on demand, with palette and CRTC position.
+            const first = core._bw_rgba(handle);
+            const width = core._bw_screen_width(handle), height = core._bw_screen_height(handle);
+            assert.ok(first && width && height);
+            return {width, height, pixels: core.HEAPU8.slice(first, first + width * height * 4)};
+        },
         text: () => output,
         report: () => ({frames, minGap, peakHeapEnd: maxFree, audioSpan: Number(peak.toFixed(4))})
     };

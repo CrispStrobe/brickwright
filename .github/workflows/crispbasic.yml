@@ -326,12 +326,22 @@ jobs:
         run: |
           node scripts/electron-cpc-catalog.mjs --check
           node --test test/electron-cpc*.test.mjs
-          node scripts/probe-electron-cpc.mjs
+          node scripts/probe-electron-cpc.mjs --screens "$RUNNER_TEMP/cpc-screens"
       - name: Package and play the offline CPC page in Chromium
         run: |
           ./node_modules/.bin/playwright install --with-deps chromium
           node scripts/package-electron-cpc.mjs --out "$RUNNER_TEMP/CrispBASIC-CPC.html"
           node scripts/lib/electron-cpc-page.check.mjs "$RUNNER_TEMP/CrispBASIC-CPC.html"
+      - name: Retain the bilingual firmware screens and the offline page
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: electron-cpc-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/cpc-screens/
+            ${{ runner.temp }}/CrispBASIC-CPC.html
+          if-no-files-found: warn
+          retention-days: 7
 
   compiler:
     if: ${{ github.event_name != 'pull_request' || github.workflow != 'CrispBASIC native and WASM runtimes' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:crispbasic')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:crispbasic')) }}

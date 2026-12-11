@@ -1,10 +1,36 @@
 # Electron Starter on the open CPC 6128
 
-The offline trial runs INTRO and all 18 activities in English and German.
-It needs the open firmware and BBC-compatible VDU and SOUND services from
-[the pinned CPC integration](https://github.com/CrispStrobe/brickwright/commit/79c5e0dce6084e05d259682ab23596a24560ccd4).
-The [earlier profile](ELECTRON-PROFILES.md#cpc-measurements) is still the
-one shipped on this branch. The trial leaves the shared gallery unchanged.
+## Play in Brickwright
+
+In **Code → BAS → Examples**, open **Examples library**, choose **All machines**
+and search for `electron cpc`. Expand an activity and choose **EN** or
+**DE** on the **CPC 6128** row. With **CrispBASIC CPC (open ROMs)** selected,
+the compact gallery already shows the matching listings.
+
+Edit the numbered ASCII source and press **Run**. Click the Controller screen
+to play. Clear **10× · muted** for normal timing and sound. Press **Stop** to
+end the session. The SB3 project keeps the edition ID and edited text. CPC
+memory, the program disk and learner progress stay out of the project.
+
+To try the menu, choose **INTRO**. Press **G**, then **Space** to open the
+first of 14 cassette cards. **Space** starts the activity. Quit each activity
+with **Q** and add **Enter** at a line prompt. After the last return, type
+**B** and press **Enter** for the four book activities. From the menu, **L**
+and **Enter** switch languages. The session remembers visits.
+
+Selecting one row reads its verified source. Running INTRO loads the other
+37 sources into a read-only session disk so both languages work without
+further network reads. Standalone listings get just BOOT and their own
+program. BBCBASIC.COM tokenises the edited text again on Run. The disk
+caches companion records at first use. Its CHAIN names come from the
+[generated catalogue](../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-catalog.js).
+An edited INTRO remains in its original slot for the entire session.
+
+The gallery and offline page use the [same pinned runtime](../services/electron-cpc/README.md)
+from [the CPC integration](https://github.com/CrispStrobe/brickwright/commit/79c5e0dce6084e05d259682ab23596a24560ccd4).
+The [general-purpose profile](ELECTRON-PROFILES.md#cpc-measurements)
+retains the earlier firmware for ordinary typed programs. Opening the raw
+listing outside its gallery edition loses BOOT and the companion disk.
 
 ## Play the offline page
 
@@ -17,7 +43,7 @@ to **10× · Muted** for faster redraws. **Q** returns to INTRO.
 Restarting or stopping clears the session. Expand **BASIC source** to read
 the current file. There is no external storage or learner file transfer.
 
-Chromium completed this PIANO visit offline, produced a non-silent Web Audio
+An earlier local Chromium run completed this visit offline, produced a non-silent Web Audio
 buffer, returned to INTRO and started German INTRO. The page fit a 365 px
 viewport and stopped cleanly. A separate firmware check used two Down
 arrows to select PIANO and checked the visit mark after the language change.
@@ -47,7 +73,12 @@ The display adapter fits INTRO to 25 rows, maps colours to four inks
 and places graphics text on the nearest text cell. The SOUND OFF
 replacement flushes the three channels with silent notes.
 
-## Local firmware observations · 11 December 2026
+The hosted Chromium 151 run rejected a resizable Wasm heap view passed to
+`copyToChannel`. The page now copies samples into the channel's own array.
+The browser check still requires non-silent PIANO output and a return to
+INTRO, with no remote requests.
+
+## Baseline before the gallery and layout changes · 11 December 2026
 
 All 38 editions booted, responded to [one scripted action](../scripts/probe-electron-profiles.mjs)
 in the selected language, changed screen RAM, quit and answered
@@ -79,33 +110,38 @@ boundaries. A deeper call between samples could leave less space.
 | TURTLE | F 3 Enter | 17,904 / 18,003 | 2,412 / 2,286 |
 | SOLVER | 8 | 22,998 / 23,092 | 1,281 / 1,187 |
 
-KEYBOARD has the tightest measured gap. SOLVER's Weirs run took over
-10,000 emulation slices including boot and exit. Large redraws benefit
-from the faster setting. These checks cannot establish that every label
-fits, every ink is distinct or every sound is correctly timed. Before
-gallery admission, integrate the compatible runtime, review both languages
-on every screen, test full drawings and long sessions, and replay both
-complete tours. No physical CPC has been tested.
+The table is a baseline for the earlier source set. See
+[layout and redraw checks](ELECTRON-CPC-LAYOUT.md) for new program sizes
+and console measurements. Repeat the firmware probe to compare free gaps,
+screen captures and emulated frames. Review dynamic labels, long KEYBOARD
+and SOLVER sessions, all 512 marks and full TURTLE pages. No physical CPC
+has been tested.
 
 ## Reproduce
 
-From the Brickwright checkout with Node 22 or later, fetch the exact runtime
-into a separate directory. The [loader](../scripts/lib/electron-cpc-runtime.mjs)
-checks the manifests, JavaScript, WebAssembly and four ROM files by SHA-256.
+From the checkout with Node 22 or later, use the bundled pin.
+The [loader](../scripts/lib/electron-cpc-runtime.mjs) verifies the manifests,
+JavaScript, WebAssembly and four required ROM files by SHA-256.
+Leave `CPC_RUNTIME_ROOT` unset unless comparing the original #2647 checkout.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
-rev=79c5e0dce6084e05d259682ab23596a24560ccd4
-git fetch origin "$rev"
-export CPC_RUNTIME_ROOT="$(mktemp -d)"
-git archive "$rev" overlay/scratch-gui/static/chips overlay/scratch-gui/static/cpc-open \
-  overlay/scratch-gui/src/lib/retro-chips.js | tar -x -C "$CPC_RUNTIME_ROOT"
-node --test test/electron-cpc.test.mjs
-node scripts/probe-electron-cpc.mjs > cpc-results.jsonl
+node scripts/electron-cpc-catalog.mjs --check
+node --test test/electron-cpc*.test.mjs
+node scripts/probe-electron-cpc.mjs --screens /tmp/cpc-screens > cpc-results.jsonl
 node scripts/package-electron-cpc.mjs --out CrispBASIC-CPC.html
 ./node_modules/.bin/playwright install chromium
 node scripts/lib/electron-cpc-page.check.mjs CrispBASIC-CPC.html
 ```
+
+Open `/tmp/cpc-screens/index.html` to compare English and German displays.
+The capture reads the CPC's RGBA frame ten emulation slices after the action
+response. A long redraw may still be in progress. CI retains the images,
+index and offline page in the `electron-cpc` artifact for seven days.
+After a GUI build, use
+`node scripts/verify-electron-gallery.mjs http://127.0.0.1:8621/` with the
+build served at that address. The browser test edits the third menu entry
+to launch SKETCH and checks two returns in each UI language.
 
 Use `--activity solver --language de` on the probe to repeat one edition.
 The JSON lines include the response, screen digest, measured gap, peak

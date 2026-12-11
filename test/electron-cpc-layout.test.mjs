@@ -2,9 +2,22 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {inflateSync} from 'node:zlib';
+import {screenPng} from '../scripts/lib/electron-cpc-screens.mjs';
 import {starterEditions} from '../scripts/probe-electron-profiles.mjs';
 import {cpcListing} from '../scripts/lib/electron-cpc.mjs';
 import {cpcRecords} from '../scripts/lib/electron-profile-cpc.mjs';
+
+test('CPC captures preserve RGBA order, pixel width and doubled scanlines', () => {
+    const pixels = Uint8Array.of(1, 2, 3, 255, 4, 5, 6, 255);
+    const png = screenPng({width: 1, height: 2, pixels});
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16), 1);
+    assert.equal(png.readUInt32BE(20), 4);
+    const idat = png.indexOf('IDAT');
+    const data = inflateSync(png.subarray(idat + 4, idat + 4 + png.readUInt32BE(idat - 4)));
+    assert.deepEqual([...data], [0, 1, 2, 3, 255, 0, 1, 2, 3, 255, 0, 4, 5, 6, 255, 0, 4, 5, 6, 255]);
+});
 
 const editions = await starterEditions();
 const programs = new Map(editions.map(edition => [edition.language + edition.id, cpcListing(edition)]));
@@ -87,5 +100,25 @@ test('SOLVER initializes both board sizes and caches cell state without discardi
                 }
             }
         }
+    }
+});
+
+test('the two INTRO index headings and all fourteen cassette visits have their own rows', () => {
+    for (const language of ['en', 'de']) {
+        const source = programs.get(language + 'intro');
+        const table = source.slice(source.indexOf('DEF PROCt(f%)'), source.indexOf('DEF PROCaf(n%)'));
+        assert.match(table, /r%=2\+i%-f%\n\d+ IF f%=1 AND i%>=9 r%\+=1\n\d+ r%=\(r%\*32\+24\) DIV 25/);
+        const physical = y => Math.floor(25 * y / 32);
+        const fixed = new Set([...table.matchAll(/VDU 31,\d+,(\d+):/g)].map(m => physical(Number(m[1]))));
+        assert.ok(fixed.has(0) && fixed.has(1) && fixed.has(10));
+        const occupied = new Set(fixed);
+        for (let i = 1; i <= 14; i++) {
+            const row = 2 + i - 1 + Number(i >= 9);
+            const mapped = physical(Math.floor((row * 32 + 24) / 25));
+            assert.equal(mapped, row);
+            assert.ok(!occupied.has(mapped), language + ' visit ' + i);
+            occupied.add(mapped);
+        }
+        assert.equal(occupied.size, 23);
     }
 });

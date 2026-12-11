@@ -43,8 +43,8 @@ applications separately.
 | Pico · `pico-bbcbasic` and `pico-crispbasic` · gallery | Numbered ASCII with the PicoBB terminal adapter | 38 actions with VDU graphics and prompt returns, plus 12 activities with shared learner records. | Exit with Q to save. The simulator supplies the display and speaker. |
 | Pico · same profiles · plain UART | Numbered single-language ASCII | 34 UART actions followed by verified prompt returns. Four SOUND errors. | The default console omits graphics and SOUND. |
 | [PicoBB · companion terminal](ELECTRON-PICO-UART.md) | Adapted UART run copy | The pinned firmware on rp2040js returned from PIANO to an edited INTRO with the visit marked. | Web Serial and a host computer. No learner transfer. Physical check pending. |
-| CPC · `crispbasic-cpc` · current branch | Numbered single-language | All 38 original slim inputs fail on the shipped ROM. | See the earlier diagnostic below. |
-| [CPC 6128 · offline trial](ELECTRON-CPC.md) | Converted single-language BBCZ80, BOOT and bank 4 | All 38 actions, changed screens and working prompts on the pinned runtime from #2647. PIANO visit and sound in Chromium. | Four inks and 25 rows. No learner transfer. Separate from the gallery. |
+| CPC · `crispbasic-cpc` · ordinary typed input | Numbered single-language | All 38 original slim inputs fail on the shipped ROM. | See the earlier diagnostic below. |
+| [CPC 6128 · gallery and offline page](ELECTRON-CPC.md) | 38 editable single-language listings with BOOT and bank 4 | Earlier firmware probe passed 38 actions on the #2647 pin. The current tests add both guided tours, edited returns and frame captures. | Four inks and 25 rows. Session-only program disk, no learner transfer. |
 | Stage · `cpcbasic` | Numbered single-language | The actual Locomotive BASIC worker rejects all 38 at `2 PROCmain`. | A shorter listing still needs a dialect port. |
 | `compact-cpc`, `compact-c64`, `c64-basic` | Six-line entry fixture | All three ROMs report a syntax error at `2 PROCmain`. | Only this shared construct was executed. |
 | `cpc6128-basic` with user ROMs | Numbered single-language ASCII | No listing passed the current 64-character editor limit. | No user ROMs were used. |
@@ -177,9 +177,9 @@ of their screen remain invisible.
 
 ## CPC measurements
 
-The [new CPC trial](ELECTRON-CPC.md) covers all 38 editions with the
+The [CPC gallery route](ELECTRON-CPC.md) covers all 38 editions with the
 open ROM set from #2647. The following earlier results describe the
-ROMs still shipped on this branch and explain why changing only the
+ordinary typed-program ROMs and explain why changing only the
 BASIC source was insufficient.
 
 The [CPC probe](../scripts/lib/electron-profile-cpc.mjs) boots the

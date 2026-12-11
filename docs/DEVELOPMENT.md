@@ -103,11 +103,18 @@ Choose a learner before **Run Wasm**. The [compiled editions](ELECTRON-COMPILERS
 share the Z80 slots below. Use **Q** to finish an activity and save its work.
 **Stop** discards the current compiled visit, including any unsaved work.
 
+For the [open CPC 6128](ELECTRON-CPC.md), choose **CPC 6128** in the
+same gallery. **Run** uses your numbered BASIC text. Click the display
+for keys and clear **10× · muted** for sound. The IDE mounts a temporary
+program disk. Only INTRO can launch the rest of the collection.
+
 For the 32 KiB Electron, choose a **BASIC II** row and select
 [the two local ROM files](ELECTRON-ROM-RUNNER.md). Run the listing and
 click the screen to type. **Export UEF** also works without ROMs. See the
 [guided tours](../examples/electron-cassette/), [project tapes](ELECTRON-PROJECTS.md)
-and [learner exchange](ELECTRON-TRANSFER.md).
+and [learner exchange](ELECTRON-TRANSFER.md). Rows labelled **6502** opt
+into [accelerated editions](ELECTRON-MOTION-6502.md#gallery-choices).
+The existing editions, their project IDs and default choices are unchanged.
 
 See the [machine and firmware checks](ELECTRON-PROFILES.md) for measured
 compatibility and PicoBB export, the [compiler report](ELECTRON-COMPILERS.md)

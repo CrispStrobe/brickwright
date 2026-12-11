@@ -172,6 +172,15 @@ function fitRows (lines, id) {
         end = start + 1;
         while (end < lines.length && !/^(?:DEF |VDU 12\b)/.test(lines[end])) end++;
         const block = lines.slice(start, end);
+        // The cassette index draws its 14 names in a loop. Physical rows
+        // 2..9 and 11..16 hold names. Leave 1 and 10 for the two headings.
+        // The four book entries reuse the first four of those rows.
+        const tour = id === 'intro' && block.includes('r%=4+i%-f%');
+        if (tour) {
+            const at = block.indexOf('r%=4+i%-f%');
+            if (block[at + 1] !== 'IF f%=1 AND i%>=9 r%+=2') throw new Error('Review CPC tour table');
+            block.splice(at, 2, 'r%=2+i%-f%', 'IF f%=1 AND i%>=9 r%+=1', 'r%=(r%*32+24) DIV 25');
+        }
         const requested = new Set();
         for (const line of block) code(line, part =>
             project(part, (match, prefix, y) => {
@@ -203,6 +212,8 @@ function fitRows (lines, id) {
         let next = 0;
         for (const [i, y] of order.entries()) {
             let preferred = Math.floor(y * 25 / 32);
+            if (tour && y === 3) preferred = 1;
+            if (tour && y >= 21) preferred = Math.max(17, preferred);
             if (id === 'keyboard' && requested.has(9) && requested.has(10)) preferred--;
             const physical = Math.min(Math.max(next, preferred), available - order.length + i);
             next = physical + 1;
