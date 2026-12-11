@@ -25,7 +25,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ejs = resolve(here, '../overlay/scratch-gui/src/playground/index.ejs');
 
 /** Pull the recovery IIFE out of index.ejs and run it against a fake window. */
-function loadRecovery () {
+function loadRecovery ({controlled = false, online = true, probe} = {}) {
     const src = readFileSync(ejs, 'utf8');
     const start = src.indexOf("var KEY = 'bw-chunk-recovery'");
     assert.ok(start > 0, 'recovery block not found in index.ejs — did it move or get deleted?');
@@ -58,7 +58,10 @@ function loadRecovery () {
             keys: () => Promise.resolve(['a', 'b']),
             delete: () => { state.cachesDeleted++; return Promise.resolve(true); }
         },
-        navigator: {serviceWorker: {getRegistrations: () => Promise.resolve([])}},
+        navigator: {onLine: online, serviceWorker: {controller: controlled ? {} : null,
+            getRegistrations: async () => [{unregister: () => { state.unregistered++; }}]}},
+        document: {querySelectorAll: () => [{tagName: 'SCRIPT', getAttribute: () => 'gui.12345678.js'}]},
+        fetch: probe,
         console: {warn: (...a) => state.warned.push(a.join(' ')),
             error: (...a) => state.warned.push(a.join(' '))}
     };
@@ -139,4 +142,53 @@ test('it says what it is doing', () => {
     assert.ok(state.warned.some((m) => /stale build/i.test(m)),
         'recovery must log its trigger — it clears caches and reloads the page, ' +
         'which is otherwise indistinguishable from a random blank moment');
+});
+
+test('offline project imports keep the worker, caches and recovery allowance', async () => {
+    for (const {online, controlled, expected} of [
+        {online: false, controlled: false, expected: 0},
+        {online: false, controlled: true, expected: 0},
+        // A cached navigation can start another renderer with onLine true.
+        {online: true, controlled: true, expected: 1}
+    ]) {
+        let calls = 0;
+        const {win, listeners, state, store} = loadRecovery({online, controlled, probe: async () => {
+            calls++;
+            throw new TypeError('offline');
+        }});
+        assert.equal(win.__bwRecoverFromStaleBuild('Loading chunk 63868 failed'), false);
+        listeners.unhandledrejection({reason: new Error('ChunkLoadError')});
+        listeners.error({message: 'Loading chunk 91742 failed'});
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(calls, expected);
+        assert.equal(state.cachesDeleted, 0);
+        assert.equal(state.unregistered, 0);
+        assert.equal(state.reloaded, 0);
+        assert.equal(store.size, 0);
+    }
+});
+
+test('a worker-controlled page recovers once only after confirming a new build', async () => {
+    let live = 'gui.12345678.js';
+    let calls = 0;
+    const {win, state, store} = loadRecovery({controlled: true, probe: async (url, options) => {
+        calls++;
+        assert.match(url, /^index\.html\?fresh=\d+$/);
+        assert.equal(options.cache, 'no-store');
+        return {status: 200, text: async () => '<script src="' + live + '"></script>'};
+    }});
+    const fail = () => win.__bwRecoverFromStaleBuild('Loading chunk 42 failed');
+    assert.equal(fail(), false);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(state.cachesDeleted, 0);
+    assert.equal(store.size, 0);
+    live = 'gui.87654321.js';
+    fail();
+    fail();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(state.cachesDeleted, 2);
+    assert.equal(state.unregistered, 1);
+    assert.equal(state.reloaded, 1);
+    assert.equal(fail(), false);
+    assert.equal(calls, 2);
 });

@@ -1,18 +1,27 @@
 # CrispBASIC Compact on the Commodore 64
 
 `hal/c64/` builds Compact as an ordinary C64 program, `build/c64/cbasic.prg`,
-that runs on top of any KERNAL implementing the documented jump table. The
+that runs on top of any KERNAL implementing the documented jump table. It is
+compiled with llvm-mos (cc65 remains available as a fallback, see
+"Compilers"). The
 reference machine is Brickwright's open ROM set: Pascual's BASIC and KERNAL
 (MIT, [Pascuals-BASIC](https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC)
 commit `84f96d0`) and Brickwright's character ROM.
 
 ```sh
-sh compact/hal/c64/build.sh                 # cc65 2.18+ on PATH (or /opt/homebrew/bin)
+sh compact/hal/c64/build.sh                 # llvm-mos (the default) -> build/c64
+sh compact/hal/c64/build.sh cc65            # cc65 2.18+ (the fallback) -> build/c64-cc65
 BW_CHIPS=/path/to/chips/dist/web C64_ROMS=/dir/with/kernal.bin,basic.bin,chargen.bin \
   npm run test:compact-c64                  # host + C64 build, the programs + C64 checks,
                                             # tests/c64-keywords.mjs (screen, graphics, sound)
+BW_CHIPS=... C64_ROMS=... npm run test:compact-c64-cc65   # the same on the cc65 build
 BW_CHIPS=... C64_ROMS=... npm run bench:compact-c64
 ```
+
+The llvm-mos SDK (Apache-2.0 WITH LLVM-exception) is taken from `$LLVM_MOS`,
+else from `~/.cache/llvm-mos-sdk*/llvm-mos` (the release archive for the host,
+e.g. `llvm-mos-macos.tar.xz`, unpacked there; built and tested with v23.4.0).
+cc65 is taken from the PATH or `/opt/homebrew/bin`. See "Compilers" below.
 
 `C64_ROMS` may also point at Pascual's `bin/` (`kernal_c64.bin`, `basic_c64.bin`).
 
@@ -130,17 +139,17 @@ While no voice plays the interrupt costs a few cycles; the 480 bytes of
 
 | range | use |
 |---|---|
-| $0002-$0032 | cc65 runtime and float-core zero page ($1C-$8F is free for it: BASIC's zero page is unused while Compact runs) |
+| $0002-$0085 | llvm-mos: its 32 imaginary registers ($02-$21), the assembly's scratch (35 bytes: float core, bitmap, sound) and the variables its whole-program optimisation puts in zero page; cc65: runtime and float-core zero page $02-$32. BASIC's zero page ($02-$8F) is unused while Compact runs |
 | $0090-$00FF, $0200-$03FF | KERNAL (unchanged); $033C-$03BF is used only by the test harness (see below) |
 | $0400-$07FF | screen |
-| $0801-$7F5E | program (PRG 30,598 bytes): BASIC stub, start-up, code (28.8 KB), constants, data |
-| $7F5F-$CBFF | variables, value/FOR/GOSUB stacks, the envelope tables and the **program arena: 16,290 bytes** for program text, arrays and strings (the CPC build has 9,216) |
-| $CC00-$CFFF | cc65 C stack (1 KiB) |
+| $0801-$8041 | program (llvm-mos PRG 30,787 bytes): BASIC stub, start-up, code (29.0 KB), constants, data. cc65: 30,685 bytes, $0801-$7FDB |
+| $8042-$CBFF | variables, value/FOR/GOSUB stacks, the envelope tables and the **program arena: 16,510 bytes** for program text, arrays and strings (cc65: 16,211; the CPC build has 9,216) |
+| $CC00-$CFFF | C stack (1 KiB): llvm-mos's soft stack (it grows down from $D000; only recursive functions use it, the others get static frames) or cc65's C stack |
 | $D000-$DFFF | I/O; underneath, $D000-$D3E7 is the bitmap's colour matrix |
 | $E000-$FFFF | KERNAL ROM; underneath, $E000-$FF3F is the bitmap, $FFFA the NMI vector used while it is drawn |
 
-cc65's start-up code banks the BASIC ROM out (`$01 = $36`) and would restore it
-on exit, which is how the arena reaches $CBFF. `build.sh` links twice, the
+Both start-up codes bank the BASIC ROM out (`$01 = $36`; llvm-mos's
+`unmap-basic`), which is how the arena reaches $CBFF. `build.sh` links twice, the
 second time with `ARENA_SIZE` set so that the arena fills the gap exactly.
 
 ## HAL
@@ -162,7 +171,54 @@ second time with `ARENA_SIZE` set so that the arena fills the gap exactly.
 The NMI vector is pointed at an `rti` (RESTORE would otherwise warm-start the
 banked-out BASIC). `POKE` still reaches the VIC-II and SID directly.
 
-## Compiler: cc65
+## Compilers: llvm-mos (default), cc65 (fallback)
+
+`build.sh` compiles with the llvm-mos SDK's `mos-c64-clang` at `-Oz -flto`
+(whole-program optimisation; Apache-2.0 WITH LLVM-exception), or with cc65
+2.18+ at `-Oirs` (`build.sh cc65`, `npm run test:compact-c64-cc65`).
+`toolchains/TOOLCHAINS.md` has the comparison that led to the switch; for
+the full build (graphics, sound, the assembly float core) on Pascual's
+KERNAL:
+
+| | cc65 2.18 `-Oirs` | llvm-mos SDK 23.4.0 `-Oz -flto` |
+|---|---:|---:|
+| PRG | 30,685 B | 30,787 B |
+| program arena | 16,211 B | 16,510 B |
+| `run-c64.mjs` / `c64-keywords.mjs` | 29/29, 45/45 | 29/29, 45/45 |
+| BM1-BM7, geo-mean | 1.00 | **0.77** |
+| BM8 | 12.18 s | 10.37 s |
+
+`-Os` is 4.1 KB larger and `-O1` 6.3 KB larger; the arena loses that much.
+`-O2` with LTO does not fit.
+
+**One assembly source for both.** `kernal.s`, `bitmap.s`, `sound.s` and
+`src/m6502/fp_6502.s` stay ca65 source. For llvm-mos, `build.sh` translates
+them with `tools/ca65-gnu.mjs` into the GNU-style syntax of llvm-mos's
+assembler. The translation covers sections, `.res`/`.lobytes`/`.hibytes`,
+cheap local labels, and C names without cc65's leading underscore. The
+translated code is instruction for instruction the same as ca65's (same
+opcodes and addressing modes), except where the calling conventions differ.
+Those parts are under `.ifdef LLVM_MOS`:
+
+- `fp_6502.s`: llvm-mos passes the two pointer arguments in the zero-page
+  registers `__rc2/__rc3` and `__rc4/__rc5` (cc65: A/X plus the C stack,
+  popped with `popax`), so the entries skip the pops and use those
+  registers as `ptr1`/`ptr2`. `f_sub` passes its negated copy in `__rc4/5`.
+- `kernal.s`: `k_rdtim` returns bits 16-31 in `__rc2/__rc3` (cc65:
+  `sreg`).
+
+The other routines take no arguments or one byte in A, return in A/X, and
+keep their state in their own variables, which is the same in both
+conventions. They touch no callee-saved llvm-mos register (`__rc20` and up).
+The assembly's zero page is kept out of llvm-mos's zero-page allocation
+with `-mreserve-zp`, which `build.sh` computes from the objects. The KERNAL
+IRQ pointer that `sound.s` chains to lives in zero page, so the `JMP (ind)`
+through it can never straddle a page. `hal_waiting` is `volatile`: only the
+test harness reads it, and the whole-program optimisation would drop it
+otherwise. `build.sh` writes `cbasic.lbl` (VICE labels, cc65-style names)
+for both compilers, so the harness and tools read either build.
+
+### cc65
 
 Compared on the unchanged core (11 modules):
 
@@ -174,12 +230,12 @@ Compared on the unchanged core (11 modules):
 | C64 support | none (own start-up code needed) | `c64` target, start-up code, BASIC stub, `setjmp` |
 
 SDCC's mos6502 port cannot build Compact today, and its default memory model
-does not fit the evaluator, so speed could not be compared; cc65 it is (zlib
+does not fit the evaluator, so speed could not be compared; cc65 it was (zlib
 licence; the build uses only its compiler, assembler, linker and runtime
 library). The core is compiled for target `none` so that string and character
 literals stay ASCII.
 
-Build choices, measured on BM1/BM3 (seconds):
+Build choices with cc65, measured on BM1/BM3 (seconds):
 
 | step | BM1 | BM3 | PRG |
 |---|---:|---:|---:|
@@ -204,39 +260,42 @@ real machine). Pascual's BASIC was timed on the same emulated machine with
 `TI` (black box: the benchmark programs with `T=TI` / `PRINT TI-T` added);
 CBM BASIC V2 and CPC figures are the published / `compact/README.md` ones.
 
-| benchmark | Compact C64 (s) | Pascual's BASIC (s) | CBM BASIC V2, published (s) | Compact CPC flat (s) | C64 / Pascual | C64 / CPC |
-|---|---:|---:|---:|---:|---:|---:|
-| a FOR+arith (1000) | 11.14 | | | 3.61 | | 3.09 |
-| b string concat (1000) | 18.24 | | | 5.93 | | 3.08 |
-| c SIN+SQR (100) | 9.27 | | | 3.27 | | 2.83 |
-| d GOSUB (1000) | 3.26 | | | 1.28 | | 2.55 |
-| BM1 | 2.09 | 1.50 | 1.2 | 0.80 | 1.39 | 2.61 |
-| BM2 | 10.85 | 10.18 | 9.3 | 3.75 | 1.07 | 2.89 |
-| BM3 | 30.56 | 19.42 | 17.6 | 10.95 | 1.57 | 2.79 |
-| BM4 | 30.39 | 21.35 | 19.5 | 10.76 | 1.42 | 2.82 |
-| BM5 | 32.64 | 23.05 | 21.0 | 11.61 | 1.42 | 2.81 |
-| BM6 | 49.77 | 34.62 | 29.5 | 17.54 | 1.44 | 2.84 |
-| BM7 | 83.62 | 54.60 | 47.5 | 28.16 | 1.53 | 2.97 |
-| BM8 | 12.17 | 12.22 | 119.3 | 4.00 | 1.00 | 3.04 |
-| geo-mean BM1-7 | | | | | **1.40** | **2.82** |
+| benchmark | Compact C64, llvm-mos (s) | Compact C64, cc65 (s) | Pascual's BASIC (s) | CBM BASIC V2, published (s) | Compact CPC flat (s) | llvm-mos / cc65 | llvm-mos / Pascual | llvm-mos / CPC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| a FOR+arith (1000) | 8.94 | 11.15 |  |  | 3.61 | 0.80 |  | 2.48 |
+| b string concat (1000) | 13.81 | 18.27 |  |  | 5.93 | 0.76 |  | 2.33 |
+| c SIN+SQR (100) | 8.37 | 9.28 |  |  | 3.27 | 0.90 |  | 2.56 |
+| d GOSUB (1000) | 2.78 | 3.27 |  |  | 1.28 | 0.85 |  | 2.17 |
+| BM1 | 1.78 | 2.09 | 1.5 | 1.2 | 0.80 | 0.85 | 1.19 | 2.22 |
+| BM2 | 7.71 | 10.86 | 10.18 | 9.3 | 3.75 | 0.71 | 0.76 | 2.06 |
+| BM3 | 23.67 | 30.61 | 19.42 | 17.6 | 10.95 | 0.77 | 1.22 | 2.16 |
+| BM4 | 23.55 | 30.42 | 21.35 | 19.5 | 10.76 | 0.77 | 1.10 | 2.19 |
+| BM5 | 25.32 | 32.68 | 23.05 | 21.0 | 11.61 | 0.77 | 1.10 | 2.18 |
+| BM6 | 38.34 | 49.83 | 34.62 | 29.5 | 17.54 | 0.77 | 1.11 | 2.19 |
+| BM7 | 62.63 | 83.72 | 54.6 | 47.5 | 28.16 | 0.75 | 1.15 | 2.22 |
+| BM8 | 10.37 | 12.18 | 12.22 | 119.3 | 4.00 | 0.85 | 0.85 | 2.59 |
+| geo-mean BM1-7 | | | | | | **0.77** | **1.08** | **2.17** |
 
-The CPC runs a 4 MHz Z80 (effectively ~3.3 MHz with wait states) against the
-C64's 0.985 MHz 6502, so 2.8x is about what the clock ratio predicts. The
+The cc65 column is the fallback build of the same sources (`build.sh cc65`),
+measured in the same session. The CPC runs a 4 MHz Z80 (effectively ~3.3 MHz
+with wait states) against the C64's 0.985 MHz 6502, so 2.2x (llvm-mos; cc65
+2.8x) is about what the clock ratio predicts. The
 published CBM BASIC V2 BM8 figure (119.3 s) does not match the 12.2 s Pascual's
 BASIC needs for `bench/programs.mjs`'s BM8 (100 iterations); compare BM8 with
 Pascual's column only.
 
 ## Limits
 
-- Speed: 1.4x Pascual's BASIC's time on the Rugg/Feldman loops (geo-mean
-  BM1-7, 1.07x-1.57x), level with it on BM8 (transcendentals). The next levers are the
-  evaluator's C-stack glue (`expr`/`primary` are recursive, so cc65 keeps their
-  locals on its slow software stack), `vars[i]`/`vstk[i]` indexing (5- and
-  6-byte elements: a runtime multiply each), the linear line search of
-  `GOTO`/`GOSUB`, and `f_div`.
-- Size: 30.6 KB PRG (29.4 KB before the SID envelopes, 26.4 KB without
-  screen, graphics and sound), so the arena is 16.3 KB (18.1 KB, 21.1 KB); the screen, graphics and sound
-  keywords cost about 4.1 KB of it (`gfx_c64.c` 0.95 KB, `bitmap.s` 0.5 KB,
+- Speed (llvm-mos): 1.08x Pascual's BASIC's time on the Rugg/Feldman loops
+  (geo-mean BM1-7, 0.76x-1.22x; cc65: 1.40x), 0.85x on BM8 (transcendentals).
+  The next levers are the evaluator's glue (`expr`/`primary` are recursive,
+  so their locals live on the software stack), `vars[i]`/`vstk[i]` indexing
+  (5- and 6-byte elements), the linear line search of `GOTO`/`GOSUB`, and
+  `f_div`.
+- Size: 30.8 KB PRG with llvm-mos (cc65 30.7 KB; with cc65 29.4 KB before
+  the SID envelopes, 26.4 KB without screen, graphics and sound), so the
+  arena is 16.5 KB; the screen, graphics and sound
+  keywords cost about 4.1 KB of it (measured with cc65: `gfx_c64.c` 0.95 KB, `bitmap.s` 0.5 KB,
   `sound.s` + `sound_c64.c` 1.6 KB code and 0.6 KB tables and voice state,
   the core's argument handling). Code under the I/O area or
   the KERNAL, or a cartridge build, would free more.

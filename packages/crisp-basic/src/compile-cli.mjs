@@ -15,7 +15,8 @@ By default write program.c and build a native executable with GCC.
   --list-targets      List compiler targets, toolchains and numeric profiles
   -o, --output PATH    Executable/firmware path; with --emit-c, the C file path
   --emit-c            Write target C without invoking a toolchain
-  --debug             Include source debugger hooks for native POSIX or wasm32-wasi
+  --assembler NAME    Select nmos6502, w65c02 or z80 for a compiled WASM application
+  --debug             Include source debugger hooks for native POSIX, wasm32-wasi or wasm32-brickwright
   --emit-project      Export an Arduino SDK project ZIP without building firmware
   --allow-crisplib-crc8  Enable a CRC-8/SMBUS byte update with --emit-c and CrispLib
   --allow-crisplib-q8  Enable raw Q8.8 multiplication with --emit-c and CrispLib
@@ -88,6 +89,7 @@ export async function runCompileCli(
                 'list-targets': {type: 'boolean'},
                 output: {type: 'string', short: 'o'},
                 'emit-c': {type: 'boolean'},
+                assembler: {type: 'string'},
                 debug: {type: 'boolean'},
                 'emit-project': {type: 'boolean'},
                 'allow-file-io': {type: 'boolean'},
@@ -134,7 +136,7 @@ export async function runCompileCli(
             'allow-crisplib-prng', 'allow-crisplib-hex', 'allow-crisplib-json', 'allow-crisplib-ini', 'allow-crisplib-q8', 'allow-crisplib-base64', 'allow-crisplib-base64-encode', 'allow-crisplib-hex-encode'];
         if (values['list-targets']) {
             if (positionals.length) throw new Error('--list-targets does not accept a source file');
-            for (const flag of ['debug', 'ack-em-package', 'allow-file-io', 'allow-native-graphics', ...crispLibFlags]) {
+            for (const flag of ['assembler', 'debug', 'ack-em-package', 'allow-file-io', 'allow-native-graphics', ...crispLibFlags]) {
                 if (values[flag]) throw new Error(`--${flag} requires compilation of a source file`);
             }
             const result = {schemaVersion: 1, targets: listCompilerTargets()};
@@ -154,6 +156,10 @@ export async function runCompileCli(
             typeof targetRecord === 'string'
                 ? targetRecord
                 : targetRecord.id || targetRecord.name || targetRecord.target;
+        if (values.assembler !== undefined && (!['nmos6502', 'w65c02', 'z80'].includes(values.assembler) ||
+            !['wasm32-wasi', 'wasm32-brickwright'].includes(target) ||
+            (values['numeric-profile'] !== undefined && values['numeric-profile'] !== 'binary64')))
+            throw new Error('--assembler nmos6502, w65c02 or z80 requires wasm32-wasi or wasm32-brickwright with binary64');
         if (values['ack-em-package'] !== undefined) {
             if (!values['ack-em-package'] || !['em44', 'em22'].includes(target))
                 throw new Error('--ack-em-package requires a matching EM44 or EM22 package directory and --target em44 or em22');
@@ -213,6 +219,7 @@ export async function runCompileCli(
             filename,
             target,
             allowFileIO: values['allow-file-io'] ?? false,
+            assembler: values.assembler ?? null,
             debug: values.debug ?? false,
             allowNativeGraphics: values['allow-native-graphics'] ?? false,
             ...(values['numeric-profile'] ? {numericProfile: values['numeric-profile']} : {}),

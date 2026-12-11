@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data:">
+<title>CrispBASIC · Assembly Lab</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M8 10l8 8-8 8m10-2h10" fill="none" stroke="#0a2025" stroke-width="3.5"/></svg>CrispBASIC <span>Assembly Lab</span></div>
+    <div class="spacer"></div>
+    <label id="profile">Profile
+        <select id="assembler" aria-label="Processor" title="Switch profile and return to its most recent program">
+            <option value="nmos6502">NMOS 6502</option>
+            <option value="w65c02">W65C02</option>
+            <option value="z80">Z80</option>
+            <option value="electron">Acorn Electron</option>
+        </select>
+        <span id="ramSize">64 KiB</span>
+    </label>
+    <button id="help">Quick guide</button>
+</header>
+<nav aria-label="Debug controls">
+    <button id="live" class="primary" hidden title="Use the keyboard and hear sound. Ignores scripted Input.">▷ Play live</button>
+    <button id="sendTab" hidden title="Type a Tab in the Electron program">Send Tab</button>
+    <button id="run" class="primary" title="Run from the start, or continue after a stop (F5)">▷ Run</button>
+    <button id="step" title="One BASIC statement or one CPU instruction (F11)">Step into</button>
+    <button id="next" title="Continue to the next BASIC statement (F10)">Next BASIC</button>
+    <button id="back" hidden title="Reconstruct the previous BASIC or CPU step">Step back</button>
+    <button id="patch" hidden title="Apply changed immediate operands without restarting">Apply edit</button>
+    <button id="revert" hidden title="Restore the source running in the worker">Discard edit</button>
+    <button id="checkpoint" hidden title="Download this pause, including your source and typed input">Save state</button>
+    <button id="restore" hidden title="Rebuild this paused run from its input history">Restore state</button>
+    <button id="stop" title="Terminate the worker (Esc)" disabled>■ Stop</button>
+    <div class="spacer"></div>
+    <button id="tour" title="Break before USR and watch the store to &amp;201F">Trace multiply</button>
+    <button id="reset" title="Clear all stops and start with fresh memory">Reset</button>
+</nav>
+<div class="status" role="status"><b id="badge">Ready</b><span id="status"></span><span class="spacer"></span><span id="stats"></span></div>
+<main>
+    <section id="source">
+        <div class="heading">
+            <select id="lesson" aria-label="Program"></select>
+            <span class="spacer"></span>
+            <button id="open">Open</button><input type="file" id="file" accept=".bas,.txt,.json" hidden>
+            <button id="save">Save .bas</button>
+        </div>
+        <div class="workspace">
+            <div id="numbers" aria-label="BASIC breakpoints"></div>
+            <div class="code">
+                <pre id="paint" aria-hidden="true"></pre>
+                <textarea id="editor" aria-label="BASIC and assembly source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="65536"></textarea>
+                <div id="suggestions" hidden></div>
+            </div>
+        </div>
+        <div class="foot"><button id="complete">Complete</button><span id="context">Ctrl + Space</span><button id="forms" hidden>Forms</button><span class="spacer"></span><span id="location"></span></div>
+    </section>
+    <div id="middle">
+        <section id="processor">
+            <div class="heading"><h2 id="cpuName">Processor</h2><span id="aux"></span><span class="spacer"></span><span id="cost"></span></div>
+            <div id="current"></div>
+            <div id="registers"></div>
+            <div id="flags"></div>
+        </section>
+        <section id="ram">
+            <div class="heading"><h2>Memory</h2><span class="spacer"></span><button id="code">Code</button><button id="stack">Stack</button><label>&amp;<input id="address" value="2000" aria-label="Memory start address in hex" maxlength="5"></label></div>
+            <div id="memory"></div>
+            <div class="foot"><label>Watch write &nbsp;&amp;<input id="watch" maxlength="5" placeholder="201F" aria-label="Write watchpoint in hex"></label><span class="spacer"></span><span id="write"></span></div>
+        </section>
+        <section id="io">
+            <div class="heading"><h2 id="outputTitle">Console</h2><span class="spacer"></span>
+                <button id="stream" hidden>VDU bytes</button><button id="inputButton">Input</button></div>
+            <textarea id="input" placeholder="BASIC lines or MOS keystrokes" aria-label="BASIC input" rows="3" maxlength="65536" hidden></textarea>
+            <pre id="output"></pre>
+            <div id="mosInfo" class="foot" hidden></div>
+        </section>
+    </div>
+    <div id="right">
+        <section id="video" hidden>
+            <div class="heading">
+                <h2>Video RAM</h2><span id="mode"></span><span class="spacer"></span>
+                <button id="history" hidden>History</button>
+                <button id="expand" disabled>Expand</button>
+            </div>
+            <div class="monitor">
+                <canvas id="display" tabindex="0" width="640" height="256" aria-label="Electron video RAM" title="Click a pixel to inspect its byte"></canvas>
+                <div class="loupe">
+                    <canvas id="zoom" width="120" height="120" aria-label="Eight by eight magnified pixels"></canvas>
+                    <button id="byte" title="Watch this byte in memory" disabled>Watch byte</button>
+                    <span id="binary">8 × 8</span>
+                </div>
+            </div>
+            <div class="foot">
+                <div id="quickKeys" role="group" aria-label="Hold keys on the next step or run"></div>
+                <button id="allKeys">Keys</button>
+                <span class="spacer"></span><button id="mute" hidden aria-pressed="false">Mute</button><button id="tone" disabled>♪ Off</button>
+            </div>
+        </section>
+        <section id="machine">
+            <div class="heading"><h2>Assembly listing</h2><span class="spacer"></span><span id="count"></span></div>
+            <div class="listingRow legend"><span>Addr</span><span>Bytes</span><span>Instruction</span><span>Line</span></div>
+            <div id="listing"></div>
+            <div class="foot" id="listingHint">Click an address to toggle a CPU stop.</div>
+        </section>
+        <section id="bindings">
+            <div class="heading"><h2>BASIC variables</h2><span class="spacer"></span><span>Dec / hex</span></div>
+            <div id="variables"></div>
+        </section>
+    </div>
+</main>
+<footer><span id="tip"></span><button id="licenses">Licenses</button></footer>
+<dialog id="largeScreen" aria-labelledby="largeTitle">
+    <form method="dialog"><button id="largeTab" type="button" hidden>Send Tab</button> <button>Close</button></form>
+    <h1 id="largeTitle">Electron video RAM</h1>
+    <canvas id="largeDisplay" tabindex="0" aria-label="Expanded Electron video RAM"></canvas>
+    <p>Click a pixel to inspect its byte in the debugger.</p>
+</dialog>
+<dialog id="monitor" aria-labelledby="monitorTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="monitorTitle">Video RAM and interrupts</h1>
+    <p id="timing"></p>
+    <div id="heat" aria-label="Video writes by 256-byte page"></div>
+    <p>Brighter pages received more stores and plotted pixels. Select a page to inspect it. Bulk clears and scroll copies are excluded.</p>
+    <h2>Register writes and IRQs</h2>
+    <pre id="events"></pre>
+</dialog>
+<dialog id="keyboard" aria-labelledby="keysTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="keysTitle">Electron keys</h1>
+    <p>Select as many as you like. The worker samples these held keys when you run, continue or step.
+    Use Input for ordinary typed text.</p>
+    <div id="keyList"></div>
+    <p><button id="release">Release all</button> <span id="held"></span></p>
+</dialog>
+<dialog id="guide">
+    <form method="dialog"><button>Close</button></form>
+    <h1>Play a note and change its pitch</h1>
+    <ol>
+        <li>Choose <strong>Acorn Electron → PIANO</strong>. Set Watch write to <code>72</code>.
+        Choose <strong>Play live</strong> and press A on your keyboard. The display accepts keystrokes while focused.
+        Click the display to give it focus again. Use <strong>Pause</strong> to inspect a running activity.</li>
+        <li>At the write, inspect A and the BASIC variables. Step into CLC and try <strong>Step back</strong>.
+        Replace <code>ADC #0</code> with <code>ADC #48</code> and select <strong>Apply edit</strong>.
+        Only literal byte operands on single-instruction lines can change in place.</li>
+        <li>Clear the watch. <strong>Resume live</strong> plays the note one octave higher. Try S, D and F.
+        Q exits. <strong>History</strong> shows the video pages touched and the latest register and interrupt events.</li>
+    </ol>
+    <p>Play live uses the keyboard and ignores sample Input. Run uses the scripted Input field.
+    Select INTRO to launch another activity in the same language. Leave the activity to return to INTRO.</p>
+    <h1>Light up the Electron display</h1>
+    <ol>
+        <li>Select <strong>Acorn Electron</strong>, open <strong>Pixels</strong> and choose <strong>Trace pixels</strong>.
+        The 6502 has just stored <code>&amp;FF</code> at <code>&amp;3000</code>. The eight white squares in the magnifier
+        are the first eight pixels on the top row in mode 0. The gold outline marks one byte.</li>
+        <li>Step twice. The store to <code>&amp;3001</code> lights the two ends of the row below.
+        Continue to see the cursor position returned by OSBYTE 134 and the decimal value of the first byte.
+        Try <code>LDA #&amp;AA</code> in place of <code>LDA #&amp;FF</code>.</li>
+        <li>Run <strong>Colour bands</strong> to fill 20 KiB with stripes. Click a pixel to find its address.
+        Select the address under the magnifier to watch its next write. Each mode 2 byte paints two pixels.</li>
+        <li>In <strong>String art</strong>, BASIC joins points on a circle to trace a curve. Watch <code>&amp;5940</code>
+        as the 6502 adds a diamond. Continue and choose <strong>Expand</strong>. Try <code>factor%=3</code>.</li>
+        <li>In <strong>Held keys</strong>, click <strong>Shift</strong> and <strong>A</strong>, watch <code>&amp;0070</code> and run.
+        Click A again before continuing. Compare the earlier BASIC results with the later OSBYTE scans.
+        Reset releases all keys.</li>
+        <li>Run <strong>ULA tone</strong> and click the note button to preview the frequency for a fraction of a second.
+        Change <code>n%=70</code> to <code>n%=141</code> and listen again.</li>
+        <li>In <strong>Clock interrupt</strong>, watch <code>&amp;0072</code>. The timer has interrupted the main loop.
+        Step through <code>PLA</code> and <code>RTI</code> to see how the processor gets back.</li>
+    </ol>
+    <p>This profile models selected Electron devices with an NMOS 6502, 32 KiB RAM and a separate MOS text view.
+    Use <code>&amp;2000</code> through <code>&amp;2FFF</code> for DIM blocks. The display shows mapped video RAM at each stop.
+    At ULA addresses in page <code>&amp;FE</code>, Memory shows last writes. CPU reads may differ.
+    The lab uses no firmware images.</p>
+    <h2>Follow a routine in Electron Starter</h2>
+    <p>With <strong>Acorn Electron</strong> selected, scroll down the program menu to <strong>Electron Starter</strong>.
+    Each workshop opens with a sample sequence in Input. Choose <strong>Trace 6502</strong> to stop when the
+    activity's machine code writes to <code>&amp;0072</code>. Choose <strong>Step into</strong> to inspect the next
+    instruction, or clear the watch and continue to the end. Change the input or source to try another run.
+    Save .bas downloads the complete listing, including your assembly edits.</p>
+    <p>The <strong>Expanded</strong> group contains the longer activities in both languages. Use its own
+    INTRO to explore them. Try 3 for PIANO or 16 for TURTLE. Press Return after the number.
+    Choose <strong>Send Tab</strong> when an activity expects Tab. Your physical Tab key moves between controls.</p>
+    <h2>Keep a paused Electron run</h2>
+    <p>Pause live execution and choose <strong>Save state</strong>. The JSON file includes the listing,
+    edits and everything you typed. Use <strong>Open</strong> to inspect it, then <strong>Restore state</strong>
+    to replay the saved history in a fresh worker. Resume live or step from the restored pause.
+    A saved Starter activity remembers whether to return to INTRO. Its imported listing has its own editor draft.
+    Saving requires a complete history, up to 250,000 events, 8,192 requests and 1 MiB of input and edits.</p>
+    <h1>Step from BASIC into a 6502</h1>
+    <ol>
+        <li>Open <strong>Multiply</strong> and choose <strong>Trace multiply</strong>. The program pauses just before USR on line 22. BASIC has assembled the routine with 7 as the operand at &amp;2008.</li>
+        <li>Choose <strong>Step into</strong> to execute LDA. Step again to follow the loop. Select <strong>Stack</strong> to find the return address in the last two bytes of page one.</li>
+        <li>Choose <strong>Continue</strong> to watch STA write &amp;2A (42) at &amp;201F. <strong>Next BASIC</strong> finishes the call and pauses on line 23.</li>
+        <li>Choose <strong>Reset</strong>, change <code>base%=7</code> to <code>base%=30</code> and run. The low byte of 300 is 44. Find the new operand after the second assembly pass.</li>
+    </ol>
+    <h2>Trace a Z80 result</h2>
+    <p>Choose <strong>Z80</strong> and <strong>Trace multiply</strong>. The first stop is editor line 12, BASIC line 120.
+    Step into <code>LD B,n%</code>. The high byte of BC now holds the loop count. Select <strong>Stack</strong>
+    to follow SP. The highlighted byte and the next one hold the return address in little-endian order.</p>
+    <p>Choose <strong>Continue</strong> to stop after <code>EXX</code>. Six additions of seven have put
+    <code>&amp;002A</code> in the alternate pair HL′. The routine clears the main HL before returning.
+    USR combines HL (high word) and HL′ (low word). Continue to print 42. Try <code>n%=9</code>.</p>
+    <p>In <strong>Memory table</strong>, watch <code>&amp;2023</code> for the fourth result.
+    In <strong>Indexed bits</strong>, watch <code>&amp;203F</code> and step into the bit test. Click an
+    instruction in the listing to see the matching encoding. <strong>Forms</strong> lists all variants.
+    Z80 times are T-states. This CPU has no port bus or interrupt source. I/O, HALT, RETI and RETN stop with a diagnostic.</p>
+    <h2>Try the W65C02</h2>
+    <p>Choose <strong>W65C02</strong> in the CPU menu to open <strong>Bit flag</strong>.
+    Set a write watch at <code>&amp;0070</code> and run. STZ clears the byte. Continue once to see SMB3 set bit 3.
+    Step into BBS3 to see the branch skip straight to <code>.ok</code>. Continue to print 42 twice.
+    Replace SMB3 with RMB3 and run again. The other path prints zero twice.</p>
+    <p>Changing CPU ends the run and clears all stops. Each CPU remembers its last program.
+    Edits to a program are shared between CPUs until you close this page. NMOS 6502 rejects CMOS instructions.
+    BRK, WAI and STP cannot run in this guest.</p>
+    <h2>BBC MOS and the text screen</h2>
+    <p>On either 6502, open <strong>MOS · Cursor</strong> and watch <code>&amp;0070</code>.
+    The routine writes five letters at column 5, row 2. OSBYTE 135 reads the character under the cursor.
+    Replace <code>Hello</code> with <code>World</code> to see 87 in place of 72. Use <strong>VDU bytes</strong> to inspect
+    the full output in hex. The screen displays text cells and the current cursor, without graphics or teletext effects.</p>
+    <p>Open <strong>MOS · Read a line</strong>, replace the sample input and press Return at the end.
+    Watch <code>&amp;0710</code> and run to pause after OSWORD. Step once to store the length from Y.
+    A service takes one debugger step, charged as six return cycles. Input is read from the Input field at the start of a run.</p>
+    <h2>Real numbers in memory</h2>
+    <p>Choose <strong>Five-byte real</strong> and start with 10.5. The 6502 increments the first byte of the value twice.
+    The Z80 increments the last byte once. Try 5.25. BBCZ80 stores exact integers differently, so use a fraction for this exercise.</p>
+    <h2>Controls</h2>
+    <p>Line numbers pause before BASIC statements. Addresses in the listing pause after that instruction. A watch pauses after a CPU write. Clear its field to remove it. Click the right side of a listing row to go to its source. An asterisk means the bytes have changed.</p>
+    <p>Use Ctrl + Space inside an assembly block for mnemonics and labels. Select an instruction to see operand forms and cycle counts. F5 runs or continues, F11 steps, F10 returns to BASIC and Esc stops. Editing ends a scripted run. Pause a live run to change its immediate operands.</p>
+    <h2>Offline source profile</h2>
+    <p>A private worker interprets the supported BASIC subset. The three portable processors have 64 KiB RAM each.
+    Use arithmetic, loops, arrays, DEF FN, procedures and the included lessons. The portable BBC MOS subset runs on both 6502 profiles. Physical devices, file commands and native code are unavailable. No connection is required. Save your edits as a UTF-8 .bas file before closing.</p>
+</dialog>
+<dialog id="reference" aria-labelledby="referenceTitle">
+    <form method="dialog"><button>Close</button></form>
+    <h1 id="referenceTitle"></h1>
+    <p>n is a byte, nn is a word, d is a signed index offset and e is a relative branch offset.
+    Words store their low byte first. The two timings on a branch depend on its outcome.</p>
+    <table><thead><tr><th>Instruction</th><th>Encoding</th><th>T-states</th></tr></thead><tbody id="formRows"></tbody></table>
+</dialog>
+<dialog id="notice"><form method="dialog"><button>Close</button></form><h1>Licenses</h1><pre id="licenseText"></pre></dialog>
+<script type="module">/*JS*/</script>
+</body>
+</html>

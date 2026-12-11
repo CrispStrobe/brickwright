@@ -49,7 +49,34 @@ export const locoCases = [
   { name: 'loco-erase-clear-input',
     in: '10 DIM X(5),A$(2):X(1)=3:ERASE X,A$:DIM X(9):PRINT X(1);X(9)\n20 Y=4:CLEAR INPUT:PRINT Y\nRUN',
     out: ' 0  0 \n 4 \n' },
+  { name: 'loco-keyword-no-space',
+    in: '10 DEFINT A-W:DIMvA(0,15):FORn=0TO15:READvA(0,n):NEXT:PRINTvA(0,0);vA(0,15)\n20 FORX=1TO3:PRINTX;:NEXTX:PRINT\n30 TOTAL=5:total=total+TOTAL:IFtotal=10THENPRINT"ok";total:valor=1:IFX=4+LOTHENPRINTvalor:IFX=0ORX=4THENPRINT"or"\n40 DATA 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16\nRUN\nLIST',
+    out: ' 1  16 \n 1  2  3 \nok 10 \n 1 \nor\n10 DEFINT A-W:DIM VA(0,15):FOR N=0 TO 15:READ VA(0,N):NEXT:PRINT VA(0,0);VA(0,15)\n20 FOR X=1 TO 3:PRINT X;:NEXT X:PRINT\n30 TOTAL=5:TOTAL=TOTAL+TOTAL:IF TOTAL=10 THEN PRINT "ok";TOTAL:VALOR=1:IF X=4+LO THEN PRINT VALOR:IF X=0 OR X=4 THEN PRINT "or"\n40 DATA 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16\n' },
+  { name: 'loco-memory-run-line',
+    in: '10 PRINT "start":END\n20 A$="kept":B$=A$+"!":MEMORY &7FFF:PRINT A$;B$:MEMORY HIMEM\n30 PRINT "thirty"\nRUN 20\nRUN',
+    out: 'keptkept!\nthirty\nstart\n' },
+  { name: 'loco-write-input-quotes',
+    in: '10 WRITE "a,b",1,-2.5:WRITE:WRITE 3;"x"\n20 INPUT A$,B:PRINT A$;"|";B\n30 LINE INPUT C$:PRINT C$\nRUN\n"x, y",4\nP, "Q"',
+    out: '"a,b",1,-2.5\n\n3,"x"\n? "x, y",4\nx, y| 4 \n? P, "Q"\nP, "Q"\n' },
+  { name: 'loco-files-closed',
+    in: '10 ON ERROR GOTO 100:CLOSEIN:CLOSEOUT:PRINT EOF\n20 OPENIN "NO.FILE"\n30 INPUT #9,A\n40 PRINT #9,"x"\n50 LOAD "NO.FILE"\n60 END\n100 PRINT ERR;ERL:RESUME NEXT\nRUN',
+    out: '-1 \n 32  20 \n 31  30 \n 31  40 \n 32  50 \n' },
+  { name: 'loco-names-brackets-at',
+    in: '10 c.c=1:cursor.left=8:DIM m[3,2]:m[1,2]=5:PRINT c.c;cursor.left;m(1,2);@c.c<>0\n20 IFR=0THENPRINT"r0":WIDTH 60:RESTORE 40000:READ A:PRINT A\n30 INPUT ;B\n40000 DATA 9\nRUN\n3',
+    out: ' 1  8  5 -1 \nr0\n 9 \n? 3\n' },
   { name: 'loco-list',
     in: "10 ' note\n20 DATA 1, \"two\" ,3:READ A\n30 ON A GOSUB 100,200:WHILE A<1:WEND\n40 PRINT STRING$(2,\"x\");FNA(1);HEX$(&FF)\nLIST",
     out: '10 :REM note\n20 DATA 1, "two" ,3:READ A\n30 ON A GOSUB 100,200:WHILE A<1:WEND\n40 PRINT STRING$(2,"x");FNA(1);HEX$(255)\n' },
+];
+
+// Files (src/files.c): a host build reads and writes the current directory
+// (run-tests.mjs runs it in an empty one). Open CPC firmware has no
+// cassette or disc entries yet, so on cpc-fw only the errors above apply.
+export const fileCases = [
+  { name: 'files-stream-9',
+    in: '10 OPENOUT "T.TXT":PRINT #9,"line one";2:WRITE #9,"a,b",-1.5:PRINT #9,"last":CLOSEOUT\n20 OPENIN "T.TXT":LINE INPUT #9,A$:INPUT #9,B$,C\n30 WHILE NOT EOF:INPUT #9,D$:PRINT "[";D$;"]";:WEND:PRINT EOF:CLOSEIN\n40 PRINT A$;"|";B$;"|";C\n50 OPENOUT "T.TXT":OPENOUT "U.TXT"\nRUN',
+    out: '[last]-1 \nline one 2 |a,b|-1.5 \nFile already open in 50\n' },
+  { name: 'files-save-load-chain-merge',
+    in: '10 PRINT "one"\n20 PRINT "two":A=1\nSAVE "P.BAS"\nNEW\nLOAD "P.BAS"\nLIST\n30 PRINT "three"\nMERGE "P.BAS"\nLIST\n5 RUN "P.BAS":PRINT "not here"\nRUN\n5 CHAIN "P.BAS",20\nRUN\nOPENIN "P.BAS":LINE INPUT #9,L$:CLOSEIN:PRINT L$',
+    out: '10 PRINT "one"\n20 PRINT "two":A=1\n10 PRINT "one"\n20 PRINT "two":A=1\n30 PRINT "three"\none\ntwo\ntwo\n10 PRINT "one"\n' },
 ];

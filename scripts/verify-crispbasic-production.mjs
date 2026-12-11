@@ -1105,7 +1105,7 @@ async function compileBasicInEditor (page, evidence, record) {
     await waitForCodeStatus(page, /^C99 source is ready\./);
     assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
     const lock = JSON.parse(await readFile(resolve(root, 'crispbasic-compiler.lock.json'), 'utf8'));
-    const modules = Object.keys(lock.files).filter(name => /\.(mjs|json)$/.test(name));
+    const modules = Object.keys(lock.files).filter(name => /\.(m?js|json)$/.test(name));
     assert.equal(responses.length, modules.length, 'the browser must load every compiler module exactly once');
     record.compiler = {repository: lock.repository, commit: lock.commit, modules: []};
     for (const name of modules) {

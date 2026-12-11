@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Worker-owned command host. No source evaluation or runtime download occurs.
 import {runCompiledWasm} from './compiled-wasm.mjs';
+import {MAX_ELECTRON_REPLY_BYTES} from './compiled-wasm-electron.mjs';
 import {MAX_DEBUG_COMMAND_BYTES} from './debug-protocol.mjs';
 import {graphicsOperation} from './graphics-protocol.mjs';
 
@@ -66,25 +67,33 @@ function graphicsCallbacks(channel, envelope) {
     }};
 }
 
-function debugCallbacks(channel, envelope) {
+function debugCallbacks(channel, envelope, basic, electron) {
     if (channel === undefined) return {};
     const header = Int32Array.BYTES_PER_ELEMENT;
     if (typeof SharedArrayBuffer !== 'function' || !(channel instanceof SharedArrayBuffer) ||
-        channel.byteLength !== header + MAX_DEBUG_COMMAND_BYTES)
+        channel.byteLength !== header + (electron ? MAX_ELECTRON_REPLY_BYTES : MAX_DEBUG_COMMAND_BYTES))
         throw new TypeError('Invalid compiled WASM debug reply channel');
     const reply = new Int32Array(channel, 0, 1);
     const bytes = new Uint8Array(channel, header);
     const decoder = new TextDecoder();
     let sequence = 0;
-    return {onDebug(event) {
+    function stop(type, event, transfers) {
         Atomics.store(reply, 0, 0);
-        send({...envelope, type: 'debug', sequence: ++sequence, event: JSON.stringify(event)});
+        send({...envelope, type, sequence: ++sequence, event}, transfers);
         while (Atomics.load(reply, 0) === 0) Atomics.wait(reply, 0, 0);
         const size = Atomics.load(reply, 0);
         if (size < 1 || size > bytes.length) throw new Error('Debug host rejected the event');
-        const command = JSON.parse(decoder.decode(bytes.slice(0, size)));
-        return command.breakpoints ? command : command.command;
-    }};
+        return JSON.parse(decoder.decode(bytes.slice(0, size)));
+    }
+    return {
+        ...(basic && {onDebug(event) {
+            const command = stop('debug', JSON.stringify(event));
+            return command.breakpoints ? command : command.command;
+        }}),
+        ...(electron && {onElectronStop(event) {
+            return stop('electron', event, [event.memory.buffer, event.electron.pixels.buffer]);
+        }})
+    };
 }
 
 async function execute(message) {
@@ -97,12 +106,14 @@ async function execute(message) {
             !message.options || typeof message.options !== 'object' ||
             Object.hasOwn(message.options, 'simulationHost') ||
             Object.hasOwn(message.options, 'onStdout') || Object.hasOwn(message.options, 'onStderr') ||
-            Object.hasOwn(message.options, 'onGraphics') || Object.hasOwn(message.options, 'onDebug')) {
+            Object.hasOwn(message.options, 'onGraphics') || Object.hasOwn(message.options, 'onDebug') ||
+            Object.hasOwn(message.options, 'onElectronStop')) {
             throw new TypeError('Invalid compiled WASM worker start record');
         }
         const result = await runCompiledWasm(message.wasm, {
             ...message.options, ...streamingCallbacks(message.outputChannel, envelope),
-            ...graphicsCallbacks(message.graphicsChannel, envelope), ...debugCallbacks(message.debugChannel, envelope)
+            ...graphicsCallbacks(message.graphicsChannel, envelope),
+            ...debugCallbacks(message.debugChannel, envelope, message.basicDebug, message.liveElectron)
         });
         // The result workspace owns its byte arrays, so the parent can take
         // them directly before this worker exits.

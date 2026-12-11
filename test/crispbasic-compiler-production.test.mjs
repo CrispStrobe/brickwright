@@ -23,7 +23,7 @@ assert.ok(start >= 0, 'the production driver must contain the actual compiler sc
 const body = start + signature.lastIndexOf('{');
 const method = source.slice(start, body) + balancedFrom(source, body, '{', '}', signature);
 
-const isCompilerAsset = name => /\.(mjs|json)$/.test(name);
+const isCompilerAsset = name => /\.(m?js|json)$/.test(name);
 
 async function fixture(t, {script = method, missingModule = null, corruptModule = null,
     generatedOverride = null, retainedOverride = null} = {}) {

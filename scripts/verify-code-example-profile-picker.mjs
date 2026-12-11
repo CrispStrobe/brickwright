@@ -110,7 +110,10 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'riscv32');
     await openExamples();
     await quick.getByRole('button', {name: 'A first message', exact: true}).click();
-    assert.equal(await profile.inputValue(), 'bw-run-c-riscv');
+    // A machine with a single C profile only shows the compiler choice
+    // or hides the row. Check the actual Run selection in both cases.
+    assert.equal(await profile.count(), 0);
+    assert.equal(await run.inputValue(), 'bw-run-c-riscv');
     assert.equal(await page.getByTestId('bw-riscv-c-route').inputValue(), 'browser');
     await runSimulatorExample('riscv32', 'bw-run-c-riscv');
 
@@ -158,7 +161,8 @@ try {
         await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
         await openExamples();
         assert.equal(await quick.getByTestId('bw-catalog-panel').getAttribute('data-device'), id);
-        assert.equal(await profile.inputValue(), 'bw-run-c-spectrum');
+        assert.equal(await profile.count(), 0);
+        assert.equal(await run.inputValue(), 'bw-run-c-spectrum');
         const spectrumTitles = spectrumCExamples.map(example => example.title.en).sort();
         const quickTitles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
         assert.deepEqual(quickTitles.map(title => title.trim()).sort(), spectrumTitles, `${label} C examples`);
@@ -183,7 +187,7 @@ try {
     await gallery.getByTestId('bw-catalog-search').fill('Blink 0');
     const blink = gallery.getByTestId('bw-catalog-item').filter({hasText: 'Blink 0'});
     const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
-    const before = {machine: await machine.inputValue(), profile: await profile.inputValue(),
+    const before = {machine: await machine.inputValue(), profile: await run.inputValue(),
         source: await editor.innerText()};
     assert.ok(before.machine && before.machine !== 'arduino-uno', 'Blink 0 must require a machine switch');
     await page.evaluate(() => {
@@ -192,7 +196,7 @@ try {
     });
     await blink.click();
     await page.waitForFunction(() => /Blink 0.*switch from/i.test(window.__exampleProfileConfirmation || ''));
-    assert.deepEqual({machine: await machine.inputValue(), profile: await profile.inputValue(),
+    assert.deepEqual({machine: await machine.inputValue(), profile: await run.inputValue(),
         source: await editor.innerText()}, before, 'cancelling the example preserves the current Code session');
 
     await page.evaluate(() => {

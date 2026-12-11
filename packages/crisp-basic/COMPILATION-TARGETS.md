@@ -161,7 +161,11 @@ machine's **4 MiB** address space, entry `0x1000`, a 32 KiB stack, output ECALL
 GPIO service. The image JSON records these contracts. See the
 [freestanding platform guide](compiler-platforms/README.md).
 
-WASM commands use fixed 16 MiB linear memory and a 64 KiB stack by default.
+WASM commands use fixed 16 MiB linear memory by default.
+Programs using the graphics host reserve 1 MiB of that memory for the stack
+to support nested calls with strings. Console programs and custom budgets
+below 16 MiB default to 64 KiB. The build API accepts an explicit
+`stackBytes` override.
 `wasm32-wasi` is console-only. `wasm32-brickwright` additionally imports six
 functions from the **`crispbasic`** namespace: `pin_mode`, `digital_write`,
 `digital_read`, `digital_toggle`, `delay` and `millis`. The production

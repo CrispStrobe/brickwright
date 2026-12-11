@@ -1,5 +1,16 @@
 # Brickwright improvement plan
 
+## Electron in Code — 11 December 2026
+
+- [x] **ASM-11c** shares the [Electron debugger](docs/BBC-BASIC-6502.md#choose-how-to-run-electron) across the offline interpreter and two optional compiled Wasm targets. A single gallery feeds all three. Rewind and restore reproduce the paused CPU and live operand edits.
+- [x] **ASM-11e** carries language, visits, clock, cassette and book tours, and both DODGEMS records between activities. The execution copy retains physical source lines.
+- [x] **Debug compiled BASIC and 6502 together.** Both Wasm targets support F9 source breakpoints, F10 statement steps, F11 CPU steps, scalar and indexed array reads, operand edits and rewind across USR. [Walk through PIANO](docs/BBC-BASIC-6502.md#trace-a-piano-note-in-compiled-basic).
+- [x] **ASM-11e learner records.** [Starter progress](docs/BBC-BASIC-6502.md#save-completed-starter-work) carries PIANO, TURTLE, SKETCH, PATTERNS, KEYBOARD and eleven more activity records. Save a separate project copy or transfer a versioned JSON file. Restore does not execute a listing.
+- [x] **Qualify transfers locally.** All 152 listing and target combinations passed both ordinary and debug builds. Chromium completed all 19 Expanded activities across both targets and recovered their shared project offline.
+- [x] **Preserve the offline editor during project restore.** A missing optional chunk can no longer trigger cache deletion on a worker-controlled page without evidence of a new build. Chromium verified a second offline reload after the origin closed.
+- [x] **Trace [MARSLANDER](docs/BBC-BASIC-6502.md#change-gravity-in-marslander) in the editor.** Follow the English and German listings from a BASIC breakpoint to a 6502 operand edit. Keep the instruction highlighted through checkpoint replay, watch the velocity store and compare both results in BASIC. The production CI build now runs the compiled exercise against the pinned loopback service.
+- [ ] **Qualify the hosted editor.** Verify the deployed compiler accepts mixed debug requests, cancellation and project replay from the isolated editor. Keep the [original Electron RAM and timing work](docs/CODE-IDE-ROADMAP.md#ide-08--runtime-expansion) separate.
+
 ## Simulated CPC 6128 and C64 with open ROMs — checkpoint 2026-12-11
 
 The CPC 6128 and the C64 run in the browser on our chips fork. They use open ROMs: the Open CPC
@@ -185,9 +196,9 @@ Remaining gaps, in the order they will be taken
 
 Current CrispBASIC BBCSDL interpreter capabilities do not supply authored-source
 pause, step, breakpoints, frames or variables. The distinct
-[compiled native/WASI debug protocol](packages/crisp-basic/docs/debug-protocol.md)
-already provides supplier hooks; integrating them into Code remains a separate
-IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
+[compiled debugger](packages/crisp-basic/docs/debug-protocol.md)
+has reached the Electron profile on both Wasm targets. Integrating it into
+other Code profiles remains a separate IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
 any unmeasured hardware/mobile qualification.
 
 ## Code profile and example execution qualification

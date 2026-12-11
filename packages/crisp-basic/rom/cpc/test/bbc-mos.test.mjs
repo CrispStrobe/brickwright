@@ -197,3 +197,13 @@ test('BBC modes with 32 text rows spread them over the CPC\'s 25', async () => {
     assert.equal(rows[12], 'MID');      // 16 * 25 / 32
     assert.match(rows[24], /^END/);
 });
+
+test('HIMEM after boot: the free memory of a CPC 6128 (no disc ROM)', async () => {
+    // The firmware hands over the memory pool &0040-&ABFF and the static area
+    // &AC00-&B0FF; the layer keeps its variables in the static area and, like
+    // Locomotive BASIC's SYMBOL AFTER 240, leaves &AB80-&ABFF above HIMEM.
+    // BBC BASIC's HIMEM is the first byte above the program's memory, so &AB80
+    // here is Locomotive BASIC's HIMEM &AB7F.
+    const {out} = await run('10 PRINT ~HIMEM');
+    assert.match(out, /AB80\r\n$/);
+});

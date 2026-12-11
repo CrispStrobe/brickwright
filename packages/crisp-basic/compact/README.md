@@ -5,10 +5,10 @@ A small, portable, embeddable BASIC interpreter written in C89. One core
 same interpreter can serve as the ROM BASIC of an Amstrad CPC and run on CP/M,
 DOS, a Raspberry Pi Pico, an ESP32 or in WebAssembly. Today two ports exist:
 a host CLI (macOS, Linux, any hosted C89 compiler), the Z80/SDCC build for
-the CPC, as one flat image, as two 16 KiB ROMs, or as two 16 KiB ROMs on a
+the CPC, as one flat image, as two 16 KiB ROMs, or as three 16 KiB ROMs on a
 CPC firmware ([Open CPC firmware](https://github.com/CrispStrobe/open-cpc-firmware)),
 with screen, graphics and sound keywords, and a Commodore 64 program built
-with cc65, also with screen, graphics and sound keywords
+with llvm-mos (or cc65), also with screen, graphics and sound keywords
 ([`hal/c64/README.md`](hal/c64/README.md)).
 
 It grew out of the feasibility experiment in
@@ -60,7 +60,15 @@ A deliberately minimal, Locomotive/Microsoft-style subset:
 - **Locomotive extensions** (`src/loco.c`, built with `CB_LOCO`: the host
   CLI and the `cpc-fw` build). Keywords are stored as `K_EXT` plus one
   byte, so the core's token numbers are unchanged:
-  - language: `'` comments, `?` for `PRINT`, `&hex`, `&Hhex`, `&Xbinary`,
+  - language: `'` comments, keywords without a space after them as in
+    Locomotive listings (`FORn=0TO15`, `DIMvA(0,15)`, `PRINTA`,
+    `THENPRINT`, `IFA=LOTHEN`, `A=1ORB=2`, `READLO$(R)`: `THEN`/`ELSE`;
+    a keyword in capitals before a lower-case letter; in a word in
+    capitals, a keyword before another or a name before `THEN`/`ELSE`;
+    an operator after a value; a statement keyword at the start of a
+    statement before a name that is not assigned to; lower-case words
+    otherwise stay names), names with dots (`cursor.left`), `[ ]` as
+    brackets, `@var` (the address of a variable), `WIDTH` (ignored), `?` for `PRINT`, `&hex`, `&Hhex`, `&Xbinary`,
     `\` (integer division), `name%` integer variables and `DEFINT`/`DEFREAL`
     (assignment rounds to a 16-bit integer), `DEFSTR` (for the lines typed
     after it), `name!` = `name`, arrays of up to 3 dimensions (one dimension
@@ -69,8 +77,15 @@ A deliberately minimal, Locomotive/Microsoft-style subset:
     `WHILE`/`WEND`, `DEF FNname[(params)]=expr`, `ON ERROR GOTO` with
     `RESUME [NEXT|line]`, `ERR`, `ERL`, `MID$(a$,p[,n])=`,
     `EVERY`/`AFTER t[,timer] GOSUB` with `REMAIN` and `DI`/`EI` (checked
-    between lines), `CLEAR`, `MEMORY` (lowers the top of the string space,
-    so machine code can live above it), `HIMEM`, `FRE`, `CLEAR INPUT`;
+    between lines), `CLEAR`, `MEMORY` (moves the top of the string space,
+    so machine code can live above it; variables and strings stay, and only
+    an address in the arena below the program and its arrays is "Memory
+    full"; on `cpc-fw` real CPC addresses, HIMEM `&AB7F` at most, and an
+    address below the arena (`MEMORY &3FFF`) is accepted and leaves HIMEM as
+    it is: `POKE`, `CALL` and a binary `LOAD` into Compact's own RAM, `&4000`
+    up to HIMEM and `&AB80-&B0FF`, are "Memory full", RAM below `&4000` is
+    the program's), `HIMEM`,
+    `FRE`, `CLEAR INPUT`, `RUN line`;
   - functions: `RND[(x)]` and `RANDOMIZE [n]` (without n: seeded from
     `TIME`, no prompt), `ATN TAN FIX ROUND(x[,n]) CINT UNT MAX MIN PI`,
     `DEG`/`RAD`, `STRING$ SPACE$ INSTR UPPER$ LOWER$ HEX$ BIN$`;
@@ -87,25 +102,40 @@ A deliberately minimal, Locomotive/Microsoft-style subset:
     first; `@var` passes an address), `POS`/`VPOS`;
   - accepted and ignored: `KEY`, `SPEED KEY/WRITE`, `ZONE`, `CURSOR`,
     `TRON`/`TROFF`, `WAIT`, `OUT`, `MASK`, `ON BREAK`, `ON SQ`,
-    `ERROR`. Not there: files, `AUTO`/`RENUM`/`EDIT`, `XOR`, Locomotive's
-    exact `INPUT` prompt rules.
+    `ERROR`. Not there: `AUTO`/`RENUM`/`EDIT`, `XOR`, `LIST` ranges,
+    Locomotive's exact `INPUT` prompt rules;
+  - files (`src/files.c`, through the `HAL_HAS_FILES` hooks): `OPENIN`,
+    `OPENOUT`, `CLOSEIN`, `CLOSEOUT`, stream `#9` on `PRINT`, `WRITE`,
+    `INPUT` and `LINE INPUT`, `EOF`, `WRITE` (also to the screen), `LOAD
+    "file"` (a program as ASCII text) and `LOAD "file"[,addr]` (a binary
+    file), `SAVE "file"[,A|P]` (as text) and `SAVE "file",B,start,length[,entry]`,
+    `RUN "file"`, `CHAIN [MERGE] "file"[,line]`, `MERGE "file"`, `CAT`.
+    `INPUT` strips the quotes of a quoted item. Tokenized (non-ASCII)
+    Locomotive program files are a "File type error"; `CHAIN` does not keep
+    the variables. The host reads and writes the current directory; the
+    `cpc-fw` build calls the cassette entries (CAS IN/OUT OPEN, CHAR, DIRECT,
+    CLOSE, TEST EOF, CATALOG), which AMSDOS redirects to the disc, with 2 KB
+    buffers taken below `HIMEM` when first needed. Open CPC firmware has them
+    (from CrispStrobe/open-cpc-firmware#9) and keeps the files on the
+    emulator host through its file doorbell; with no host every file is
+    "File not found".
 
 ## Layout
 
 | path | contents |
 |---|---|
-| `src/hal.h` | the HAL: `hal_putc`, `hal_getc`, `hal_mark` (required); optional hooks behind `HAL_HAS_TIME` (`TIME`), `HAL_HAS_INKEY` (`INKEY$`), `HAL_HAS_GRAPHICS` (`CLS MODE INK BORDER PEN PAPER LOCATE PLOT DRAW MOVE`), `HAL_HAS_SOUND` (`SOUND`), `HAL_HAS_ENVELOPES` (`SOUND` envelopes and noise, `ENV`, `ENT`), `HAL_HAS_BREAK` (stop a program: "Break in N"), `HAL_HAS_PEEKPOKE`, and `HAL_ECHO` (the core echoes and edits typed lines) |
-| `src/*.c` | the portable core. Hot: `fp` `fpio` `fmath` `fconsts` (float), `strs` (strings + GC), `expr` (evaluator), `stmt` (run loop and hot statements), `prog` (token skipping, line lookup). Cold: `token` (keywords, tokenizer, LIST, line store), `repl` (REPL, `INPUT`, `DIM`, `LIST`), `machine` (screen, graphics, sound and clock keywords over the HAL hooks). Common: `out` (console output) |
+| `src/hal.h` | the HAL: `hal_putc`, `hal_getc`, `hal_mark` (required); optional hooks behind `HAL_HAS_TIME` (`TIME`), `HAL_HAS_INKEY` (`INKEY$`), `HAL_HAS_GRAPHICS` (`CLS MODE INK BORDER PEN PAPER LOCATE PLOT DRAW MOVE`), `HAL_HAS_SOUND` (`SOUND`), `HAL_HAS_ENVELOPES` (`SOUND` envelopes and noise, `ENV`, `ENT`), `HAL_HAS_BREAK` (stop a program: "Break in N"), `HAL_HAS_PEEKPOKE`, `HAL_HAS_LOCO` and `HAL_HAS_FILES` (the Locomotive extras and files), and `HAL_ECHO` (the core echoes and edits typed lines) |
+| `src/*.c` | the portable core. Hot: `fp` `fpio` `fmath` `fconsts` (float), `strs` (strings + GC), `expr` (evaluator), `stmt` (run loop and hot statements), `prog` (token skipping, line lookup). Cold: `token` (keywords, tokenizer, LIST, line store), `repl` (REPL, `INPUT`, `DIM`, `LIST`), `machine` (screen, graphics, sound and clock keywords over the HAL hooks), `loco` and `files` (the Locomotive extensions and file keywords, `CB_LOCO`). Common: `out` (console output) |
 | `src/z80/fp_z80.s` | hand-written Z80 add/sub/mul/div/compare (`-DFP_ASM`), 951 bytes, `__sdcccall(1)` ABI |
 | `hal/host/` | `hal_host.c` (stdio CLI) and `build.sh` |
 | `hal/cpc/` | `hal_cpc.c` (RAM-ring console for the test harness), start-up code (`crt0.s` flat, `crt0_banked.s` + `bank.s` two-ROM), the firmware-hosted port (`hal_fw.c`, `fw.s` jumpblock calls, `crt0_fw.s`/`crt0_fw_cold.s` ROM headers and start-up) and `build.sh` |
-| `hal/c64/` | `hal_c64.c` + `kernal.s` (KERNAL jump table), `gfx_c64.c` + `bitmap.s` (VIC-II text and hires bitmap), `sound_c64.c` + `sound.s` (SID: `SOUND`, `ENV`, `ENT`), `c64.cfg`, `build.sh` (cc65): `build/c64/cbasic.prg`; see its README |
-| `src/m6502/fp_6502.s` | hand-written 6502 add/sub/mul/div/compare/copy (`-DFP_ASM -DFP_ASM_COPY`), cc65 ABI |
+| `hal/c64/` | `hal_c64.c` + `kernal.s` (KERNAL jump table), `gfx_c64.c` + `bitmap.s` (VIC-II text and hires bitmap), `sound_c64.c` + `sound.s` (SID: `SOUND`, `ENV`, `ENT`), `c64.cfg` (cc65), `build.sh` (llvm-mos, or `build.sh cc65`): `build/c64/cbasic.prg`; see its README |
+| `src/m6502/fp_6502.s` | hand-written 6502 add/sub/mul/div/compare/copy (`-DFP_ASM -DFP_ASM_COPY`), ca65 source, cc65 ABI; for llvm-mos translated by `tools/ca65-gnu.mjs`, its ABI under `.ifdef LLVM_MOS` |
 | `harness/c64.mjs`, `tests/run-c64.mjs`, `tests/c64-keywords.mjs`, `bench/run-bench-c64.mjs` | C64 build on the floooh/chips C64 core with Pascual's open ROMs |
 | `tests/` | `cases.mjs` (the 24 regression programs), `run-tests.mjs`, `run-z80.sh`, `fw-keywords.mjs` (keywords on the firmware), `accuracy.mjs` |
 | `harness/cpc.mjs` | runs an image on the floooh/chips CPC 6128 core (bw-chips Wasm) with RAM-ring console I/O and tick-exact timing |
 | `harness/cpc-fw.mjs` | boots a CPC firmware with the `cpc-fw` ROMs on the same core: input typed on the emulated keyboard, output collected at `hal_putc`, screen read back from RAM bank 3 (pixels, or text with the firmware font), audio samples |
-| `bench/` | the brief's four micro-benchmarks, Rugg/Feldman BM1-7 and PCW BM8 |
+| `bench/` | the brief's four micro-benchmarks, Rugg/Feldman BM1-7 and PCW BM8; `run-bench.mjs` (flat and `banked`), `run-bench-fw.mjs` (`cpc-fw`, on the firmware), `run-bench-c64.mjs` |
 | `tools/` | `gen_consts.py` (float constants), `sizes.mjs`, `bench-table.mjs`, `bank.mjs` (banked build), SDCC 4.5 miscompile repros |
 
 Host builds keep 16-bit "pointers" inside the program arena as offsets, so the
@@ -124,13 +154,18 @@ node compact/tests/accuracy.mjs # SIN/COS/SQR/EXP/LOG against IEEE doubles
 BW_CHIPS=/path/to/chips/dist/web npm run test:compact-z80      # release + banked images
 BW_CHIPS=... COMPACT_Z80_VARIANTS="asm banked-asm" npm run test:compact-z80   # fast compile
 sh compact/hal/cpc/build.sh banked && BW_CHIPS=... npm run bench:compact-z80
+sh compact/hal/cpc/build.sh cpc-fw && BW_CHIPS=... CPC_FIRMWARE=... npm run bench:compact-cpc-fw   # on the firmware
 
 # on Open CPC firmware (CrispStrobe/open-cpc-firmware: ./build.sh): adds the
 # cpc-fw build to the default variants and runs tests/fw-keywords.mjs on it
+# (the extension ROM, cpc-ext.rom beside the firmware or CPC_EXT, goes in
+# slot 7; the cpc-fw build starts it with KL ROM WALK)
 BW_CHIPS=... CPC_FIRMWARE=.../build/cpc-firmware.rom CPC_FONT=.../font/charset.bin \
   npm run test:compact-z80
-# Commodore 64 (cc65; C64_ROMS = dir with kernal.bin, basic.bin, chargen.bin)
+# Commodore 64 (llvm-mos SDK in $LLVM_MOS or ~/.cache/llvm-mos-sdk*/llvm-mos;
+# C64_ROMS = dir with kernal.bin, basic.bin, chargen.bin)
 BW_CHIPS=... C64_ROMS=... npm run test:compact-c64
+BW_CHIPS=... C64_ROMS=... npm run test:compact-c64-cc65   # the cc65 fallback
 ```
 
 `compact/hal/cpc/build.sh VARIANT` builds:
@@ -141,7 +176,7 @@ BW_CHIPS=... C64_ROMS=... npm run test:compact-c64
 | `banked` | `build/cpc-banked` | the same code as two 16 KiB ROMs + common RAM code |
 | `asm`, `banked-asm` | `build/cpc-asm`, `build/cpc-banked-asm` | as above with SDCC's default allocator: much faster to compile, about 6% larger |
 | `c` | `build/cpc-c` | pure C float core: the portability baseline |
-| `cpc-fw`, `cpc-fw-asm` | `build/cpc-fw`, `build/cpc-fw-asm` | two upper ROMs on a CPC firmware's jumpblock, with the machine keywords (release flags / default allocator) |
+| `cpc-fw`, `cpc-fw-asm` | `build/cpc-fw`, `build/cpc-fw-asm` | three upper ROMs on a CPC firmware's jumpblock, with the machine keywords and the Locomotive extensions (release flags / default allocator) |
 
 SDCC rules (measured in the experiment): keep the default `__sdcccall(1)`
 ABI (smaller, the only ABI the shipped runtime supports, and it makes the
@@ -184,18 +219,21 @@ regression suite runs on every Z80 image, not only on the host.
 
 ## On a CPC firmware (`cpc-fw`)
 
-The same two ROMs, run by a CPC firmware in the lower ROM. Developed and
+The `banked` build's two ROMs plus a third, run by a CPC firmware in the lower ROM. Developed and
 tested on [Open CPC firmware](https://github.com/CrispStrobe/open-cpc-firmware)
 (BSD-3, clean-room); only documented jumpblock entries are called.
 
 | region | contents |
 |---|---|
-| lower ROM | the firmware: its interrupt handler at `&0038` and every jumpblock target; never switched off, so RAM `&0000-&3FFF` is not used |
-| ROM 1, upper slot 0 | foreground ROM header (type 0, entry `JP` at `&C006`), the hot core, and at its end a copy of the common code |
-| ROM 2, upper slot 1 | background ROM header (claims no memory), then the cold code, `machine.c`, `loco.c` and `hal_fwx.c` |
-| RAM `&4000-` | variables, program arena and strings (20 KB), the 2 KB user character table, then the stack down from the common code |
-| RAM `&B000-&B7FF` | common code (start-up, HAL, output, SDCC runtime, bank trampolines), copied from ROM 1 at start (`crt0_fw.s`; `tools/bank.mjs split-fw` stores it and patches its address and length into the header at `&C009`) |
-| RAM `&B800-&BFFF` | the firmware's variables and jumpblock |
+| lower ROM | the firmware: every jumpblock target; switched in by the jumpblock's LOW JUMPs while a firmware routine runs, off otherwise (the firmware enters ROM 1 so, as on a 6128). RAM `&0000-&3FFF` is not used: data passed to the firmware must lie in the central 32K |
+| ROM 1, upper slot 0 | foreground ROM header (type 0, entry `JP` at `&C006`), the hot core |
+| ROM 2, upper slot 1 | background ROM header (claims no memory), then the cold code: `token.c`, `repl.c`, `--opt-code-size` |
+| ROM 3, upper slot 2 | background ROM header (`crt0_fw_rom3.s`, claims no memory), the machine keywords (`machine.c`), the Locomotive extensions (`loco.c`) and file keywords (`files.c`), the Locomotive extensions' firmware hooks (`hal_fwx.c`, `fwx.s`), and at its end a copy of the common code |
+| RAM `&4000-&47FF` | common code (start-up, HAL, output, SDCC runtime, bank trampolines and stubs), copied from ROM 3 at start (`crt0_fw.s` copies a 15-byte loader to `&4800` and runs it, as ROM 3 replaces ROM 1 while it reads; `tools/bank.mjs split-fw` stores the block and patches its address and length into ROM 1's header at `&C009`) |
+| RAM `&4800-` | variables, the 2 KB user character table and the other data |
+| RAM `&6180-&AC7F` | the program arena (programs, arrays, strings; 19,200 bytes), at a fixed address: its top 256 bytes, from `&AB80`, are the direct-mode line, so `HIMEM` is `&AB7F` after boot, as on a CPC 6128 without a disc ROM, and `MEMORY` takes real addresses |
+| RAM `&AC80-&B0FF` | the stack, in the static area `&AC00-&B0FF` the firmware leaves to the foreground program |
+| RAM `&B100-&BFFF` | the firmware's variables, jumpblocks and machine stack (the 6128 memory map) |
 
 - HAL (`hal/cpc/hal_fw.c`, `fw.s`): console through TXT OUTPUT and KM WAIT
   CHAR, `INKEY$` through KM READ CHAR, `TIME` through KL TIME PLEASE,
@@ -218,10 +256,10 @@ tested on [Open CPC firmware](https://github.com/CrispStrobe/open-cpc-firmware)
 - The build has the Locomotive extensions (`CB_LOCO`, `HAL_HAS_LOCO`,
   `HAL_HAS_PEEKPOKE`): their firmware hooks are in `hal/cpc/hal_fwx.c`,
   which calls each documented entry through `fw_call` (`fwx.s`) with a
-  register block, from ROM 2. `PEEK` reads RAM under both ROMs (switched
-  out for the read, from common RAM code); `POKE` writes RAM. `CALL`
-  passes A, IX and DE as Locomotive BASIC does. The program arena is 20 KB
-  (`ARENA_SIZE=20480`), with 200 variables. ESC pauses a running program;
+  register block, from ROM 3. `PEEK` reads RAM under the ROMs (switched
+  out for the read, through the firmware's RAM LAM restart); `POKE` writes RAM. `CALL`
+  passes A, IX and DE as Locomotive BASIC does. The program arena is 19,200
+  bytes (`ARENA_SIZE=19200`, ending at `&AC80`), with 200 variables. ESC pauses a running program;
   a second ESC breaks, any other key carries on.
 - Firmware entries used beyond milestone 2 (Open CPC firmware has them
   from its Locomotive-gaps milestone): GRA SET ORIGIN, GRA WIN
@@ -229,12 +267,43 @@ tested on [Open CPC firmware](https://github.com/CrispStrobe/open-cpc-firmware)
   SCR ACCESS, SCR SET FLASHING, TXT STR SELECT, TXT SET GRAPHIC, TXT SET M
   TABLE, TXT SET MATRIX, TXT WIN ENABLE, TXT GET CURSOR, TXT RD CHAR, KM GET JOYSTICK, KM FLUSH,
   MC WAIT FLYBACK, SOUND CHECK, SOUND RELEASE. On a firmware without one,
-  the entry returns at once and the keyword does nothing.
-- The two ROMs are nearly full: `cpc-fw` (release flags) fits, the fast
-  `cpc-fw-asm` variant no longer does (with SDCC's default allocator ROM 2
-  comes out about 600 bytes too large), so it only checks that the code
-  compiles.
-- Tests: `harness/cpc-fw.mjs` boots the firmware and both ROMs on the
+  the entry returns at once and the keyword does nothing. `fw_call` enters
+  every entry with carry and zero clear, so a missing entry that reports
+  success in the carry (TXT RD CHAR, GRA FILL, the cassette entries) fails.
+- Files: CAS IN OPEN, CAS IN CHAR, CAS TEST EOF, CAS IN DIRECT, CAS IN
+  CLOSE/ABANDON, CAS OUT OPEN, CAS OUT CHAR, CAS OUT DIRECT, CAS OUT
+  CLOSE/ABANDON and CAS CATALOG, as SOFT 968 documents them. Open CPC
+  firmware has them (CrispStrobe/open-cpc-firmware#9): it keeps files on the
+  emulator host through a request block at `&B580` (its README, "Files"),
+  as AMSDOS-style files (a 128-byte header record before anything but ASCII).
+  `harness/cpc-fw.mjs` is such a host (`mountFiles`: names to strings for
+  text files or `{ type, addr, data }` for binary ones; written files appear
+  in it), and `tests/fw-keywords.mjs` runs the file keywords on the
+  firmware's own entries.
+- Three ROMs: until December 2026 the build had two, and both were full
+  (103 and 82 bytes free), which blocked new keywords. ROM 3 takes the
+  machine keywords and their firmware hooks out of ROM 2 and the stored
+  common code out of ROM 1, so each ROM now has room (sizes below). A call
+  into ROM 3 goes through `far2` like the others (`hal/cpc/bank.s`,
+  `tools/bank.mjs`: 74 stubs instead of 52); only the machine keywords and
+  graphics/sound hooks live there, never the run loop, so the hot path is
+  unchanged (`bench/run-bench-fw.mjs`, below). The common block grew to
+  1,936 bytes (`&4000-&478F`), 112 bytes below the data at `&4800` (`DATA`
+  in `build.sh`). Until December 2026 it ran at `&B000-&B78F`, below the
+  firmware's old RAM at `&B800`, with a 20,480-byte arena wherever the linker
+  put it; the 6128 memory map moved the firmware down to `&B100` and the
+  arena to a fixed `&6180-&AC7F` (19,200 bytes, 1,280 fewer).
+- The Locomotive extensions (`loco.c`) moved from ROM 2 to ROM 3 with the
+  file keywords (`files.c`), when the `cpc-fw-asm` variant's ROM 2 ran out
+  of room. They were cross-bank calls from the run loop in ROM 2 too, so a
+  `READ` or `WHILE` costs the same bank switch as before.
+- The fast `cpc-fw-asm` variant (SDCC's default allocator) fits again
+  (ROM 1 993, ROM 2 8,432, ROM 3 991 bytes free, with the file keywords)
+  and runs the same tests;
+  with two ROMs its ROM 2 came out about 600 bytes too large.
+- Loaders need all three ROMs: `slot0.rom`, `slot1.rom` and `slot2.rom` in
+  upper slots 0, 1 and 2 (`harness/cpc-fw.mjs`).
+- Tests: `harness/cpc-fw.mjs` boots the firmware and the three ROMs on the
   floooh/chips core. `tests/run-tests.mjs` types each regression program on
   the emulated keyboard and compares the output collected at `hal_putc`
   (minus the echo of the typed command lines); `tests/fw-keywords.mjs`
@@ -242,7 +311,8 @@ tested on [Open CPC firmware](https://github.com/CrispStrobe/open-cpc-firmware)
   `LOCATE` and `PEN`/`PAPER` on the screen, `INK`/`BORDER` on the rendered
   frame, `INKEY$`, `SOUND` in the audio samples (the queue, `ENV` volume
   steps, `ENT` pitch, noise), `ENV`/`ENT` in `LIST`, ESC breaking a running
-  program, the cursor blob, `TIME` against emulated time, and DEL.
+  program, the cursor blob, `TIME` against emulated time, DEL, `MEMORY`,
+  and the file keywords on the harness's stand-in cassette entries.
 
 ## Measurements
 
@@ -259,9 +329,11 @@ Sizes (bytes of ROM: code, constants, initialisers and SDCC runtime):
 | `banked`: ROM 1 (slot 0, hot) | 12,818 | 3.5 KB free |
 | `banked`: ROM 2 (slot 1, cold) | 4,590 | 11.8 KB free (incl. `machine.c`) |
 | `banked`: common (RAM `&0000`) | 1,256 | start-up, HAL, output, SDCC runtime (666), 20 stubs + trampolines |
-| `cpc-fw`: ROM 1 (slot 0) | 16,281 | hot core 14,485 (with ATN/FIX/ROUND) + common copy 1,796; 103 B free |
-| `cpc-fw`: ROM 2 (slot 1) | 16,302 | cold code, `machine.c`, `loco.c` (Locomotive extensions) and their firmware hooks, `--opt-code-size`; 82 B free |
-| `cpc-fw`: common (RAM `&B000-&B703`) | 1,796 | firmware HAL, output, SDCC runtime, stubs + trampolines; data `&4000-&A808` (20 KB arena) |
+| `cpc-fw`: ROM 1 (slot 0) | 14,772 | hot core (with ATN/FIX/ROUND); **1,612 B free** |
+| `cpc-fw`: ROM 2 (slot 1) | 7,169 | cold code (`token.c`, `repl.c`), `--opt-code-size`; **9,215 B free** |
+| `cpc-fw`: ROM 3 (slot 2) | 14,686 | `machine.c`, `loco.c`, `files.c`, `hal_fwx.c`, `fwx.s` 12,825 + common copy 1,861; **1,698 B free** |
+| `cpc-fw`: common (RAM `&4000-&4744`) | 1,861 | firmware HAL, output, SDCC runtime, 59 stubs + trampolines; data from `&4800`, arena `&6180-&AC7F` (19,200 B) |
+| `cpc-fw` with two ROMs (before ROM 3) | 16,281 + 16,302 | ROM 1 (hot core + common copy 1,796) 103 B free, ROM 2 (cold code, `machine.c`, `loco.c`, hooks) 82 B free |
 | `asm` (flat, default allocator) | 18,452 | |
 | `c` (flat, pure C float core) | 20,256 | links only SDCC's 16x16->32 multiply helper, no `__mullong` |
 
@@ -286,6 +358,33 @@ no cross-bank call happens inside a running program except `INPUT`, `DIM`,
 | BM7 | 32.08 | 28.16 | 28.16 | 29 | 1.11 | 0.97 | 0.97 |
 | BM8 | 4.36 | 4.00 | 4.00 | 34 | 0.13 | 0.12 | 0.12 |
 | geo-mean BM1-7 vs Locomotive |  |  |  | | **1.05** | **1.01** | **1.01** |
+
+On the firmware (`cpc-fw`, `bench/run-bench-fw.mjs`: the program typed on
+the emulated keyboard of a CPC 6128 with Open CPC firmware, time between the
+two `hal_mark()` calls around `RUN`, to 20 us, including the firmware's
+interrupts), before and after the third ROM. The hot path is the same code
+(ROM 1 only gained 27 bytes of start-up: the loader that copies the
+common code from ROM 3), and no benchmark calls into
+ROM 3; the times agree within 0.2 ms (the 20 us measuring step and where
+the interrupts fall). The firmware's 300 Hz interrupt (keyboard scan, sound,
+timers) and its TXT OUTPUT make these slower than the RAM-console `banked`
+column above.
+
+| benchmark | two ROMs (s) | three ROMs (s) | Locomotive (s) | three ROMs / Loco |
+|---|---:|---:|---:|---:|
+| a FOR+arith (1000) | 4.258 | 4.258 |  |  |
+| b string concat (1000) | 6.807 | 6.807 |  |  |
+| c SIN+SQR (100) | 3.495 | 3.495 |  |  |
+| d GOSUB (1000) | 1.680 | 1.680 |  |  |
+| BM1 | 1.110 | 1.110 | 1.1 | 1.01 |
+| BM2 | 4.580 | 4.580 | 3.4 | 1.35 |
+| BM3 | 12.380 | 12.380 | 9.2 | 1.35 |
+| BM4 | 13.066 | 13.066 | 9.7 | 1.35 |
+| BM5 | 14.268 | 14.268 | 10.3 | 1.39 |
+| BM6 | 22.413 | 22.413 | 19.2 | 1.17 |
+| BM7 | 37.957 | 37.957 | 29.0 | 1.31 |
+| BM8 | 4.385 | 4.385 | 34 | 0.13 |
+| geo-mean BM1-7 vs Locomotive | | | | **1.27** |
 
 Since the experiment: the three hot-path fixes (a 16-bit `f_to_s16`, a 16-bit
 int-to-float path, a table-driven operator precedence) take 12% off BM7, 8%

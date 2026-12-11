@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "name": "Electron-inspired starter programs",
+  "license": "BSD-3-Clause",
+  "implementation": {
+    "status": "functional-prototypes",
+    "visualFidelity": "not-original-screen-reproductions"
+  },
+  "historicalInventory": {
+    "advertisedCount": 19,
+    "identifiedCount": 19,
+    "implementedCount": 19,
+    "mainCount": 15,
+    "bookCount": 4,
+    "reconciled": true,
+    "physicalTapeEditionVerified": false,
+    "identifiedButUnimplemented": [],
+    "note": "The inspected English INTRO menu lists 15 main names, including BYE; four book activities bring the identified total to 19. This reconciles the names, but the exact physical tape edition has not been verified."
+  },
+  "targets": {
+    "bbcsdl-full-native": "linux-x64-validated",
+    "original-electron": "unqualified",
+    "browser": "chromium-intro-tours-18-standalone-en-de",
+    "brickwright": "integration-branch-18-en-de-40x32-chromium",
+    "crispbasic-compact": "unqualified",
+    "independent-compiler": "unqualified"
+  },
+  "programs": [
+    {
+      "id": "intro",
+      "historicalName": "INTRO",
+      "file": "intro.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "See the welcome demonstration",
+      "controls": "G tour. Space browse. L EN/DE. Q quit.",
+      "try": "Press G then H for the first steps."
+    },
+    {
+      "id": "keyboard",
+      "historicalName": "KEYBOARD",
+      "file": "keyboard.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Train the keys you find tricky",
+      "controls": "7 coach. 8 course. 9 stats. 0 custom.",
+      "try": "9 then S plan, F fingers, H history."
+    },
+    {
+      "id": "sketch",
+      "historicalName": "SKETCH",
+      "file": "sketch.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented",
+      "summary": "Draw in colour; undo and redo",
+      "controls": "1-7 ink. 8 move. R mirror. G fill. H.",
+      "try": "Draw a house, undo a line, redo it."
+    },
+    {
+      "id": "piano",
+      "historicalName": "PIANO",
+      "file": "piano.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented",
+      "summary": "Play, record and replay a tune",
+      "controls": "Tab layout. 1 edit. 3 ear test. ? help",
+      "try": "Play A S D F G. Return to replay."
+    },
+    {
+      "id": "dodgems",
+      "historicalName": "DODGEMS",
+      "file": "dodgems.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented",
+      "summary": "Outsmart a rival on two courses",
+      "controls": "P pause. J junction. U undo. H help.",
+      "try": "T J I L F finds the split. V swaps."
+    },
+    {
+      "id": "biorhythms",
+      "historicalName": "BIORHYTHMS",
+      "file": "biorhythms.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Explore dates and sine curves",
+      "controls": "Return demo. Arrows browse. 1-3 focus.",
+      "try": "Try 28/02/2000 and 01/03/2000."
+    },
+    {
+      "id": "clock",
+      "historicalName": "CLOCK",
+      "file": "clock.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented",
+      "summary": "Hands, digits and a shared time",
+      "controls": "1 hands. 2 digits. 3 both. L lesson.",
+      "try": "Set 23:59:55; watch midnight pass."
+    },
+    {
+      "id": "gomoku",
+      "historicalName": "GOMOKU",
+      "file": "gomoku.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented",
+      "summary": "Test a move or play five in a row",
+      "controls": "L level. E test. Space place. V wins.",
+      "try": "Try T three times, then H and E."
+    },
+    {
+      "id": "message",
+      "historicalName": "MESSAGE",
+      "file": "message.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Learn the cassette controls",
+      "controls": "Space flip. L practise. Q finish.",
+      "try": "In the lab, stop before you flip."
+    },
+    {
+      "id": "patterns",
+      "historicalName": "PATTERNS",
+      "file": "patterns.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented",
+      "summary": "Make a new kaleidoscope",
+      "controls": "F family. G guides. S save. B compare.",
+      "try": "Type 34, F twice, D. Count the petals."
+    },
+    {
+      "id": "marslander",
+      "historicalName": "MARSLANDER",
+      "file": "marslander.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented",
+      "summary": "Read the instruments, land safely",
+      "controls": "Z/X rotate. Space puff. B burn. L log.",
+      "try": "T demo. E trek. M landing lab."
+    },
+    {
+      "id": "bugzap",
+      "historicalName": "BUGZAP",
+      "file": "bugzap.bas",
+      "group": "main",
+      "specification": "specs/games.md",
+      "status": "implemented",
+      "summary": "Aim, fire and build a hit streak",
+      "controls": "Z/X move. Space fire. C test. L log.",
+      "try": "T M relay. J steps. Enter advances."
+    },
+    {
+      "id": "island",
+      "historicalName": "ISLAND",
+      "file": "island.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented",
+      "summary": "Explore waves and sail a course",
+      "controls": "W waves. S sail. T wind. H help.",
+      "try": "Pause, change the waves and step."
+    },
+    {
+      "id": "planets",
+      "historicalName": "PLANETS",
+      "file": "planets.bas",
+      "group": "main",
+      "specification": "specs/graphics.md",
+      "status": "implemented",
+      "summary": "Orbits, wire spheres and depth",
+      "controls": "J contact. V orbits. E ellipse. H help",
+      "try": "Try V, 4, E five times. Compare A, F."
+    },
+    {
+      "id": "bye",
+      "historicalName": "BYE",
+      "file": "bye.bas",
+      "group": "main",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Code your own farewell",
+      "controls": "L lab. N ideas. Space farewell.",
+      "try": "In the lab edit, step, then run."
+    },
+    {
+      "id": "greeter",
+      "historicalName": "GREETER",
+      "file": "greeter.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Teach and test a greeting",
+      "controls": "T teach. L moods. D rules. P predict.",
+      "try": "Enter a name, then D to design rules."
+    },
+    {
+      "id": "rivergame",
+      "historicalName": "RIVERGAME",
+      "file": "rivergame.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Build a puzzle or solve five",
+      "controls": "L lab. B guide. H hint. U undo.",
+      "try": "D to design. K to enter a code."
+    },
+    {
+      "id": "turtle",
+      "historicalName": "TURTLE",
+      "file": "turtle.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Draw with commands and repeats",
+      "controls": "F/B steps. GRID or FREE. LIST shapes.",
+      "try": "A square: REPEAT 4 [F 140; L 90]"
+    },
+    {
+      "id": "solver",
+      "historicalName": "SOLVER",
+      "file": "solver.bas",
+      "group": "book",
+      "specification": "specs/teaching.md",
+      "status": "implemented",
+      "summary": "Build a maze; step through search",
+      "controls": "T walk. Enter commands. G free. P run.",
+      "try": "Enter, then MAZE 7, then LAB."
+    }
+  ]
+}

@@ -8,9 +8,9 @@
 # which ROM 1 copies to CB_BASE when it starts.
 import re, sys
 
-CB_BASE = 0xB640
+CB_BASE = 0xAD40
 SIZE = 18
-CB_END = 0xB700
+CB_END = 0xAE00
 
 def names(path, kind):
     out = []

@@ -6,6 +6,9 @@
 
 jmp_buf errjb;
 u8 ibuf[LINEMAX + 1];
+#ifdef CB_LOCO
+u8 line_in;
+#endif
 
 /* Read one line of at most `max` characters into ibuf. Returns 0 at end of
    input before any character. With HAL_ECHO the console does not echo, so
@@ -15,6 +18,9 @@ static u8 get_line(u8 max)
 {
     u8 n = 0;
     int c;
+#ifdef CB_LOCO
+    if (cur_stream == 9) return file_line(ibuf, max);   /* INPUT #9: a line of the file */
+#endif
     for (;;) {
         c = hal_getc();
         if (c < 0) { if (!n) { ibuf[0] = 0; return 0; } break; }
@@ -42,6 +48,12 @@ void do_input(void)
 {
     u8 kind, *slot;
     const char *p;
+#ifdef CB_LOCO
+    u8 li = line_in, f = cur_stream == 9;
+    line_in = 0;
+    if (*tp == ';') tp++;                   /* INPUT ;a: no new line (ignored) */
+    if (f) goto read;
+#endif
     if (*tp == '"') {
         tp++;
         while (*tp && *tp != '"') out_c((char)*tp++);
@@ -49,27 +61,45 @@ void do_input(void)
         if (*tp == ';' || *tp == ',') tp++;
     }
     out_s("? ");
+#ifdef CB_LOCO
+read:
+#endif
     get_line(LINEMAX);
 #ifndef HAL_ECHO
-    col = 0;
-    out_s((char *)ibuf); out_c('\n');
+#ifdef CB_LOCO
+    if (!f)
+#endif
+    { col = 0; out_s((char *)ibuf); out_c('\n'); }
 #endif
     p = (const char *)ibuf;
     for (;;) {
         slot = lvalue(&kind);
         while (*p == ' ') p++;
+#ifdef CB_LOCO
+        if (!*p && f && p != (const char *)ibuf) { get_line(LINEMAX); p = (const char *)ibuf; }   /* the next line of the file */
+#endif
         if (kind == T_NVAR || kind == T_NARR) {
             u8 neg = *p == '-';
             if (neg) p++;
             p = f_parse(p, slot);
             if (neg) f_neg(slot);
         } else {
-            const char *s = p;
+            const char *s = p, *e;
             u8 *d;
-            while (*p && *p != ',') p++;
-            d = str_alloc((u8)(p - s));       /* arrays/vars don't move */
-            memcpy(d, s, (u8)(p - s));
-            slot[0] = (u8)(p - s); SETP(slot + 1, d);
+#ifdef CB_LOCO
+            if (li) { while (*p) p++; e = p; }
+            else if (*p == '"') {             /* "quoted, with commas" */
+                s = ++p;
+                while (*p && *p != '"') p++;
+                e = p;
+                if (*p) p++;
+                while (*p && *p != ',') p++;
+            } else
+#endif
+            { while (*p && *p != ',') p++; e = p; }
+            d = str_alloc((u8)(e - s));       /* arrays/vars don't move */
+            memcpy(d, s, (u8)(e - s));
+            slot[0] = (u8)(e - s); SETP(slot + 1, d);
         }
         while (*p == ' ') p++;
         if (*p == ',') p++;

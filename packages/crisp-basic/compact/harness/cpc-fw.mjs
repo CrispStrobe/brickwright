@@ -1,7 +1,8 @@
 // cpc-fw.mjs -- run the firmware-hosted CrispBASIC Compact build (build.sh
 // cpc-fw) on the floooh/chips CPC 6128 core (bw-chips Wasm) with a CPC
 // firmware in the lower ROM: Open CPC firmware (CrispStrobe/open-cpc-firmware,
-// BSD-3), never an Amstrad ROM. ROM 1 goes in upper slot 0, ROM 2 in slot 1.
+// BSD-3), never an Amstrad ROM. ROM 1 goes in upper slot 0, ROM 2 in slot 1,
+// ROM 3 in slot 2.
 //
 // Input is typed on the emulated keyboard, so it goes through the firmware's
 // keyboard scan and KM WAIT CHAR like a user's. Output is collected exactly
@@ -12,6 +13,7 @@
 //   BW_CHIPS     directory with bw-chips.mjs (CrispStrobe/chips, bw-web, dist/web)
 //   CPC_FIRMWARE the firmware ROM (open-cpc-firmware build/cpc-firmware.rom)
 //   CPC_FONT     its font (open-cpc-firmware font/charset.bin), for screen text
+//   CPC_EXT      its extension ROM for slot 7 (default: cpc-ext.rom beside CPC_FIRMWARE)
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,6 +27,10 @@ for (const v of ['BW_CHIPS', 'CPC_FIRMWARE']) {
 const { default: createBwChips } = await import(pathToFileURL(path.resolve(process.env.BW_CHIPS, 'bw-chips.mjs')).href);
 const M = await createBwChips();
 const FIRMWARE = new Uint8Array(fs.readFileSync(process.env.CPC_FIRMWARE));
+// Open CPC firmware's extension ROM for slot 7 (CPC_EXT, else cpc-ext.rom
+// beside the firmware), which the build starts with KL ROM WALK
+const EXT_PATH = process.env.CPC_EXT || path.join(path.dirname(process.env.CPC_FIRMWARE), 'cpc-ext.rom');
+const EXT = fs.existsSync(EXT_PATH) ? new Uint8Array(fs.readFileSync(EXT_PATH)) : null;
 const FONT = process.env.CPC_FONT ? new Uint8Array(fs.readFileSync(process.env.CPC_FONT)) : null;
 
 const FRAME_US = 20000, STEP_US = 250;
@@ -38,7 +44,8 @@ export function loadFwImage(dir) {
   const map = fs.readFileSync(path.join(dir, 'cbasic.map'), 'utf8');
   const sym = (n) => { const m = map.match(new RegExp('([0-9A-F]{8})\\s+' + n + '\\s')); if (!m) throw new Error(`${n} not in map`); return parseInt(m[1], 16); };
   const rom = (n) => new Uint8Array(fs.readFileSync(path.join(dir, n)));
-  return { slot0: rom('slot0.rom'), slot1: rom('slot1.rom'), putc: sym('_hal_putc'), waiting: sym('_hal_waiting') };
+  return { slot0: rom('slot0.rom'), slot1: rom('slot1.rom'), slot2: rom('slot2.rom'),
+    putc: sym('_hal_putc'), waiting: sym('_hal_waiting'), mark: sym('_hal_mark') };
 }
 
 function toHeap(b) { const p = M._malloc(b.length || 1); M.HEAPU8.set(b, p); return p; }
@@ -49,9 +56,10 @@ export function boot(img) {
   const h = M._bw_create(1, pf, FIRMWARE.length, pz, 16384, 0, 0, 44100);
   M._free(pf); M._free(pz);
   if (!h) throw new Error('bw_create failed: ' + M.UTF8ToString(M._bw_last_error()));
-  const p0 = toHeap(img.slot0), p1 = toHeap(img.slot1);
-  const ok = M._bw_cpc_set_upper_rom(h, 0, p0, 16384) && M._bw_cpc_set_upper_rom(h, 1, p1, 16384);
-  M._free(p0); M._free(p1);
+  const roms = [img.slot0, img.slot1, img.slot2].map(toHeap);
+  const ok = roms.every((p, slot) => M._bw_cpc_set_upper_rom(h, slot, p, 16384));
+  if (EXT) { const pe = toHeap(EXT); M._bw_cpc_set_upper_rom(h, 7, pe, 16384); M._free(pe); }
+  roms.forEach(p => M._free(p));
   if (!ok) throw new Error('bw_cpc_set_upper_rom failed');
   M._bw_set_breakpoint(h, img.putc);
   const out = [];
@@ -60,12 +68,68 @@ export function boot(img) {
   // one 20 ms frame, run in 250 us steps; every stop at hal_putc records the
   // character in A. (cpc_exec reports a full step even when it stops early,
   // so a stop shortens the frame by less than one step.)
+  let cas = null;   // mountFiles(): the cassette entries served from here
   function frame() {
     for (let i = 0; i < FRAME_US / STEP_US; i++) {
       M._bw_exec(h, STEP_US);
       if (M._bw_stopped(h)) out.push((M._bw_cpu_reg(h, 2) >> 8) & 255);
+      if (cas && M._bw_mem_read(h, FH + 1) === 0xFE) casServe();
     }
     frames++;
+  }
+
+  // Files: the firmware's CAS IN/OUT entries keep them on the host through
+  // its doorbell (Open CPC firmware src/cassette.s): a request block at
+  // &B580 that this harness serves between steps, as Brickwright does.
+  // `files` maps names to strings (ASCII files) or { type, addr, data }
+  // (binary, kept with an AMSDOS header record); written files appear in it.
+  const FH = 0xB580;
+  function mountFiles(files = {}) { cas = { files, raw: new Map(), calls: [] }; return files; }
+  const find = (n) => Object.keys(cas.files).find(k => k.toUpperCase().replace(/^!/, '') === n);
+  function hostBytes(v, name) {
+    if (typeof v === 'string') return Buffer.from(v, 'latin1');
+    const d = Uint8Array.from(v.data), h = new Uint8Array(128);
+    const [base, ext = ''] = name.split('.');
+    Buffer.from(base.padEnd(8).slice(0, 8) + ext.padEnd(3).slice(0, 3), 'latin1').copy(h, 1);
+    h[18] = v.type; h[19] = d.length & 255; h[20] = d.length >> 8; h[21] = v.addr & 255; h[22] = v.addr >> 8;
+    h[23] = 0xFF; h[24] = d.length & 255; h[25] = d.length >> 8; h[26] = (v.entry || 0) & 255; h[27] = (v.entry || 0) >> 8;
+    h[64] = d.length & 255; h[65] = d.length >> 8;
+    const sum = h.slice(0, 67).reduce((a, b) => a + b, 0); h[67] = sum & 255; h[68] = sum >> 8;
+    return Buffer.concat([Buffer.from(h), Buffer.from(d)]);
+  }
+  function fromHost(b) {
+    if (b.length >= 128 && (b.slice(0, 67).reduce((a, x) => a + x, 0) & 0xFFFF) === (b[67] | b[68] << 8)) {
+      const n = b[64] | b[65] << 8;
+      return { type: b[18], addr: b[21] | b[22] << 8, entry: b[26] | b[27] << 8, data: Uint8Array.from(b.slice(128, 128 + n)) };
+    }
+    return Buffer.from(b).toString('latin1');
+  }
+  function casServe() {
+    const rd = (a) => M._bw_mem_read(h, a), wr = (a, v) => M._bw_mem_write(h, a, v), w = (a) => rd(a) | rd(a + 1) << 8;
+    const op = rd(FH), ptr = w(FH + 2), addr = w(FH + 4), len = w(FH + 6), off = w(FH + 10);
+    let name = '';
+    for (let i = 0; i < 64 && rd(ptr + i) !== 13; i++) name += String.fromCharCode(rd(ptr + i));
+    name = name.trim().toUpperCase();
+    cas.calls.push(op);
+    const k = find(name), cur = k == null ? null : cas.raw.get(k) || hostBytes(cas.files[k], name);
+    let status = 3, result = 0;
+    if (op === 3) {
+      const t = Object.keys(cas.files).sort().join('  ').slice(0, len - 1);
+      [...t].forEach((c, i) => wr(addr + i, c.charCodeAt(0))); wr(addr + t.length, 13); status = 0;
+    } else if (op === 4) {
+      if (!cur) status = 1;
+      else {
+        const part = cur.subarray(Math.min(off, cur.length), Math.min(off + len, cur.length));
+        part.forEach((b, i) => wr(addr + i, b)); result = part.length;
+        wr(FH + 12, cur.length & 255); wr(FH + 13, (cur.length >> 8) & 255); status = 0;
+      }
+    } else if (op === 5) {
+      const old = rd(FH + 14) & 1 || !cur ? Buffer.alloc(0) : cur;
+      const out = Buffer.alloc(Math.max(old.length, off + len)); old.copy(out);
+      for (let i = 0; i < len; i++) out[off + i] = rd(addr + i);
+      cas.raw.set(k ?? name, out); cas.files[k ?? name] = fromHost(out); result = len; status = 0;
+    }
+    wr(FH + 8, result & 255); wr(FH + 9, result >> 8); wr(FH + 1, status);
   }
   const run = (n) => { for (let i = 0; i < n; i++) frame(); };
   const waiting = () => M._bw_mem_read(h, img.waiting) === 1;
@@ -152,7 +216,8 @@ export function boot(img) {
   }
   const text = () => Buffer.from(out).toString('latin1');
   return { M, h, run, frame, untilWaiting, waiting, press, type, pixel, cellPens, cellChar, screenText,
-    audio, audioLevel, rgbaAt, out, text, frames: () => frames, destroy: () => M._bw_destroy(h) };
+    audio, audioLevel, rgbaAt, out, text, frames: () => frames, mountFiles, casCalls: () => cas && cas.calls,
+    destroy: () => M._bw_destroy(h) };
 }
 
 // Types `text` line by line, each when the interpreter waits for input, and

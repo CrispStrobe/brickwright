@@ -14,10 +14,10 @@ const requestLimit = 6 * sourceLimit + 1024;
 const artifactLimit = 2 * 1024 * 1024;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
-export async function buildCrispBasicWasm ({source, target}, signal) {
+export async function buildCrispBasicWasm ({source, target, assembler, debug = false}, signal) {
     const directory = await mkdtemp(join(tmpdir(), 'bw-crispbasic-wasm-'));
     try {
-        const {c} = compileSource(source, {target, filename: 'editor.bas'});
+        const {c} = compileSource(source, {target, assembler, debug, filename: 'editor.bas'});
         const sourcePath = join(directory, 'program.c');
         const output = join(directory, 'program.wasm');
         await writeFile(sourcePath, c);
@@ -41,7 +41,11 @@ async function readInput (request) {
         chunks.push(chunk);
     }
     const input = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(Buffer.concat(chunks)));
-    if (!input || Object.keys(input).length !== 2 ||
+    // Only the Electron debugger opts in to guest assembly. No arbitrary
+    // compiler options, board descriptors or file access cross this boundary.
+    if (!input || Object.keys(input).some(key => !['source', 'target', 'assembler', 'debug'].includes(key)) ||
+        (Object.hasOwn(input, 'debug') && (input.debug !== true || input.assembler !== 'nmos6502')) ||
+        (Object.hasOwn(input, 'assembler') && input.assembler !== 'nmos6502') ||
         typeof input.source !== 'string' || !input.source.trim() || input.source.includes('\0') ||
         !targets.has(input.target) || Buffer.byteLength(input.source) > sourceLimit) return null;
     return input;
@@ -61,7 +65,7 @@ export function createCrispBasicWasmServer ({origins = [], build = buildCrispBas
             res.setHeader('Access-Control-Allow-Origin', origin);
             res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
             res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-            res.setHeader('Access-Control-Expose-Headers', 'X-Wasm-Target, X-Source-SHA256, X-Artifact-SHA256');
+            res.setHeader('Access-Control-Expose-Headers', 'X-Wasm-Target, X-Wasm-Assembler, X-Wasm-Debug, X-Source-SHA256, X-Artifact-SHA256');
         }
         if (req.url === '/health' && req.method === 'GET') return res.writeHead(204).end();
         if (req.url !== '/compile') return reply(404, 'Unknown endpoint.');
@@ -92,6 +96,8 @@ export function createCrispBasicWasmServer ({origins = [], build = buildCrispBas
                 'Content-Type': 'application/wasm',
                 'Content-Length': artifact.length,
                 'X-Wasm-Target': input.target,
+                ...(input.assembler && {'X-Wasm-Assembler': input.assembler}),
+                ...(input.debug && {'X-Wasm-Debug': 'mixed-1'}),
                 'X-Source-SHA256': sha256(input.source),
                 'X-Artifact-SHA256': sha256(artifact)
             }).end(artifact);

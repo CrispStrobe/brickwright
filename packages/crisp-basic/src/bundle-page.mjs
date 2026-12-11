@@ -23,8 +23,10 @@ function offlineMain(assets) {
         const binary=Uint8Array.from(atob(${JSON.stringify(assets.wasm)}), c=>c.charCodeAt(0));
         export default options=>factory({...options,wasmBinary:binary,locateFile:path=>path});`));
     const protocolURL = moduleURL(assets.protocol);
-    const workerURL = moduleURL(encode(
-        text(assets.worker).replace("'./simulation-protocol.mjs'", JSON.stringify(protocolURL))));
+    const soundURL = moduleURL(assets.sound);
+    const workerURL = moduleURL(encode(text(assets.worker)
+        .replace("'./simulation-protocol.mjs'", JSON.stringify(protocolURL))
+        .replace("'./bbc-sound.mjs'", JSON.stringify(soundURL))));
     const source = atob(assets.program);
     document.getElementById('metadata').textContent = JSON.stringify(assets.metadata, null, 2);
     let active = null, runId = 0, lastResult = null;

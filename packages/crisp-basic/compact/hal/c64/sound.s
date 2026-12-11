@@ -14,6 +14,8 @@ SIDVOL  = $D418
 
         .zeropage
 ep:     .res 2          ; envelope pointer
+kernirq: .res 2         ; the KERNAL's IRQ handler (zero page: a JMP (ind)
+                        ; pointer must not straddle a page)
 
         .bss
 _snd_busy: .res 1       ; bit v: voice v plays
@@ -26,7 +28,6 @@ r_env:  .res 1
 r_ent:  .res 1
 r_nz:   .res 1
 _snd_envs: .res 480     ; ENV 1-15, then ENT 1-15, 16 bytes each
-kernirq: .res 2
 
 wave:   .res 3          ; $40 pulse, $80 noise
 vol0:   .res 3          ; start volume

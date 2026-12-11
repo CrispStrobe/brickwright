@@ -1,9 +1,9 @@
 ;; fwx.s -- call a CPC firmware jumpblock entry with a register block, for
-;; the Locomotive extension hooks (hal_fwx.c). Cold code (ROM 2): the
-;; firmware keeps the upper ROM selection, so ROM 2 stays paged in across
+;; the Locomotive extension hooks (hal_fwx.c). ROM 3 (upper slot 2): the
+;; firmware keeps the upper ROM selection, so ROM 3 stays paged in across
 ;; the call.
 ;;   void fw_call(u16 entry, u8 *regs)   HL = entry, DE = regs
-;; regs: A, F, C, B, E, D, L, H on entry; replaced by their values on exit;
+;; regs: A, F, C, B, E, D, L, H on entry (F too); replaced by their values on exit;
 ;; then IX (two bytes), loaded for the call (the firmware entries ignore it).
         .module fwx
         .globl  _fw_call
@@ -12,7 +12,7 @@
 fwc_entry:      .ds 2
 fwc_regs:       .ds 2
 
-        .area   _COLD
+        .area   _ROM3
 _fw_call:
         ld      (fwc_entry), hl
         ld      (fwc_regs), de
@@ -23,13 +23,16 @@ _fw_call:
         ld      b, 3 (ix)
         ld      e, 4 (ix)
         ld      d, 5 (ix)
+        ld      l, 1 (ix)               ; F
+        ld      h, 0 (ix)               ; A
+        push    hl
         ld      l, 8 (ix)
         ld      h, 9 (ix)
         push    hl
         ld      l, 6 (ix)
         ld      h, 7 (ix)
-        ld      a, 0 (ix)
         pop     ix
+        pop     af
         call    1$
         push    af
         ld      ix, (fwc_regs)

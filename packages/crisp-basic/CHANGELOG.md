@@ -9,6 +9,61 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+- Add a [single-file bilingual player and BASIC editor](examples/electron-starter/README.md#play-and-edit-in-a-web-browser).
+  Connect all three tone oscillators to their gain nodes and flush incomplete
+  screens before timed keyboard waits. Exercise both language editions in
+  Chromium, the Brickwright runner and the independent compiled WASM host.
+- Add surveys and a three-leg flight tutor, Storm, six tactics exercises,
+  editable drawing procedures and a robot lab with 24 strategies across
+  eleven boards. Use German letters in the launcher, activities and guest
+  book. Record [174 more historical checkpoints](validation/electron-starter-depth-20261210/README.md).
+
+- Complete the [Electron starter collection](examples/electron-starter/README.md)
+  with BYE and guided cassette and book tours. Add visitor memory, a turnable
+  cassette, manual maze walking, Turtle grid commands, seven-ink sketching,
+  two piano layouts, six keyboard lessons, interactive plots, a clock with
+  three views, new game challenges and interactive scenes. The package keeps
+  direct launches, menu return and a running clock. Switch all 19 activities
+  between English and German with L in INTRO or start with `--lang de`.
+  Try the three-ring driving course, tactical hints, braking cues, a moving
+  aim guide, paint commands and optional free walking. [Emulator comparison
+  and new SDL output](validation/electron-starter-workflows-20261210/README.md)
+
+- CrispBASIC CPC and the `cpc-fw` build of CrispBASIC Compact start the
+  background ROMs with KL ROM WALK, as Locomotive BASIC does, so that Open
+  CPC firmware's extension ROM in slot 7 (`build/cpc-ext.rom`: the maths
+  pack, key expansions and the screen pack, CrispStrobe/open-cpc-firmware#11)
+  takes over its jumpblock entries; CrispBASIC CPC's HIMEM is below what the
+  ROMs take. Both test harnesses load `cpc-ext.rom` into slot 7
+  (`CPC_EXT`), and CrispBASIC CPC's harness patches the jumpblock only once
+  the firmware has written the whole entry.
+
+- CrispBASIC Compact's `cpc-fw` test harness hosts files through Open CPC
+  firmware's own cassette entries and file doorbell (request block `&B580`,
+  CrispStrobe/open-cpc-firmware#9) instead of standing in for the entries
+  with a stub in RAM; `tests/fw-keywords.mjs` needs that firmware.
+
+- CrispBASIC CPC and the `cpc-fw` build of CrispBASIC Compact use the CPC
+  6128's memory map, which Open CPC firmware now follows (its RAM from
+  `&B100`, the high kernel jumpblock at `&B900`, the foreground ROM entered
+  with the lower ROM off and the pool `&0040-&ABFF`): their workspaces moved
+  into the static area `&AC00-&B0FF`, and HIMEM after boot is that of a 6128
+  without a disc ROM (`&AB7F` in Compact; `&AB80`, the same top byte, in BBC
+  BASIC's meaning in CrispBASIC CPC, which had `&B500`). CrispBASIC CPC's file
+  request block moved from `&B790` to `&AE90`; Compact's common code runs at
+  `&4000` and its program arena is fixed at `&6180-&AC7F` (19,200 bytes, was
+  20,480). Both need Open CPC firmware with the 6128 memory map.
+
+- The restricted WASM backend now runs `SOUND`, `SOUND OFF`, `ENVELOPE` and
+  `ADVAL(-5..-8)` with BBC BASIC for SDL semantics (four-note queues, sync,
+  flush, hold, 20 Hz note clock, 100 Hz envelopes) instead of stopping with
+  "SOUND is not available". The queue model runs in the worker, so headless
+  runs block and time identically; notes are reported as `sound` session
+  events and rendered through Web Audio in browsers. New host imports:
+  `crisp_host_sound` (async), `crisp_host_envelope`, `crisp_host_sound_free`,
+  `crisp_host_sound_off`. Embedders staging files must add `src/bbc-sound.mjs`
+  and `src/web-audio-sound.mjs`.
+
 - Compiler refusals for interactive graphics on text-console targets now name
   the construct (`INKEY$ reads the keyboard while the program runs`, `SOUND
   plays sound`, `MOVE uses the graphics screen or window`), the refused route,
@@ -22,6 +77,20 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
   upper ROMs on the firmware jumpblock, common code in RAM below `&B800`)
   and gains `MODE`, `INK`, `BORDER`, `PEN`, `PAPER`, `LOCATE`, `PLOT`,
   `DRAW`, `MOVE`, `SOUND`, `TIME` and `INKEY$` behind optional HAL hooks.
+- The `cpc-fw` build of CrispBASIC Compact is three upper ROMs: ROM 3
+  (slot 2) holds the machine keywords, their firmware hooks and the stored
+  copy of the common code, so ROM 1 and ROM 2 have room for new keywords
+  (`compact/README.md`). Loaders need `slot2.rom` in upper ROM slot 2.
+- CrispBASIC Compact's Locomotive extensions gain the file keywords
+  (`OPENIN`, `OPENOUT`, `CLOSEIN`, `CLOSEOUT`, `#9` on `PRINT`/`INPUT`/`LINE
+  INPUT`, `WRITE`, `EOF`, `LOAD`, `SAVE`, `RUN "file"`, `CHAIN [MERGE]`,
+  `MERGE`, `CAT`) behind new `HAL_HAS_FILES` hooks: stdio on the host, the
+  cassette/AMSDOS entries on the CPC (`src/files.c`, ROM 3), `RUN line`,
+  keywords written without a following space (`FORn=0TO15`, `DIMvA(0,15)`),
+  and `MEMORY` keeps the variables and only refuses an address in the arena
+  below the program; on `cpc-fw` an address below Compact's RAM is accepted,
+  and `POKE`, `CALL` and `LOAD` into Compact's own RAM are "Memory full". `INPUT` strips the quotes of a quoted item; `LINE INPUT` reads
+  the whole line.
 - Add physical-line and BASIC-line breakpoints to the
   [compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger).
 - Let compiled WASM programs delete closed files in their
@@ -29,6 +98,11 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 - Speed up compiled IDE startup over the native SDL pipe by returning
   more [host text](docs/compiled-graphics-abi.md#wide-host-text-revision-6-operation-54)
   per request.
+- CrispBASIC Compact's C64 build compiles with llvm-mos by default
+  (`compact/hal/c64/build.sh`, about 23% faster than cc65 at the same size);
+  cc65 stays available as `build.sh cc65` / `npm run test:compact-c64-cc65`.
+  The C64 assembly stays ca65 source and is translated for llvm-mos by
+  `compact/tools/ca65-gnu.mjs`.
 
 ## [0.1.0-dev.10] - 2026-12-08
 

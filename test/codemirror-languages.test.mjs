@@ -132,3 +132,53 @@ test('deferred language modes still load their real grammars without replacing t
         assertToken(state, keyword, 'keyword');
     }
 });
+
+test('mixed BASIC colouring follows bracket state across comments, strings and incremental edits', async () => {
+    assert.equal(immediateCodeMirrorLanguage('bbc6502'), undefined);
+    const grammar = await loadDeferredCodeMirrorLanguage('bbc6502');
+    const source = '10 REM [LDX]\n20 PRINT "[ ]"\n30 [OPT 2\n\n40 .entry LDA #42 ; ]\n50 EQUS "]":RTS\n60 ]:CALL entry';
+    let state = EditorState.create({doc: source, extensions: [grammar]});
+    assertToken(state, 'LDX', 'comment');
+    assertToken(state, '"[ ]"', 'string');
+    assertToken(state, 'PRINT', 'keyword');
+    assertToken(state, 'OPT', 'keyword');
+    assertToken(state, '.entry', 'labelName');
+    assertToken(state, 'LDA', 'keyword');
+    assertToken(state, '42', 'number');
+    assertToken(state, '; ]', 'comment');
+    assertToken(state, '"]"', 'string');
+    assertToken(state, 'RTS', 'keyword');
+    assertToken(state, 'CALL', 'keyword');
+    const bracket = source.indexOf('[OPT');
+    state = state.update({changes: {from: bracket, to: bracket + 1}}).state;
+    assertToken(state, 'LDA', 'variableName');
+    state = state.update({changes: {from: bracket, insert: '['}}).state;
+    assertToken(state, 'LDA', 'keyword');
+    assertToken(stateFor(source, 'basic'), 'LDA', 'variableName');
+});
+
+test('only W65C02 highlights CMOS mnemonics when changing CPU without editing the source', async () => {
+    const source = '[STZ &70:SMB3 &70\nBBS3 &70,ok\n.ok RTS]';
+    const language = new Compartment();
+    let state = EditorState.create({doc: source, extensions: [language.of(plainTextLanguage)]});
+    for (const mode of ['bbc6502', 'bbcw65c02', 'electron6502', 'bbc6502']) {
+        assert.equal(immediateCodeMirrorLanguage(mode), undefined);
+        state = state.update({effects: language.reconfigure(await loadDeferredCodeMirrorLanguage(mode))}).state;
+        for (const name of ['STZ', 'SMB3', 'BBS3']) {
+            assertToken(state, name, mode === 'bbcw65c02' ? 'keyword' : 'variableName');
+        }
+        assertToken(state, '.ok', 'labelName');
+        assertToken(state, 'RTS', 'keyword');
+    }
+});
+
+test('Z80 registers and opcodes use distinct tags only inside the mixed BASIC assembly block', async () => {
+    const doc = '10 [LD IX,42:SET 5,(IX+1)\n20 .again DJNZ again:EXX:RET]\n30 PRINT IX';
+    assert.equal(immediateCodeMirrorLanguage('bbcz80asm'), undefined);
+    const state = EditorState.create({doc, extensions: [await loadDeferredCodeMirrorLanguage('bbcz80asm')]});
+    for (const name of ['LD', 'SET', 'DJNZ', 'EXX', 'RET']) assertToken(state, name, 'keyword');
+    assertToken(state, 'IX', 'typeName');
+    assertToken(state, 'IX', 'typeName', doc.indexOf('SET'));
+    assertToken(state, 'IX', 'variableName', doc.indexOf('PRINT'));
+    assertToken(state, '.again', 'labelName');
+});

@@ -64,7 +64,7 @@ export function createCrispBasicEditorHarness(sourceText) {
     const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
-    const cpcDisplayBinding = extract(sourceText, '        const cpcFrame = ', '        const showBasicVdu = ');
+    const displayBindings = extract(sourceText, '        const standaloneProfile = ', '        const showBasicVdu = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -141,7 +141,7 @@ ${methods}
         ${guestBasicProfile}
         const codeDevice = this.codeDevice();
 ${browserBasic}
-${cpcDisplayBinding}
+${displayBindings}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();

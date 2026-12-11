@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "scope": "Eighteen independently authored Electron-inspired activities; modern full SDL qualification",
+  "host": {
+    "os": "Debian GNU/Linux 13.7",
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "runtime": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "nativeSha256": "b32328d5074c6de1214aeb17e0f3e6c21bd814e6d1cdacebfbe5d50e05cb7991",
+    "sdlSha256": "be77bc686969f125dcb371d12bcc07f6b08dfb87987b0c3e2d887d9751d5cbb5",
+    "sdlVideoDriver": "offscreen",
+    "sdlRenderer": "software",
+    "audioDriver": "dummy for interactions; disk for recorded piano samples"
+  },
+  "checks": [
+    {
+      "command": "npm run test:electron-starter",
+      "tests": 55,
+      "passed": 55,
+      "failed": 0,
+      "skipped": 0,
+      "covers": "19 source checks, 32 actual BASIC logic checks, 4 packaging checks"
+    },
+    {
+      "command": "npm run test:electron-starter:sdl",
+      "tests": 33,
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "covers": "18 real entry-point journeys, 14 graphics readbacks, 1 recorded audio check"
+    },
+    {
+      "command": "npm run test:electron-starter:launcher",
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "covers": "Generated INTRO chains four real companions from paths with spaces; missing companion recovery"
+    },
+    {
+      "command": "npm test",
+      "tests": 517,
+      "passed": 515,
+      "failed": 0,
+      "skipped": 2,
+      "skipReason": "Two pre-existing tests require native macOS codesign/ditto and the macOS IDE launcher"
+    },
+    {
+      "command": "npm run test:native",
+      "tests": 126,
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node --test .github/tests/*.test.mjs",
+      "tests": 118,
+      "passed": 118,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "compilerCensus": {
+    "programs": 127,
+    "trackedPrograms": 76,
+    "reusableFixtures": 51,
+    "emissions": 340,
+    "reviewedRefusals": 168,
+    "failures": 0,
+    "starterReviewedRefusals": 72,
+    "note": "18 programs times 4 headless profiles; these refusals do not establish or deny opt-in native SDL compilation compatibility"
+  },
+  "sources": [
+    {
+      "file": "biorhythms.bas",
+      "sha256": "aa6ebfc3d270d2bafb67416f4d4644af3f0d774160ad5dbcd70c82b42f6d6683"
+    },
+    {
+      "file": "bugzap.bas",
+      "sha256": "a22f1a1cd6fce92ba8bfefc400b033e79f3e59d4bcb6512e0e93d4426cf9511c"
+    },
+    {
+      "file": "clock.bas",
+      "sha256": "bc8ba26fcce0f92ea0dcb1ec7468f581d782965accfd6140593c8d240c19495f"
+    },
+    {
+      "file": "dodgems.bas",
+      "sha256": "eccd69ff0ede4f0c1b92fb801bdc431040ce936ba5d447023293449c04f27422"
+    },
+    {
+      "file": "gomoku.bas",
+      "sha256": "86198b406c4621978110733095fb42a42c28f0c1cc19009e8a120fc964ba7801"
+    },
+    {
+      "file": "greeter.bas",
+      "sha256": "1862d0e750e0d9b73e277cdcb2ea68d16b5d0c446e14d6b835c7634891ce4f9e"
+    },
+    {
+      "file": "intro.bas",
+      "sha256": "b2c70cd768fd8edf8c2d61a132a5a22f147ce62f93caec542a065d8948baf2a3"
+    },
+    {
+      "file": "island.bas",
+      "sha256": "739555c0b98dea194617eb7e8806687996e9a8e2404bbdd9b37f4f02101af780"
+    },
+    {
+      "file": "keyboard.bas",
+      "sha256": "7be967ab44343fe3be8863e472bf68c113eb203d93221a4411955182a227c54f"
+    },
+    {
+      "file": "marslander.bas",
+      "sha256": "a846aa9fbb717bf7fa42f937b48386274a5a4e93d445ece00af5cdaf200d97f1"
+    },
+    {
+      "file": "message.bas",
+      "sha256": "8d5d22116e7bcdafe702cb7aa873c2537656bae265adc2e59180d10f15b60158"
+    },
+    {
+      "file": "patterns.bas",
+      "sha256": "164f2172166d72676c794d184d041d75c2bf30733336e686a0150fee1a701460"
+    },
+    {
+      "file": "piano.bas",
+      "sha256": "0cc637bc9133ea1861978b1bc04087bac57372b87a0d5e4f55e0883ca2e6b3ae"
+    },
+    {
+      "file": "planets.bas",
+      "sha256": "1bf4036a9ebfeb08084accc44f7588157ad6bf8128703613d491ced7cf8155cd"
+    },
+    {
+      "file": "rivergame.bas",
+      "sha256": "72775aacee6e5c6746bfa803785d6342dec4d00210cc3e5e7369785d142a9a95"
+    },
+    {
+      "file": "sketch.bas",
+      "sha256": "bbb096f87373e9110b2bf04ef9c39d266fd1cadf7b33482a7ffba41e0311042f"
+    },
+    {
+      "file": "solver.bas",
+      "sha256": "b7c85b5019f92dc175832248db076081238707aa6007d52c8dc22abf5bb3bf70"
+    },
+    {
+      "file": "turtle.bas",
+      "sha256": "de67878845b49184c98002c5df1b818c432d9fdf7db687ad321216f75e625c87"
+    }
+  ],
+  "limits": [
+    "The advertised nineteen-program count remains unreconciled.",
+    "Original Electron/BBC BASIC II, Compact, browser, independent compiler execution and Brickwright adoption are unqualified.",
+    "Recorded audio proves non-silent mixer output; it is not a listening-quality assessment.",
+    "No historical source, cassette images, binaries, ROMs, extracted assets or original screen compositions were used."
+  ]
+}

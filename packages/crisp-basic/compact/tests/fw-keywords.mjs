@@ -143,6 +143,7 @@ function machine() {
   m.untilWaiting();
   m.run(40);
   m.cmd('SOUND 1,0,30,15');
+  m.run(1);                     // past the step as the volume comes on (a click, not a tone)
   m.audio();
   m.run(5);
   const none = m.audioLevel();
@@ -179,7 +180,7 @@ function machine() {
   m.cmd('10 PRINT "x";:GOTO 10');
   m.type('RUN\n');
   m.run(10);
-  m.press(3);
+  m.press(3, 2);  // two frames: a one-frame tap can fall between two 50 Hz keyboard scans
   m.run(5);
   const l1 = m.out.length;
   m.run(20);
@@ -202,6 +203,34 @@ function machine() {
   ok(Buffer.from(m.out.slice(s)).toString('latin1').includes('Break in 10'), 'ESC breaks an INKEY$ loop too (INKEY$ does not return ESC)');
   ok(m.cmd('PRINT 1+1') === ' 2 \nReady\n', 'the prompt works after the break');
   m.destroy();
+}
+
+{ // Brickwright's CPC face taps ESC: one key down/up held about two frames,
+  // here at several timings, during a bare loop and a printing loop. The
+  // first tap pauses, the second breaks; the interpreter then waits at its
+  // prompt and answers the next command with Ready.
+  const tap = (m) => { m.M._bw_key_down(m.h, 3); m.run(2); m.M._bw_key_up(m.h, 3); m.run(15); };
+  for (const [name, lines] of [['10 GOTO 10', ['10 GOTO 10']],
+    ['a printing loop', ['10 MODE 1', '20 PRINT "HELLO FROM THE CPC ";', '30 GOTO 20']]]) {
+    let good = 0;
+    for (let phase = 0; phase < 4; phase++) {
+      const m = machine();
+      for (const l of lines) m.cmd(l);
+      const s = m.out.length;
+      m.type('RUN\n');
+      m.run(20 + phase);
+      for (let i = 0; i < phase * 23; i++) m.M._bw_exec(m.h, 250);
+      tap(m);
+      const paused = !m.waiting();
+      tap(m);
+      m.untilWaiting(200);
+      const out = Buffer.from(m.out.slice(s)).toString('latin1').replace(/\r/g, '');
+      // Compact prints no Ready after an error: the prompt is the input wait
+      if (paused && m.waiting() && /\nBreak in (10|20|30)\n$/.test(out) && m.cmd('PRINT 6*7') === ' 42 \nReady\n') good++;
+      m.destroy();
+    }
+    ok(good === 4, `two short ESC taps during ${name}: "Break in", then the Ready prompt (${good}/4 timings)`);
+  }
 }
 
 { // MODE 0 and MODE 2 with LOCATE, PLOT and DRAW
@@ -332,6 +361,8 @@ function machine() {
 { // PEEK/POKE reach RAM under the ROMs; MEMORY makes room for machine code;
   // CALL passes A = argument count and IX -> the arguments (last first)
   const m = machine();
+  // RAM as on a CPC 6128 without a disc ROM: HIMEM &AB7F after boot
+  ok(m.cmd('PRINT HIMEM').startsWith(' 43903 '), 'HIMEM after boot is &AB7F (43903), as on a 6128');
   m.cmd('MODE 1:POKE &C640,255');            // character row 20, below the text
   ok(m.pixel(0, 39) === 3 && m.pixel(3, 39) === 3 && m.pixel(4, 39) === 0, 'POKE &C640,255 sets four mode 1 pixels in pen 3');
   ok(m.cmd('PRINT PEEK(&C640);PEEK(&C641)').startsWith(' 255  0 '), 'PEEK reads screen RAM under the upper ROM');
@@ -359,6 +390,81 @@ function machine() {
   let c = 0; for (let i = 1; i < a.length; i++) if ((a[i - 1] - mean) * (a[i] - mean) < 0) c++;
   const hz = c / 2 / (a.length / 44100);
   ok(Math.abs(hz - 62500 / 284) < 8, `SOUND 1,284 sounds at ${hz.toFixed(0)} Hz (1 MHz / 16 / 284 = ${(62500 / 284).toFixed(0)})`);
+  m.destroy();
+}
+
+{ // MEMORY takes real addresses: HIMEM moves, variables and strings stay; too low is "Memory full"
+  const m = machine();
+  m.cmd('10 REM a line');
+  ok(m.cmd('A$="KEEP":B$=A$+"!":C=7:MEMORY &7FFF:PRINT A$;B$;C;HIMEM').startsWith('KEEPKEEP! 7  32767 '),
+    'MEMORY &7FFF keeps the variables and sets HIMEM 32767');
+  ok(m.cmd('MEMORY &6190').startsWith('Memory full'), 'MEMORY in the program area, below the program: Memory full');
+  ok(m.cmd('PRINT B$;HIMEM').startsWith('KEEP! 32767 '), 'after the refused MEMORY nothing changed');
+  ok(m.cmd('MEMORY &AB7F:PRINT B$;HIMEM').startsWith('KEEP! 43903 '), 'MEMORY &AB7F: back to the 6128 HIMEM');
+  m.destroy();
+}
+
+{ // MEMORY below Compact's RAM (&4000-&617F: code and data) is accepted; writes into Compact's RAM are not
+  const m = machine();
+  m.cmd('10 A=1:FOR I=1 TO 3:A=A*2:NEXT:PRINT "ran";A');
+  ok(m.cmd('MEMORY &3FFF:PRINT HIMEM').startsWith(' 43903 '), 'MEMORY &3FFF is accepted (HIMEM stays)');
+  ok(m.cmd('RUN').startsWith('ran 8 '), 'and programs run normally after it');
+  ok(m.cmd('POKE &3000,42:PRINT PEEK(&3000)').startsWith(' 42 '), 'POKE into the free RAM below &4000 works');
+  ok(m.cmd('POKE &4000,1').startsWith('Memory full'), 'POKE &4000 (Compact\'s code): Memory full');
+  ok(m.cmd('POKE &6200,1').startsWith('Memory full'), 'POKE into the arena below HIMEM: Memory full');
+  ok(m.cmd('CALL &5000').startsWith('Memory full'), 'CALL into Compact\'s data: Memory full');
+  m.mountFiles({ 'B.BIN': { type: 2, addr: 0x3F00, data: [1, 2, 3] } });
+  ok(m.cmd('LOAD "B.BIN",&4000').startsWith('Memory full'), 'LOAD "file",&4000: Memory full');
+  ok(m.cmd('LOAD "B.BIN",&3E00:PRINT PEEK(&3E02)').startsWith(' 3 '), 'LOAD "file",&3E00 below &4000 works');
+  m.destroy();
+}
+
+{ // files with no host serving the firmware's file doorbell: opening fails
+  const m = machine();
+  ok(m.cmd('OPENIN "DATA.TXT"').startsWith('File not found'), 'OPENIN with no host: File not found');
+  ok(m.cmd('LOAD "GAME.BIN",&8000').startsWith('File not found'), 'LOAD "file",addr: File not found');
+  ok(m.cmd('CLOSEIN:CLOSEOUT:PRINT EOF').startsWith('-1 '), 'CLOSEIN, CLOSEOUT with nothing open; EOF -1');
+  m.destroy();
+}
+
+{ // files through the firmware's cassette entries (the harness hosts the files)
+  const m = machine();
+  const files = m.mountFiles({ 'IN.TXT': 'first line\r\n"a,b",12\r\nlast\r\n\x1a',
+    'B.BIN': { type: 2, addr: 0x8100, data: [7, 8, 9] } });
+  m.cmd('10 OPENOUT "OUT.TXT":PRINT #9,"x";1:WRITE #9,"q",2.5:CLOSEOUT');
+  m.cmd('20 OPENIN "!in.txt":LINE INPUT #9,A$:INPUT #9,B$,C:WHILE NOT EOF:INPUT #9,D$:WEND:CLOSEIN');
+  m.cmd('RUN');
+  ok(m.cmd('PRINT A$;"|";B$;"|";C;"|";D$;EOF').startsWith('first line|a,b| 12 |last-1 '),
+    'OPENIN, LINE INPUT #9, INPUT #9 with quotes, EOF, CLOSEIN');
+  ok(files['OUT.TXT'] === 'x 1 \r\n"q",2.5\r\n', 'OPENOUT, PRINT #9, WRITE #9, CLOSEOUT write the file');
+  m.cmd('SAVE "PROG.BAS"');
+  ok(/^10 OPENOUT "OUT.TXT".*\r\n20 OPENIN/.test(files['PROG.BAS'] || ''), 'SAVE writes the program as text');
+  m.cmd('NEW');
+  m.cmd('LOAD "PROG.BAS"');
+  ok(m.cmd('LIST').startsWith('10 OPENOUT "OUT.TXT"'), 'LOAD reads it back');
+  // a file the host does not have: the firmware reports it as AMSDOS does
+  // (its own message, A = &92 "already reported", zero true), which is File
+  // not found, not Escape
+  // (the firmware's own message goes to the screen, not through hal_putc)
+  const nf = m.cmd('OPENIN "NONE.TXT"');
+  ok(nf.startsWith('File not found') && /NONE {4}\.TXT not found/.test(m.screenText()),
+    'OPENIN, a missing file the host reports: the firmware\'s "not found", then File not found (not Escape)');
+  const nl = m.cmd('LOAD "GONE.BIN",&8000');
+  ok(/File not found/.test(nl) && !/Escape/.test(nl), 'LOAD "file",addr, a missing file: File not found');
+  m.destroy();
+}
+
+{ // RUN "file", CHAIN "file",line, binary LOAD and SAVE
+  const m = machine();
+  const files = m.mountFiles({ 'R.BAS': '10 PRINT "start"\r\n20 PRINT "line 20"\r\n',
+    'B.BIN': { type: 2, addr: 0x8100, data: [7, 8, 9] } });
+  ok(m.cmd('RUN "R.BAS"').startsWith('start\nline 20\n'), 'RUN "file" loads and runs');
+  ok(m.cmd('CHAIN "R.BAS",20').startsWith('line 20\n'), 'CHAIN "file",20 runs from line 20');
+  m.cmd('MEMORY &7FFF');
+  ok(m.cmd('LOAD "B.BIN",&8000:LOAD "B.BIN":PRINT PEEK(&8000);PEEK(&8002);PEEK(&8100)').startsWith(' 7  9  7 '),
+    'LOAD "file",&8000 and LOAD "file" (to its own address)');
+  m.cmd('SAVE "C.BIN",B,&8000,3');
+  ok(files['C.BIN'] && files['C.BIN'].type === 2 && Array.from(files['C.BIN'].data).join() === '7,8,9', 'SAVE "file",B,&8000,3');
   m.destroy();
 }
 

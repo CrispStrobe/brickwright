@@ -2,6 +2,8 @@
 // Language services inspect an immutable editor snapshot. They do not execute
 // source or own the compiler/debugger. All offsets are UTF-16 document offsets.
 
+import {basic6502Cpu} from './basic-6502-profiles.js';
+
 export const CODE_LANGUAGE_OPERATIONS = Object.freeze([
     'completion', 'hover', 'signature', 'outline', 'definition'
 ]);
@@ -11,26 +13,41 @@ const JAVASCRIPT_CONSOLE = Object.freeze({
     capabilities: CODE_LANGUAGE_OPERATIONS
 });
 
+const BBC6502 = Object.freeze({
+    id: 'bbc6502',
+    capabilities: Object.freeze(['completion', 'hover', 'outline', 'definition'])
+});
+
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
-const descriptorFor = context => (context && context.active !== false &&
-    context.language === 'javascript' && context.runtime === 'javascript-console' &&
-    ['classic', 'owned-console-v1'].includes(context.profile) ? JAVASCRIPT_CONSOLE : null);
+export const isBbc6502Context = context => context?.language === 'basic' &&
+    context.runtime === context.profile && Boolean(basic6502Cpu(context.profile));
+
+const descriptorFor = context => {
+    if (!context || context.active === false) return null;
+    if (isBbc6502Context(context)) return BBC6502;
+    if (context.language === 'javascript' && context.runtime === 'javascript-console' &&
+        ['classic', 'owned-console-v1'].includes(context.profile)) return JAVASCRIPT_CONSOLE;
+    return null;
+};
 
 export const codeLanguageCapabilities = context => descriptorFor(context)?.capabilities || NO_CAPABILITIES;
 
-let javascriptProvider;
+const providers = new Map();
 export const loadCodeLanguageProvider = context => {
-    if (!descriptorFor(context)) return Promise.resolve(null);
-    if (!javascriptProvider) {
-        javascriptProvider = import(/* webpackChunkName: "bw-code-language-javascript" */
-            './code-language-services/javascript.js').then(module => module.default).catch(error => {
+    const descriptor = descriptorFor(context);
+    if (!descriptor) return Promise.resolve(null);
+    if (!providers.has(descriptor)) {
+        const loading = descriptor === BBC6502 ?
+            import(/* webpackChunkName: "bw-code-language-bbc6502" */ './code-language-services/bbc6502.js') :
+            import(/* webpackChunkName: "bw-code-language-javascript" */ './code-language-services/javascript.js');
+        providers.set(descriptor, loading.then(module => module.default).catch(error => {
             // A failed optional chunk must not disable later retries.
-            javascriptProvider = null;
+            providers.delete(descriptor);
             throw error;
-        });
+        }));
     }
-    return javascriptProvider;
+    return providers.get(descriptor);
 };
 
 const snapshot = context => Object.freeze({

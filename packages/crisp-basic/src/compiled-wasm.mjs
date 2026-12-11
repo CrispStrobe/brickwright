@@ -8,6 +8,12 @@ import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, gra
 import {copyWorkspace, workspaceTransport} from './compiled-wasm-workspace.mjs';
 import {encodeDebugCommand, parseDebugEvent, validateBreakpoints} from './debug-protocol.mjs';
 
+import {guestModules} from './assembler/format.mjs';
+import {assemblyMachine} from './assembler/electron-vdu.mjs';
+import {createLiveElectron} from './compiled-wasm-electron.mjs';
+import {createBBCMos} from './assembler/mos.mjs';
+import {createCompiledGuest, guestImportArity} from './assembler/guest.mjs';
+
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
 const MAX_INPUT_BYTES = 16 * 1024 * 1024;
@@ -18,7 +24,7 @@ const errno = Object.freeze({SUCCESS: 0, BADF: 8, FAULT: 21, INVAL: 28, SPIPE: 7
 const I32 = 0x7f, I64 = 0x7e;
 const graphicsSignature = [[I32, I32, I32, I32, I32], [I32]];
 const fileSignature = [[I32, I32, I32, I32], [I32]];
-const debugSignatures = Object.freeze({write: [[I32, I32], []], read_command: [[I32, I32], [I32]]});
+const debugSignatures = Object.freeze({probe: [[I32], [I32]], write: [[I32, I32], []], read_command: [[I32, I32], [I32]]});
 export const WASM_DEBUG_COMMANDS = Object.freeze(['step', 'next', 'stepOut', 'continue', 'inspect']);
 const signatures = Object.freeze({
     args_get: [[I32, I32], [I32]], args_sizes_get: [[I32, I32], [I32]],
@@ -121,24 +127,36 @@ function argumentBytes(args, env) {
     return {args: argumentRecords, env: environment};
 }
 
+const guestProfiles = Object.freeze(Object.fromEntries(Object.entries(guestModules).map(([cpu, module]) => [module, cpu])));
+function requiredAssembler(imports) {
+    let required;
+    for (const item of imports) {
+        if (!Object.hasOwn(guestProfiles, item.module)) continue;
+        const cpu = guestProfiles[item.module];
+        if (required && cpu !== required) fail('invalid-abi', 'Cannot mix CPU guest import modules');
+        required = cpu;
+    }
+    return required;
+}
+
 function allowedImport(item) {
     return item.kind === 'function' &&
-        ((item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
+        (guestImportArity(item) !== undefined ||
+         (item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
          (item.module === 'crispbasic' && Object.hasOwn(simulationImports, item.name)) ||
          (item.module === 'crispbasic_graphics' && item.name === 'request') ||
          (item.module === 'crispbasic_file' && item.name === 'request') ||
          (item.module === 'crispbasic_debug' && Object.hasOwn(debugSignatures, item.name)));
 }
 
-function hasDebugTransport(imports) {
+function hasDebugTransport(imports, liveElectron = false) {
     const debugImports = imports.filter(item => item.module === 'crispbasic_debug');
     if (!debugImports.length) return false;
-    if (debugImports.length !== 2 || new Set(debugImports.map(item => item.name)).size !== 2)
+    const names = new Set(debugImports.map(item => item.name));
+    if (debugImports.length !== names.size || !names.has('write') || !names.has('read_command'))
         fail('invalid-abi', 'Compiled WASM debugging requires both write and read_command exactly once');
-    if (imports.some(item => item.module === 'crispbasic_graphics'))
-        fail('invalid-abi', 'Combined compiled WASM graphics and debugging is unsupported');
-    if (imports.some(item => item.module === 'crispbasic'))
-        fail('invalid-abi', 'Compiled WASI debugging cannot use Brickwright simulation imports');
+    if (!liveElectron && imports.some(item => item.module === 'crispbasic_graphics'))
+        fail('invalid-abi', 'Combined compiled WASM graphics and debugging requires live Electron');
     return true;
 }
 
@@ -170,7 +188,7 @@ export function validateWasmDebugEvent(event, expected, depth, breakpoints) {
 
 // A stop or snapshot may arrive in many small guest writes. Keep one bounded
 // buffer and accept one command after the newline that completes each event.
-function wasmDebugTransport(onDebug, guestBuffer) {
+function wasmDebugTransport(onDebug, guestBuffer, mixed) {
     const bytes = new Uint8Array(1024 * 1024);
     let length = 0, pendingEvent = null, expected = 'entry', depth = 0;
     let breakpoints, pendingCommand;
@@ -185,11 +203,21 @@ function wasmDebugTransport(onDebug, guestBuffer) {
         let event;
         try { event = parseDebugEvent(latin1(bytes.subarray(0, length))); }
         catch (error) { fail('invalid-debug', errorText(error)); }
-        validateWasmDebugEvent(event, expected, depth, breakpoints);
+        if (mixed) {
+            // The mixed controller inspects several bindings inside the worker
+            // before publishing a single screen + RAM + BASIC stop to the UI.
+            if (expected === 'entry' || expected === 'continue') {
+                if (event.event !== 'stopped' || (expected === 'entry' ?
+                    event.reason !== 'entry' || event.depth !== 0 :
+                    event.reason !== 'pause' || !mixed.probe(event.line)))
+                    fail('invalid-debug', 'Unexpected mixed BASIC stop');
+            } else if (event.event !== expected) fail('invalid-debug', 'Unexpected BASIC inspection response');
+        } else validateWasmDebugEvent(event, expected, depth, breakpoints);
         if (event.event === 'stopped') depth = event.depth;
         return event;
     }
     const imports = {
+        probe: line => Number(mixed?.probe(line) ?? false),
         write(pointer, size) {
             const fragment = guestBuffer(pointer, size);
             if (pendingEvent || pendingCommand)
@@ -218,6 +246,12 @@ function wasmDebugTransport(onDebug, guestBuffer) {
                 return size;
             }
             if (!pendingEvent) fail('invalid-debug', 'Debugger requested a command without a complete event');
+            if (mixed) {
+                const {command, payload, response} = mixed.debug(pendingEvent);
+                expected = response;
+                pendingEvent = null;
+                return writeCommand(encodeDebugCommand(command, payload), guestBuffer(pointer, capacity));
+            }
             let command;
             try { command = onDebug(pendingEvent); }
             catch (error) { fail('debug-callback', `onDebug: ${errorText(error)}`); }
@@ -242,7 +276,8 @@ function wasmDebugTransport(onDebug, guestBuffer) {
         }
     };
     return {imports, finish() {
-        if (length || pendingEvent || pendingCommand || expected === 'inspect')
+        if (length || pendingEvent || pendingCommand || expected === 'inspect' ||
+            (mixed && expected !== 'entry' && expected !== 'continue'))
             fail('invalid-debug', 'Incomplete compiled WASM debugger exchange at exit');
     }};
 }
@@ -334,14 +369,20 @@ export function inspectCompiledWasmDeclarations(bytes, maxMemoryBytes) {
     for (const item of imports) {
         if (!allowedImport({...item, kind: 'function'}))
             fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
+        const arity = guestImportArity(item);
         const expected = item.module === 'wasi_snapshot_preview1' ? signatures[item.name] :
+            arity !== undefined ? [Array(arity).fill(I32), [I32]] :
             item.module === 'crispbasic_graphics' ? graphicsSignature :
             item.module === 'crispbasic_file' ? fileSignature :
             item.module === 'crispbasic_debug' ? debugSignatures[item.name] : simulationImports[item.name]?.signature;
         if (!expected || !same(types[item.type], expected))
             fail('invalid-abi', `Invalid signature for ${item.module}.${item.name}`);
     }
-    hasDebugTransport(imports);
+    // A compiled Electron application can use both transports even when
+    // the linker discarded unused guest imports. Runtime admission below
+    // requires an explicit live Electron host, including for precompiled modules.
+    const required = requiredAssembler(imports);
+    hasDebugTransport(imports, !required || required === 'nmos6502');
 }
 
 /** Execute one compiled WASI/Brickwright command in a fresh instance.
@@ -368,8 +409,48 @@ export async function runCompiledWasm(wasm, options = {}) {
         if (!plainObject(options)) fail('invalid-options', 'Compiled WASM options must be an object');
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
             'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
-            'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace'];
+            'onGraphics', 'maxGraphicsRequests', 'onDebug', 'workspace',
+            'assembler', 'machine', 'keys', 'starterData', 'mixedDebug', 'onElectronStop', 'onAssembly', 'onGuestStep', 'onGuestCall', 'maxGuestInstructions'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
+        const {assembler, onAssembly, onGuestStep, onGuestCall, maxGuestInstructions, onElectronStop} = options;
+        if (assembler !== undefined && (typeof assembler !== 'string' || !Object.hasOwn(guestModules, assembler)))
+            fail('invalid-options', 'Unknown assembler profile');
+        if ([onAssembly, onGuestStep, onGuestCall].some(fn => fn !== undefined && typeof fn !== 'function'))
+            fail('invalid-options', 'Expected a guest callback');
+        if (maxGuestInstructions !== undefined) integer(maxGuestInstructions, 1, 1000000, 'maxGuestInstructions');
+        let electron;
+        if (options.starterData !== undefined && (!onElectronStop || options.machine !== 'electron'))
+            fail('invalid-options', 'Starter data requires a live Electron');
+        try { electron = assemblyMachine(assembler, options.machine, options.keys, options.starterData); }
+        catch (error) { fail('invalid-options', errorText(error)); }
+        if (electron && options.onGraphics !== undefined)
+            fail('invalid-options', 'Electron provides its own graphics host');
+        if (onElectronStop !== undefined && (!electron || typeof onElectronStop !== 'function'))
+            fail('invalid-options', 'onElectronStop requires an Electron machine and a function');
+        const {mixedDebug = false} = options;
+        if (typeof mixedDebug !== 'boolean' || mixedDebug && (!onElectronStop || options.onDebug !== undefined))
+            fail('invalid-options', 'Mixed debugging requires a live Electron session without a separate onDebug callback');
+        const input = inputBytes(options.input ?? '');
+        if (onElectronStop && input.length > 65536) fail('input-limit', 'Electron input queue exceeds 64 KiB');
+        const live = onElectronStop && createLiveElectron({
+            machine: electron, mixedDebug, input: latin1(input), onStop: onElectronStop, onGuestStep, maxGuestInstructions,
+            fail: (code, error) => fail(code, errorText(error))
+        });
+        const mos = assembler === 'nmos6502' || assembler === 'w65c02' ? createBBCMos({
+            electron, pendingInput: live?.pendingInput,
+            readKey() {
+                if (live) return live.readKey();
+                if (inputOffset === input.length) return undefined;
+                const b = input[inputOffset++];
+                if (b === 13 && input[inputOffset] === 10) inputOffset++;
+                return b === 10 ? 13 : b;
+            },
+            output(s) { deliver(1, Uint8Array.from(s, c => c.charCodeAt(0))); }
+        }) : undefined;
+        const guest = assembler !== undefined
+            ? createCompiledGuest({assembler, mos, machine: electron, onGuestStep, onGuestCall,
+                onAssembly: live ? row => { live.assembled(row); onAssembly?.(structuredClone(row)); } : onAssembly,
+                maxInstructions: maxGuestInstructions, trace: !!live}) : undefined;
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         let workspace;
@@ -380,7 +461,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         const outputCallbacks = [undefined, options.onStdout, options.onStderr];
         if (outputCallbacks.some(callback => callback !== undefined && typeof callback !== 'function'))
             fail('invalid-options', 'onStdout and onStderr must be functions');
-        const onGraphics = options.onGraphics;
+        const onGraphics = live ? live.graphics : electron ? mos.graphics : options.onGraphics;
         if (onGraphics !== undefined && typeof onGraphics !== 'function')
             fail('invalid-options', 'onGraphics must be a function');
         const onDebug = options.onDebug;
@@ -394,7 +475,6 @@ export async function runCompiledWasm(wasm, options = {}) {
         if (maxMemoryBytes % PAGE) fail('invalid-options', 'maxMemoryBytes must be a multiple of 64 KiB');
         requestLimit = integer(options.maxSimulationRequests ?? DEFAULT_SIMULATION_REQUESTS,
             1, MAX_SIMULATION_REQUESTS, 'maxSimulationRequests');
-        const input = inputBytes(options.input ?? '');
         const argumentsAndEnvironment = argumentBytes(options.args ?? [], options.env ?? {});
         // Consume declarative options before the first await. The prepared
         // factory copies pin and stimulus records; later caller edits cannot
@@ -433,7 +513,12 @@ export async function runCompiledWasm(wasm, options = {}) {
         const imports = WebAssembly.Module.imports(module);
         for (const item of imports)
             if (!allowedImport(item)) fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
-        const usesDebug = hasDebugTransport(imports);
+        const required = requiredAssembler(imports);
+        if (required && assembler !== required)
+            fail(guest ? 'assembler-mismatch' : 'missing-assembler', 'Guest assembly requires assembler: ' + required);
+        const usesDebug = hasDebugTransport(imports, !!live);
+        if (mixedDebug && !imports.some(i => i.module === 'crispbasic_debug' && i.name === 'probe'))
+            fail('missing-debug', 'Recompile with debug and the NMOS 6502 profile for mixed debugging');
         const exports = WebAssembly.Module.exports(module);
         if (!exports.some(item => item.name === '_start' && item.kind === 'function') ||
             !exports.some(item => item.name === 'memory' && item.kind === 'memory'))
@@ -473,8 +558,8 @@ export async function runCompiledWasm(wasm, options = {}) {
             const view = checkMemory(), address = asU32(pointer), length = asU32(size);
             if (!range(address, length, view)) fail('invalid-debug', 'Debugger buffer outside compiled WASM memory');
             return new Uint8Array(view.buffer, address, length);
-        }) : null;
-        if (debug && !onDebug) fail('missing-debug', 'Compiled debugging imports require an onDebug host callback');
+        }, mixedDebug ? live : null) : null;
+        if (debug && !onDebug && !mixedDebug) fail('missing-debug', 'Compiled debugging imports require an onDebug host callback');
         const descriptor = fd => fd <= 2 && !closed.has(fd);
         const vectors = (pointer, count, resultPointer, view) => {
             if (count > MAX_IOVECS || !range(pointer, count * 8, view) || !range(resultPointer, 4, view)) return null;
@@ -516,6 +601,11 @@ export async function runCompiledWasm(wasm, options = {}) {
                 if (typeof precision !== 'bigint') fail('invalid-abi', 'WASI clock precision must be an i64');
                 if (id !== 0 && id !== 1) return errno.INVAL;
                 if (!range(destination, 8, view)) return errno.FAULT;
+                if (live && id === 1) {
+                    live.poll();
+                    checkMemory().setBigUint64(destination, BigInt(electron.cycles) * 500n, true);
+                    return errno.SUCCESS;
+                }
                 let milliseconds = id === 1 && typeof globalThis.performance?.now === 'function'
                     ? globalThis.performance.now() : Date.now();
                 if (!Number.isFinite(milliseconds) || milliseconds < 0)
@@ -553,6 +643,15 @@ export async function runCompiledWasm(wasm, options = {}) {
                 if (fd !== 0 || !descriptor(fd)) return errno.BADF;
                 const iovecs = vectors(pointer, count, resultPointer, view);
                 if (!iovecs) return errno.FAULT;
+                if (live) {
+                    const dest = iovecs.find(({length}) => length);
+                    if (dest) {
+                        const byte = live.stdin();
+                        checkMemory().setUint8(dest.address, byte);
+                    }
+                    checkMemory().setUint32(resultPointer, dest ? 1 : 0, true);
+                    return errno.SUCCESS;
+                }
                 let consumed = 0;
                 for (const {address, length} of iovecs) {
                     const size = Math.min(length, input.length - inputOffset);
@@ -569,37 +668,42 @@ export async function runCompiledWasm(wasm, options = {}) {
                 if (!iovecs) return errno.FAULT;
                 let written = 0;
                 for (const {address, length} of iovecs) {
-                    const size = Math.min(length, maxOutputBytes - stdoutLength - stderrLength);
-                    // Bound callback deliveries independently of a guest's
-                    // iovec size. A worker can acknowledge each chunk before
-                    // accepting more output, without changing guest stdio.
-                    const callback = outputCallbacks[fd];
-                    for (let offset = 0; offset < size;) {
-                        const chunkSize = callback ? Math.min(size - offset, 65536) : size;
-                        const bytes = new Uint8Array(memory.buffer, address + offset, chunkSize).slice();
-                        (fd === 1 ? stdout : stderr).push(bytes);
-                        if (fd === 1) stdoutLength += chunkSize; else stderrLength += chunkSize;
-                        written += chunkSize;
-                        offset += chunkSize;
-                        if (callback) {
-                            let response;
-                            try { response = callback(bytes.slice()); }
-                            catch (error) { fail('output-callback', `${fd === 1 ? 'onStdout' : 'onStderr'}: ${errorText(error)}`); }
-                            if (response && typeof response.then === 'function') {
-                                // Reject asynchronous callbacks on a synchronous
-                                // direct WASM stack, and consume their rejection.
-                                Promise.resolve(response).catch(() => {});
-                                fail('async-output', 'Direct compiled WASM output callbacks must return synchronously; use a worker session for asynchronous consumers');
-                            }
-                        }
-                    }
-                    if (size < length) fail('output-limit', 'Compiled WASM exceeded maxOutputBytes');
+                    deliver(fd, new Uint8Array(memory.buffer, address, length));
+                    written += length;
                 }
                 view.setUint32(resultPointer, written, true);
                 return errno.SUCCESS;
             },
             proc_exit(code) { checkMemory(); exitCode = asU32(code); throw exit; }
         };
+        function deliver(fd, source) {
+            const length = source.length;
+            const size = Math.min(length, maxOutputBytes - stdoutLength - stderrLength);
+            // Bound callback deliveries independently of a guest's
+            // iovec size. A worker can acknowledge each chunk before
+            // accepting more output, without changing guest stdio.
+            const callback = outputCallbacks[fd];
+            for (let offset = 0; offset < size;) {
+                const chunkSize = callback ? Math.min(size - offset, 65536) : size;
+                const bytes = source.slice(offset, offset + chunkSize);
+                (fd === 1 ? stdout : stderr).push(bytes);
+                if (fd === 1) stdoutLength += chunkSize; else stderrLength += chunkSize;
+                if (fd === 1) mos?.observe(bytes);
+                offset += chunkSize;
+                if (callback) {
+                    let response;
+                    try { response = callback(bytes.slice()); }
+                    catch (error) { fail('output-callback', `${fd === 1 ? 'onStdout' : 'onStderr'}: ${errorText(error)}`); }
+                    if (response && typeof response.then === 'function') {
+                        // Reject asynchronous callbacks on a synchronous
+                        // direct WASM stack, and consume their rejection.
+                        Promise.resolve(response).catch(() => {});
+                        fail('async-output', 'Direct compiled WASM output callbacks must return synchronously; use a worker session for asynchronous consumers');
+                    }
+                }
+            }
+            if (size < length) fail('output-limit', 'Compiled WASM exceeded maxOutputBytes');
+        }
         const callbacks = {};
         for (const [name, {method}] of Object.entries(simulationImports)) callbacks[name] = (...args) => {
             checkMemory();
@@ -651,7 +755,10 @@ export async function runCompiledWasm(wasm, options = {}) {
                 : Array.from({length: argsCount}, (_, index) => view.getInt32(argsPointer + index * 4, true));
             let result;
             try { result = onGraphics(operation, args); }
-            catch (error) { fail('graphics-callback', `onGraphics: ${errorText(error)}`); }
+            catch (error) {
+                if (live && error instanceof CompiledWasmError) throw error;
+                fail('graphics-callback', `onGraphics: ${errorText(error)}`);
+            }
             if (result && typeof result.then === 'function') {
                 Promise.resolve(result).catch(() => {});
                 fail('async-graphics', 'Direct compiled graphics callbacks must return synchronously; use a worker session for asynchronous hosts');
@@ -667,9 +774,10 @@ export async function runCompiledWasm(wasm, options = {}) {
             // 17 reports Escape (revision 4); the program raises BASIC error 17.
             return status;
         }};
+        live?.bind(guest, mos);
         let instance;
         try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi,
-            crispbasic: callbacks, crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
+            crispbasic: callbacks, ...(guest && {[guestModules[assembler]]: guest}), crispbasic_graphics: graphics, crispbasic_debug: debug?.imports, crispbasic_file: file}); }
         catch (error) {
             if (error instanceof CompiledWasmError) throw error;
             fail(error instanceof WebAssembly.RuntimeError ? 'wasm-trap' : 'invalid-abi', errorText(error));
@@ -678,6 +786,7 @@ export async function runCompiledWasm(wasm, options = {}) {
         checkMemory();
         if (instance.exports._start.length !== 0) fail('invalid-abi', 'Compiled WASM _start must take no arguments');
         try {
+            live?.start();
             const result = instance.exports._start();
             if (result !== undefined) fail('invalid-abi', 'Compiled WASM _start must not return a value');
         } catch (error) {
@@ -690,6 +799,12 @@ export async function runCompiledWasm(wasm, options = {}) {
         debug?.finish();
         const result = {...snapshot(), ...simulationSnapshot(), exitCode};
         if (file && exitCode === 0) result.workspace = file.snapshot();
+        if (mos) {
+            const screen = mos.snapshot();
+            if (screen) result.screen = screen;
+        }
+        if (live) Object.assign(result, live.snapshot());
+        else if (electron) result.electron = electron.snapshot();
         result.text = latin1(result.stdout);
         return result;
     } catch (error) {

@@ -1,0 +1,13 @@
+10 REM Return X times addend% in A, modulo 256.
+20 addend%=3*2+1
+30 [OPT 2
+40 .multiply LDA #0
+50 CPX #0
+60 BEQ done
+70 .again CLC
+80 ADC #addend%
+90 DEX
+100 BNE again
+110 .done STA &0200
+120 RTS
+130 ]

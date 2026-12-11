@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {basic6502Cpu} from '../overlay/scratch-gui/src/lib/basic-6502-profiles.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {CodeLanguageServiceSession, codeLanguageCapabilities}
     from '../overlay/scratch-gui/src/lib/code-language-service.js';
@@ -10,10 +11,10 @@ import {CodeLanguageServiceSession, codeLanguageCapabilities}
 // picker is an external input; no replacement profile-selection model is used.
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
-const Adapter = new Function(`return class {
+const Adapter = new Function('basic6502Cpu', `return class {
     codeLanguageServiceContext () ${scopeAfter(importer, 'codeLanguageServiceContext () {')}
     ideEditorIdentity () ${scopeAfter(importer, 'ideEditorIdentity () {')}
-}`)();
+}`)(basic6502Cpu);
 const fixture = patch => {
     const adapter = new Adapter();
     adapter.props = {vm: {runtime: {}}};
@@ -80,4 +81,67 @@ test('VM and buffer replacement invalidate locations even when document bytes ar
         session.update(next);
         assert.equal(session.isCurrent(reply), false);
     }
+});
+
+test('the importer exposes 6502 editing only for its explicit in-app BBC BASIC route', async () => {
+    const source = '[.entry LDA #42:RTS]\nCALL entry';
+    const editor = fixture({lang: 'basic', basicProfile: 'bbc6502', buffers: {bbc6502: source},
+        codeDocument: {lang: 'basic'}});
+    const context = () => ({...contextFor(editor), source});
+    const session = new CodeLanguageServiceSession();
+    const initial = context();
+    assert.equal(initial.runtime, 'bbc6502');
+    assert.equal(initial.profile, 'bbc6502');
+    session.update(initial);
+    const reply = await session.request('definition', {position: source.length});
+    assert.equal(source.slice(reply.value.from, reply.value.to), '.entry');
+    editor.device = 'kim1';
+    assert.deepEqual(codeLanguageCapabilities(context()), []);
+    editor.device = null;
+    editor.state.libraryProgram = {interpreter: 'bbc'};
+    assert.deepEqual(codeLanguageCapabilities(context()), []);
+    editor.state.libraryProgram = null;
+    for (const profile of ['bbc', 'crispbasic', 'ms', 'crispbasic-sdl', 'c64-basic']) {
+        editor.state.basicProfile = profile;
+        const target = context();
+        assert.notEqual(target.sourceIdentity, initial.sourceIdentity);
+        assert.deepEqual(codeLanguageCapabilities(target), []);
+        session.update(target);
+        assert.equal(session.isCurrent(reply), false);
+    }
+});
+
+test('the importer retires W65C02 help on an identical-source NMOS profile change', async () => {
+    const source = '[STZ &70:RTS]';
+    const editor = fixture({lang: 'basic', basicProfile: 'bbcw65c02', buffers: {bbcw65c02: source, bbc6502: source}});
+    const session = new CodeLanguageServiceSession();
+    const initial = {...contextFor(editor), source};
+    assert.equal(initial.runtime, 'bbcw65c02');
+    assert.equal(initial.profile, 'bbcw65c02');
+    session.update(initial);
+    const reply = await session.request('hover', {position: 2});
+    assert.equal(reply.value.signature, 'W65C02 · STZ');
+    editor.state.basicProfile = 'bbc6502';
+    session.update({...contextFor(editor), source});
+    assert.equal(session.isCurrent(reply), false);
+    assert.equal(await session.request('hover', {position: 2}), null);
+    session.dispose();
+});
+
+test('portable Z80 help is invalidated when the editor changes to a Z80 machine', async () => {
+    const source = '[EXX:RET]';
+    const editor = fixture({lang: 'basic', basicProfile: 'bbcz80asm', buffers: {bbcz80asm: source}});
+    const session = new CodeLanguageServiceSession();
+    const initial = {...contextFor(editor), source};
+    assert.equal(initial.runtime, 'bbcz80asm');
+    assert.equal(initial.profile, 'bbcz80asm');
+    session.update(initial);
+    const reply = await session.request('hover', {position: 2});
+    assert.equal(reply.value.signature, 'Z80 · EXX');
+    editor.device = 'z80';
+    const machine = {...contextFor(editor), source};
+    assert.deepEqual(codeLanguageCapabilities(machine), []);
+    session.update(machine);
+    assert.equal(session.isCurrent(reply), false);
+    session.dispose();
 });

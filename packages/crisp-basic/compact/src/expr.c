@@ -140,6 +140,13 @@ static void primary(void)
 #ifdef CB_LOCO
     case K_EXT:
         loco_fn(); return;
+    case '@': {                                 /* @var: the address of its value */
+        u8 k;
+        p = lvalue(&k);
+        v = push(0);
+        f_from_u32(v->b, (u16)(unsigned long)p, 0);
+        return;
+    }
 #endif
     }
     if (t >= K_LEN && t <= K_ASC) { fn_string(t); return; }

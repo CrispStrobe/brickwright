@@ -23,7 +23,7 @@
 
         .module os
         .include "src/layout.inc"
-dpen     = 0xB7BA               ; pen of the shape being drawn
+dpen     = 0xAEBA               ; pen of the shape being drawn
 SCR_GET_MODE = 0xBC11
         .globl  ASSEM, cb_blob, cb_size
 
@@ -114,9 +114,8 @@ ri_clr:
         ret
 
 ; PLOT_RAM (copied to RAM): HL = screen byte, B = pixel mask, C = pen byte,
-; E = gate array mode/ROM value. With the upper ROM out (interrupts off,
-; the lower ROM stays in) set the masked pixels: old ^ ((old ^ C) & B).
-PLOT_RAM = 0xB6E4
+; E = gate array mode/ROM value. With the upper ROM out (interrupts off) set the masked pixels: old ^ ((old ^ C) & B).
+PLOT_RAM = 0xADE4
 plot_blob:
         di
         ld      a, e
@@ -1865,7 +1864,7 @@ l_err   = SCRAP + 12
 l_sx    = SCRAP + 14
 l_sy    = SCRAP + 15
 l_shift = SCRAP + 16            ; user x -> pixel: 2, 1, 0 (modes 0, 1, 2)
-l_ga    = SCRAP + 17            ; gate array: mode, ROMs on
+l_ga    = SCRAP + 17            ; gate array: mode, upper ROM on, lower off
 l_pen   = SCRAP + 18
 fast_line:
         call    pen_byte
@@ -1873,7 +1872,7 @@ fast_line:
         ld      (l_pen), a
         call    SCR_GET_MODE
         ld      b, a
-        or      #0x80
+        or      #0x84           ; a foreground ROM's state: lower ROM off
         ld      (l_ga), a
         ld      a, #2
         sub     b

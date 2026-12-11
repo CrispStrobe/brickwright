@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electron Starter · CrispBASIC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f2e9;color:#1a2935;font:17px/1.45 system-ui,sans-serif}
+header,main,nav{width:min(1080px,94%);margin:auto}
+header{display:flex;align-items:center;gap:14px;border-bottom:2px solid;padding:18px 0;margin-bottom:14px}
+header strong{letter-spacing:-.045em;font-size:clamp(20px,4vw,32px);line-height:1}
+header small{margin-right:auto;font:700 14px monospace;color:#286a65}
+header::before{content:"";width:12px;height:32px;background:#d95227;box-shadow:6px 0 #e9b342,12px 0 #287f75;margin-right:10px;transform:skew(-14deg)}
+main{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2.15fr);gap:28px;align-items:start}
+aside{display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(23px,3vw,31px);line-height:1.14;letter-spacing:-.035em;margin:5px 0}
+label,summary,b{font-weight:750}
+p{margin:0}
+button,select,input{font:inherit;color:inherit;border:1px solid #7f8b8c;border-radius:6px;background:white;padding:8px 12px;min-height:42px}
+button,select,summary{cursor:pointer}
+button:hover:enabled{border-color:#102632;background:#e2f7f3}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #ce561f;outline-offset:2px}
+#start{background:#126b62;color:white;border-color:#126b62;font-weight:bold;flex:1}
+#start:hover{background:#11534c}
+#stop{color:#953219}
+#activity{width:100%;font-family:monospace;font-weight:700;margin-top:6px}
+#tip{padding:14px 16px;background:#ffdf98;border-left:4px solid #d88c19}
+#status,#progress{font-size:.92em}
+#progress{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+#steps button{font-size:20px;line-height:1}
+#prompts{background:#e4ede6;padding:10px 12px;border-radius:6px}
+#prompts summary{font-size:16px}
+#prompts p{font-size:15px;margin:8px 0}
+#prompts button{display:block;margin:5px 0;text-align:left;font:600 14px monospace;padding:5px 10px}
+#pad:empty{display:none}
+section{min-width:0}
+figure{margin:0;position:relative;padding:12px;background:#192736;border-radius:11px}
+canvas{width:100%;display:block;aspect-ratio:5/4;background:#111c28}
+canvas.board{cursor:crosshair;touch-action:manipulation}
+canvas.drawing{cursor:crosshair;touch-action:none}
+#drawHint{margin-top:8px;color:#155952;font-weight:600;font-size:15px}
+#cover{position:absolute;inset:12px;display:grid;justify-items:center;align-content:center;gap:5%;color:#faf7e6;text-align:center;background:repeating-linear-gradient(#121f30 0 2px,#152439 2px 4px)}
+#cassette{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;position:relative;width:74%;aspect-ratio:1.78;background:#2a4050;border:2px solid #587282;box-shadow:0 10px 0 #09101a;border-radius:5%;padding:2.5% 4% 6%}
+#cassette:after{content:"";position:absolute;bottom:0;width:60%;height:16%;background:radial-gradient(circle at 10% 60%,#0c1924 5%,transparent 6%),radial-gradient(circle at 90% 60%,#0c1924 5%,transparent 6%),#1b3041;clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+#cassette strong{width:100%;line-height:1.6;font:700 clamp(14px,4vw,34px)/1.6 monospace;color:#142534;letter-spacing:.08em;background:#fff0c7}
+#reels{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;height:40%;padding:0 7%;background:linear-gradient(#d85d31 33%,#ffcb65 33% 66%,#258e86 66%);border-radius:0 0 5px 5px}
+#reels i{width:21%;aspect-ratio:1;border-radius:100%;background:radial-gradient(circle,#121f30 28%,transparent 29% 42%,#e9ebd5 43% 49%,#131f2a 51%),repeating-conic-gradient(#e9ebd5 0deg 22deg,#121f30 23deg 60deg)}
+#reels b{width:38%;height:42%;background:linear-gradient(90deg,#101c27 20%,#779599 20% 90%,#101c27 90%);border:4px solid #273d49}
+#cover button{background:#ffcf6f;color:#111e2b;font-weight:700;border:0;box-shadow:0 3px #bc7231}
+nav{display:flex;align-items:center;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+nav button{font-size:15px;padding:6px 12px;min-height:38px;background:transparent;border-color:#9baba8;font-weight:650}
+#intro{background:#203647;color:white;border-color:#203647}
+#intro:enabled:hover{background:#126b62}
+#route{font-size:15px;margin-left:auto}
+#trip{font:700 17px monospace;color:#126b62;letter-spacing:.07em}
+#photo{margin-left:auto}
+#saveWork,#openWork{font-weight:650;color:#126b62}
+#pad button{touch-action:manipulation;user-select:none}
+@media(max-width:760px){nav{margin-bottom:10px;gap:4px}nav button{flex:auto;padding:5px;font-size:14px}#route{display:none}#cover button{min-height:36px;font-size:14px;padding:5px 12px}}
+
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#pad{margin:12px 0;gap:5px}
+#pad button{font:600 16px monospace;min-width:40px;box-shadow:0 2px #acb2ac}
+#pad small{font:600 14px system-ui;color:#11665f;margin-left:6px}
+#pad button.swatch{border-bottom:5px solid var(--ink)}
+#entry{min-width:6em;flex:1}
+#send{margin-top:12px}
+[hidden]{display:none!important}
+details{padding:12px 0 24px}
+#edits{color:#953219;font-size:.9em}
+#draftNote{margin:8px 0;font-size:.9em}
+textarea{display:block;width:100%;resize:vertical;background:#fff;color:#172b3a;font:15px/1.5 monospace;padding:12px;tab-size:2;border:1px solid #7f8b8c;margin-bottom:10px}
+pre{padding:18px;max-height:350px;overflow:auto;background:#fff;font:14px/1.5 monospace}
+@media(max-width:760px){main{display:flex;flex-direction:column;gap:15px}aside,section{width:100%}aside{gap:8px}header{margin-bottom:12px;padding:16px 0}header small{display:none}header button{margin-left:auto}#tip{padding:7px 10px}h1{font-size:21px}body{font-size:15px}}
+@media(max-width:760px){
+  body.playing :is(nav,header,#steps,#picker,#start){display:none}
+  body.playing main{margin-top:12px;gap:10px}
+  body.playing aside{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  body.playing aside>.row{grid-area:1/2}
+  body.playing aside>:is(#keys,#status,#tip,#prompts,#workshop){grid-column:1/-1}
+  body.playing h1{font-size:18px}
+  body.playing #trip:not([hidden])~h1{display:none}
+  body.playing #pad{margin-top:8px}
+  #pad button{padding:7px 9px;min-width:42px}
+}
+#record{border-top:1px solid #a9b8ae;padding:12px 0;font-size:15px}
+#slot{padding:5px 8px;min-height:38px;font-size:15px}
+#numbers{font-variant-numeric:tabular-nums;margin:6px 0;font-weight:650;color:#11665f}
+#privacy{font-size:14px}
+#erase{background:transparent;color:#953219;font-size:14px;border:0;padding:5px 0;text-decoration:underline}
+body.playing #record{grid-column:1/-1}
+#keyboardPad{display:grid;width:100%;gap:5px;margin:0 0 6px}
+#keyboardPad div{display:flex;justify-content:center;gap:3px}
+#pad #keyboardPad button{flex:1;min-width:0;padding:2px;max-width:10%;font:600 16px monospace}
+#pad #keyboardPad button.wide{max-width:none;font:600 14px system-ui}
+#keyboardPad [aria-pressed=true]{color:white;background:#126b62}
+@media(max-width:760px){body.playing #record{display:none}}
+#workshop{border-left:4px solid #126b62;background:#e0ede6;padding:10px}
+#launchLab{font-weight:700;color:#126b62;width:100%;text-align:left}
+#task{font-size:15px;line-height:1.4;margin:6px 0 0}
+#workHint{font-size:15px;margin-top:8px;color:#405661}
+#openReport{margin:10px 0;color:#126b62;font-weight:700}
+body.reporting>:is(header,nav,main){display:none}
+#report{max-width:760px;margin:24px auto;padding:0 20px;font-size:16px;font-variant-numeric:tabular-nums}
+#report h1{margin:20px 0 4px}
+#report h2{font-size:19px;margin:18px 0 6px}
+#report .row{justify-content:space-between}
+#printReport{background:#126b62;color:white}
+#report table{border-collapse:collapse;width:100%;text-align:right;background:#fff}
+#report :is(td,th){padding:8px 12px;border-bottom:1px solid #cbd3cf}
+#report th:first-child{text-align:left}
+#report thead{background:#203647;color:white}
+#report td:nth-child(2){color:#126b62;font-weight:750}
+#report :is(#date,#rangeThen,#sourceNote,.axis){font-size:14px;color:#485e66}
+#sourceNote{border-top:1px solid;margin-top:18px;padding-top:10px}
+#rangeThen{margin-bottom:9px}
+#report label{display:inline-block;margin:14px 8px 6px 0}
+#report #weeks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-bottom:1px solid;min-height:120px;align-items:end;text-align:center;font-size:14px}
+#weeks i{display:block;margin:4px auto 0;width:75%;background:#16786f;print-color-adjust:exact}
+#weeks div:last-child i{background:#ce561f}
+#report .plan{background:#e0ede6;border-left:4px solid #126b62;padding:10px 14px;margin-top:14px}
+#report .plan h2{margin-top:0}
+#today{font-weight:700}
+@media(max-width:560px){#report{padding:0 10px;font-size:14px}#report :is(td,th){padding:7px 3px}#report #weeks{font-size:11px}#weeks div{overflow-wrap:anywhere}}
+@media print{body.reporting{background:white}#report{margin:0;padding:0}#report .tools{display:none}#report thead{background:white;color:black}#report #window{border:0;appearance:none}#report .plan{break-inside:avoid}}
+</style>
+<header><strong>Electron Starter</strong><small>CrispBASIC</small><button id="language">Deutsch</button></header>
+<nav aria-label="INTRO">
+<button id="intro" disabled>▶︎ INTRO</button>
+<button id="tape" disabled>Cassette</button>
+<button id="sideB" disabled>Side B</button>
+<button id="book" disabled>Book</button>
+<select id="slot" disabled aria-label="Learner"></select>
+<span id="route"></span></nav>
+<main>
+<aside>
+<div id="trip" hidden></div>
+<label id="picker"><span id="choose">Activity</span><select id="activity" disabled></select></label>
+<div class="row" id="steps">
+<button id="prev" disabled>←</button><span id="progress"></span><button id="next" disabled>→</button>
+</div>
+<h1 id="title">PIANO</h1>
+<p id="keys"></p>
+<div class="row"><button id="start" disabled>Start</button><button id="stop" disabled>Stop</button></div>
+<div id="workshop" hidden><button id="launchLab"></button><p id="task"></p></div>
+<p id="status" role="status">Loading…</p>
+<p id="tip"></p>
+<details id="prompts" hidden open><summary></summary><p></p><div></div></details>
+<div id="record" hidden>
+<strong id="bookTitle"></strong>
+<p id="numbers"></p><p id="privacy"></p>
+<button hidden id="openReport"></button>
+<button id="erase"></button>
+</div>
+</aside>
+<section>
+<figure>
+<canvas width="640" height="512" tabindex="0" aria-label="CrispBASIC"></canvas>
+<div id="cover"><div id="cassette"><strong>PIANO</strong><div aria-hidden="true" id="reels"><i></i><b></b><i></i></div></div><button id="play" disabled>▶ Start</button></div>
+</figure>
+<form id="send" hidden class="row"><input id="entry" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="240"><button>Enter</button><button id="dismiss" type="button" hidden>×</button></form>
+<p id="drawHint" hidden></p>
+<div id="pad" class="row"></div>
+<div class="row">
+<input id="projectFile" type="file" accept=".json,application/json" hidden>
+<button id="openWork" hidden>Open work</button>
+<button id="saveWork" hidden>Save work</button>
+<button id="photo" hidden>PNG</button>
+</div>
+<p id="workHint" hidden></p>
+<p id="warning" role="alert"></p>
+<details id="editor"><summary><span id="sourceLabel">Edit BASIC</span> <span id="edits"></span></summary>
+<p id="draftNote"></p>
+<textarea id="listing" rows="15" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="BASIC"></textarea>
+<div class="row"><button id="test">Run</button><button id="download">Save .bas</button><button id="restore">Restore</button><span id="position"></span></div>
+</details>
+<details id="credits" hidden><summary>Licences · Lizenzen</summary><pre></pre></details>
+</section>
+</main>
+<article id="report" hidden aria-labelledby="reportTitle">
+<div class="row tools"><button id="closeReport"></button><button id="printReport"></button></div>
+<h1 id="reportTitle"></h1><p id="date"></p>
+<label id="compare" for="window"></label><select id="window"></select>
+<p id="rangeNow"></p><p id="rangeThen"></p>
+<table aria-labelledby="compare"><thead id="columns"></thead><tbody id="metrics"></tbody></table>
+<h2 id="trendTitle"></h2><div id="weeks"></div>
+<div class="row axis"><span id="oldWeek"></span><span id="newWeek"></span></div>
+<div class="plan"><h2 id="practicePlan"></h2><p id="today"></p><p id="intervals"></p><p id="advice"></p></div>
+<p id="sourceNote"></p>
+</article>
+<script type="module" src="./player.mjs"></script>
+</html>

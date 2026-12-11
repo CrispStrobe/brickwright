@@ -54,8 +54,9 @@ static u8 inlen, incol, inactive;
 
 /* 1 while the screen editor waits for a new line: the test harness types
    into the keyboard buffer only then, so INKEY$ never sees typed-ahead
-   input lines */
-u8 hal_waiting;
+   input lines (volatile: only the harness reads it, and llvm-mos's
+   whole-program optimisation would drop a flag nobody reads) */
+volatile u8 hal_waiting;
 
 /* PETSCII from the keyboard (lower/upper case set) to ASCII */
 static u8 pet2asc(u8 c)

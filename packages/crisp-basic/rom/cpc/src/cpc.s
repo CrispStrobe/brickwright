@@ -52,7 +52,13 @@ OSINIT:
         cp      #0xC3           ; ROM 1 starts with JP
         jr      nz, no_rom1
         call    r1_init
-        ld      de, #HIMEM_TOP
+        ld      de, #0x0040     ; start the background ROMs (Open CPC
+        ld      hl, #0xABFF     ;   firmware's extension ROM in slot 7), as
+        call    KL_ROM_WALK     ;   Locomotive BASIC does; HIMEM below what
+        ld      de, #0x0080 - 1 ;   they leave and the 16 SYMBOL AFTER 240
+        or      a               ;   characters (HL + 1 - &80: &AB80 when
+        sbc     hl, de          ;   they take nothing)
+        ex      de, hl
         ld      hl, #USER
         xor     a
         ret
@@ -99,7 +105,10 @@ PROMPT:
         jr      OSWRCH
 
 ; TRAP: every 20th call look at the ESC key; then as LTRAP. Keeps HL
-; (the Acorn module's WAIT holds the end time in DEHL across it).
+; (the Acorn module's WAIT holds the end time in DEHL across it). KM TEST
+; KEY also reports a tap made since the last look (Open CPC firmware). The
+; firmware has queued that ESC as a character too: wait for its release,
+; then flush the keys, so the prompt does not read it as a second Escape.
 TRAP:
         push    hl
         ld      hl, #trap_cnt
@@ -109,10 +118,16 @@ TRAP:
         push    bc
         ld      a, #ESC_KEY
         call    KM_TEST_KEY
-        pop     bc
-        jr      z, trap_done
+        jr      z, trap_up
+trap_held:
+        ld      a, #ESC_KEY
+        call    KM_TEST_KEY
+        jr      nz, trap_held
+        call    KM_FLUSH
         ld      a, #0x80
         ld      (esc_flag), a
+trap_up:
+        pop     bc
 trap_done:
         pop     hl
 ; LTRAP: abort with "Escape" if the flag is set; else A = 0.

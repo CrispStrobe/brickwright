@@ -4,3 +4,6 @@ wasm/licenses/*.txt -text
 
 # The compiler embeds these C adapters as LF-delimited source strings.
 compiler-platforms/retro/*.c text eol=lf
+
+# The guest supplier pin verifies Git blob IDs against the checkout.
+src/assembler/bw-board/* -text

@@ -9,8 +9,8 @@
    JOY, SQ, RELEASE). Argument forms and ranges follow the documented
    Locomotive BASIC 1.1 keywords; keywords that only concern the real
    machine (KEY, MEMORY, ZONE, CURSOR, ...) are accepted and ignored.
-   Keywords are stored as K_EXT + an X_ byte (token.c). Cold code (ROM 2
-   when banked). */
+   Keywords are stored as K_EXT + an X_ byte (token.c). Cold code (ROM 3
+   in the firmware-hosted cpc-fw build). */
 #include "cbasic.h"
 #include <string.h>
 
@@ -23,7 +23,7 @@ u8 err_code, err_busy;          /* ERR; 1 = error trapped, 2 = in the handler */
 u8 *err_tp, *err_cl;
 
 /* our error numbers -> Locomotive's ERR codes */
-static const u8 loco_err[] = { 0, 2, 13, 11, 6, 7, 8, 1, 3, 9, 5, 10, 16, 15, 0, 4, 30, 29, 18 };
+static const u8 loco_err[] = { 0, 2, 13, 11, 6, 7, 8, 1, 3, 9, 5, 10, 16, 15, 0, 4, 30, 29, 18, 31, 24, 25, 27, 32 };
 void loco_trap(u8 code)
 {
     err_code = code < sizeof loco_err ? loco_err[code] : 0;
@@ -59,6 +59,7 @@ void loco_trap(u8 code)
 #define hal_call(a, n, b)       ((void)(a), (void)(n), (void)(b))
 #define hal_pos(w)              ((w) ? 1 : col + 1)
 #define hal_rdchar()            (-1)
+#define hal_owned(a, n)         ((void)(a), (void)(n), 0)
 #endif
 
 #ifndef HAL_HAS_TIME
@@ -124,11 +125,13 @@ void loco_stream(void)
     tp++;
     s = (u8)arg(0, 9);
     if (*tp == ',') tp++;
-    if (s > 7) s = 0;           /* #8 printer, #9 file: to the screen */
+    if (s == 8) s = 0;          /* #8 printer: to the screen */
     if (s == cur_stream) return;
     if (!cur_stream) col_save = col;
-    hal_stream(s);
     cur_stream = s;
+    col = 0;
+    if (s == 9) return;         /* #9 the file: out_c, get_line */
+    hal_stream(s);
     col = (u8)(hal_pos(0) - 1);
 }
 void loco_stream0(void)
@@ -137,6 +140,7 @@ void loco_stream0(void)
     cur_stream = 0;
     col = col_save;
 }
+
 
 /* ---- RND ---------------------------------------------------------------- */
 static u32 seed = 0x2545F491UL;
@@ -160,7 +164,7 @@ static u16 val_u16(const u8 *f)
     if (f_isint(f, &u)) { if (u > 65535UL) error(E_OVERFLOW); return (u16)u; }
     return (u16)f_to_s16(f);
 }
-static u16 eval_u16n(void) { u8 f[5]; eval_num(f); return val_u16(f); }
+u16 eval_u16n(void) { u8 f[5]; eval_num(f); return val_u16(f); }
 
 /* ---- numbers: &hex, &Hhex, &Xbinary (16 bits) or decimal ---------------- */
 const char *loco_num(const char *s, u8 *out)
@@ -423,7 +427,7 @@ void loco_stmt(void)
     case X_RESTORE:
         dptr = 0;
         dline = arena;
-        if (!at_end()) dline = find_line((u16)eval_int());
+        if (!at_end()) dline = find_line(eval_u16n());
         return;
     case X_ON:
         if (*tp == K_EXT && tp[1] == X_ERROR && tp[2] == K_GOTO && tp[3] == T_LINE) {
@@ -625,27 +629,33 @@ void loco_stmt(void)
                 } else *--w = val_u16(v->b);
                 vsp--;
             }
+            if (hal_owned(addr, 1)) error(E_MEM);   /* into Compact's own code or data */
             hal_call(addr, n, w);
         }
         return;
     case X_MEMORY:                                  /* MEMORY n: HIMEM = n */
         {
-            u8 *top = (u8 *)(unsigned long)(eval_u16n() + 1UL);
-            if (top > DBUF || top < arena) top = DBUF;
-            if (top < prog_end + 256) error(E_MEM);
-            str_top = top;
-            clear_vars();
+            u16 v = eval_u16n();
+            p = v == 0xFFFF ? DBUF : (u8 *)(unsigned long)(v + 1UL);
         }
+#ifdef CB_NATIVE16
+        if (p < arena) return;                      /* below BASIC's RAM: accepted, HIMEM stays;
+                                                       POKE, CALL and LOAD into Compact's RAM fail */
+#endif
+        if (!f_open) f_buf[0] = f_buf[1] = 0;       /* taken again below the new HIMEM */
+        else for (i = 0; i < 2; i++) if (f_buf[i] && p > f_buf[i]) p = f_buf[i];   /* open files keep theirs */
+        loco_reserve(0, p);
         return;
     case X_DEG: deg_mode = 1; return;
     case X_RAD: deg_mode = 0; return;
     case X_RELEASE:
         hal_release((u8)arg(0, 7));
         return;
-    case X_LINE:                                    /* LINE INPUT: as INPUT */
-        if (*tp == K_INPUT) { tp++; if (*tp == '#') loco_stream(); do_input(); return; }
+    case X_LINE:                                    /* LINE INPUT: one string, the whole line */
+        if (*tp == K_INPUT) { tp++; if (*tp == '#') loco_stream(); line_in = 1; do_input(); line_in = 0; return; }
         error(E_SYNTAX);
     }
+    if (x >= X_OPENIN && x <= X_CAT) { loco_file(x); return; }
     if (x < X_FIRSTFN) { skip_stmt(); return; }     /* KEY, MEMORY, ZONE, ... */
     error(E_SYNTAX);
 }
@@ -742,6 +752,7 @@ void loco_fn(void)
         v = pushn(); f_from_u32(v->b, (u16)(str_bot - arr_top), 0);
         return;
     case X_ERR: push_int(err_code); return;
+    case X_EOF: push_int(loco_eof()); return;
     case X_ERL: push_int((s16)err_line); return;
     case X_FN:
         fn_call();

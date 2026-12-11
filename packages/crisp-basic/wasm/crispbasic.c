@@ -708,7 +708,7 @@ int getims(void) { unavailable("TIME$ is unavailable in the restricted host"); r
 void trap(void) {}
 heapptr xtrap(void) { return 0; }
 void reset(void) {}
-void quiet(void) {}
+void quiet(void) { crisp_host_sound_off(); }
 void faterr(const char *message) { error(255, message); }
 
 /* These stubs are a second boundary behind the evaluator's runtime guards.
@@ -734,13 +734,27 @@ void osshut(void *channel) { if (channel) unavailable("File I/O is unavailable i
 void osload(char *name, void *destination, unsigned int size) { (void)name; (void)destination; (void)size; unavailable("File I/O is unavailable in the restricted host"); }
 void ossave(char *name, void *source, unsigned int size) { (void)name; (void)source; (void)size; unavailable("File I/O is unavailable in the restricted host"); }
 
-void sound(short channel, signed char amplitude, unsigned char pitch, unsigned char duration) { (void)channel; (void)amplitude; (void)pitch; (void)duration; unavailable("SOUND is unavailable in the restricted host"); }
-void envel(signed char *parameters) { (void)parameters; unavailable("ENVELOPE is unavailable in the restricted host"); }
+/* SOUND and ENVELOPE cross as scalars. The host owns the BBC queue model,
+ * suspending SOUND while the channel's four-note queue is full. */
+void sound(short channel, signed char amplitude, unsigned char pitch, unsigned char duration)
+{
+    crisp_host_sound(channel, amplitude, pitch, duration);
+}
+void envel(signed char *p)
+{
+    crisp_host_envelope(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13]);
+}
 void mouse(int *x, int *y, int *buttons) { (void)x; (void)y; (void)buttons; unavailable("MOUSE is unavailable in the restricted host"); }
 void mouseon(int cursor) { (void)cursor; unavailable("MOUSE is unavailable in the restricted host"); }
 void mouseoff(void) { unavailable("MOUSE is unavailable in the restricted host"); }
 void mouseto(int x, int y) { (void)x; (void)y; unavailable("MOUSE is unavailable in the restricted host"); }
-int adval(int channel) { (void)channel; unavailable("ADVAL is unavailable in the restricted host"); return 0; }
+int adval(int channel)
+{
+    /* ADVAL(-5..-8) is the free space in sound queues 0..3. */
+    if (channel <= -5) return crisp_host_sound_free((3 - channel) & 3);
+    unavailable("ADVAL is unavailable in the restricted host");
+    return 0;
+}
 int vtint(int x, int y) { (void)x; (void)y; unavailable("Graphics queries are unavailable in the restricted host"); return 0; }
 int vpoint(int x, int y) { (void)x; (void)y; unavailable("Graphics queries are unavailable in the restricted host"); return 0; }
 int vgetc(int x, int y) { (void)x; (void)y; unavailable("Screen queries are unavailable in the restricted host"); return 0; }
