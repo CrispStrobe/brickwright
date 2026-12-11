@@ -62,9 +62,10 @@ on:
       - 'scripts/lib/electron-cpc*'
       - 'scripts/lib/electron-profile-cpc.mjs'
       - 'scripts/lib/electron-z80*.mjs'
-      - 'scripts/probe-electron-cpc.mjs'
+      - 'scripts/probe-electron-cpc*.mjs'
       - 'scripts/package-electron-cpc.mjs'
       - 'test/electron-cpc*.test.mjs'
+      - 'test/helpers/electron-learner.mjs'
       - 'overlay/scratch-gui/src/lib/bw-basic/electron-cpc*.js'
       - 'scripts/electron-cpc-catalog.mjs'
       - 'services/electron-cpc/**'
@@ -197,9 +198,10 @@ on:
       - 'scripts/lib/electron-cpc*'
       - 'scripts/lib/electron-profile-cpc.mjs'
       - 'scripts/lib/electron-z80*.mjs'
-      - 'scripts/probe-electron-cpc.mjs'
+      - 'scripts/probe-electron-cpc*.mjs'
       - 'scripts/package-electron-cpc.mjs'
       - 'test/electron-cpc*.test.mjs'
+      - 'test/helpers/electron-learner.mjs'
       - 'overlay/scratch-gui/src/lib/bw-basic/electron-cpc*.js'
       - 'scripts/electron-cpc-catalog.mjs'
       - 'services/electron-cpc/**'
@@ -312,7 +314,7 @@ jobs:
   electron-cpc:
     name: Electron Starter on the open CPC 6128
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -325,8 +327,13 @@ jobs:
       - name: Verify the packaged pin, source catalogue, layouts and English and German tours
         run: |
           node scripts/electron-cpc-catalog.mjs --check
-          node --test test/electron-cpc*.test.mjs
-          node scripts/probe-electron-cpc.mjs --screens "$RUNNER_TEMP/cpc-screens"
+          CPC_TAPE_DIR="$RUNNER_TEMP/cpc-tapes" node --test test/electron-cpc*.test.mjs
+      - name: Capture 38 firmware screens and run the six longer sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/probe-electron-cpc.mjs --screens "$RUNNER_TEMP/cpc-screens" | tee "$RUNNER_TEMP/cpc-results.jsonl"
+          node scripts/probe-electron-cpc-sessions.mjs | tee "$RUNNER_TEMP/cpc-sessions.jsonl"
       - name: Package and play the offline CPC page in Chromium
         run: |
           ./node_modules/.bin/playwright install --with-deps chromium
@@ -339,6 +346,9 @@ jobs:
           name: electron-cpc-${{ github.sha }}
           path: |
             ${{ runner.temp }}/cpc-screens/
+            ${{ runner.temp }}/cpc-tapes/
+            ${{ runner.temp }}/cpc-results.jsonl
+            ${{ runner.temp }}/cpc-sessions.jsonl
             ${{ runner.temp }}/CrispBASIC-CPC.html
           if-no-files-found: warn
           retention-days: 7
