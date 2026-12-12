@@ -13,7 +13,7 @@ import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeSty
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
 import {LLVM_ROUTE_ID, LLVM_PROFILES, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
-    llvmBuildSummary, runLlvmExport, llvmLibrarySupported, llvmSignatureAvailable} from '../../lib/llvm-wasm/llvm-route.js';
+    llvmBuildSummary, runLlvmExport, llvmLibrarySupported, llvmSignatureAvailable, llvmNavigationAvailable} from '../../lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
 import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
@@ -13453,13 +13453,17 @@ ${document.code}` : document.code;
         const consoleRuntime = language === 'javascript' && !device && !this.state.libraryProgram &&
             this.state.driverMode !== 'simulator' && (!savedRuntime || savedRuntime === 'javascript');
         // LLVM-13: C on a Clang route completes from the installed pack's Clang.
-        const llvmChoice = language === 'c' && !device && llvmPackRecord() ?
+        const pack = language === 'c' && !device ? llvmPackRecord() : null;
+        const savedPin = this.state.codeDocument?.llvm?.manifestSha256;
+        const llvmChoice = pack ?
             Object.values(LLVM_PROFILES).find(profile => profile.action === this.codeActionPreference('run:c:')) : null;
         return {
             language,
             runtime: consoleRuntime ? 'javascript-console' : llvmChoice ? 'crispllvm' : null,
             profile: llvmChoice ? llvmChoice.id : this.state.jsExecution || 'classic',
-            ...(llvmChoice ? {llvmSignature: llvmSignatureAvailable(llvmPackRecord())} : {}),
+            ...(llvmChoice ? {llvmSignature: llvmSignatureAvailable(pack),
+                llvmManifest: pack.integrity.manifest.sha256,
+                llvmNavigation: llvmNavigationAvailable(pack) && (!savedPin || savedPin === pack.integrity.manifest.sha256)} : {}),
             environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
                 this.state.libraryTarget, this.state.libraryProgram?.interpreter])
         };
@@ -15851,16 +15855,8 @@ ${document.code}` : document.code;
                             path. Gated by the route's own device table, so the button
                             and the compile cannot disagree about which boards it
                             serves. */}
-                        {hasCProfile('llvm-avr') ? (
-                                <button data-code-action="run" type="button" onClick={() => this.runSketchOnAvr('llvm')}
-                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
-                                    data-testid={menu ? 'bw-run-c-llvm-avr-menu' : 'bw-run-c-llvm-avr'}
-                                    title={german ? 'Mit Clang (CrispLLVM) für den ATmega328P übersetzen und starten' :
-                                        'Compile with Clang (CrispLLVM) for the ATmega328P and run'}
-                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                    ▶ Clang · ATmega328P
-                                </button>
-                            ) : null}
+                        {/* The first AVR action is also the default Examples filter.
+                            Preserve Arduino sketches until the user chooses Clang. */}
                         {hasCProfile('arduino') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                     {(!compiledBasicTarget(this.state.buffers.c) || crispBasicAvrAvailable(codeDevice)) &&
@@ -15871,6 +15867,16 @@ ${document.code}` : document.code;
                                         {compiledBasicTarget(this.state.buffers.c) ? this.L.basicC99Emulate : this.L.runSketch}
                                     </button>}
                                 </span>
+                            ) : null}
+                        {hasCProfile('llvm-avr') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runSketchOnAvr('llvm')}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-avr-menu' : 'bw-run-c-llvm-avr'}
+                                    title={german ? 'Mit Clang (CrispLLVM) für den ATmega328P übersetzen und starten' :
+                                        'Compile with Clang (CrispLLVM) for the ATmega328P and run'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ Clang · ATmega328P
+                                </button>
                             ) : null}
                         {!this.state.libraryProgram && (hasCProfile('sdcc-z80') || hasCProfile(SPECTRUM_C_PROFILE)) ? (
                                 <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}

@@ -69,10 +69,13 @@ export function llvmCxxAvailable (record, profile) {
     return files.every(file => record.files?.includes(`runtime/${WASI}/${file}`));
 }
 
-export function llvmSignatureAvailable (record) {
+function adapterAtLeast (record, minor) {
     const match = /^(\d+)\.(\d+)\.\d+$/.exec(record?.adapterVersion || '');
-    return Boolean(match && (Number(match[1]) > 0 || Number(match[2]) >= 6));
+    return Boolean(match && (Number(match[1]) > 0 || Number(match[2]) >= minor));
 }
+
+export const llvmSignatureAvailable = record => adapterAtLeast(record, 6);
+export const llvmNavigationAvailable = record => adapterAtLeast(record, 8);
 
 export async function llvmLibrarySupported ({manifest, compiler}, profile) {
     if (!profile.cxxLibrary) return true;

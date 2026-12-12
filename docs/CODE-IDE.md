@@ -169,6 +169,33 @@ the browser modules against the pinned release. The separate assembled-editor
 journey runs with `node scripts/verify-llvm-route.mjs --built` after a GUI
 build and needs network access for the explicit pack installation.
 
+### Clang symbol navigation on development builds
+
+The v0.4.0 pin uses adapter 0.7.0 and keeps these controls hidden. A build
+pinned to adapter 0.8.0 or later checks the installed Worker's capabilities
+before sending a request. The saved project's pack identity must match.
+
+Hover over a name or select **Symbol info** for its type and declaration.
+**F12** or **Definition** selects a unique definition. Use **Back** and
+**Forward** (Alt+Left and Alt+Right) to retrace up to 32 jumps. These commands
+leave source, undo history and debugger markers intact.
+
+**Inspect files** lets you select local UTF-8 sources and headers together.
+For example, if your editor includes `"calc.h"` and calls `scale(6)`, select
+`calc.h` and `calc.c` to inspect the implementation. A cross-file jump focuses
+the matching token in a read-only pane. Press Escape to return. These snapshots
+are temporary inputs for symbol queries only. The next edit, document change
+or profile switch clears them. Run, syntax checks and project saves continue
+to use the single active buffer.
+
+Choose files from a flat directory with distinct names and object stems.
+The main unit reserves the stem `editor`. C++ source siblings require a C++
+profile. Including the active buffer, the limits are 8 units, 64 files,
+1 MiB per file and 4 MiB of input. An ambiguous or missing body, invalid
+source or Clang analysis above 4 MiB yields no jump. A compiler release with
+these operations will also run the [browser comparison](../scripts/lib/llvm-navigation.mjs)
+against a two-unit compile and execution after installation and reload.
+
 ## Shared architecture
 
 | Responsibility | Owner and contract |

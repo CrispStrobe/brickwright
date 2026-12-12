@@ -7,6 +7,8 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {resolve, sep} from 'node:path';
 import {chromium} from 'playwright-core';
+import {verifyLlvmNavigation} from './lib/llvm-navigation.mjs';
+import {llvmNavigationAvailable} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
 
 const root = resolve(process.argv[2]);
@@ -62,6 +64,7 @@ try {
     assert.ok(downloads >= record.files.length);
     const installed = downloads;
     await page.reload();
+    if (llvmNavigationAvailable(record)) await verifyLlvmNavigation(page, record);
     if (manifest.targets['riscv32-console']?.debug) {
         const fixture = await readFile('test/fixtures/llvm/rv32-debug.c', 'utf8');
         const rv32 = await page.evaluate(async source => {
