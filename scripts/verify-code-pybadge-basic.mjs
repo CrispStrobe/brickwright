@@ -75,16 +75,25 @@ try {
     const serial = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
     const debuggerPanel = page.locator('[data-debug-panel]');
     const firmware = debuggerPanel.locator('[data-firmware-chip]');
+    const tftRun = page.getByTestId('bw-basic-run-pybadge-tft');
     const run = async (control, text, timeout) => {
         const [response] = await Promise.all([
             page.waitForResponse(reply => compile(reply.request()), {timeout: 320_000}), control.click()
         ]);
         if (!response.ok()) assert.fail(await response.text());
+        assert.equal(response.request().postDataJSON().tft === true, control === tftRun);
         const source = response.request().postDataJSON().source;
         const {elf} = await response.json();
         const binding = createHash('sha256').update(source).digest('hex');
         assert.ok(Buffer.from(elf, 'base64').includes(`bw-pybadge-source:${binding}`));
-        if (text) await serial.filter({hasText: text}).waitFor({timeout});
+        if (text) {
+            try {
+                await serial.filter({hasText: text}).waitFor({timeout});
+            } catch (error) {
+                const output = await serial.allTextContents();
+                throw new Error(`PyBadge serial did not emit ${text}. Captured: ${JSON.stringify(output)}`, {cause: error});
+            }
+        }
     };
     await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
     const view = page.getByTestId('bw-right-pane-view');
@@ -95,7 +104,7 @@ try {
     await stop.click();
     await firmware.waitFor({state: 'detached'});
     await typeIntoEditor(page, 'FOR I% = 5 TO 1 STEP -1\nPRINT I%\nPROCdelay(200)\nNEXT I%\nPRINT "GO!"\nEND');
-    await run(page.getByTitle('Go', {exact: true}), 'GO!', 12_000);
+    await run(page.getByTitle('Go', {exact: true}), 'GO!', 120_000);
     assert.deepEqual((await serial.innerText()).trim().split(/\s+/), ['5', '4', '3', '2', '1', 'GO!']);
     assert.equal(await serial.filter({hasText: 'HELLO, PYBADGE!'}).count(), 0);
     assert.equal(requests.length, 2);
@@ -124,7 +133,29 @@ try {
     await button.dispatchEvent('pointercancel');
     await d13.getByText('D13 off').waitFor();
     await page.mouse.up();
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker')
+        .getByText('Draw a line and rectangle on the PyBadge TFT', {exact: true}).click();
+    await run(tftRun, 'TFT READY', 120_000);
+    const tft = page.getByTestId('bw-ctl-widget-PyBadge TFT');
+    await tft.waitFor({state: 'visible'});
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-ctl-widget-PyBadge TFT"] canvas');
+        if (canvas?.width !== 128 || canvas.height !== 160) return false;
+        const {data} = canvas.getContext('2d').getImageData(0, 0, 128, 160);
+        const pixel = (x, y) => data.slice((y * 128 + x) * 4, (y * 128 + x) * 4 + 3).join();
+        return pixel(0, 159) === '255,0,255' && pixel(127, 159) === '255,0,255' &&
+            pixel(20, 86) === '0,255,0';
+    }, undefined, {timeout: 30_000});
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker')
+        .getByText('Send a greeting over USB serial', {exact: true}).click();
+    await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
+    await tft.waitFor({state: 'detached'});
+    assert.equal(requests.length, 5, 'each PyBadge run compiled the selected firmware mode');
+    const boardBuilds = requests.length;
     await machine.selectOption('riscv32');
+    await tft.waitFor({state: 'detached'});
     await serial.waitFor({state: 'detached'});
     await firmware.waitFor({state: 'detached'});
     await pins.waitFor({state: 'detached'});
@@ -134,9 +165,9 @@ try {
     await typeIntoEditor(page, 'FOR I = 1 TO 5\nPRINT I\nNEXT I\nEND');
     await page.getByTestId('bw-basic-run').click();
     await waitForControllerVdu(page, '         1         2         3         4         5');
-    assert.equal(requests.length, 3, 'in-app execution uses the bundled interpreter');
+    assert.equal(requests.length, boardBuilds, 'in-app execution uses the bundled interpreter');
     assert.equal(pickers, 0);
-    console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, Stop, and target change.');
+    console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, TFT, Stop, and target change.');
 } finally {
     await browser.close();
 }

@@ -35,6 +35,7 @@
  */
 
 import {createPybadgeGpio} from './pybadge-gpio.js';
+import {createFirmwareVdu} from './firmware-vdu.js';
 import {CALLIOPE_BASIC_TARGET, readCalliopeOutputs} from './calliope-basic-firmware.js';
 import {readMicrobitP0Output} from './microbit-basic-firmware.js';
 import {PYBADGE_UART_SIM} from './pybadge-compile.js';
@@ -2642,7 +2643,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             runner.calliopeGpio = {snapshot: () => readCalliopeOutputs(lwAdapter.sim)};
         }
         if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
-            runner.microbitGpio = {snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)})};
+            const setButton = (button, pressed) => lwAdapter.sim.set_board_io_input(button, pressed);
+            runner.microbitGpio = {
+                snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)}),
+                setButton,
+                release: () => {
+                    setButton('button_a', false);
+                    setButton('button_b', false);
+                }
+            };
         }
         engineNotes = [
             labBoard && labBoard.softdevice
@@ -2785,13 +2794,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             /* webpackChunkName: "samd-software-profile" */ './samd-software-profile.js');
         const base = (typeof document !== 'undefined' && document.baseURI) || null;
         const {profile, inputs} = await loadSamdSoftwareProfile({base});
-        const assembly = pybadgeUart ? pybadgeSdkSoftwareProfile(profile) :
+        const tft = pybadgeUart && userFirmware?.pybadgeTft === true;
+        const assembly = pybadgeUart ? pybadgeSdkSoftwareProfile(profile, {tft}) :
             {chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml};
         const {target: lwTarget, adapter: lwAdapter} = await createDebugTarget('labwired', {
             wasm, firmware: built.image, softwareProfile: {
                 name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
                 ...assembly,
-                blobs: inputs, clockHz: 120_000_000, displays: pybadgeUart ? [] : [{id: 'controller_memory'}]
+                blobs: inputs, clockHz: 120_000_000,
+                displays: tft || !pybadgeUart ? [{id: 'controller_memory'}] : []
             }
         });
         board = null;
@@ -2823,13 +2834,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 finally { if (previous !== lwAdapter.sim) previous.free(); }
             };
         }
-        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' :
+        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' +
+            (tft ? ' and SERCOM4 TFT' : '') :
             'Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
         emit();
         // A SAMD51 frame can run millions of cycles. Keep individual
         // simulation slices short enough that the editor can accept input.
         const sessionOptions = pybadgeUart ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart,
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart || tft,
             sessionOptions);
     }
 
@@ -2875,9 +2887,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
         sessionOptions = {}, sourceBuilt = null) {
         if (lwAdapter && lwAdapter.onSerial) {
+            const vdu = userFirmware?.firmwareVdu === true ? createFirmwareVdu() : null;
+            if (vdu) runner.firmwareVdu = vdu;
             let lineBuf = '';
             serialLines = [];
             lwAdapter.onSerial((byte) => {
+                vdu?.append(byte);
                 const ch = String.fromCharCode(byte);
                 if (ch === '\n') {
                     serialLines.push(lineBuf);
@@ -5492,6 +5507,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // Hold the preparation marker until the cancelled attempt unwinds.
             circuitPreparation?.abort();
             runner.gPascalSerial?.reset();
+            runner.firmwareVdu?.reset();
             if (mediaLaunch) {
                 cpmAutoRun = null;
                 finishMediaLaunch(true);
@@ -5778,6 +5794,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 serialTail = '';
             }
             runner.gPascalSerial?.reset();
+            runner.firmwareVdu?.reset();
             target.reset();
             trace.record(target, 'reset', {variables: runner.variables()});
             emit();
@@ -6798,6 +6815,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             i8086ExecutionResult = null;
             destroyed = true;
             runner.gPascalSerial?.reset();
+            runner.firmwareVdu?.reset();
             disposeTerminal?.();
             disposeTerminal = null;
             terminalFrame = null;

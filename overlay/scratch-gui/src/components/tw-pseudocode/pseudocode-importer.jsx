@@ -54,7 +54,7 @@ import {
 } from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, sketchBoardFor} from '../../lib/bw-debug/arduino-sketch.js';
 import {
-    compiledBasicTarget, crispBasicAvrAvailable, crispBasicSourceTargets, crispBasicStcAvailable,
+    compiledBasicTarget, crispBasicAvrAvailable, crispBasicSourceTargets,
     crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE, crispBasicEmAvailable, crispBasicEmTargets,
     crispBasicConsoleRoute, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv, crispBasicSpectrumProfile
 } from '../../lib/crispbasic-compiler.js';
@@ -62,7 +62,8 @@ import {
     esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION
 } from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../../lib/bw-debug/avr-basic-firmware.js';
-import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION, PYBADGE_UART_SIM}
+import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION,
+    PYBADGE_TFT_RUN_ACTION, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
@@ -88,6 +89,7 @@ import {cpcLearners} from '../../lib/bw-basic/electron-cpc-work.js';
 import {openLearnerBook, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible,
+    compiledBoardBasicCanRun, COMPILED_BOARD_BASIC_RUN_ACTION,
     codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts,
     gwBasicProfile, basicProfileName, basicProfileAvailable, codeProfileLanguages, codeProfileMachines,
     codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor, directCProfile,
@@ -6578,9 +6580,14 @@ class PseudocodeImporter extends React.Component {
 
     exportCrispBasicSdl (...args) { return importerAction(this, 'exportCrispBasicSdl', args); }
 
-    runCrispBasicSdl (code) {
+    runCrispBasicSdl (code, {arcade = false} = {}) {
+        if (arcade && (this.state.running || this.state.busy || this.state.basicResetting || !code.trim() ||
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code))) return;
         try {
-            if (this.compiledElectronActive()) {
+            if (arcade && (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function')) {
+                throw new Error('The SDL Arcade controls need a cross-origin isolated preview.');
+            }
+            if (!arcade && this.compiledElectronActive()) {
                 const selected = this._starterWasm;
                 const {application, filename, entry} = selected;
                 const slot = this.state.basicLearner || '1';
@@ -6612,8 +6619,9 @@ class PseudocodeImporter extends React.Component {
             }
             const run = {active: true};
             const current = () => !this._unmounted && this._crispSdlRun === run;
-            const intro = this.activeFullIntro();
+            const intro = arcade ? null : this.activeFullIntro();
             run.session = mountCrispBasicSdl(intro ? intro.sdl(code) : code, this.props.projectTitle || 'CrispBASIC', {
+                arcade,
                 onStatus: message => { if (current()) this.setState({status: message}); },
                 onFinish: message => {
                     run.active = false;
@@ -7228,7 +7236,7 @@ class PseudocodeImporter extends React.Component {
 
     runCompiledBoardBasic (...args) { return importerAction(this, 'runCompiledBoardBasic', args); }
 
-    async runPybadgeBasic () {
+    async runPybadgeBasic ({tft = false} = {}) {
         const source = this.activeCode();
         if (!pybadgeBasicRunAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
@@ -7241,10 +7249,11 @@ class PseudocodeImporter extends React.Component {
         try {
             if (!await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
             if (!build.current()) { build.finish(); return; }
-            const bytes = await buildPybadgeBasic(source, build.signal);
+            const bytes = await buildPybadgeBasic(source, build.signal, {tft});
             if (!build.finish()) return;
             const detail = {format: 'firmware', target: 'pybadge', kind: 'labwired', labwiredChip: PYBADGE_UART_SIM,
-                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true}};
+                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true,
+                    firmwareVdu: true, pybadgeTft: tft}};
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             this.deliverAssembly(detail, null, '');
@@ -7335,7 +7344,7 @@ class PseudocodeImporter extends React.Component {
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
                     labwiredChip: MICROBIT_V2_LABWIRED_BOARD,
-                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true, ...sourceDebug}},
+                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true, firmwareVdu: true, ...sourceDebug}},
                 null, '');
             }
             if (build.finish()) this.setState({busy: false, status: ''});
@@ -7602,7 +7611,9 @@ class PseudocodeImporter extends React.Component {
         }
         if (!this.state.running && !this.state.busy) this.closeCrispBasicScreen();
         if (selection?.id === KIM1_BASIC_PROFILE) return this.runKim1Basic();
-        if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
+        if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic({
+            tft: this.codeActionPreference('run:basic:pybadge') === PYBADGE_TFT_RUN_ACTION
+        });
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
         if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
         if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
@@ -7629,8 +7640,10 @@ class PseudocodeImporter extends React.Component {
             return this.runCompiledBoardBasic();
         }
         if (selection?.compiled) {
-            return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice()) ||
-                crispBasicStcAvailable(this.codeDevice())});
+            if (compiledBoardBasicCanRun(selection.id, this.codeDevice())) {
+                return this.compileCrispBasic({runOnBoard: true});
+            }
+            return;
         }
         const profile = selection?.id;
         if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
@@ -8678,7 +8691,8 @@ class PseudocodeImporter extends React.Component {
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const quickRunProfile = language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
+        const quickRunProfile = quickProfile === 'crispbasic-sdl' || quickProfile === PYBADGE_BASIC_PROFILE ? undefined :
+            language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label ||
@@ -9133,8 +9147,8 @@ class PseudocodeImporter extends React.Component {
             `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
             `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
         ) : standalone?.id === 'crispbasic-sdl' ? local(
-            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Hosts without isolation show a VDU preview.',
-            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. Ohne Isolation gibt es eine VDU-Vorschau.'
+            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Run SDL in app with Arcade controls opens a 4:3 Controller screen and a D-pad. Hosts without isolation show a VDU preview.',
+            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. SDL in der App mit Arcade-Tasten zeigt einen 4:3-Bildschirm und ein Steuerkreuz. Ohne Isolation gibt es eine VDU-Vorschau.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -9776,7 +9790,10 @@ class PseudocodeImporter extends React.Component {
             (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(
                 basicRunProfile?.inlineCpu ? this.activeCode() : this.state.buffers.basic);
-        const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
+        const basicSourceTarget = basicRunProfile?.sourceTarget;
+        const basicSourceLabel = crispBasicSourceTargets.find(target => basicSourceTarget ?
+            target.id === basicSourceTarget : basicRunProfile?.compiled && target.devices.includes(codeDevice)
+        )?.label ?? null;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
@@ -10249,6 +10266,14 @@ class PseudocodeImporter extends React.Component {
                                             this.L.runBasic}
                             </button>
                         ) : null}
+                        {basicRunProfile?.id === 'crispbasic-sdl' && !this.compiledElectronActive() &&
+                            <button type="button" data-code-action="run" data-testid={menu ?
+                                'bw-basic-run-sdl-arcade-menu' : 'bw-basic-run-sdl-arcade'}
+                                onClick={() => this.runCrispBasicSdl(this.activeCode(), {arcade: true})}
+                                disabled={basicRunDisabled || !globalThis.crossOriginIsolated}
+                                style={actionBtn}>
+                                {german ? 'SDL in der App mit Arcade-Tasten' : 'Run SDL in app with Arcade controls'}
+                            </button>}
                         {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
                             <button type="button" data-code-action="download" data-testid="bw-export-sdl-pen"
                                 style={actionBtn} onClick={() => this.exportCrispBasicSdl(true)}>
@@ -10282,8 +10307,13 @@ class PseudocodeImporter extends React.Component {
                                 style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
                         {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run" data-testid={PYBADGE_BASIC_RUN_ACTION}
-                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
-                                {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runPybadgeBasic()}>
+                                {german ? '▶ PyBadge · Seriell' : '▶ PyBadge · Serial'}
+                            </button>}
+                        {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run" data-testid={PYBADGE_TFT_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runPybadgeBasic({tft: true})}>
+                                {german ? '▶ PyBadge · TFT und seriell' : '▶ PyBadge · TFT and serial'}
                             </button>}
                         {basicRunProfile?.id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run"
@@ -10345,11 +10375,10 @@ class PseudocodeImporter extends React.Component {
                             onClick={() => this.runOpenSeBasic(this.activeCode(), {download: true})}>
                             {german ? 'TAP herunterladen' : 'Download TAP'}
                         </button>}
-                        {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
-                            (crispBasicAvrAvailable(codeDevice) || crispBasicStcAvailable(codeDevice)) &&
+                        {compiledBoardBasicCanRun(basicRunProfile?.id, codeDevice) &&
                             <button type="button" data-code-action="run"
-                            style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
-                            onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
+                                style={actionBtn} disabled={compilerActionDisabled} data-testid={COMPILED_BOARD_BASIC_RUN_ACTION}
+                                onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
                         {basicRunProfile && (basicRunProfile.id === CRISPBASIC_CPM_PROFILE ||
                             this.usesCrispBasicInterpreter(basicRunProfile)) && crispBasicCpmAvailable(codeDevice) &&
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
@@ -10365,7 +10394,7 @@ class PseudocodeImporter extends React.Component {
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" data-code-action={basicSourceLabel ? 'download' : undefined}
-                                onClick={() => this.compileCrispBasic()}
+                                onClick={() => this.compileCrispBasic({download: Boolean(basicSourceLabel)})}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>

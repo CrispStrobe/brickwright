@@ -56,7 +56,8 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         // The micro:bit and AVR board routes can also return BASIC line sites (`lines: true`).
         const keys = body && typeof body === 'object' ? Object.keys(body) : [];
         const wantsLines = Boolean(microbit || avrTarget) && keys.includes('lines');
-        if (!body || keys.length !== (wantsLines ? 3 : 2) || (wantsLines && body.lines !== true) ||
+        const wantsTft = req.url === '/compile' && keys.includes('tft');
+        if (!body || keys.length !== (wantsLines || wantsTft ? 3 : 2) || (wantsTft && body.tft !== true) || (wantsLines && body.lines !== true) ||
             body.contract !== 1 || typeof body.source !== 'string' || !body.source.trim()) {
             return send(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'});
         }
@@ -88,7 +89,7 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
                 const image = await buildEsp8266(request);
                 payload = {contract: 1, target: 'esp8266', bootFormat: ESP8266_BASIC_BOOT_FORMAT, image: image.toString('base64')};
             } else {
-                const elf = await build(request);
+                const elf = await build({...request, ...(wantsTft && {tft: true})});
                 payload = {contract: 1, elf: elf.toString('base64')};
             }
             status = 200;

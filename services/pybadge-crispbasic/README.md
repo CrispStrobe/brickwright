@@ -6,6 +6,32 @@ compiler, the PyBadge PlatformIO SDK, and the UART startup used by the LabWired
 qualification. The service builds firmware only. The debugger executes it on the
 simulated board.
 
+**PyBadge · TFT and serial** opens a TFT widget driven by the simulated
+SERCOM4 SPI peripheral. The firmware understands `MODE`, `CLG`,
+replace-mode `GCOL`, `MOVE`, `DRAW`, point plots and filled rectangles.
+It scales the BASIC 1280 × 1024 coordinate space to the controller model's
+128 × 160 viewport. UART output remains available alongside the widget.
+
+Use the TFT option for this listing in the PyBadge BASIC profile.
+**PyBadge · Serial** leaves the TFT disconnected and keeps the fast console
+and GPIO simulation.
+
+```basic
+MODE 1
+GCOL 0,1
+MOVE 0,0
+DRAW 1279,0
+GCOL 0,2
+RECTANGLE FILL 100,400,200,100
+PRINT "TFT READY"
+END
+```
+
+`node scripts/verify-crispbasic-pybadge-tft.mjs` compiles this program and
+checks the UART and the controller's actual colour bytes. The browser
+simulator firmware contains the TFT driver. The offline C export uses the
+standard SDK support code.
+
 The simulator connects Controller to a polled SERCOM5 byte console. Firmware
 still executes on the 120 MHz SAMD51 model. LabWired skips idle CPU cycles up
 to the next scheduled event, which preserves SysTick, BASIC delays, and GPIO
@@ -44,7 +70,8 @@ outputs** drives both indicators. They show whether the firmware configured
 each pin as input, on, or off.
 
 The service binds to loopback and accepts only explicitly listed editor origins.
-The request contains BASIC source and a contract version. Compiler flags and SDK
+The request contains BASIC source and a contract version. The PyBadge TFT
+action also sends `tft: true` to compile the simulator display driver. Compiler flags and SDK
 files come from the build recipe.
 
 For a macOS Tauri preview, add `tauri://localhost` to
@@ -91,7 +118,7 @@ and reads the ELF with `arm-none-eabi-objdump` (`ARM_GNU_PREFIX` selects
 another prefix). The AVR board routes use CrispBASIC's `debugLines` build
 option (CrispStrobe/crispbasic#130; ignored by a CrispBASIC without it, which
 leaves `sites` empty) and `avr-objdump` (`AVR_OBJDUMP`). The PyBadge and
-ESP8266 routes take no `lines`; any other extra key is refused.
+ESP8266 routes take no `lines`. The PyBadge route accepts `tft: true`.
 
 Pass the editor URL and the compiler URL to
 `node scripts/verify-code-microbit-basic.mjs` to build two edited listings and

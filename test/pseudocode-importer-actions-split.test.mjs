@@ -111,3 +111,85 @@ test('stopping an owned retro run aborts boot, stops the session and clears the 
         assert.equal(stops, booting ? 0 : 1);
     }
 });
+
+test('a retro frame failure clears the Controller or inline screen and reports the error in Code', async () => {
+    for (const mountController of [true, false]) {
+        let releases = 0;
+        const {runRetroMachine} = runInNewContext(`({${regions.get('runRetroMachine')}})`, {
+            RETRO_PROFILES: {'c64-basic': {machine: 'c64', open: true}},
+            AbortController,
+            createFrameChannel: () => ({publish (frame) { this.latest = frame; }}),
+            pickLocale: () => 'en',
+            recordDiagnostic () {},
+            loadOpenC64Roms: async () => ({}),
+            window: mountController ? {bwMountScreenSession: () => () => { releases++; }} : {},
+            SCREEN_FACE_KEYS: {c64: []},
+            joystickPorts: () => [1, 2],
+            createRetroSession: async ({onFrame}) => {
+                onFrame({width: 1, height: 1});
+                return {promise: Promise.reject(new Error('Video failed'))};
+            },
+            retroErrorMessage: error => error.message
+        });
+        const editor = {
+            props: {},
+            state: {},
+            L: {stError: message => `Error: ${message}`},
+            basicProfileLabel: () => 'C64 BASIC',
+            disposeCodeRun () {},
+            setState (update) { Object.assign(this.state, update); },
+            closeRetroScreen () {
+                this._retroScreenRelease?.();
+                this._retroScreenRelease = null;
+            }
+        };
+        await runRetroMachine.call(editor, 'c64-basic', '10 END');
+        assert.equal(editor.state.status, 'Error: Video failed');
+        assert.equal(editor.state.cpcFrame, null);
+        assert.equal(editor.state.running, false);
+        assert.equal(editor._retroSession, null);
+        assert.equal(releases, mountController ? 1 : 0);
+    }
+});
+
+test('compiled board BASIC exports C without replacing the authored BASIC draft', async () => {
+    for (const [device, profile, standard] of [['pico', 'bbc-c99', 'C99'], ['stc89c52rc', 'bbc-c89', 'C89']]) {
+        const downloads = [];
+        const {compileCrispBasic} = runInNewContext(`({${regions.get('compileCrispBasic')}})`, {
+            AbortController,
+            basicCompilerTarget: target => target,
+            prepareCompiledBasic: async ({source, device: target}) => {
+                assert.equal(source, 'PRINT 42');
+                assert.equal(target, device);
+                return {c: 'int main(void) { return 0; }', target, standard};
+            },
+            CRISPBASIC_SPECTRUM_TARGET: 'zx-spectrum-rom'
+        });
+        const document = {lang: 'basic', revision: 1};
+        const editor = {
+            props: {},
+            state: {lang: 'basic', codeDocument: document},
+            L: {basicC99Compiling: 'Compiling', basicC99Ready: 'C ready'},
+            selectedBasicProfile: () => ({id: profile, compiled: true}),
+            activeCode: () => 'PRINT 42',
+            basicGenerationPlaceholder: () => false,
+            codeDevice: () => device,
+            codeProblemContext () {},
+            codeDocumentSnapshot: () => document,
+            beginCodeProblems () {},
+            setState (update, done) {
+                Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
+                done?.();
+            },
+            saveBlob (text, name, mime, {isCurrent}) {
+                assert.equal(isCurrent(), true);
+                downloads.push({text, name, mime});
+            }
+        };
+        await compileCrispBasic.call(editor, {download: true});
+        assert.deepEqual(downloads, [{text: 'int main(void) { return 0; }', name: `${device}-basic.c`, mime: 'text/x-c'}]);
+        assert.equal(editor.state.codeDocument, document);
+        assert.equal(editor.state.lang, 'basic');
+        assert.equal(editor.state.status, 'C ready');
+    }
+});

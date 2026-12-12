@@ -14,11 +14,15 @@ export function sdkCompilerPlatform(target) {
     if (!board) return null;
     const capacity = Math.max(...board.inputPins) + 1;
     const valid = pins => pins.map(pin => `pin == ${pin}`).join(' || ') || '0';
-    const pullups = board.outputPins.filter(pin => !(target === 'esp8266' && pin === 16));
+    const pullups = [...board.outputPins, ...(board.extraPullupPins || [])]
+        .filter(pin => !(target === 'esp8266' && pin === 16));
     return `
 #include <stdarg.h>
 /* CrispBASIC host ABI, supplied by the board support. */
-extern void crispbasic_sdk_init(void);
+${target === 'microbit-v2' ? `#define CB_SDK_MICROBIT_MATRIX 1
+extern void crispbasic_microbit_matrix_plot(unsigned x, unsigned y, unsigned brightness);
+extern void crispbasic_microbit_matrix_clear(void);
+` : ''}extern void crispbasic_sdk_init(void);
 extern void crispbasic_sdk_putchar(unsigned char byte);
 extern int crispbasic_sdk_getchar(void);
 extern void crispbasic_sdk_mode(int pin, int mode, int latch);

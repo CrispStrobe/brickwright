@@ -10,7 +10,8 @@ import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/
 
 const url = process.argv[2];
 const compilerUrl = process.argv[3];
-const runFirmware = process.argv.includes('--run-firmware');
+const runMatrix = process.argv.includes('--run-matrix');
+const runFirmware = runMatrix || process.argv.includes('--run-firmware');
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -118,6 +119,28 @@ try {
         await page.getByRole('img', {name: 'Stop', exact: true}).click();
         await pin.waitFor({state: 'detached'});
         console.log('Code Run and green flag booted native BASIC firmware in LabWired. Controller showed serial and P0 readback across Stop and rerun.');
+
+        if (runMatrix) {
+            const selector = '[data-testid="bw-microbit-basic-matrix"]';
+            await typeIntoEditor(page, 'PROCmatrixPlot(4,0,15)\nPROCmatrixPlot(0,4,5)\n' +
+                'PRINT "MATRIX LIT"\nPROCdelay(3000)\nPROCmatrixClear\nPRINT "MATRIX CLEAR"\nEND\n');
+            await run.click();
+            await serial.filter({hasText: 'MATRIX LIT'}).waitFor({timeout: 120_000});
+            await page.waitForFunction(canvasSelector => {
+                const rgba = document.querySelector(canvasSelector)?.getContext('2d').getImageData(0, 0, 5, 5).data;
+                if (!rgba) return false;
+                const pixel = index => Math.max(...rgba.slice(index * 4, index * 4 + 3));
+                return pixel(4) > 170 && pixel(20) > 40 && pixel(20) < pixel(4);
+            }, selector, {timeout: 120_000});
+            await serial.filter({hasText: 'MATRIX CLEAR'}).waitFor({timeout: 120_000});
+            await page.waitForFunction(canvasSelector => {
+                const rgba = document.querySelector(canvasSelector)?.getContext('2d').getImageData(0, 0, 5, 5).data;
+                return rgba?.every((channel, index) => index % 4 === 3 || channel <= 40);
+            }, selector);
+            await page.getByRole('img', {name: 'Stop', exact: true}).click();
+            await page.locator(selector).waitFor({state: 'detached'});
+            console.log('The native matrix showed full and dim pixels in Controller, cleared on command, and detached on Stop.');
+        }
     }
 
     await profile.selectOption('__all_profiles__');
@@ -138,7 +161,7 @@ try {
         assert.equal(await machine.inputValue(), '');
         assert.equal(await page.getByTestId('bw-microbit-p0-output').count(), 0);
     }
-    assert.equal(await page.evaluate(() => window.__firmwareLaunches), runFirmware ? 2 : 0);
+    assert.equal(await page.evaluate(() => window.__firmwareLaunches), runFirmware ? 2 + Number(runMatrix) : 0);
     await page.getByTestId('bw-settings-menu-trigger').click();
     await page.getByText('Debug log…', {exact: true}).click();
     const log = await page.getByLabel('Diagnostic log entries').inputValue();

@@ -266,7 +266,7 @@ const DIAGNOSTIC_SESSION = 'bw-diagnostic-session-v1';
  * waits only for the selector value. A switch that settles as anything but
  * "applied" throws.
  */
-export async function selectCodeMachine (page, id, {timeout = 30000} = {}) {
+export async function selectCodeMachine (page, id, {timeout = 30000, allowOtherMachines = false} = {}) {
     const select = page.getByTestId('bw-device-select');
     if (await select.inputValue() === id) return;
     const latest = () => page.evaluate(key => {
@@ -277,7 +277,16 @@ export async function selectCodeMachine (page, id, {timeout = 30000} = {}) {
         } catch { return {capture: false, id: 0}; }
     }, DIAGNOSTIC_SESSION);
     const before = await latest();
-    await select.selectOption(id);
+    if (allowOtherMachines) {
+        const enabled = select.locator(`option[value="${id}"]:enabled`).first();
+        if (!await enabled.count()) await select.selectOption('__all_machines__', {timeout});
+        const option = await enabled.elementHandle({timeout});
+        try {
+            await select.selectOption(option, {timeout});
+        } finally {
+            await option.dispose();
+        }
+    } else await select.selectOption(id, {timeout});
     if (!before.capture) {
         await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value,
             id, {timeout});

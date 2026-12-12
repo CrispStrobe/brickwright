@@ -1835,6 +1835,14 @@ static void cb_pin_toggle(cb_value pin){cb_platform_toggle(cb_pin_argument(pin))
 static cb_value cb_pin_read(cb_value pin){return cb_integer_value(cb_platform_read(cb_pin_argument(pin)));}
 static void cb_delay(cb_value duration){cb_platform_delay(cb_delay_argument(duration));}
 static cb_value cb_millis(void){return cb_integer_value(cb_platform_millis());}
+#ifdef CB_SDK_MICROBIT_MATRIX
+static inline void cb_matrix_plot(cb_value x, cb_value y, cb_value brightness) {
+    int32_t column = cb_pin_argument(x), row = cb_pin_argument(y), level = cb_pin_argument(brightness);
+    if (column > 4 || row > 4) cb_fail_literal("matrix coordinates must be between 0 and 4");
+    if (level > 15) cb_fail_literal("matrix brightness must be between 0 and 15");
+    crispbasic_microbit_matrix_plot((unsigned)column, (unsigned)row, (unsigned)level);
+}
+#endif
 static unsigned char *cb_input_buffer;
 static size_t cb_input_length,cb_input_position;
 static int cb_input_line_mode,cb_input_question,cb_input_pending_lf;

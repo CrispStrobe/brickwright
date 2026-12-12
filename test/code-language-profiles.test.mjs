@@ -2,11 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, basicProfileName, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
+    basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, basicProfileName,
+    codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES, createCodeDocument, readCodeDocument, resolveCodeTarget} from '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {crispBasicAvrEndpoint, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {localToolchainEnabled} from '../overlay/scratch-gui/src/lib/sdcc-wasm/toolchain-source.js';
+import {remoteToolchainsAllowed} from '../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {
@@ -258,11 +261,37 @@ test('80386 BASIC has a guest profile and unavailable micro:bit and AVR runs adv
     assert.match(basicProfileName('bbc-c99', {device: 'arduino-uno', remoteToolchains: false}), /C99 source/);
 });
 
-test('compiled BASIC appears in the registry when the local C99 build is available', () => {
-    for (const device of ['arduino-uno', 'atmega328p', 'pico']) {
-        const profile = codeLanguageRoutes('basic', device).find(route => route.id === 'bbc-c99');
-        assert.ok(profile?.available, device);
-        assert.equal(profile.kind, 'build', device);
+test('compiled board BASIC offers Run only when the matching firmware route is ready', () => {
+    const boards = [
+        ['arduino-uno', 'bbc-c99', 'C99', true],
+        ['atmega328p', 'bbc-c99', 'C99', true],
+        ['pico', 'bbc-c99', 'C99', false],
+        ['stc89c52rc', 'bbc-c89', 'C89', false]
+    ];
+    const avrCompiler = compilerMatrix.find(route => route.label === 'CrispBASIC → C99' &&
+        route.device === 'arduino-uno' && route.execution === 'Run AVR firmware');
+    assert.ok(avrCompiler);
+    for (const remoteToolchains of [true, false]) {
+        const avrReady = remoteToolchains && remoteToolchainsAllowed() && Boolean(crispBasicAvrEndpoint);
+        assert.equal(avrCompiler.available({remoteToolchains}), avrReady);
+        for (const [device, profile, dialect, avr] of boards) {
+            const route = codeLanguageRoutes('basic', device, {remoteToolchains}).find(row => row.id === profile);
+            assert.ok(basicProfileChoices(device).some(row => row.id === profile), device);
+            assert.ok(route?.available, device);
+            const canRun = (avr && avrReady) ||
+                (device === 'stc89c52rc' && remoteToolchains && localToolchainEnabled());
+            if (canRun) {
+                assert.equal(route.kind, 'simulator', device);
+                assert.equal(route.editorProfile, profile, device);
+                assert.equal(route.runAction, 'bw-basic-compiled-run', device);
+                assert.equal(route.label, `BBC BASIC (compiled ${dialect})`, device);
+            } else {
+                assert.equal(route.kind, 'export', device);
+                assert.equal(route.runnable, false, device);
+                assert.equal(route.runAction, undefined, device);
+                assert.equal(route.label, `BBC BASIC (${dialect} source)`, device);
+            }
+        }
     }
 });
 
@@ -299,7 +328,7 @@ test('NodeMCU BASIC exposes the configured open-runtime route and retains its ow
     }
 });
 
-test('each configured BASIC board route identifies its editor profile and twelve lessons', async () => {
+test('each configured BASIC board route identifies its editor profile and at least twelve lessons', async () => {
     const {examplesForCode, matchesCodeExampleScope} = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
     const boards = {
         kim1: ['source:kim1', 'bw-basic-run-kim1'],
@@ -320,6 +349,9 @@ test('each configured BASIC board route identifies its editor profile and twelve
         const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine, language: 'basic', basicProfile: route.editorProfile
         }));
-        assert.equal(new Set(examples.map(example => example.title.en)).size, 12, machine);
+        assert.ok(new Set(examples.map(example => example.title.en)).size >= 12, machine);
+        if (machine === 'microbit') assert.ok(examples.some(example => example.id === 'basic-microbit-v2-matrix-scan'));
+        if (machine === 'pybadge') assert.ok(examples.some(example => example.id === 'basic-pybadge-tft-line-rectangle' &&
+            example.runProfile === 'bw-basic-run-pybadge-tft'));
     }
 });

@@ -43,9 +43,11 @@ const serialLessons = {
     'read-output': ['High: 1', 'Low: 0'],
     bar: ['##', '####', '######', '########']
 };
+// The TFT lesson has a separate pixel oracle in verify-crispbasic-pybadge-tft.mjs.
+const tftLessons = ['tft-line-rectangle'];
 const gpioLessons = ['led', 'gated-led', 'alternating'];
 assert.deepEqual(examples.map(({id}) => id).sort(),
-    [...Object.keys(serialLessons), ...gpioLessons].map(id => `basic-pybadge-${id}`).sort(),
+    [...Object.keys(serialLessons), ...gpioLessons, ...tftLessons].map(id => `basic-pybadge-${id}`).sort(),
     'every PyBadge BASIC example must have an execution oracle');
 
 function build (id, uart) {

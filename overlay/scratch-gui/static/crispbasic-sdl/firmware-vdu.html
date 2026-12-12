@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firmware graphics</title>
+<style>
+html,body{height:100%;margin:0;background:#101820;color:#eaf1f6;font:12px system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center}
+button,p{margin:4px}
+p:empty{display:none}
+canvas{display:block;flex:none;margin:auto;width:min(100vw,125vh);height:min(80vw,100vh);background:black}
+</style>
+<script type="module" src="./firmware-vdu.mjs"></script>
+</head>
+<body>
+<button type="button" disabled>Start graphics</button>
+<p role="status"></p>
+<canvas width="640" height="512" aria-label="Firmware graphics display"></canvas>
+</body>
+</html>

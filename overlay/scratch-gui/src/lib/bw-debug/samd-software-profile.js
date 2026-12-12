@@ -62,17 +62,17 @@ export function pybadgeSdkChipYaml (profile) {
 }
 
 /** PyBadge BASIC uses the SERCOM5 byte console and the board's GPIO and timers. */
-export function pybadgeSdkSoftwareProfile (profile) {
+export function pybadgeSdkSoftwareProfile (profile, {tft = false} = {}) {
     const chip = pybadgeSdkChipYaml(profile);
     const pads = /(^- id: sercom5\n(?:^ {2}[^ \n][^\n]*\n|^ {4}[^\n]*\n)*?)^ {2}config:\n(?:^ {4}[^\n]*\n)+/gm;
     need(chip.match(pads)?.length === 1, 'the pinned SAMD profile must declare the SERCOM5 pad map once');
-    const externalDevices = /^external_devices:\n[\s\S]*$/gm;
-    need(profile.system_yaml.match(externalDevices)?.length === 1, 'the pinned SAMD profile must declare its external devices once');
+    const detachable = tft ? /^  - id: buttons\n[\s\S]*$/gm : /^external_devices:\n[\s\S]*$/gm;
+    need(profile.system_yaml.match(detachable)?.length === 1,
+        'the pinned SAMD profile must declare the selected peripheral section once');
     return {
         chipYaml: chip.replace(pads, '$1'),
-        // BASIC firmware has no attached game display or button shift register.
-        // Those peripherals are wired by the separate SAMD software game route.
-        systemYaml: profile.system_yaml.replace(externalDevices, ''),
+        // Keep the GPIO controls on both runs. Attach SERCOM4 only for the TFT route.
+        systemYaml: profile.system_yaml.replace(detachable, ''),
     };
 }
 

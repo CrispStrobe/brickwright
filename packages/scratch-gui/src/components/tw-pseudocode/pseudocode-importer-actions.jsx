@@ -3963,7 +3963,10 @@ ${pseudo}`;
                 'Running. Click the screen to type.' + (tab ? ' Use Home for Tab.' : '')});
             await session.promise;
         } catch (error) {
-            if (owns()) this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
+            if (owns()) {
+                this.closeRetroScreen();
+                this.setState({cpcFrame: null, status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
+            }
         } finally {
             run.session = null;
             if (owns()) {
@@ -5171,7 +5174,7 @@ ${document.code}` : document.code;
         }
     },
 
-    async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {
+    async compileCrispBasic ({runOnBoard = false, chooseTarget = false, download = false} = {}) {
         const profile = this.selectedBasicProfile();
         if (this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
             this.state.lang !== 'basic' || !(profile?.compiled || this.usesCrispBasicInterpreter(profile)) ||
@@ -5261,9 +5264,10 @@ ${document.code}` : document.code;
             // document also downloads the result to keep its original C intact.
             const sdkSource = profile?.sourceTarget === built.target ||
                 ['microbit-v2', 'pybadge', 'riscv32', 'kim1', CRISPBASIC_SPECTRUM_TARGET].includes(built.target);
-            if (sdkSource || document.lang === 'c') {
-                const filename = sdkSource ? `${built.target}-basic.c` : 'compiled-basic.c';
-                await this.saveBlob(built.c, filename, 'text/x-c', {allowBrowserShare: !sdkSource, isCurrent: current});
+            const targetDownload = download || sdkSource;
+            if (targetDownload || document.lang === 'c') {
+                const filename = targetDownload ? `${built.target}-basic.c` : 'compiled-basic.c';
+                await this.saveBlob(built.c, filename, 'text/x-c', {allowBrowserShare: !targetDownload, isCurrent: current});
                 if (current()) this.setState({status: built.target === 'kim1' ? this.L.basicKim1ExportReady : this.L.basicC99Ready});
                 return;
             }
