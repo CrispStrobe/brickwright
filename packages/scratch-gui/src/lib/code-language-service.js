@@ -12,11 +12,27 @@ const JAVASCRIPT_CONSOLE = Object.freeze({
     id: 'javascript-console',
     capabilities: CODE_LANGUAGE_OPERATIONS
 });
+const PYTHON_CONSOLE = Object.freeze({
+    id: 'python-skulpt',
+    capabilities: CODE_LANGUAGE_OPERATIONS
+});
 
 const BBC6502 = Object.freeze({
     id: 'bbc6502',
     capabilities: Object.freeze(['completion', 'hover', 'outline', 'definition'])
 });
+// LLVM-13: completion from the installed CrispLLVM pack's Clang, for C on a
+// Clang route (the profile names the pack's target profile).
+const CRISPLLVM_C = Object.freeze({
+    id: 'crispllvm-c',
+    capabilities: Object.freeze(['completion'])
+});
+const CRISPLLVM_SIGNATURE = Object.freeze({
+    id: 'crispllvm-c',
+    capabilities: Object.freeze(['completion', 'signature'])
+});
+const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console', 'stm32f103-console',
+    'wasm32-wasi-cxx', 'wasm32-wasi-libcxx'];
 
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
@@ -28,6 +44,12 @@ const descriptorFor = context => {
     if (isBbc6502Context(context)) return BBC6502;
     if (context.language === 'javascript' && context.runtime === 'javascript-console' &&
         ['classic', 'owned-console-v1'].includes(context.profile)) return JAVASCRIPT_CONSOLE;
+    if (context.language === 'c' && context.runtime === 'crispllvm' && CRISPLLVM_PROFILES.includes(context.profile)) {
+        return context.llvmSignature === true ? CRISPLLVM_SIGNATURE : CRISPLLVM_C;
+    }
+    if (context.language === 'python' && context.runtime === 'skulpt' && context.profile === 'skulpt') {
+        return PYTHON_CONSOLE;
+    }
     return null;
 };
 
@@ -40,7 +62,11 @@ export const loadCodeLanguageProvider = context => {
     if (!providers.has(descriptor)) {
         const loading = descriptor === BBC6502 ?
             import(/* webpackChunkName: "bw-code-language-bbc6502" */ './code-language-services/bbc6502.js') :
-            import(/* webpackChunkName: "bw-code-language-javascript" */ './code-language-services/javascript.js');
+            descriptor === CRISPLLVM_C || descriptor === CRISPLLVM_SIGNATURE ?
+                import(/* webpackChunkName: "bw-code-language-crispllvm-c" */ './code-language-services/crispllvm-c.js') :
+            descriptor === PYTHON_CONSOLE ?
+                import(/* webpackChunkName: "bw-code-language-python" */ './code-language-services/python.js') :
+                import(/* webpackChunkName: "bw-code-language-javascript" */ './code-language-services/javascript.js');
         providers.set(descriptor, loading.then(module => module.default).catch(error => {
             // A failed optional chunk must not disable later retries.
             providers.delete(descriptor);
@@ -55,6 +81,7 @@ const snapshot = context => Object.freeze({
     revision: context?.revision ?? null,
     language: context?.language || '',
     runtime: context?.runtime || '',
+    llvmSignature: context?.llvmSignature,
     profile: context?.profile || '',
     environment: context?.environment || '',
     source: typeof context?.source === 'string' ? context.source : '',
@@ -109,8 +136,11 @@ const normalizeValue = (operation, value, source) => {
     }
     if (operation === 'signature') {
         if (typeof value.label !== 'string' || !Array.isArray(value.parameters)) return null;
-        return Object.freeze({...range,
-            label: boundedString(value.label),
+        const label = boundedString(value.label);
+        const span = value.activeRange;
+        const highlight = validRange(span, label.length) && span.to > span.from;
+        return Object.freeze({...range, label,
+            ...(highlight ? {activeRange: Object.freeze({from: span.from, to: span.to})} : {}),
             parameters: Object.freeze(value.parameters.slice(0, 128).map(boundedString)),
             activeParameter: Number.isSafeInteger(value.activeParameter) && value.activeParameter >= 0 ?
                 value.activeParameter : 0,

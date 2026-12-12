@@ -51,10 +51,11 @@ a toolchain or start a program.
 ## Language tools: first IDE-03 provider
 
 Select **JavaScript**, the **in-app** target and either the classic or owned
-console profile. The source editor adds completion, symbol information,
-parameter help, an outline and local definition navigation. The first provider
-is scoped to the console; selecting a board, simulator driver or guest
-interpreter with the same language label does not advertise its APIs.
+console profile, or **Python**, the **in-app** target and **Skulpt** profile.
+The source editor adds completion, symbol information, parameter help, an
+outline and local definition navigation. Providers follow the actual selected
+runtime; a board or guest interpreter with the same language label does not
+inherit console APIs. JavaScript simulator prompt replay remains separate.
 
 | Action | Control |
 | --- | --- |
@@ -64,7 +65,9 @@ interpreter with the same language label does not advertise its APIs.
 | Go to a local definition | F12 / Definition. The selected name is revealed without moving the debugger's execution marker. |
 | Open the document outline | Ctrl/Cmd+Shift+O / Outline. Activate a symbol with the mouse or keyboard. |
 
-The provider uses the already packaged JavaScript parser and a local API
+### JavaScript console
+
+The JavaScript provider uses the already packaged parser and a local API
 catalogue. It offers supported lexical declarations, functions and parameters;
 `console.log/error/warn/info/debug`, asynchronous `input`, replayed `prompt`
 and selected `Math` members. The owned console profile also offers
@@ -82,6 +85,38 @@ outer definition. Class constructs remain opaque; static import/export, direct
 nodes, depth 160 and 4,096 bindings; exceeding a limit withholds the analysis.
 Exceptionally large or deep documents retain ordinary editing.
 
+### Python / Skulpt console
+
+The [Python provider](../overlay/scratch-gui/src/lib/code-language-services/python.js)
+uses the packaged Python parser for module and function bindings, parameters,
+assignments, loop/with/exception targets and local import names. Function
+bindings shadow enclosing names and built-ins throughout their scope;
+defaults and annotations use the enclosing scope. Imported aliases navigate
+to the local import binding, without resolving the imported module or its
+members. Repeated assignments retain the first lexical location and withhold
+an earlier callable signature.
+
+A small catalogue describes built-ins verified against the packaged Skulpt
+worker, including `print`, asynchronous console `input`, `len`, `range`,
+numeric and collection functions. Parameter help accounts for nested calls,
+keyword arguments and the one-argument versus multi-argument `range` forms.
+Displayed local signatures retain keyword-only separators. An earlier unknown
+`*args` expansion withholds positional help when the active formal parameter
+cannot be established; explicit keyword arguments can still map by name. The existing
+parser recognizes legacy Python 2 `print` syntax; a length-preserving parser
+input adaptation makes Python 3 `print` calls and bindings ordinary names.
+The authored source, displayed text and navigation offsets are unchanged.
+
+This provider does not infer object types, imported module members or runtime
+values. Class bodies, comprehensions, lambdas and redirected scopes remain
+opaque; dynamic namespace operations and unsupported binding forms can
+withhold analysis. Its resource limits match the JavaScript provider above.
+Lexical assistance does not validate the full Skulpt language subset, certify
+execution or provide MicroPython/board APIs. These limits and the current
+qualification are recorded in the [Python lane](../lanes/2026-12-09-code-ide-python.md).
+
+### Shared source ownership and loading
+
 The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js)
 binds each operation to source identity, a monotonic edit revision, runtime,
 profile, environment and visibility. Results use validated UTF-16 offsets.
@@ -94,8 +129,8 @@ Navigation preserves source, undo, Problems and execution markers. Completion
 is one ordinary undoable edit and follows the existing revision invalidation
 rules; neither action replaces the execution owner.
 
-Providers declare their supported operations and load on demand. The first
-provider uses packaged assets and needs no external language server. Its
+Providers declare their supported operations and load independently on demand.
+Both use packaged assets and need no external language server. Their
 loaded assets work offline; availability on a fresh offline launch still
 depends on the application's packaging and cache. The reproducible component
 check is `node scripts/verify-code-language-service-browser.mjs`. It tests the
@@ -117,6 +152,53 @@ In [Read a name with OSWORD](BBC-BASIC-6502.md#read-a-name-with-osword),
 watch `&0710` to see the input bytes appear in RAM before BASIC prints
 the greeting. Each CPU also has a five-byte real lesson. Compare the
 exponent at `&0700` on the 6502 with `&0704` on the Z80.
+## C with CrispLLVM
+
+On the C tab, select the in-app target and a Clang profile. Install the
+optional [v0.3.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.3.0)
+in **Settings → Toolchains**. The pack contains 281 members plus its manifest.
+An older installation needs an explicit update. A saved WebAssembly document
+can retain its old pack identity until you choose to adopt the new one.
+
+**Check syntax** works on the freestanding WebAssembly, WASI and STM32F103 C
+profiles. It checks the editor against the selected target's headers and
+compiler flags. For example, an unresolved external function can pass this
+check and fail at link time. Select an error or warning in **Problems** to go
+to its source. Clang counts UTF-8 bytes, so the editor converts locations to
+UTF-16 offsets before navigating. Type a prefix and press Ctrl+Space to request
+completion. Both commands use the installed pack. Neither command runs the
+program, and both discard replies for an earlier source revision or profile.
+
+To debug, select **Clang · STM32F103**, set a gutter breakpoint on the line
+that calls `square`, and press Run.
+
+```c
+#include <bw_console.h>
+static int square(int x) {
+    return x * x;
+}
+int main(void) {
+    int total = 0;
+    for (int i = 1; i <= 4; ++i) {
+        total += square(i);
+    }
+    bw_put_i32(total);
+    return total;
+}
+```
+
+This route uses `-O0 -g`. LabWired loads the ELF and reads statement
+addresses for `/src/editor.c` from its DWARF information. The Code debugger
+can bind a breakpoint to several addresses on one line. Continue should
+visit the call four times. A line step can enter the body of `square`.
+When a PC cannot be mapped to an authored statement, machine debugging
+remains available without a source highlight. The Code pane does not yet
+present the simulator's frame variables on this route.
+
+[Consumer qualification](../.github/workflows/llvm-consumer.yml) exercises
+the browser modules against the pinned release. The separate assembled-editor
+journey runs with `node scripts/verify-llvm-route.mjs --built` after a GUI
+build and needs network access for the explicit pack installation.
 
 ## Shared architecture
 
@@ -124,7 +206,7 @@ exponent at `&0700` on the 6502 with `&0704` on the Z80.
 | --- | --- |
 | Authored program | [Code source document](../overlay/scratch-gui/src/lib/code-source-document.js) retains authored text, language, revision, runtime and target. Generated projections retain their source identity; switching editor languages does not authorize running a different program. |
 | Editor interactions | [CodeMirror](../overlay/scratch-gui/src/lib/codemirror-editor.jsx) owns selection, search, replacement, line navigation and execution-line presentation. [Editor state helpers](../overlay/scratch-gui/src/lib/code-editor-state.js) validate positions; invalid or stale locations clear rather than moving to another line. |
-| Language intelligence | The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js) owns snapshot and request validity. The [JavaScript console provider](../overlay/scratch-gui/src/lib/code-language-services/javascript.js) supplies bounded lexical symbols and packaged API metadata. It has no execution or debugger ownership. |
+| Language intelligence | The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js) owns snapshot and request validity. The [JavaScript](../overlay/scratch-gui/src/lib/code-language-services/javascript.js) and [Python/Skulpt](../overlay/scratch-gui/src/lib/code-language-services/python.js) providers supply bounded lexical symbols and packaged API metadata. They have no execution or debugger ownership. |
 | IDE controls | [Code IDE toolbar](../overlay/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx) presents commands, status, inspection and target details. The existing Run actions remain responsible for selecting and launching their routes. |
 | Shared debug state | [IDE session](../overlay/scratch-gui/src/lib/code-ide-session.js) provides one replaceable adapter per VM. Snapshots expose live phase, controls, supported step kinds, route and source identity. Generation checks reject commands and late inspection results from replaced sessions. |
 | Execution and teardown | The [DebugPanel adapter](../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js) delegates to the existing runner, including its scheduled `step(kind)` and panel-owned Stop. The [micro:bit pane](../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx) publishes its own runtime through the same contract. Host console workers retain their [execution-session owner](../overlay/scratch-gui/src/lib/code-execution-session.js). |

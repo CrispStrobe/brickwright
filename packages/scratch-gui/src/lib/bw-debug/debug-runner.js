@@ -83,6 +83,7 @@ import {createRunToCoordinator} from './run-to.js';
 import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
+import {stm32SourceMap} from './stm32-llvm-source.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
 // The 6502, Z80 (and ACK CP/M) and RISC-V source machines load with their own
@@ -1337,9 +1338,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
         }
-        if (targetKind === 'riscv32' && sess?.halted && sess.why?.cause === 'exited') {
-            phase = 'exited';
-        } else if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
+        if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
         const sourceState = sourceDebug ? sourceDebug.snapshot(phase === 'paused') : null;
         return {
             phase,
@@ -2621,7 +2620,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                   'memory and the serial console.'
         ];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, built);
+        let sourceBuilt = built;
+        if (labwiredChip === 'stm32f103' && built.stm32Debug && built.format === 'elf') {
+            // Bind before creating the session so a pending gutter breakpoint
+            // is armed before reset. Keep machine debugging if DWARF is absent.
+            let map;
+            try { map = stm32SourceMap(lwAdapter.sim, built.image, built.stm32Debug); } catch { /* malformed DWARF */ }
+            if (map) sourceBuilt = {...built, ...map};
+            else engineNotes.push('STM32 source locations unavailable for this image.');
+        }
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, sourceBuilt);
     }
 
     async function attachEsp32S3MergedFlash (built, wasm, createDebugTarget, createDebugSession) {
@@ -3871,12 +3879,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             label = prog.label;
         }
         setStatus('attaching', S('boot.riscv', {label}));
-        // Only a hosted GCC build's source map needs the RISC-V source machine.
+        // Load the source machine only for mapped images.
         const riscvSource = bootMedia?.riscvImage && bootMedia.riscvDebugInfo
             ? await import('./riscv-source-machine.js') : null;
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
-        // Code's hosted GCC build carries a source map for exactly this image.
+        // GCC and Clang both bind the map to this exact console image.
         if (riscvSource) {
             const {createRiscvSourceMachine, riscvImageText} = riscvSource;
             installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
@@ -4928,6 +4936,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // text its line map was built from, so the map can be checked.
                 return { hex: null, image: bytes, symbols: null, c: null,
                     debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    stm32Debug: fw.stm32Debug || null,
                     debugImageText: typeof fw.debugImageText === 'string' ? fw.debugImageText : null,
                     bytes: bytes.length, f_cpu: null, format: isElf ? 'elf' : 'uf2' };
             }
@@ -6588,6 +6597,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * from authored C: {function, variables} or null.
          */
         locals() {
+            if (target?.kind === 'riscv32') {
+                if (!sourceDebug?.info?.readLocals || sourceDebug.busy || target.state() !== 'halted' ||
+                    !sourceDebug.location()?.exact) return null;
+                return sourceDebug.info.readLocals(target);
+            }
             if (!target || !localTable.length ||
                 (typeof target.state === 'function' && target.state() === 'running')) return null;
             const regs = target.regs();

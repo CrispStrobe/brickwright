@@ -5,6 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import * as galleryApi from '../overlay/scratch-gui/src/lib/code-example-electron.js';
+import * as wasmApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import * as cpcWorkApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js';
+import * as dialogApi from '../overlay/scratch-gui/src/lib/native-dialog.js';
+import * as workApi from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -114,6 +119,11 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         }
     }}};
     const namespaces = new Map([
+        ['/test-gui/lib/code-example-electron.js', galleryApi],
+        ['/test-gui/lib/bw-basic/electron-wasm.js', wasmApi],
+        ['/test-gui/lib/bw-basic/electron-cpc-work.js', cpcWorkApi],
+        ['/test-gui/lib/native-dialog.js', dialogApi],
+        ['/test-gui/lib/bw-basic/z80-work.js', workApi],
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-problems.js', problemsApi],
@@ -144,7 +154,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
                 }
             } else {
                 assert.ok(['react', 'react-dom/client', '/adapter.js', '/terminal.js',
-                    '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
+                    '/test-gui/components/tw-pseudocode/electron-files.js', '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
                     `unhandled browser module ${specifier}`);
             }
             return '';
@@ -212,11 +222,13 @@ test('unmount aborts both source-owned library operations in the generated BASIC
 test('the browser render derives CPC output and inline CPU from the current standalone BASIC profile', () => {
     const editor = shell();
     const frame = {};
-    Object.assign(editor.state, {basicProfile: 'cpcbasic', cpcFrame: frame});
+    // CPCBasic lives under the simulated CPC 6128 since #2638/#2647.
+    Object.assign(editor.state, {libraryTarget: 'cpc6128', basicProfile: 'cpcbasic', cpcFrame: frame});
     assert.equal(initialRenderBindings(editor).cpcFrame, frame);
     assert.equal(initialRenderBindings(editor).inlineCpu, undefined);
     const profiles = profileApi.basicProfilesFor(null).filter(profile => profile.inlineCpu);
     assert.ok(profiles.length >= 2, 'switch between at least two inline CPU profiles');
+    editor.state.libraryTarget = null;
     for (const profile of profiles) {
         editor.state.basicProfile = profile.id;
         const {cpcFrame, inlineCpu} = initialRenderBindings(editor);
@@ -279,6 +291,15 @@ test('the browser render can select the BASIC source download label for micro:bi
     assert.equal(initialRenderBindings(editor).basicSourceLabel, 'micro:bit V2');
     editor.state.lang = 'pseudocode';
     assert.equal(initialRenderBindings(editor).basicSourceLabel, null);
+});
+
+test('text output uses the production CPC frame predicate and ignores stale frames in BBC mode', () => {
+    const editor = shell();
+    editor.state.cpcFrame = {width: 320, height: 200};
+    editor.standaloneBasicProfile = () => ({id: 'cpcbasic'});
+    assert.equal(initialRenderBindings(editor).cpcFrame, editor.state.cpcFrame);
+    editor.standaloneBasicProfile = () => ({id: 'bbc'});
+    assert.equal(initialRenderBindings(editor).cpcFrame, false);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {

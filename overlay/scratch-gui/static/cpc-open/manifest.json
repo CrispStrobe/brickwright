@@ -1,47 +1,73 @@
 {
   "name": "cpc-open",
-  "description": "An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ROM) and CrispBASIC CPC (upper ROM slot 0) with its inline assembler (slot 1).",
+  "description": "An Amstrad CPC 6128 ROM set with no Amstrad or Locomotive code: Open CPC firmware (lower ROM) with its extension ROM (upper slot 7), CrispBASIC CPC (upper ROM slot 0, interpreter; slot 1, BBC MOS layer and inline assembler, both required) and CrispBASIC Compact CPC (upper ROM slots 0, 1 and 2, all required).",
+  "vendored_by": "scripts/vendor-retro-machines.mjs",
   "cpc-firmware.rom": {
     "source": "https://github.com/CrispStrobe/open-cpc-firmware",
-    "commit": "cfff86e025517ddcf8bc074b3c40e3b8e3b6bc9b",
+    "commit": "60f8923224d863d467a8a5f744cf33c2976b034e",
     "build": "./build.sh",
-    "license": "BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)"
+    "path": "build/cpc-firmware.rom",
+    "license": "BSD-3-Clause (font: Spleen 5x8, BSD-2-Clause)",
+    "file_block": "0xB580"
+  },
+  "cpc-ext.rom": {
+    "source": "https://github.com/CrispStrobe/open-cpc-firmware",
+    "commit": "60f8923224d863d467a8a5f744cf33c2976b034e",
+    "build": "./build.sh",
+    "path": "build/cpc-ext.rom",
+    "license": "BSD-3-Clause",
+    "slot": 7,
+    "note": "extension ROM (maths pack, screen pack, key expansions), started by KL ROM WALK"
   },
   "crispbasic-cpc.rom": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "fcd6735075e40651837e1ffb9e86d68d82344b14",
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
     "build": "rom/cpc/build.sh",
-    "license": "BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause"
-  },
-  "sha256": {
-    "cpc-firmware.rom": "8b38be8fc341c712ecd58efcb87271e955f231ee599fe381a5833e8457acdbf1",
-    "crispbasic-cpc.rom": "dfe49b6d6829d1f9b65b09c1692569576defb570a7eb20019051c660f9908b6a",
-    "LICENSE-open-cpc-firmware": "1b6edfe11148a0b7f7cbf6bec70ec0bb81d884d3021ef34148979848a63ac245",
-    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
-    "NOTICE-crispbasic-cpc.md": "abdf7bd38b83fed1002730d053b0d14188f774145b7f8d5f5cc3c0e1bd89bdd2",
-    "crispbasic-cpc-asm.rom": "75974c5ba871398e739f746d77482fbd7f76773599db5730651e3455e4dbcd8f",
-    "compact-cpc-slot0.rom": "7d9403a8c19fe229d7a1834fb76eae018310e31f18bde780a146bbb669493122",
-    "compact-cpc-slot1.rom": "eaa90203c0e256db9f13ff7a3cd9ba995a96292817bd982effdc821aee7b9196"
+    "license": "BBCZ80 interpreter zlib (R.T. Russell), CPC layer BSD-3-Clause",
+    "slot": 0,
+    "host_block": "0xAE90"
   },
   "crispbasic-cpc-asm.rom": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "fcd6735075e40651837e1ffb9e86d68d82344b14",
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
     "build": "rom/cpc/build.sh",
-    "license": "BBCZ80 assembler zlib (R.T. Russell), link glue BSD-3-Clause",
+    "license": "BBCZ80 assembler zlib (R.T. Russell), BBC MOS layer and link glue BSD-3-Clause",
     "slot": 1
   },
   "compact-cpc-slot0.rom": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "fcd6735075e40651837e1ffb9e86d68d82344b14",
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
     "build": "sh compact/hal/cpc/build.sh cpc-fw",
+    "path": "compact/build/cpc-fw/slot0.rom",
     "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter)",
     "slot": 0
   },
   "compact-cpc-slot1.rom": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "fcd6735075e40651837e1ffb9e86d68d82344b14",
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
     "build": "sh compact/hal/cpc/build.sh cpc-fw",
+    "path": "compact/build/cpc-fw/slot1.rom",
     "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter)",
     "slot": 1
+  },
+  "compact-cpc-slot2.rom": {
+    "source": "https://github.com/CrispStrobe/crispbasic",
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
+    "build": "sh compact/hal/cpc/build.sh cpc-fw",
+    "path": "compact/build/cpc-fw/slot2.rom",
+    "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter)",
+    "slot": 2
+  },
+  "sha256": {
+    "cpc-firmware.rom": "6290bf78c443b80df98b995c8b4fbf4312d8443c51d4d7255265632f644cf240",
+    "cpc-ext.rom": "cbe21dbbba88390dcd5d29b4b93191fa51cb23d3f566bb1075da06c340ace8f3",
+    "crispbasic-cpc.rom": "69e5d58fd8d28845e05ca263b17f86dc626a94ec25a5ad7bae95bc903088e7ea",
+    "crispbasic-cpc-asm.rom": "122f46e038a3a259b1a748b4f423b2aa3e06b57a8ec35cb1c3fcbb84209fd4b4",
+    "compact-cpc-slot0.rom": "26ba0786e915abc0df06b4d32f87219dba9c6cfdb9053335d8a4a951b0dded32",
+    "compact-cpc-slot1.rom": "f8f82a1d1116d2b42039f8b3f84f838cb092835895053a53f9754aea137a1dfb",
+    "compact-cpc-slot2.rom": "71b9f9dd451d42c440d6dfb8a538bf304b93a63cdf6bf9eb5850e15021fdef3a",
+    "LICENSE-open-cpc-firmware": "1b6edfe11148a0b7f7cbf6bec70ec0bb81d884d3021ef34148979848a63ac245",
+    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
+    "NOTICE-crispbasic-cpc.md": "03a62c7799b183a3ee7f967ca16b75f754e9e0c7567a88b4d9e2dd829e5682e5"
   }
 }

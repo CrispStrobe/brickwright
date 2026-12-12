@@ -2,6 +2,7 @@
 // The staged interpreter, real editor methods/control JSX and real VduTerminal
 // run in Chromium. The surrounding workbench/VM is an intentionally small shell;
 // this does not claim a full production GUI bundle or full circuit qualification.
+import {chooseLesson} from './lib/electron-gallery-journey.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -14,6 +15,9 @@ import {packageCrispBasic, CRISPBASIC_DESTINATION} from './package-crispbasic.mj
 import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs';
 import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {packageCrispBasicCompiler} from './package-crispbasic-compiler.mjs';
+import {starterKeys, starterLines, starterWorkshops, observeStarterHeadings} from './lib/crispbasic-electron-journeys.mjs';
+import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packageRequire = createRequire(new URL('../packages/crisp-basic/package.json', import.meta.url));
@@ -38,10 +42,17 @@ before(async () => {
         'components/tw-pseudocode/vdu-terminal.jsx'), 'utf8'),
     {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     const toolbar = resolve(gui, 'components/tw-pseudocode');
+    dynamic.set('/test-gui/components/tw-pseudocode/electron-files.js', (await transform(
+        await readFile(resolve(toolbar, 'electron-files.jsx'), 'utf8'),
+        {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     dynamic.set('/test/toolbar/sim-lab-toolbar.js', (await transform(
         await readFile(resolve(toolbar, 'sim-lab-toolbar.jsx'), 'utf8'),
         {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     dynamic.set('/test/toolbar/sim-lab-popup-trigger.js', await readFile(resolve(toolbar, 'sim-lab-popup-trigger.js')));
+    dynamic.set('/workbench/static/roms/bbcbasic.com', await readFile(resolve(gui, '../static/roms/bbcbasic.com')));
+    for (const name of ['bbc-sound.mjs', 'web-audio-sound.mjs']) {
+        dynamic.set('/packages/crisp-basic/src/' + name, await readFile(resolve(CRISPBASIC_DESTINATION, 'src', name)));
+    }
     dynamic.set('/adapter.js', "export {createCrispBasicRunner} from '/test-gui/lib/crispbasic-runner.js';");
     // The full webpack build substitutes this endpoint. Keep the fixture local
     // and apply the same compile-time substitution before serving the route.
@@ -259,12 +270,31 @@ test('real BASIC canvas uses origins, relative lines, points, triangles and rect
     assert.equal(await page.locator('[data-testid="bw-vdu-unsupported"]').count(), 0);
 });
 
+test('Electron graphics and the last text row reach the full size canvas, then reset in MODE 0', {timeout: 15000}, async t => {
+    const {page} = await pageFor(t);
+    const canvas = page.locator('[data-testid="bw-vdu-terminal"] canvas');
+    for (const mode of [1, 9]) {
+        const result = await runSource(page, `MODE ${mode}\nGCOL 0,1\nMOVE 640,256\nPLOT 153,80,0\nPRINT TAB(2,31);"LAST";\nEND\n`);
+        assert.equal(result.diagnostic, null);
+        assert.deepEqual(await canvas.evaluate(c => {
+            const ctx = c.getContext('2d');
+            const last = ctx.getImageData(32, 496, 64, 16).data;
+            return [c.width, c.height, ...ctx.getImageData(320, 384, 1, 1).data,
+                last.some((v, i) => i % 4 !== 3 && v > 128)];
+        }), [640, 512, 255, 0, 0, 255, true]);
+        assert.equal(await page.locator('[data-testid="bw-vdu-unsupported"]').count(), 0);
+    }
+    await runSource(page, 'MODE 0\nPRINT "compact"\nEND\n');
+    assert.deepEqual(await canvas.evaluate(c => [c.width, c.height]), [320, 256]);
+});
+
 test('unsupported canvas commands produce visible diagnostics and reset with a new run', {timeout: 15000}, async t => {
     const {page} = await pageFor(t);
-    const result = await runSource(page, 'MODE 0\nPLOT 153,64,64\nGCOL 3,1\nDRAW 100,100\nEND\n');
+    // PLOT 153 now paints a filled circle. Arc PLOT 161 is still unsupported.
+    const result = await runSource(page, 'MODE 0\nPLOT 161,64,64\nGCOL 3,1\nDRAW 100,100\nEND\n');
     assert.equal(result.diagnostic, null, 'the interpreter and renderer have separate capabilities');
     const notice = page.locator('[data-testid="bw-vdu-unsupported"]');
-    assert.match(await notice.textContent(), /PLOT 153.*GCOL 3/);
+    assert.match(await notice.textContent(), /PLOT 161.*GCOL 3/);
     await runSource(page, 'MODE 0\nPRINT "clear"\nEND\n');
     assert.equal(await notice.count(), 0);
 });
@@ -465,3 +495,549 @@ test('replacing the active board cancels its BASIC run without changing the repl
     assert.deepEqual(result, {output: '', oldLease: false, current: true,
         power: true, time: '0', drive: {pin: 'd13', mode: 'pushpull', driveHigh: true}});
 });
+
+test('timed INKEY publishes its prompt, focused arrows stay live and INPUT returns to line editing',
+    {timeout: 15000}, async t => {
+        const {page} = await pageFor(t);
+        await page.getByTestId('bw-crispbasic-source').fill(`PRINT "Ready>";
+REPEAT
+  k%=INKEY(2)
+UNTIL k%>=0
+PRINT k%
+PRINT GET
+INPUT "" a$
+PRINT "reply=";a$
+END
+`);
+        await page.getByTestId('bw-basic-run').click();
+        const direct = page.getByTestId('bw-crispbasic-direct-keys');
+        await direct.click();
+        assert.match(await page.evaluate(() => crispBasicEditor.state.output), /Ready>/);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => crispBasicEditor.state.basicInputMethod === 'line');
+        assert.equal(await direct.count(), 0);
+        await page.getByTestId('bw-crispbasic-input').fill('Grüße');
+        await page.getByTestId('bw-crispbasic-send').click();
+        await page.waitForFunction(() => !crispBasicEditor.state.running);
+        assert.match(await page.evaluate(() => crispBasicEditor.state.output), /Ready>\s*137\s+13\s+reply=Grüße/);
+    });
+
+test('Electron PIANO plays a note through the packaged browser runtime and releases its key target',
+    {timeout: 15000}, async t => {
+        const {page, requests} = await pageFor(t, p => p.addInitScript(monitorAudio));
+        const source = await readFile(resolve(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8');
+        await page.getByTestId('bw-crispbasic-source').fill(source);
+        await page.getByTestId('bw-basic-run').click();
+        const direct = page.getByTestId('bw-crispbasic-direct-keys');
+        await direct.click();
+        await page.keyboard.press('a');
+        await page.waitForFunction(() => window.peak() > 0.005);
+        for (const name of ['bbc-sound', 'web-audio-sound']) {
+            assert.ok(requests.some(url => url.endsWith('/workbench/static/crispbasic/src/' + name + '.mjs')));
+        }
+        await page.keyboard.press('Escape');
+        assert.equal(await direct.evaluate(el => document.activeElement === el), false);
+        await direct.click();
+        await page.keyboard.press('q');
+        await page.waitForFunction(() => !crispBasicEditor.state.running && window.peak() === 0);
+        assert.equal(await direct.count(), 0);
+        assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+        assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0);
+    });
+
+// The standalone source files have no CHAIN dependency. Use the production
+// controls, compiler pin, packaged interpreter and renderer for every journey.
+// Feed the same sequences as the supplier's external consumer probe.
+for (const language of ['en', 'de']) {
+    test(`Electron Starter in the Code controls (${language})`, {timeout: 120000}, async t => {
+        const {page, requests} = await pageFor(t, p => p.addInitScript(monitorAudio));
+        page.on('dialog', dialog => dialog.accept());
+        const folder = resolve(root, 'packages/crisp-basic/examples/electron-starter');
+        const read = name => readFile(resolve(folder, name), 'utf8');
+        const [manifest, cards] = await Promise.all([read('manifest.json'), read('de/activities.json')]);
+        const {programs} = JSON.parse(manifest);
+        const german = JSON.parse(cards);
+        assert.deepEqual(programs.map(p => p.id).filter(id => id !== 'intro').sort(), Object.keys(starterKeys).sort());
+        const direct = page.getByTestId('bw-crispbasic-direct-keys');
+        const press = key => page.keyboard.press(key === '→' ? 'ArrowRight' :
+            key === '\r' ? 'Enter' : key === ' ' ? 'Space' : key);
+        for (const [id, keys] of Object.entries(starterKeys)) {
+            await t.test(id, {timeout: 20000}, async () => {
+                const source = await read(id + '.bas');
+                const listing = starterSource(source, id, language);
+                const controls = (language === 'de' ? german[id] : programs.find(p => p.id === id)).controls;
+                await chooseLesson(page, language + '-' + id);
+                await page.waitForFunction(filename => crispBasicEditor.state.basicFilename === filename,
+                    id + '-' + language + '.bas', {timeout: 5000});
+                assert.ok(requests.some(url => url.endsWith('/electron/' + id + '-' + language + '.bas')));
+                assert.equal(await page.getByTestId('bw-crispbasic-source').inputValue(), listing);
+                assert.equal(await page.evaluate(() => crispBasicEditor.state.status), controls);
+
+                await page.evaluate(() => { window.meters.length = 0; });
+                await page.getByTestId('bw-basic-run').click();
+                for (const line of starterLines[id] || []) {
+                    await page.waitForFunction(() => crispBasicEditor.state.basicInputMethod === 'line');
+                    await page.getByTestId('bw-crispbasic-input').fill(line);
+                    await page.getByTestId('bw-crispbasic-send').click();
+                }
+                await direct.click();
+                for (const key of keys) await press(key);
+                if (['piano', 'bugzap', 'gomoku'].includes(id)) {
+                    await page.waitForFunction(() => window.peak() > 0.005, null, {timeout: 5000});
+                }
+                if (id === 'piano') {
+                    const output = await page.evaluate(() => crispBasicEditor.state.basicRawOutput);
+                    assert.ok(output.includes(language === 'de' ? 'Rücktaste löscht' : 'Backspace delete'));
+                    assert.ok(!output.includes(language === 'de' ? 'Backspace delete' : 'Rücktaste löscht'));
+                }
+                const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
+                await page.waitForFunction(() => {
+                    const screen = document.querySelector('[data-testid=bw-vdu-terminal] canvas');
+                    if (screen?.width !== 640 || screen.height !== 512) return false;
+                    const pixels = new Uint32Array(screen.getContext('2d').getImageData(0, 256, 640, 256).data.buffer);
+                    return pixels.some(pixel => pixel !== pixels[0]);
+                }, null, {timeout: 5000});
+                assert.equal(await canvas.count(), 1);
+                assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0);
+                await press('q');
+                if (id === 'turtle') await press('\r');
+                await page.waitForFunction(() => !crispBasicEditor.state.running, null, {timeout: 5000});
+                const outcome = await page.evaluate(() => ({
+                    diagnostic: crispBasicEditor.state.basicDiagnostic,
+                    completed: crispBasicEditor.state.status === crispBasicEditor.L.basicCrispCompleted(0)
+                }));
+                assert.deepEqual(outcome, {diagnostic: null, completed: true});
+            });
+        }
+    });
+}
+
+test('edited full-resolution INTRO visits PIANO, changes language and stops a child', {timeout: 40000}, async t => {
+    const {page, requests} = await pageFor(t);
+    page.on('dialog', dialog => dialog.accept());
+    const editor = page.getByTestId('bw-crispbasic-source');
+    const direct = page.getByTestId('bw-crispbasic-direct-keys');
+    const press = async (...keys) => {
+        await direct.click();
+        for (const key of keys) await page.keyboard.press(key);
+    };
+    const wait = text => page.waitForFunction(text => crispBasicEditor.state.basicRawOutput.includes(text) &&
+        crispBasicEditor.state.basicInputMethod === 'key', text, {timeout: 6000});
+    for (const language of ['en', 'de']) {
+        const de = language === 'de';
+        const start = requests.length;
+        await chooseLesson(page, language + '-intro');
+        await page.waitForFunction(language => crispBasicEditor.state.basicFilename === 'intro-' + language + '.bas', language);
+        const programs = requests.slice(start).filter(url => /\/electron\/.*\.bas$/.test(url));
+        assert.equal(new Set(programs).size, 19);
+        assert.equal(await page.getByTestId('bw-electron-learner').count(), 0);
+        const source = (await editor.inputValue()).replace('ELECTRON STARTER"', 'MY MENU"');
+        await editor.fill(source);
+        await page.getByTestId('bw-basic-run').click();
+        await wait(de ? 'WILLKOMMEN' : 'WELCOME');
+        await press('Space');
+        await wait('MY MENU');
+        await press('3', 'Enter');
+        await wait(de ? 'Rücktaste löscht' : 'Backspace delete');
+        await press('a', 'q');
+        await wait(de ? 'besucht' : 'visited');
+        await wait('MY MENU');
+        await press('l', 'Enter');
+        await wait(de ? 'visited' : 'besucht');
+        await wait('MY MENU');
+        if (de) {
+            await press('3', 'Enter');
+            await wait('Backspace delete');
+            await page.getByTestId('bw-crispbasic-stop').click();
+        } else {
+            await press('q', 'Enter');
+        }
+        await page.waitForFunction(() => !crispBasicEditor.state.running);
+        assert.equal(await editor.inputValue(), source);
+        assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+        assert.equal(await page.evaluate(de => crispBasicEditor.state.status === (de ?
+            crispBasicEditor.L.basicCrispStopped : crispBasicEditor.L.basicCrispCompleted(0)), de), true);
+    }
+});
+
+test('an edited document survives a delayed or declined Electron selection', {timeout: 15000}, async t => {
+    const {page} = await pageFor(t);
+    const editor = page.getByTestId('bw-crispbasic-source');
+    let resume, requested;
+    const delayed = new Promise(resolve => { resume = resolve; });
+    const fetching = new Promise(resolve => { requested = resolve; });
+    await page.route('**/electron/piano-en.bas', async route => {
+        requested();
+        await delayed;
+        await route.continue();
+    });
+    const original = 'PRINT "my work"\n';
+    await editor.fill(original);
+    const oldRequest = chooseLesson(page, 'en-piano');
+    await fetching;
+    const changed = 'PRINT "newer edit"\n';
+    await editor.fill(changed);
+    let dialogs = 0;
+    page.on('dialog', async dialog => { dialogs++; await dialog.dismiss(); });
+    resume();
+    await oldRequest;
+    assert.equal(dialogs, 0);
+    assert.equal(await editor.inputValue(), changed);
+    const declined = page.waitForEvent('dialog');
+    await chooseLesson(page, 'de-keyboard');
+    await declined;
+    assert.equal(await editor.inputValue(), changed);
+    assert.equal(await page.evaluate(() => crispBasicEditor.state.basicFilename), 'browser-editor.bas');
+
+    await page.route('**/electron/greeter-en.bas', route => route.fulfill({
+        status: 200, contentType: 'text/html', body: '<!doctype html><title>Home</title>'
+    }));
+    await assert.rejects(chooseLesson(page, 'en-greeter'), /packaged Electron listing/);
+    await page.waitForFunction(() => crispBasicEditor.state.status === crispBasicEditor.L.stError(crispBasicEditor.L.basicExampleError));
+    assert.equal(dialogs, 1);
+    assert.equal(await editor.inputValue(), changed);
+});
+
+test('learner records survive reload, switch languages and stay out of drafts and other slots',
+    {timeout: 45000}, async t => {
+        const {page} = await pageFor(t);
+        page.on('dialog', dialog => dialog.accept());
+        const slot = page.getByTestId('bw-electron-learner');
+        const summary = page.getByTestId('bw-electron-results');
+        const editor = page.getByTestId('bw-crispbasic-source');
+        const record = (id, n = 2) => page.evaluate(key => JSON.parse(localStorage.getItem(key)),
+            'crisp-starter-v1-' + n + '-' + id);
+        const select = async (id, language = 'en') => {
+            await chooseLesson(page, language + '-' + id);
+            await page.waitForFunction(filename => crispBasicEditor.state.basicFilename === filename,
+                id + '-' + language + '.bas');
+            await slot.selectOption('2');
+        };
+        const play = async (...keys) => {
+            const original = await editor.inputValue();
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            assert.ok(await slot.isDisabled());
+            for (const key of keys) await page.keyboard.press(key);
+            await page.keyboard.press('q');
+            await page.waitForFunction(() => !crispBasicEditor.state.running);
+            assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+            assert.equal(await editor.inputValue(), original);
+        };
+        await select('greeter');
+        await play('A', 'd', 'a', 'Enter');
+        assert.equal((await record('greeter'))[0], 1);
+        assert.equal(await record('greeter', 1), null);
+        await select('keyboard');
+        await play('1', 'x', 'a');
+        const first = await record('keyboard');
+        assert.equal(first.length, 582);
+        assert.deepEqual(first.slice(1, 3), [1, 1]);
+        assert.deepEqual((await record('keyboard-days'))[0].slice(1, 3), [1, 1]);
+        await select('rivergame');
+        await play('h');
+        assert.equal((await record('rivergame'))[6], 1);
+        await page.reload();
+        await select('keyboard', 'de');
+        assert.match(await summary.textContent(), /Hits 1 · Misses 1/);
+        await play('1', 'a');
+        assert.deepEqual((await record('keyboard')).slice(1, 3), [2, 1]);
+        await slot.selectOption('3');
+        assert.equal(await summary.textContent(), 'New');
+        await slot.selectOption('2');
+        await page.getByTestId('bw-electron-clear').click();
+        assert.equal(await record('keyboard'), null);
+        assert.equal(await record('keyboard-days'), null);
+        assert.equal((await record('rivergame'))[6], 1);
+        await select('greeter', 'de');
+        await play('B', 'o', 'Enter');
+        const saved = await record('greeter');
+        assert.equal(saved[0], 2);
+        const forged = 'REM LEARN LOAD\nVDU 1,211,1,76\nFOR I%=1 TO 32:VDU 1,0:NEXT\nREM LEARN SAVE\nEND\n';
+        await editor.fill(forged);
+        await page.getByTestId('bw-electron-paused').waitFor();
+        assert.equal(await slot.count(), 0);
+        await page.getByTestId('bw-basic-run').click();
+        await page.waitForFunction(() => !crispBasicEditor.state.running);
+        assert.deepEqual(await record('greeter'), saved);
+    });
+
+
+test('Z80 INTRO and standalone lessons share a slot across reload, language and interpreter changes',
+    {timeout: 90000}, async t => {
+        const {page} = await pageFor(t);
+        page.on('dialog', dialog => dialog.accept());
+        const slot = page.getByTestId('bw-electron-learner');
+        const summary = page.getByTestId('bw-electron-results');
+        const editor = page.getByTestId('bw-crispbasic-source');
+        const visitors = page.getByTestId('bw-electron-visitors');
+        const run = page.getByTestId('bw-basic-run');
+        const keys = page.getByTestId('bw-crispbasic-direct-keys');
+        const type = async (...names) => {
+            for (const key of names) await page.keyboard.press(key);
+        };
+        const z80 = async () => {
+            await page.getByTestId('bw-crispbasic-source').waitFor();
+            await page.evaluate(() => crispBasicEditor.setState({libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'}));
+        };
+        const choose = async (value, filename) => {
+            await chooseLesson(page, value);
+            await page.waitForFunction(name => crispBasicEditor.state.basicFilename === name, filename);
+            await slot.selectOption('2');
+        };
+        const ready = async part => {
+            await page.waitForFunction(text => !crispBasicEditor.state.running ||
+                crispBasicEditor.state.basicRawOutput.includes(text), part, {timeout: 15000});
+            const state = await page.evaluate(() => crispBasicEditor.state);
+            assert.ok(state.running, state.output || state.status);
+        };
+        const done = () => page.waitForFunction(() => !crispBasicEditor.state.running);
+        await z80();
+        await choose('en-intro', 'intro.bas');
+        const listing = await editor.inputValue();
+        await run.click();
+        await keys.click();
+        assert.ok(await slot.isDisabled());
+        await ready('WELCOME TO');
+        await type('Space', '5', 'Enter');
+        await ready('Tab back to menu');
+        await type('1', 'x', 'a', 'Tab', 'q');
+        await ready('CHOOSE AN ACTIVITY');
+        await type('3', 'Enter');
+        await ready('P I A N O');
+        await type('a', 's', 'd', 'q');
+        await ready('CHOOSE AN ACTIVITY');
+        await type('l', 'Enter');
+        await ready('PROGRAMM WÄHLEN');
+        await type('3', 'Enter');
+        await ready('3/96');
+        await type('q');
+        await ready('PROGRAMM WÄHLEN');
+        await type('q', 'Enter');
+        await done();
+        assert.equal(await editor.inputValue(), listing);
+        assert.match(await summary.textContent(), /2 activities saved/);
+        await page.reload();
+        await choose('de-keyboard', 'keyboard-de.bas');
+        assert.match(await summary.textContent(), /Hits 1 · Misses 1/);
+        await z80();
+        await choose('de-piano', 'de-piano.bas');
+        assert.match(await summary.textContent(), /3\/96/);
+        await slot.selectOption('1');
+        assert.equal(await summary.textContent(), 'New');
+        await slot.selectOption('2');
+        await page.getByTestId('bw-electron-clear').click();
+        assert.equal(await summary.textContent(), 'New');
+        await choose('en-greeter', 'greeter.bas');
+        assert.equal(await visitors.isChecked(), false);
+        await visitors.check();
+        await run.click();
+        await keys.click();
+        await type('A', 'd', 'a', 'Enter', 't', 'H', 'i', 'Enter', 'q');
+        await done();
+        assert.match(await summary.textContent(), /1\/8 visitors/);
+        assert.ok(!(await editor.inputValue()).includes('Ada'));
+        await page.reload();
+        await z80();
+        await choose('de-greeter', 'de-greeter.bas');
+        assert.equal(await visitors.isChecked(), false);
+        await visitors.check();
+        await run.click();
+        await keys.click();
+        await ready('Ada');
+        await type('A', 'd', 'a', 'Enter');
+        await ready('Besuch 2');
+        await type('q');
+        await done();
+        await editor.fill('1 REM BW-LIVE\n2 END\n');
+        await page.getByTestId('bw-electron-paused').waitFor();
+        assert.equal(await slot.count(), 0);
+        await choose('de-intro', 'de-intro.bas');
+        await page.getByTestId('bw-electron-clear').click();
+        assert.equal(await summary.textContent(), 'New');
+        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k =>
+            k.includes('-v1-2-'))), []);
+    });
+
+test('denied storage marks temporary results and retains them between lessons', {timeout: 20000}, async t => {
+    const {page} = await pageFor(t, p => p.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {get: () => { throw new Error('Unavailable'); }});
+    }));
+    page.on('dialog', dialog => dialog.accept());
+    await chooseLesson(page, 'en-rivergame');
+    const slot = page.getByTestId('bw-electron-learner');
+    await slot.selectOption('3');
+    assert.match(await page.getByTestId('bw-electron-results').textContent(), /Temporary/);
+    await page.getByTestId('bw-basic-run').click();
+    await page.getByTestId('bw-crispbasic-direct-keys').click();
+    await page.keyboard.press('h');
+    await page.keyboard.press('q');
+    await page.waitForFunction(() => !crispBasicEditor.state.running);
+    await slot.selectOption('1');
+    assert.match(await page.getByTestId('bw-electron-results').textContent(), /New/);
+    await slot.selectOption('3');
+    assert.match(await page.getByTestId('bw-electron-results').textContent(), /Hints 1/);
+});
+
+test('the four workshop shortcuts draw translated headings in the Code preview', {timeout: 60000}, async t => {
+    const {page} = await pageFor(t);
+    page.on('dialog', dialog => dialog.accept());
+    await page.evaluate(observeStarterHeadings);
+    for (const [id, workshop] of Object.entries(starterWorkshops)) {
+        for (const language of ['en', 'de']) {
+            await chooseLesson(page, language + '-' + id);
+            await page.waitForFunction(filename => crispBasicEditor.state.basicFilename === filename,
+                id + '-' + language + '.bas');
+            await page.evaluate(() => { window.starterText = ''; });
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            for (const key of workshop.keys) await page.keyboard.press(key);
+            await page.waitForFunction(title => window.starterText.includes(title), workshop[language], {timeout: 5000});
+            await page.keyboard.press('q');
+            await page.waitForFunction(() => !crispBasicEditor.state.running);
+            assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+            assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0);
+        }
+    }
+});
+
+test('Electron learner download and selective import between isolated Code browsers',
+    {timeout: 60000}, async t => {
+        async function visit (slot, lesson) {
+            const {page} = await pageFor(t);
+            page.on('dialog', dialog => dialog.accept());
+            const get = name => page.getByTestId('bw-electron-' + name);
+            await page.evaluate(() => crispBasicEditor.setState({libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'}));
+            await chooseLesson(page, lesson);
+            await get('learner').selectOption(slot);
+            const play = async (...keys) => {
+                await page.getByTestId('bw-basic-run').click();
+                await page.getByTestId('bw-crispbasic-direct-keys').click();
+                assert.equal(await get('files').count(), 0);
+                await page.waitForFunction(() => crispBasicEditor.state.basicRawOutput.length > 0);
+                for (const key of keys) await page.keyboard.press(key, {delay: 40});
+                await page.waitForFunction(() => !crispBasicEditor.state.running);
+            };
+            return {page, get, play};
+        }
+        const source = await visit('2', 'en-piano');
+        await source.play('a', 's', 'q');
+        await chooseLesson(source.page, 'en-greeter');
+        await source.get('visitors').check();
+        await source.play('A', 'd', 'a', 'Enter', 't', 'H', 'i', 'Enter', 'q');
+        await chooseLesson(source.page, 'en-intro');
+        await source.get('results').filter({hasText: '2 activities saved'}).waitFor();
+        const download = async visitors => {
+            await source.get('files').click();
+            const consent = source.page.getByTestId('bw-file-visitors');
+            assert.equal(await consent.isChecked(), false);
+            if (visitors) await consent.check();
+            const ready = source.page.waitForEvent('download');
+            await source.get('export').click();
+            const file = await ready;
+            return {name: file.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await file.path())};
+        };
+        const work = await download(false);
+        assert.doesNotMatch(work.buffer.toString(), /Ada|visitors|Hi/);
+        const full = await download(true);
+        assert.match(full.buffer.toString(), /Ada/);
+        const target = await visit('3', 'de-intro');
+        const {page, get} = target;
+        assert.match(await get('results').textContent(), /New/);
+        await get('files').click();
+        await get('file').setInputFiles({...work, buffer: Buffer.from('{"version":1}')});
+        await page.getByRole('alert').filter({hasText: 'Invalid Electron file'}).waitFor();
+        await get('file').setInputFiles(full);
+        const visitors = page.getByTestId('bw-file-visitors');
+        assert.equal(await visitors.isChecked(), false);
+        await get('cancel').click();
+        assert.match(await get('results').textContent(), /New/);
+        await get('files').click();
+        await get('file').setInputFiles(full);
+        await get('import').click();
+        await get('results').filter({hasText: '2 activities saved'}).waitFor();
+        assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('Ada')), false);
+        await get('files').click();
+        await get('file').setInputFiles(full);
+        await get('import').waitFor();
+        assert.ok(await get('import').isDisabled());
+        await get('replace').check();
+        await visitors.check();
+        assert.ok(await get('import').isDisabled(), 'changed selection needs fresh consent');
+        await get('replace').check();
+        await get('import').click();
+        assert.equal(await get('visitors').isChecked(), false);
+        assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('Ada')), true);
+        await chooseLesson(page, 'de-piano');
+        await get('results').filter({hasText: '2/96'}).waitFor();
+        await target.play('d', 'q');
+        assert.match(await get('results').textContent(), /3\/96/);
+        await get('learner').selectOption('2');
+        assert.match(await get('results').textContent(), /New/);
+        await page.getByTestId('bw-crispbasic-source').fill('1 END\n');
+        await get('paused').waitFor();
+        assert.equal(await get('files').count(), 0);
+    });
+
+test('Electron UEF download, cancel, replace and audible playback on a second learner',
+    {timeout: 60000}, async t => {
+        const {page} = await pageFor(t, p => p.addInitScript(monitorAudio));
+        page.on('dialog', dialog => dialog.accept());
+        const get = name => page.getByTestId('bw-electron-' + name);
+        await page.evaluate(() => crispBasicEditor.setState({libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'}));
+        const start = async () => {
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            await page.waitForFunction(() => crispBasicEditor.state.basicRawOutput.includes('P I A N O'));
+        };
+        const finish = async () => {
+            await page.keyboard.press('q');
+            await page.waitForFunction(() => !crispBasicEditor.state.running);
+        };
+        const download = async () => {
+            await get('files').click();
+            await page.getByTestId('bw-tape-piano').click();
+            await get('dialog').filter({hasText: 'score.uef'}).waitFor();
+            const ready = page.waitForEvent('download');
+            await get('export').click();
+            const file = await ready;
+            assert.equal(file.suggestedFilename(), 'score.uef');
+            return readFile(await file.path());
+        };
+
+        await chooseLesson(page, 'en-piano');
+        await get('learner').selectOption('1');
+        await start();
+        for (const key of ['a', 's', 'Space', 'd']) await page.keyboard.press(key, {delay: 40});
+        await finish();
+        await get('results').filter({hasText: '4/96'}).waitFor();
+        const buffer = await download();
+        assert.equal(buffer.subarray(0, 10).toString(), 'UEF File!\0');
+
+        await chooseLesson(page, 'de-piano');
+        await get('learner').selectOption('2');
+        await start();
+        await page.keyboard.press('j', {delay: 40});
+        await finish();
+        await get('results').filter({hasText: '1/96'}).waitFor();
+        const upload = async () => {
+            await get('files').click();
+            await get('file').setInputFiles({name: 'score.uef', mimeType: 'application/octet-stream', buffer});
+            await get('replace').waitFor();
+            assert.ok(await get('import').isDisabled());
+            await get('replace').check();
+        };
+        await upload();
+        await get('cancel').click();
+        assert.match(await get('results').textContent(), /1\/96/);
+        await upload();
+        await get('import').click();
+        await get('results').filter({hasText: '4/96'}).waitFor();
+        await start();
+        await page.waitForFunction(() => crispBasicEditor.state.basicRawOutput.includes('4/96') && window.peak() === 0);
+        await page.keyboard.press('p');
+        await page.waitForFunction(() => window.peak() > 0.005);
+        await finish();
+        assert.deepEqual(await download(), buffer);
+    });

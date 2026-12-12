@@ -12,6 +12,7 @@
  */
 
 import {COWGOL_CIRCUIT_HEADERS} from './circuit-headers.js';
+import {normalizeCpcZ80Source} from './cpc-asm-syntax.js';
 
 export const MAX_SOURCE_BYTES = 1_000_000;
 export const MAX_ARTIFACT_BYTES = 4 * 1024 * 1024;
@@ -42,7 +43,10 @@ export const FAMILY_TOOLS = Object.freeze({
     msdos: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8086', cowlink: 'cowlink-msdos', assemblers: ['nasm', 'djlink']},
     eater6502: {cowfe: 'cowfe-6502', cowbe: 'cowbe-65c02-rom', cowlink: 'cowlink-eater6502', assemblers: ['64tass']}
 });
+/** Hand-written Z80 assembly through cowasm-z80 alone (see assembleZ80Native). */
+export const Z80_ASM_TARGET = 'z80-asm';
 export const toolsForTarget = target => {
+    if (String(target).toLowerCase() === Z80_ASM_TARGET) return ['cowasm-z80'];
     const spec = NATIVE_TARGETS[ALIASES[String(target).toLowerCase()] || String(target).toLowerCase()];
     if (!spec) return [];
     const tools = FAMILY_TOOLS[spec.family];
@@ -316,4 +320,45 @@ export async function buildCowgolNative (req, toolchain) {
         }
         throw error;
     }
+}
+
+/** Source text as the 8-bit bytes an assembler reads: Latin-1, anything else `?`. */
+const latin1 = text => Uint8Array.from(text, ch => (ch.codePointAt(0) < 256 ? ch.codePointAt(0) : 0x3f));
+
+/**
+ * Assemble one hand-written Z80 listing with Cowgol's assembler (cowasm-z80).
+ *
+ * `syntax: 'cpc'` (the default) first reads Amstrad CPC assembler spellings
+ * (`&C000`, `#C000`, `$C000`, `%1010`, `&`/`|`/`<<` operators; see
+ * cpc-asm-syntax.js), so Maxam/WinAPE/rasm listings assemble unchanged;
+ * `syntax: 'cowasm'` passes the text through as it is. The result is the
+ * flat image cowasm writes (from the first ORG), with the listing as `log`.
+ *
+ * @param {{code: string, syntax?: 'cpc'|'cowasm'}} req
+ * @param {{runTool: Function, commit: string}} toolchain
+ */
+export async function assembleZ80Native (req, toolchain) {
+    const code = String(req.code ?? '');
+    const syntax = req.syntax === undefined ? 'cpc' : req.syntax;
+    if (!['cpc', 'cowasm'].includes(syntax)) return {success: false, stage: 'options', error: `unknown Z80 syntax ${JSON.stringify(syntax)}`};
+    if (code.length > MAX_SOURCE_BYTES) return {success: false, stage: 'source', error: 'Z80 source too large'};
+    if (code.includes('\0')) return {success: false, stage: 'source', error: 'Z80 source cannot contain NUL'};
+    const normalized = syntax === 'cpc' ? normalizeCpcZ80Source(code) : {source: code, rewrites: 0};
+    const work = name => `${WORK}/${name}`;
+    const result = await toolchain.runTool('cowasm-z80', [`${BUNDLE}/bin/cowasm-z80`, work('main.z80'),
+        '-o', work('main.bin'), '-l', work('main.lst')], {[work('main.z80')]: latin1(normalized.source)},
+    [work('main.bin'), work('main.lst')]);
+    let log = logText(concat(result.stderr, result.stdout));
+    for (const root of [WORK, BUNDLE]) log = log.split(root + '/').join('');
+    const listing = result.files.get(work('main.lst'));
+    const common = {language: Z80_ASM_TARGET, syntax, rewrites: normalized.rewrites, toolchain: 'cowasm-z80',
+        compiler_commit: toolchain.commit};
+    const image = result.files.get(work('main.bin'));
+    if (result.status || !image) {
+        return {success: false, stage: 'assemble', error: log.trim().split('\n').find(l => /error/i.test(l)) ||
+            `cowasm-z80 exited with status ${result.status}`, log, ...common};
+    }
+    if (image.length > MAX_ARTIFACT_BYTES) return {success: false, stage: 'assemble', error: 'Z80 image too large', log, ...common};
+    return {success: true, base64: base64(image), filename: 'main.bin', bytes: image.length,
+        log: listing ? logText(listing) : log, artifact_kind: 'image', ...common};
 }

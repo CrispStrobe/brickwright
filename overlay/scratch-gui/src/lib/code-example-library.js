@@ -1,3 +1,5 @@
+import {modernExamples, tapeExamples} from './code-example-electron.js';
+import {basicIIEditions} from './bw-basic/electron-basic-ii.js';
 import stage from './code-example-stage.js';
 import retroBasic from './code-example-retro-basic.js';
 import stageConsole from './code-example-stage-console.js';
@@ -152,7 +154,7 @@ export function groupCodeExamples (examples, getTitle) {
     const seen = new Map();
     for (const example of examples) {
         const title = getTitle(example);
-        const key = title.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+        const key = example.groupId || title.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
         if (!groups.has(key)) {
             groups.set(key, {key, title, variants: []});
             seen.set(key, new Map());
@@ -192,7 +194,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 }));
 
 export const examplesForCode = [
-    ...stage, ...retroBasic, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...pascalP5Console, ...ack8052, ...ackPdp11,
+    ...stage, ...retroBasic, ...modernExamples, ...tapeExamples(basicIIEditions), ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...pascalP5Console, ...ack8052, ...ackPdp11,
     ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic,
     ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic,
     ...z80C.filter(example => !example.routes.includes('ack:z80bench') || ackRouteAvailable('c', 'z80', 'z80bench')),

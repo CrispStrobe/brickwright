@@ -913,7 +913,7 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
     const methods = ['async selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
-        'async runBasic () {', 'async runGuestBasic (source, profile) {']
+        'async runBasic () {', 'async runGuestBasic (source, profile) {', 'closeCrispBasicScreen () {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const calls = [];
     const config = {};
