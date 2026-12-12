@@ -38,10 +38,12 @@ export default function MicrobitMatrix ({readFrame, setButton, locale}) {
     React.useEffect(() => {
         const context = canvas.current.getContext('2d');
         if (!context) return undefined;
-        let last = null;
+        let last;
         let request;
         const paint = () => {
-            const frame = readFrame();
+            // A new producer may not have a frame yet. Clear the same canvas
+            // before it can keep showing LEDs from the previous firmware run.
+            const frame = readFrame() ?? null;
             if (frame !== last) {
                 last = frame;
                 if (frame?.width === 5 && frame.height === 5 && frame.rgba?.length === 100) {

@@ -189,9 +189,11 @@ test('the machine screen face paints frames outside React, types into the machin
     const React = require('react');
     const clock = fakeFrames(t);
     const puts = [];
+    const clears = [];
     const canvas = {width: 0, height: 0, focus () {}, getContext: () => ({
         createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
-        putImageData: image => puts.push(Array.from(image.data.slice(0, 4)))
+        putImageData: image => puts.push(Array.from(image.data.slice(0, 4))),
+        clearRect: (...args) => clears.push(args)
     })};
     const keys = [];
     const frames = createFrameChannel();
@@ -236,6 +238,18 @@ test('the machine screen face paints frames outside React, types into the machin
     assert.deepEqual(keys, []);
     assert.equal(face().props.style.pointerEvents, 'none');
     assert.equal(renderer.root.findAllByType('button').some(node => node.props.children === 'RUN/STOP'), false);
+    const next = createFrameChannel();
+    frames.publish({width: 2, height: 1, pixels: new Uint8ClampedArray(8).fill(255)});
+    assert.equal(clock.pending, 1);
+    act(() => renderer.update(React.createElement(Counted, {title: 'Commodore 64', mode: 'play', frames: next})));
+    assert.deepEqual(clears.at(-1), [0, 0, 2, 1], 'a new session blanks the last frame');
+    assert.equal(clock.pending, 0, 'a pending frame from the old session is cancelled');
+    assert.equal(frames.listeners, 0);
+    act(() => {
+        next.publish({width: 1, height: 1, pixels: Uint8ClampedArray.of(80, 0, 0, 255)});
+        clock.flush();
+    });
+    assert.deepEqual(puts.at(-1), [80, 0, 0, 255]);
     act(() => renderer.unmount());
     assert.equal(clock.pending, 0);
 });
@@ -290,6 +304,40 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
     act(() => renderer.unmount());
 });
 
+
+test('a replaced micro:bit matrix clears the old LEDs before the new firmware draws', async t => {
+    const MicrobitMatrix = await loadComponent(['microbit-matrix.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'ImageData');
+    Object.defineProperty(globalThis, 'ImageData', {configurable: true, value: class {
+        constructor (data) { this.data = data; }
+    }});
+    t.after(() => original ? Object.defineProperty(globalThis, 'ImageData', original) : delete globalThis.ImageData);
+    let shown = 0, clears = 0;
+    const context = {
+        putImageData: image => { shown = image.data[0]; },
+        clearRect: () => { shown = 0; clears++; }
+    };
+    const first = {width: 5, height: 5, rgba: new Uint8ClampedArray(100).fill(255)};
+    let view;
+    act(() => {
+        view = create(React.createElement(MicrobitMatrix, {readFrame: () => first}),
+            {createNodeMock: () => ({getContext: () => context})});
+    });
+    assert.equal(shown, 255);
+    let next;
+    act(() => view.update(React.createElement(MicrobitMatrix, {readFrame: () => next})));
+    assert.equal(shown, 0);
+    clock.flush();
+    assert.equal(clears, 1, 'an unchanged empty frame does not repaint');
+    next = {...first, rgba: new Uint8ClampedArray(100).fill(80)};
+    clock.flush();
+    assert.equal(shown, 80);
+    act(() => view.unmount());
+    assert.equal(clock.pending, 0);
+});
 
 test('switching or attaching a trainer detaches the previous Controller surfaces and input', () => {
     const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
