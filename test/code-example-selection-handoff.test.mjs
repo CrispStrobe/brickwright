@@ -142,7 +142,8 @@ test('a CrispBASIC Circuit example reseats and rebinds the source for the select
     assert.equal(editor.state.basicConnectCircuit, true);
     assert.equal(applied.length, 1);
     assert.ok(applied[0].parts.some(part => part.id === 'uno' && part.kind === 'esp8266'));
-    assert.match(editor.state.buffers.basic, /PROCpinMode\(14,/);
+    assert.match(editor.state.buffers.basic, /FNCircuitGpioOutput\(14\)/);
+    assert.match(editor.state.buffers.basic, /FNCircuitLedPulse\(14,/);
 });
 
 for (const [currentProfile, attachedDosGuest, expectedProfile] of [

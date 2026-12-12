@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 import {basic6502Cpu} from '../overlay/scratch-gui/src/lib/basic-6502-profiles.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../overlay/scratch-gui/src/lib/code-ide-routes.js';
@@ -15,7 +15,7 @@ const gui = createRequire(process.env.BW_INTEGRATED_ROOT ?
     pathToFileURL(resolve(process.env.BW_INTEGRATED_ROOT, 'package.json')) :
     new URL('../packages/scratch-gui/package.json', import.meta.url));
 const React = gui('react');
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const extract = (start, end) => {
     const first = source.indexOf(start), last = source.indexOf(end, first);
     assert.ok(first >= 0 && last > first, `production method boundary: ${start.trim()}`);
@@ -502,8 +502,6 @@ test('the stepper follows the visible pane when Controller and Debugger switch w
 
 test('the Code top bar steps its overflow tier by what actually overflows', async () => {
     const {codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
     const observers = [];
     class FakeResizeObserver {
         constructor (callback) { this.callback = callback; this.nodes = []; observers.push(this); }

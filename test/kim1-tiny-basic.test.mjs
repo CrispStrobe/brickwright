@@ -6,6 +6,7 @@ import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {kim1T} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-l10n.js';
 import {createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, localizedMedia, kim1TinyBasicListing,
@@ -62,8 +63,7 @@ test('Run Total verifies its separate Media Lab source pin and uses the launch s
 
 test('Tiny BASIC Code keeps the old terminal until validation and survives its own synchronous Stop', async () => {
     const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-    const code = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const code = readPseudocodeImporterSource();
     const runtime = new EventEmitter();
     const vm = {runtime, stopAll: () => runtime.emit('PROJECT_STOP_ALL')};
     const window = new EventTarget();

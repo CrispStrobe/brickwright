@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 import JSZip from 'jszip';
 import test from 'node:test';
 import {createLiveDisplay, visitWorkshop, workshopTarget} from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
@@ -74,8 +75,7 @@ for (const [id, output] of Object.entries(fixtures)) {
     });
 }
 
-const importer = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async starterProgress (action, visits, file) {',

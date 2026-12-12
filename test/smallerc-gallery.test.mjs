@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, rm, symlink} from 'node:fs/promises';
-import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, sep} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {requestCBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
@@ -76,7 +76,7 @@ test('all twelve SmallerC gallery entries build offline and run on the 8086 DOS 
 });
 
 test('the Code tab hands the compiled program\'s CPU to the DOS bench', () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const run = codeEditorMethod(source, 'async runCOn8086 () {');
     assert.ok(run.includes('out = await requestCBuild({source, device});'));
     assert.match(run, /\.\.\.\(out\.variant && \{dosVariant: out\.variant\}\)/);
