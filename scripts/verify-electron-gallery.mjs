@@ -41,10 +41,21 @@ try {
             await get('open-full-example-library').click();
             await get('catalog-language-filter').selectOption('basic');
             await get('catalog-search').fill('electron starter');
-            const cards = page.locator('[data-group-id^="electron-"]');
-            await cards.nth(18).waitFor();
-            assert.equal(await cards.count(), 19);
-            const expected = [...modernExamples, ...tapeExamples(basicIIEditions)].map(row => row.id);
+            const galleryResults = get('catalog-results');
+            const cards = galleryResults.locator('[data-group-id^="electron-"]');
+            const galleryEntries = [...modernExamples, ...tapeExamples(basicIIEditions)];
+            const groups = [...new Set(galleryEntries.map(row => row.groupId))].sort();
+            const expected = galleryEntries.map(row => row.id);
+            const resultCards = galleryResults.getByTestId('bw-catalog-card');
+            await resultCards.first().waitFor();
+            while (await cards.count() < groups.length) {
+                const previousCount = await resultCards.count();
+                await galleryResults.evaluate(node => { node.scrollTop = node.scrollHeight; });
+                await page.waitForFunction(count =>
+                    document.querySelectorAll('[data-testid="bw-catalog-results"] [data-testid="bw-catalog-card"]').length > count,
+                previousCount);
+            }
+            assert.deepEqual((await cards.evaluateAll(items => items.map(item => item.dataset.groupId))).sort(), groups);
             const ids = [];
             for (const card of await cards.all()) {
                 await card.getByTestId('bw-catalog-item').click();
