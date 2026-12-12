@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createDebugTarget} from 'bw-board';
+import examples from '../overlay/scratch-gui/src/lib/code-example-pybadge-basic.js';
 import {buildPybadgeFirmware} from '../services/pybadge-crispbasic/build.mjs';
 import {admitSamdProfile, enablePybadgeIdleSkipping, pybadgeSdkSoftwareProfile}
     from '../overlay/scratch-gui/src/lib/bw-debug/samd-software-profile.js';
@@ -19,9 +20,10 @@ const {profile, inputs} = await admitSamdProfile({
     engineSource: SAMD_ENGINE_SOURCE
 });
 const work = await mkdtemp(join(tmpdir(), 'bw-pybadge-tft-'));
-const source = 'MODE 1\nGCOL 0,1\nMOVE 0,0\nDRAW 1279,0\nGCOL 0,2\nRECTANGLE FILL 100,400,200,100\nPRINT "TFT READY"\nEND\n';
+const lesson = examples.find(candidate => candidate.id === 'basic-pybadge-tft-line-rectangle');
+assert.ok(lesson, 'the TFT example is in the PyBadge BASIC catalog');
 try {
-    const firmware = await buildPybadgeFirmware({source, work});
+    const firmware = await buildPybadgeFirmware({source: lesson.source, work});
     const {adapter, target} = await createDebugTarget('labwired', {wasm, firmware, softwareProfile: {
         ...pybadgeSdkSoftwareProfile(profile), name: 'pybadge-tft-proof', kind: profile.kind,
         physicalCapture: profile.physical_capture, blobs: inputs, clockHz: 120_000_000,

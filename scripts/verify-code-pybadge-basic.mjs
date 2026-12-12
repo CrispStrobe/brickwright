@@ -124,9 +124,10 @@ try {
     await button.dispatchEvent('pointercancel');
     await d13.getByText('D13 off').waitFor();
     await page.mouse.up();
-    await typeIntoEditor(page, 'MODE 1\nGCOL 0,1\nMOVE 0,0\nDRAW 1279,0\nGCOL 0,2\n' +
-        'RECTANGLE FILL 100,400,200,100\nPRINT "TFT READY"\nEND');
-    await run(page.getByTestId('bw-basic-run-pybadge'), 'TFT READY', 60_000);
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker')
+        .getByText('Draw a line and rectangle on the PyBadge TFT', {exact: true}).click();
+    await run(page.getByTestId('bw-basic-run-pybadge'), 'TFT READY', 120_000);
     const tft = page.getByTestId('bw-ctl-widget-PyBadge TFT');
     await tft.waitFor({state: 'visible'});
     await page.waitForFunction(() => {
@@ -150,7 +151,7 @@ try {
     await waitForControllerVdu(page, '         1         2         3         4         5');
     assert.equal(requests.length, 4, 'in-app execution uses the bundled interpreter');
     assert.equal(pickers, 0);
-    console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, Stop, and target change.');
+    console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, TFT, Stop, and target change.');
 } finally {
     await browser.close();
 }

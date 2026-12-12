@@ -98,6 +98,16 @@ PROCdigitalWrite(5, 0)
 PROCdigitalWrite(13, 0)
 END
 `),
+    lesson('tft-line-rectangle', 'Draw a line and rectangle on the PyBadge TFT', 'Eine Linie und ein Rechteck auf dem PyBadge-TFT zeichnen', `
+MODE 1
+GCOL 0,1
+MOVE 0,0
+DRAW 1279,0
+GCOL 0,2
+RECTANGLE FILL 100,400,200,100
+PRINT "TFT READY"
+END
+`),
     lesson('bar', 'Draw a text bar chart over USB serial', 'Ein Textbalkendiagramm über USB-Serial ausgeben', `
 FOR ROW% = 1 TO 4
     FOR COLUMN% = 1 TO ROW% * 2
