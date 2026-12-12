@@ -155,9 +155,13 @@ export function createKeyboardSteer(opts = {}) {
         return sent;
     }
 
-    function onKeypadInput(kind, event) {
-        if (!running || kind !== 'input' || event?.name !== widget.name ||
-            !Number.isInteger(event.index) || !attached()) return;
+    function onWidgetInput(kind, event) {
+        if (!running || kind !== 'input' || event?.name !== widget.name || !attached()) return;
+        if (isKeyboard) {
+            ensureLoop();
+            return;
+        }
+        if (!Number.isInteger(event.index)) return;
         const scans = [];
         const label = widget.config.labels?.[event.index] ?? event.index;
         for (const char of String(label)) {
@@ -185,7 +189,8 @@ export function createKeyboardSteer(opts = {}) {
     }
 
     function ensureLoop() {
-        if (!running || handle != null || (!pending.length && !(isKeyboard && attached()))) return;
+        if (!running || handle != null) return;
+        if (!pending.length && !(isKeyboard && attached() && panel.hasKeyboardInput(widget.name))) return;
         const activeGeneration = generation;
         handle = schedule(() => {
             if (activeGeneration !== generation) return;
@@ -202,14 +207,14 @@ export function createKeyboardSteer(opts = {}) {
         start() {
             if (running || (!isKeyboard && !isKeypad) || !attached() || typeof keyIn !== 'function') return;
             running = true;
-            if (isKeypad) panel.addListener(onKeypadInput);
+            panel.addListener(onWidgetInput);
             ensureLoop();
         },
         stop() {
             running = false;
             generation++;
             if (handle != null) { cancel(handle); handle = null; }
-            if (isKeypad) panel.removeListener(onKeypadInput);
+            panel.removeListener(onWidgetInput);
             if (opts.transient && created && attached()) panel.removeWidget(widget.name);
         }
     };

@@ -125,6 +125,9 @@ stays under 5 % for ten minutes with the Code tab open.
 The built-in CPC and C64 sessions now release their machine and audio when
 startup fails. A scheduled frame failure also clears the timer and reports
 the original error to Code. Fault tests cover late callbacks after cleanup.
+The PC Controller keyboard now wakes on widget input and retries only while
+input remains queued. The XT keyboard ROM test exercises wake, echo into CGA
+memory, and return to idle. The packaged-app CPU check remains open.
 
 **B9 — The four Electron workshop shortcut test needs a realistic budget.**
 (closed 2026-12-12) `the four workshop shortcuts draw translated headings in the
