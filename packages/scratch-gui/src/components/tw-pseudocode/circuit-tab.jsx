@@ -160,6 +160,12 @@ function CircuitPanelNavigation({Switch, panel, drc, locale, onSelect, menu, onP
 const CIRCUIT_DOCKS = new Set(['top', 'right', 'off', 'solo']);
 const DEVICE_DOCKS = new Set(['controller', 'microbit', 'arcade', 'cpx', 'arduboy', 'makecode', 'spikearena', 'cad', 'robots']);
 
+const matchesFirmwareBoard = (part, device) => {
+    const kind = normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind);
+    const target = normalizeDeviceId(device);
+    return kind === target || (target === 'microbit' && ['microbit-v2', 'microbit-breakout'].includes(kind));
+};
+
 class CircuitTab extends React.Component {
     constructor (props) {
         super(props);
@@ -2795,13 +2801,12 @@ class CircuitTab extends React.Component {
             const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[ex.authored];
             const picoImage = ex.authored === 'pico' && ex.files?.rom?.endsWith('.uf2');
             const stc89Image = ex.authored === 'stc89c52rc' && ex.files?.rom?.endsWith('.ihx');
+            const microbitImage = ex.firmwareChip === 'nrf52833' && ex.authored === 'microbit' && ex.files?.rom?.endsWith('.hex');
             const firmwareDevice = avrImage ? (pick || ex.authored) : picoImage ? 'pi_pico' : ex.authored;
             const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : stc89Image ? 'emulator' :
-                ex.files?.rom?.endsWith('.bin') && stm32Kind;
-            const wiredFirmware = firmwareKind && data.parts.some(part =>
-                normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind) ===
-                    normalizeDeviceId(firmwareDevice));
-            if ((avrImage || stc89Image) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
+                microbitImage ? 'labwired' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
+            const wiredFirmware = firmwareKind && data.parts.some(part => matchesFirmwareBoard(part, firmwareDevice));
+            if ((avrImage || stc89Image || microbitImage) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
             const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
@@ -2901,6 +2906,7 @@ class CircuitTab extends React.Component {
                     const bytes = new Uint8Array(await response.arrayBuffer());
                     if (!isCurrent()) return cancelled;
                     directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
+                        ...(microbitImage && {labwiredChip: ''}),
                         firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes,
                             ...(stc89Image && {fCpu: 22118400})}};
                 } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
@@ -3575,8 +3581,7 @@ class CircuitTab extends React.Component {
                             if (pending?.media?.format === 'firmware' &&
                                 pending.data === this.state.circuitData && pending.isCurrent() &&
                                 board !== pending.previousBoard && vm.runtime.circuitBoard === board &&
-                                board.getParts?.().some(part => normalizeDeviceId(
-                                    part.kind === 'mcu' ? part.params?.device : part.kind) === normalizeDeviceId(device))) {
+                                board.getParts?.().some(part => matchesFirmwareBoard(part, device))) {
                                 this._wiredExample = null;
                                 const {media} = pending;
                                 if (media.kind === 'rp2040js') {

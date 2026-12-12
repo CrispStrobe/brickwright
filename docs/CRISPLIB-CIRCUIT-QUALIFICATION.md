@@ -762,50 +762,134 @@ node scripts/verify-crisplib-avr-l293d.mjs nano overlay/scratch-gui/native-examp
 node scripts/verify-crisplib-avr-l293d-gallery.mjs http://127.0.0.1:8621/
 ```
 
+### Native micro:bit V2 GPIO and motor control
+
+Search for **CrispLib micro:bit V2** in **Circuit → Examples**. Both the
+button and LED and the L293D bench use the same nRF52833 adapter at 64 MHz.
+Each bench has one firmware image for each of the five consumers. The
+Circuit board owns the wiring while LabWired drives its pads. The fixture
+uses RTC0 for foreground timing. The production Chromium replay
+opened all ten cards from the Circuit Editor and ran their own firmware
+on the loaded board.
+
+The headless replays measured 4.305 mA in the LED, verified both sides of
+button debounce, and measured the L293D forward, reverse, and brake
+intervals within 0.06 ms of the requested durations. Reset during forward
+drive returned the bridge to coast. The images use CrispLib `86a7ff9`,
+bw-board `ff6ce353`, and the LabWired WASM build from `fa992f35`.
+The application pins bw-board `9b1c1a10`, which synchronizes the nRF52833
+oracle fixture with the descriptor already used by the browser.
+
+```sh
+node scripts/verify-crisplib-microbit-v2-gallery.mjs http://127.0.0.1:8621/
+```
+
+[Build recipes, GPIO pins and wired replay](https://github.com/CrispStrobe/CrispLib/blob/86a7ff9/docs/microbit-v2-circuit.md)
+
 ### Native STC89C52RC GPIO and motor control
 
-The ACK Pascal cards open a wired STC89C52RC circuit with its packaged
-schematic and Intel HEX image. Chromium loaded each card through the
-regular Circuit gallery on a production build. Pressing the wired button
-lit the LED. The motor card ran forward, reverse, brake, and coast. Returning to Build
-mode left enable low.
+The ten Circuit gallery cards load a wired STC89C52RC circuit, its
+schematic, and native firmware for ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, or ACK Pascal. Production Chromium verified that each card attached its own
+Intel HEX image to the wired 22.1184 MHz simulator. Pressing and releasing
+the button turned the LED on and off. Each motor card drove forward and
+reverse, braked, and coasted. Returning to Build mode left enable low.
 
 ```sh
 node scripts/verify-crisplib-stc89-gallery.mjs http://127.0.0.1:8621/
 ```
 
-[STC89 wiring, sources, and the headless simulator replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-circuit.md)
+[STC89 wiring, sources, and the headless simulator replay](https://github.com/CrispStrobe/CrispLib/blob/40518af/docs/stc89-circuit.md)
 
 
 ### Native ATmega328P SPI and I²C peripherals
 
-The same 16 MHz firmware replays on the Arduino Uno R3 and classic Nano
+The same 16 MHz firmware runs on the Arduino Uno R3 and classic Nano
 board models. The fixture uses 5 V for MAX7219, MCP3008 and its reference,
 and 3.3 V pull-ups for the I²C devices. The tests use bw-board
-`d3143a8a` and bw-circuit-ui `c6bebfa7`.
-[Fixture](../overlay/scratch-gui/static/code-examples/crisplib-atmega328p-spi-sensors-bench.json) ·
-[Wiring, language examples, source, and build](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-spi-sensors.md)
+`9b1c1a10` and bw-circuit-ui `fa1266`.
+[Uno fixture](../overlay/scratch-gui/native-examples/crisplib-avr-spi-sensors/uno.json) ·
+[Nano fixture](../overlay/scratch-gui/native-examples/crisplib-avr-spi-sensors/nano.json) ·
+[Wiring, language examples, source, and build](https://github.com/CrispStrobe/CrispLib/blob/a333537/docs/atmega328p-spi-sensors.md)
 
-CrispBASIC, CrispLogo and Cowgol each passed two cold boots and a
-disconnected MISO run on both board profiles. Every cold boot drove
-24 matrix frames, seven ADC frames, and 60 I²C frames. The replay
-checked the display rows, ADC codes, light conversion delay, angle
-fields, and OLED framebuffer. It also checked I²C clock minima and
-NACKs, verified that both SPI selects stayed high during I²C activity,
-and confirmed the buses were idle at completion. The MCP3008's longest
-conversion interval was 100.25 µs on both boards. Physical-board
-testing is deferred.
+All five consumers passed two cold boots and a disconnected MISO run
+on each board. Every cold boot drove 24 matrix frames, seven ADC frames,
+and 60 I²C frames. The replay checked matrix rows, ADC codes, light
+conversion delay, angle fields, OLED pixels, I²C timing and NACKs,
+and idle buses. It also checked that both SPI selects stayed high
+throughout I²C activity. The longest MCP3008 conversion interval was
+100.25 µs for CrispBASIC, CrispLogo and Cowgol, and 367.5 µs for ACK EM
+BASIC and ACK Pascal.
 
-| Consumer | Uno R3 | Classic Nano | Intel HEX SHA-256 |
+Production Chromium opened all five native cards through Circuit
+Examples on each board. Each card loaded its schematic and exact HEX
+image, produced the matrix pattern and OLED pixels, and released chip
+select. The ACK images use compiler and startup revision `133377403`.
+Physical-board testing is deferred.
+
+| Consumer | Uno R3 | Classic Nano | Packaged Intel HEX SHA-256 |
 | --- | --- | --- | --- |
-| CrispBASIC | Pass | Pass | `c310f2dd3191f269fc469dfee550ddec18d12ae3948a61302f458a47776f9478` |
-| CrispLogo | Pass | Pass | `3a56bb2f9c58311789f760c6c6cfee5a0e92a0ab606896f19f96773d291ca682` |
-| Cowgol | Pass | Pass | `b395c6720059e24ab14ddf83c397ea2c43401ac621c300dd9dfe1406ee49ec6d` |
+| ACK EM BASIC | Pass | Pass | `f2e73c9438b97777bc841671d908a859c8b919fe0ece9b93bbed3d9970e6b88e` |
+| CrispBASIC | Pass | Pass | `c89a809fb31ff543dd066760dfe9c71d461d5a994464b1252c35358559f24cb5` |
+| CrispLogo | Pass | Pass | `15ddf86907db0de1fb71d4ce1a460ea340950b33b5b1f77d83292bb7a6705e09` |
+| Cowgol | Pass | Pass | `35166a29f5bfe821c6e44f214dd85b35b74c478efe762b6fcb71a69f024a6cd2` |
+| ACK Pascal | Pass | Pass | `8f68aff8969b14095d3b285ff587f65305f66af40b2ced90aed0c27c82a660e6` |
 
 ```sh
-node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex uno
-node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex nano
+for board in uno nano; do
+  for consumer in ack-basic crispbasic logo cowgol ack-pascal; do
+    node scripts/verify-crisplib-spi-sensors-firmware.mjs \
+      "overlay/scratch-gui/native-examples/crisplib-avr-spi-sensors/$consumer.hex" \
+      "$board" --gallery
+  done
+done
+node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs http://127.0.0.1:8621/
 ```
+
+### Native ATmega328P 5 V I²C peripherals
+
+The five **CrispLib AVR I²C peripherals** cards offer Uno R3 and classic
+Nano in the Chip picker and share one HEX image per language. The two
+benches expose the PCF8574 GPIO expander, HD44780 16×2 display, DS3231 RTC,
+MCP4725 DAC, and AT24C02 EEPROM. The simulator connects A5 and A4 to the
+bus with 4.7 kΩ pull-ups to 5 V.
+
+[Uno bench](../overlay/scratch-gui/native-examples/crisplib-avr-i2c-peripherals/uno.json) ·
+[Nano bench](../overlay/scratch-gui/native-examples/crisplib-avr-i2c-peripherals/nano.json) ·
+[CrispLib source, device APIs, and build recipe](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-i2c-peripherals.md)
+
+| Consumer | Flash | Static SRAM | Packaged HEX SHA-256 |
+| --- | ---: | ---: | --- |
+| ACK EM BASIC | 30,616 B | 194 B | `850df2f6fa44e80df8d43671a70a24119cf1a22b456cd5b8da561aacaffc4414` |
+| CrispBASIC | 6,860 B | 153 B | `9a243ee9bd4f9ce2bd4b347aca66b26ff5a8eb2a410feef982ededb408777b73` |
+| CrispLogo | 21,888 B | 1,525 B | `bc66bc96013afb8eb63792c8eab4b26b8291284acae198edee7e1ffbc8aef429` |
+| Cowgol | 9,138 B | 1,281 B | `e1696c91e60113ad88ffbd82b72c062bfff246c3e029efa6da7a5e5d55b1d97a` |
+| ACK Pascal | 25,898 B | 166 B | `be38d043c869cf1109e1815811b61d9aab9e62247b53ab54cdb988628efae2db` |
+
+The replay uses bw-board `9b1c1a10` and bw-circuit-ui `fa1266`.
+ACK uses the compact EM22/AVR fixture startup from ACK `133377403`.
+The Pascal runtime reads LCD string literals from AVR flash. The other
+three images use AVR GCC 9.5.0. All images target 16 MHz.
+
+```sh
+for board in uno nano; do
+  for language in ack-basic crispbasic logo cowgol ack-pascal; do
+    node scripts/verify-crisplib-stm32-i2c-peripherals.mjs \
+      "overlay/scratch-gui/native-examples/crisplib-avr-i2c-peripherals/$language.hex" "$board"
+  done
+done
+node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --i2c
+```
+
+The electrical replay observes the LCD text `CRISP` and `  OK`, PCF8574
+port and LED current, clock value, 3.747 V DAC output, and writable and
+write-protected EEPROM contents. It checks four repeated STARTs,
+a NACK at address `0x21`, EEPROM write-cycle delay, and timeout and
+recovery for SCL and SDA holds. Each language passed two cold boots on
+each board. Chromium opened all five cards on both chips and verified
+the schematic and simulated peripheral states. The AVR SPI and I²C fixture
+also passed on both chips in all five languages after rebuilding with the
+shared GPIO provider. These are native simulator results.
 
 ## Circuit gallery chip selection
 

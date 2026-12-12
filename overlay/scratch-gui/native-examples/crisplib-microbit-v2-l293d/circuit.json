@@ -1,0 +1,266 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 95,
+      "y": 134,
+      "terminals": [
+        "p0",
+        "p1",
+        "p2",
+        "p8",
+        "p12",
+        "p16",
+        "3v_l",
+        "gnd_l",
+        "3v_r",
+        "gnd_r"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ground",
+      "kind": "gnd",
+      "x": 245,
+      "y": 330,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "motorSupply",
+      "kind": "battery",
+      "x": 390,
+      "y": 55,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      }
+    },
+    {
+      "id": "enablePull",
+      "kind": "resistor",
+      "x": 280,
+      "y": 250,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "x": 432,
+      "y": 150,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "params": {}
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "x": 595,
+      "y": 160,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "mcu-gnd_l-ground-gnd",
+      "from": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "motorSupply-pos-bridge-vcc",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "motorSupply-neg-ground-gnd",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p8-bridge-en1",
+      "from": {
+        "part": "mcu",
+        "terminal": "p8"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en1"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-p8-enablePull-a",
+      "from": {
+        "part": "mcu",
+        "terminal": "p8"
+      },
+      "to": {
+        "part": "enablePull",
+        "terminal": "a"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "enablePull-b-ground-gnd",
+      "from": {
+        "part": "enablePull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p12-bridge-in1",
+      "from": {
+        "part": "mcu",
+        "terminal": "p12"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in1"
+      },
+      "color": "green"
+    },
+    {
+      "id": "mcu-p16-bridge-in2",
+      "from": {
+        "part": "mcu",
+        "terminal": "p16"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in2"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "bridge-out1-motor-a",
+      "from": {
+        "part": "bridge",
+        "terminal": "out1"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "a"
+      },
+      "color": "green"
+    },
+    {
+      "id": "bridge-out2-motor-b",
+      "from": {
+        "part": "bridge",
+        "terminal": "out2"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "b"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "bridge-gnd-ground-gnd",
+      "from": {
+        "part": "bridge",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "bridge-en2-ground-gnd",
+      "from": {
+        "part": "bridge",
+        "terminal": "en2"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "bridge-in3-ground-gnd",
+      "from": {
+        "part": "bridge",
+        "terminal": "in3"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "bridge-in4-ground-gnd",
+      "from": {
+        "part": "bridge",
+        "terminal": "in4"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    }
+  ]
+}

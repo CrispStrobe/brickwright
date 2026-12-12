@@ -130,6 +130,266 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-avr-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · CrispBASIC",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/crispbasic.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · CrispLogo",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/logo.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · Cowgol",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/cowgol.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/ack-basic.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · ACK Pascal",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/ack-pascal.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · CrispBASIC",
+      "de": "CrispLib AVR I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/crispbasic.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · CrispLogo",
+      "de": "CrispLib AVR I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/logo.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · Cowgol",
+      "de": "CrispLib AVR I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/cowgol.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib AVR I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/ack-basic.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · ACK Pascal",
+      "de": "CrispLib AVR I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/ack-pascal.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-via-l293d-crispbasic",
     "title": {
       "en": "CrispLib 65C02 L293D motor control · CrispBASIC",
@@ -2170,6 +2430,66 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-stc89-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 button and LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/ack-basic.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-button-led-cowgol",
+    "title": {
+      "en": "CrispLib STC89 button and LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/cowgol.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 button and LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/crispbasic.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-button-led-logo",
+    "title": {
+      "en": "CrispLib STC89 button and LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/logo.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-stc89-button-led-pascal",
     "title": {
       "en": "CrispLib STC89 button and LED · ACK Pascal"
@@ -2185,6 +2505,66 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-stc89-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/ack-basic.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-cowgol",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/cowgol.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/crispbasic.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-logo",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/logo.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-stc89-l293d-pascal",
     "title": {
       "en": "CrispLib STC89 L293D motor control · ACK Pascal"
@@ -2196,6 +2576,206 @@
       "circuit": "crisplib-stc89-l293d/circuit.json",
       "rom": "crisplib-stc89-l293d/pascal.ihx",
       "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · CrispBASIC",
+      "de": "CrispLib micro:bit V2 Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · CrispLogo",
+      "de": "CrispLib micro:bit V2 Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/logo.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · Cowgol",
+      "de": "CrispLib micro:bit V2 Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/cowgol.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · ACK Pascal",
+      "de": "CrispLib micro:bit V2 Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/pascal.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · CrispBASIC",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · CrispLogo",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/logo.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · Cowgol",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/cowgol.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · ACK Pascal",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/pascal.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
     },
     "kind": "circuit"
   }
