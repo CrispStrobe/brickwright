@@ -71,7 +71,7 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const prefix of ['crisplib-avr-l293d', 'crisplib-avr-spi-sensors']) {
+    for (const prefix of ['crisplib-avr-l293d', 'crisplib-avr-spi-sensors', 'crisplib-avr-i2c-peripherals']) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['crispbasic', 'logo', 'cowgol', 'ack-basic', 'ack-pascal']);
         assert.equal(rows.length, languages.size);

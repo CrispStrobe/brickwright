@@ -6,23 +6,27 @@ import {BoardImpl} from 'bw-board/board.js';
 import {registerAllDevices} from 'bw-board/register-all.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
+import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
+import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 
 const [path, device, option] = process.argv.slice(2);
+const avr = device === 'uno' || device === 'nano';
 const g030 = device === 'stm32g030';
-assert.ok(path && (device === 'stm32f030' || g030) && (!option || option === '--faults'),
-    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE.bin stm32f030|stm32g030 [--faults]');
-const program = await readFile(path);
-assert.ok(program.length > 8 && program.length <= (g030 ? 32 : 16) * 1024);
-const platform = g030 ? 'stm32g030' : 'stm32';
+assert.ok(path && (device === 'stm32f030' || g030 || avr) && (!option || option === '--faults'),
+    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano [--faults]');
+const program = avr ? parseIntelHex(await readFile(path, 'utf8')) : await readFile(path);
+assert.ok(program.length > 8 && program.length <= (avr || g030 ? 32 : 16) * 1024);
+const platform = avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
 const fixture = JSON.parse(await readFile(new URL(
-    `../overlay/scratch-gui/native-examples/crisplib-${platform}-i2c-peripherals/circuit.json`,
+    `../overlay/scratch-gui/native-examples/crisplib-${platform}-i2c-peripherals/${avr ? device : 'circuit'}.json`,
     import.meta.url), 'utf8'));
 const createAdapter = g030 ? createStm32G0Adapter : createStm32F0Adapter;
-const pins = ['PA0', 'PA1'];
+const pins = avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
+const controller = avr ? 'avr' : 'stm32';
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
@@ -32,13 +36,13 @@ function fixtureWithFault(pin) {
         // The retry preflight uses only the GPIO expander. Keep its wires
         // and both supply domains without the unused peripheral load.
         const required = new Set(['VCC', 'GND', 'supply3v3', 'stm32', 'level', 'expander',
-            'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
+            'avr', 'sclPullup', 'sdaPullup', 'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
         data.parts = data.parts.filter(part => required.has(part.id));
         data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
         data.parts.push({id: 'hold', kind: 'switch', x: 10, y: 120, params: {}});
         data.wires.push(
             {id: 'hold-ground', from: {part: 'GND', terminal: 'gnd'}, to: {part: 'hold', terminal: 'a'}},
-            {id: 'hold-line', from: {part: 'stm32', terminal: pin.toLowerCase()}, to: {part: 'hold', terminal: 'b'}}
+            {id: 'hold-line', from: {part: controller, terminal: pin.toLowerCase()}, to: {part: 'hold', terminal: 'b'}}
         );
     }
     return data;
@@ -47,7 +51,8 @@ function fixtureWithFault(pin) {
 function replay(pin, release = false) {
     const {board, netlistError} = Circuit.fromJSON(fixtureWithFault(pin));
     assert.equal(netlistError, null);
-    const adapter = createAdapter({program: new Uint8Array(program)});
+    const adapter = avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program}) :
+        createAdapter({program: new Uint8Array(program)});
     const trace = [];
     let output = '';
     let released = false;
@@ -88,7 +93,7 @@ function replay(pin, release = false) {
             sample();
         }
     });
-    const deadlineMs = pin ? 20 : 500;
+    const deadlineMs = pin ? 20 : (avr ? 1200 : 500);
     for (let ms = 0; ms < deadlineMs; ms += 2) {
         adapter.advanceNs(2_000_000);
         if (terminalAtUs !== undefined) break;
@@ -147,9 +152,13 @@ function replay(pin, release = false) {
     }
     const dacVolts = voltage('dac', 'out');
     assert.ok(Math.abs(dacVolts - 3.75) < 0.02, `DAC output ${dacVolts} V`);
-    for (const channel of [1, 2]) {
-        assert.ok(Math.abs(voltage('level', `lv${channel}`) - 3.3) < 0.02);
-        assert.ok(Math.abs(voltage('level', `hv${channel}`) - 5) < 0.02);
+    if (avr) {
+        for (const pin of pins) assert.ok(Math.abs(voltage(controller, pin.toLowerCase()) - 5) < 0.02);
+    } else {
+        for (const channel of [1, 2]) {
+            assert.ok(Math.abs(voltage('level', `lv${channel}`) - 3.3) < 0.02);
+            assert.ok(Math.abs(voltage('level', `hv${channel}`) - 5) < 0.02);
+        }
     }
     return {frames: frames.length, repeatedStarts: repeated.length, dacVolts};
 }

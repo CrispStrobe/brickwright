@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
-const [url, ...requested] = process.argv.slice(2);
-assert.ok(url, 'Usage: node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL [CONSUMER ...]');
+const [url, ...options] = process.argv.slice(2);
+assert.ok(url, 'Usage: node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL [--i2c] [CONSUMER ...]');
+const i2c = options.includes('--i2c');
+const requested = options.filter(option => option !== '--i2c');
+const scenario = i2c ? 'i2c-peripherals' : 'spi-sensors';
+const title = i2c ? 'I²C peripherals' : 'SPI and I²C peripherals';
 const consumers = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol',
     'ack-pascal': 'ACK Pascal'};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -16,8 +20,8 @@ try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     for (const language of requested.length ? requested : Object.keys(consumers)) {
         assert.ok(consumers[language], `Unknown consumer ${language}`);
-        const id = `crisplib-avr-spi-sensors-${language}`;
-        const name = `CrispLib AVR SPI and I²C peripherals · ${consumers[language]}`;
+        const id = `crisplib-avr-${scenario}-${language}`;
+        const name = `CrispLib AVR ${title} · ${consumers[language]}`;
         for (const profile of ['uno', 'nano']) {
             const card = await findCircuitGalleryExample(page, id, name);
             const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
@@ -42,15 +46,22 @@ try {
                     board?.getParts().some(part => part.id === 'avr' && part.kind === `arduino_${profile}`);
             }, {language, profile});
             await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
-            await page.waitForFunction(() => {
+            await page.waitForFunction(isI2c => {
                 const board = window.__board;
+                if (isI2c) {
+                    const lcd = board?.getDeviceState('lcd');
+                    return lcd?.displayOn && lcd.text.map(row => row.trimEnd()).join('|') === 'CRISP|  OK' &&
+                        board.getDeviceState('expander').port === 251 && board.getDeviceState('rtc').sec === 12 &&
+                        board.getDeviceState('dac').dacCode === 3072 && board.getDeviceState('eeprom').mem[255] === 195 &&
+                        board.getDeviceState('protected').mem[255] === 255;
+                }
                 const matrix = board?.getDeviceState('matrix');
                 const oled = board?.getDeviceState('oled');
                 return matrix?.digits?.join(',') === '129,66,36,24,24,36,66,129' && !matrix.shutdown &&
                     oled?.displayOn && oled.fb[1023] === 165 && board.readPin('d9') === 1 && board.readPin('d10') === 1;
-            });
+            }, i2c);
             await page.getByRole('radio', {name: 'Build mode', exact: true}).click();
-            console.log(`${name} drew both displays on Arduino ${profile}.`);
+            console.log(`${name} passed on Arduino ${profile}.`);
         }
     }
 } finally {

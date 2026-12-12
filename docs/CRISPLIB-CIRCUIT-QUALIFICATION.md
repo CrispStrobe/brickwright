@@ -846,6 +846,51 @@ done
 node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs http://127.0.0.1:8621/
 ```
 
+### Native ATmega328P 5 V I²C peripherals
+
+The five **CrispLib AVR I²C peripherals** cards offer Uno R3 and classic
+Nano in the Chip picker and share one HEX image per language. The two
+benches expose the PCF8574 GPIO expander, HD44780 16×2 display, DS3231 RTC,
+MCP4725 DAC, and AT24C02 EEPROM. The simulator connects A5 and A4 to the
+bus with 4.7 kΩ pull-ups to 5 V.
+
+[Uno bench](../overlay/scratch-gui/native-examples/crisplib-avr-i2c-peripherals/uno.json) ·
+[Nano bench](../overlay/scratch-gui/native-examples/crisplib-avr-i2c-peripherals/nano.json) ·
+[CrispLib source, device APIs, and build recipe](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-i2c-peripherals.md)
+
+| Consumer | Flash | Static SRAM | Packaged HEX SHA-256 |
+| --- | ---: | ---: | --- |
+| ACK EM BASIC | 30,616 B | 194 B | `850df2f6fa44e80df8d43671a70a24119cf1a22b456cd5b8da561aacaffc4414` |
+| CrispBASIC | 6,860 B | 153 B | `9a243ee9bd4f9ce2bd4b347aca66b26ff5a8eb2a410feef982ededb408777b73` |
+| CrispLogo | 21,888 B | 1,525 B | `bc66bc96013afb8eb63792c8eab4b26b8291284acae198edee7e1ffbc8aef429` |
+| Cowgol | 9,138 B | 1,281 B | `e1696c91e60113ad88ffbd82b72c062bfff246c3e029efa6da7a5e5d55b1d97a` |
+| ACK Pascal | 25,898 B | 166 B | `be38d043c869cf1109e1815811b61d9aab9e62247b53ab54cdb988628efae2db` |
+
+The replay uses bw-board `9b1c1a10` and bw-circuit-ui `fa1266`.
+ACK uses the compact EM22/AVR fixture startup from ACK `133377403`.
+The Pascal runtime reads LCD string literals from AVR flash. The other
+three images use AVR GCC 9.5.0. All images target 16 MHz.
+
+```sh
+for board in uno nano; do
+  for language in ack-basic crispbasic logo cowgol ack-pascal; do
+    node scripts/verify-crisplib-stm32-i2c-peripherals.mjs \
+      "overlay/scratch-gui/native-examples/crisplib-avr-i2c-peripherals/$language.hex" "$board"
+  done
+done
+node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --i2c
+```
+
+The electrical replay observes the LCD text `CRISP` and `  OK`, PCF8574
+port and LED current, clock value, 3.747 V DAC output, and writable and
+write-protected EEPROM contents. It checks four repeated STARTs,
+a NACK at address `0x21`, EEPROM write-cycle delay, and timeout and
+recovery for SCL and SDA holds. Each language passed two cold boots on
+each board. Chromium opened all five cards on both chips and verified
+the schematic and simulated peripheral states. The AVR SPI and I²C fixture
+also passed on both chips in all five languages after rebuilding with the
+shared GPIO provider. These are native simulator results.
+
 ## Circuit gallery chip selection
 
 The Circuit gallery contains 31 CrispLib lesson cards with 151 editable

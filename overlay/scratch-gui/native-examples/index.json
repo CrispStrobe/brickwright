@@ -260,6 +260,136 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-avr-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · CrispBASIC",
+      "de": "CrispLib AVR I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/crispbasic.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · CrispLogo",
+      "de": "CrispLib AVR I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/logo.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · Cowgol",
+      "de": "CrispLib AVR I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/cowgol.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib AVR I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/ack-basic.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-i2c-peripherals-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR I²C peripherals · ACK Pascal",
+      "de": "CrispLib AVR I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-i2c-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-i2c-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-i2c-peripherals/uno.json",
+      "rom": "crisplib-avr-i2c-peripherals/ack-pascal.hex",
+      "intro": "crisplib-avr-i2c-peripherals/intro.md",
+      "introDE": "crisplib-avr-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-via-l293d-crispbasic",
     "title": {
       "en": "CrispLib 65C02 L293D motor control · CrispBASIC",
