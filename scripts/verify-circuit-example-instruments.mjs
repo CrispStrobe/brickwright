@@ -28,10 +28,10 @@ try {
     const expand = page.getByRole('button', {name: 'Expand instruments panel', exact: true});
 
     await open('50-rc-scope');
-    await page.locator('[data-canvas] [data-part-id="fg1"]').waitFor();
+    await page.waitForFunction(() => window.__circuit?.getPart('fg1'));
     await collapse.waitFor();
     await open('pc09-direct-led');
-    await page.locator('[data-canvas] [data-part-id="fg1"]').waitFor({state: 'detached'});
+    await page.waitForFunction(() => window.__circuit && !window.__circuit.getPart('fg1'));
     await expand.waitFor();
     await open('50-rc-scope');
     await collapse.click();

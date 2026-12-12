@@ -4,7 +4,7 @@ Owner: Codex.
 Base: 36d45fac3a.
 Worktree: isolated sparse checkout on PortableSSD.
 Scope: Circuit and Code gallery handoffs, the exact Circuit UI dependency adoption, and the reviewed example catalog opt-in. Track the policy and KIM-1 regression under E1.
-Status: active.
+Status: implementation qualified on the VPS and published for Brickwright landing.
 
 The catalog uses the optional boolean `openInstruments`. The two gallery
 entry points pass the preference only with the admitted circuit. The
@@ -27,3 +27,13 @@ and verified the checked-out Board against the installed package. The 14
 workflow pin checks and 8 Instruments behavior checks also passed. The
 automatic Circuit UI checks and the combined Brickwright browser proof
 remain pending.
+
+Follow-up: [Circuit UI #227](https://github.com/CrispStrobe/bw-circuit-ui/pull/227)
+landed at `eeec0b888` after both automatic checks passed. Brickwright pins the
+tested source commit `075bc1d5235a4501b71ca39571555c37ecf04a13`, whose tree
+matches that merge. The VPS production build from the integration branch
+`432191a15` used that same Circuit UI source. The gallery proof loaded the
+RC scope lesson, checked that Instruments opened, loaded an ordinary LED
+lesson and checked that Instruments collapsed, then checked manual collapse.
+Later main changes to the CrispBASIC run path were folded into the landing
+branch after that build.
