@@ -332,12 +332,37 @@ test('direct WASM debugger checks the full import set and exact argument and res
     const mixed = probe({imports: [...debugImports, millis], body: call => [...call('millis'), 0x1a]});
     let calls = 0;
     const simulationHost = {millis() { calls++; return 0; }};
-    for (const application of [mixed, await WebAssembly.compile(mixed)]) {
-        for (const options of [{}, {simulationHost}])
-            await assert.rejects(runCompiledWasm(application, {onDebug: () => 'continue', ...options}),
-                {code: 'invalid-abi', message: /Brickwright simulation imports/});
+    const applications = [mixed, await WebAssembly.compile(mixed)];
+    for (const application of applications) {
+        await assert.rejects(runCompiledWasm(application, {onDebug: () => 'continue'}), {code: 'missing-simulation'});
+        await assert.rejects(runCompiledWasm(application, {simulationHost}), {code: 'missing-debug'});
     }
     assert.equal(calls, 0);
+    for (const application of applications) {
+        const result = await runCompiledWasm(application, {onDebug: () => 'continue', simulationHost});
+        assert.equal(result.exitCode, 0);
+    }
+    assert.equal(calls, 2);
+});
+
+test('Electron statement probe requires the full debugger ABI and an explicit mixed session', async () => {
+    const hook = {module: 'crispbasic_debug', name: 'probe', signature: [[I32], [I32]]};
+    const basic = {onDebug: () => 'continue'};
+    const live = {assembler: 'nmos6502', machine: 'electron', onElectronStop: () => ({}), mixedDebug: true};
+    for (const imports of [[hook], [hook, debugImports[0]], [hook, debugImports[1]], [...debugImports, hook, hook],
+        [...debugImports, {...hook, signature: [[], [I32]]}], [...debugImports, {...hook, signature: [[I32], []]}]]) {
+        await assert.rejects(runCompiledWasm(probe({imports}), live), {code: 'invalid-abi'});
+    }
+    const previous = probe({imports: debugImports});
+    for (const wasm of [previous, await WebAssembly.compile(previous)])
+        await assert.rejects(runCompiledWasm(wasm, live), {code: 'missing-debug'});
+
+    // Ordinary onDebug callers can still run a new NMOS command. The probe
+    // never requests an unprompted pause outside the mixed controller.
+    const wasm = probe({imports: [...debugImports, hook], body: call => equals(call('probe', constant(5)), 0)});
+    assert.equal((await runCompiledWasm(wasm, basic)).exitCode, 0);
+    await assert.rejects(runCompiledWasm(wasm, {...basic, ...live}), {code: 'invalid-options'});
+    await assert.rejects(runCompiledWasm(wasm, {mixedDebug: true}), {code: 'invalid-options'});
 });
 
 test('direct WASM debugger accepts a fragmented 1 MiB event and rejects the next payload byte', async () => {
@@ -382,4 +407,27 @@ test('worker debugger reports callback rejection, aborts a timed-out stop and ac
         return 'continue';
     }});
     assert.equal(result.exitCode, 0);
+});
+
+test('each guest module has an exact emit signature and a command may use only one CPU', async () => {
+    const emit = (module, count) => ({module, name: 'emit', signature: [Array(count).fill(I32), [I32]]});
+    const nmos = emit('crispbasic_6502', 9), cmos = emit('crispbasic_w65c02_v2', 10);
+    const z80 = emit('crispbasic_z80_v3', 9);
+    for (const [item, assembler, wrong] of [[nmos, 'nmos6502', 10], [cmos, 'w65c02', 9], [z80, 'z80', 10]]) {
+        const valid = probe({imports: [item]});
+        assert.equal((await runCompiledWasm(valid, {assembler})).exitCode, 0);
+        await assert.rejects(runCompiledWasm(probe({imports: [emit(item.module, wrong)]}), {assembler}),
+            {code: 'invalid-abi'});
+        await assert.rejects(runCompiledWasm(probe({imports: [{...item, name: 'beginCall'}]}), {assembler}),
+            {code: 'invalid-import'});
+    }
+    for (const imports of [[nmos, cmos], [nmos, z80], [cmos, z80]]) {
+        const both = probe({imports});
+        for (const input of [both, await WebAssembly.compile(both)])
+            await assert.rejects(runCompiledWasm(input, {assembler: 'w65c02'}), {code: 'invalid-abi'});
+    }
+    const unknown = probe({imports: [z80], body: call =>
+        [...call('emit', ...[0x123456, 0x2000, 0x2000, 2, 0, 0, 3, 30, 1].map(constant)), 0x1a]});
+    await assert.rejects(runCompiledWasm(unknown, {assembler: 'z80'}),
+        {code: 'host-error', message: /line 3:1 .*BASIC 30.*Unknown Z80 guest instruction/});
 });

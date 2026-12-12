@@ -1,0 +1,47 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.10 test:electron-starter:sdl
+> node --import ./tests/helpers/sdl-macos-headless.mjs --test tests/electron-starter-sdl.test.mjs
+
+✔ intro: real SDL main accepts input and exits (338.647219ms)
+✔ keyboard: real SDL main accepts input and exits (444.941187ms)
+✔ sketch: real SDL main accepts input and exits (277.759007ms)
+✔ piano: real SDL main accepts input and exits (411.934028ms)
+✔ dodgems: real SDL main accepts input and exits (254.113624ms)
+✔ marslander: real SDL main accepts input and exits (245.079868ms)
+✔ bugzap: real SDL main accepts input and exits (328.631349ms)
+✔ gomoku: real SDL main accepts input and exits (312.788119ms)
+✔ clock: real SDL main accepts input and exits (246.205874ms)
+✔ biorhythms: real SDL main accepts input and exits (242.529083ms)
+✔ message: real SDL main accepts input and exits (75.822727ms)
+✔ patterns: real SDL main accepts input and exits (246.2828ms)
+✔ island: real SDL main accepts input and exits (242.785133ms)
+✔ planets: real SDL main accepts input and exits (242.636502ms)
+✔ greeter: real SDL main accepts input and exits (77.59498ms)
+✔ rivergame: real SDL main accepts input and exits (252.239486ms)
+✔ turtle: real SDL main accepts input and exits (259.951552ms)
+✔ solver: real SDL main accepts input and exits (257.559803ms)
+✔ keyboard SPACE begins all lessons again after returning from the case lesson (280.485455ms)
+✔ clock: full SDL produces a populated graphics frame (262.912935ms)
+✔ sketch: full SDL produces a populated graphics frame (272.705366ms)
+✔ piano: full SDL produces a populated graphics frame (263.118372ms)
+✔ patterns: full SDL produces a populated graphics frame (266.33562ms)
+✔ island: full SDL produces a populated graphics frame (260.126463ms)
+✔ planets: full SDL produces a populated graphics frame (293.269533ms)
+✔ dodgems: full SDL produces a populated graphics frame (259.966936ms)
+✔ marslander: full SDL produces a populated graphics frame (257.313627ms)
+✔ bugzap: full SDL produces a populated graphics frame (253.576284ms)
+✔ gomoku: full SDL produces a populated graphics frame (254.484386ms)
+✔ biorhythms: full SDL produces a populated graphics frame (261.08506ms)
+✔ rivergame: full SDL produces a populated graphics frame (259.498349ms)
+✔ turtle: full SDL produces a populated graphics frame (322.041321ms)
+✔ solver: full SDL produces a populated graphics frame (276.389078ms)
+✔ piano notes reach the SDL audio mixer (488.236546ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9393.196282

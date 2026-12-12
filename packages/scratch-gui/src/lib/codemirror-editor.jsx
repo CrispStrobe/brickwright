@@ -14,7 +14,7 @@
  * - Source-owned `diagnostics` use native lint markers. `revealDiagnostic`
  *   selects a current problem without changing the debugger's paused line.
  * - Theme follows `bw-circuit-theme` localStorage (light/dark).
- * - Language modes switch when the `lang` prop changes.
+ * - Language modes follow the editor language and eligible runtime profile.
  * - Auto-indent rule: increase indent after lines ending with a colon
  *   (pseudocode structural pattern).
  */
@@ -36,6 +36,7 @@ import {oneDark} from '@codemirror/theme-one-dark';
 import LatestLanguageRequest from './latest-language-request.js';
 import CodeMirrorLanguageServices from './codemirror-language-services.js';
 import {
+    codeMirrorMode,
     immediateCodeMirrorLanguage,
     loadDeferredCodeMirrorLanguage,
     plainTextLanguage
@@ -255,7 +256,8 @@ class CodeMirrorEditor extends React.Component {
 
     componentDidMount () {
         const dark = this._isDark();
-        const initialLanguage = immediateCodeMirrorLanguage(this.props.lang);
+        const mode = codeMirrorMode(this.props);
+        const initialLanguage = immediateCodeMirrorLanguage(mode);
         const extensions = [
             breakpointField,
             bindingField,
@@ -335,7 +337,7 @@ class CodeMirrorEditor extends React.Component {
         if (this.props.isVisible) activateUndoSurface('code');
 
         if (initialLanguage === undefined) {
-            this._languageRequest.select(this.props.lang);
+            this._languageRequest.select(mode);
         }
 
         window.addEventListener('bw-settings-change', this._onSettingsChange);
@@ -410,9 +412,9 @@ class CodeMirrorEditor extends React.Component {
             }
         }
 
-        // Language change
-        if (this.props.lang !== prevProps.lang) {
-            this._languageRequest.select(this.props.lang);
+        const mode = codeMirrorMode(this.props);
+        if (mode !== codeMirrorMode(prevProps)) {
+            this._languageRequest.select(mode);
         }
 
         if (Boolean(this.props.onBreakpointsChange) !== Boolean(prevProps.onBreakpointsChange)) {

@@ -30,7 +30,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {REPO} from './helpers/bw-integrated.mjs';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {
     requestCBuild, cRouteFor, asmTargetForDevice, LOCAL_C_TARGETS, AsmRouteError
 } from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
@@ -163,7 +163,7 @@ test('an empty buffer is refused before a WASM stage is started', async () => {
 function assertHostedCompileRoutes (src) {
     const callers = [
         'runLibraryProgram = async () =>',
-        'async runDirectC ()',
+        'async runDirectC ({pseudocode = false} = {})',
         'async runCOnZ80 (eventOrBlocks)',
         'async runSketchOnAvr ()',
         'async flashStm32ViaSwd ()',
@@ -172,8 +172,12 @@ function assertHostedCompileRoutes (src) {
     ];
     assert.equal(src.split('await this.hostedCompileC(').length - 1, callers.length,
         'the hosted compile has a new or missing caller; the 8086 C route must not be one');
+    // Start after the signature: a default parameter such as `{pseudocode = false} = {}`
+    // is itself brace-balanced and must not be mistaken for the body.
+    const body = signature => balancedFrom(src, src.indexOf(signature) + signature.length, '{', '}', signature);
     for (const signature of callers) {
-        assert.equal(scopeAfter(src, signature).split('await this.hostedCompileC(').length - 1, 1,
+        assert.equal(src.split(signature).length - 1, 1, `${signature} must occur exactly once`);
+        assert.equal(body(signature).split('await this.hostedCompileC(').length - 1, 1,
             `expected exactly one hosted call in ${signature}`);
     }
     assert.doesNotMatch(scopeAfter(src, 'async runCOn8086 ()'), /this\.hostedCompileC\(/,
@@ -239,8 +243,15 @@ test('the image reaches the bench by the SAME event a hand-written program does'
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /slotId: out\.slotId, profile: out\.profile/,
         'the C route drops the slot/profile, so the runner cannot tell a .COM from a ROM');
-    assert.match(body, /new CustomEvent\('bw-asm-rom-ready'/,
+    // It is handed to the delivery hand-written assembly uses, which opens
+    // the debugger, stashes the image for a panel not mounted yet, and says
+    // "running" once the machine starts.
+    assert.match(body, /this\.deliverAssembly\(detail, null, status, this\.L\.run8086Running\(/,
         'a second delivery path would be a second thing to keep working');
-    assert.match(body, /__bwPendingMedia/,
+    const deliver = src.slice(src.indexOf('    deliverAssembly (detail, blink, status, runningStatus = null) {'));
+    const deliverBody = deliver.slice(0, deliver.indexOf('\n    /**'));
+    assert.match(deliverBody, /new CustomEvent\('bw-asm-rom-ready'/);
+    assert.match(deliverBody, /__bwPendingMedia/,
         'the panel may not be mounted yet; the pending-media stash is how the ASM ▶ handles that');
+    assert.match(deliverBody, /detail\.target === 'i8086'/, 'an 8086 image opens the debugger that runs it');
 });

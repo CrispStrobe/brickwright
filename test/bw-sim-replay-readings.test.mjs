@@ -16,10 +16,12 @@ const range = (start, end) => {
 };
 const historyMethods = range('    record (', '    applyMeasurementControlPair (');
 const frameMethods = range('    frame (now) {', '    // ---- Simulate:');
+const clockMethods = range('    startClock () {', '    releaseView (');
+const firmwareMethod = range('    async runFirmware () {', '    /** Pause on the firmware route:');
 const rowsAndRays = range('    readingsRows () {', '    /** Paused with a recorded run:');
 const RuntimePane = new Function('READINGS_STEP_MS', 'deviceReadingRows', 'readDistance', 'updateReadings',
     'requestAnimationFrame', 'fillText', 'MAX_FRAME_MS', `${range('const REPLAY_MS =', '/** A challenge is judged')}
-    return class {${frameMethods}${historyMethods}${rowsAndRays}};
+    return class {${frameMethods}${historyMethods}${rowsAndRays}${clockMethods}${firmwareMethod}};
 `)(READINGS_STEP_MS, deviceReadingRows, readDistance, updateReadings, () => 1,
     (text, args) => text.replace(/\{(\w+)\}/g, (_, key) => args[key]), 50);
 
@@ -53,6 +55,46 @@ const deviceApi = (motorReadings = {}, sensorReadings = {}) => ({
 });
 const motor = (angleDeg, speedDps) => ({ok: true, angleDeg, speedDps});
 const distance = (value, rawDistance = value * 10) => ({ok: true, kind: 'distance', value, raw: {kind: 'distance', distance: rawDistance}});
+
+test('a clocked run that starts and pauses between frames still has a starting pose', () => {
+    const {p} = pane();
+    p.props = {vm: {runtime: {}}};
+    p.clock = {
+        install (_runtime, session) { session.tick(8); },
+        uninstall () {}
+    };
+    p.startClock();
+    p.stopClock();
+    p.state.status = 'paused';
+    p.frame(10);
+    assert.deepEqual(times(p), [0, 8]);
+    assert.equal(p.replay.frames[0].snapshot.bodies[0], 0);
+});
+
+test('resuming a clocked run clears the replay cursor without duplicating its last frame', () => {
+    const {p} = pane({status: 'paused'});
+    p.record(true);
+    p.session.tick(12);
+    p.record(false);
+    p.state.replayAt = 0;
+    p.props = {vm: {runtime: {}}};
+    p.clock = {install () {}};
+    p.startClock();
+    assert.equal(p.state.replayAt, null);
+    assert.deepEqual(times(p), [0, 12]);
+});
+
+test('firmware replay captures the starting pose even if START advances before rendering', async () => {
+    const {p} = pane();
+    p.session.lockstep = true;
+    p.compileFirmware = () => ({program: {instructions: ['start']}});
+    p.firmware = {program: {key: '["start"]', start: async () => p.session.tick(12)}};
+    await p.runFirmware();
+    p.state.status = 'paused';
+    p.frame(20);
+    assert.deepEqual(times(p), [0, 12]);
+    assert.equal(p.replay.frames[0].snapshot.bodies[0], 0);
+});
 
 test('replay records the initial pose before the first tick and exposes a short run at Pause', () => {
     const {p} = pane({status: 'running'});
@@ -277,6 +319,26 @@ test('the readings panel displays its replay status in the place of live sensor 
     const replay = renderToStaticMarkup(React.createElement(mod.exports.default, {...props, replaying: true}));
     assert.match(replay, /role="status"[^>]*>Select Now to see live readings/);
     assert.doesNotMatch(replay, /16 cm/);
+});
+
+test('a short archived frame shows its age in milliseconds and announces it on the slider', () => {
+    const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+    const {transformSync} = requireGui('@babel/core');
+    const React = requireGui('react');
+    const {renderToStaticMarkup} = requireGui('react-dom/server');
+    const {code} = transformSync(`class ReplayPane {${range('    renderReplay () {', '    /** Slow motion:')}}`, {
+        babelrc: false, configFile: false, presets: [requireGui.resolve('@babel/preset-react')]
+    });
+    const ReplayPane = new Function('React', `${code}\nreturn ReplayPane;`)(React);
+    const p = new ReplayPane();
+    p.state = {status: 'paused', mode: 'simulate', replayAt: 0, replayFrames: 2};
+    p.replay = {frames: [{t: 0}, {t: 12}]};
+    p.text = {replay: 'Replay', replayNow: 'now'};
+    const archived = renderToStaticMarkup(p.renderReplay());
+    assert.match(archived, /aria-valuetext="−12 ms"/);
+    assert.match(archived, /replay-time[^>]*>−12 ms/);
+    p.state.replayAt = null;
+    assert.match(renderToStaticMarkup(p.renderReplay()), /aria-valuetext="now"/);
 });
 
 test('an invalid session time cannot replace the last valid simulation time shown by the pane', () => {

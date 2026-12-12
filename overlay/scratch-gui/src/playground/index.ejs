@@ -63,6 +63,7 @@
           return /Loading chunk \S+ failed|ChunkLoadError|error loading dynamically imported module/i.test(String(message || ''));
         }
         function startRecovery(message) {
+          if (navigator.onLine === false) return false;
           if (sessionStorage.getItem(KEY)) return false;   // already tried; let the error surface
           console.error('[bw-chunk-recovery] stale build detected, clearing caches and reloading. Trigger:', message);
           sessionStorage.setItem(KEY, '1');
@@ -76,8 +77,20 @@
             .then(done, done);
           return true;
         }
+        var checkingChunk = false;
         function recover(message) {
-          if (!looksLikeStaleBuild(message)) return false;
+          if (!looksLikeStaleBuild(message) || navigator.onLine === false || sessionStorage.getItem(KEY)) return false;
+          // A restored project may open a panel that was never cached.
+          // Chromium can report online after an offline worker navigation.
+          // Confirm a different deployment before discarding the working copy.
+          // A caller can keep showing its local fallback during the check.
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            if (!checkingChunk) {
+              checkingChunk = true;
+              checkFreshBuild().then(function () { checkingChunk = false; });
+            }
+            return false;
+          }
           return startRecovery(message);
         }
         window.addEventListener('error', function (e) { recover(e && e.message); });
@@ -96,8 +109,8 @@
          * here, correct and never called.
          *
          * Returns true if recovery started (the caller should show a reloading
-         * state, not an error), false if this is not a stale build or the
-         * one-shot is already spent. */
+         * state, not an error). False leaves the caller's fallback visible,
+         * including while a worker-controlled page verifies the live build. */
         window.__bwRecoverFromStaleBuild = recover;
 
         /* The hole the two paths above still leave (found 2026-08-10): a cache

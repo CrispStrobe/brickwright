@@ -186,7 +186,8 @@ void loop(void) {
     _delay_ms(400);
 }`]
 ].map(([id, title, wiring, body]) => {
-    const circuitPath = wiring === threeLeds ? 'examples/14-traffic-light/circuit.attiny85.json' : null;
+    const circuitPath = wiring === threeLeds ? 'examples/14-traffic-light/circuit.attiny85.json' :
+        wiring === led ? 'examples/01-blink/circuit.attiny85.json' : null;
     return [id, title, `/* ${wiring} */
 #include <avr/io.h>
 #include <util/delay.h>

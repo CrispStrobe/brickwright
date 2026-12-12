@@ -1,0 +1,7 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.10 package:electron-starter
+> node scripts/package-electron-starter.mjs
+
+Packaged 35 programs in /workspace/scratch/f03b3d7639e3/crispbasic/.build/electron-starter
+Launch with: node /workspace/scratch/f03b3d7639e3/crispbasic/.build/electron-starter/run.mjs

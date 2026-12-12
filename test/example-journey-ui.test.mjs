@@ -37,7 +37,7 @@ import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js
 import {codeLanguageRoutes, codeProfileMachines} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
-import {blinkChoices, blinkFamily, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
+import {asmPickerExamples, blinkChoices, blinkFamily, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {isSpectrumDevice} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,12 +45,10 @@ const gui = join(repo, 'overlay/scratch-gui/src');
 const read = p => readFileSync(p.startsWith('bw-circuit-ui/') ? packageSourceFile(p) : join(gui, p), 'utf8');
 
 test('the Code picker offers the Spectrum assembly lessons on both Spectrum models', () => {
-    const body = scopeAfter(read('components/tw-pseudocode/pseudocode-importer.jsx'), '_asmExamples (device = this.codeDevice())');
-    const select = new Function('isSpectrumDevice', 'asmExamplesFor', 'asmTargetForDevice', 'blinkMachines',
-        'const device = this.codeDevice();\n' + body);
+    assert.match(read('components/tw-pseudocode/pseudocode-importer.jsx'),
+        /_asmExamples \(device = this\.codeDevice\(\)\) \{\n\s*return asmPickerExamples\(device, asmTargetForDevice, isSpectrumDevice\);/);
     for (const device of ['zx48', 'zx128']) {
-        const examples = select.call({codeDevice: () => device}, isSpectrumDevice, asmExamplesFor,
-            () => 'z80', [{device: 'z80', family: 'z80'}]);
+        const examples = asmPickerExamples(device, () => 'z80', isSpectrumDevice);
         assert.deepEqual(examples.map(example => example.id), asmExamplesFor(device).map(example => example.id), device);
         assert.match(examples.find(example => example.id === 'spectrum-border').source, /out \(0xfe\), a/i);
     }

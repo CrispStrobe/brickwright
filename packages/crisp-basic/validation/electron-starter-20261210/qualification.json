@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "scope": "Modern BBCSDL native Linux x64. These are execution and visual-review results for independently authored adaptations; no historical-fidelity or original-Electron claim.",
+  "baseCommit": "9635ed1b33d77fb80030cdedb6bd5627af0a5ef7",
+  "sourceIdentity": "The hashes below identify the tested BASIC sources and harnesses; documentation/evidence commits may follow the code.",
+  "environment": {
+    "os": "Debian GNU/Linux 13.7",
+    "architecture": "x86_64",
+    "node": "v24.22.3",
+    "videoDriver": "offscreen",
+    "renderDriver": "software",
+    "audio": "dummy; SDL disk mixer for piano audio test"
+  },
+  "nativeBuild": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.03",
+    "binarySha256": "890df350faa808d12e5e546ebc7d3de1bd5d5cadbf8ad380f3aba2065655d5ed"
+  },
+  "sdlRuntime": {
+    "profile": "bbcsdl-full-native",
+    "target": "linux-x64",
+    "binary": ".build/sdl/native/linux-x64/runtime/bbcsdl",
+    "sha256": "6a523e6eb09a6a7704484919279d1aaf72542a63281c3e8cf1e55e85df9be460",
+    "receiptSha256": "604136790dce4cc02d7607d7da555c009e007a79fa5bdad08509a010667dd1b8",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "videoDriver": "offscreen",
+    "renderer": "software",
+    "audioDriver": "dummy"
+  },
+  "checks": [
+    {
+      "command": "npm test",
+      "summary": {
+        "tests": 535,
+        "pass": 533,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2,
+        "todo": 0
+      },
+      "log": "logs/baseline.log",
+      "sha256": "d39f19b9489857fbb71fa0e6539813dbe1dc0bc40a674e02326912626ea1d480"
+    },
+    {
+      "command": "npm run test:native",
+      "summary": {
+        "tests": 150,
+        "pass": 150,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "logs/native.log",
+      "sha256": "f89fdf57397937edd30f53b06d4d65fda88794db10c70fc91411da3ddcd38142"
+    },
+    {
+      "command": "npm run test:electron-starter",
+      "summary": {
+        "tests": 96,
+        "pass": 96,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "logs/collection.log",
+      "sha256": "352b2321df5516a1fe1ba73a2b6e71c378fb305517c24f828aee8283ee3a5a63"
+    },
+    {
+      "command": "npm run test:electron-starter:sdl",
+      "summary": {
+        "tests": 34,
+        "pass": 34,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "logs/sdl.log",
+      "sha256": "07655796e2759e0885f24e558c46069b0d90d5bc810ce3906093f97804a345a2"
+    },
+    {
+      "command": "npm run test:electron-starter:launcher",
+      "summary": {
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "log": "logs/launcher.log",
+      "sha256": "ad17d589ee1e296fa76b0e405292c77564dd993504833a0c21c648f64881a13b"
+    }
+  ],
+  "dedicatedCollectionChecks": 141,
+  "countNote": "The dedicated collection groups are 96 source/native/package +34 SDL +11 launcher tests. The broad baseline/native groups overlap them; do not sum all table rows.",
+  "corpusAudit": {
+    "command": "node scripts/audit-corpus.mjs --static",
+    "census": {
+      "trackedBasicFiles": 76,
+      "reusableFixtures": 51,
+      "programs": 127,
+      "profiles": [
+        "native",
+        "binary64",
+        "pico",
+        "arduino-uno"
+      ]
+    },
+    "totals": {
+      "prepared": 127,
+      "emitted": 340,
+      "expectedRefusals": 168,
+      "interpreterExecutions": 0,
+      "unavailableNativePinReferences": 0,
+      "compiledExecutions": 0,
+      "exactComparisons": 0,
+      "failures": 0
+    },
+    "log": "logs/corpus.log",
+    "sha256": "6694ffe596eed8bb36a7d7ec4711248c9006b98297849894aa71b42b598ade29"
+  },
+  "standaloneCompilerEmission": {
+    "target": "wasm32-brickwright",
+    "activities": 17,
+    "executionQualified": false,
+    "intro": "Native SDL launcher deliberately excluded: it CHAINs companions."
+  },
+  "package": {
+    "standaloneTokenizedPrograms": 18,
+    "generatedMenuCompanions": 17,
+    "receipt": "package-manifest.json",
+    "sha256": "7fc29024b37fc16eecd36da35467077998db5b90681d39ff372d7d4ba9f64b33",
+    "runtimeIncluded": false
+  },
+  "screenshots": {
+    "count": 11,
+    "metadata": "screenshots.json",
+    "sha256": "8e76fc83dbaad0c6717134cfbc0600422ae4c9efb33586c8320a1bfe02a90151",
+    "preview": "preview.png",
+    "previewSha256": "6cd813d9177207a269f97a794426efc8ade22f5c7085fb364b108e9a952c2f4d",
+    "repeatedCapture": "Two runs yielded identical metadata and PNG hashes on this host."
+  },
+  "sourceSha256": {
+    "examples/electron-starter/biorhythms.bas": "aa6ebfc3d270d2bafb67416f4d4644af3f0d774160ad5dbcd70c82b42f6d6683",
+    "examples/electron-starter/bugzap.bas": "df883c4fa3b10ae5b0d0d7b031b3326ebd149369479bf3b715ed2f50c75297c4",
+    "examples/electron-starter/clock.bas": "f29d505c02b3aeac8e5d7736d32b18918d6a772234b663fe52ce6d930a8138c5",
+    "examples/electron-starter/dodgems.bas": "6a2b1d650d2948bf9e204334e853bec328d7a80ee373fe1ee83880efaecec36f",
+    "examples/electron-starter/gomoku.bas": "1af2b26e271a68ebd00602419c39478f4678db136bfc0a0e119c2865ce308e88",
+    "examples/electron-starter/greeter.bas": "1862d0e750e0d9b73e277cdcb2ea68d16b5d0c446e14d6b835c7634891ce4f9e",
+    "examples/electron-starter/intro.bas": "338b9720594d850341eb327e6d49d7ced2c5bdbd6f3fc99fb416c9bc59a5dbed",
+    "examples/electron-starter/island.bas": "38a2995b03c7409ee64e4eb7d38a0e25c4ef53d06a5b98810b75bdef7a898143",
+    "examples/electron-starter/keyboard.bas": "d1f6b7c7668514573d8fa5a855224a50c81faa2db5b31f92f1cc6d536a2237df",
+    "examples/electron-starter/marslander.bas": "37922ef368a05179b407f6fa1b4336b525d9c0ae93d24f9fc772e203c4d2d1d2",
+    "examples/electron-starter/message.bas": "8d5d22116e7bcdafe702cb7aa873c2537656bae265adc2e59180d10f15b60158",
+    "examples/electron-starter/patterns.bas": "164f2172166d72676c794d184d041d75c2bf30733336e686a0150fee1a701460",
+    "examples/electron-starter/piano.bas": "4e3cae6a1b9f49153cbcb279dcc3b93c9979fb11da25cb31c9c02d642d7dfd5a",
+    "examples/electron-starter/planets.bas": "8c2e0cc497f6d9c486a222c2d5a62cc4d3be2406a465895ecf871781a12ef9b4",
+    "examples/electron-starter/rivergame.bas": "72775aacee6e5c6746bfa803785d6342dec4d00210cc3e5e7369785d142a9a95",
+    "examples/electron-starter/sketch.bas": "4a319b36c092d657ba3520c45db579c4287c72eb28aab97f6df4e75822c70b40",
+    "examples/electron-starter/solver.bas": "b7c85b5019f92dc175832248db076081238707aa6007d52c8dc22abf5bb3bf70",
+    "examples/electron-starter/turtle.bas": "de67878845b49184c98002c5df1b818c432d9fdf7db687ad321216f75e625c87"
+  },
+  "validationInputSha256": {
+    "scripts/package-electron-starter.mjs": "b031c32b14a611c1f2ef3fe04bf63472cba1d4023a2976713cb119332289fb20",
+    "scripts/audit-corpus.mjs": "2e80600d5cf372845e10e767c08a045985e7e02245e13661750168f88d010bd7",
+    "package.json": "7dc9e157a1698efd31eeec6db3ee59018c4e37d6743dc5eb9b29de72e6be255a",
+    "tests/electron-starter-arcade.test.mjs": "5d832c5d9c431f093d2c11606058b25fcc927453dce265b3f599c3e0ca8b9058",
+    "tests/electron-starter-games.test.mjs": "810b567222a22cea88bae79fb54a9227dde11e931127d82e3ec762b532380f0e",
+    "tests/electron-starter-graphics.test.mjs": "e471278d46fddfc7c73576bcde5dadc6c607d73898245ce4e63198fc9d1c44bf",
+    "tests/electron-starter-launch.test.mjs": "3dba778455514d617142c82dedeb83ff39fc7cd9daf6827f74462a0c7274d21c",
+    "tests/electron-starter-music.test.mjs": "8caf2c4759ea23f7639d06c3736d734dbb9c27d55a8af47321c4e55362f9105a",
+    "tests/electron-starter-package.test.mjs": "f51bd7c15681787f87741e52979ac2103382b1a992fa857eb1cf5b1b4a3e1776",
+    "tests/electron-starter-sdl.test.mjs": "50952d29dd998971e302b0b1f8cd14da46e57f236362f384e1638f05e450b2ff",
+    "tests/electron-starter-sketch.test.mjs": "bc772a23c760dc4a29b1342b3ddd9e50b72d08914594ee1dea9a16c7bf7db4da",
+    "tests/electron-starter-source.test.mjs": "d963044ae7a23a5e864c1214727efe7f6c492c96fee3a36e7e4305cf2f4e1cb6",
+    "tests/electron-starter-teaching.test.mjs": "98970c397321d7ff12aec50b03e60d8bd122d14d631583fd9a238b28c4fbcb74",
+    "tests/helpers/electron-starter.mjs": "5112bd68aa4ac769d4c44f0ef71f6016d74eb796216eb50c8fa10180a26d3c5d",
+    "tests/helpers/electron-starter-sdl.mjs": "e6e8215cfe68004565ecc22816d1b81a530182215ca595e16cd6921949cc66b2"
+  },
+  "notQualified": [
+    "Original Electron/BBC BASIC II and 32KB memory",
+    "CrispBASIC Compact",
+    "Compiled program execution",
+    "Browser input/audio execution",
+    "Brickwright adoption",
+    "Other operating systems or CPU hosts",
+    "Historical timing/AI/physics fidelity"
+  ],
+  "hostedCI": "Not observed for this local qualification; consult the eventual PR for its current head/base CI results.",
+  "integration": {
+    "previousBaseCommit": "9843c9062793fb4b6bf09055dc37f982c360364e",
+    "baseCommit": "9635ed1b33d77fb80030cdedb6bd5627af0a5ef7",
+    "localIntegrationCommit": "a2b2d8fb86cb5fdc552c635bfcfcc601181a5ced",
+    "rechecked": [
+      "npm test",
+      "npm run test:native",
+      "npm run test:electron-starter:launcher"
+    ],
+    "note": "Merged current main (PRs153-155) without conflicts. BASIC sources and screenshot hashes are unchanged; the merged package.json retains both projects' test scripts."
+  }
+}

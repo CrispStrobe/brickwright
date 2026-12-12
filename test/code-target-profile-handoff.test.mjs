@@ -11,7 +11,7 @@ import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
+import {planCircuitMachineSwitch, sketchBoardCircuit} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
@@ -42,7 +42,7 @@ const signatures = [
     'chooseBlinkMachine (family, source, example = null) {',
     'submitBlinkMachine (request) {',
     'captureBlinkCircuitDrawing () {',
-    'deliverAssembly (detail, blink, status) {',
+    'deliverAssembly (detail, blink, status, runningStatus = null) {',
     'runLibraryProgram = async () => {',
     'async selectBasicProfile (id) {',
     'async runBasicOn8086 (code) {',
@@ -58,7 +58,8 @@ const signatures = [
     'captureWiredCodeCircuit (kind) {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
-    'async runSketchOnAvr () {'
+    'async runSketchOnAvr () {',
+    'activeVisualSketchCircuit () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace("import('../../lib/dwarf-line-sites.js')", 'loadRiscvLineSites()')
@@ -101,7 +102,9 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         basicProfileCompatible, codeLanguageRoutes, machinePseudocodeProfileFor, nativeBenchBlocksDevice, pythonCodeProfiles, pythonCodeProfileAlternatives,
         planCircuitMachineSwitch: realMachineHistory ? planCircuitMachineSwitch :
             (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
-        recordProjectEdit: edit => history.push(edit),
+        recordProjectEdit: edit => history.push(edit), sketchBoardCircuit,
+        // A sketch, not CrispBASIC: runSketchOnAvr takes the requestSketchBuild path.
+        compiledBasicTarget: () => null, requestCompiledBasicBuild: async () => { throw new Error('not a BASIC sketch'); },
         clearControllerPanel, serializeControllerPanel, CARDIAC_WORKSPACE_KEY,
         StorageEvent: class { constructor(type, data) { Object.assign(this, {type}, data); } },
         confirmAsync: confirmMachineSwitch,
@@ -136,7 +139,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         runCZ80Building: 'Building Z80', runCZ80Built: bytes => `Built ${bytes}`,
         runCZ80Refused: String, runCZ80Unavailable: String, runSketchBuilding: 'Building sketch',
         runSketchBuiltArduboy: () => 'Running Arduboy', runSketchRefused: String, runSketchUnavailable: String,
-        runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', runC8086Refused: String, runC8086Failed: String,
+        runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', run8086Running: () => 'Running 8086', runC8086Refused: String, runC8086Failed: String,
         asmAssembling: () => 'Assembling', asmBuiltBench: () => 'Built assembly', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
         basic8086Building: 'Building 8086 BASIC', basicRealDosBuilding: 'Building DOS BASIC', basicUbasicRunning: 'Running uBASIC',
         basic8086Refused: String, basic8086Failed: String, basicUbasicFailed: String,

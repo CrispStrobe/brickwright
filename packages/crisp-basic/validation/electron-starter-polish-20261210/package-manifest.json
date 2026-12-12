@@ -1,0 +1,593 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-electron-starter",
+  "license": "BSD-3-Clause",
+  "entryPoint": "intro.bbc",
+  "timestampEpoch": 0,
+  "sourceManifest": "manifest.json",
+  "launcher": "run.mjs",
+  "menuPrograms": [
+    {
+      "id": "keyboard",
+      "source": "menu/keyboard.bas",
+      "file": "menu/keyboard.bbc",
+      "standaloneSource": "keyboard.bas"
+    },
+    {
+      "id": "sketch",
+      "source": "menu/sketch.bas",
+      "file": "menu/sketch.bbc",
+      "standaloneSource": "sketch.bas"
+    },
+    {
+      "id": "piano",
+      "source": "menu/piano.bas",
+      "file": "menu/piano.bbc",
+      "standaloneSource": "piano.bas"
+    },
+    {
+      "id": "dodgems",
+      "source": "menu/dodgems.bas",
+      "file": "menu/dodgems.bbc",
+      "standaloneSource": "dodgems.bas"
+    },
+    {
+      "id": "biorhythms",
+      "source": "menu/biorhythms.bas",
+      "file": "menu/biorhythms.bbc",
+      "standaloneSource": "biorhythms.bas"
+    },
+    {
+      "id": "clock",
+      "source": "menu/clock.bas",
+      "file": "menu/clock.bbc",
+      "standaloneSource": "clock.bas"
+    },
+    {
+      "id": "gomoku",
+      "source": "menu/gomoku.bas",
+      "file": "menu/gomoku.bbc",
+      "standaloneSource": "gomoku.bas"
+    },
+    {
+      "id": "message",
+      "source": "menu/message.bas",
+      "file": "menu/message.bbc",
+      "standaloneSource": "message.bas"
+    },
+    {
+      "id": "patterns",
+      "source": "menu/patterns.bas",
+      "file": "menu/patterns.bbc",
+      "standaloneSource": "patterns.bas"
+    },
+    {
+      "id": "marslander",
+      "source": "menu/marslander.bas",
+      "file": "menu/marslander.bbc",
+      "standaloneSource": "marslander.bas"
+    },
+    {
+      "id": "bugzap",
+      "source": "menu/bugzap.bas",
+      "file": "menu/bugzap.bbc",
+      "standaloneSource": "bugzap.bas"
+    },
+    {
+      "id": "island",
+      "source": "menu/island.bas",
+      "file": "menu/island.bbc",
+      "standaloneSource": "island.bas"
+    },
+    {
+      "id": "planets",
+      "source": "menu/planets.bas",
+      "file": "menu/planets.bbc",
+      "standaloneSource": "planets.bas"
+    },
+    {
+      "id": "greeter",
+      "source": "menu/greeter.bas",
+      "file": "menu/greeter.bbc",
+      "standaloneSource": "greeter.bas"
+    },
+    {
+      "id": "rivergame",
+      "source": "menu/rivergame.bas",
+      "file": "menu/rivergame.bbc",
+      "standaloneSource": "rivergame.bas"
+    },
+    {
+      "id": "turtle",
+      "source": "menu/turtle.bas",
+      "file": "menu/turtle.bbc",
+      "standaloneSource": "turtle.bas"
+    },
+    {
+      "id": "solver",
+      "source": "menu/solver.bas",
+      "file": "menu/solver.bbc",
+      "standaloneSource": "solver.bas"
+    }
+  ],
+  "tokenizer": {
+    "method": "native-save-exact-round-trip",
+    "nativeExecutableSha256": "890df350faa808d12e5e546ebc7d3de1bd5d5cadbf8ad380f3aba2065655d5ed"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 1520,
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+      "mode": "0644"
+    },
+    {
+      "path": "PROVENANCE.md",
+      "bytes": 7518,
+      "sha256": "e1ff454d0c224a41e349e73de44aa66906365061162722f5c1ccba6b4056cfad",
+      "mode": "0644"
+    },
+    {
+      "path": "README.md",
+      "bytes": 11215,
+      "sha256": "b6b018d6bcecd1aada1614a47c75a9f8e565b34c835d12ed8cc3ce89b9a5be3c",
+      "mode": "0644"
+    },
+    {
+      "path": "VISUAL-REVIEW.md",
+      "bytes": 15983,
+      "sha256": "9e9d8b37d43ff2a5b860fd0a0fc851891a43946f9f26622df636912b06319b7d",
+      "mode": "0644"
+    },
+    {
+      "path": "biorhythms.bas",
+      "bytes": 3128,
+      "sha256": "aa6ebfc3d270d2bafb67416f4d4644af3f0d774160ad5dbcd70c82b42f6d6683",
+      "mode": "0644"
+    },
+    {
+      "path": "biorhythms.bbc",
+      "bytes": 3001,
+      "sha256": "2f9af77362c48fc73e03a139550eab188aad49c93829d99a0252a17909e947e3",
+      "mode": "0644"
+    },
+    {
+      "path": "bugzap.bas",
+      "bytes": 7174,
+      "sha256": "008c685ad01820a9e81869d726ec01c2cb550b6466e68026ebd3a1b3dc64607b",
+      "mode": "0644"
+    },
+    {
+      "path": "bugzap.bbc",
+      "bytes": 6660,
+      "sha256": "ea46c5e067c20d4c728fb94acc8276f354432043b154d15d71d7a5aa6b2e2f55",
+      "mode": "0644"
+    },
+    {
+      "path": "clock.bas",
+      "bytes": 3425,
+      "sha256": "f29d505c02b3aeac8e5d7736d32b18918d6a772234b663fe52ce6d930a8138c5",
+      "mode": "0644"
+    },
+    {
+      "path": "clock.bbc",
+      "bytes": 3294,
+      "sha256": "7be4120094f4cb47e452e876ec1d2e85fba477e08beb7649b3acc28b6bee916b",
+      "mode": "0644"
+    },
+    {
+      "path": "dodgems.bas",
+      "bytes": 5326,
+      "sha256": "6a2b1d650d2948bf9e204334e853bec328d7a80ee373fe1ee83880efaecec36f",
+      "mode": "0644"
+    },
+    {
+      "path": "dodgems.bbc",
+      "bytes": 4900,
+      "sha256": "97f5eccfe2f41e94a264e98485d4881e97a2f78dd1c758816ca0fd17fbea7116",
+      "mode": "0644"
+    },
+    {
+      "path": "gomoku.bas",
+      "bytes": 8359,
+      "sha256": "1af2b26e271a68ebd00602419c39478f4678db136bfc0a0e119c2865ce308e88",
+      "mode": "0644"
+    },
+    {
+      "path": "gomoku.bbc",
+      "bytes": 7444,
+      "sha256": "6b003bab83bdae1f0a1ae31d6f89f08591357e786807477e7f9476e4f5d9095a",
+      "mode": "0644"
+    },
+    {
+      "path": "greeter.bas",
+      "bytes": 2505,
+      "sha256": "1862d0e750e0d9b73e277cdcb2ea68d16b5d0c446e14d6b835c7634891ce4f9e",
+      "mode": "0644"
+    },
+    {
+      "path": "greeter.bbc",
+      "bytes": 2328,
+      "sha256": "c46f6bce40f7279e85d15bf65f53812dbca34b30814087ce00ecd68ba34e878e",
+      "mode": "0644"
+    },
+    {
+      "path": "intro.bas",
+      "bytes": 10768,
+      "sha256": "1648b8f38496a78c64fd0783bc1cccca4ad456d5948558b71214b99198e8b774",
+      "mode": "0644"
+    },
+    {
+      "path": "intro.bbc",
+      "bytes": 10145,
+      "sha256": "fdec3bc65808693fe63775a48dbf77e8d36f1420802225b6162912120437f439",
+      "mode": "0644"
+    },
+    {
+      "path": "island.bas",
+      "bytes": 3750,
+      "sha256": "38a2995b03c7409ee64e4eb7d38a0e25c4ef53d06a5b98810b75bdef7a898143",
+      "mode": "0644"
+    },
+    {
+      "path": "island.bbc",
+      "bytes": 3521,
+      "sha256": "dec126da7574913aa03b8a400d653364f1136b51f9e39a68e1a529d716f238aa",
+      "mode": "0644"
+    },
+    {
+      "path": "keyboard.bas",
+      "bytes": 6168,
+      "sha256": "d1f6b7c7668514573d8fa5a855224a50c81faa2db5b31f92f1cc6d536a2237df",
+      "mode": "0644"
+    },
+    {
+      "path": "keyboard.bbc",
+      "bytes": 5562,
+      "sha256": "5d011268509ce752ac350059be3af1250b80e9437476e5e7fcc9651d5b020e5a",
+      "mode": "0644"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 7515,
+      "sha256": "3e63cda046235385ca48217dcc3f098e093b36fff789d248bb24361031f3fc23",
+      "mode": "0644"
+    },
+    {
+      "path": "marslander.bas",
+      "bytes": 9012,
+      "sha256": "680fa75cf491786616d809587e09bf1e857824fb713a01012f7f7f3039064dc8",
+      "mode": "0644"
+    },
+    {
+      "path": "marslander.bbc",
+      "bytes": 8312,
+      "sha256": "617eef8a59eed577f8434036cc404b0a3a3cae02683778814322a05c73811d8d",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/biorhythms.bas",
+      "bytes": 3384,
+      "sha256": "f47e502d4013f3d13ae7c21b26edeb98acbe6e7e6e0ed8693e6b8962051b7e52",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/biorhythms.bbc",
+      "bytes": 3232,
+      "sha256": "abccfa9620cdb774797086fdcb46e84e0cdb546e182899e22c636e1f9f6f3114",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/bugzap.bas",
+      "bytes": 7430,
+      "sha256": "d4626259d6debaa84613eeeae653d03a175a394c91e1c9bb77e9a692e71cdf79",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/bugzap.bbc",
+      "bytes": 6891,
+      "sha256": "5dbac6d5693a3ea9427ea92c74285700a41f4ab7d4d6281253ae9863631aefd1",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/clock.bas",
+      "bytes": 3681,
+      "sha256": "31a55d3625e5585bfbbf6b34eaf175e80a29564bf6171ea5c06f35f0513cacad",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/clock.bbc",
+      "bytes": 3525,
+      "sha256": "5cae1593c4c739b8c7b303c7e885874a0408a3d3b537d625a5e3ad35e51cd2c9",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/dodgems.bas",
+      "bytes": 5582,
+      "sha256": "5252fb6d23db6e8cced176a3a0728a283d918f975d5a6d75ce18f810c3fe0b7b",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/dodgems.bbc",
+      "bytes": 5131,
+      "sha256": "a5ce21db72c71d60e4ce83b1918f69a81f9d2d0ffb36476ec9c99d362dee287b",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/gomoku.bas",
+      "bytes": 8615,
+      "sha256": "f1df094b5fee0a5c4b36c34d699d48a8464ddd98362f979583d536b264e2ea28",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/gomoku.bbc",
+      "bytes": 7675,
+      "sha256": "ffcbe125e467fd3f88e6aa1276f6daab5b98143b7c0e8a9ba9707c2d3cc17ecc",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/greeter.bas",
+      "bytes": 2761,
+      "sha256": "c487e3bce0a5b8f160e0dd8791154f3e3542f3d688bd91348a1b6b57592728f9",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/greeter.bbc",
+      "bytes": 2559,
+      "sha256": "5e82c68fa2783b536e5d4e26bb39f7786a0036c645d85e17bd53bdda5a3625d8",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/island.bas",
+      "bytes": 4006,
+      "sha256": "11cad42495896e9c10e7f015d7be8814c9d78db7a53f1a89260a0de48e3a1260",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/island.bbc",
+      "bytes": 3752,
+      "sha256": "3963dab4d251cbe75f2cb65c689d3be6971db1f0d9f2c1312eadc55881e484cb",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/keyboard.bas",
+      "bytes": 6424,
+      "sha256": "3b0e27b7c3a27ca62af05731fbea0fe845e8e3587d07c6dd7f0da5febc4a7ca4",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/keyboard.bbc",
+      "bytes": 5793,
+      "sha256": "5f1e6d929f29c3a237081385ee2f744e5f02cf497286db452675aad9ad2563e0",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/marslander.bas",
+      "bytes": 9268,
+      "sha256": "765b3d23a8506dc3c2c505d9e94c4585f8786549e5e7c57548eb78b425f8510c",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/marslander.bbc",
+      "bytes": 8543,
+      "sha256": "207978300714d127c6e783d1ff64c0bc1f1837f325d6a40586779a3206f17d0b",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/message.bas",
+      "bytes": 1329,
+      "sha256": "e15529d0c20e72c7977b0f2a7034cf6ca1473a9afe57240877f2e573b52629c7",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/message.bbc",
+      "bytes": 1273,
+      "sha256": "81edec6ba16b7be49b80ed05acea8a06e7fb2226d2a4544f24474a3f37bd9fbf",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/patterns.bas",
+      "bytes": 2452,
+      "sha256": "092449c6ddd1ebaacbcefd9c973cfe7fb865a74387a01dce06e8ae15e51cff20",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/patterns.bbc",
+      "bytes": 2396,
+      "sha256": "be7e00844a3152ec9f858cd9a1f80f7387632f755cf9bd8c6573c1a3c5e571ea",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/piano.bas",
+      "bytes": 9263,
+      "sha256": "6aeb6377db8646c760c23da094975f1798744ea3ff25ad6fe45d44992ed91e9f",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/piano.bbc",
+      "bytes": 8882,
+      "sha256": "0fb340ae84331fa7618bf05270419ff7060033c4763c550f73bb9836689f131b",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/planets.bas",
+      "bytes": 5451,
+      "sha256": "1e2cf963448542e604f513e73eef999341fe9fc77dd7d8313a32ce937f5b5f0d",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/planets.bbc",
+      "bytes": 5246,
+      "sha256": "a2574ace3eea30bec05e1874e4b38826d8eed7cc9b77ba863b610353a896343c",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/rivergame.bas",
+      "bytes": 8486,
+      "sha256": "0d66ff6a8afa6dabaaa46a5ed4be4b176ce9f2d3e1c5a0fddbe134c6ecc9911b",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/rivergame.bbc",
+      "bytes": 7834,
+      "sha256": "72165ccc510c180272385516da2ac570b08e967874d6036fbeb694dcd2c5e315",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/sketch.bas",
+      "bytes": 5493,
+      "sha256": "03c9320aa74edd615e8cda9a0094d408fe79fc459ff566bc4d2bfe305a8c20e0",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/sketch.bbc",
+      "bytes": 5328,
+      "sha256": "f3112b35d710480ea1972938ada46b23abc5965e69b58e6928236401866e7d78",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/solver.bas",
+      "bytes": 7055,
+      "sha256": "f87ee2b6301f4d2d459f08b2ab476e888e3d74e4fb9d1d9d20297de78f997ef5",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/solver.bbc",
+      "bytes": 6472,
+      "sha256": "5b92dfbb9bdec5b8639795971b979685db24f2a8a8c2773ad4c14b6adc219b3e",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/turtle.bas",
+      "bytes": 13345,
+      "sha256": "0984eb552751a416ade82d863e1ae5f0e7f24678e603aa55b642f64a8fb80888",
+      "mode": "0644"
+    },
+    {
+      "path": "menu/turtle.bbc",
+      "bytes": 12314,
+      "sha256": "683a2a9ed3f5ca3edd25119a19696332e4d3dd67bd7ec0a9edd4819d87b92bae",
+      "mode": "0644"
+    },
+    {
+      "path": "message.bas",
+      "bytes": 1073,
+      "sha256": "8d5d22116e7bcdafe702cb7aa873c2537656bae265adc2e59180d10f15b60158",
+      "mode": "0644"
+    },
+    {
+      "path": "message.bbc",
+      "bytes": 1042,
+      "sha256": "edfbb8eff68e812c3562537d695bb6f5ea737c850f615fa8e998e458992ff044",
+      "mode": "0644"
+    },
+    {
+      "path": "patterns.bas",
+      "bytes": 2196,
+      "sha256": "164f2172166d72676c794d184d041d75c2bf30733336e686a0150fee1a701460",
+      "mode": "0644"
+    },
+    {
+      "path": "patterns.bbc",
+      "bytes": 2165,
+      "sha256": "95253fae35fccb86bb48ae1bdbad128521407ed17c0860d5c1285f626272400a",
+      "mode": "0644"
+    },
+    {
+      "path": "piano.bas",
+      "bytes": 9007,
+      "sha256": "2892f8fd79174ccb3b382659fa16316cdf4d24b6fe6d8686050146495e44df2d",
+      "mode": "0644"
+    },
+    {
+      "path": "piano.bbc",
+      "bytes": 8651,
+      "sha256": "f6dfabdb8302310ad55189068f371c68995277d870427f61688f9c2ae1f5114e",
+      "mode": "0644"
+    },
+    {
+      "path": "planets.bas",
+      "bytes": 5195,
+      "sha256": "8c2e0cc497f6d9c486a222c2d5a62cc4d3be2406a465895ecf871781a12ef9b4",
+      "mode": "0644"
+    },
+    {
+      "path": "planets.bbc",
+      "bytes": 5015,
+      "sha256": "049c66eac183867bdf733249b0b2345b8015d4aec5f41344b129f908c0e2bd6f",
+      "mode": "0644"
+    },
+    {
+      "path": "rivergame.bas",
+      "bytes": 8230,
+      "sha256": "c4a6bc7a8750b4a67c3d767d89420dff150577cc0119a895773199d36618376d",
+      "mode": "0644"
+    },
+    {
+      "path": "rivergame.bbc",
+      "bytes": 7603,
+      "sha256": "556d051124e6978e2953a3a3b17f494b80a73ff8c771c4b76fa75e59f133805c",
+      "mode": "0644"
+    },
+    {
+      "path": "run.mjs",
+      "bytes": 3471,
+      "sha256": "f89d0207587217bbaf026be5ee405e9b07c5bb745e672cf63d9f867e48cd69bc",
+      "mode": "0755"
+    },
+    {
+      "path": "sketch.bas",
+      "bytes": 5237,
+      "sha256": "fe734059c576d40d797f83150425042135f92ff8a662a3647b0c6f4bc5318cfe",
+      "mode": "0644"
+    },
+    {
+      "path": "sketch.bbc",
+      "bytes": 5097,
+      "sha256": "1146787841ad0a40380a62057088e715f96114591ae786295a2e5b8417006371",
+      "mode": "0644"
+    },
+    {
+      "path": "solver.bas",
+      "bytes": 6799,
+      "sha256": "995a9b90c18744f28ab380280079088ccea1cdf6f738c33ec6b5cf86dd8a5d0b",
+      "mode": "0644"
+    },
+    {
+      "path": "solver.bbc",
+      "bytes": 6241,
+      "sha256": "7bd3c70c8f4009db74a86f37fb8cfc5a83f6fb27c013f3c97f52cb3169cb3de2",
+      "mode": "0644"
+    },
+    {
+      "path": "specs/games.md",
+      "bytes": 10007,
+      "sha256": "04f5cd4c642766ce4a239c011e6fecd5154fa315f39c18f7d3aa72909b301ee9",
+      "mode": "0644"
+    },
+    {
+      "path": "specs/graphics.md",
+      "bytes": 11268,
+      "sha256": "1639e61aa77339ce2713f08660f9700bd8081453fe082e23cb397442ba34762d",
+      "mode": "0644"
+    },
+    {
+      "path": "specs/teaching.md",
+      "bytes": 20937,
+      "sha256": "668b304b4862399267153d715da909f2cb94a0963ed51c38102154ac85ca936c",
+      "mode": "0644"
+    },
+    {
+      "path": "turtle.bas",
+      "bytes": 13089,
+      "sha256": "08074135b778347d4bcd07c388c13b5c491cd7f034267fe6f99a1787e6f78abc",
+      "mode": "0644"
+    },
+    {
+      "path": "turtle.bbc",
+      "bytes": 12083,
+      "sha256": "c5c536c4fce054c08c72f6bb467a6920e3f876b5937e8fd46efdd68ac8c88925",
+      "mode": "0644"
+    }
+  ]
+}

@@ -279,6 +279,13 @@ const invertLeds = doc => {
     for (const p of out.parts || []) {
         const map = p.seat && p.seat.leadMap;
         if (!map) continue;
+        // The seated Nano's rail jumpers connect its physical 5V and GND
+        // leads. Swap their holes with the rail symbols or the mutation
+        // shorts the rails instead of reversing the LED's circuit.
+        if (p.kind === 'arduino_nano' && map.gnd && map['5v']) {
+            [map.gnd, map['5v']] = [map['5v'], map.gnd];
+            continue;
+        }
         for (const key of Object.keys(map)) {
             if (rename[key]) { map[rename[key]] = map[key]; delete map[key]; }
         }

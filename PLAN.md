@@ -5,11 +5,139 @@
 Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
 the programme stands and scopes the remaining work as tasks T1–T11 with a
 definition of done. In short: #2609, #2664 and bw-board #866 are landed. The
-only deploy blocker is the LM741 gate in `browser (light2)`, fixed by the
+LM741 gate is one deploy blocker in `browser (light2)`, fixed by the
 bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
 new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
 device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
 owner decision on required status checks (T11).
+
+## Electron in Code — 11 December 2026
+
+- [x] **ASM-11c** shares the [Electron debugger](docs/BBC-BASIC-6502.md#choose-how-to-run-electron) across the offline interpreter and two optional compiled Wasm targets. A single gallery feeds all three. Rewind and restore reproduce the paused CPU and live operand edits.
+- [x] **ASM-11e** carries language, visits, clock, cassette and book tours, and both DODGEMS records between activities. The execution copy retains physical source lines.
+- [x] **Debug compiled BASIC and 6502 together.** Both Wasm targets support F9 source breakpoints, F10 statement steps, F11 CPU steps, scalar and indexed array reads, operand edits and rewind across USR. [Walk through PIANO](docs/BBC-BASIC-6502.md#trace-a-piano-note-in-compiled-basic).
+- [x] **ASM-11e learner records.** [Starter progress](docs/BBC-BASIC-6502.md#save-completed-starter-work) carries PIANO, TURTLE, SKETCH, PATTERNS, KEYBOARD and eleven more activity records. Save a separate project copy or transfer a versioned JSON file. Restore does not execute a listing.
+- [x] **Qualify transfers locally.** All 152 listing and target combinations passed both ordinary and debug builds. Chromium completed all 19 Expanded activities across both targets and recovered their shared project offline.
+- [x] **Preserve the offline editor during project restore.** A missing optional chunk can no longer trigger cache deletion on a worker-controlled page without evidence of a new build. Chromium verified a second offline reload after the origin closed.
+- [x] **Trace [MARSLANDER](docs/BBC-BASIC-6502.md#change-gravity-in-marslander) in the editor.** Follow the English and German listings from a BASIC breakpoint to a 6502 operand edit. Keep the instruction highlighted through checkpoint replay, watch the velocity store and compare both results in BASIC. The production CI build now runs the compiled exercise against the pinned loopback service.
+- [ ] **Qualify the hosted editor.** Verify the deployed compiler accepts mixed debug requests, cancellation and project replay from the isolated editor. Keep the [original Electron RAM and timing work](docs/CODE-IDE-ROADMAP.md#ide-08--runtime-expansion) separate.
+
+## Simulated CPC 6128 and C64 with open ROMs — checkpoint 2026-12-11
+
+The CPC 6128 and the C64 run in the browser on our chips fork. They use open ROMs: the Open CPC
+firmware with its slot-7 extension ROM, and Pascual's BASIC/KERNAL. Both pass every testable
+conformance entry against the original ROMs. CrispBASIC CPC and CrispBASIC Compact run on top.
+
+**Start here:** [docs/RETRO-MACHINES.md](docs/RETRO-MACHINES.md). It lists the state of every
+repository involved, the rules, the test commands and tasks T-B1 to T-H2 with definitions of
+done. First is **T-B1**: land #2647 (with #2641 and #2638) on main. Then **T-B2**: rebase or
+close #2639.
+
+## Checkpoint 2026-12-11: wiring gate, Code example matrix and suite repair (#2637)
+
+Start here if you are picking up `integrate/dec9-wiring-gate` (PR #2637). This section is
+the whole handoff; the history behind it is in `lanes/2026-12-09-wiring-gate.md` and
+`docs/CODE-ROUTE-REGRESSION-PLAN.md` ("Functional matrix run, 2026-12-10").
+
+### Where it stands
+
+- #2637 carries: the declared-terminal gate; the Codex lanes (trainer browser mode,
+  CrispBASIC intake, green merge gate, Code toolbar 42ca7a807, visual sketches on the
+  Circuit 9009fdab3); every fix from the functional matrix run (SmallerC/8086 delivery,
+  AVR/ARM/STC debugger open, KIM-1 selection ownership, CrispBASIC profile resolution,
+  micro:bit/Calliope); and the repair of every unit-test failure found in a full local run.
+- #2609 (`integrate/main-green-20261209`) has merged into main; #2637 now targets main
+  with auto-merge on green.
+- Pins: bw-board a4e8d567, bw-circuit-ui afc665ee (from the #2609 base), sb3-creator
+  f7c50205 = sb3-creator main after merging its stack #300 -> #302 -> #301 (identical tree
+  to the green fa7ec87f; the 47 stale ESP8266 MCU seats are gone).
+- CI at fe9bc54c1: everything green except the CrispBASIC workflow's production job,
+  step "Drive the Code editor routes with the qualified WASM payload". Its first five
+  scripts now pass (three were brought in line with 42ca7a807/9009fdab3 and pass locally,
+  `verify-code-machine-profile-regressions.mjs` end to end). The eight scripts after it in
+  that step have never run on this branch, because the step stops at the first failure.
+- Local full suite (`npm test` with the CI env vars below): green except the documented
+  expected failures (`docs/ARCADE-888-OPEN-FAILURES.md`, LM741 v1 start-up window) and
+  three host requirements listed under task 6.
+
+Run the suite like CI: `BW_ARRAY_MENU_FAILURE_ROOT=$PWD/test-results`, and
+`BW_ARRAY_NUMBER_VALUE_SOURCE`, `BW_ARRAY_NAMED_JSON_SOURCE`, `BW_ARRAY_PRIOR_BINDING_SOURCE`
+each `=$PWD/test-results/arrays-number-value-input/arrays.js`, then
+`node --test --import ./scripts/lib/register-gui-scope.mjs test/*.test.mjs`. Do not commit
+while it runs: the atlas-six acceptance records HEAD at start and fails if it moves.
+
+### Tasks
+
+1. **Get #2637 green and merged.**
+   Watch the CrispBASIC production job. For each failing script in the step (in order:
+   `verify-code-machine-and-serial-widget`, `-wired-examples`, `-example-repairs`,
+   `-wired-run`, `-pseudocode-roms`, `-arduboy-python`, `-spectrum-examples`,
+   `-stage-c-examples`), reproduce against a local production build: `npm run integrate`
+   (build:gui:force does NOT integrate), `npm run build:gui:force`,
+   `npm run package:crispbasic`, then serve `packages/scratch-gui/build` and run
+   `node scripts/<name>.mjs http://127.0.0.1:<port>/`. Decide per failure whether the
+   product regressed or the script predates a deliberate change (42ca7a807 and 9009fdab3
+   landed with [skip ci], so several scripts were never updated); fix the right side and
+   say which in the commit.
+   *Done when:* every workflow on the #2637 head is success or skipped, and the PR has
+   auto-merged into main.
+
+2. **Finish the two open matrix cases.**
+   Mega CrispBASIC `ssd1306-stop` (no fresh output after Stop) and `servo-stop` (hosted
+   simulation request limit). Reproduce with
+   `node scripts/verify-code-example-matrix.mjs <url> --ids <id> --trace`.
+   *Done when:* both pass in the matrix, or each has a written product decision in
+   `docs/CODE-ROUTE-REGRESSION-PLAN.md`.
+
+3. **Teach the matrix to wire a button.**
+   The two AVR wired-button lessons report `needs-input`. Add a stimulus that presses
+   the circuit button (the harness already drives micro:bit A/B/P0 and serial lines).
+   *Done when:* AVR assembly is 14 of 14 in the matrix.
+
+4. **Run the full matrix, sharded.**
+   5,561 cases take about 13 hours on one machine. Run with `--shard i/n` against a
+   served production build with `static/crispbasic/`.
+   *Done when:* the per-row results are recorded in `docs/CODE-ROUTE-REGRESSION-PLAN.md`
+   and every new failure is a checklist item there.
+
+5. **Fix the ESP8266 seat bug at its root, upstream.**
+   bw-circuit-ui's seat generator uses `FOOTPRINTS[part.kind]`, so an `mcu` with
+   `device: 'esp8266'` got an 8051 seat. sb3-creator now drops unhonoured seats
+   (`dropUnhonouredSeats`). The generator should ask `breadboardFootprintForPart` instead.
+   *Done when:* a bw-circuit-ui PR makes the seater and `breadboardFootprintForPart`
+   agree, with a test for a device-parameterised MCU, and sb3-creator's
+   `unseat-unhonoured` pass becomes a no-op on regeneration.
+
+6. **Host requirements on macOS (optional; CI is unaffected).**
+   - `i80386-freedos-interaction-fixture` needs GNU binutils `as`/`ld` on PATH; it fails by
+     name by design.
+   - `tauri-embedded-asset-audit` needs `$CARGO_HOME/bin/cargo` (here: rust from Homebrew;
+     `ln -s /opt/homebrew/bin/cargo ~/.cargo/bin/cargo` satisfies it; ask the owner first).
+   - Six `i80386-hdd-gui-actual` tests run the original reader, which needs Linux `O_PATH`
+     and Python 3.12. They cannot be platform-gated in place: their file is sealed and
+     `i80386-conf-control-projection` rebuilds its historical bytes.
+   *Done when:* the owner has chosen to install the tools or to leave these as Linux-only.
+
+7. **Speaker drawn as buzzer.**
+   `test/seated-part-matches-declared-name.test.mjs` records exact counts (tone-melody
+   14, sk-p07-keyboard 12, melody-lists 12, tone-multiple 42, ...). The fix is upstream:
+   sb3-creator's seating rule must seat a `speaker` with its series resistor.
+   *Done when:* sb3-creator regenerates those benches, the counts drop to zero and the
+   entries are deleted.
+
+8. **Owner-supplied media.**
+   PDP-11 V7 (48 cases), G-Pascal (12), CPC 6128 BASIC (12) and pico-usb (4) stay
+   unavailable until the owner provides media or hardware.
+   *Done when:* each is qualified with the owner's media, or recorded as permanently
+   unavailable.
+
+9. **Open owner question.**
+   A steam-train hiss flicker was reported and has not been investigated.
+   *Done when:* reproduced and fixed, or closed with the owner.
+
+## Code route regressions and coverage
+
+[Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.
 
 ## Shared Code IDE across languages and targets — 2026-12-01
 
@@ -79,9 +207,9 @@ Remaining gaps, in the order they will be taken
 
 Current CrispBASIC BBCSDL interpreter capabilities do not supply authored-source
 pause, step, breakpoints, frames or variables. The distinct
-[compiled native/WASI debug protocol](packages/crisp-basic/docs/debug-protocol.md)
-already provides supplier hooks; integrating them into Code remains a separate
-IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
+[compiled debugger](packages/crisp-basic/docs/debug-protocol.md)
+has reached the Electron profile on both Wasm targets. Integrating it into
+other Code profiles remains a separate IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
 any unmeasured hardware/mobile qualification.
 
 ## Code profile and example execution qualification

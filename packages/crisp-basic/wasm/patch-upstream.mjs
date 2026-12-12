@@ -53,8 +53,6 @@ export function patchWasmUpstream(path, original) {
         // only sysadr() would therefore still expose the WASM function table.
         deny('TSYS', 'SYS', 2); // Includes ON SYS, whose host event is unavailable.
         deny('TCALL', 'CALL');
-        deny('TSOUND', 'SOUND');
-        deny('TENVEL', 'ENVELOPE');
         deny('TPAGEL', 'Changing PAGE');
         deny('TLOMEML', 'Changing LOMEM');
         deny('THIMEML', 'Changing HIMEM');

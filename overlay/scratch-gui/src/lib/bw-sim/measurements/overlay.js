@@ -37,7 +37,9 @@ export const createMeasurementOverlay = ({container}) => {
             // Explicit diagram scales: velocity 0.1 seconds; force 20 mm per newton.
             if (row.vector) points.push(points[0].map((v, i) => v + row.vector[i] * (row.kind === 'speed' ? 0.1 : 0.02)));
             const projected = points.map(p => new Vector3(...p).project(camera));
-            if (projected.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.z < -1 || p.z > 1)) continue;
+            if (projected.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) || p.z < -1 || p.z > 1)) continue;
+            if (projected.every(p => p.x < -1) || projected.every(p => p.x > 1) ||
+                projected.every(p => p.y < -1) || projected.every(p => p.y > 1)) continue;
             active.add(row.id);
             let e = entries.get(row.id);
             if (!e) {
@@ -66,10 +68,14 @@ export const createMeasurementOverlay = ({container}) => {
             setAttribute(e.line, 'points', linePoints.map(p => p.join(',')).join(' '));
             const at = row.kind === 'distance' ? xy[0].map((v, i) => (v + xy[1][i]) / 2) : xy[Math.floor((xy.length - 1) / 2)];
             const label = `${row.label}: ${measurementText(row)}`;
-            const [x, y] = placeMeasurementLabel(at, label, width, height, occupied);
-            setAttribute(e.text, 'x', String(x));
-            setAttribute(e.text, 'y', String(y));
-            if (e.text.textContent !== label) e.text.textContent = label;
+            const position = placeMeasurementLabel(at, label, width, height, occupied);
+            setAttribute(e.text, 'visibility', position ? 'visible' : 'hidden');
+            if (position) {
+                const [x, y] = position;
+                setAttribute(e.text, 'x', String(x));
+                setAttribute(e.text, 'y', String(y));
+                if (e.text.textContent !== label) e.text.textContent = label;
+            }
             const title = `${row.source}${row.vector ? row.kind === 'speed' ? '; vector × 0.1 s' : '; vector 20 mm/N' : ''}`;
             if (e.title.textContent !== title) e.title.textContent = title;
         }

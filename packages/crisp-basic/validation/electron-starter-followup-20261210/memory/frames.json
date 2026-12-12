@@ -1,0 +1,17 @@
+{
+  "emulator": "31160f93e4d4bb5a4a0ea4fbfa362cec5e6a8069da1d963048b43d1a2217f107",
+  "image": "f935988b2c30a87c6bb57d5e35f2e4bd71d816a3986e78c89fdaeebeef1cccf6",
+  "hashes": {
+    "ram-mode-1-1": "f49ae921b837a43889caefa88b38aaefaea6ebe808504b0a713c43a3997f4b2f",
+    "ram-mode-4-1": "4bee9d04d983a6e86f8d5371c5ea647dd69358acaf8b71878d032a39eb16ec88",
+    "ram-mode-6-1": "df9ebe827b569c620069545caff534583d671ad546278461dfc37fdd2fbfeaf1",
+    "drill-en-1": "6811b570b2a11efe5143e98e5af6c552ce4e573edfb6677d9c491100ace36aef",
+    "drill-en-2": "88b9b0f491c13e3dec872172ec9bfe6d01723dd48c3f8cbf6a83078f064d8a2a",
+    "maze-en-1": "9d67aff6fcf8b77c0dafd4dff1e80b6605b9f73efc3f242170e3defe0c805d4a",
+    "maze-en-2": "6163ea8af33b7d124f737d5335ee4c3489858dde4211b776dd297b6bf33d2492",
+    "drill-de-1": "6811b570b2a11efe5143e98e5af6c552ce4e573edfb6677d9c491100ace36aef",
+    "drill-de-2": "a744046f2f8218d1a75c737e5fe36649a742eb011cfc8126b931635f9691599a",
+    "maze-de-1": "51cf13fabe926569b24c88fcc1cbf495b3d7fee3d3d5f06c1f87658d2c9679ca",
+    "maze-de-2": "a00e5a36292d9a72b7f5f098911749fe860a56f9fea34807df0d93de5ab675d7"
+  }
+}

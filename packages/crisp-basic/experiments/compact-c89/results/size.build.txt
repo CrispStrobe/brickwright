@@ -1,0 +1,3 @@
+src/strs.c:87: warning 196: pointer target lost const qualifier
+src/expr.c:90: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+built build/size (--opt-code-size)

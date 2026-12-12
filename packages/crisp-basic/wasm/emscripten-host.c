@@ -36,6 +36,25 @@ EM_ASYNC_JS(int, crisp_host_simulation_request, (int operation, int argument1, i
     return result;
 });
 
+/* The worker's BBC queue model decides when a full channel has room; SOUND
+ * suspends until then, exactly like BBC BASIC, with or without audio output. */
+EM_ASYNC_JS(void, crisp_host_sound, (int channel, int amplitude, int pitch, int duration), {
+    await Module.crispHost.sound(channel, amplitude, pitch, duration);
+});
+
+EM_JS(void, crisp_host_envelope, (int n, int t, int pi1, int pi2, int pi3, int pn1, int pn2, int pn3,
+    int aa, int ad, int as, int ar, int ala, int ald), {
+    Module.crispHost.envelope([n, t, pi1, pi2, pi3, pn1, pn2, pn3, aa, ad, as, ar, ala, ald]);
+});
+
+EM_JS(int, crisp_host_sound_free, (int channel), {
+    return Module.crispHost.soundFree(channel) | 0;
+});
+
+EM_JS(void, crisp_host_sound_off, (void), {
+    Module.crispHost.soundOff();
+});
+
 EM_JS(uint32_t, crisp_host_now_ms, (void), {
     return Module.crispHost.now() >>> 0;
 });

@@ -4,6 +4,28 @@ Completed and rejected work moves here when it no longer belongs in the active
 plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 `LANES.md`.
 
+## 2026-12-10
+
+- **[BBC MOS and five-byte reals](docs/BBC-BASIC-6502.md#double-a-five-byte-real)**
+  adds four lessons across the three inline assembler profiles. Watch a
+  line of text arrive in RAM, read back a character at the cursor or
+  change a real by editing its exponent. The debugger shows the MOS
+  entry, text cursor and mode on the two 6502 profiles.
+
+- **[BBC BASIC + Z80 (portable)](docs/BBC-BASIC-6502.md#trace-a-z80-register-exchange)**
+  adds four editable exercises to Code. The debugger shows main and
+  alternate registers, T-states, indexed instructions and the stack at SP.
+  The two numbered programs also run on the machine-based BBCZ80 profile.
+  The [qualification record](lanes/2026-12-10-code-basic-z80-asm.md) tracks
+  the supplier and offline checks.
+
+- **[BBC BASIC with NMOS 6502 or W65C02](docs/BBC-BASIC-6502.md)** adds twelve shared
+  and four CMOS-specific examples, mixed-language completion and live worker
+  debugging in Code. The offline project check edits the multiplier and bit
+  flag, reloads the editor and opens both projects with the server disconnected. The
+  [implementation record](lanes/2026-12-10-code-basic-6502.md) links the
+  supplier revision and records the integration hold on #2609.
+
 ## 2026-12-09
 
 - **The first IDE-03 completion/navigation provider is implemented and locally

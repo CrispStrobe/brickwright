@@ -577,16 +577,17 @@ an explicit continuation cursor. It can also read one direct scalar structure
 field by name, including members of a local binding or procedure parameter.
 The session and CLI tests
 exercise exact values and dynamic binding changes in both native numeric profiles.
-The [WASI worker](debug-protocol.md#compiled-wasi-debugger) supports statement
-stepping, scalar inspection, cancellation and restart. Editor adoption and
-the EM and interpreter transports remain open.
+The [compiled workers](debug-protocol.md#compiled-wasi-debugger) support
+statement steps, breakpoints, scalar inspection, cancellation and restart.
+Brickwright’s Electron panel also reads arrays and steps between BASIC and
+6502 on both targets. Other editor profiles, EM and interpreter transports
+need separate qualification.
 
 - [ ] Build on the implemented POSIX native C99 debugger and preserve its
       physical/BASIC line selection, step/next/out, scalar inspection,
       cancellation and unchanged non-debug output.
 - [ ] Agree versioned source locations, stop reasons, call/frame identity,
-      exact values and capability discovery. Extend WASI with breakpoint support
-      and qualify the EM and interpreter adapters separately. Define arrays/structures, pause/reset and combined
+      exact values and capability discovery. Qualify the EM and interpreter adapters separately. Define arrays/structures, pause/reset and combined
       graphics/debug transport explicitly rather than infer them from run/stop.
 - [ ] Exercise scoped errors, recursion, cancelled inspection, malformed
       packets, byte strings and integers above 2^53. Verify the actual editor

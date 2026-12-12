@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated: 2026-12-09. Status: approved; first IDE-01, IDE-02 and IDE-03 slices implemented.
+Updated 2026-12-10. The first IDE-01, IDE-02 and IDE-03 slices are implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -79,7 +79,7 @@ slice's Node, browser and dependency evidence.
 
 ## IDE-03 — Completion and navigation
 
-**First provider implemented; expansion remains.** A shared language-service
+**Two providers implemented.** A shared language-service
 interface supplies completion, hover/signatures, outline and go-to-definition.
 The first provider is the in-app JavaScript console, with local declarations
 from the packaged parser and explicit console/runtime API information.
@@ -98,6 +98,14 @@ console suggestions. Editing/undo, cursor movement, profile changes and
 replacement invalidate stale results. Navigation preserves source, Problems
 and debug markers; completion is an ordinary undoable source edit with the
 existing invalidation rules. Loaded packaged assets work offline.
+
+The [BBC BASIC assembler provider](BBC-BASIC-6502.md) adds CPU-specific
+completion, opcode and timing information, a label outline and local
+definitions for the in-app `bbc6502`, `bbcw65c02` and `bbcz80asm` profiles. In the built GUI,
+the [browser check](../scripts/verify-code-basic-6502.mjs) tests completion,
+undo and navigation, then steps from BASIC to the guest processor. It runs
+fifteen NMOS, nineteen W65C02 and five portable Z80 examples, then reopens an edited project
+for each CPU offline after warming the editor. A browser with an empty cache still needs the editor assets.
 
 **Remaining:** qualify additional language/runtime providers; expand supported
 JavaScript binding and type information where producer evidence supports it.
@@ -156,8 +164,42 @@ routes whose compiler/runtime supports them.
 
 ## IDE-08 — Runtime expansion
 
-**Planned as separate slices:** JavaScript source debugging; integration
-of the existing [compiled CrispBASIC debug protocol](../packages/crisp-basic/docs/debug-protocol.md).
+### Electron execution and replay, 11 December 2026
+
+The [Electron panel](BBC-BASIC-6502.md#choose-how-to-run-electron) now
+shares one gallery and one editable draft across the offline interpreter
+and two optional compiled workers. ASM-11c covers 6502 watchpoints,
+instruction stepping, immediate edits, rewind and explicit checkpoint
+restore on both targets. Opening a project runs no program and initiates
+no build. A compiled restore requires choosing its matching target.
+
+ASM-11e now separates [completed Starter work](BBC-BASIC-6502.md#save-completed-starter-work)
+from the live input journal. The editor prepares line-preserving transfer
+hooks and supplies each expanded listing with its own local record.
+The [worker tests](../test/basic-electron-compiled-matrix.test.mjs)
+ran all 76 listings on both compiled targets with debugging on and off.
+For the 38 Expanded listings on each target the debugger stopped at USR,
+inspected the caller, watched the write to &72, restored the guest, stepped
+one instruction and returned through RTS to BASIC. That covered 76 clean
+runs and 64 more with records saved in the other language. The final
+instruction counts, &72, &73 and activity state matched the source worker.
+
+Both compiled backends now share [BASIC and 6502 controls](BBC-BASIC-6502.md#trace-a-piano-note-in-compiled-basic).
+On Chromium 141 with a local compiler the editor stopped at BASIC line
+120, showed the indexed score, entered CLC, watched &73, restored the
+store and returned to BASIC at line 130 with pitch%=101. A separate
+19-activity run alternated compiled targets, reopened the project in
+a fresh offline context, reset and imported JSON and continued PIANO in
+German without changing SOLVER. Failed imports and a full storage quota
+are covered by the editor tests.
+
+Repeat on a deployed isolated origin with the matching compiler. Include
+cancellation during a build, audio after replay and a fresh run on another
+backend. Original 32 KiB workspace, cassette and timing comparisons remain
+separate from the host-backed teaching environment.
+
+**Other profiles** still need JavaScript source debugging and wider adoption
+of the [compiled CrispBASIC debug protocol](../packages/crisp-basic/docs/debug-protocol.md).
 Prioritize other runtimes by verified supplier hooks.
 
 **Done when, per slice:** the real runtime proves its advertised breakpoint,

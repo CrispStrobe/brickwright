@@ -142,9 +142,11 @@ test('compact Code keeps the language picker; pseudocode run choices live in the
     assert.equal(choose(null, 'pseudocode', {run: []}, false, false, false, () => false), null);
     assert.equal(choose(null, 'c', {run: [{}]}, false, false, false, () => false), 'c');
     const profileInMenu = value('profileInMenu');
-    const collapsed = new Function('collapseKey', `return function () {
+    // A profile that has nothing to choose lives in the menu outright
+    // (menuOnlyProfile); pseudocode is not one, so only the user's collapse counts.
+    const collapsed = new Function('collapseKey', 'menuOnlyProfile', `return function () {
         return ${src.slice(profileInMenu.start, profileInMenu.end)};
-    };`)('pseudocodeOptionsCollapsed');
+    };`)('pseudocodeOptionsCollapsed', false);
     assert.equal(collapsed.call({state: {}}), false);
     assert.equal(collapsed.call({state: {pseudocodeOptionsCollapsed: true}}), true);
     const compact = value('compactTools');

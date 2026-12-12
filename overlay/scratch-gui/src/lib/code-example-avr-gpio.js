@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // These sketches work with the same Arduino GPIO interface on boards with or
-// without a hardware serial port. Observe LED_BUILTIN in the board's Controller.
+// without a hardware serial port. Observe LED_BUILTIN on the board in Circuit.
 const rows = [
     ['heartbeat', 'Send a two-pulse heartbeat', 'Zwei kurze Lichtimpulse senden', `
-  digitalWrite(LED_BUILTIN, HIGH); delay(60);
-  digitalWrite(LED_BUILTIN, LOW); delay(80);
-  digitalWrite(LED_BUILTIN, HIGH); delay(60);
-  digitalWrite(LED_BUILTIN, LOW); delay(680);`],
+  digitalWrite(LED_BUILTIN, HIGH); delay(140);
+  digitalWrite(LED_BUILTIN, LOW); delay(160);
+  digitalWrite(LED_BUILTIN, HIGH); delay(140);
+  digitalWrite(LED_BUILTIN, LOW); delay(660);`],
     ['morse-sos', 'Send SOS in Morse code', 'SOS als Morsezeichen senden', `
   const unsigned int pulse[] = {100, 100, 100, 300, 300, 300, 100, 100, 100};
   for (byte i = 0; i < 9; ++i) {
@@ -83,7 +83,7 @@ const rows = [
 
 export const avrGpioExamples = rows.map(([id, label, labelDe, body, setup = '']) => ({
     id: 'ino-gpio-' + id, label, labelDe, serial: false,
-    source: `// Observe LED_BUILTIN in Controller.${setup.includes('INPUT_PULLUP') ? '\n// Connect a momentary switch from digital pin 2 to GND.' : ''}
+    source: `// Observe LED_BUILTIN on the board in Circuit.${setup.includes('INPUT_PULLUP') ? '\n// Connect a momentary switch from digital pin 2 to GND.' : ''}
 
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);

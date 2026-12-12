@@ -4,7 +4,7 @@
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, cpSync, symlinkSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, cpSync, symlinkSync, chmodSync, readdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -61,6 +61,15 @@ function assertRefused(result, csv, reason) {
     assert.match(result.stderr, reason);
     assert.equal(existsSync(csv), false, 'refusal cannot leave a partial capture');
 }
+
+const chmodRecursive = dir => {
+    chmodSync(dir, 0o755);
+    for (const entry of readdirSync(dir, {withFileTypes: true})) {
+        const file = path.join(dir, entry.name);
+        if (entry.isDirectory()) chmodRecursive(file);
+        else if (entry.isFile()) chmodSync(file, 0o644);
+    }
+};
 
 test('installed AC coupling keeps raw defaults and the unselected channel while matching the independent decay', t => {
     const {dir, input} = fixture(t);
@@ -137,6 +146,8 @@ test('actual installed-source mutants are killed by the same decay and refusal a
     // the actual install; no real node_modules file or shared store is edited.
     cpSync(actual, copied, {recursive: true,
         filter: file => !path.relative(actual, file).split(path.sep).includes('node_modules')});
+    // A worktree's linked store is read-only and cpSync keeps the mode: make the copy writable.
+    chmodRecursive(copied);
     symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
     const entry = path.join(copied, 'bin/bwc.mjs');
     const flags = ['--ac-couple', 'V1.pos,V1.neg', '--ac-rc', String(tau)];

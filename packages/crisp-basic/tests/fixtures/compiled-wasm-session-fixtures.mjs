@@ -29,7 +29,7 @@ export const SESSION_BYTES = Uint8Array.from([0, 0x41, 0x80, 0xff, 13, 10]);
 export const SESSION_WORKSPACE_FILE = 'docs/replay.bin';
 
 /** echo, fresh-memory, output, trap-after-output, exit, loop, empty,
- * output-loop, stream-sequence, long-output, workspace or workspace-delete. */
+ * output-loop, stream-sequence, long-output, assembler, workspace or workspace-delete. */
 export function compiledSessionFixture(kind = 'output') {
     const imports = [];
     const types = [funcType([])];
@@ -45,7 +45,12 @@ export function compiledSessionFixture(kind = 'output') {
     view.setUint32(0, 64, true);
     let body = [];
     if (kind === 'loop') body = [0x03, 0x40, 0x0c, 0, 0x0b];
-    else if (kind === 'workspace-delete') {
+    else if (kind === 'assembler') {
+        const alloc = importFunction('alloc', [0x7f], [0x7f], 'crispbasic_6502');
+        // DIM code% 31 must begin at &2000 on every fresh run.
+        body = [...constant(31), ...call(alloc), ...constant(0x2000), 0x47, // i32.ne
+            0x04, 0x40, 0x00, 0x0b]; // if unequal, trap
+    } else if (kind === 'workspace-delete') {
         const request = importFunction('request', [0x7f, 0x7f, 0x7f, 0x7f], [0x7f], 'crispbasic_file');
         const name = encoder.encode(SESSION_WORKSPACE_FILE);
         data.set(name);

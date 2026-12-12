@@ -1,0 +1,55 @@
+{
+ "name": "cc65-size",
+ "label": "cc65 2.18, -O -Or",
+ "cpu": "6502",
+ "order": 11,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 5317,
+   "fpio": 2511,
+   "fmath": 1627,
+   "fconsts": 210,
+   "strs": 2188,
+   "expr": 2916,
+   "stmt": 2947,
+   "prog": 444,
+   "token": 3544,
+   "repl": 1456,
+   "out": 176,
+   "machine": 1158,
+   "hal_c64": 345
+  },
+  "total": 27329
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 5596534,
+  "BM2": 17320201,
+  "BM3": 71855669,
+  "BM4": 72329780,
+  "BM5": 74793372,
+  "BM6": 111992047,
+  "BM7": 155048832,
+  "BM8": 42390946
+ },
+ "cpuHz": 985248
+}

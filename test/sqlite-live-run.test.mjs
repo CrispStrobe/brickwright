@@ -175,6 +175,22 @@ test('SQL Run works on the selected 386 and respects media policy and active ses
     assert.equal(editor.canRunSqlWorksheet(), false);
 });
 
+test('a SQLite session whose machine stopped is dropped and the example boots a fresh machine', async () => {
+    const run = Function(`return async function () ${runBody};`)();
+    let booted = 0;
+    const editor = {
+        props: {vm: {runtime: {bwSqliteSession: {alive: () => false, run: assert.fail}}}},
+        state: {lang: 'sql', target: 'i80386', libraryProgram: {language: 'sql'}},
+        activeCode: () => 'SELECT 42;',
+        codeDevice() { return this.state.target; },
+        canRunSqlWorksheet: canRun(false),
+        runLibraryProgram: async () => { booted++; }
+    };
+    await run.call(editor);
+    assert.equal(booted, 1);
+    assert.equal(editor.props.vm.runtime.bwSqliteSession, null);
+});
+
 function worksheetGuest (prompts = ['sqlite> ']) {
     const fixture = guest();
     const enter = asciiToScancodes(13);
