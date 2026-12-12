@@ -64,7 +64,7 @@
 **How to resume locally** (details in memory `bw-local-gui-build-and-journeys`):
 1. Run `node scripts/integrate.mjs`.
 2. Run `cd packages/scratch-gui && NODE_OPTIONS=--max-old-space-size=4096 node_modules/.bin/webpack`. Do not use `npm run build:gui`: `~/.npm` is a dangling symlink on this box.
-3. Run `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/mnt/volume1/tmp/claude-1000/pw-browsers/chromium-1255/chrome-linux64/chrome node scripts/verify-llvm-route.mjs --built`. `LLVM_ROUTE_TRACE=1` prints step traces.
+3. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to the shared Chromium executable, then run `node scripts/verify-llvm-route.mjs --built`. `LLVM_ROUTE_TRACE=1` prints step traces.
 4. Before pushing, run `node scripts/test-source.mjs` **and** the repo-wide gates: `test/i18n-no-hardcoded-strings.test.mjs` and `test/gate-coverage.test.mjs`. File-name test subsets miss these.
 
 Notes on the local run:
