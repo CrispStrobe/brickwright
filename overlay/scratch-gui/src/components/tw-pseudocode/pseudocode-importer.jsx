@@ -7584,14 +7584,13 @@ ${pseudo}`;
      * the screen comes back on the compile stage. The interpreter needs the 80186
      * core (ia16 emits LEAVE/PUSH imm/IMUL); the route pins `variant: '80186'`.
      *
-     * Unlike runBasicOn8086 / runBasicOnRealDos (which build a .COM and hand it to
-     * the right-pane debug bench), this route runs entirely here and shows the
-     * captured screen inline in the output area — the same place the BBC/6502
-     * ROM-interpreter path writes to.
+     * The DOS service bench returns the final console output. Publish it in
+     * Controller, with inline output available in embeddings without a dock.
      */
     async runBasicOnDosInterp (code) {
         const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
+        if (!source.trim() || this.state.busy || this.state.running) return;
+        this.disposeCodeRun();
         const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
         if (!build) return;
         this.setState({output: '', running: true, busy: true,
@@ -7612,7 +7611,12 @@ ${pseudo}`;
             if (stage?.exitCode) throw new Error(stage.screen.trim() || `uBASIC exited with code ${stage.exitCode}.`);
             const screen = (stage && stage.screen) || '';
             if (!build.finish()) return;
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
+            const output = screen.trim() || this.L.codeNoOutput;
+            const display = globalThis.window?.bwMountCodeDisplay?.({
+                title: this.basicProfileLabel('i8086-ubasic'), console: true, output
+            });
+            if (display) this._codeRunRequest = {vm: this.props.vm, lang: 'basic', dosBasicDisplay: true, display};
+            this.setState({output: display ? null : output, running: false, busy: false, status: ''});
         } catch (e) {
             if (!build.finish()) return;
             this.setState({output: `Error: ${e.message}`, running: false, busy: false,
@@ -9128,7 +9132,7 @@ ${pseudo}`;
             program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
-        if (this._retroBasicRun) this.disposeCodeRun();
+        if (this._retroBasicRun || this._codeRunRequest?.dosBasicDisplay) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
@@ -12184,9 +12188,11 @@ ${document.code}` : document.code;
         return null;
     }
 
-    basicProfileLabel (id) {
+    basicProfileLabel (id, device = this.codeDevice()) {
         if (id === gwBasicProfile.id) return libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary).title;
-        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id);
+        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id, {
+            device, remoteToolchains: remoteToolchainsAllowed()
+        });
     }
 
     basicGenerationPlaceholder (text) {
@@ -12533,7 +12539,7 @@ ${document.code}` : document.code;
     }
 
     async runGuestBasic (source, profile) {
-        if (this.state.busy || this.state.running || this._unmounted) return;
+        if (this.state.busy || this.state.running || this._unmounted || !remoteMachineImagesAllowed()) return;
         const item = libraryMedia.find(entry => entry.id === profile.guestLibrary);
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
@@ -16898,7 +16904,8 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {basicRunProfile && !basicRunProfile.compiled ? (
+                        {basicRunProfile && !basicRunProfile.compiled &&
+                            (!basicRunProfile.guestLibrary || remoteMachineImagesAllowed()) ? (
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
@@ -17658,7 +17665,8 @@ ${document.code}` : document.code;
                                 {profile.circuitHost && codeDevice ?
                                     `CrispBASIC · ${DEVICE_BY_ID[codeDevice]?.label || codeDevice} (${german ? 'simuliert' : 'simulated'})` :
                                     profile.browser && codeDevice && selectedBasicId === profile.id ?
-                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') : this.basicProfileLabel(profile.id)}
+                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') :
+                                        this.basicProfileLabel(profile.id, profile.device)}
                             </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>

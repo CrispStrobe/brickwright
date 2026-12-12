@@ -48,7 +48,8 @@ export const pybadgeBasicSimulatorProfile = Object.freeze({
 });
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
-export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
+export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true,
+    guestLibrary: 'mikeos-basic'};
 
 export const gwBasicProfile = {
     id: 'gwbasic-dos', device: 'i8086', dialect: 'ms', standalone: true,
@@ -66,6 +67,7 @@ const basicProfiles = [
     {id: 'i8086-dos', device: 'i8086', dialect: 'ms'},
     {id: 'i8086-ubasic', device: 'i8086', dialect: 'ms'},
     gwBasicProfile,
+    mikeosBasicProfile,
     {id: 'pico-bbcbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040'},
     {id: 'pico-piccolo', device: 'pico', dialect: 'piccolo', media: 'piccolobasic-rp2040', standalone: true},
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
@@ -251,7 +253,7 @@ export const basicProfileCompatible = (profile, device) =>
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
 export function standaloneBasicDrafts (buffers) {
-    return Object.fromEntries([...basicProfiles, mikeosBasicProfile, elksBasicProfile].filter(profile => profile.standalone && buffers[profile.id] != null)
+    return Object.fromEntries([...basicProfiles, elksBasicProfile].filter(profile => profile.standalone && buffers[profile.id] != null)
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 
@@ -295,7 +297,7 @@ const basicLabels = {
     bbcz80asm: 'BBC BASIC + Z80 (portable)',
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
-    'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
+    'mikeos-basic': 'MikeOS BASIC', 'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
     [CRISPBASIC_RISCV_PROFILE]: 'CrispBASIC · RISC-V',
     'source:pybadge': 'CrispBASIC · PyBadge (C99 source)',
@@ -313,7 +315,13 @@ const basicLabels = {
     'bbc-c89': 'BBC BASIC (compiled C89)'
 };
 
-export const basicProfileName = id => {
+export const basicProfileName = (id, {device, remoteToolchains = true} = {}) => {
+    if (device && id === MICROBIT_BASIC_SOURCE_PROFILE && !microbitBasicRunAvailable(device, remoteToolchains)) {
+        return 'CrispBASIC · micro:bit V2 (C99 source)';
+    }
+    if (device && id === 'bbc-c99' && (!remoteToolchains || !crispBasicAvrAvailable(device))) {
+        return 'BBC BASIC (C99 source)';
+    }
     const avrDevice = AVR_BASIC_DEVICES.find(device => id === `source:${device}`);
     if (avrDevice && avrBasicRunAvailable(avrDevice)) return `CrispBASIC · ${sourceTargets.get(avrDevice).label}`;
     if (id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable('calliopemini'))
@@ -339,7 +347,7 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
                 run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains) :
             profile.sourceTarget ? {...run(profile.id, basicLabels[profile.id], 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
             profile.compiled && !crispBasicAvrAvailable(device) && !crispBasicStcAvailable(device) ? 'build' :
-                profile.ackTarget ? 'simulator' :
+                profile.guestLibrary ? 'guest' : profile.ackTarget ? 'simulator' :
                 ((profile.browser && !profile.circuitHost) || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages, remoteToolchains})));
     if (device === pybadgeBasicSimulatorProfile.device) {

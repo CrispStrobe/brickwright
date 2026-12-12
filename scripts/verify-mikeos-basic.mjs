@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {mikeosBasicSample} from '../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js';
@@ -41,6 +41,20 @@ const openLesson = async () => {
 };
 try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
+    if (media === '--hosted') {
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        const machine = page.getByTestId('bw-device-select');
+        if (await machine.locator('option[value="i80386"]').isDisabled()) await machine.selectOption('__all_machines__');
+        await machine.selectOption('i80386');
+        await selectCodeLanguage(page, '📺 BAS');
+        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'mikeos-basic');
+        await typeIntoEditor(page, mikeosBasicSample);
+        await page.getByTestId('bw-basic-run').click();
+        await waitText('Tiles across?');
+        await answer('6', '42');
+        console.log('The 80386 Code profile boots the authored MikeOS BASIC listing and accepts Controller keyboard input.');
+        await page.reload({waitUntil: 'domcontentloaded'});
+    }
     const row = await openLesson();
     const run = row.getByRole('button', {name: 'Run', exact: true});
     if (media === '--hosted') {
