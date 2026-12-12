@@ -128,6 +128,9 @@ the original error to Code. Fault tests cover late callbacks after cleanup.
 The PC Controller keyboard now wakes on widget input and retries only while
 input remains queued. The XT keyboard ROM test exercises wake, echo into CGA
 memory, and return to idle. The packaged-app CPU check remains open.
+The machine speaker allocates each oscillator when its voice first sounds.
+Stop and session replacement invalidate pending polls. A headless Chromium
+probe verifies that a Web Audio tone goes silent on Stop and polling ends.
 
 **B9 — The four Electron workshop shortcut test needs a realistic budget.**
 (closed 2026-12-12) `the four workshop shortcuts draw translated headings in the

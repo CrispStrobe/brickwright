@@ -1577,3 +1577,36 @@ for consumer in ack-basic crispbasic logo cowgol pascal; do
 done
 node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --pico --lcd20
 ```
+
+### Native micro:bit V2 SPI and I²C peripherals
+
+The five Circuit cards use P13/P15/P14 for SPI and P12/P16 for the
+separate MAX7219 and MCP3008 chip selects. The MAX7219 output stage
+uses a 74HCT245 at 5 V. P0/P1 run the 3.3 V BH1750, AS5600, and
+SSD1306 bus. Chromium opened each card, loaded its schematic and
+native firmware, observed `BUS OK`, and verified the matrix and OLED.
+
+Each of the five firmware variants passed two cold boots, a detached
+MISO input, held SCL, held SDA, and replay after releasing SCL. Each
+cold boot captured 24 matrix frames, seven ADC frames and 60 I²C
+frames. The longest simulated ADC conversion was 78.9 µs. Live SDA
+release remains open after an observed BH1750 read NACK.
+
+The replay uses LabWired `8a051879`, Board `106e7528724d8dce7a165706a10b19df2cf10d34`
+and Circuit UI `14e9d6f58dbefdb288bfe47c0e594d951babe004`.
+[Board source](https://github.com/CrispStrobe/bw-board/commit/106e7528724d8dce7a165706a10b19df2cf10d34) ·
+[Board CI](https://github.com/CrispStrobe/bw-board/actions/runs/49028542716) ·
+[Breakout drawing and terminals](https://github.com/CrispStrobe/bw-circuit-ui/commit/14e9d6f58dbefdb288bfe47c0e594d951babe004)
+
+| Firmware | SHA-256 |
+| --- | --- |
+| [ack-basic](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-spi-sensors/ack-basic.hex) | `7c8bac94f19aaaa3c6f22b349c19ba3858d02fb79dc5d227ec1ed19ebc99a0f9` |
+| [crispbasic](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-spi-sensors/crispbasic.hex) | `5d8584def7908d3c8fa7ee3d0f93699b7ed0b3689ef708ee243f88dbff60f6a6` |
+| [logo](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-spi-sensors/logo.hex) | `8617d4cb3b87ec1be9c7170779e9c76468b12437af99403ce2f5313ba121b602` |
+| [cowgol](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-spi-sensors/cowgol.hex) | `ffeeab8d3c9531ff8ef47075dd5ddbcc83e1ed2cbf07d09a62703505de4d9922` |
+| [pascal](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-spi-sensors/pascal.hex) | `60992501e114305a884c1d2ad43061e258b61e0f996b684c8daf3a9f58e41876` |
+
+```sh
+node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/spi-sensors.hex microbit-v2
+node scripts/verify-crisplib-microbit-v2-gallery.mjs http://localhost:8676/ --spi-sensors
+```

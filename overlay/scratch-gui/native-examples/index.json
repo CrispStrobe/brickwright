@@ -3288,5 +3288,110 @@
       "introDE": "crisplib-microbit-v2-sensor-snapshots/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SPI and I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 SPI- und I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
+      "rom": "crisplib-microbit-v2-spi-sensors/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-spi-sensors/intro.md",
+      "introDE": "crisplib-microbit-v2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SPI and I²C peripherals · CrispBASIC",
+      "de": "CrispLib micro:bit V2 SPI- und I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
+      "rom": "crisplib-microbit-v2-spi-sensors/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-spi-sensors/intro.md",
+      "introDE": "crisplib-microbit-v2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 SPI and I²C peripherals · CrispLogo",
+      "de": "CrispLib micro:bit V2 SPI- und I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
+      "rom": "crisplib-microbit-v2-spi-sensors/logo.hex",
+      "intro": "crisplib-microbit-v2-spi-sensors/intro.md",
+      "introDE": "crisplib-microbit-v2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 SPI and I²C peripherals · Cowgol",
+      "de": "CrispLib micro:bit V2 SPI- und I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
+      "rom": "crisplib-microbit-v2-spi-sensors/cowgol.hex",
+      "intro": "crisplib-microbit-v2-spi-sensors/intro.md",
+      "introDE": "crisplib-microbit-v2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 SPI and I²C peripherals · ACK Pascal",
+      "de": "CrispLib micro:bit V2 SPI- und I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-spi-sensors/circuit.json",
+      "rom": "crisplib-microbit-v2-spi-sensors/pascal.hex",
+      "intro": "crisplib-microbit-v2-spi-sensors/intro.md",
+      "introDE": "crisplib-microbit-v2-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]
