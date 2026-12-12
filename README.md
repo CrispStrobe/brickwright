@@ -53,7 +53,9 @@ in **Settings → Toolchains → C compilers**.
 For [Clang language tools](docs/CODE-IDE.md#c-with-crispllvm), press
 **Ctrl+Space** for completion or **Ctrl+Shift+Space** inside a call for
 signature help. [Hover and go-to-definition](docs/CODE-IDE.md#clang-symbol-navigation-on-development-builds)
-require a newer adapter than the one in v0.4.0.
+require a newer adapter than the one in v0.4.0. Developers can
+[check navigation with the v0.5.0 candidate](docs/LLVM-WASM-ROADMAP.md#check-navigation-before-changing-the-application-pin)
+without changing the installed version in the app.
 
 Use the WASI console for `printf` or switch to the C++20 libc++ profile
 for `<vector>`, `<string>` and `<algorithm>`. The same pack can compile C for

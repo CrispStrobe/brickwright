@@ -1,0 +1,3 @@
+Wähle **Arduino Uno** oder **Arduino Nano** und wechsle dann zu **Sim**. Das LCD zeigt `CRISP` in der ersten Zeile und `OK` in der zweiten. Am Portexpander leuchtet die LED, die Echtzeituhr beginnt bei Sekunde 12 und am DAC liegen 3,75 V an. Das Programm schreibt den Wert 195 an Adresse 255 in ein EEPROM und prüft den Schreibschutz des zweiten EEPROMs.
+
+Der ATmega328P nutzt A5 für SCL und A4 für SDA. Zwei 4,7-kΩ-Widerstände ziehen die Busleitungen auf 5 V. Die [CrispLib-Anleitung zu AVR und I²C](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-i2c-peripherals.md) enthält alle fünf Programme und die Geräte-APIs.

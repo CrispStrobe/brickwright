@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {circuitGalleryExample, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryBindings} from './helpers/circuit-gallery-bindings.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/${file}`, import.meta.url), 'utf8');
@@ -23,9 +23,9 @@ function fixture ({mounted = true, fetch = async () => ({ok: true, json: async (
         `return event => ${scopeAfter(gui, 'const open = event => {\n            const {detail} = event;')}`)(
         currentRequest, request => { props.circuitCodeExample = request; });
     if (mounted) window.addEventListener('bw-load-circuit-code-example', open);
-    const loadExample = new Function('fetch', 'window', 'circuitGalleryExample', 'normalizeDeviceId', 'requestExampleHandoff', 'resolveExampleBench', 'isDrawingOnlyExample',
+    const loadExample = new Function('fetch', 'window', ...Object.keys(circuitGalleryBindings),
         `return async function (ex, opts) ${scopeAfter(tab, 'async loadExample (ex, opts) {')}`)(
-        fetch, window, circuitGalleryExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench, isDrawingOnlyExample);
+        fetch, window, ...Object.values(circuitGalleryBindings));
     const host = {state: {}, loadExample, readStc() {}, selectKim1() {}, activateCp1Circuit() {},
         retireCircuitDebugger() {}, async applyControllerLayout() {},
         publishExampleTitle(example) { this.title = example.id; },

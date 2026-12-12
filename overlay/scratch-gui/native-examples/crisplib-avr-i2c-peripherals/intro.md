@@ -1,0 +1,3 @@
+Choose **Arduino Uno** or **Arduino Nano**, then switch to **Sim**. The LCD shows `CRISP` on the first row and `OK` on the second. The expander lights its LED, the RTC starts at second 12, and the DAC holds 3.75 V. The program writes byte 195 to address 255 on one EEPROM and verifies that write protection preserves the other EEPROM.
+
+The ATmega328P uses A5 for SCL and A4 for SDA. Two 4.7 kΩ resistors pull the bus lines up to 5 V. See the [CrispLib AVR I²C guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-i2c-peripherals.md) for all five source programs and the device APIs.

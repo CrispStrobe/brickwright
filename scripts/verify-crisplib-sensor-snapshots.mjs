@@ -6,6 +6,8 @@ import {BoardImpl} from 'bw-board/board.js';
 import {registerAllDevices} from 'bw-board/register-all.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
+import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
+import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
 import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
@@ -15,19 +17,22 @@ import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 
 const [profile, path, ...requested] = process.argv.slice(2);
 const config = {eater: EATER6502, gpascal: GPASCAL}[profile];
+const avr = profile === 'uno' || profile === 'nano';
 const g030 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || g030;
 const cases = ['cold-boot-1', 'cold-boot-2', 'wrong-id', 'not-ready', 'crc-first', 'crc-second'];
-assert.ok((config || stm32) && path && requested.every(name => cases.includes(name) || (stm32 && name === 'color-quickstart')),
-    'Usage: node scripts/verify-crisplib-sensor-snapshots.mjs eater|gpascal|stm32f030|stm32g030 FIRMWARE [SCENARIO ...]');
-const rom = await readFile(path);
-if (stm32) {
+assert.ok((config || stm32 || avr) && path && requested.every(name => cases.includes(name) || (stm32 && name === 'color-quickstart')),
+    'Usage: node scripts/verify-crisplib-sensor-snapshots.mjs eater|gpascal|stm32f030|stm32g030|uno|nano FIRMWARE [SCENARIO ...]');
+const rom = avr ? parseIntelHex(await readFile(path, 'utf8')) : await readFile(path);
+if (avr) {
+    assert.ok(rom.length > 8 && rom.length <= 32768);
+} else if (stm32) {
     assert.ok(rom.length > 8 && rom.length <= (g030 ? 32 : 16) * 1024);
     assert.equal(rom.readUInt32LE(0), g030 ? 0x20002000 : 0x20001000);
 } else {
     assert.equal(rom.length, 32768);
 }
-const fixturePath = stm32
+const fixturePath = avr ? `native-examples/crisplib-avr-sensor-snapshots/${profile}.json` : stm32
     ? `native-examples/crisplib-${g030 ? 'stm32g030' : 'stm32'}-sensor-snapshots/circuit.json`
     : 'static/code-examples/crisplib-via-sensor-snapshots-bench.json';
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
@@ -37,7 +42,7 @@ const quickstart = requested.includes('color-quickstart') ? JSON.parse(await rea
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
-const [sclPin, sdaPin] = stm32 ? ['PA0', 'PA1'] : ['via1.PB6', 'via1.PB7'];
+const [sclPin, sdaPin] = avr ? ['A5', 'A4'] : stm32 ? ['PA0', 'PA1'] : ['via1.PB6', 'via1.PB7'];
 const wired = new Set([sclPin, sdaPin]);
 
 function replay(scenario) {
@@ -45,7 +50,8 @@ function replay(scenario) {
     assert.equal(model.netlistError, null);
     const {board} = model;
     const createStm32 = g030 ? createStm32G0Adapter : createStm32F0Adapter;
-    const adapter = stm32 ? createStm32({program: rom}) : createM6502Adapter({config, rom});
+    const adapter = avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: rom}) :
+        stm32 ? createStm32({program: rom}) : createM6502Adapter({config, rom});
     const trace = [];
     let output = '';
     let injected = false;
@@ -99,14 +105,14 @@ function replay(scenario) {
             sample();
         }
     });
-    const deadlineMs = stm32 ? 1000 : 60000;
+    const deadlineMs = stm32 || avr ? 1000 : 60000;
     for (let ms = 0; ms < deadlineMs; ms += 5) {
         adapter.advanceNs(5_000_000);
         if (/SENSOR[ -](OK|ERROR)[^\n]*\n|SENSOR[ -]FAULT\s+-[789](?=\s|$)|\x04/.test(output))
             break;
     }
 
-    if (stm32) {
+    if (stm32 || avr) {
         const pads = board.getPinStates().filter(({pin}) => wired.has(pin));
         assert.equal(pads.length, 2);
         assert.ok(pads.every(({mode}) => mode === 'input'), JSON.stringify(pads));

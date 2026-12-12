@@ -9,6 +9,8 @@ import basic6502Lessons, {electronLessons, w65c02Lessons, z80Lessons} from './co
 import {basicCompactLessons, basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {CRISPBASIC_CPM_PROFILE, crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
+import {BASIC_LLVM_PROFILE, llvmBasicAvailable} from './llvm-wasm/llvm-basic.js';
+import {LLVM_PROFILES} from './llvm-wasm/llvm-route.js';
 
 const lessons = [
     {
@@ -254,7 +256,7 @@ const circuit = [
 
 const c8086 = body => 'extern void bw_print(const char *text);\nextern void bw_print_num(int value);\n\nint main(void) {\n' +
     indent(body, 4) + '\n    return 0;\n}';
-const cRiscv = body => 'int main(void) {\n' +
+const cConsole = body => 'int main(void) {\n' +
     indent(body.replace(/bw_print_num\(([^;]+)\);/g, 'printf("%d\\n", $1);')
         .replace(/bw_print\(("[^"]+")\);/g, 'printf("%s\\n", $1);'), 4) +
     '\n    return 0;\n}';
@@ -337,18 +339,33 @@ const circuitDiagnostics = [
         'ack-basic', 'gpio', false, circuitBudgetSource)
 ];
 
+const wasiConsole = LLVM_PROFILES['wasm32-wasi-console'];
+const wasiCLessons = [
+    ...lessons,
+    {id: 'reading-average', title: {en: 'Average three measurements', de: 'Drei Messwerte mitteln'},
+        c: 'int first = 18, second = 24, third = 30;\nbw_print_num((first + second + third) / 3);'},
+    {id: 'account-balance', title: {en: 'Keep a running balance', de: 'Einen laufenden Kontostand berechnen'},
+        c: 'int balance = 40;\nfor (int debit = 1; debit <= 4; debit++) {\n    balance -= debit;\n    bw_print_num(balance);\n}'}
+];
+
 export const codeExampleStage = [
+    ...(llvmBasicAvailable() ? [
+        ...wasiCLessons.map(lesson => entry(lesson, 'c', '#include <stdio.h>\n\n' + cConsole(lesson.c),
+            null, 'stage', {id: `c-${wasiConsole.route}-${lesson.id}`, routes: [wasiConsole.route], runProfile: wasiConsole.action})),
+        ...[...lessons, ...extraBasicConsoleLessons].map(lesson => entry(lesson, 'basic',
+            numbered(lesson.basic + '\nEND'), null, 'stage', {profile: BASIC_LLVM_PROFILE}))
+    ] : []),
     ...lessons.flatMap(lesson => [
         ...(lesson.pseudocode ? [entry(lesson, 'pseudocode', stageScript(lesson.pseudocode))] : []),
         entry(lesson, 'python', lesson.python),
         entry(lesson, 'javascript', lesson.javascript),
         entry(lesson, 'pseudocode', 'DEVICE I8086\n\n' + stageScript(lesson.dos), 'i8086', 'simulator'),
         entry(lesson, 'python', lesson.python, 'pico', 'simulator'),
-        ...[null, 'z80'].map(machine => entry(lesson, 'c', '#include <stdio.h>\n\n' + cRiscv(lesson.c),
+        ...[null, 'z80'].map(machine => entry(lesson, 'c', '#include <stdio.h>\n\n' + cConsole(lesson.c),
             machine, machine ? 'simulator' : 'stage',
             {routes: ['ack:cpm'], runProfile: machine ? 'bw-ack-run' : 'bw-ack-in-app-cpm-run'})),
         entry(lesson, 'c', c8086(lesson.c), 'i8086', 'simulator', {runProfile: 'bw-run-c-8086'}),
-        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {routes: ['shecc'],
+        entry(lesson, 'c', cConsole(lesson.c), 'riscv32', 'simulator', {routes: ['shecc'],
             runProfile: 'bw-run-c-riscv', riscvCompiler: 'browser'})
     ]),
     ...[...lessons, ...extraBasicConsoleLessons].flatMap(lesson => [

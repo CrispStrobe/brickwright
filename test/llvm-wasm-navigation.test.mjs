@@ -140,3 +140,30 @@ test('mismatched query echoes, ambiguous bodies, foreign tokens and split spans 
         assert.equal(seen.length, 1);
     }
 });
+
+test('navigation qualification rejects unpublished, inconsistent or unknown release bytes before installation', async () => {
+    const {navigationPack} = await import('../scripts/lib/llvm-navigation-pack.mjs');
+    const seen = [];
+    const record = structuredClone(llvmPackRecord());
+    await assert.rejects(navigationPack(undefined, async url => {
+        seen.push(url);
+        return new Response('not published', {status: 404});
+    }), /HTTP 404/);
+    assert.equal(seen.length, 2);
+    assert.ok(seen.some(url => new URL(url).hostname === 'github.com' && url.endsWith('/v0.5.0/manifest.json')));
+    assert.ok(seen.some(url => new URL(url).hostname === 'crispstrobe.github.io' && url.endsWith('/0.5.0/manifest.json')));
+    await assert.rejects(navigationPack(undefined, async url => new Response(url)), /manifests differ/);
+    await assert.rejects(navigationPack(undefined, async () => new Response('{}')), /unexpected published manifest/);
+    assert.deepEqual(llvmPackRecord(), record);
+});
+
+test('a wrong local candidate fails closed without contacting the public mirror', async t => {
+    const {navigationPack} = await import('../scripts/lib/llvm-navigation-pack.mjs');
+    const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
+    const {tmpdir} = await import('node:os');
+    const {join} = await import('node:path');
+    const dir = await mkdtemp(join(tmpdir(), 'llvm-navigation-'));
+    t.after(() => rm(dir, {recursive: true, force: true}));
+    await writeFile(join(dir, 'manifest.json'), JSON.stringify({version: '0.5.0', adapter: '0.8.0'}));
+    await assert.rejects(navigationPack(dir, () => assert.fail('unexpected fetch')), /unexpected main build manifest/);
+});

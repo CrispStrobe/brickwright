@@ -40,7 +40,7 @@ test('only a bound F103 ELF requests the optional mapper before LabWired attachm
         let board, engineNotes;
         const CALLIOPE_BASIC_TARGET = 'calliope-mini-v1';
         const emit = () => {};
-        const finishLabwiredAttach = (...args) => ({firmware: args.at(-1), engineNotes});
+        const finishLabwiredAttach = (...args) => ({firmware: args.at(-1), sessionOptions: args.at(-2), engineNotes});
         return async (built, wasm, createDebugTarget, createDebugSession) => ${body};
     `);
     const events = [];
@@ -56,7 +56,9 @@ test('only a bound F103 ELF requests the optional mapper before LabWired attachm
     for (const [chip, firmware] of [
         ['stm32f103', {...bound, stm32Debug: null}], ['stm32f103', {...bound, format: 'uf2'}], ['stm32f401', bound]
     ]) {
-        await attach(chip, load, () => true)(firmware, {}, target);
+        const attached = await attach(chip, load, () => true)(firmware, {}, target);
+        assert.deepEqual(attached.sessionOptions, chip === 'stm32f103' ?
+            {wallBudgetMs: 6, maxQuantumNs: 250_000} : {});
         assert.deepEqual(events.splice(0), ['target']);
     }
     const result = await attach('stm32f103', load, () => true)(bound, {}, target);

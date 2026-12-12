@@ -41,6 +41,7 @@ on:
       - 'scripts/ci-vendor-pins.mjs'
       - 'scripts/lib/register-gui-scope.mjs'
       - 'test/cardiac-*.test.mjs'
+      - 'test/helpers/circuit-gallery-bindings.mjs'
       - 'test/fixtures/cardiac-lab/**'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
@@ -82,6 +83,7 @@ on:
       - 'scripts/ci-vendor-pins.mjs'
       - 'scripts/lib/register-gui-scope.mjs'
       - 'test/cardiac-*.test.mjs'
+      - 'test/helpers/circuit-gallery-bindings.mjs'
       - 'test/fixtures/cardiac-lab/**'
   workflow_dispatch:
 

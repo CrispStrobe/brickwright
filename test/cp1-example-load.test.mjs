@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, isAtmega328pCircuitFirmware, isDrawingOnlyExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource} from '../overlay/scratch-gui/src/lib/cp1-project.js';
 import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 
@@ -43,8 +43,10 @@ function cp1Loader (applyControllerLayout = async () => false, confirmAsync = as
     const Event = class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } };
     Object.assign(host, new Function('window', 'localStorage', 'fetch', 'CustomEvent', 'normalizeDeviceId', 'circuitGalleryExample',
         'CP1_WORKSPACE_KEY', 'cp1WorkspaceWithSource', 'confirmTrainerDraftReplacement', 'confirmAsync', 'navigator',
+        'isAtmega328pCircuitFirmware', 'isDrawingOnlyExample',
         `return {${activate}, ${retire}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value, circuitGalleryExample,
-        CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, confirmTrainerDraftReplacement, confirmAsync, {language: 'en'}));
+        CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, confirmTrainerDraftReplacement, confirmAsync, {language: 'en'},
+        isAtmega328pCircuitFirmware, isDrawingOnlyExample));
     const load = (entry, data, opts) => {
         circuit = {wires: [], ...data};
         return host.loadExample({...entry, files: {...entry.files, circuit: 'bench.json'}}, {circuitOnly: true, ...opts});

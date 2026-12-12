@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
-import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryBindings} from './helpers/circuit-gallery-bindings.mjs';
 import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 const {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} = CardiacProject;
 
@@ -67,11 +67,11 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
         'retireCircuitDebugger'].map(method);
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection', '_onKim1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
-        'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
+        ...Object.keys(circuitGalleryBindings), 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
         'confirmTrainerDraftReplacement',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        circuitGalleryExample, normalizeDeviceId, confirmAsync, {language: 'en'}, isCardiacFace, panel => panel.toJSON(),
+        ...Object.values(circuitGalleryBindings), confirmAsync, {language: 'en'}, isCardiacFace, panel => panel.toJSON(),
         confirmTrainerDraftReplacement);
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};

@@ -1,0 +1,145 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 95,
+      "y": 134,
+      "terminals": [
+        "p0",
+        "p1",
+        "p2",
+        "p8",
+        "p12",
+        "p16",
+        "3v_l",
+        "gnd_l",
+        "3v_r",
+        "gnd_r"
+      ],
+      "params": {}
+    },
+    {
+      "id": "ground",
+      "kind": "gnd",
+      "x": 245,
+      "y": 330,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "x": 292,
+      "y": 100,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {}
+    },
+    {
+      "id": "limit",
+      "kind": "resistor",
+      "x": 296,
+      "y": 194,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 330
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 427,
+      "y": 194,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "vForward": 2
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "mcu-gnd_l-ground-gnd",
+      "from": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p0-button-a",
+      "from": {
+        "part": "mcu",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      },
+      "color": "green"
+    },
+    {
+      "id": "button-b-ground-gnd",
+      "from": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-p16-limit-a",
+      "from": {
+        "part": "mcu",
+        "terminal": "p16"
+      },
+      "to": {
+        "part": "limit",
+        "terminal": "a"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "limit-b-led-anode",
+      "from": {
+        "part": "limit",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "led-cathode-ground-gnd",
+      "from": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "to": {
+        "part": "ground",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    }
+  ]
+}

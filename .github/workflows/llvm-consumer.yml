@@ -10,8 +10,15 @@ on:
       - 'scripts/verify-llvm-consumer.mjs'
       - 'scripts/verify-llvm-mos-consumer.mjs'
       - 'scripts/lib/llvm-navigation.mjs'
+      - 'scripts/lib/llvm-navigation-pack.mjs'
+      - 'scripts/verify-llvm-navigation.mjs'
       - 'test/llvm-wasm-*.test.mjs'
   workflow_dispatch:
+    inputs:
+      published_navigation:
+        type: boolean
+        description: Check the v0.5.0 release and Pages mirror before changing the app pin
+        default: false
 
 permissions:
   contents: read
@@ -71,6 +78,11 @@ jobs:
           node scripts/generate-runtime-package-inventory.mjs --check
           node --test test/llvm-wasm-{check,completion,navigation,pack,pack-panel,route,stm32}.test.mjs \
             test/code-language-service-profile.test.mjs test/debug-runner-labwired-firmware-route.test.mjs
+      - name: Verify published v0.5.0 navigation offline in a fresh tab
+        if: inputs.published_navigation
+        run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
+          node scripts/verify-llvm-navigation.mjs --published
       - name: Verify the release before extracting it
         run: |
           node --input-type=module <<'JS'

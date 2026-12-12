@@ -2,6 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {LLVM_FILENAME, LLVM_PRODUCER, llvmBuildRequest, llvmProblemValue, llvmProfile, llvmProfileForRoute, runLlvmExport}
     from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-route.js';
+import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {BASIC_LLVM_PROFILE} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-basic.js';
 import {normalizeCodeProblems} from '../overlay/scratch-gui/src/lib/code-problems.js';
 import {requireLlvm, validateCodeDocumentShape} from '../overlay/scratch-gui/src/lib/code-source-document-record.js';
 import {selectLlvmBuild, clearLlvmBuild} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -23,6 +26,28 @@ test('the WASI console profile runs main via crt1 (no exports) and maps to its o
     assert.equal(llvmProfileForRoute('llvm-wasi').id, 'wasm32-wasi-console');
     assert.equal(llvmProfileForRoute('llvm-wasm').id, 'wasm32-freestanding');
     assert.equal(llvmProfileForRoute('direct-c'), null);
+});
+
+test('the WASI C and compiled BASIC catalogs each offer twelve route-specific lessons', () => {
+    const {route, action} = llvmProfile('wasm32-wasi-console');
+    const specs = [
+        {language: 'c', route, prefix: `c-${route}-`, runProfile: action},
+        {language: 'basic', route: BASIC_LLVM_PROFILE, prefix: `basic-${BASIC_LLVM_PROFILE}-`,
+            basicProfile: BASIC_LLVM_PROFILE}
+    ];
+    for (const {language, route, prefix, ...profile} of specs) {
+        const scope = {machine: 'stage', language, ...profile};
+        assert.ok(codeLanguageRoutes(language, null).some(option => option.id === route));
+        const lessons = examplesForCode.filter(example => example.id.startsWith(prefix));
+        assert.equal(new Set(lessons.map(({title}) => title.en)).size, 12);
+        for (const lesson of lessons) {
+            assert.ok(matchesCodeExampleScope(lesson, scope), lesson.id);
+            assert.equal(matchesCodeExampleScope(lesson, {...scope, machine: 'arduino-uno'}), false, lesson.id);
+            assert.equal(matchesCodeExampleScope(lesson, language === 'c' ?
+                {...scope, runProfile: llvmProfile('wasm32-freestanding').action} :
+                {...scope, basicProfile: 'crispbasic'}), false, lesson.id);
+        }
+    }
 });
 
 test('Clang diagnostics become located Problems on editor.c; link errors stay unlocated', () => {
@@ -107,4 +132,26 @@ test('every LLVM profile names the Run button the Code toolbar keys its choice b
         importer.indexOf('    setCodeActionPreference (key, selected) {'));
     assert.match(preference, /llvmProfile\(this\.state\.codeDocument\.llvm\.profile\)[^\n]*\.action/);
     assert.doesNotMatch(preference, /return LLVM_ROUTE_ID/);
+});
+
+test('the remaining LLVM and MikeOS galleries have twelve profile-specific titles', async () => {
+    const {examplesForCode, matchesCodeExampleScope} = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
+    const scopes = [
+        ['stage', 'wasm'], ['stage', 'cxx'], ['stage', 'libcxx'], ['stage', 'stm32'],
+        ['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['atmega328p', 'avr'], ['eater6502', 'mos']
+    ];
+    for (const [machine, route] of scopes) {
+        const runProfile = route === 'wasm' ? 'bw-run-c-llvm' : `bw-run-c-llvm-${route}`;
+        const examples = examplesForCode.filter(example => example.runProfile === runProfile &&
+            matchesCodeExampleScope(example, {machine, language: 'c', runProfile}));
+        assert.equal(new Set(examples.map(example => example.title.en)).size, 12, `${machine}/${route}`);
+        assert.ok(examples.every(example => example.routes.includes('llvm-' + route)));
+        assert.ok(examples.every(example => !matchesCodeExampleScope(example,
+            {machine, language: 'c', runProfile: 'bw-ack-run'})));
+    }
+    const examples = examplesForCode.filter(example => example.profile === 'mikeos-basic' &&
+        matchesCodeExampleScope(example, {machine: 'i80386', language: 'basic', basicProfile: 'mikeos-basic'}));
+    assert.equal(new Set(examples.map(example => example.title.en)).size, 12);
+    assert.ok(examples.every(example => !matchesCodeExampleScope(example,
+        {machine: 'i80386', language: 'basic', basicProfile: 'gwbasic-dos'})));
 });

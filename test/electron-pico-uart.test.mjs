@@ -6,6 +6,7 @@ import test from 'node:test';
 import {setImmediate as tick, setTimeout as delay} from 'node:timers/promises';
 import {picoEdition, picoListing, picoVdu} from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js';
 import {PicoUart} from '../overlay/scratch-gui/src/lib/bw-basic/pico-uart.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const profile = {id: 'pico-bbcbasic', dialect: 'bbc', media: 'picobb-rp2040'};
 const gui = new URL('../overlay/scratch-gui/', import.meta.url);
@@ -254,7 +255,7 @@ test('Stop, EOF, incomplete frames and file requests discard queued keys and sil
 
 test('Code owns the port selector, prompt, VDU and Direct keys until Stop or a source change', async () => {
     const {codeDocumentEditorClass, codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
-    const src = await readFile(new URL('src/components/tw-pseudocode/pseudocode-importer.jsx', gui), 'utf8');
+    const src = readPseudocodeImporterSource();
     // disposeCodeRun closes the Z80-bench BBC BASIC screen face since #2647.
     const methods = ['async runPicoCompanion (profile) {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {',
         'syncCodeRunRoute () {', 'directBasicKey (event) {'].map(key => codeEditorMethod(src, key)).join('\n');

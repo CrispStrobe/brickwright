@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {clearControllerPanel, installControllerLayout} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
-import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryBindings} from './helpers/circuit-gallery-bindings.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const TAB = join(ROOT, 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -42,7 +42,13 @@ function extractBlock () {
     assert.ok(start > 0 && tryStart > start && warn > anchor, 'the block no longer sits in its own try/catch');
     const end = src.indexOf('}', src.indexOf('\n', warn)) + 1;
     assert.ok(setupStart > 0 && setupEnd > setupStart, 'the wired boot decision is missing');
-    return src.slice(setupStart, setupEnd) + src.slice(start, end);
+    const avrStart = src.indexOf('const avrImage = isAtmega328pCircuitFirmware(ex);');
+    const avrEnd = src.indexOf(';', avrStart) + 1;
+    assert.ok(avrStart > 0 && avrEnd > avrStart && avrEnd < setupStart, 'the AVR image decision is missing');
+    const boardMatcher = scopeAfter(src, 'const matchesFirmwareBoard = (part, device) => {');
+    return `const matchesFirmwareBoard = (part, device) => ${boardMatcher};
+` +
+        src.slice(avrStart, avrEnd) + src.slice(setupStart, setupEnd) + src.slice(start, end);
 }
 
 /** Run the ROM preparation block against an example and its circuit. */
@@ -58,12 +64,33 @@ async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampl
     const warnings = [];
     const fakeConsole = {warn: (...a) => warnings.push(a.join(' '))};
     const fn = new Function('ex', 'data', 'fetch', 'console', 'supportsWiredExampleBoot', 'opts',
-        `return (async function () { const isCurrent = () => true; ${body}; return {wiredMedia, directMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
-    const result = await fn(ex, {parts}, fetch, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware});
+        ...Object.keys(circuitGalleryBindings),
+        `return (async function () {
+            const isCurrent = () => true;
+            const pick = normalizeDeviceId(opts.device);
+            ${body};
+            return {wiredMedia, directMedia, mediaError};
+        }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
+    const result = await fn(ex, {parts}, fetch, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware},
+        ...Object.values(circuitGalleryBindings));
     return {fetched, warnings, ...result};
 }
 
 describe('an example that declares a ROM loads it', () => {
+    test('a shared ATmega328P HEX is staged for the selected Nano', async () => {
+        const hexImage = new TextEncoder().encode(':00000001FF\n');
+        const {directMedia, fetched} = await runBlock({
+            ex: {id: 'avr-lesson', authored: 'arduino-uno', firmwareChip: 'atmega328p',
+                files: {rom: 'avr-lesson/program.hex'}},
+            parts: [{kind: 'arduino_nano'}],
+            opts: {device: 'arduino-nano'},
+            romBytes: hexImage
+        });
+        assert.deepEqual(fetched, ['examples/avr-lesson/program.hex']);
+        assert.deepEqual(directMedia, {format: 'firmware', kind: 'avr8js', keepCircuitView: true, startPaused: true,
+            firmware: {name: 'program.hex', device: 'arduino-nano', bytes: hexImage}});
+    });
+
     test('a 6502 bench stages its own image for the direct media path', async () => {
         const {directMedia, fetched} = await runBlock({
             ex: {id: 'eater6502-blink', files: {rom: 'eater6502-blink/rom.bin'}},
@@ -412,7 +439,7 @@ test('a valid gallery Controller layout replaces the old controls and enters Pla
 for (const outcome of ['layout success', 'layout failure', 'ROM success', 'ROM failure']) {
     test(`an older gallery ${outcome} leaves the newer circuit, Controller and title in place`, async () => {
         const source = readFileSync(TAB, 'utf8');
-        const program = new Function('fetch', 'clearControllerPanel', 'installControllerLayout', 'circuitGalleryExample', 'normalizeDeviceId', 'window',
+        const program = new Function('fetch', 'clearControllerPanel', 'installControllerLayout', ...Object.keys(circuitGalleryBindings), 'window',
             `class Gallery {
                 async loadExample (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')}
                 retireCircuitDebugger (projectReplaced = false) ${scopeAfter(source, 'retireCircuitDebugger (projectReplaced = false) {')}
@@ -438,7 +465,7 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success', 'ROM f
             if (file.endsWith('rom.bin')) return {ok: true, arrayBuffer: async () => Uint8Array.of(42).buffer};
             return {ok: true, json: async () => ({parts: [{id, kind: 'w65c02'}], wires: []})};
         };
-        const host = program(fetch, clearControllerPanel, installControllerLayout, circuitGalleryExample, normalizeDeviceId,
+        const host = program(fetch, clearControllerPanel, installControllerLayout, ...Object.values(circuitGalleryBindings),
             {dispatchEvent: event => events.push(event)});
         const controllerPanel = new ControllerPanel();
         host.props = {vm: {runtime: {controllerPanel, stc: {}}}};

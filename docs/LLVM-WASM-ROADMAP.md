@@ -33,6 +33,34 @@ requires adapter 0.8.0 or later and a Worker advertising the requested
 operations. The released v0.4.0 journey checks that those controls stay
 hidden. Completion, signature help and syntax checks work with v0.4.0.
 
+### Check navigation before changing the application pin
+
+Use Node 24, `playwright-core` and Chromium. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if using a system browser. Both commands
+serve a temporary test inventory on loopback. The production inventory stays
+on v0.4.0.
+
+1. Extract the `llvm-01-qualification` artifact from [CrispLLVM main run
+   48941474097](https://github.com/CrispStrobe/CrispLLVM/actions/runs/48941474097).
+   Run `node scripts/verify-llvm-navigation.mjs --candidate /path/to/crispllvm-wasm-minimal`.
+   The verifier checks the original manifest and computes the expected v0.5.0
+   digest by changing the version in memory. Chromium installs the original
+   CI package. Its receipt says `main-build`.
+2. After publication, run `node scripts/verify-llvm-navigation.mjs --published`
+   or select `published_navigation` in the **CrispLLVM consumer** workflow.
+   This requires identical release and Pages manifests with the reviewed
+   v0.5.0 digest. Chromium then installs every file from Pages. Its receipt
+   says `pages-and-release`. Missing assets fail this check.
+
+The check opens a fresh tab, loads the Code modules, stops the local server
+and disables networking. With the IndexedDB compiler, C hover must name
+`calc.h` and the definition must select `scale` in `calc.c` after a Unicode
+comment. An edit invalidates the old result and moves the selection. Two
+bodies must suppress the jump. A C++20 call must select the integer overload.
+The two-unit C build returns 42 with zero offline HTTP requests. This covers
+the language service and compiler. The assembled editor journey remains a
+separate check when updating the pin.
+
 The numbered tasks below describe acceptance criteria. Follow the
 [supplier plan](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md)
 for individual backend and release status.
