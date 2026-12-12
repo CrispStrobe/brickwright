@@ -3963,7 +3963,10 @@ ${pseudo}`;
                 'Running. Click the screen to type.' + (tab ? ' Use Home for Tab.' : '')});
             await session.promise;
         } catch (error) {
-            if (owns()) this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
+            if (owns()) {
+                this.closeRetroScreen();
+                this.setState({cpcFrame: null, status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
+            }
         } finally {
             run.session = null;
             if (owns()) {
