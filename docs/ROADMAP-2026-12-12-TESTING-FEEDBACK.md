@@ -97,12 +97,15 @@ Done when: the micro:bit offers its in-app interpreter without requiring a
 circuit, or the message names exactly which circuit it needs.
 
 **B8 — The packaged app must idle cool.**
-The ad-hoc-signed Mac app, opened once and left alone, held 152 % CPU for nine
-hours in a smoke test on 2026-12-12, on a machine that was otherwise busy but
-not running a program.
-Done when: a packaged app left on the start screen idles under 5 % CPU for
-ten minutes (`top -l 600 -pid <pid>`), and the same is true with the Code tab
-open and no program running.
+An app instance opened on 2026-12-11 held 152 % CPU for nine hours. The build
+from main cbba81fe3 (2026-12-12) does not reproduce it: left on the start
+screen it settles at 2.4 % CPU / 92 MB from the external SSD and ~5 % / 107 MB
+from `/Applications` on first load. So the report narrows to "a run left
+spinning", most likely a program whose worker kept ticking after its panel was
+gone.
+Done when: a run stopped, closed or replaced by a machine switch leaves no
+worker ticking (`top -l 120 -pid <pid>` after Stop), and the start screen
+stays under 5 % for ten minutes with the Code tab open.
 
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
