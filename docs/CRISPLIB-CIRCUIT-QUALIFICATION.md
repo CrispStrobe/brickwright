@@ -75,6 +75,31 @@ Extract the browser download, follow its build instructions, then replay
 the image with
 `node scripts/verify-crisplib-lcd20-firmware.mjs /path/to/build/crispbasic.bin stm32f030 BRICKLAB`.
 
+### Import a local build onto the same circuit
+
+Open the wired bench in Circuit, then edit the CrispBASIC source in Code.
+Export the firmware project for that board. With a wired circuit open, the
+archive includes the current `circuit.json` and a build profile that records
+the wiring and provider. Extract the archive and run `sh build.sh` with
+the local compiler and toolchain described in its README. Node.js writes
+`build/crispbasic-result.json` after the native build.
+
+Back in the same project, choose **Load rebuilt CrispLib firmware…** in
+the Code menu and select that result file. The editor checks the source,
+circuit, provider, board and image before handing the result to the native
+loader. Start Sim to run the loaded image. Repeat the export when you
+change the BASIC program or the wiring.
+
+The December 12 headless checks passed packing and importing existing
+images for all 16 profiles. Two actual exports using the Uno L293D recipe
+were rebuilt with AVR GCC and imported by the same result reader. Wired
+bw-board replay measured 200.05 ms and 320.05 ms of forward motion for the
+two edits. Both replays also checked reverse, brake, coast, and enable
+release after a Timer 1 fault. The gallery catalog passed all seven tests.
+
+The full editor import, Stop, project save and reopen checks remain open
+in [Circuit delivery tasks](../PLAN.md#circuit-delivery-tasks).
+
 ## Initial wired Circuit qualification
 
 Qualified on 6 December 2026 using Brickwright's installed bw-board
