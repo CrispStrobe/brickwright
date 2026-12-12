@@ -4045,7 +4045,7 @@ class PseudocodeImporter extends React.Component {
         if (original.trim() && !(await confirmAsync(this.L.asmExampleReplace))) return;
         if (!current()) return;
         this._asmStarterRequest = null;
-        this.applyAsmExample(example, family ? blinkSource(family) : example.source, blinkMachine);
+        this.applyAsmExample(example, example.source, blinkMachine);
         return true;
     }
 
@@ -6024,7 +6024,7 @@ ${pseudo}`;
                 this.setState({status: this.L.stError(error.message)});
                 return;
             }
-            if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family), machine);
+            if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family, machine.device), machine);
             else this.assembleAndRun(machine);
         });
     }
@@ -6204,7 +6204,7 @@ ${pseudo}`;
             }
         }
         const machine = chosenMachine || active?.machine;
-        const source = family === 'any' && machine ? blinkSource(machine.family) : blinkProgramSource(originalSource || '', family);
+        const source = family === 'any' && machine ? blinkSource(machine.family, machine.device) : blinkProgramSource(originalSource || '', family);
         if (!source || !source.trim()) {
             build.finish();
             this.setState({busy: false, status: this.L.asmWriteFirst});
@@ -6413,7 +6413,7 @@ ${pseudo}`;
         beforeInstall();
         if (machine.family === '8051') {
             data.parts = data.parts.map(part => part.kind === 'mcu' ?
-                {...part, params: {...part.params, chip: machine.device}} : part);
+                {...part, params: {...part.params, chip: machine.device, device: machine.device.toUpperCase()}} : part);
         }
         // Keep the request live through the Designer's asynchronous install.
         // On Stop, revoke authority before a delayed acknowledgement arrives.
