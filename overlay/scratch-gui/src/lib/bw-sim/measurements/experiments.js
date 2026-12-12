@@ -42,7 +42,9 @@ export const canonicalRecordingDefinition = definition => {
     const d = measurementDefinitions([definition])[0];
     return {id: d.id, kind: d.kind, label: d.label, targets: d.targets || [], joint: d.joint || '', rope: d.rope || '', binding: d.binding || ''};
 };
-export const recordingDefinitionIdentity = definitions => JSON.stringify(definitions.map(({label, ...identity}) => identity));
+export const recordingDefinitionIdentity = definitions => JSON.stringify(definitions
+    .map(({label, ...identity}) => identity)
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 export const recordingModelIdentity = run => run.canonicalModelSha256 || run.modelSha256;
 const definitionsOf = definitions => {
     if (!Array.isArray(definitions) || !definitions.length || definitions.length > RECORDING_TRACE_LIMIT) fail('needs 1-4 definitions');

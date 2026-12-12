@@ -30,11 +30,13 @@ export const createMeasurementHistory = () => {
                 previousRows = rows;
                 return snapshot();
             }
-            if (rows === previousRows || !Array.isArray(rows) || !Number.isFinite(time) || time < 0) {
-                return snapshot();
+            if (!Number.isFinite(time) || time < 0) return snapshot();
+            if (previousTime !== undefined && time < previousTime) {
+                for (const h of traces.values()) h.points = [];
+                previousTime = time;
             }
+            if (rows === previousRows || !Array.isArray(rows)) return snapshot();
             previousRows = rows;
-            if (previousTime !== undefined && time < previousTime) for (const h of traces.values()) h.points = [];
             previousTime = time;
             for (const d of allowed) {
                 const h = traces.get(d.id), row = rows.find(r => r.id === d.id);
