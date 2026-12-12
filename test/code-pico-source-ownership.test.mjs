@@ -20,7 +20,7 @@ const signatures = [
     'async writePicoProgram (build, transport, createPicoRepl, source) {',
     'async writeFirmwareWhenAvailable (build, write) {',
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
-    'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
+    'stopCodeRun () {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
         '        keepPythonDraft = false} = {}) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
