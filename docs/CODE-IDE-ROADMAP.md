@@ -227,11 +227,25 @@ affect a replacement run. A language label never implies universal debugging.
 
 ### CrispBASIC graphics on simulated boards
 
-The isolated Scratch-stage route runs full BBCSDL in a Controller Widget. The
-ordinary web preview uses the partial VDU canvas when isolation is unavailable.
-The PyBadge and micro:bit V2 SDK compilers already emit the VDU bytes for
-`MODE`, `GCOL`, `MOVE` and `DRAW`. Their firmware routes currently expose
-serial and GPIO.
+The isolated Scratch-stage route runs full BBCSDL in a Controller widget.
+Choose **Run SDL in app with Arcade controls** and load **Move a pixel with the
+Arcade controls** for a 160 × 120 screen with D-pad and A/B input.
+
+PyBadge and micro:bit V2 run compiled BASIC firmware in their board simulators.
+The serial widget can show the same firmware output as a VDU display. The
+isolated preview uses BBCSDL. The ordinary preview uses the partial VDU canvas.
+The physical display models are independent of this serial display. **Draw a
+line and rectangle on the PyBadge TFT** sends SPI display commands from the
+firmware. **Scan the 5 × 5 LED matrix** uses the simulated micro:bit GPIO
+multiplexer. A reverses the scan and B reduces the brightness.
+
+Native simulator probes verified PyBadge TFT colour and edge coverage, and the
+micro:bit matrix scan, brightness, clear, buttons and transmitted serial.
+Physical-board execution remains unqualified. The micro:bit receive probe
+found that LabWired queues bytes without waking the legacy UART receive
+interrupt used by the Arduino driver. Close that gap in the pinned LabWired
+engine and repeat a native BASIC `INPUT` round trip. The acceptance check sends
+`7\r` with the matrix animation active and observes the guest echo the value.
 
 1. **Render firmware VDU in Controller.** Add a byte-preserving subscription at
    the LabWired serial boundary in
