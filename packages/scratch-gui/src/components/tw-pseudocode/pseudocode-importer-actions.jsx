@@ -2632,14 +2632,13 @@ ${pseudo}`;
      * the screen comes back on the compile stage. The interpreter needs the 80186
      * core (ia16 emits LEAVE/PUSH imm/IMUL); the route pins `variant: '80186'`.
      *
-     * Unlike runBasicOn8086 / runBasicOnRealDos (which build a .COM and hand it to
-     * the right-pane debug bench), this route runs entirely here and shows the
-     * captured screen inline in the output area — the same place the BBC/6502
-     * ROM-interpreter path writes to.
+     * The DOS service bench returns the final console output. Publish it in
+     * Controller, with inline output available in embeddings without a dock.
      */
     async runBasicOnDosInterp (code) {
         const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
+        if (!source.trim() || this.state.busy || this.state.running) return;
+        this.disposeCodeRun();
         const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
         if (!build) return;
         this.setState({output: '', running: true, busy: true,
@@ -2660,7 +2659,12 @@ ${pseudo}`;
             if (stage?.exitCode) throw new Error(stage.screen.trim() || `uBASIC exited with code ${stage.exitCode}.`);
             const screen = (stage && stage.screen) || '';
             if (!build.finish()) return;
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
+            const output = screen.trim() || this.L.codeNoOutput;
+            const display = globalThis.window?.bwMountCodeDisplay?.({
+                title: this.basicProfileLabel('i8086-ubasic'), console: true, output
+            });
+            if (display) this._codeRunRequest = {vm: this.props.vm, lang: 'basic', dosBasicDisplay: true, display};
+            this.setState({output: display ? null : output, running: false, busy: false, status: ''});
         } catch (e) {
             if (!build.finish()) return;
             this.setState({output: `Error: ${e.message}`, running: false, busy: false,
@@ -3961,15 +3965,12 @@ ${pseudo}`;
         }
     },
 
-    /**
-     * Run CPCBasic (Locomotive BASIC 1.1) in a worker on the Scratch stage
-     * console. Frames are bounded RGBA images of the CPC screen.
-     */
     async runCpcBasicSession (request, code, onFrame) {
         const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
         const session = createCodeExecutionSession({
             code,
             workerSource: () => createCpcBasicWorkerSource(),
+            keyboard: true,
             onFrame: frame => { if (ownsRequest() && this._codeSession === session) onFrame(frame); },
             onOutput: output => {
                 if (ownsRequest() && this._codeSession === session) this.setState(() =>
@@ -5870,7 +5871,7 @@ ${document.code}` : document.code;
     },
 
     async runGuestBasic (source, profile) {
-        if (this.state.busy || this.state.running || this._unmounted) return;
+        if (this.state.busy || this.state.running || this._unmounted || !remoteMachineImagesAllowed()) return;
         const item = libraryMedia.find(entry => entry.id === profile.guestLibrary);
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();

@@ -137,7 +137,7 @@ export default function ScreenFace ({title, help, locale, mode = 'play', frames,
     };
     React.useEffect(() => releaseAll, []);
     const keyEvent = (event, pressed) => {
-        if (!play || !onKey || event.target !== face.current) return;
+        if (!play || !onKey || event.target !== face.current || event.key === 'Tab') return;
         if (pressed && (event.metaKey || event.ctrlKey || event.altKey)) return;
         event.preventDefault();
         if (joy && joyOn && JOY_KEYS[event.key]) {

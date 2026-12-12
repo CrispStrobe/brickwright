@@ -5756,7 +5756,8 @@ class PseudocodeImporter extends React.Component {
             program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
-        if (this._retroBasicRun) this.disposeCodeRun({retainBbcScreen: true});
+        if (this._codeRunRequest?.dosBasicDisplay) this.disposeCodeRun();
+        else if (this._retroBasicRun) this.disposeCodeRun({retainBbcScreen: true});
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
@@ -5931,6 +5932,31 @@ class PseudocodeImporter extends React.Component {
                 </div>
             </form>
         </dialog>, document.body);
+    }
+
+    /**
+     * Run CPCBasic (Locomotive BASIC 1.1) in a worker on the Scratch stage
+     * console. Frames are bounded RGBA images of the CPC screen.
+     */
+    handleCpcBasicScreenKey (request, key) {
+        const session = this._codeSession;
+        if (!session || this._unmounted || this._codeRunRequest !== request || this.props.vm !== request.vm) return;
+        const input = this.state.codeInput;
+        const character = key.length === 1;
+        if (!input || input.runId !== session.id) {
+            const cpcKey = {Enter: '\r', Backspace: '\x7f', Escape: '\x1b'}[key];
+            if (character || cpcKey) session.sendKey(character ? key : cpcKey);
+            return;
+        }
+        if (key === 'Enter') {
+            this.submitCodeInput(null, input);
+        } else if (character || key === 'Backspace') {
+            this.setState(state => {
+                if (this._codeRunRequest !== request || state.codeInput !== input) return null;
+                const line = state.codeInputValue;
+                return {codeInputValue: character ? (line + key).slice(0, 65536) : line.slice(0, -1)};
+            });
+        }
     }
 
     runCpcBasicSession (...args) { return importerAction(this, 'runCpcBasicSession', args); }
@@ -7011,9 +7037,11 @@ class PseudocodeImporter extends React.Component {
         return null;
     }
 
-    basicProfileLabel (id) {
+    basicProfileLabel (id, device = this.codeDevice()) {
         if (id === gwBasicProfile.id) return libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary).title;
-        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id);
+        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id, {
+            device, remoteToolchains: remoteToolchainsAllowed()
+        });
     }
 
     basicGenerationPlaceholder (text) {
@@ -7628,8 +7656,10 @@ class PseudocodeImporter extends React.Component {
             const de = pickLocale(this.props.locale) === 'de';
             const release = this._retroScreenRelease = window.bwMountScreenSession?.({
                 face: 'cpc', title: this.basicProfileLabel(profile), frames,
-                help: de ? 'CPCBasic führt Locomotive BASIC in JavaScript aus; INPUT fragt im Code-Tab.' :
-                    'CPCBasic runs Locomotive BASIC in JavaScript; INPUT asks in the Code tab.'
+                keyDown: key => this.handleCpcBasicScreenKey(request, key),
+                keyUp: () => {}, // CPCBasic consumes characters on key-down.
+                help: de ? 'Klicke zum Tippen auf den Bildschirm. Eingaben sind auch im Code-Tab möglich.' :
+                    'Click the screen to type. You can also enter input in the Code tab.'
             }) || null;
             return this.runCpcBasicSession(request, code, cpcFrame => {
                 if (this._codeRunRequest !== request) return;
@@ -10201,7 +10231,8 @@ class PseudocodeImporter extends React.Component {
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {basicRunProfile && !basicRunProfile.compiled ? (
+                        {basicRunProfile && !basicRunProfile.compiled &&
+                            (!basicRunProfile.guestLibrary || remoteMachineImagesAllowed()) ? (
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
@@ -10985,7 +11016,8 @@ class PseudocodeImporter extends React.Component {
                                 {profile.circuitHost && codeDevice ?
                                     `CrispBASIC · ${DEVICE_BY_ID[codeDevice]?.label || codeDevice} (${german ? 'simuliert' : 'simulated'})` :
                                     profile.browser && codeDevice && selectedBasicId === profile.id ?
-                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') : this.basicProfileLabel(profile.id)}
+                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') :
+                                        this.basicProfileLabel(profile.id, profile.device)}
                             </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>
@@ -12023,7 +12055,9 @@ class PseudocodeImporter extends React.Component {
                         <label htmlFor="bw-code-input-answer" style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>
                             {codeInput.prompt || this.L.codeInput}
                         </label>
-                        <input id="bw-code-input-answer" type="text" autoFocus autoComplete="off" maxLength={65536}
+                        <input id="bw-code-input-answer" type="text"
+                            autoFocus={cpcFrameProfile !== 'cpcbasic' || !this._retroScreenRelease}
+                            autoComplete="off" maxLength={65536}
                             value={this.state.codeInputValue}
                             onChange={event => {
                                 const value = event.target.value;
