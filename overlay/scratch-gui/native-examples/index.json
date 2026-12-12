@@ -2170,6 +2170,51 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-stc89-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 button and LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/ack-basic.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-button-led-cowgol",
+    "title": {
+      "en": "CrispLib STC89 button and LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/cowgol.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 button and LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/crispbasic.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-stc89-button-led-pascal",
     "title": {
       "en": "CrispLib STC89 button and LED · ACK Pascal"
@@ -2181,6 +2226,51 @@
       "circuit": "crisplib-stc89-button-led/circuit.json",
       "rom": "crisplib-stc89-button-led/pascal.ihx",
       "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/ack-basic.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-cowgol",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/cowgol.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/crispbasic.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
     },
     "kind": "circuit"
   },

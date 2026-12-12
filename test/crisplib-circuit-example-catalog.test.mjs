@@ -97,6 +97,31 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
     }
 });
 
+test('the STC89 gallery packages four native images and artwork for both wired benches', async () => {
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    for (const part of ['button-led', 'l293d']) {
+        const prefix = `crisplib-stc89-${part}`;
+        const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const languages = new Set(['ack-basic', 'crispbasic', 'cowgol', 'pascal']);
+        assert.equal(entries.length, languages.size);
+        for (const row of entries) {
+            const language = row.id.slice(prefix.length + 1);
+            assert.ok(languages.delete(language));
+            const {targets, files} = circuitGalleryExample(row);
+            assert.deepEqual(targets, ['stc89c52rc']);
+            assert.equal(files.circuit, `${prefix}/circuit.json`);
+            assert.equal(files.rom, `${prefix}/${language}.ihx`);
+            const image = parseIntelHex(await readFile(new URL(files.rom, root), 'utf8'), 8192);
+            assert.ok(image[0] !== 0, `Missing reset instruction in ${files.rom}`);
+            assert.equal(artwork.circuits[row.id].source, files.circuit);
+            await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+        }
+    }
+});
+
 test('the micro:bit V2 gallery packages five native images on each wired breakout', async () => {
     const {labwiredFirmwareImage} = await import('../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js');
     const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);

@@ -786,17 +786,18 @@ node scripts/verify-crisplib-microbit-v2-gallery.mjs http://127.0.0.1:8621/
 
 ### Native STC89C52RC GPIO and motor control
 
-The ACK Pascal cards open a wired STC89C52RC circuit with its packaged
-schematic and Intel HEX image. Chromium loaded each card through the
-regular Circuit gallery on a production build. Pressing the wired button
-lit the LED. The motor card ran forward, reverse, brake, and coast. Returning to Build
-mode left enable low.
+The eight Circuit gallery cards load a wired STC89C52RC circuit, its
+schematic, and native firmware for ACK EM BASIC, CrispBASIC, Cowgol, or
+ACK Pascal. Production Chromium verified that each card attached its own
+Intel HEX image to the wired 22.1184 MHz simulator. Pressing and releasing
+the button turned the LED on and off. Each motor card drove forward and
+reverse, braked, and coasted. Returning to Build mode left enable low.
 
 ```sh
 node scripts/verify-crisplib-stc89-gallery.mjs http://127.0.0.1:8621/
 ```
 
-[STC89 wiring, sources, and the headless simulator replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-circuit.md)
+[STC89 wiring, sources, and the headless simulator replay](https://github.com/CrispStrobe/CrispLib/blob/ab931e9/docs/stc89-circuit.md)
 
 
 ### Native ATmega328P SPI and I²C peripherals

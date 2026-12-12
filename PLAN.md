@@ -348,9 +348,9 @@ and its exact board route have passed their supplier replay.
 **Definition of done**
 
 - [x] Launch ACK EM BASIC and ACK Pascal L293D firmware from the Uno and classic Nano picker and rerun the three existing native consumers on both boards. [Production Chromium and headless replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-atmega328p-l293d-motor-control)
-- [x] Open the STC89 ACK Pascal GPIO and L293D lessons in Chromium. Verify each schematic and image, press the wired button, measure the LED state and motor phases, and confirm the motor enable drops on leaving Sim mode. [STC89 browser replay](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-stc89c52rc-gpio-and-motor-control)
+- [x] Open the STC89 GPIO and L293D lessons for ACK EM BASIC, CrispBASIC, Cowgol, and ACK Pascal in Chromium. Verify each schematic and image, press the wired button, measure the LED state and motor phases, and confirm the motor enable drops on leaving Sim mode. [STC89 browser replay](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-stc89c52rc-gpio-and-motor-control)
 - [ ] Publish the micro:bit V2 gallery with the qualified LabWired pin. Check both benches in all five consumers through the installed Circuit Editor. [Native build and replay results](https://github.com/CrispStrobe/CrispLib/blob/86a7ff9/docs/microbit-v2-circuit.md)
-- [ ] Qualify the remaining STC89 languages. Use the same gallery controls to check the schematic, CPU, wired input, motor phases, reset and reopening.
+- [ ] Qualify native CrispLogo on STC89 once the compiler supports compact MCS-51 output. Run the button and motor fixtures through Circuit Examples, including a fresh load and reset.
 - [ ] The installed package records board, compiler, CrispLib and image revisions. The gallery and per-device documentation advertise the same completed cells, and the wider five-language work remains tracked until its remaining native cells pass.
 
 #### Publish the qualified Circuit work to GitHub main
