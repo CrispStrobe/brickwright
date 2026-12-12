@@ -247,8 +247,10 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
     const clock = fakeFrames(t);
     const sent = [];
     const store = createDisplayStore({vdu: true, output: '', inputMethod: null, title: 'CrispBASIC (in app)',
-        keyboard: {sendKey: bytes => sent.push(['key', bytes]), sendLine: line => sent.push(['line', line])}});
-    const faceNode = {focus () {}, contains: () => false};
+        keyboard: {sendKey: bytes => sent.push(['key', bytes]), sendLine: line => sent.push(['line', line]),
+            endInput: () => sent.push(['end-input'])}});
+    let screenFocus = 0;
+    const faceNode = {focus () { screenFocus++; }, contains: () => false};
     let renderer;
     act(() => {
         renderer = create(React.createElement(CodeScreenFace, {display: {store, owner: {}}, mode: 'play', locale: 'en'}),
@@ -269,11 +271,21 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
     act(() => input.props.onChange({target: {value: 'Ada'}}));
     act(() => line.props.onSubmit({preventDefault () {}}));
     assert.deepEqual(sent, [['line', 'Ada']]);
+    act(() => line.findByProps({'data-testid': 'bw-screen-face-end-input'}).props.onClick());
+    assert.deepEqual(sent, [['line', 'Ada'], ['end-input']]);
+    const focusDuringInput = screenFocus;
     act(() => {
         store.set({inputMethod: null, output: 'Hello Ada'});
         clock.flush();
     });
     assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-screen-face-line'}).length, 0);
+    assert.ok(screenFocus > focusDuringInput, 'keyboard focus returns to the screen after line input');
+    act(() => {
+        store.set({keyboard: null});
+        clock.flush();
+    });
+    face().props.onKeyDown({key: 'q', target: faceNode, preventDefault () { assert.fail('completed screen trapped a key'); }});
+    assert.deepEqual(sent, [['line', 'Ada'], ['end-input']]);
     act(() => renderer.unmount());
 });
 
