@@ -687,8 +687,9 @@ class VduTerminal extends React.Component {
             this._moveTextCursor(ev.dx, ev.dy);
             break;
         case 'vdu':
-            // NUL and text-output enable do not paint anything. Other VDUs
-            // must be visible as unsupported instead of silently misdrawing.
+            // VDU 1 sends its following byte to the printer only. The decoder
+            // has consumed it, so it has no effect on the screen preview.
+            if (ev.code === 1) break;
             if (ev.code === 19) {
                 // VDU 19,l,p,r,g,b: COLOUR l,r,g,b (p = 16) or COLOUR l,p.
                 // Physical 255 (-1) takes 6-bit RGB (0-63).

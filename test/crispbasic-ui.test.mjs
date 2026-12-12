@@ -854,6 +854,13 @@ test('the VDU terminal keeps partial decoder state across output chunks', () => 
     assert.equal(t.operations.filter(op => op[0] === 'fillText').length, 1);
 });
 
+test('a printer-only VDU byte neither paints nor warns on the screen', () => {
+    const t = terminal('A\x01');
+    t.update('A\x01XB');
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText').map(op => op[1]), ['A', 'B']);
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
 test('a new run redraws an identical byte stream and resets decoder and cursors', () => {
     const t = terminal('A\x19\x04');
     t.update('A\x19\x04', 2);

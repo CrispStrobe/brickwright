@@ -563,7 +563,13 @@ for (const language of ['en', 'de']) {
         const press = key => page.keyboard.press(key === '→' ? 'ArrowRight' :
             key === '\r' ? 'Enter' : key === ' ' ? 'Space' : key);
         for (const [id, keys] of Object.entries(starterKeys)) {
-            await t.test(id, {timeout: 20000}, async () => {
+            await t.test(id, {timeout: 20000}, async lesson => {
+                lesson.after(async () => {
+                    if (await page.evaluate(() => crispBasicEditor.state.running)) {
+                        await page.getByTestId('bw-crispbasic-stop').click();
+                        await page.waitForFunction(() => !crispBasicEditor.state.running);
+                    }
+                });
                 const source = await read(id + '.bas');
                 const listing = starterSource(source, id, language);
                 const controls = (language === 'de' ? german[id] : programs.find(p => p.id === id)).controls;
@@ -599,7 +605,7 @@ for (const language of ['en', 'de']) {
                     return pixels.some(pixel => pixel !== pixels[0]);
                 }, null, {timeout: 5000});
                 assert.equal(await canvas.count(), 1);
-                assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0);
+                assert.deepEqual(await page.getByTestId('bw-vdu-unsupported').allTextContents(), []);
                 await press('q');
                 if (id === 'turtle') await press('\r');
                 await page.waitForFunction(() => !crispBasicEditor.state.running, null, {timeout: 5000});
