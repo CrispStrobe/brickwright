@@ -45,7 +45,8 @@ try {
         if (scenario === 'l293d') {
             await verifyCircuitGalleryMotorPhases(page, ['latch.q2', 'latch.q1', 'latch.q0']);
         } else {
-            await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+            // Sim mode stays on the page. Wait for the loaded program below.
+            await page.getByRole('radio', {name: 'Sim mode', exact: true}).click({noWaitAfter: true});
             if (serialResult) {
                 const compact = page.getByTestId('bw-right-pane-view');
                 const expanded = page.locator('[data-right-pane] button[title="Controller"]');
