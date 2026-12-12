@@ -911,7 +911,7 @@ the sample cache. Chromium opened all five cards on both chips,
 loaded the schematics, and showed the UART success message in the
 Controller pane.
 
-The replay used bw-board `9b1c1a10` and bw-circuit-ui `fa1266`. The two
+The replay used bw-board `9b1c1a10` and bw-circuit-ui `ced511b`. The two
 ACK images use compiler and startup revision `133377403` and the
 instruction-paced GPIO branch of the shared I²C driver. The other
 three use timer-paced GPIO.
