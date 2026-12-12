@@ -215,7 +215,10 @@ try {
         await page.getByTestId('bw-device-select').selectOption('arduino-uno');
         await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("uno says ");\n  bw_put_i32(6 * 7);\n' +
             '  bw_putc(\'\\n\');\n  return 0;\n}\n');
-        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-avr');
+        const unoProfile = page.getByTestId('bw-c-profile');
+        assert.equal(await unoProfile.inputValue(), 'bw-run-arduino-sketch',
+            'optional Clang must not hide Arduino examples on a fresh Uno selection');
+        await unoProfile.selectOption('bw-run-c-llvm-avr');
         await page.getByTestId('bw-run-c-llvm-avr').click();
         await serialShows('uno says 42');
         console.log('LLVM-07 Uno journey: PASS');
