@@ -348,6 +348,7 @@ and its exact board route have passed their supplier replay.
 **Definition of done**
 
 - [x] Launch ACK EM BASIC and ACK Pascal L293D firmware from the Uno and classic Nano picker and rerun the three existing native consumers on both boards. [Production Chromium and headless replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-atmega328p-l293d-motor-control)
+- [x] Run all five native SPI and I²C fixtures for MAX7219, MCP3008, BH1750, AS5600, and SSD1306. Open each card on Uno and Nano through the chip picker and verify the displayed output. [Production Chromium and headless replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-atmega328p-spi-and-i²c-peripherals)
 - [x] Open the STC89 GPIO and L293D lessons for all five CrispLib consumers in Chromium. Verify each schematic and image, press the wired button, measure the LED state and motor phases, and confirm the motor enable drops on leaving Sim mode. [STC89 browser replay](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-stc89c52rc-gpio-and-motor-control)
 - [ ] Publish the micro:bit V2 gallery with the qualified LabWired pin. Check both benches in all five consumers through the installed Circuit Editor. [Native build and replay results](https://github.com/CrispStrobe/CrispLib/blob/86a7ff9/docs/microbit-v2-circuit.md)
 - [x] Compile and run native CrispLogo on STC89 through the same two gallery fixtures. [MCS-51 build and replay results](https://github.com/CrispStrobe/CrispLib/blob/40518af/docs/stc89-circuit.md)

@@ -130,6 +130,136 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-avr-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · CrispBASIC",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/crispbasic.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · CrispLogo",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/logo.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · Cowgol",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/cowgol.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/ack-basic.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-spi-sensors-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR SPI and I²C peripherals · ACK Pascal",
+      "de": "CrispLib AVR SPI- und I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-spi-sensors/uno.json",
+      "arduino-nano": "crisplib-avr-spi-sensors/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-spi-sensors/uno.json",
+      "rom": "crisplib-avr-spi-sensors/ack-pascal.hex",
+      "intro": "crisplib-avr-spi-sensors/intro.md",
+      "introDE": "crisplib-avr-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-via-l293d-crispbasic",
     "title": {
       "en": "CrispLib 65C02 L293D motor control · CrispBASIC",

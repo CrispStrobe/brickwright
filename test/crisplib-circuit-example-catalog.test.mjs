@@ -69,31 +69,32 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
 test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX image', async () => {
     const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
-    const prefix = 'crisplib-avr-l293d';
-    const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
-    const languages = new Set(['crispbasic', 'logo', 'cowgol', 'ack-basic', 'ack-pascal']);
-    assert.equal(rows.length, languages.size);
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const row of rows) {
-        const language = row.id.slice(prefix.length + 1);
-        assert.ok(languages.delete(language));
-        const example = circuitGalleryExample(row);
-        assert.deepEqual(example.targets, ['arduino-uno', 'arduino-nano']);
-        assert.equal(example.files.rom, `${prefix}/${language}.hex`);
-        assert.ok(parseIntelHex(await readFile(new URL(example.files.rom, root), 'utf8'))[0] !== 0);
-        for (const profile of ['uno', 'nano']) {
-            const bench = resolveExampleBench(example, `arduino-${profile}`, example.authored);
-            assert.equal(bench.path, `${prefix}/${profile}.json`);
-            const data = JSON.parse(await readFile(new URL(bench.path, root), 'utf8'));
-            assert.equal(data.parts.find(part => part.id === 'avr').kind, `arduino_${profile}`);
-        }
-        assert.equal(artwork.circuits[row.id].source, example.files.circuit);
-        await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+    for (const prefix of ['crisplib-avr-l293d', 'crisplib-avr-spi-sensors']) {
+        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const languages = new Set(['crispbasic', 'logo', 'cowgol', 'ack-basic', 'ack-pascal']);
+        assert.equal(rows.length, languages.size);
+        for (const row of rows) {
+            const language = row.id.slice(prefix.length + 1);
+            assert.ok(languages.delete(language));
+            const example = circuitGalleryExample(row);
+            assert.deepEqual(example.targets, ['arduino-uno', 'arduino-nano']);
+            assert.equal(example.files.rom, `${prefix}/${language}.hex`);
+            assert.ok(parseIntelHex(await readFile(new URL(example.files.rom, root), 'utf8'))[0] !== 0);
+            for (const profile of ['uno', 'nano']) {
+                const bench = resolveExampleBench(example, `arduino-${profile}`, example.authored);
+                assert.equal(bench.path, `${prefix}/${profile}.json`);
+                const data = JSON.parse(await readFile(new URL(bench.path, root), 'utf8'));
+                assert.equal(data.parts.find(part => part.id === 'avr').kind, `arduino_${profile}`);
+            }
+            assert.equal(artwork.circuits[row.id].source, example.files.circuit);
+            await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
 
-        const incompatible = {...row, devices: [...row.devices, 'arduino-mega'],
-            benches: {...row.benches, 'arduino-mega': 'mega.json'}};
-        assert.deepEqual(circuitGalleryExample(incompatible).targets, example.targets);
+            const incompatible = {...row, devices: [...row.devices, 'arduino-mega'],
+                benches: {...row.benches, 'arduino-mega': 'mega.json'}};
+            assert.deepEqual(circuitGalleryExample(incompatible).targets, example.targets);
+        }
     }
 });
 

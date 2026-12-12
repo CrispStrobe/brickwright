@@ -31,8 +31,8 @@ const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
 const gallery = option === '--gallery';
-assert.ok(path && (!profile || preset || avr || z80 || stm32) && (!option || (gallery && preset)),
-    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030');
+assert.ok(path && (!profile || preset || avr || z80 || stm32) && (!option || (gallery && (preset || avr))),
+    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030');
 const firmware = await readFile(path);
 let image;
 if (z80 || stm32) {
@@ -47,9 +47,10 @@ if (z80 || stm32) {
     image = uf2.image;
 }
 const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
-const nativeFixture = stm32 ? stm32Fixture : z80 ? 'z80' : gallery ? 'via' : null;
-const fixturePath = nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
-    `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
+const nativeFixture = stm32 ? stm32Fixture : z80 ? 'z80' : preset && gallery ? 'via' : null;
+const fixturePath = avr && gallery ? `native-examples/crisplib-avr-spi-sensors/${profile}.json` :
+    nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
+        `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const pins = preset ? {
     part: 'via1', miso: 'pb4', scl: 'via1.PB6', sda: 'via1.PB7',
@@ -124,7 +125,7 @@ function octets(bits) {
 
 function replay(disconnectMiso = false) {
     const data = structuredClone(fixture);
-    if (profile === 'nano') data.parts.find(part => part.id === 'avr').kind = 'arduino_nano';
+    if (profile === 'nano' && !gallery) data.parts.find(part => part.id === 'avr').kind = 'arduino_nano';
     if (disconnectMiso) {
         const misoWire = data.wires.find(w => gallery ? w.from === pins.part && w.fromTerminal === pins.miso :
             w.from.part === pins.part && w.from.terminal === pins.miso);

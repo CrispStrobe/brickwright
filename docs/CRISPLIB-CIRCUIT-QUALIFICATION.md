@@ -804,32 +804,46 @@ node scripts/verify-crisplib-stc89-gallery.mjs http://127.0.0.1:8621/
 
 ### Native ATmega328P SPI and I²C peripherals
 
-The same 16 MHz firmware replays on the Arduino Uno R3 and classic Nano
+The same 16 MHz firmware runs on the Arduino Uno R3 and classic Nano
 board models. The fixture uses 5 V for MAX7219, MCP3008 and its reference,
 and 3.3 V pull-ups for the I²C devices. The tests use bw-board
-`d3143a8a` and bw-circuit-ui `c6bebfa7`.
-[Fixture](../overlay/scratch-gui/static/code-examples/crisplib-atmega328p-spi-sensors-bench.json) ·
-[Wiring, language examples, source, and build](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-spi-sensors.md)
+`9b1c1a10` and bw-circuit-ui `fa1266`.
+[Uno fixture](../overlay/scratch-gui/native-examples/crisplib-avr-spi-sensors/uno.json) ·
+[Nano fixture](../overlay/scratch-gui/native-examples/crisplib-avr-spi-sensors/nano.json) ·
+[Wiring, language examples, source, and build](https://github.com/CrispStrobe/CrispLib/blob/a333537/docs/atmega328p-spi-sensors.md)
 
-CrispBASIC, CrispLogo and Cowgol each passed two cold boots and a
-disconnected MISO run on both board profiles. Every cold boot drove
-24 matrix frames, seven ADC frames, and 60 I²C frames. The replay
-checked the display rows, ADC codes, light conversion delay, angle
-fields, and OLED framebuffer. It also checked I²C clock minima and
-NACKs, verified that both SPI selects stayed high during I²C activity,
-and confirmed the buses were idle at completion. The MCP3008's longest
-conversion interval was 100.25 µs on both boards. Physical-board
-testing is deferred.
+All five consumers passed two cold boots and a disconnected MISO run
+on each board. Every cold boot drove 24 matrix frames, seven ADC frames,
+and 60 I²C frames. The replay checked matrix rows, ADC codes, light
+conversion delay, angle fields, OLED pixels, I²C timing and NACKs,
+and idle buses. It also checked that both SPI selects stayed high
+throughout I²C activity. The longest MCP3008 conversion interval was
+100.25 µs for CrispBASIC, CrispLogo and Cowgol, and 367.5 µs for ACK EM
+BASIC and ACK Pascal.
 
-| Consumer | Uno R3 | Classic Nano | Intel HEX SHA-256 |
+Production Chromium opened all five native cards through Circuit
+Examples on each board. Each card loaded its schematic and exact HEX
+image, produced the matrix pattern and OLED pixels, and released chip
+select. The ACK images use compiler and startup revision `133377403`.
+Physical-board testing is deferred.
+
+| Consumer | Uno R3 | Classic Nano | Packaged Intel HEX SHA-256 |
 | --- | --- | --- | --- |
-| CrispBASIC | Pass | Pass | `c310f2dd3191f269fc469dfee550ddec18d12ae3948a61302f458a47776f9478` |
-| CrispLogo | Pass | Pass | `3a56bb2f9c58311789f760c6c6cfee5a0e92a0ab606896f19f96773d291ca682` |
-| Cowgol | Pass | Pass | `b395c6720059e24ab14ddf83c397ea2c43401ac621c300dd9dfe1406ee49ec6d` |
+| ACK EM BASIC | Pass | Pass | `f2e73c9438b97777bc841671d908a859c8b919fe0ece9b93bbed3d9970e6b88e` |
+| CrispBASIC | Pass | Pass | `c89a809fb31ff543dd066760dfe9c71d461d5a994464b1252c35358559f24cb5` |
+| CrispLogo | Pass | Pass | `15ddf86907db0de1fb71d4ce1a460ea340950b33b5b1f77d83292bb7a6705e09` |
+| Cowgol | Pass | Pass | `35166a29f5bfe821c6e44f214dd85b35b74c478efe762b6fcb71a69f024a6cd2` |
+| ACK Pascal | Pass | Pass | `8f68aff8969b14095d3b285ff587f65305f66af40b2ced90aed0c27c82a660e6` |
 
 ```sh
-node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex uno
-node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex nano
+for board in uno nano; do
+  for consumer in ack-basic crispbasic logo cowgol ack-pascal; do
+    node scripts/verify-crisplib-spi-sensors-firmware.mjs \
+      "overlay/scratch-gui/native-examples/crisplib-avr-spi-sensors/$consumer.hex" \
+      "$board" --gallery
+  done
+done
+node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs http://127.0.0.1:8621/
 ```
 
 ## Circuit gallery chip selection
