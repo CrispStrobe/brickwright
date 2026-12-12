@@ -21,25 +21,31 @@ import {parseUF2} from 'bw-board/uf2.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
+import {createDebugTarget} from 'bw-board/debug-target-factory.js';
+import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js';
 
 const [path, profile, option] = process.argv.slice(2);
 const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const avr = profile === 'uno' || profile === 'nano';
 const z80 = profile === 'z80';
+const microbit = profile === 'microbit-v2';
 const stm32g0 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
 const gallery = option === '--gallery';
 const viaGallery = Boolean(preset) && gallery;
-assert.ok(path && (!profile || preset || avr || z80 || stm32) && (!option || (gallery && (preset || avr))),
-    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030');
+assert.ok(path && (!profile || preset || avr || z80 || stm32 || microbit) && (!option || (gallery && (preset || avr))),
+    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030 | FIRMWARE.hex microbit-v2');
 const firmware = await readFile(path);
 let image;
 if (z80 || stm32) {
     assert.ok(firmware.length > 0 && firmware.length <= (stm32 ? (stm32g0 ? 32 : 16) * 1024 : 0xff00));
 } else if (preset) {
     assert.equal(firmware.length, 32768);
+} else if (microbit) {
+    image = labwiredFirmwareImage({bytes: firmware}, 'microbit_v2').image;
+    assert.ok(image.length > 8 && image.length <= 512 * 1024);
 } else if (avr) {
     image = parseIntelHex(firmware.toString('utf8'));
 } else {
@@ -48,7 +54,7 @@ if (z80 || stm32) {
     image = uf2.image;
 }
 const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
-const nativeFixture = stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
+const nativeFixture = microbit ? 'microbit-v2' : stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
 const fixturePath = avr && gallery ? `native-examples/crisplib-avr-spi-sensors/${profile}.json` :
     nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
         `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
@@ -61,6 +67,8 @@ const pins = preset ? {
     spi: ['latch.Q0', 'latch.Q1', 'latch.Q2', 'latch.Q3']
 } : avr ? {
     part: 'avr', miso: 'd12', scl: 'A5', sda: 'A4', spi: ['D9', 'D10', 'D11', 'D12', 'D13']
+} : microbit ? {
+    part: 'mcu', miso: 'p14', scl: 'p0', sda: 'p1', spi: ['p12', 'p13', 'p14', 'p15', 'p16']
 } : stm32 ? {
     part: 'stm32', miso: 'pa4', scl: 'PA0', sda: 'PA1',
     spi: ['PA2', 'PA3', 'PA4', 'PA5', 'PA6']
@@ -71,6 +79,9 @@ const pins = preset ? {
 const i2cDrivers = new Set(z80 ? ['latch.Q4', 'latch.Q5'] : [pins.scl, pins.sda]);
 const wired = new Set([...i2cDrivers, ...pins.spi]);
 const readable = new Set([...wired, pins.scl, pins.sda, `${pins.part}.${pins.miso}`]);
+const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
+const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
+if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 let config = preset;
@@ -124,7 +135,7 @@ function octets(bits) {
     return values;
 }
 
-function replay(disconnectMiso = false) {
+async function replay(disconnectMiso = false, hold, release = false) {
     const data = structuredClone(fixture);
     if (profile === 'nano' && !gallery) data.parts.find(part => part.id === 'avr').kind = 'arduino_nano';
     if (disconnectMiso) {
@@ -149,6 +160,13 @@ function replay(disconnectMiso = false) {
             );
         }
     }
+    if (hold) {
+        data.parts.push({id: 'hold', kind: 'switch', x: 10, y: 120, params: {}});
+        data.wires.push(
+            {id: 'hold-ground', from: {part: 'GND', terminal: 'gnd'}, to: {part: 'hold', terminal: 'a'}},
+            {id: 'hold-line', from: {part: pins.part, terminal: hold}, to: {part: 'hold', terminal: 'b'}}
+        );
+    }
     const circuit = Circuit.fromJSON(data);
     assert.equal(circuit.netlistError, null);
     const {board} = circuit;
@@ -166,23 +184,29 @@ function replay(disconnectMiso = false) {
     const matrix = recordSpi(pin => Number(matrixSignals[pin]() > 3.5), 'cs');
     const adc = recordSpi(pin => Number(adcSignals[pin]() > adcHigh), 'csb');
     const i2c = [];
-    const adapter = stm32 ? createStm32Adapter({program: new Uint8Array(firmware)}) :
+    const labwired = microbit ? await createDebugTarget('labwired', {
+        wasm, board, firmware: image, firmwareAddress: 0, chipKind: 'microbit_v2', clockHz: 64_000_000
+    }) : null;
+    if (labwired) assert.deepEqual(labwired.refusals, []);
+    const adapter = labwired?.adapter ?? (stm32 ? createStm32Adapter({program: new Uint8Array(firmware)}) :
         config ? createM6502Adapter({config, rom: firmware}) :
         avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: image}) :
             z80 ? createZ80Adapter({config: z80Config,
                 cpm: {com: new Uint8Array(firmware)}}) :
-            createRp2040jsAdapter();
+            createRp2040jsAdapter());
     let output = '';
     adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-    if (!config && !avr && !z80 && !stm32) adapter.bootFromFlash(image);
+    if (!config && !avr && !z80 && !stm32 && !microbit) adapter.bootFromFlash(image);
     board.setPower(true);
+    if (hold) board.setControl('hold', 1);
     function sampleI2c(time) {
         const scl = board.readPin(pins.scl), sda = board.readPin(pins.sda);
         if (i2c.at(-1)?.scl !== scl || i2c.at(-1)?.sda !== sda)
             i2c.push({scl, sda, time});
     }
     sampleI2c(0);
-    adapter.attachBoard({
+    const setBoardPin = board.setPin.bind(board);
+    const circuitPins = {
         advanceTo(t) { board.advanceTo(t); },
         dueDeviceDeadline(t) { return board.dueDeviceDeadline(t); },
         readPin(pin) { return readable.has(pin) ? board.readPin(pin) : 0; },
@@ -190,7 +214,7 @@ function replay(disconnectMiso = false) {
             if (!wired.has(pin)) return;
             if (!z80 && i2cDrivers.has(pin))
                 assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
-            board.setPin(pin, mode, high);
+            setBoardPin(pin, mode, high);
             const time = Number(board.getTime()) / 1000;
             if (i2cDrivers.has(pin)) {
                 if (config || avr || (z80 && mode === 'pushpull' && high))
@@ -202,12 +226,36 @@ function replay(disconnectMiso = false) {
                 adc.sample(time);
             }
         }
-    });
-    for (let ms = 0; ms < (z80 ? 3500 : config || avr || stm32 ? 2500 : 300); ms += 5) {
-        adapter.advanceNs(5_000_000);
-        if (/(?:BUS[ -](?:OK|ERROR)|I2C (?:OK|ERROR|INIT ERROR)).*\n/.test(output)) break;
+    };
+    if (labwired) {
+        assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
+        board.setPin = circuitPins.setPin;
+        labwired.target.run();
+    } else adapter.attachBoard(circuitPins);
+    try {
+        // Restore the line before the program reaches the first I²C command.
+        if (release) {
+            labwired.target.runFor(1_000_000);
+            board.setControl('hold', 0);
+            sampleI2c(Number(board.getTime()) / 1000);
+        }
+        const deadlineMs = z80 ? 3500 : microbit ? 400 : config || avr || stm32 ? 2500 : 300;
+        for (let ms = 0; ms < deadlineMs; ms += 5) {
+            if (labwired) labwired.target.runFor(5_000_000);
+            else adapter.advanceNs(5_000_000);
+            if (/(?:BUS[ -](?:OK|ERROR)|I2C (?:OK|ERROR|INIT ERROR))[^\r\n]*\r?\n/.test(output)) break;
+        }
+    } finally {
+        if (labwired) adapter.sim.free();
     }
     const lines = output.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04');
+    if (hold && !release) {
+        assert.match(output, /^BUS[ -]ERROR/);
+        assert.equal(adc.frames.length, 7, 'The SPI checks must complete before the I²C fault');
+        assert.equal(board.getDeviceState('oled').displayOn, false);
+        assert.equal(board.readPin(hold), 0);
+        return {held: hold, spiConversions: adc.frames.length};
+    }
     if (disconnectMiso) {
         assert.match(output, /^(?:BUS[ -]|I2C )ERROR/);
         assert.equal(adc.frames.length, 1, 'Expected failure on the first ADC measurement');
@@ -285,12 +333,12 @@ function replay(disconnectMiso = false) {
         }
     }
     if (config) assert.equal(adapter.machine.chips.via1.ddrb, 0x0f);
-    if (config || avr || z80) {
+    if (config || avr || z80 || microbit) {
         assert.equal(board.readPin(pins.sda), 1);
         assert.equal(board.readPin(pins.scl), 1);
         assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > adcHigh);
     }
-    if (avr || z80 || stm32) {
+    if ((avr || z80 || stm32 || microbit) && !release) {
         let lastEdge;
         for (const edge of i2c) {
             if (edge.scl === lastEdge?.scl) continue;
@@ -305,6 +353,9 @@ function replay(disconnectMiso = false) {
     };
 }
 
-const first = replay(), second = replay();
+const first = await replay(), second = await replay();
 assert.deepEqual(first, second);
-console.log(JSON.stringify({coldBoots: [first, second], disconnectedMiso: replay(true)}, null, 2));
+const disconnectedMiso = await replay(true);
+const held = microbit ? [await replay(false, pins.scl), await replay(false, pins.sda)] : undefined;
+const restoredClock = microbit ? await replay(false, pins.scl, true) : undefined;
+console.log(JSON.stringify({coldBoots: [first, second], disconnectedMiso, held, restoredClock}, null, 2));

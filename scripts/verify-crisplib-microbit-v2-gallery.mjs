@@ -4,13 +4,15 @@ import {chromium} from 'playwright';
 import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
 
 const [url, ...options] = process.argv.slice(2);
-assert.ok(url, 'Usage: node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL [--snapshots|--i2c-peripherals] [CONSUMER ...]');
+assert.ok(url, 'Usage: node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL [--snapshots|--i2c-peripherals|--spi-sensors] [CONSUMER ...]');
 const snapshots = options.includes('--snapshots');
 const peripherals = options.includes('--i2c-peripherals');
-assert.ok(!(snapshots && peripherals), 'Choose one I²C fixture');
-const requested = options.filter(option => option !== '--snapshots' && option !== '--i2c-peripherals');
+const mixed = options.includes('--spi-sensors');
+assert.ok([snapshots, peripherals, mixed].filter(Boolean).length <= 1, 'Choose one bus fixture');
+const requested = options.filter(option => option !== '--snapshots' && option !== '--i2c-peripherals' && option !== '--spi-sensors');
 const lessons = snapshots ? [['sensor-snapshots', 'I²C sensor snapshots']] :
     peripherals ? [['i2c-peripherals', '5 V I²C peripherals']] :
+        mixed ? [['spi-sensors', 'SPI and I²C peripherals']] :
         [['button-led', 'button and LED'], ['l293d', 'L293D motor control']];
 const consumers = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -21,7 +23,7 @@ try {
     await page.addInitScript(showSerial => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         if (showSerial) localStorage.setItem('bw-right-pane-hidden', '0');
-    }, snapshots || peripherals);
+    }, snapshots || peripherals || mixed);
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     for (const language of requested.length ? requested : Object.keys(consumers)) {
         assert.ok(consumers[language], `Unknown consumer ${language}`);
@@ -46,8 +48,8 @@ try {
                     firmware.name === `${language}.hex` && firmware.wiredBoard === window.__board &&
                     window.__board.getParts().some(item => item.kind === 'microbit_breakout') &&
                     window.__board.getParts().some(item => item.id === part);
-            }, {language, part: snapshots ? 'gas' : peripherals ? 'lcd' : part === 'button-led' ? 'button' : 'motor'});
-            if (snapshots || peripherals) {
+            }, {language, part: snapshots ? 'gas' : peripherals ? 'lcd' : mixed ? 'matrix' : part === 'button-led' ? 'button' : 'motor'});
+            if (snapshots || peripherals || mixed) {
                 await page.getByRole('radio', {name: 'Sim mode', exact: true}).click({noWaitAfter: true});
                 const compact = page.getByTestId('bw-right-pane-view');
                 const expanded = page.locator('[data-right-pane] button[title="Controller"]');
@@ -55,12 +57,18 @@ try {
                 if (await compact.isVisible()) await compact.selectOption({label: 'Controller'});
                 else await expanded.click();
                 const controller = page.locator('[data-bw-stage-dock="controller"]');
-                const serial = controller.getByTestId('bw-serial-console').filter({hasText: snapshots ? /SENSOR[ -]OK/ : /I2C[ -]OK/}).first();
+                const serial = controller.getByTestId('bw-serial-console').filter({hasText: snapshots ? /SENSOR[ -]OK/ : mixed ? /BUS[ -]OK/ : /I2C[ -]OK/}).first();
                 await serial.waitFor({state: 'visible', timeout: 180_000});
-                await page.waitForFunction(snapshots => {
+                await page.waitForFunction(({snapshots, mixed}) => {
                     const board = window.__board;
                     if (!board || !['p0', 'p1'].every(pin => board.readPin(pin) === 1)) return false;
                     if (snapshots) return board.getDeviceState('gas')?._respIdx === 6;
+                    if (mixed) {
+                        const matrix = board.getDeviceState('matrix');
+                        const oled = board.getDeviceState('oled');
+                        return !matrix?.shutdown && matrix?.digits?.join(',') === '129,66,36,24,24,36,66,129' &&
+                            oled?.displayOn && oled.fb[380] === 24 && oled.fb[1023] === 165;
+                    }
                     const lcd = board.getDeviceState('lcd');
                     const rows = lcd?.text?.map(row => row.trimEnd());
                     return lcd?.displayOn && rows?.join('|') === 'CRISP|  OK' &&
@@ -69,7 +77,7 @@ try {
                         board.getDeviceState('dac')?.dacCode === 3072 &&
                         board.getDeviceState('eeprom')?.mem[255] === 195 &&
                         board.getDeviceState('protected')?.mem[255] === 255;
-                }, snapshots);
+                }, {snapshots, mixed});
             } else if (part === 'l293d') {
                 await verifyCircuitGalleryMotorPhases(page, ['p8', 'p12', 'p16']);
             } else {
