@@ -134,7 +134,8 @@ export default function MachineTerminal({session, title = session.title, isFullS
             {session.vdu && graphicsOpen && <React.Suspense fallback={null}>
                 <FirmwareVduDisplay source={session.vdu} locale={locale} />
             </React.Suspense>}
-            {session.microbitMatrix && <MicrobitMatrix readFrame={session.microbitMatrix} locale={locale} />}
+            {session.microbitMatrix && <MicrobitMatrix readFrame={session.microbitMatrix}
+                setButton={session.microbitButton} locale={locale} />}
             {session.gpio && (session.gpio.kind === 'pybadge' ? <PybadgePins gpio={session.gpio} /> :
                 <NrfPins gpio={session.gpio} locale={locale} />)}
             {session.importFile && (

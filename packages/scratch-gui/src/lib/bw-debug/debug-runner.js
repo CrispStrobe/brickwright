@@ -2643,7 +2643,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             runner.calliopeGpio = {snapshot: () => readCalliopeOutputs(lwAdapter.sim)};
         }
         if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
-            runner.microbitGpio = {snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)})};
+            const setButton = (button, pressed) => lwAdapter.sim.set_board_io_input(button, pressed);
+            runner.microbitGpio = {
+                snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)}),
+                setButton,
+                release: () => {
+                    setButton('button_a', false);
+                    setButton('button_b', false);
+                }
+            };
         }
         engineNotes = [
             labBoard && labBoard.softdevice

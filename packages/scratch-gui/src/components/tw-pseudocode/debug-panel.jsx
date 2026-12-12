@@ -1785,7 +1785,10 @@ class DebugPanel extends React.Component {
                 }})
             }}),
             ...(runner.microbitGpio && typeof runner.video === 'function' && {
-                microbitMatrix: () => phase === 'closed' ? null : runner.video()
+                microbitMatrix: () => phase === 'closed' ? null : runner.video(),
+                ...(gpio.setButton && {microbitButton: (button, pressed) => {
+                    if (phase !== 'closed' && (!pressed || phase === 'running')) gpio.setButton(button, pressed);
+                }})
             }),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,

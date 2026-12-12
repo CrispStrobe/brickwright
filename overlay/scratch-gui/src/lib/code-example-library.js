@@ -32,6 +32,7 @@ import atmega168pBasic from './code-example-atmega168p-basic.js';
 import calliopeBasic from './code-example-calliope-basic.js';
 import esp8266Basic from './code-example-esp8266-basic.js';
 import pybadgeBasic from './code-example-pybadge-basic.js';
+import microbitMatrixBasic from './code-example-microbit-matrix-basic.js';
 import spectrumBasic from './code-example-spectrum-basic.js';
 import kim1Basic from './code-example-kim1-basic.js';
 import riscvBasic from './code-example-riscv-basic.js';
@@ -197,7 +198,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 export const examplesForCode = [
     ...stage, ...codeExampleLlvm, ...codeExampleMikeos, ...retroBasic, ...modernExamples, ...tapeExamples(basicIIEditions), ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...pascalP5Console, ...ack8052, ...ackPdp11,
     ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic,
-    ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic,
+    ...pybadgeBasic, ...microbitMatrixBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic,
     ...z80C.filter(example => !example.routes.includes('ack:z80bench') || ackRouteAvailable('c', 'z80', 'z80bench')),
     ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
