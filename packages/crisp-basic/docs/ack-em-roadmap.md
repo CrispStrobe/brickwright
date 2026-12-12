@@ -138,17 +138,19 @@ The host C compiler supplies these current native applications. ACK W64-3
 is a separate native-code-generation track and is not their prerequisite.
 Headless `--backend native` BBCSDL remains Linux x64/ARM64/ARMv7 only;
 macOS/Windows SDL packages do not establish that headless session backend.
-Current compiled graphics use SDL on Linux/macOS; Windows compiled graphics
-transport remains a separate SC02 task.
+Compiled desktop editors use SDL on Linux, macOS and Windows. The
+[IDE verification record](ide-build-status.md) covers Windows drawing,
+input and editor breakpoints. Combined graphics and debugger behavior
+remains an SC02/SC06 qualification task.
 
 The recorded #67 desktop executions cover its exact merged tree, and the
-#73 EM44 gate covers its own exact tree. Successful candidate #74 jobs are
-candidate evidence until the complete integration gate passes. At this intake
-there is no published GitHub Release, and `package.json` remains private at
-`0.1.0-dev.8`. Expiring CI artifacts are useful evidence, not durable releases.
-The [desktop release plan](../PLAN.md#desktop-packages-and-release) lists the
-remaining delivery gates. [Platform support](../PLATFORM-SUPPORT.md) records
-the supported routes.
+#73 EM44 gate covers its own exact tree.
+[Dev.11](https://github.com/CrispStrobe/crispbasic/releases/tag/v0.1.0-dev.11)
+publishes qualified compiled IDE previews for all six desktop cells, plus
+the restricted WASM interpreter and optional CrispLib archive. The
+[desktop release plan](../PLAN.md#desktop-packages-and-release) tracks
+the installed C99 toolchain, credentialed signing and EM provider gates.
+[Platform support](../PLATFORM-SUPPORT.md) records the supported routes.
 
 - [ ] **SC04/SC05/SC07 — release maintainers:** publish immutable, versioned
       packages for all six cells. Separate the BASIC frontend/SDK, selected

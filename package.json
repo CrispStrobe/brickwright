@@ -173,8 +173,8 @@
     "devDependencies": {
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
-        "bw-board": "github:CrispStrobe/bw-board#8ddb4c722d81f38c31b5464ad8f82cd4e11d5bc2",
-        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#afc665ee5e17651ca8e7b8097b2f42b147cb55b5",
+        "bw-board": "github:CrispStrobe/bw-board#1732efc66d93919d5079f5d321301d58312ecdbd",
+        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#723da73243e78f5df7098269f21fb55a6361fc76",
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",
         "playwright": "^1.62.1",

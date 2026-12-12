@@ -37,6 +37,13 @@ and 86,064. These are sample paths through the settings and robot lab.
 The experiment targets these specific BBCSDL sources only. Neither token
 counts nor matching outputs imply compatibility with the older ROM.
 
+The [later single-language SOLVER build](../../../examples/electron-starter/README.md)
+used 34,518 bytes in one native sample, including 20,699 token bytes and
+13,819 allocated above TOP. That sample already exceeds the stock Electron's
+largest BASIC budget in the table by 13,526 bytes before counting peak
+stack use. A reduced BASIC II port is needed before measuring peak memory
+for this activity on the Electron.
+
 ## Two independent BASIC II experiments
 
 [KEYBOARD](keyboard-probe.bas) allocates all three integer arrays at the

@@ -356,6 +356,21 @@ class CompactGenerator {
                 node.kind === 'hex-pair' ? 'cl_basic_hex_pair' : node.kind === 'sort-scalar' ? 'cl_basic_sort_after' :
                 node.name === 'FNclsearchmid' ? 'cl_basic_search_mid' : 'cl_basic_search_step';
             value = `(cb_int)${name}(${args.join(', ')})`;
+        } else if (node.kind === 'circuit-named') {
+            const numericArgs = [];
+            const args = node.args.flatMap((arg, index) => {
+                if (node.signature[index] === 's') {
+                    if (arg.value.length > 32767 || /[^\u0000-\u00ff]/.test(arg.value))
+                        this.error(`${node.name} requires at most 32767 single-byte characters`, arg);
+                    return [cstring(arg.value), String(arg.value.length)];
+                }
+                const value = this.expression(arg);
+                numericArgs.push(value);
+                return [`(int)${value}`];
+            });
+            const call = `cl${node.name.slice('FNCircuit'.length).toLowerCase()}(${args.join(', ')})`;
+            const outsideRange = numericArgs.map(arg => `${arg} < -32767L - 1 || ${arg} > 32767L`).join(' || ');
+            value = outsideRange ? `(${outsideRange} ? (cb_int)-1 : (cb_int)${call})` : `(cb_int)${call}`;
         } else if (node.kind === 'circuit-call') {
             const args = node.args.map(arg => this.expression(arg));
             value = `(cb_int)cl_basic_circuit(${args.join(', ')})`;
@@ -373,7 +388,7 @@ class CompactGenerator {
                     node.name === 'SGN' ? `(${argument} < 0 ? (cb_int)-1 : ${argument} > 0 ? (cb_int)1 : (cb_int)0)` : argument;
             } else this.error(`function ${node.name} is outside the compact integer subset`, node);
         } else this.error(`${node.name || node.value || node.kind} is outside the compact integer subset`, node);
-        if ((node.kind === 'builtin' || node.kind === 'circuit-call' || node.kind === 'crc16-byte' || node.kind === 'crc8-byte' || node.kind === 'q8-mul' || node.kind === 'base64-call' || node.kind === 'base64_encode-call' || node.kind === 'hex_encode-call' || node.kind === 'ini-call' || node.kind === 'json-call' || node.kind === 'hex-pair' || node.kind === 'calendar-days' || node.kind === 'ceildiv-call' || node.kind === 'gcd-call' || node.kind === 'popcount16-call' || node.kind === 'search-scalar' || node.kind === 'sort-scalar' || node.kind === 'prng-next' || node.kind === 'isqrt-call' || node.kind === 'bcd_decode-call') && this.parser.hasContinuations)
+        if ((node.kind === 'builtin' || node.kind === 'circuit-call' || node.kind === 'circuit-named' || node.kind === 'crc16-byte' || node.kind === 'crc8-byte' || node.kind === 'q8-mul' || node.kind === 'base64-call' || node.kind === 'base64_encode-call' || node.kind === 'hex_encode-call' || node.kind === 'ini-call' || node.kind === 'json-call' || node.kind === 'hex-pair' || node.kind === 'calendar-days' || node.kind === 'ceildiv-call' || node.kind === 'gcd-call' || node.kind === 'popcount16-call' || node.kind === 'search-scalar' || node.kind === 'sort-scalar' || node.kind === 'prng-next' || node.kind === 'isqrt-call' || node.kind === 'bcd_decode-call') && this.parser.hasContinuations)
             this.emit(`cb_line = ${node.endLine}UL;`);
         this.emit(`${output} = ${value};`);
         return output;
@@ -628,6 +643,7 @@ class CompactGenerator {
             (this.parser.hasCrispLibIsqrt ? '\n#include "bindings/basic/isqrt-arguments.h"\n' : '') +
             (this.parser.hasCrispLibBcdDecode ? '\n#include "bindings/basic/bcd_decode-arguments.h"\n' : '') +
             (this.parser.hasCrispLibPopcount16 ? '\n#include "bindings/basic/popcount16-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibNamedCircuit ? '\n#include <crisp/circuit_api.h>\n' : '') +
             (this.parser.hasCrispLibCircuit ? '\n#include "bindings/basic/circuit-arguments.h"\n' : '') +
             (this.parser.hasCrispLibCRC16 ? '\n#include "bindings/basic/arguments.h"\n' : '') +
             '\n' + declarations.join('\n') + '\nstatic void cb_program(void) {\n' +

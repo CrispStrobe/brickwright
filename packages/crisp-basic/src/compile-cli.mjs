@@ -36,7 +36,8 @@ By default write program.c and build a native executable with GCC.
   --allow-crisplib-bcd-decode  Enable packed BCD decoding with --emit-c and CrispLib
   --allow-crisplib-popcount16  Enable a population count of two octets with --emit-c and CrispLib
   --allow-crisplib-crc16  Enable FNclcrc16 with --emit-c and a separately linked CrispLib provider
-  --allow-crisplib-circuit  Enable FNclcircuit with portable-integer --emit-c and a board provider
+  --allow-crisplib-circuit  Enable Circuit calls with portable-integer --emit-c and a board provider
+  --crisplib-circuit-api PATH  Load CrispLib’s named Circuit API manifest
   --allow-file-io     Enable managed file channels for native C99 or compiled WASM
   --numeric-profile NAME  native-bbcsdl, binary64, extended, or portable-integer
   --allow-native-graphics Opt in to the native pipe graphics host ABI on native C99
@@ -112,6 +113,7 @@ export async function runCompileCli(
                 'allow-crisplib-popcount16': {type: 'boolean'},
                 'allow-crisplib-crc16': {type: 'boolean'},
                 'allow-crisplib-circuit': {type: 'boolean'},
+                'crisplib-circuit-api': {type: 'string'},
                 cc: {type: 'string'},
                 'ack-em-package': {type: 'string'},
                 'numeric-profile': {type: 'string'},
@@ -132,7 +134,7 @@ export async function runCompileCli(
             writeOut(HELP);
             return;
         }
-        const crispLibFlags = ['allow-crisplib-crc8', 'allow-crisplib-crc16', 'allow-crisplib-circuit', 'allow-crisplib-search', 'allow-crisplib-calendar', 'allow-crisplib-ceildiv', 'allow-crisplib-gcd', 'allow-crisplib-isqrt', 'allow-crisplib-bcd-decode', 'allow-crisplib-popcount16', 'allow-crisplib-sort',
+        const crispLibFlags = ['crisplib-circuit-api', 'allow-crisplib-crc8', 'allow-crisplib-crc16', 'allow-crisplib-circuit', 'allow-crisplib-search', 'allow-crisplib-calendar', 'allow-crisplib-ceildiv', 'allow-crisplib-gcd', 'allow-crisplib-isqrt', 'allow-crisplib-bcd-decode', 'allow-crisplib-popcount16', 'allow-crisplib-sort',
             'allow-crisplib-prng', 'allow-crisplib-hex', 'allow-crisplib-json', 'allow-crisplib-ini', 'allow-crisplib-q8', 'allow-crisplib-base64', 'allow-crisplib-base64-encode', 'allow-crisplib-hex-encode'];
         if (values['list-targets']) {
             if (positionals.length) throw new Error('--list-targets does not accept a source file');
@@ -148,6 +150,8 @@ export async function runCompileCli(
             if (values[flag] && !values['emit-c'])
                 throw new Error(`--${flag} requires --emit-c so the application can link its CrispLib provider`);
         }
+        if (values['crisplib-circuit-api'] && !values['allow-crisplib-circuit'])
+            throw new Error('--crisplib-circuit-api requires --allow-crisplib-circuit');
         const filename = resolve(positionals[0]);
         const targetRecord = resolveCompilerTarget(values.target || 'native');
         if (values['emit-c'] && values['emit-project']) throw new Error('--emit-c and --emit-project are mutually exclusive');
@@ -216,6 +220,8 @@ export async function runCompileCli(
             allowCrispLibPopcount16: values['allow-crisplib-popcount16'] ?? false,
             allowCrispLibCRC16: values['allow-crisplib-crc16'] ?? false,
             allowCrispLibCircuit: values['allow-crisplib-circuit'] ?? false,
+            circuitApi: values['crisplib-circuit-api']
+                ? JSON.parse(await readFile(values['crisplib-circuit-api'], 'utf8')) : null,
             filename,
             target,
             allowFileIO: values['allow-file-io'] ?? false,
