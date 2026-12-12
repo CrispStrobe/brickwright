@@ -79,6 +79,11 @@ when that route is available in this build (endpoint set, toolchain allowed,
 target supported), and a table test walks machines × languages asserting
 "offered implies runnable".
 
+The C99 and C89 board BASIC profiles now use the same firmware availability
+check in Code, its toolbar, and the language and compiler matrices. When a
+firmware compiler is absent or disallowed, these profiles are marked as
+source export and keep the C download available.
+
 **B5 — Machine × language audit.**
 Walking the matrix found: Intel 8086 (DOS bench) runs with no output and no
 input in the Controller; Intel 80386 (AT bench) shows "1 has no examples";

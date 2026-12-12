@@ -317,12 +317,20 @@ const basicLabels = {
     'bbc-c89': 'BBC BASIC (compiled C89)'
 };
 
+export const COMPILED_BOARD_BASIC_RUN_ACTION = 'bw-basic-compiled-run';
+const compiledBoardBasicProfiles = new Set(['bbc-c99', 'bbc-c89']);
+
+export const compiledBoardBasicCanRun = (profileId, device, {remoteToolchains = true} = {}) =>
+    remoteToolchains && (
+        (profileId === 'bbc-c99' && crispBasicAvrAvailable(device)) ||
+        (profileId === 'bbc-c89' && crispBasicStcAvailable(device)));
+
 export const basicProfileName = (id, {device, remoteToolchains = true} = {}) => {
     if (device && id === MICROBIT_BASIC_SOURCE_PROFILE && !microbitBasicRunAvailable(device, remoteToolchains)) {
         return 'CrispBASIC · micro:bit V2 (C99 source)';
     }
-    if (device && id === 'bbc-c99' && (!remoteToolchains || !crispBasicAvrAvailable(device))) {
-        return 'BBC BASIC (C99 source)';
+    if (device && compiledBoardBasicProfiles.has(id) && !compiledBoardBasicCanRun(id, device, {remoteToolchains})) {
+        return id === 'bbc-c99' ? 'BBC BASIC (C99 source)' : 'BBC BASIC (C89 source)';
     }
     const avrDevice = AVR_BASIC_DEVICES.find(device => id === `source:${device}`);
     if (avrDevice && avrBasicRunAvailable(avrDevice)) return `CrispBASIC · ${sourceTargets.get(avrDevice).label}`;
@@ -343,9 +351,17 @@ const basicSimulatorRoute = (action, editorProfile, label, available) => ({
     ...run(action, label, 'simulator', available), editorProfile, runAction: action
 });
 
+const compiledBoardBasicRoute = ({id, device}, remoteToolchains) => {
+    const label = basicProfileName(id, {device, remoteToolchains});
+    return compiledBoardBasicCanRun(id, device, {remoteToolchains}) ?
+        {...run(id, label), editorProfile: id, runAction: COMPILED_BOARD_BASIC_RUN_ACTION} :
+        {...run(id, label, 'export'), runnable: false};
+};
+
 const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .map(profile => profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
+        .map(profile => compiledBoardBasicProfiles.has(profile.id) ? compiledBoardBasicRoute(profile, remoteToolchains) :
+            profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
             profile.id === CRISPBASIC_CPM_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', basicProfileAvailable(profile)) :
             profile.id === CRISPBASIC_RISCV_PROFILE ?
@@ -353,8 +369,7 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             profile.id === crispBasicSpectrumProfile(device) ?
                 run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains) :
             profile.sourceTarget ? {...run(profile.id, basicLabels[profile.id], 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
-            profile.compiled && !crispBasicAvrAvailable(device) && !crispBasicStcAvailable(device) ? 'build' :
-                profile.guestLibrary ? 'guest' : profile.ackTarget ? 'simulator' :
+            profile.guestLibrary ? 'guest' : profile.ackTarget ? 'simulator' :
                 ((profile.browser && !profile.circuitHost) || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages, remoteToolchains})));
     if (device === pybadgeBasicSimulatorProfile.device) {
