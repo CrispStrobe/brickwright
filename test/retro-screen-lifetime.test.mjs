@@ -7,6 +7,8 @@ import {createFrameChannel} from '../overlay/scratch-gui/src/lib/screen-session.
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const machineMethods = source.slice(source.indexOf('    closeRetroScreen () {'), source.indexOf('    renderCpcRomDialog () {'));
+const screenKeyMethod = source.slice(source.indexOf('    handleCpcBasicScreenKey ('),
+    source.indexOf('    async runCpcBasicSession ('));
 const runBasic = source.indexOf('    async runBasic () {');
 const workerRoute = source.slice(source.indexOf("        if (profile === 'cpcbasic') {", runBasic),
     source.indexOf('        if (selection.openSe)', runBasic));
@@ -32,11 +34,12 @@ function fixture() {
     };
     const Editor = new Function(...Object.keys(bindings), `return class {
         ${machineMethods}
+        ${screenKeyMethod}
         async runWorker (profile, selection, code) { ${workerRoute} }
     }`)(...Object.values(bindings));
     const editor = Object.assign(new Editor(), {
         props: {vm: {}}, state: {}, L: {stError: String}, basicProfileLabel: id => id,
-        setState(patch) { Object.assign(this.state, patch); },
+        setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); },
         disposeCodeRun() { this.stopRetroMachine(); this._codeRunRequest = null; }
     });
     return {editor, events, active: () => active};
@@ -85,4 +88,25 @@ test('CPCBasic releases a face when the worker fails before producing a frame', 
     editor.runCpcBasicSession = async () => {};
     await editor.runWorker('cpcbasic', {}, 'bad source');
     assert.equal(active(), null);
+});
+
+test('CPCBasic edits the same input line from Controller and rejects an old face', async () => {
+    const {editor, active} = fixture();
+    const chars = [];
+    editor.runCpcBasicSession = request => {
+        editor._codeSession = {id: 'worker', sendKey: key => chars.push(key)};
+        editor._codeRunRequest = request;
+        return Promise.resolve();
+    };
+    editor.submitCodeInput = (_event, input) => chars.push([input.requestId, editor.state.codeInputValue]);
+    const running = editor.runWorker('cpcbasic', {}, '10 INPUT N$');
+    const face = active();
+    face.keyDown('K');
+    face.keyUp('K');
+    editor.state.codeInput = {runId: 'worker', requestId: 1};
+    for (const key of ['4', '3', 'Backspace', '2', 'Enter']) face.keyDown(key);
+    editor.disposeCodeRun();
+    face.keyDown('X');
+    await running;
+    assert.deepEqual(chars, ['K', [1, '42']]);
 });
