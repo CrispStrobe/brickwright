@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// LLVM-13: C completion from the installed CrispLLVM pack's own Clang
-// (operation 'complete': -code-completion-at with the profile's real target
-// flags and runtime headers). Loaded only for a Clang C route; it never
-// installs or downloads anything: without an installed pack whose adapter
-// implements completion it offers nothing.
+// LLVM-13: C and C++ completion, parameter help and symbol navigation
+// from the installed Clang. This lazy provider never downloads a pack.
 import {llvmPackRecord, llvmPackIdentity, openInstallation, createLlvmCompiler} from '../llvm-wasm/llvm-pack.js';
-import {llvmBuildRequest, llvmProfile, llvmLibrarySupported} from '../llvm-wasm/llvm-route.js';
+import {navigationRequest, navigationReply} from '../llvm-wasm/llvm-navigation.js';
+import {llvmBuildRequest, llvmProfile, llvmLibrarySupported, llvmNavigationAvailable} from '../llvm-wasm/llvm-route.js';
 
 export const COMPLETION_ADAPTER = '0.5.0';
 export const SIGNATURE_ADAPTER = '0.6.0';
@@ -18,7 +16,10 @@ const newer = (have, want) => {
 
 /** UTF-16 offset -> Clang's 1-based line and UTF-8 byte column. */
 export function clangPosition (source, offset) {
-    const before = source.slice(0, offset);
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > source.length ||
+        (/[\uD800-\uDBFF]/.test(source[offset - 1]) && /[\uDC00-\uDFFF]/.test(source[offset])) ||
+        (source[offset - 1] === '\r' && source[offset] === '\n')) return null;
+    const before = source.slice(0, offset).replace(/\r\n?/g, '\n');
     const lineStart = before.lastIndexOf('\n') + 1;
     const line = before.split('\n').length;
     return {line, column: new TextEncoder().encode(before.slice(lineStart)).length + 1};
@@ -76,10 +77,16 @@ export function signatureHelp (signatures, position) {
 }
 
 export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = completionInstallation, compiler = compilerFor} = {}) {
-    const request = async (context, {position, signal}, version) => {
+    const request = async (context, {position, signal}, version, operation = 'complete') => {
         const pack = record();
         const profile = llvmProfile(context.profile);
         if (!pack || !profile || !pack.targets?.includes(profile.target) || signal?.aborted) return null;
+        const navigating = operation !== 'complete';
+        const pin = llvmPackIdentity(pack).manifestSha256;
+        if (navigating && (!context.llvmNavigation || !llvmNavigationAvailable(pack) ||
+            pin !== context.llvmManifest || context.sourceIdentity == null)) return null;
+        const cursor = clangPosition(context.source, position);
+        if (!cursor) return null;
         const state = await inspect({record: pack});
         if (!state.complete || signal?.aborted) return null;
         const handle = await compiler(pack);
@@ -87,13 +94,27 @@ export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = co
         if (signal?.aborted || !newer(adapter.ADAPTER_VERSION, version)) return null;
         if (profile.cxxLibrary && (!await llvmLibrarySupported(handle, profile) || signal?.aborted)) return null;
         const input = llvmBuildRequest(context.source, {profile: profile.id, packageIdentity: llvmPackIdentity(pack)});
-        const job = llvm.submit({...input, operation: 'complete',
-            at: {file: input.units[0], ...clangPosition(context.source, position)}});
+        const at = {file: input.units[0], ...cursor};
+        let digest;
+        const query = navigating ? navigationRequest(input, context, operation, at) : {...input, operation, at};
+        if (navigating) {
+            const caps = await llvm.capabilities?.();
+            if (signal?.aborted || adapter.ADAPTER_VERSION !== pack.adapterVersion ||
+                caps?.adapter !== adapter.ADAPTER_VERSION || caps.package?.manifestSha256 !== pin ||
+                !caps.operations?.includes(operation) || typeof adapter.requestDigest !== 'function') return null;
+            digest = await adapter.requestDigest(query);
+            if (signal?.aborted) return null;
+        }
+        const job = llvm.submit(query);
         const cancel = () => job.cancel();
         signal?.addEventListener('abort', cancel, {once: true});
         try {
             const result = await job.result;
-            return signal?.aborted ? null : result;
+            if (signal?.aborted) return null;
+            if (!navigating) return result;
+            if (!(await inspect({record: pack})).complete || signal?.aborted ||
+                llvmPackIdentity(record())?.manifestSha256 !== pin) return null;
+            return navigationReply(result, query, {digest, id: job.id, adapter: adapter.ADAPTER_VERSION, position});
         } catch {
             return null;
         } finally {
@@ -101,7 +122,10 @@ export function createCrispLlvmCProvider ({record = llvmPackRecord, inspect = co
         }
     };
     return {
-        capabilities: ['completion', 'signature'],
+        id: 'crispllvm-c',
+        capabilities: ['completion', 'signature', 'hover', 'definition'],
+        hover: (context, options) => request(context, options, '0.8.0', 'hover'),
+        definition: (context, options) => request(context, options, '0.8.0', 'definition'),
         async signature (context, options) {
             const result = await request(context, options, SIGNATURE_ADAPTER);
             return signatureHelp(result?.signatures, options.position);

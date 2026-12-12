@@ -724,3 +724,68 @@ test('switching processor on unchanged source invalidates a pending W65C02 compl
         assert.equal(view.state.doc.toString(), props.value.replace('ST ', 'STZ '));
     `, {value: '[.entry ST &70:RTS]\nCALL entry', lang: 'basic', highlightedLine: null});
 });
+
+test('Clang F12, local inspection, back and forward preserve CodeMirror undo and reject late navigation', () => {
+    inEditor(`
+        const {undoDepth} = gui('@codemirror/commands');
+        const view = instance._view, service = instance._editorServices;
+        const element = id => app.querySelector('[data-testid="bw-code-' + id + '"]');
+        assert.equal(element('definition'), null, 'released adapter still has signature help only');
+        assert.equal(element('inspect'), null);
+        const context = {...props.languageServiceContext, llvmManifest: 'a'.repeat(64), llvmNavigation: true};
+        update({languageServiceContext: context});
+        await until(() => element('inspect'));
+        const body = '/* ' + 'x'.repeat(64) + ' */ int scale(int n){return n*7;}';
+        const file = new File([body], 'calc.c');
+        const token = body.indexOf('scale');
+        const here = {from: 4, to: 9, name: 'scale', kind: 'FunctionDecl'};
+        const there = {...here, file: 'calc.c', from: token, to: token + 5};
+        let resolve;
+        let definition = () => here;
+        service.session._loadProvider = async () => ({capabilities: ['definition', 'hover'],
+            definition: context => definition(context),
+            hover: () => ({from: 4, to: 9, signature: 'scale · int (int)', text: 'FunctionDecl · calc.h:1'})});
+        const tooltip = await service.hover(view, 9, -1);
+        assert.match(tooltip.create().dom.textContent, /calc.h:1/);
+        view.dispatch({selection: {anchor: 6}});
+        assert.equal(tooltip.create().dom.textContent, '', 'a delayed tooltip cannot cross a selection change');
+        await service.requestAtCursor('hover');
+        await until(() => element('language-help'));
+        assert.match(element('language-help').textContent, /int \\(int\\)/);
+        assert.equal(await service.requestAtCursor('definition'), true);
+        assert.equal(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to), 'scale');
+        assert.ok(instance.runCommand('definition-back'));
+        assert.equal(view.state.selection.main.head, 6);
+        assert.ok(await service.inspect([file]));
+        assert.ok(!instance.runCommand('definition-forward'), 'changing inspected sources clears history');
+        definition = context => { assert.equal(context.inspectionFiles['calc.c'], body); return there; };
+        assert.equal(await service.requestAtCursor('definition'), true);
+        await until(() => element('definition-preview'));
+        assert.equal(element('definition-preview').querySelector('mark').textContent, 'scale');
+        assert.equal(view.state.doc.toString(), props.value);
+        assert.ok(instance.runCommand('definition-back'));
+        await until(() => !element('definition-preview'));
+        assert.equal(view.state.selection.main.head, 6);
+        assert.ok(instance.runCommand('definition-forward'));
+        await until(() => element('definition-preview'));
+        assert.equal(undoDepth(view.state), 0);
+        assert.ok(instance.runCommand('definition-back'));
+        definition = () => new Promise(done => { resolve = done; });
+        const pending = service.requestAtCursor('definition');
+        await until(() => resolve);
+        view.dispatch({selection: {anchor: 7}});
+        view.dispatch({selection: {anchor: 6}});
+        resolve(there);
+        assert.equal(await pending, false, 'moving the cursor away and back invalidates the reply');
+        view.dispatch({changes: {from: 0, insert: ' '}});
+        await settle();
+        assert.equal(service.context().inspectionFiles, undefined);
+        assert.equal(instance.runCommand('definition-forward'), false);
+        const loading = service.inspect([file]);
+        update({languageServiceContext: {...context, profile: 'wasm32-wasi-console'}});
+        assert.equal(await loading, false);
+        assert.equal(service.context().inspectionFiles, undefined);
+        assert.equal(element('definition-preview'), null);
+    `, {lang: 'c', value: 'int scale(int);', sourceIdentity: 'c:1', highlightedLine: null,
+        languageServiceContext: {language: 'c', runtime: 'crispllvm', profile: 'wasm32-freestanding', llvmSignature: true}});
+});

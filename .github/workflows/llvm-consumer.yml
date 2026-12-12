@@ -8,6 +8,7 @@ on:
       - 'overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js'
       - 'overlay/scratch-gui/src/lib/runtime-package-inventory.json'
       - 'scripts/verify-llvm-consumer.mjs'
+      - 'scripts/lib/llvm-navigation.mjs'
       - 'test/llvm-wasm-*.test.mjs'
   workflow_dispatch:
 
@@ -64,7 +65,7 @@ jobs:
       - name: Check the mirrors and run focused Code tests
         run: |
           node scripts/generate-runtime-package-inventory.mjs --check
-          node --test test/llvm-wasm-{check,completion,pack,route,stm32}.test.mjs \
+          node --test test/llvm-wasm-{check,completion,navigation,pack,route,stm32}.test.mjs \
             test/code-language-service-profile.test.mjs test/debug-runner-labwired-firmware-route.test.mjs
       - name: Verify the release before extracting it
         run: |

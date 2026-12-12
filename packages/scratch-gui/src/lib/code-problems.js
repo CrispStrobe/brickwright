@@ -45,7 +45,7 @@ const sourceLines = source => {
     });
 };
 // Clang counts UTF-8 bytes from one. CodeMirror counts UTF-16 code units.
-const clangColumn = (row, column) => {
+export const clangColumn = (row, column) => {
     if (column == null || !row) return column;
     let byte = 1;
     let unit = 1;
