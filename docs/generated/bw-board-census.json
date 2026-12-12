@@ -2,8 +2,8 @@
   "schema": 1,
   "source": {
     "repo": "https://github.com/CrispStrobe/bw-board",
-    "sha": "8ddb4c722d81f38c31b5464ad8f82cd4e11d5bc2",
-    "read": "2026-12-11"
+    "sha": "bc3681964458d9653661708383f084ba69412a71",
+    "read": "2026-12-12"
   },
   "rows": [
     {
@@ -57,10 +57,10 @@
     {
       "id": "i80386-win16-qemu",
       "kind": "oracle",
-      "present": false,
+      "present": true,
       "ciAvailable": false,
       "ci": "no — ordinary CI does not install the pinned QEMU executable; the test skips there",
-      "via": "tried [local path omitted]",
+      "via": "[local path omitted]",
       "gates": [
         "test/i80386-win16-io-boundary-oracle.test.mjs"
       ],
@@ -69,10 +69,10 @@
     {
       "id": "386-es-cache-qemu",
       "kind": "oracle",
-      "present": false,
+      "present": true,
       "ciAvailable": false,
       "ci": "no — ordinary CI does not install the pinned QEMU executable; the external comparison skips there",
-      "via": "tried [local path omitted]",
+      "via": "[local path omitted]",
       "gates": [
         "test/i80386-es-cache-witness.test.mjs"
       ],
@@ -201,10 +201,10 @@
     {
       "id": "lcapy",
       "kind": "oracle",
-      "present": true,
+      "present": false,
       "ciAvailable": false,
       "ci": "no",
-      "via": "[local path omitted]",
+      "via": "tried $LCAPY_PYTHON, [local path omitted]",
       "gates": [
         "test/lcapy-oracle.test.mjs"
       ],
@@ -286,10 +286,10 @@
     {
       "id": "stc-examples",
       "kind": "fixture",
-      "present": true,
+      "present": false,
       "ciAvailable": false,
       "ci": "no — the `test` job checks out emu8051-stc only",
-      "via": "[local path omitted]",
+      "via": "tried [local path omitted], [local path omitted], [local path omitted]",
       "gates": [
         "test/example-manifest.test.js"
       ],
@@ -380,10 +380,10 @@
     {
       "id": "elks-image",
       "kind": "fixture",
-      "present": false,
+      "present": true,
       "ciAvailable": false,
       "ci": "no — GPL-2, run as a workload but never vendored, so the OS acceptance test skips in CI and its claim is recorded rather than standing",
-      "via": "tried $ELKS_IMAGE, [local path omitted]",
+      "via": "[local path omitted]",
       "gates": [
         "test/i8086-elks-boot.test.mjs"
       ],
@@ -404,10 +404,10 @@
     {
       "id": "retro-corpus-8086",
       "kind": "fixture",
-      "present": false,
+      "present": true,
       "ciAvailable": false,
       "ci": "no — 191 MB of third-party game sources, not vendored. nasm itself IS installed in CI (0d9f984), so the liveness probe and the encoder comparisons run there; the corpus comparisons skip and say so.",
-      "via": "tried $RETRO_CORPUS_8086, [local path omitted]",
+      "via": "[local path omitted]",
       "gates": [
         "test/oracle-nasm.test.mjs"
       ],
@@ -443,10 +443,10 @@
     {
       "id": "ucsim-stc12-trace",
       "kind": "oracle",
-      "present": false,
+      "present": true,
       "ciAvailable": false,
       "ci": "no — ci.yml does not check this out; serial-debug-e2e skips its ucsim half there",
-      "via": "tried $UCSIM_STC12_TRACE, [local path omitted], [local path omitted]",
+      "via": "[local path omitted]",
       "gates": [
         "test/serial-debug-e2e.test.js"
       ],
@@ -492,10 +492,10 @@
     {
       "id": "nasm",
       "kind": "oracle",
-      "present": false,
+      "present": true,
       "ciAvailable": true,
       "ci": "YES — standing since 0d9f984: ci.yml installs nasm (`apt-get install -y nasm`) AND then asserts it is present (`oracle-census.mjs --require nasm`), so a failed or skipped install fails the build at the install rather than passing green with six tests silently skipped. It was the one dark oracle absent by ACCIDENT not licence (unlike the ehBASIC ROM or the MASM binaries), which is why it was the one worth taking live — now the byte-for-byte assembler claim is re-verified on every push. Dark only on a fresh developer box until they install nasm.",
-      "via": "tried $NASM, [local path omitted]",
+      "via": "[local path omitted]",
       "gates": [
         "test/oracle-nasm.test.mjs"
       ],
