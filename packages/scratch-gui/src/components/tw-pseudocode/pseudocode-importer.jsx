@@ -10920,7 +10920,11 @@ class PseudocodeImporter extends React.Component {
             (this.state.lang === 'c' ? 'bw-run-c-riscv' : `bw-${this.state.lang}-run-riscv`) : null;
         const defaultC = !codeDevice && this.state.lang === 'c' && !this.state.libraryProgram &&
             !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
-        const defaultRun = [defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
+        // A circuit may coexist with a board-specific BASIC editor. Keep the
+        // profile's Run action ahead of optional explicit Circuit actions.
+        const defaultBoardBasic = basicRunProfile && codeLanguageRoutes('basic', codeDevice, profileEnvironment)
+            .find(route => route.editorProfile === basicRunProfile.id && route.available !== false)?.runAction;
+        const defaultRun = [defaultBoardBasic, defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
             .find(id => primary.run.some(option => option.id === id));
         if (defaultRun) primary.run.sort((left, right) => Number(right.id === defaultRun) - Number(left.id === defaultRun));
         const runChoiceKey = 'run:' + (machine || this.state.lang) + ':' + (codeDevice || '');
