@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {closeCodeActions, openCodeActions, openCodeAfterProjectLoad, selectCodeLanguage} from './lib-code-actions.mjs';
+import {
+    closeCodeActions, openCodeActions, openCodeAfterProjectLoad, selectCodeLanguage, selectCodeMachine
+} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {clickGreenFlag} from './lib/right-pane-view.mjs';
 
@@ -9,12 +11,7 @@ const [url, ...requested] = process.argv.slice(2);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const code = page => page.getByTestId('bw-code-editor').locator('.cm-content');
 const dock = (page, name) => page.locator(`[data-bw-stage-dock=${name}]:visible`);
-const chooseMachine = async (page, machine) => {
-    const picker = page.getByTestId('bw-device-select');
-    if (await picker.locator(`option[value="${machine}"]`).isDisabled()) await picker.selectOption('__all_machines__');
-    await picker.selectOption(machine);
-    await page.waitForFunction(value => document.querySelector('[data-testid=bw-device-select]')?.value === value, machine);
-};
+const chooseMachine = (page, machine) => selectCodeMachine(page, machine, {allowOtherMachines: true});
 const examples = async (page, search) => {
     await page.getByTestId('bw-code-examples-trigger').click();
     const picker = page.getByTestId('bw-code-examples-picker');
@@ -451,7 +448,7 @@ const cases = {
             assert.equal(await source.innerText(), listing);
         };
 
-        await page.getByTestId('bw-code-primary-run').click();
+        await page.getByTestId('bw-asm-assemble').click();
         await verifyRun();
         await page.getByTitle('Stop', {exact: true}).click();
         await canvas.waitFor({state: 'detached'});

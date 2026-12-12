@@ -245,10 +245,10 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const clock = fakeFrames(t);
-    const sent = [];
+    const sent = [], released = [];
     const store = createDisplayStore({vdu: true, output: '', inputMethod: null, title: 'CrispBASIC (in app)',
         keyboard: {sendKey: bytes => sent.push(['key', bytes]), sendLine: line => sent.push(['line', line]),
-            endInput: () => sent.push(['end-input'])}});
+            endInput: () => sent.push(['end-input']), keyUp: key => released.push(key)}});
     let screenFocus = 0;
     const faceNode = {focus () { screenFocus++; }, contains: () => false};
     let renderer;
@@ -266,6 +266,7 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
         store.set({inputMethod: 'line'});
         clock.flush();
     });
+    assert.deepEqual(released, ['q', 'ArrowLeft', 'Enter', 'Shift'], 'line input releases held keys');
     const line = renderer.root.findByProps({'data-testid': 'bw-screen-face-line'});
     const input = line.findByType('input');
     act(() => input.props.onChange({target: {value: 'Ada'}}));
