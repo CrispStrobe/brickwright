@@ -96,7 +96,9 @@ The `microbit-v2` SDK target supports `PROCmatrixPlot(x,y,level)` and
 `PROCmatrixClear` for the board's built-in 5 × 5 LED matrix. Coordinates
 are integers from 0 to 4, with (0,0) at the top left. Brightness is an
 integer from 0 (off) to 15. The native driver scans the LEDs while the
-program runs, including during `PROCdelay` and serial input.
+program runs, including during `PROCdelay` and serial input. Board pins
+5 (button A) and 11 (button B) accept `PROCpinMode(pin,"input-pullup")`.
+`FNdigitalRead(pin)` reports 0 while the button is held.
 
 `lx386` selects i386 instructions for generated C, but the selected Linux libc
 also determines the minimum usable CPU. The qualified Debian i686 libc and

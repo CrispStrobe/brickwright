@@ -14,7 +14,8 @@ export function sdkCompilerPlatform(target) {
     if (!board) return null;
     const capacity = Math.max(...board.inputPins) + 1;
     const valid = pins => pins.map(pin => `pin == ${pin}`).join(' || ') || '0';
-    const pullups = board.outputPins.filter(pin => !(target === 'esp8266' && pin === 16));
+    const pullups = [...board.outputPins, ...(board.extraPullupPins || [])]
+        .filter(pin => !(target === 'esp8266' && pin === 16));
     return `
 #include <stdarg.h>
 /* CrispBASIC host ABI, supplied by the board support. */
