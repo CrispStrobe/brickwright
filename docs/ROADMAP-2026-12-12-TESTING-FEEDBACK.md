@@ -42,17 +42,23 @@ regressions of #2647/#2648, one is a missing service (D), the rest are older
 than the integration.
 
 **B1 — A program screen must outlive the program.** (#2647 regression)
-A CPCBasic or CPC/C64 run mounts its Controller screen and releases it in the
+A CPCBasic or CPC/C64 run mounted its Controller screen and released it in the
 same `finally` that ends the run, so a short program (MODE 1 / MOVE / DRAW /
-END) is cleared before it is seen.
+END) was cleared before it was seen. Main now keeps the screen when a frame was
+published and closes it only when nothing was drawn (`!frames.latest` in the
+CPCBasic route, `closeRetroScreen` on stop); confirm on a packaged build that a
+one-second program stays.
 Done when: the screen keeps the last frame after the run ends and is released
 only by the next run, Stop, or dispose; `verify-code-cpcbasic.mjs` asserts the
 frame is still visible one second after `done`.
 
 **B2 — CPCBasic must take keyboard input on the screen face.**
-The CPCBasic worker currently throws on any key (`Direct CPC keyboard and
-joystick access is unavailable in this profile`), so `INPUT`/`INKEY$` can only
-be answered from the Code tab.
+Still open on main: the CPCBasic route mounts the CPC screen face with a frame
+channel but no `keyboard:` handlers, and the worker throws on any key (`Direct
+CPC keyboard and joystick access is unavailable in this profile`), so `INPUT` /
+`INKEY$` can only be answered from the Code tab. The B2 lane is claimed in main
+by "Claim CPCBasic Controller input" (fbcb502f), so this needs coordinating
+rather than a second implementation.
 Done when: the worker accepts key events from the face, `INPUT A$` typed on the
 Controller runs to completion, and the Code-tab input line stays as a fallback.
 
