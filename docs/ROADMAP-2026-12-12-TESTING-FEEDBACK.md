@@ -189,45 +189,29 @@ The upstream fix still needs to land and be adopted with the sb3-creator pin.
 
 ## E. Sibling repositories
 
-**E1 — bw-circuit-ui: the instruments column could not be reopened.**
-Cause found 2026-12-12 and fixed in bw-circuit-ui #226 (merged a394ca6): the
-designer's `rightOpen` started as `!!debuggerOn` and the collapse button's
-`setRightOpen(false)` was the *only* call in the file, so the instruments column
-was one-way. A KIM-1 (or CARDIAC, Microtronic, CP1) placed from the palette drew
-its part on the canvas and no panel could ever appear — the gate's
-`[data-kim1-panel]` timeout. Placing or selecting a trainer now opens the
-column, which is what test/run-keeps-instruments-closed.test.js already
-described ("panels that need it still open it when they appear").
-Still open in bw-circuit-ui, with evidence:
-- `verify-cardiac.mjs` now fails later, at `[data-cardiac-panel]` in its
-  two-machine section (the panel is simply not on screen), and its `.first()`
-  panel for the earlier section is the *code* variant, which carries no
-  "Open wired I/O example" button — that gate needs the same "open the column"
-  step for both sections.
-- `verify-kim1.mjs` reaches the designer panel and stops waiting for that same
-  wired-example button, so the button is only rendered by the full/designer
-  variant, not by whichever panel the gate picks first.
-- Both gates still hardcode `[data-…-panel="one"]` in their later sections; that
-  id is real for the two-machine demo circuit, so it is not the bug — but the
-  cardiac gate's `.first()` picking a code-variant panel is.
-- bw-circuit-ui's own CI is red on master independently of this: `ngspice:
-  command not found` in the "test" job and "all workflow files reject new
-  unpinned checkout or raw clone sites".
-Done when: both browser gates open the instruments column before looking for a
-trainer panel (and read the designer panel, not the code variant), the cardiac
-and KIM-1 jobs are green in CI, and a regression test covers "place from palette
-→ panel visible".
-
-**E2 — bw-board #868.** i80386 SingleStepTests remainder (draft).
-Done when its own CI is green and the pin is moved with it.
-
-**E3 — ack #265.** aarch64 single-step (draft), red on `msdos386 dos-protocol`
-in the DOS Occam step, not reproducible off DOSBox-X.
-Done when the author's fix lands or the shared libc stdio change is bisected.
-
-**E4 — Pascuals-BASIC #7.** More C64 entry points (draft, explicitly
-"not fully verified"). Done when its rounds run against the c64-basic and
-asm6502 corpora with no regressions.
+**E1 — bw-circuit-ui: the instruments column was one-way.** (closed 2026-12-12)
+Two defects in bw-circuit-ui, plus two gates that pin the opposite contract from
+what the first reading assumed:
+- `rightOpen` started as `!!debuggerOn` and `setRightOpen(false)` in the collapse
+  button was the only call in the file, so a collapsed column could never come
+  back and a placed KIM-1 sat on the canvas with no reachable panel. The fix is
+  an "Expand instruments panel" button (`CircuitDesigner.jsx:2564`).
+- The KIM-1 gate pins panel-closed-until-asked:
+  `assert.equal(page.locator('[data-kim1-panel]').count(), 0)` right after a
+  palette drop, and then it clicks that Expand button. An auto-open on placement,
+  selection or trainer load breaks it (1 !== 0) and is reverted in #230.
+- "CI sibling pin integrity" refused `ref: ${{ steps.pin.outputs.sha }}` in
+  `kim1-circuits.yml`, so the workflow that deliberately measures the pin
+  `package.json` records read as a floating ref and the `test` job was red on
+  master. #229 counts a step-output ref as a pin when the step constrains the
+  value to 40 hex characters from the recorded manifest, and still refuses an
+  unanchored step.
+State: `test` and `cardiac` pass on bw-circuit-ui master; KIM-1 Circuits is being
+verified on 8e389b6. Landed as #226, #229, #230.
+Local note: Chromium launch on this Mac fails with `setTypeOfService EINVAL`, so
+the browser gates can only be judged in CI — two gate runs here looked like logic
+failures when they were environment failures.
+Done when: KIM-1 Circuits is green on bw-circuit-ui master, then this item closes.
 
 ## F. Housekeeping
 
