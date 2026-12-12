@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 import {createFrameChannel} from '../overlay/scratch-gui/src/lib/screen-session.js';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const machineMethods = source.slice(source.indexOf('    closeRetroScreen () {'), source.indexOf('    renderCpcRomDialog () {'));
 const screenKeyMethod = source.slice(source.indexOf('    handleCpcBasicScreenKey ('),
     source.indexOf('    async runCpcBasicSession ('));
