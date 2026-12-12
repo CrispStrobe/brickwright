@@ -1,0 +1,98 @@
+{
+  "bugzap-de.bas": {
+    "sourceBytes": 18149,
+    "sourceSha256": "af235821a594328e405b0e2291d12747811046427779d8edfc1e301c84f12056"
+  },
+  "bugzap-en.bas": {
+    "sourceBytes": 18064,
+    "sourceSha256": "3c6578f7d7109540ed011f14f925f9aba5bc132e1b81d3eaea47772908d79910"
+  },
+  "dodgems-de.bas": {
+    "sourceBytes": 17570,
+    "sourceSha256": "6a39ff43645dae2a3ab1d933b5206661f26f1f3634eec6008bf1dec3cf755e2c"
+  },
+  "dodgems-en.bas": {
+    "sourceBytes": 17512,
+    "sourceSha256": "f65e290d6bfc487576423bb7318a5f33e8e2d7530e7e66f7cc616b782584181e"
+  },
+  "gomoku-de.bas": {
+    "sourceBytes": 13053,
+    "sourceSha256": "37a1f62a17863cf0720a4a4c9e801870b6cc3b4bd2138bee98f9e29745a923f1"
+  },
+  "gomoku-en.bas": {
+    "sourceBytes": 13045,
+    "sourceSha256": "f11ba05cb1d97fe40def4c689122b01359ad6e80033912086b678058a656787c"
+  },
+  "greeter-de.bas": {
+    "sourceBytes": 18490,
+    "sourceSha256": "4663df20dd7c347463675cdec27471395c34532e4eac9a043a8008f351459e8b"
+  },
+  "greeter-en.bas": {
+    "sourceBytes": 18336,
+    "sourceSha256": "638ce083e6a8cafab4a54417221fcb9e73290fd86ee793ba48a1fd1af1dce1e1"
+  },
+  "keyboard-de.bas": {
+    "sourceBytes": 22642,
+    "sourceSha256": "ad14d433918e063f33b27f40718c25a828b55acdd5c4d76aac852ff637ab9aea"
+  },
+  "keyboard-en.bas": {
+    "sourceBytes": 22527,
+    "sourceSha256": "30bc28fe9163abfe8b4abae7bbb215a79b5e509c77bae38462e58ffe0701ecce"
+  },
+  "marslander-de.bas": {
+    "sourceBytes": 19083,
+    "sourceSha256": "db68ebf2c8db265653fb065671ca868d4735510347851d0e9d33c81eb93c530e"
+  },
+  "marslander-en.bas": {
+    "sourceBytes": 19024,
+    "sourceSha256": "26d1872649b42db2eac1c75be71433b536a0a8c952625de0df3cf4c11a845428"
+  },
+  "patterns-de.bas": {
+    "sourceBytes": 10623,
+    "sourceSha256": "6bd8a04748bfdecfaff3be62826ba7d70569aefb4ed908300896ff2844a4d116"
+  },
+  "patterns-en.bas": {
+    "sourceBytes": 10585,
+    "sourceSha256": "481263cec52d3a83d892d3e71a0d99769bd346400f219eb67f346508b21695b8"
+  },
+  "piano-de.bas": {
+    "sourceBytes": 12764,
+    "sourceSha256": "8b630b8456bbb9812cac407caedc152689410c7a9eb982ab8e6badcf1a6cfc0c"
+  },
+  "piano-en.bas": {
+    "sourceBytes": 12724,
+    "sourceSha256": "17d56c2994b3a49f3a31f632f647dab346e90c7ba86cc8198a55fb998cc3cc0d"
+  },
+  "rivergame-de.bas": {
+    "sourceBytes": 16995,
+    "sourceSha256": "adafedd8b85cc69daf64e0237fe2a69cb728c3834f172b5726acd5257eb32cbc"
+  },
+  "rivergame-en.bas": {
+    "sourceBytes": 16891,
+    "sourceSha256": "11ee28ccb3cd202f197cf73cab39022e5c8513b6dad5609bca6d4d0cf8f62c91"
+  },
+  "sketch-de.bas": {
+    "sourceBytes": 10591,
+    "sourceSha256": "ce7b3c531e2da222275f41a8a03f7470c3c976c23b7804e9ea2779ea2a52baf2"
+  },
+  "sketch-en.bas": {
+    "sourceBytes": 10587,
+    "sourceSha256": "70e3fc472b06c180f05c61d6c86d0b4b4d88434121bf6bd2a35e0da324a636fd"
+  },
+  "solver-de.bas": {
+    "sourceBytes": 24065,
+    "sourceSha256": "4a33090d9286537e73ab87e50fe554c9da3a1c09e29faceff367f78942428491"
+  },
+  "solver-en.bas": {
+    "sourceBytes": 23967,
+    "sourceSha256": "a34d44a06aa586a6e247edbc9acdf463f7e8ae3d39a43b1b6ff7c1b41cbf1742"
+  },
+  "turtle-de.bas": {
+    "sourceBytes": 19508,
+    "sourceSha256": "e2df865b0900e63f50a6d044a9a29973c4fe6f4957e42f84b73144de36cb817f"
+  },
+  "turtle-en.bas": {
+    "sourceBytes": 19409,
+    "sourceSha256": "e20fcf5ab9630f16bbf9751ba572597836c3d5ae5a52a97f2598a95d37a899ec"
+  }
+}

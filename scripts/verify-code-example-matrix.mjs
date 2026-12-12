@@ -37,6 +37,7 @@ import {cpus, loadavg} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {openCodeAfterProjectLoad} from './lib-code-actions.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GUI = join(ROOT, 'overlay/scratch-gui');
@@ -348,7 +349,7 @@ async function newPage (context) {
         dialog.type() === 'prompt' ? dialog.dismiss().catch(() => {}) : dialog.accept().catch(() => {});
     });
     await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 120000});
-    await page.getByRole('tab', {name: 'Code', exact: true}).click({timeout: 120000});
+    await openCodeAfterProjectLoad(page, {timeout: 120000});
     await page.getByTestId('bw-lang-row').waitFor({timeout: 120000});
     await page.evaluate(MONITOR);
     return page;
@@ -495,7 +496,7 @@ async function loadExample (page, row, example) {
             for (let index = 0; index < cards; index++) {
                 const head = card.nth(index).getByTestId('bw-catalog-item');
                 if (await head.getAttribute('aria-expanded') === 'false') await head.click();
-                const variant = card.nth(index).locator(`[data-testid=bw-catalog-variant][title="${example.id}"]`);
+                const variant = card.nth(index).locator(`[data-testid=bw-catalog-variant]:is([data-variant-id="${example.id}"], [title="${example.id}"])`);
                 if (await variant.count()) { await variant.first().click(); return true; }
             }
             await sleep(250);

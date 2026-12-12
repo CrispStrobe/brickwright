@@ -45,11 +45,16 @@ try {
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            // Start on the BASIC editor so that a pending pseudocode project
+            // conversion cannot be superseded by the language change.
+            await selectCodeLanguage(page, '📺 BAS');
+            await page.getByTestId('bw-basic-profile').waitFor();
             const machine = page.getByTestId('bw-device-select');
             await machine.selectOption(device);
-            await selectCodeLanguage(page, '📺 BAS');
+            await page.waitForFunction(id => document.querySelector('[data-testid=bw-device-select]')?.value === id, device);
             const profiles = page.getByTestId('bw-basic-profile');
             await profiles.selectOption(profile);
+            await page.waitForFunction(id => document.querySelector('[data-testid=bw-basic-profile]')?.value === id, profile);
             const run = page.getByTestId('bw-basic-run');
             const output = page.getByTestId('bw-basic-output');
             await typeIntoEditor(page, '10 PRINT 1234\n20 END');
@@ -67,6 +72,32 @@ try {
             await (device === 'z80' ? page.getByTitle('Go', {exact: true}) : run).click();
             await page.waitForFunction(() =>
                 document.querySelector('[data-testid="bw-basic-output"]')?.textContent.trim() === '42');
+            if (device === 'z80') {
+                const keys = page.getByTestId('bw-crispbasic-direct-keys');
+                await typeIntoEditor(page, '10 PRINT GET\n20 INPUT A$\n30 END');
+                await run.click();
+                await keys.click();
+                await page.keyboard.press('ArrowRight');
+                await page.waitForFunction(() =>
+                    /^\s*137\s*\?\s*$/.test(document.querySelector('[data-testid="bw-basic-output"]')?.textContent));
+                await page.keyboard.press('Escape');
+                assert.equal(await keys.evaluate(button => document.activeElement === button), false);
+                await stop.click();
+                await run.and(page.locator(':enabled')).waitFor();
+                assert.equal(await keys.count(), 0);
+
+                await typeIntoEditor(page, '10 INPUT A$\n20 PRINT "NEW "+A$\n30 END');
+                await run.click();
+                await keys.click();
+                await page.keyboard.type('OK');
+                await page.keyboard.press('Enter');
+                await page.waitForFunction(() =>
+                    document.querySelector('[data-testid="bw-basic-output"]')?.textContent.trim().endsWith('NEW OK'));
+                await run.and(page.locator(':enabled')).waitFor();
+                assert.equal(await keys.count(), 0);
+                assert.doesNotMatch(await output.textContent(), /137/);
+                console.log('PASS Z80 GET, keyboard release, Stop during INPUT and fresh line input');
+            }
             assert.equal(await machine.inputValue(), device);
             assert.equal(await profiles.inputValue(), profile);
             assert.deepEqual(errors, []);

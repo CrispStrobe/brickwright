@@ -102,7 +102,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
     return (
         <section aria-label={title} data-testid="bw-machine-terminal"
             style={{height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
-                background: '#0d1117', color: '#d0d7de'}}>
+                background: '#0b1016', color: '#e5e7eb'}}>
             <MachineScreenHeader locale={locale} title={title} help={session.help}
                 isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen} onReset={session.reset}
                 importFileLabel={session.importFileLabel}
@@ -134,23 +134,25 @@ export default function MachineTerminal({session, title = session.title, isFullS
             ) : (
                 <React.Fragment>
                     <pre ref={output} data-testid="bw-serial-console" aria-label={title}
-                        style={{flex: 1, minHeight: 0, margin: 0, padding: 8, overflow: 'auto',
-                            fontSize: 14, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{text}</pre>
+                        style={{flex: 1, minHeight: 0, margin: 0, padding: 8, overflow: 'auto', background: '#000',
+                            font: '14px ui-monospace, Menlo, monospace', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{text}</pre>
                     {session.send && (
                         <form onSubmit={event => {
                             event.preventDefault();
                             if (session.send(line)) setLine('');
-                        }} style={{display: 'flex', gap: 4, padding: 6}}>
+                        }} style={{display: 'flex', gap: 4, padding: '4px 8px', background: '#111827', flexShrink: 0}}>
                             <input type="text" data-testid="bw-serial-input" aria-label={session.inputLabel}
-                                value={line} onChange={event => setLine(event.target.value)}
+                                value={line} onChange={event => setLine(event.target.value)} autoComplete="off" spellCheck={false}
                                 onKeyDown={event => {
                                     if (event.key === 'Escape' && session.interrupt?.()) {
                                         event.preventDefault();
                                         event.stopPropagation();
                                     }
                                 }}
-                                style={{flex: 1, minWidth: 0, fontFamily: 'monospace'}} />
-                            <button type="submit" data-testid="bw-serial-send"
+                                style={{flex: 1, minWidth: 0, font: '12px ui-monospace, Menlo, monospace', background: '#0b1016',
+                                    color: '#e5e7eb', border: '1px solid #374151', borderRadius: 4, padding: '2px 6px'}} />
+                            <button type="submit" data-testid="bw-serial-send" style={{background: '#1f2937', color: '#e5e7eb',
+                                border: '1px solid #374151', borderRadius: 4, font: '600 11px system-ui, sans-serif'}}
                                 aria-label={session.inputLabel} title={session.inputLabel}>↵</button>
                         </form>
                     )}

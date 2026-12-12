@@ -1,4 +1,4 @@
-import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {C64_DEVICE, cell, CPC6128_DEVICE, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
 import {basic6502Cpu} from '../basic-6502-profiles.js';
 import {makeT} from '../bw-i18n.js';
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
@@ -10,6 +10,11 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
     from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
+import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
+import {LLVM_ROUTE_ID, LLVM_PROFILES, DEFAULT_LLVM_PROFILE, llvmCxxAvailable} from '../llvm-wasm/llvm-route.js';
+import {llvmAvrAvailable} from '../llvm-wasm/llvm-avr.js';
+import {llvmBasicAvailable, BASIC_LLVM_PROFILE} from '../llvm-wasm/llvm-basic.js';
+import {llvmStm32Available, STM32_LLVM_ROUTE} from '../llvm-wasm/llvm-stm32.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
@@ -51,6 +56,7 @@ export const gwBasicProfile = {
 
 const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicProfiles = [
+    {id: 'basic-ii', device: 'acorn-electron', dialect: 'bbc', localRoms: true, standalone: true},
     {id: OPENSE_BASIC_PROFILE, device: 'zx48', dialect: 'sinclair', standalone: true, afterDefault: true, openSe: true},
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: CRISPBASIC_CPM_PROFILE, device: 'z80', dialect: 'bbc', compiled: true, sourceTarget: 'cpm8080'},
@@ -155,6 +161,8 @@ END
 130 END
 `},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
+    // LLVM-08b: compiled CrispBASIC in the browser (CrispLLVM pack, WASI console).
+    ...(llvmBasicAvailable() ? [{id: BASIC_LLVM_PROFILE, dialect: 'bbc', standalone: true, inApp: true, llvm: true, afterDefault: true}] : []),
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
     {id: CRISPBASIC_RISCV_PROFILE, device: 'riscv32', dialect: 'bbc', compiled: true, sourceTarget: 'riscv32'},
@@ -162,12 +170,16 @@ END
     {id: MICROBIT_BASIC_SOURCE_PROFILE, device: 'microbit', dialect: 'bbc', compiled: true, sourceTarget: 'microbit-v2'},
     ...['zx48', 'zx128'].map(device => ({id: crispBasicSpectrumProfile(device), device, dialect: 'bbc', compiled: true,
         sourceTarget: CRISPBASIC_SPECTRUM_TARGET})),
-    {id: 'cpcbasic', dialect: 'locomotive', standalone: true, inApp: true},
-    {id: 'c64-basic', dialect: 'cbm', standalone: true, inApp: true},
-    {id: 'crispbasic-cpc', dialect: 'bbc', standalone: true, inApp: true},
-    {id: 'compact-cpc', dialect: 'locomotive', standalone: true, inApp: true},
-    {id: 'compact-c64', dialect: 'compact', standalone: true, inApp: true},
-    {id: 'cpc6128-basic', dialect: 'locomotive', standalone: true, inApp: true},
+    // The simulated home computers. Each profile belongs to its machine (the
+    // machine x language logic): with the Scratch stage selected they are
+    // "other machines", like OpenSE BASIC on the Spectrum. CPCBasic is a CPC
+    // BASIC emulator too; it needs no ROMs, so it is the CPC's default.
+    {id: 'cpcbasic', device: CPC6128_DEVICE, dialect: 'locomotive', standalone: true},
+    {id: 'crispbasic-cpc', device: CPC6128_DEVICE, dialect: 'bbc', standalone: true},
+    {id: 'compact-cpc', device: CPC6128_DEVICE, dialect: 'locomotive', standalone: true},
+    {id: 'cpc6128-basic', device: CPC6128_DEVICE, dialect: 'locomotive', standalone: true},
+    {id: 'c64-basic', device: C64_DEVICE, dialect: 'cbm', standalone: true},
+    {id: 'compact-c64', device: C64_DEVICE, dialect: 'compact', standalone: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true},
@@ -206,6 +218,8 @@ const circuitBasicProfiles = new Map(Object.entries(circuitBasicControllers).map
     id: CRISPBASIC_CIRCUIT_PROFILE, device, controllerKinds: Object.freeze(kinds),
     dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
+/** Simulated home computers that offer BASIC and nothing else (no Blocks, no bench). */
+export const RETRO_BASIC_MACHINES = Object.freeze([CPC6128_DEVICE, C64_DEVICE]);
 
 export const basicProfilesFor = device => {
     const matching = [...basicProfiles, ...basicSourceProfiles].filter(profile => device ? profile.device === device :
@@ -272,6 +286,7 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 }
 
 const basicLabels = {
+    'basic-ii': 'Acorn Electron · BASIC II (32 KiB · ROMs / UEF)',
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc6502: 'BBC BASIC + NMOS 6502', bbcw65c02: 'BBC BASIC + W65C02',
@@ -290,7 +305,7 @@ const basicLabels = {
         const {label, compact} = sourceTargets.get(device);
         return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
     })),
-    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (Locomotive BASIC 1.1)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)', [BASIC_LLVM_PROFILE]: 'CrispBASIC · compiled with Clang (in the browser)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     [CRISPBASIC_CPM_PROFILE]: 'CrispBASIC · CP/M (8080)',
@@ -314,7 +329,8 @@ export const basicProfileAvailable = (profile, {remoteImages = true, remoteToolc
 
 const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .map(profile => profile.id === CRISPBASIC_CPM_PROFILE ?
+        .map(profile => profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
+            profile.id === CRISPBASIC_CPM_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', basicProfileAvailable(profile)) :
             profile.id === CRISPBASIC_RISCV_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains && riscvHosted) :
@@ -462,6 +478,22 @@ const cRows = context => {
         rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
     }
     if (device && sketchBoardFor(device)) rows.push(run('arduino', 'Arduino sketch', 'simulator', remoteToolchains));
+    // LLVM-04: only where this build pins a CrispLLVM pack. Installation state is
+    // checked when the route runs; listing the route downloads nothing.
+    if (!device && llvmPackRecord()) rows.push(run(LLVM_ROUTE_ID, LLVM_PROFILES[DEFAULT_LLVM_PROFILE].label, 'browser'));
+    // LLVM-12: hosted C on the WASI console, where the pinned pack declares it.
+    if (!device && llvmPackRecord()?.targets?.includes('wasm32-wasi-console')) {
+        rows.push(run(LLVM_PROFILES['wasm32-wasi-console'].route, LLVM_PROFILES['wasm32-wasi-console'].label, 'browser'));
+    }
+    if (!device) {
+        for (const profile of Object.values(LLVM_PROFILES)) {
+            if (llvmCxxAvailable(llvmPackRecord(), profile)) rows.push(run(profile.route, profile.label, 'browser'));
+        }
+    }
+    // LLVM-06: C for the STM32F103 (a LabWired chip, not a project device) on the Debug panel.
+    if (!device && llvmStm32Available()) rows.push(run(STM32_LLVM_ROUTE, 'Clang · STM32F103 Blue Pill (LabWired)', 'browser'));
+    // LLVM-07: integer C on ATmega328P boards with the pack's own runtime.
+    if (device && llvmAvrAvailable(device)) rows.push(run('llvm-avr', 'Clang · ATmega328P console (CrispLLVM)', 'simulator'));
     return rows;
 };
 
@@ -533,7 +565,7 @@ export const codeProfileMachines = Object.freeze([
     ...DEVICES,
     ...Object.entries({
         ...Object.fromEntries(Object.entries(COWGOL_MACHINES).map(([id, profile]) => [id, profile.label])),
-        'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1', microtronic: 'Microtronic',
+        'acorn-electron': 'Acorn Electron', 'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1', microtronic: 'Microtronic',
         rcx: 'LEGO RCX', spike: 'LEGO SPIKE', w65c02: 'W65C02', zx48: 'ZX Spectrum 48K', zx128: 'ZX Spectrum 128K'
     }).filter(([id]) => !deviceById(id)).map(([id, label]) => ({id, label}))
 ]);
@@ -548,6 +580,7 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
+    if (RETRO_BASIC_MACHINES.includes(device)) return lang === 'basic';
     if (Object.hasOwn(trainerLanguages, device)) {
         return lang === trainerLanguages[device] ||
             (lang === 'basic' && basicProfilesFor(device).length > 0);

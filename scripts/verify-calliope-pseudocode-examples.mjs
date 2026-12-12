@@ -43,8 +43,10 @@ try {
         }, selected.source.trim());
 
         await page.getByTestId('bw-microbit-pseudocode-run').click();
-        const widget = page.getByTestId('bw-controller-canvas').getByTestId('bw-controller-microbit-widget');
-        await widget.getByTestId('bw-microbit-serial').getByText(expectedOutput, {exact: false}).waitFor();
+        const canvas = page.getByTestId('bw-controller-canvas');
+        const widget = canvas.getByTestId('bw-controller-microbit-widget');
+        await canvas.getByTestId('bw-microbit-serial').getByTestId('bw-serial-console')
+            .filter({hasText: expectedOutput}).waitFor();
         await widget.getByTestId('bw-microbit-stop').click();
         console.log(`${selected.title} ran on the Calliope simulator and printed ${expectedOutput}.`);
     }

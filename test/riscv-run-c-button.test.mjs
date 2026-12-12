@@ -33,7 +33,8 @@ test('a subset failure offers a one-click retry on the full (server) compiler', 
 });
 
 test('the build status reports what was produced and by which compiler', () => {
-    assert.match(src, /out\.route === 'local-wasm' \? 'shecc' : 'gcc'/, 'names the compiler');
+    assert.match(src, /out\.route === 'local-wasm' \? 'shecc' : out\.route === 'local-llvm' \? 'clang \(CrispLLVM\)' : 'gcc'/,
+        'names the compiler (shecc, CrispLLVM Clang or hosted gcc)');
     assert.match(src, /runCRiscvBuilt\(bytes, out\.image\.segments\.length,\s*\n?\s*out\.image\.entry >>> 0, compiler\)/,
         'the built message carries bytes, segment count, entry and compiler');
 });

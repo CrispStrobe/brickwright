@@ -27,6 +27,7 @@
 | Open, run, or export a MakeCode project | [MakeCode workflows](MAKECODE-WORKFLOWS.md) |
 | Exchange a LEGO MINDSTORMS project | [MINDSTORMS archives](mindstorms-lms.md) |
 | Check package boundaries or component licenses | [Distribution and licensing](DISTRIBUTION.md), [third-party notices](../THIRD-PARTY-NOTICES.md) |
+| See the open roadmap of defects and compiler routes | [Roadmap 2026-12-12](ROADMAP-2026-12-12-TESTING-FEEDBACK.md) |
 
 ## Related projects
 

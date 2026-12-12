@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join, sep} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {requestCBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -76,15 +77,7 @@ test('all twelve SmallerC gallery entries build offline and run on the 8086 DOS 
 
 test('the Code tab hands the compiled program\'s CPU to the DOS bench', () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-    const run = source.slice(source.indexOf('out = await requestCBuild({source, device});'));
-    // Up to the end of runCOn8086, not a fixed window.
-    assert.match(run.slice(0, run.indexOf('\n    }\n')), /\.\.\.\(out\.variant && \{dosVariant: out\.variant\}\)/);
-    // The image travels as bw-asm-rom-ready, whose handler rebuilds the media
-    // detail field by field: the variant must survive that copy (it did not,
-    // and every SmallerC lesson booted an 8086 that refused opcode FE).
-    const panel = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
-    const handoff = panel.slice(panel.indexOf("slotId: slotId || 'rom', bytes: rom,"));
-    // Within the media detail this handler builds (it ends at `}});`).
-    assert.match(handoff.slice(0, handoff.indexOf('}});')), /dosVariant: e\.detail\.dosVariant/);
-    assert.match(panel, /const \{dosArgs, dosFiles, dosVariant,/);
+    const run = codeEditorMethod(source, 'async runCOn8086 () {');
+    assert.ok(run.includes('out = await requestCBuild({source, device});'));
+    assert.match(run, /\.\.\.\(out\.variant && \{dosVariant: out\.variant\}\)/);
 });

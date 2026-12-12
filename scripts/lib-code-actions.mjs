@@ -71,6 +71,40 @@ export async function closeCodeActions (page, {timeout = 30000} = {}) {
     if (await menu.count() && await menu.evaluate(el => el.open)) await menu.locator('summary').click({timeout});
 }
 
+// With one local Python runtime the selector is under More Code controls.
+// Switching machines can move it in either direction, including after Undo.
+export async function openPythonProfile (page) {
+    const row = page.getByTestId('bw-python-options-row');
+    const profile = page.getByTestId('bw-python-profile');
+    if (!await row.isVisible()) {
+        await openCodeActions(page);
+        const menu = page.getByTestId('bw-code-actions-menu');
+        const summary = menu.getByText('Python options', {exact: true});
+        await row.or(summary).first().waitFor();
+        if (!await row.isVisible() && !await menu.getByTestId('bw-python-options-menu').isVisible()) {
+            await summary.click();
+        }
+    }
+    if (await row.isVisible()) await closeCodeActions(page);
+    await profile.waitFor();
+    return profile;
+}
+
+/**
+ * The initial project fetch can finish after the tab strip becomes clickable.
+ * project-fetcher-hoc selects Blocks on the transition to a showing project.
+ * Open Code after that transition, including on a warm browser restart.
+ */
+export async function openCodeAfterProjectLoad (page, {timeout = 30000, tabName = 'Code'} = {}) {
+    await page.waitForFunction(() => {
+        const state = window.__brickwrightStore?.getState()?.scratchGui?.projectState?.loadingState;
+        return state === 'SHOWING_WITH_ID' || state === 'SHOWING_WITHOUT_ID';
+    }, null, {timeout});
+    const code = {name: tabName, exact: true};
+    await page.getByRole('tab', code).click({timeout});
+    await page.getByRole('tab', {...code, selected: true}).waitFor({timeout});
+}
+
 /**
  * Select a visible Code language or find it in the + menu.
  *

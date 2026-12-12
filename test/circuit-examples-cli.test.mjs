@@ -25,6 +25,7 @@ test('circuit CLI drives the loaded button and measures one and two blinks', () 
 test('the circuit CLI measures all eight shift-register outputs on retargeted lessons', () => {
     const benches = [
         ['08-led-chaser-595', 'pico', 16],
+        ['08-led-chaser-595', 'esp8266', 16],
         ['20-shift-register-binary', 'stc89c52rc', 17]
     ];
     for (const [id, device, patterns] of benches) {
