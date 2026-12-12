@@ -185,7 +185,7 @@ reported an extra falling clock edge in the reference at 2300 ms.
 reference trace follow the generated driver: clock low, present data, clock
 high, then latch high after the eighth bit. The VPS differential now passes
 with 501 pin events on each emulator. Two-byte tests cover both polarities.
-The upstream fix still needs to land and be adopted with the sb3-creator pin.
+The upstream fix landed at `dc97fc9ac5ef`. Brickwright adopts it in [#2710](https://github.com/CrispStrobe/brickwright/pull/2710).
 
 ## E. Sibling repositories
 

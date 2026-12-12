@@ -410,9 +410,10 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // on its ESP8266 benches (examples and the bench generator only). SPIKE unchanged.
     // -> fa7ec87f (2026-12-10): #301's flat-pair proof and mcu.device exemption (tests only).
     // -> f7c50205 (2026-12-11): sb3-creator main after merging #300/#302/#301; same tree as fa7ec87f.
+    // -> dc97fc9a (2026-12-12): a gallery flag and the 74HC595 trace oracle. SPIKE unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        'f7c5020594ebeca192bb74968265629b71b3154b');
+        'dc97fc9ac5ef27efe34b575c2bd531d87bd1510e');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

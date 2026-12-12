@@ -1918,7 +1918,7 @@ ${pseudo}`;
 
     async prepareBlinkCircuit (machine, isCurrent, checkCircuit, signal) {
         const beforeInstall = checkCircuit || this.captureBlinkCircuitDrawing();
-        const response = await fetch(new URL(`examples/${machine.circuit}`, document.baseURI), {signal});
+        const response = await fetch(new URL(machine.circuit, document.baseURI), {signal});
         if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
         const data = await response.json();
         if (!isCurrent()) return null;
@@ -6128,7 +6128,8 @@ ${document.code}` : document.code;
             if (resolvedBench.error) throw new Error(resolvedBench.error);
             const bench = resolvedBench.path && {
                 benchPath: resolvedBench.path, exampleId: ex.id, device: device || exDevice, isCurrent, signal,
-                galleryRequest: request.galleryRequest, data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
+                galleryRequest: request.galleryRequest, openInstruments: ex.openInstruments === true,
+                data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
             };
             if (!isCurrent()) return false;
             const title = typeof ex.title === 'string' ? ex.title :
