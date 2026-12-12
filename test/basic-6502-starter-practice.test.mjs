@@ -90,9 +90,9 @@ test('KEYBOARD carries course, layout, timing book, chart and plan, respecting i
     assert.deepEqual(Object.keys(own.state.keyboard), ['learn%']);
     assert.equal(JSON.stringify(own.state).includes('secret'), false);
     const erased = run('keyboard-de-expanded', '9XYQ', own).state.keyboard['learn%'];
-    assert.equal(erased[7], 2);
-    assert.deepEqual(erased.slice(575), book.slice(575));
-    assert.equal(erased.slice(0, 575).some((v, i) => i !== 7 && v !== 0), false);
+    const reset = Array(575).fill(0);
+    reset[7] = 2;
+    assert.deepEqual(erased, reset.concat(book.slice(575)));
 });
 
 test('malformed scores, incomplete recipes and invalid progress are refused as a whole', () => {

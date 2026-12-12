@@ -10,15 +10,16 @@ const [{files}, editions] = await Promise.all([createCrispBasicPackage(undefined
 const base = 'https://local.example/workbench/';
 const asset = url => files.get(url.pathname.slice('/workbench/static/crispbasic/'.length));
 const launch = async language => {
-    const requests = new Set();
+    const requests = [];
     const intro = await loadFullIntro(language, {base, fetcher: async (url, {redirect}) => {
         assert.equal(redirect, 'error');
         assert.ok(url.href.startsWith(base + 'static/crispbasic/electron/'));
-        requests.add(url.pathname.split('/').pop());
+        requests.push(url.href);
         return new Response(asset(url));
     }});
     const children = editions.filter(item => item.id !== 'intro' && item.language === language);
-    assert.deepEqual([...requests].sort(), children.map(({id}) => id + '-' + language + '.bas').sort());
+    assert.deepEqual(requests.sort(), children.map(({id}) =>
+        base + 'static/crispbasic/electron/' + id + '-' + language + '.bas').sort());
     const menu = files.get('electron/intro-' + language + '.bas').toString('utf8')
         .replace('ELECTRON STARTER"', 'MY MENU"');
     return {intro, children, menu};

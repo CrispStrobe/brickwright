@@ -161,6 +161,8 @@ test('Input samples skip direct mode, partial lines and blocked GET requests', (
 
 test('The NMOS drive loads 37 pinned programs in order on regular and 6502 tours', async () => {
     const [{files}, editions] = await Promise.all([createCrispBasicPackage(undefined, {bundled: true}), ports()]);
+    const base = 'https://localhost/';
+    const assets = new Map([...files].map(([path, bytes]) => [base + 'static/crispbasic/' + path, bytes]));
     for (const language of ['en', 'de']) {
         for (const kind of ['tour', 'tour6502']) {
             const fast = kind === 'tour6502';
@@ -174,11 +176,11 @@ test('The NMOS drive loads 37 pinned programs in order on regular and 6502 tours
                 roms: driveFixture(['', ...names.slice(1)]),
                 selection: {id: 'intro', language, kind}, source: menu.lines.join('\n'),
                 onLoad: name => loads.push(name),
-                base: 'https://localhost/',
+                base,
                 fetcher (url) {
-                    const filename = url.pathname.split('/').pop();
-                    requests.push(filename);
-                    return new Response(files.get('electron-basic-ii/' + filename));
+                    requests.push(url.href);
+                    assert.ok(assets.has(url.href), url.href);
+                    return new Response(assets.get(url.href));
                 }
             });
             for (let i = 1; i < names.length; i++) assert.ok(session.feedKey(13));
@@ -197,6 +199,7 @@ test('The NMOS drive loads 37 pinned programs in order on regular and 6502 tours
             }
             assert.deepEqual(loads, names);
             assert.deepEqual(requests, visits.map(({edition}) =>
+                base + 'static/crispbasic/electron-basic-ii/' +
                 (fast && activities.includes(edition.id) ? 'visit6502-' : 'visit-') + edition.name + '.bas'));
         }
     }

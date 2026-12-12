@@ -219,7 +219,7 @@ test('Sketch keeps committed marks, quantizes coordinates and maps a fitting pal
     const result = dst.book.read('sketch', '1');
     assert.equal(result['sketchStored%'], 512);
     marks[2] = 648;
-    assert.deepEqual(result['sketchLines%'].slice(0, 16), marks);
+    assert.deepEqual(result['sketchLines%'], Array.from({length: 256}, () => marks).flat());
     await assert.rejects(tapeImport(dst, replacePayload(tape.bytes, b => { b[4] = 4; })));
     await assert.rejects(tapeImport(dst, replacePayload(tape.bytes, b => { b[14] = b[12]; })));
     await assert.rejects(tapeImport(dst, replacePayload(tape.bytes, b => { b[9] = 28; })));

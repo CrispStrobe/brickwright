@@ -290,8 +290,11 @@ test('the canvas maps physical RGB bits independently and the inspector distingu
     };
     const canvas = {getContext: () => context, width: 640, height: 250};
     video.paintDisplay(canvas, frame);
-    assert.deepEqual([...context.image.data.slice(0, 16)], [255, 0, 0, 255, 0, 255, 0, 255,
+    const expected = new Uint8ClampedArray(frame.pixels.length * 4);
+    for (let alpha = 3; alpha < expected.length; alpha += 4) expected[alpha] = 255;
+    expected.set([255, 0, 0, 255, 0, 255, 0, 255,
         0, 0, 255, 255, 255, 255, 255, 255]);
+    assert.deepEqual(context.image.data, expected);
     assert.equal(video.inspectPixel(frame, [], {x: 0, y: 9}).addr, null);
     assert.equal(video.inspectPixel(frame, [], {x: 0, y: 10}).addr, 0x4280);
     assert.deepEqual(video.inspectPixel(frame, [{address: 0x4289}, {address: 0xfe07}]),
