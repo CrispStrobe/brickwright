@@ -8,12 +8,13 @@ import {projectJsonToArcade,projectToArcade} from '../overlay/scratch-gui/src/li
 import {makeCodeProjectFile} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 const observations=[];
 const test=(title,body)=>originalTest(title,async t=>{
     const first=observations.length;
     try {await body(t);}catch(error){try{t.diagnostic(JSON.stringify({schema:'arcade-export-report-test-failure-v1',observations:observations.slice(first)}));}catch{}throw error;}
 });
-const component=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',import.meta.url),'utf8');
+const component=readPseudocodeImporterSource();
 const method=signature=>balancedFrom(component,component.indexOf(signature)+signature.length,'{','}',signature);
 const ownerMethods = [
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',

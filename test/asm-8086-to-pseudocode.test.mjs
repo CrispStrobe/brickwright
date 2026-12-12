@@ -21,6 +21,7 @@ import {emitI8086Asm, SUPPORTED} from '../overlay/scratch-gui/src/lib/bw-asm/pse
 import asm8086ToPseudocode, {renderExpr} from '../overlay/scratch-gui/src/lib/bw-asm/asm-8086-to-pseudocode.js';
 import I8086_ASM_EXAMPLES from '../overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js';
 import {readFileSync} from 'node:fs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 const SB3Creator = (await import(path.join(SOURCE, 'src/lib/sb3-creator.js'))).default;
 
 const lower = source => {
@@ -278,7 +279,7 @@ test('census: which of the emitter\'s anchors this reader lifts (printed, and th
 });
 
 test('the ASM tab reads back through THIS module, for the 8086 only, and says so', () => {
-    const jsx = readFileSync(path.join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const jsx = readPseudocodeImporterSource();
     assert.match(jsx, /import\(\/\* webpackChunkName: "bw-asm-reader" \*\/ '\.\.\/\.\.\/lib\/bw-asm\/asm-8086-to-pseudocode\.js'\)/,
         'the Code tab must lazy-load the reader, not a copy of it');
     assert.match(jsx, /asmTargetForDevice\(this\.currentDevice\(\)\) === 'i8086'/, 'the 8086 gate is decided by the route module');

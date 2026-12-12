@@ -13,10 +13,10 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {codeDocumentEditorClass, codeDocumentLabels, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const root = join(import.meta.dirname, '..');
-const importer = readFileSync(
-    join(root, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+const importer = readPseudocodeImporterSource();
 const languages = readFileSync(
     join(root, 'overlay/scratch-gui/src/lib/codemirror-languages.js'), 'utf8');
 

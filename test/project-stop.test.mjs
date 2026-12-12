@@ -4,6 +4,7 @@ import {EventEmitter} from 'node:events';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {MACHINE_CHANGE_EVENT, announceMachineChange, subscribeProjectStop} from '../overlay/scratch-gui/src/lib/project-stop.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('workspace controllers share one Stop callback on each VM and release it after teardown', () => {
     const runtime = new EventEmitter();
@@ -51,7 +52,7 @@ test('a machine or example change ends the session the Controller owns for the p
         /const events = \[[^\]]*MACHINE_CHANGE_EVENT\];\s*for \(const event of events\) window\.addEventListener\(event, stop\);/);
     assert.ok(subscription);
     assert.doesNotMatch(subscription[0], /bw-start-journey/);
-    const importer = read('tw-pseudocode/pseudocode-importer.jsx');
+    const importer = readPseudocodeImporterSource();
     assert.match(importer, /if \(!selectionCurrent\(\)\) return;\n\s*if \(from !== \(deviceId \|\| null\)\) this\.announceMachineChange\?\.\(\);/);
     assert.match(importer, /async retireStaleTrainers \(machine, isCurrent = \(\) => true\) \{\n        if \(isCurrent\(\)\) this\.announceMachineChange\?\.\(\);/);
     assert.match(importer, /this\.announceMachineChange\?\.\(\);\n\s*this\.setState\(\{busy: true\}\);\n\s*const result = await requestExampleHandoff\(window, 'bw-example-bench', bench\);/);

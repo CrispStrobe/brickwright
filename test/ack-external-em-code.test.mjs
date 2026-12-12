@@ -15,6 +15,7 @@ import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/s
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('DOS .COM validation enforces its single-segment size and rejects executable headers', () => {
     assert.equal(validAckDosCom(Uint8Array.of(0xc3)), true);
@@ -84,8 +85,7 @@ test('Stop during the EM runner import prevents worker creation', async () => {
     await assert.rejects(runAckExternalEm(new Uint8Array(), {signal: controller.signal, loadRunner}), {name: 'AbortError'});
 });
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const readCodeFiles = new Function(`return (${scopeAfter(importer, 'const CODE_FILES =')});`);
 const methods = ['langForFile (name) {', 'openCodeFile (e) {', 'async openAckEmSource (file) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',

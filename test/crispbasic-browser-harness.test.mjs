@@ -28,9 +28,9 @@ import * as esp8266BasicApi from '../overlay/scratch-gui/src/lib/bw-debug/esp826
 import * as microbitBasicApi from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import * as distributionApi from '../overlay/scratch-gui/src/lib/distribution-policy.js';
 import * as retroApi from '../overlay/scratch-gui/src/lib/retro-chips.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const editorSource = readPseudocodeImporterSource();
 const generated = createCrispBasicEditorHarness(editorSource);
 
 async function browserServer(t) {

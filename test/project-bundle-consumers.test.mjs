@@ -6,6 +6,7 @@ import {bindPanelToBoard} from 'bw-board/controller-binding.js';
 import {clearControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeDocumentLabels} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const uploader = read('../overlay/scratch-gui/src/lib/sb-file-uploader-hoc.jsx');
@@ -13,7 +14,7 @@ const uploader = read('../overlay/scratch-gui/src/lib/sb-file-uploader-hoc.jsx')
 // documents (Open dialog, Recent Projects, file associations).
 const loader = read('../overlay/scratch-gui/src/lib/bw-project-load.js');
 const nativeBridge = read('../overlay/scratch-gui/src/lib/tauri-bridge.js');
-const code = read('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
+const code = readPseudocodeImporterSource();
 const circuit = read('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
 const gui = read('../overlay/scratch-gui/src/components/gui/gui.jsx');
 

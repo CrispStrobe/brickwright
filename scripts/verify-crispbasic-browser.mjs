@@ -13,6 +13,7 @@ import test, {before, after} from 'node:test';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {packageCrispBasic, CRISPBASIC_DESTINATION} from './package-crispbasic.mjs';
 import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs';
+import {readPseudocodeImporterSource} from './lib/pseudocode-importer-source.mjs';
 import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {packageCrispBasicCompiler} from './package-crispbasic-compiler.mjs';
 import {starterKeys, starterLines, starterWorkshops, observeStarterHeadings} from './lib/crispbasic-electron-journeys.mjs';
@@ -32,7 +33,8 @@ before(async () => {
     await packageCrispBasic({check: true});
     await packageCrispBasicCompiler();
     const {transform} = packageRequire('esbuild');
-    const source = await readFile(resolve(gui, 'components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    // The class with its lazily loaded action methods back in place of their stubs.
+    const source = readPseudocodeImporterSource();
     // Parse the whole edited component too: the focused harness intentionally
     // includes only the controls and lifecycle methods that it exercises.
     await transform(source, {loader: 'jsx', format: 'esm', target: 'es2020'});

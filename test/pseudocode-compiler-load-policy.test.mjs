@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const methodBody = signature => {
     const needle = signature + ' {';
     assert.equal(source.split(needle).length, 2, 'the actual method signature must occur once');

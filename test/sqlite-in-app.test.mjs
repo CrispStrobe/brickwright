@@ -7,6 +7,7 @@ import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document
 import test from 'node:test';
 import {sqliteSandboxWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-dos.js';
 import * as sqlite from '../overlay/scratch-gui/src/lib/bw-lang/sqlite-in-app.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const {requestSqlite} = sqlite;
 
@@ -98,7 +99,7 @@ test('the starter worksheet is runnable from empty and can be repeated', async (
 });
 
 test('the Code editor lazily runs the in-app profile and discards a late result after Stop', async () => {
-    const source = readFileSync(new URL('src/components/tw-pseudocode/pseudocode-importer.jsx', root), 'utf8');
+    const source = readPseudocodeImporterSource();
     const methods = ['selectedSqlProfile () {', 'stopInAppSql = () => {', 'clearInAppSql = () => {',
         'executeInAppSql = async (operation, file) => {']
         .map(signature => codeEditorMethod(source, signature)).join('\n')
@@ -285,7 +286,7 @@ test('SQLite import preserves cancellation after an asynchronous file read', asy
 });
 
 function sqliteEditor (loadSqlRunner) {
-    const source = readFileSync(new URL('src/components/tw-pseudocode/pseudocode-importer.jsx', root), 'utf8');
+    const source = readPseudocodeImporterSource();
     const methods = ['selectedSqlProfile () {', 'stopInAppSql = () => {', 'executeInAppSql = async (operation, file) => {']
         .map(signature => codeEditorMethod(source, signature)).join('\n')
         .replace("import('../../lib/bw-lang/sqlite-in-app.js')", 'loadSqlRunner()');

@@ -7,10 +7,11 @@ import {compileMakeCode, compileMakeCodeForEmulator} from '../overlay/scratch-gu
 import JSZip from 'jszip';
 import {makeCodeProjectFile} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {driveMakeCodeOutput} from '../overlay/scratch-gui/src/lib/bw-makecode/pin-drive.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
-const importer = read('pseudocode-importer');
+const importer = readPseudocodeImporterSource();
 const methods = [
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || \'\') {',

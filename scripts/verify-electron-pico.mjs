@@ -10,13 +10,14 @@ import {createRequire} from 'node:module';
 import {chromium} from 'playwright';
 import {createCrispBasicPackage} from './package-crispbasic.mjs';
 import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs';
+import {readPseudocodeImporterSource} from './lib/pseudocode-importer-source.mjs';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 
 if (!process.env.PICOBB_UF2) throw new Error('Set PICOBB_UF2 to the pinned PicoBB console image.');
 const {build} = createRequire(new URL('../packages/crisp-basic/package.json', import.meta.url))('esbuild');
 const gui = new URL('../overlay/scratch-gui/src/', import.meta.url);
 const [editor, uf2, lock, {files}] = await Promise.all([
-    readFile(new URL('components/tw-pseudocode/pseudocode-importer.jsx', gui), 'utf8'),
+    readPseudocodeImporterSource(),
     readFile(process.env.PICOBB_UF2), readFile(new URL('picobb/picobb.lock.json', import.meta.url), 'utf8').then(JSON.parse),
     createCrispBasicPackage(undefined, {bundled: true})
 ]);

@@ -34,6 +34,7 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {packageSourceRoot} from './helpers/package-source.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(REPO, 'overlay/scratch-gui/src');
@@ -225,7 +226,7 @@ test('a Mega sketch prints over Serial on the atmega2560 engine', async () => {
 // ------------------------------------------------------------- the wiring
 
 test('the C tab ▶ is gated by the route table and uses the one hosted compile', () => {
-    const src = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const src = readPseudocodeImporterSource();
     assert.match(src, /hasCProfile\('arduino'\) \? \(/);
     assert.match(src, /data-testid=\{menu \? "bw-run-arduino-sketch-menu" : "bw-run-arduino-sketch"\}/);
     assert.doesNotMatch(src, /bw-arduino-sketch-examples/);
@@ -366,7 +367,7 @@ test('the runner offers serial input only where the chip can receive', () => {
 });
 
 test('an Arduboy sketch goes to the console, and the console runs it: picture and D-pad', async () => {
-    const src = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const src = readPseudocodeImporterSource();
     const handler = src.slice(src.indexOf('async runSketchOnAvr ('));
     const body = handler.slice(0, handler.indexOf('\n    /**'));
     assert.match(body, /if \(built\.kind === 'arduboy'\) \{\s*[^]*?this\.runArduboyProgram\(built\.hex, 'sketch\.hex'\);/,

@@ -13,6 +13,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {packageSourceRoot} from './helpers/package-source.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(REPO, 'overlay/scratch-gui/src');
@@ -84,7 +85,7 @@ test('the Pico program toggles GP25 on rp2040js', async () => {
 });
 
 test('the ASM ▶ hands an ARM image to the debug panel as firmware', () => {
-    const src = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const src = readPseudocodeImporterSource();
     const body = src.slice(src.indexOf('async assembleAndRun ('));
     const fn = body.slice(0, body.indexOf('\n    /**'));
     assert.match(fn, /\} else if \(armRunFor\(out\.target\)\) \{/);

@@ -25,10 +25,11 @@ import {fileURLToPath} from 'node:url';
 import {IMPORT_ACCEPT} from '../overlay/scratch-gui/src/lib/bw-makecode/accept.js';
 import {balancedFrom, balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeDocumentLabels} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const IMPORTER = resolve(here, '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
-const source = readFileSync(IMPORTER, 'utf8');
+const source = readPseudocodeImporterSource();
 
 test('the Open button offers the artefact extensions and routes them', () => {
     assert.match(source, /accept=\{`\$\{CODE_ACCEPT\},\$\{IMPORT_ACCEPT\}`\}/,

@@ -15,9 +15,9 @@ import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const methods = ['pickLinkedAckImage () {', 'pickCodeArtifact (kind, target = null) {', "async openCodeArtifact (file, kind = 'ack-em') {",
     'async runAckConsole (route, image, signal, current) {', 'stopCodeRun () {', 'syncCodeRunRoute () {']
     .map(signature => codeEditorMethod(importer, signature)).join('\n');

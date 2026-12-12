@@ -22,6 +22,7 @@ import {CRISPLOGO_COMPILER_DESTINATION, readCrispLogoCompilerLock, stageCrispLog
     verifyCrispLogoCompilerPackage} from '../scripts/package-crisplogo-compiler.mjs';
 import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const baseURL = new URL('../overlay/scratch-gui/static/crisplogo-compiler/', import.meta.url);
 const fixture = name => readFileSync(new URL(`fixtures/crisplogo-compact/${name}`, import.meta.url), 'utf8');
@@ -151,8 +152,7 @@ test('Logo outside the compact subset is refused with logoc\'s own diagnostic', 
     assert.equal(logoDiagnostic('Compact Logo · ACK EM44 exited with status 1.'), null);
 });
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const methods = ['async runCompactLogo (target, download = false) {', 'async runAckConsole (route, image, signal, current) {',
     'stopCodeRun () {', 'syncCodeRunRoute () {'].map(signature => codeEditorMethod(importer, signature)).join('\n');
 

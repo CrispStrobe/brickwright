@@ -23,6 +23,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
 
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const IMPORTER = join(HERE,
@@ -54,7 +55,7 @@ test('retargetPseudocode refuses i8086 — which is why setDevice must not call 
 // ── The fix: setDevice gates retarget on a pool, then falls through ──────────
 
 test('setDevice retargets only when the device has a pool (i8086 falls through)', () => {
-    const src = readFileSync(IMPORTER, 'utf8');
+    const src = readPseudocodeImporterSource();
     // The guard: retarget is computed from the pool table, not attempted blindly.
     assert.match(src, /RETARGET_POOLS\s*&&\s*SB3Creator\.RETARGET_POOLS\[deviceId\]/,
         'setDevice must derive canRetarget from RETARGET_POOLS[deviceId]');
@@ -67,7 +68,7 @@ test('setDevice retargets only when the device has a pool (i8086 falls through)'
 });
 
 test('loadExample also skips retarget for a pool-less device and switches DEVICE', () => {
-    const src = readFileSync(IMPORTER, 'utf8');
+    const src = readPseudocodeImporterSource();
     // loadExample (bundled examples) guards the same way: no pool → no retarget,
     // switch the DEVICE line so an example loads onto the i8086 DOS bench.
     // ce05d7ef1d rewrote the guard as optional chaining and moved the result into

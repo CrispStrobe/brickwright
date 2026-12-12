@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 const methods = [
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'syncCodeRunRoute () {',

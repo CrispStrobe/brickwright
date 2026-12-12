@@ -17,6 +17,7 @@ import {KIM1_PASCAL_TARGET} from '../overlay/scratch-gui/src/lib/bw-machines/kim
 import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia, saveLibraryPlayer}
     from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('Pico Logo catalog rows fetch checksum-verified flash and launch into Controller', async t => {
     const bytes = Uint8Array.of(0x55, 0x46, 0x32);
@@ -779,15 +780,15 @@ test('DeSmet C rejects unrelated stock media and unrelated saved floppies', asyn
 });
 
 test('a Machines BASIC listing survives the first lazy Code mount with an older autosave', () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const setup = codeEditorMethod(source, 'componentDidMount () {')
         .split('        // If a device is already set')[0];
     const handoff = codeEditorMethod(source, 'openLibraryCode = event => {');
     const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL', 'KIM1_PASCAL_TARGET',
+        'prefetchImporterActions',
         `return class {${setup}}
 ${handoff};}`)(
-        {addEventListener () {}}, () => () => {}, () => false, {}, KIM1_PASCAL_TARGET);
+        {addEventListener () {}}, () => () => {}, () => false, {}, KIM1_PASCAL_TARGET, () => {});
     for (const withHandoff of [true, false]) {
         const profile = {id: 'mikeos-basic', standalone: true};
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
@@ -830,8 +831,7 @@ ${handoff};}`)(
 });
 
 test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const methods = ['openLibraryCode = event => {', 'runLibraryProgram = async () => {', 'activeCode () {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const Editor = codeDocumentEditorClass(source, methods, {KIM1_PASCAL_TARGET});
@@ -910,8 +910,7 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
 });
 
 test('Code runs the GW-BASIC profile and discards an obsolete floppy download', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const methods = ['async selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
         'async runBasic () {', 'async runGuestBasic (source, profile) {', 'closeCrispBasicScreen () {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -1053,8 +1052,7 @@ test('the CHIP-8 offline player verifies its exact bytes before reaching native 
 });
 
 test('Stop aborts an edited CP/M C build before its late bytes can be decoded', async () => {
-    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = readPseudocodeImporterSource();
     const methods = ['runLibraryProgram = async () => {', '_onExplicitStopCodeRun = () => {', 'activeCode () {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const Editor = codeDocumentEditorClass(source, methods, {remoteToolchainsAllowed: () => true});

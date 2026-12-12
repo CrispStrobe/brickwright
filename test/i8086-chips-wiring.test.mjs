@@ -20,6 +20,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const read = (p) => readFileSync(new URL(`../overlay/scratch-gui/src/${p}`, import.meta.url), 'utf8');
 
@@ -33,7 +34,7 @@ test('the build RETURNS the chips it asked for', () => {
 
 test('every hop between the build and the board names `chips`', () => {
     // hop 1: the editor dispatches it with the ROM
-    assert.match(read('components/tw-pseudocode/pseudocode-importer.jsx'),
+    assert.match(readPseudocodeImporterSource(),
         /chips: out\.chips/, 'the importer puts it on the event');
     // hops 2 and 3: two separate destructures, and BOTH must list it
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
@@ -67,7 +68,7 @@ test('the bench merges requested chips BY NAME, not by appending', () => {
 // traced, which is the only reason these assertions exist.
 
 test('an ASM source can request hardware, and every hop names it', () => {
-    const importer = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const importer = readPseudocodeImporterSource();
     // hop 1: the resolver exists and is called at the dispatch site
     assert.match(importer, /asmChipsForSource \(src\)/, 'the resolver exists');
     assert.match(importer, /const chips = this\.asmChipsForSource\(/,
@@ -81,7 +82,7 @@ test('an ASM source can request hardware, and every hop names it', () => {
 test('BW-CHIPS is parsed from a COMMENT, so the source still assembles', () => {
     // The whole reason it is a comment: MASM would reject an invented
     // directive, and an example that only assembles here is not an example.
-    const importer = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const importer = readPseudocodeImporterSource();
     // A PLAIN SUBSTRING, not a regex about a regex. The first version of this
     // assertion escaped through Python, into JavaScript, into a regex literal
     // and matched nothing — three layers of quoting to check one string.
@@ -94,7 +95,7 @@ test('two cards at two ports are BOTH requested — not deduplicated by kind', (
     // The bug this guards, which existed for about ten minutes: keying the
     // seen-set on kind alone dropped the second card silently, leaving an
     // example that talks to nobody and a hub with one member.
-    const importer = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const importer = readPseudocodeImporterSource();
     assert.match(importer, /const key = `\$\{kind\}@\$\{at === undefined \? '-' : at\}`/,
         'the seen-set is keyed on kind AND address');
     assert.ok(!/if \(seen\.has\(kind\)\) continue/.test(importer),
@@ -102,7 +103,7 @@ test('two cards at two ports are BOTH requested — not deduplicated by kind', (
 });
 
 test('one card gets a loopback; several get a shared hub', () => {
-    const importer = read('components/tw-pseudocode/pseudocode-importer.jsx');
+    const importer = readPseudocodeImporterSource();
     assert.match(importer, /if \(cards\.length === 1\) cards\[0\]\.loopback = true/);
     assert.match(importer, /else if \(cards\.length > 1\) for \(const c of cards\) c\.hub = true/);
     // The LINK itself cannot travel on an event — it is a live object and the

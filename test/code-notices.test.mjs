@@ -7,6 +7,7 @@ import {exampleControllerNames, installControllerLayout, serializeControllerPane
 
 import {collectCodeNotices} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-notices.js';
 import {usesScratchStage} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-example-view.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const editor = () => {
     let state = {codeNotices: [], codeNoticeId: 0, status: '', conversionReport: null};
@@ -117,8 +118,7 @@ const arcadeConsole = importer => new Function(`return ${
     importer.match(/^const hasArcadeConsole = (.*);$/m)[1]}`)();
 
 test('running Pseudocode reveals Scratch and starts only the applied draft', async () => {
-    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const importer = readPseudocodeImporterSource();
     const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
     const order = [];
     const Editor = new Function('setCircuitView', 'recordDiagnostic', 'hasArcadeConsole', 'serializeControllerPanel', 'exampleControllerNames', 'installControllerLayout',
@@ -151,8 +151,7 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
 });
 
 test('wired Pseudocode delegates the applied source once when the Debugger owns the view', async () => {
-    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const importer = readPseudocodeImporterSource();
     const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
     const order = [];
     let debuggerAccepts = true;

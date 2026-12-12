@@ -3,12 +3,11 @@
 // edges are fakes; these are not rendered UI, compiler or guest qualifications.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url);
-const original = readFileSync(importer, 'utf8');
+const original = readPseudocodeImporterSource();
 const extract = (start, end) => {
     const a = original.indexOf(start);
     const b = original.indexOf(end, a);

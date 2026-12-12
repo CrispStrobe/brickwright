@@ -45,6 +45,7 @@ import {
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {collectCodeToolbarActions, selectCodeAction} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const SB3Creator = (await import(path.join(SOURCE, 'src/lib/sb3-creator.js'))).default;
 
@@ -640,9 +641,7 @@ function renderedRunButton (source, handler) {
 }
 
 
-const importer = readFileSync(
-    path.join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-    'utf8');
+const importer = readPseudocodeImporterSource();
 
 test('the ▶ button exists, and it calls THIS module rather than its own copy', () => {
     const button = renderedRunButton(importer, 'runPseudocodeOn8086');

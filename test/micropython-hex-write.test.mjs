@@ -21,6 +21,7 @@ import {readFileSync} from 'node:fs';
 import {
     appendScript, scriptOnlyHex, extractMicroPython
 } from '../overlay/scratch-gui/src/lib/bw-makecode/micropython-hex.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const bytes = text => new TextEncoder().encode(text);
 
@@ -101,9 +102,7 @@ test('the flash button exists, is disabled when there is nothing to flash, and a
     const {readFileSync} = await import('node:fs');
     const {join} = await import('node:path');
     const {REPO} = await import('./helpers/bw-integrated.mjs');
-    const src = readFileSync(
-        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
-        'utf8');
+    const src = readPseudocodeImporterSource();
 
     assert.match(src, /data-testid="bw-microbit-download-hex"/, 'no flash button');
     assert.match(src, /onClick=\{\(\) => this\.downloadMicrobitHex\(\)\}/);
@@ -125,9 +124,7 @@ test('the flash button exists, is disabled when there is nothing to flash, and a
 test('both locales carry the flash strings', () => {
     // A missing string renders as `undefined` in the UI, which is how
     // "Press undefined to build" once reached a green build.
-    const src = readFileSync(new URL(
-        '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const src = readPseudocodeImporterSource();
     for (const key of ['downloadHex', 'microbitNeedFirmware', 'microbitFirmwareBad',
         'microbitHexReady']) {
         const hits = src.split(`${key}:`).length - 1;

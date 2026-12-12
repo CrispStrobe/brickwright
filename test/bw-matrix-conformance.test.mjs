@@ -24,6 +24,7 @@ import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {
     DEVICES, DEVICE_GROUPS, deviceGroupsFor, LANGUAGES, CELLS, STATUS, EVIDENCE, deviceById, isNativeNull, cell,
     DEVICE_GROUP_CORE} from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 
 /** The text between a `{` at `open` and its matching `}`, by counting. */
@@ -37,7 +38,7 @@ const balancedBlock = (text, open) => {
 };
 
 const src = rel => readFileSync(join(REPO, 'overlay/scratch-gui/src', rel), 'utf8');
-const importer = src('components/tw-pseudocode/pseudocode-importer.jsx');
+const importer = readPseudocodeImporterSource();
 const assembleRoute = src('lib/bw-asm/assemble-route.js');
 const sdcc = src('lib/sdcc-wasm/compiler.js');
 const smallerc = src('lib/smallerc-wasm/compiler.js');

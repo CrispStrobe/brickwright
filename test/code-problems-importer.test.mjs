@@ -7,9 +7,9 @@ import {prepareCompiledBasic, crispBasicSourceTargets} from '../overlay/scratch-
 import {createCodeDocument, editCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {',
     'cancelBasicCompilation () {', 'syncCodeRunRoute () {', 'activeCode () {',
     'crispBasicDiagnostic (error, filename) {']

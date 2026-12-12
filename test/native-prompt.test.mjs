@@ -29,9 +29,11 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import {registeredArraysSource, renderRegisteredArraysCarrier} from '../scripts/lib/arrays-carrier.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const read = file => readFileSync(path.join(root, file), 'utf8');
+// The importer's action methods live in a sibling file; read the class whole.
+const read = file => file === IMPORTER ? readPseudocodeImporterSource() : readFileSync(path.join(root, file), 'utf8');
 const guiRequire = createRequire(path.join(root, 'packages/scratch-gui/package.json'));
 const babel = guiRequire('@babel/core');
 const presetReact = guiRequire.resolve('@babel/preset-react');

@@ -6,8 +6,9 @@ import {readFileSync} from 'node:fs';
 import {spikeCodeMethod} from './helpers/spike-code-dispatcher.mjs';
 import {createCodeRunFeedback} from '../overlay/scratch-gui/src/lib/spike-arena/code-run-feedback.js';
 import {encodePython, encodeInstructions} from '../overlay/scratch-gui/src/lib/spike-nuttx/upload-protocol.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const paneSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx', import.meta.url), 'utf8');
 const runMethod = window => spikeCodeMethod(importer, 'runOnNuttxPython', window);
 const feedbackFixture = () => {

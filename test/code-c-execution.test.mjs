@@ -15,9 +15,9 @@ import {armRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/arm-image.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const editorSource = readFileSync(new URL(
-    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const editorSource = readPseudocodeImporterSource();
 const methods = ['directCExecutionTarget () {', 'async runDirectC ({pseudocode = false} = {}) {', 'captureWiredCodeCircuit (kind) {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",

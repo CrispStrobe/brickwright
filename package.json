@@ -171,6 +171,7 @@
         "node": ">=22"
     },
     "devDependencies": {
+        "@babel/parser": "7.26.2",
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
         "bw-board": "github:CrispStrobe/bw-board#c35b7c38fc94890159d8485ae2ea7f6a54258164",

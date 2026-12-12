@@ -8,10 +8,11 @@ import {isSpectrumAssemblyTarget} from '../overlay/scratch-gui/src/lib/bw-asm/sp
 import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
 import {stcRunFor, stcAssemblyFirmware, validate8051Hex, stcFirmwareConfig}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 // MOV A,#42; SJMP $ — a complete addressed image, not a mocked binary blob.
 const hex = ':04000000742A80FE E0'.replace(' ', '') + '\n:00000001FF\n';
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 
 test('STC firmware preserves the exact HEX and selected part/clock', () => {
     for (const target of ['stc12c5a60s2', 'stc12c5a16s2', 'stc15f2k60s2', 'stc15w408as', 'stc89c52rc']) {

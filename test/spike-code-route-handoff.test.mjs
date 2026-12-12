@@ -8,9 +8,9 @@ import {encodeSource} from '../overlay/scratch-gui/src/lib/spike-micropython/raw
 import {isSpike3Program, runSpike3OnVirtualHub} from '../overlay/scratch-gui/src/lib/spike3-python-run.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {spikeCodeMethods} from './helpers/spike-code-dispatcher.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-    import.meta.url), 'utf8');
+const importer = readPseudocodeImporterSource();
 const paneSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx',
     import.meta.url), 'utf8');
 const turn = () => new Promise(resolve => setImmediate(resolve));

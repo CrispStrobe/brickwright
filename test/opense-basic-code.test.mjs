@@ -16,6 +16,7 @@ import {zxScreenText} from 'bw-board/zx-ula.js';
 import {openSeBasicExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import downloadBlob from '../overlay/scratch-gui/src/lib/download-blob.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 test('OpenSE BASIC is a standalone Spectrum 48K source profile with two download policy gates', () => {
     assert.equal(basicProfileFor('zx48', OPENSE_BASIC_PROFILE).standalone, true);
@@ -41,8 +42,7 @@ test('OpenSE BASIC is a standalone Spectrum 48K source profile with two download
 });
 
 test('the Code actions use the OpenSE profile and the existing owned build path', async () => {
-    const source = await readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = await readPseudocodeImporterSource();
     assert.match(source, /selection\.openSe\) return this\.runOpenSeBasic\(code\)/);
     assert.match(source, /async runOpenSeBasic[\s\S]*?compileOpenSeBasic\(source, build\.signal\)/);
     assert.match(source, /awaitBoot: true, autoLoadOpenSe: true/);
@@ -185,8 +185,7 @@ test('the Code worker and published ROM run edited source through the shipping S
 });
 
 test('the Code TAP export stops before native sharing when the editing session changes', async t => {
-    const source = await readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
+    const source = await readPseudocodeImporterSource();
     const getMethod = name => {
         const match = new RegExp(`^    (?:async )?${name} \\([^\\n]*\\) \\{[\\s\\S]*?^    \\}`, 'm').exec(source);
         assert.ok(match, `the production ${name} method exists`);

@@ -8,6 +8,7 @@ import test from 'node:test';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {withAuthoredTrace} from '../overlay/scratch-gui/src/lib/micropython-source-trace.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const creator = readFileSync(new URL('../overlay/scratch-gui/src/lib/sb3-creator.js', import.meta.url), 'utf8');
 const start = creator.indexOf('const BW_JSON_PY = [');
@@ -69,7 +70,7 @@ test('step halts on the next traced line, including a one-line loop revisit', {s
 test('Debug on a typed MicroPython document traces the editor text, not regenerated blocks', async () => {
     const {codeDocumentEditorClass, codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
     const {sourceDigest} = await import('../overlay/scratch-gui/src/lib/code-debug-info.js');
-    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const importer = readPseudocodeImporterSource();
     const methods = ['async flashMicrobitSimDebug () {', 'async flashMicrobitSimDebugAuthored () {', 'typedMicrobitPython () {',
         "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"].map(signature => codeEditorMethod(importer, signature)).join('\n');
     const {usesMicrobitPythonSimulator} = await import('../overlay/scratch-gui/src/lib/python-code-profiles.js');

@@ -14,8 +14,9 @@ import {codeDocumentEditorClass, codeDocumentLabels} from './helpers/code-docume
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {validateCrispBasicPseudocode, crispBasicModeError, CRISPBASIC_PSEUDOCODE_MARKER} from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
-const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const source = readPseudocodeImporterSource();
 function extract(start, end) {
     const first = source.indexOf(start), last = source.indexOf(end, first);
     assert.ok(first >= 0 && last > first, `Actual editor method boundary: ${start}`);

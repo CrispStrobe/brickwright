@@ -102,7 +102,8 @@ test('explicit new SVG upload overrides the retained first costume', () => {
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
-const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
+const importer = readPseudocodeImporterSource();
 const openBody = scopeAfter(importer, 'openCodeFile (e) {');
 // The importer's own file-type table (module scope, not exported), which openCodeFile reads.
 const CODE_FILES = new Function(`${importer.slice(importer.indexOf('const CODE_FILES = {'),

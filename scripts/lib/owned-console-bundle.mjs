@@ -18,6 +18,7 @@ export const OWNED_CONSOLE_BUNDLE_MODES = {
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const mirroredSources = [
     'src/components/tw-pseudocode/pseudocode-importer.jsx',
+    'src/components/tw-pseudocode/pseudocode-importer-actions.jsx',
     'src/lib/code-source-document.js',
     'src/lib/code-execution-session.js',
     'src/lib/code-execution-workers.js',

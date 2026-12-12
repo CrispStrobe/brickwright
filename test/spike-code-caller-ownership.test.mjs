@@ -7,8 +7,9 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {spikeCodeMethod} from './helpers/spike-code-dispatcher.mjs';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 const sourceRoot=fileURLToPath(new URL('..',import.meta.url));
-const original=readFileSync(resolve(sourceRoot,'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),'utf8');
+const original=readPseudocodeImporterSource();
 const runMethod = () => spikeCodeMethod(original, 'runOnNuttxPython', globalThis.window);
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 function fixture(){
@@ -130,7 +131,7 @@ test('current asynchronous visible Stop failure remains visible',async()=>{
 });
 
 test('canonical importer and its tracked generated twin stay synchronized',()=>{
- const twin=readFileSync(resolve(sourceRoot,'packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),'utf8');
+ const twin=readPseudocodeImporterSource(new URL('../packages/scratch-gui/src/components/tw-pseudocode/',import.meta.url));
  assert.equal(twin,original);
 });
 

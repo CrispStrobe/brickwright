@@ -29,6 +29,7 @@ import {codeDocumentEditorClass, codeDocumentLabels, codeEditorMethod} from './h
 import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import tclToPseudocode, {generateTcl} from '../overlay/scratch-gui/src/lib/bw-lang/tcl.js';
 import feToPseudocode, {generateFe} from '../overlay/scratch-gui/src/lib/bw-lang/fe.js';
+import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const SB3Creator = (await import(path.join(SOURCE, 'src/lib/sb3-creator.js'))).default;
 
@@ -396,8 +397,7 @@ test('fe reader: unbalanced input throws', () => {
 
 // ---- the Code tab ----------------------------------------------------
 
-const importer = readFileSync(
-    path.join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+const importer = readPseudocodeImporterSource();
 
 test('the importer treats fe and Tcl as two-way languages everywhere one must be registered', () => {
     // Two-way is also what makes the editor writable for them: a tab neither
