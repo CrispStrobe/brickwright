@@ -92,16 +92,15 @@ The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
 on the open CPC 6128 firmware and streams the display to Controller. The Code
 examples picker includes **Print on the CPC screen**.
-The candidate passed the emulator tests and an offline Chromium worker probe.
-The packaged Code-to-Controller interaction still needs a browser check.
+The emulator tests and the production browser check passed. The starter
+runs offline from Assemble & Run and the green flag. Stop releases the
+Controller screen for each run.
 
 **B7 — micro:bit BASIC profile wording.**
-The profile asks the user to open a wired circuit with one supported
-controller, because a board's portable CrispBASIC resolves to its
-circuit-host profile (4529c25e8). For a micro:bit BASIC run that is the wrong
-model.
-Done when: the micro:bit offers its in-app interpreter without requiring a
-circuit, or the message names exactly which circuit it needs.
+The wired CrispBASIC profile asks for a circuit containing one micro:bit or
+micro:bit breakout when the canvas is empty or uses a different controller.
+Its preflight leaves the circuit untouched if the required controller is missing.
+The standalone micro:bit V2 simulator remains a separate Run action.
 
 **B8 — The packaged app must idle cool.**
 An app instance opened on 2026-12-11 held 152 % CPU for nine hours. The build
