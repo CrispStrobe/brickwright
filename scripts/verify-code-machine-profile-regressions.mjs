@@ -61,6 +61,22 @@ const waitForFirmware = async page => {
 };
 
 try {
+    const cpc = await open();
+    await selectCodeLanguage(cpc, '📺 BAS');
+    await selectMachine(cpc, 'cpc6128');
+    await cpc.getByTestId('bw-basic-profile').selectOption('cpcbasic');
+    await typeIntoEditor(cpc, '10 MODE 1\n20 PLOT 100,100,2\n30 PRINT "CPC DONE"\n40 END');
+    await cpc.getByTestId('bw-code-primary-run').click();
+    await cpc.getByTestId('bw-basic-output').filter({hasText: 'CPC DONE'}).waitFor();
+    await cpc.locator('[data-testid="bw-code-primary-run"]:enabled').waitFor();
+    const cpcFace = cpc.getByTestId('bw-screen-face-cpc');
+    await cpcFace.getByTestId('bw-screen-face-canvas').waitFor();
+    assert.equal(await cpc.getByTestId('bw-cpcbasic-display').count(), 0);
+    await selectMachine(cpc, 'microbit');
+    await cpcFace.waitFor({state: 'detached'});
+    await cpc.close();
+    console.log('CPCBasic retains its Controller screen after END and clears it on a machine switch.');
+
     const basic = await open();
     await selectCodeLanguage(basic, '🔩 ASM');
     await typeIntoEditor(basic, 'nop');

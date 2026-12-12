@@ -9304,18 +9304,28 @@ ${pseudo}`;
             running: false, status: '', codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
         } : null);
     }
+    closeRetroScreen () {
+        const release = this._retroScreenRelease;
+        this._retroScreenRelease = null;
+        release?.();
+    }
+
     stopRetroMachine () {
         // A screen-face run (#2647). CPC Electron editions (#2668) also abort their
         // loader, and stopping clears the running state at once.
         const run = this._retroSession;
-        if (!run) return;
         this._retroSession = null;
+        const session = run?.session;
+        if (run) run.session = null;
+        this.closeRetroScreen();
+        if (!this._unmounted && this.state.cpcFrame) this.setState({cpcFrame: null});
+        if (!run) return;
         run.controller?.abort();
         if (this._codeRunRequest === run.request) {
             this._codeRunRequest = null;
             if (!this._unmounted) this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
         }
-        run.session?.stop();
+        session?.stop();
     }
 
     /**
@@ -9342,7 +9352,7 @@ ${pseudo}`;
         this._retroSession = run;
         this._codeRunRequest = request;
         const owns = () => !this._unmounted && this._codeRunRequest === request;
-        let release = null;
+        const frames = createFrameChannel();
         this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '', output: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, cpcFrame: null,
             status: pickLocale(this.props.locale) === 'de' ? 'Maschine startet…' : 'Starting the machine…',
@@ -9360,22 +9370,21 @@ ${pseudo}`;
             // A CPC Electron edition (#2668) renders through the same face.
             const face = spec.machine === 'c64' ? 'c64' : 'cpc';
             const de = pickLocale(this.props.locale) === 'de';
-            const frames = createFrameChannel();
-            let machine = null;
             // CPC editions: Escape closes learner work, and in fast mode every key is
             // a single tap (press + release) so accelerated firmware never sees a held key.
             const held = new Map();
-            release = window.bwMountScreenSession?.({
+            const release = this._retroScreenRelease = window.bwMountScreenSession?.({
                 face, title: this.basicProfileLabel(profile), frames, keys: SCREEN_FACE_KEYS[face],
                 help: spec.machine === 'c64' ? (de ?
                     'Klicke auf den Bildschirm und tippe; Esc ist RUN/STOP, Bild-auf ist RESTORE. Joystick schaltet Pfeiltasten und Leertaste auf den Joystick (Port 2 oder 1).' :
                     'Click the screen and type; Esc is RUN/STOP, Page Up is RESTORE. Joystick turns the arrow keys and Space into the joystick (port 2 or 1).') :
                     de ? 'Klicke auf den Bildschirm und tippe; Esc ist ESC. Joystick schaltet Pfeiltasten und Leertaste auf den Joystick.' :
                         'Click the screen and type; Esc is ESC. Joystick turns the arrow keys and Space into the joystick.',
-                joystick: {ports: joystickPorts(spec.machine), set: (port, mask) => machine?.joystick(port, mask)},
+                joystick: {ports: joystickPorts(spec.machine), set: (port, mask) => run.session?.joystick(port, mask)},
                 keyDown: key => {
+                    const machine = run.session;
                     if (!cpc) return machine?.keyDown(key);
-                    if (!machine || !owns() || held.has(key)) return;
+                    if (!machine || held.has(key)) return;
                     if (key === 'Escape') machine.closeWork?.();
                     const tap = Boolean(this.state.cpcFast);
                     held.set(key, tap);
@@ -9383,6 +9392,7 @@ ${pseudo}`;
                     if (tap) machine.keyUp(key);
                 },
                 keyUp: key => {
+                    const machine = run.session;
                     if (!cpc) return machine?.keyUp(key);
                     const tapped = held.get(key);
                     if (!held.delete(key) || tapped || !owns()) return;
@@ -9419,7 +9429,6 @@ ${pseudo}`;
                 session.stop();
                 return;
             }
-            machine = session;
             run.session = session;
             const tab = cpc && ['intro', 'piano', 'keyboard'].includes(cpc.id);
             this.setState({status: pickLocale(this.props.locale) === 'de' ?
@@ -9429,8 +9438,10 @@ ${pseudo}`;
         } catch (error) {
             if (owns()) this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
         } finally {
-            release?.();
+            run.session = null;
             if (owns()) {
+                this._retroSession = null;
+                if (!frames.latest) this.closeRetroScreen();
                 this._codeRunRequest = null;
                 this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
             }
@@ -13067,7 +13078,7 @@ ${document.code}` : document.code;
             // emulated CPC 6128; without a Controller the Code tab shows it.
             const frames = createFrameChannel();
             const de = pickLocale(this.props.locale) === 'de';
-            const release = window.bwMountScreenSession?.({
+            const release = this._retroScreenRelease = window.bwMountScreenSession?.({
                 face: 'cpc', title: this.basicProfileLabel(profile), frames,
                 help: de ? 'CPCBasic führt Locomotive BASIC in JavaScript aus; INPUT fragt im Code-Tab.' :
                     'CPCBasic runs Locomotive BASIC in JavaScript; INPUT asks in the Code tab.'
@@ -13076,7 +13087,9 @@ ${document.code}` : document.code;
                 if (this._codeRunRequest !== request) return;
                 if (release) frames.publish(cpcFrame);
                 else this.setState({cpcFrame});
-            }).finally(() => release?.());
+            }).finally(() => {
+                if (release && this._retroScreenRelease === release && !frames.latest) this.closeRetroScreen();
+            });
         }
         if (selection.openSe) return this.runOpenSeBasic(code);
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
