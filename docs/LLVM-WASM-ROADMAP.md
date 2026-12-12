@@ -6,6 +6,10 @@ Brickwright pins [CrispLLVM v0.4.0](https://github.com/CrispStrobe/CrispLLVM/rel
 with adapter 0.7.0. See the [compiler walkthroughs](COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
 for the offline C, WASI C++20, and RV32 workflows, and the
 [Code guide](CODE-IDE.md#c-with-crispllvm) for STM32 debugging.
+The [separate Eater package](COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) uses a dedicated
+IndexedDB installation. [Its reference comparison](https://github.com/CrispStrobe/CrispLLVM/actions/runs/48935429115)
+covers six native ROMs on each of three browser engines. The [Z80 reference](https://github.com/CrispStrobe/CrispLLVM/pull/17)
+covers native Linux builds and CP/M command loading.
 The [assembled Chromium run](https://github.com/CrispStrobe/brickwright/actions/runs/48873962147/job/150297592119)
 covered the installed package in the production editor build.
 The numbered tasks below describe acceptance criteria. Follow the

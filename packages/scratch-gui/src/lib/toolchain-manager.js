@@ -38,6 +38,7 @@ import {
 } from './sdcc-wasm/toolchain-source.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
 import {renderLlvmPackSection} from './llvm-wasm/llvm-pack-panel.js';
+import {mosPackRecord} from './llvm-wasm/llvm-mos.js';
 import {llvmPackRecord} from './llvm-wasm/llvm-pack.js';
 import {
     routeLabel, routeSummaries, preferredToolchain, setPreferredToolchain, probeAckService
@@ -290,6 +291,8 @@ export const openPanel = () => {
 
     header.appendChild(button('Close', closePanel));
     // LLVM-04: the CrispLLVM pack, independent of the SDCC mode above.
+    const mosSection = el('div', 'padding:10px;border:1px solid #2a323d;border-radius:8px;margin-bottom:16px;');
+    if (renderLlvmPackSection(mosSection, {el, button, note}, {record: mosPackRecord()})) body.appendChild(mosSection);
     const llvmSection = el('div', 'padding:10px;border:1px solid #2a323d;border-radius:8px;margin-bottom:16px;');
     if (renderLlvmPackSection(llvmSection, {el, button, note})) body.appendChild(llvmSection);
     body.appendChild(status);

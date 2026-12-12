@@ -18,6 +18,7 @@ import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, i
     from '../../lib/llvm-wasm/llvm-pack.js';
 import {selectLlvmBuild, clearLlvmBuild} from '../../lib/code-source-document.js';
 import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
+import {compileMosWithLlvm, mosEaterDetail, mosPackRecord} from '../../lib/llvm-wasm/llvm-mos.js';
 import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
 import {exportBasicForWasi, basicRuntimeError, BASIC_C_FILENAME} from '../../lib/llvm-wasm/llvm-basic.js';
 import {compileStm32WithLlvm, stm32LabwiredDetail} from '../../lib/llvm-wasm/llvm-stm32.js';
@@ -6799,16 +6800,18 @@ ${pseudo}`;
         return this._llvmCompiler;
     }
 
-    async installLlvmPackNow () {
-        if (this.state.llvmInstalling || this._unmounted) return;
+    async installLlvmPackNow (record = llvmPackRecord()) {
+        if (!remoteToolchainsAllowed() || !record || this.state.llvmInstalling || this._unmounted) return;
         const de = pickLocale(this.props.locale) === 'de';
         this.setState({llvmInstalling: true, status: de ? 'Clang-Paket wird geladen…' : 'Downloading the Clang pack…'});
         try {
-            await installLlvmPack({onProgress: ({done, total}) => {
+            await installLlvmPack({record, onProgress: ({done, total}) => {
                 if (!this._unmounted) this.setState({status: `${de ? 'Clang-Paket' : 'Clang pack'}: ${done}/${total}`});
             }});
-            const llvmPackState = await inspectLlvmPack();
-            if (!this._unmounted) this.setState({llvmInstalling: false, llvmPackState,
+            const state = await inspectLlvmPack({record});
+            if (!state.complete) throw new Error(de ? 'Prüfung fehlgeschlagen' : 'Verification failed');
+            if (!this._unmounted) this.setState({llvmInstalling: false,
+                ...(record.id === mosPackRecord()?.id ? {mosPackInstalled: true} : {llvmPackState: state}),
                 status: de ? 'Clang-Paket installiert und geprüft.' : 'Clang pack installed and verified.'});
         } catch (error) {
             if (!this._unmounted) this.setState({llvmInstalling: false,
@@ -7237,6 +7240,33 @@ ${pseudo}`;
         if (!example?.sketchBoardOutput || !example.machines.includes(device)) return null;
         const board = sketchBoardCircuit(device)?.parts[0];
         return board && this.captureWiredCodeCircuit(board.kind);
+    }
+
+    async runCOnEaterWithLlvm () {
+        if (this._unmounted || this.state.busy || this.state.running ||
+            this.state.lang !== 'c' || this.codeDevice() !== 'eater6502') return;
+        const source = this.state.buffers.c || '';
+        if (!source.trim()) return;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        this.setState({busy: true, output: null, codeProblems: null,
+            status: de ? 'LLVM-MOS übersetzt…' : 'Compiling with LLVM-MOS…'});
+        let detail;
+        try {
+            const built = await compileMosWithLlvm(source, {signal: build.signal});
+            detail = {...mosEaterDetail(built), codeRoute: this._codeRunRoute};
+        } catch (error) {
+            if (build.finish()) this.setState({busy: false, output: error.message,
+                ...(error.code === 'missing-mos-pack' ? {mosPackInstalled: false} : {}), status: this.L.stError(error.message)});
+            return;
+        }
+        if (!build.finish()) return;
+        this.leaveCardiac();
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        this.setState({mosPackInstalled: true});
+        this.deliverAssembly(detail, null, 'LLVM-MOS · Eater W65C02 · 32 KiB');
     }
 
     // LLVM-06: C -> stm32f103-console ELF with the CrispLLVM pack -> the Debug
@@ -15761,7 +15791,7 @@ ${document.code}` : document.code;
                                             {german ? `CrispLLVM ${llvmPackRecord()?.version} verwenden` : `Use CrispLLVM ${llvmPackRecord()?.version}`}
                                         </button>
                                     ) : null}
-                                    {this.state.llvmPackState && !this.state.llvmPackState.complete ? (
+                                    {remoteToolchainsAllowed() && this.state.llvmPackState && !this.state.llvmPackState.complete ? (
                                         <button data-code-action="download" type="button" onClick={() => this.installLlvmPackNow()}
                                             disabled={Boolean(this.state.llvmInstalling)}
                                             data-testid={menu ? 'bw-install-llvm-pack-menu' : 'bw-install-llvm-pack'}
@@ -15772,6 +15802,20 @@ ${document.code}` : document.code;
                                     ) : null}
                                 </span>
                             ) : null}
+                        {hasCProfile('llvm-mos') ? (
+                            <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
+                                <button data-code-action="run" type="button" onClick={() => this.runCOnEaterWithLlvm()}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-mos-menu' : 'bw-run-c-llvm-mos'}
+                                    title={german ? 'Für den Eater W65C02 übersetzen und starten' : 'Compile and run on the Eater W65C02'}
+                                    style={actionBtn}>▶ LLVM-MOS · Eater W65C02</button>
+                                {remoteToolchainsAllowed() && !this.state.mosPackInstalled &&
+                                    <button data-code-action="download" type="button" disabled={Boolean(this.state.llvmInstalling)}
+                                        onClick={() => this.installLlvmPackNow(mosPackRecord())}
+                                        data-testid={menu ? 'bw-install-llvm-mos-menu' : 'bw-install-llvm-mos'}
+                                        style={actionBtn}>{german ? 'LLVM-MOS installieren' : 'Install LLVM-MOS'}</button>}
+                            </span>
+                        ) : null}
                         {hasCProfile('llvm-stm32') ? (
                                 <button data-code-action="run" type="button" onClick={() => this.runCOnStm32WithLlvm()}
                                     disabled={this.state.busy || this.state.running || !this.activeCode().trim()}

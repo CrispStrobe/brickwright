@@ -5,7 +5,7 @@
 See the [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for target-specific checks
 and [CrispLLVM](https://github.com/CrispStrobe/CrispLLVM) for supplier builds.
 The optional v0.4.0 pack covers freestanding WebAssembly, WASI, RV32,
-STM32F103 and ATmega328P. MOS, Z80 and Xtensa require separate packages.
+STM32F103 and ATmega328P. The separate [LLVM-MOS pack](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) targets the Eater W65C02. Z80 and Xtensa need their own browser packages.
 
 ## Code example matrix and wiring gate checkpoint — 2026-12-11
 

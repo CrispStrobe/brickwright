@@ -5,8 +5,8 @@
 [Compiler walkthroughs](docs/COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
 cover the pinned CrispLLVM v0.4.0 package. The [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md)
 defines the separate acceptance checks for browser compilers, board simulators,
-language services and debugging. Next, qualify the separate W65C02 package and
-activate source navigation when a compatible adapter is released.
+language services and debugging. The Eater W65C02 uses a separate MOS pack. The source navigation
+controls require a newer adapter than v0.4.0.
 
 ## Electron in Code — 11 December 2026
 

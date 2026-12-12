@@ -12,6 +12,7 @@ import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLa
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
 import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
 import {LLVM_ROUTE_ID, LLVM_PROFILES, DEFAULT_LLVM_PROFILE, llvmCxxAvailable} from '../llvm-wasm/llvm-route.js';
+import {llvmMosAvailable} from '../llvm-wasm/llvm-mos.js';
 import {llvmAvrAvailable} from '../llvm-wasm/llvm-avr.js';
 import {llvmBasicAvailable, BASIC_LLVM_PROFILE} from '../llvm-wasm/llvm-basic.js';
 import {llvmStm32Available, STM32_LLVM_ROUTE} from '../llvm-wasm/llvm-stm32.js';
@@ -483,6 +484,7 @@ const cRows = context => {
     }
     // LLVM-06: C for the STM32F103 (a LabWired chip, not a project device) on the Debug panel.
     if (!device && llvmStm32Available()) rows.push(run(STM32_LLVM_ROUTE, 'Clang · STM32F103 Blue Pill (LabWired)', 'browser'));
+    if (llvmMosAvailable(device)) rows.push(run('llvm-mos', 'LLVM-MOS · Eater W65C02', 'simulator'));
     // LLVM-07: integer C on ATmega328P boards with the pack's own runtime.
     if (device && llvmAvrAvailable(device)) rows.push(run('llvm-avr', 'Clang · ATmega328P console (CrispLLVM)', 'simulator'));
     return rows;

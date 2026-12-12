@@ -546,7 +546,7 @@ jobs:
       # download out of ordinary CrispBASIC and unrelated editor checks.
       - name: Drive the installed Clang pack through the assembled Code tab
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' && startsWith(github.head_ref, 'feat/llvm-') }}
-        timeout-minutes: 8
+        timeout-minutes: 12
         env:
           LLVM_ROUTE_TRACE: '1'
           LLVM_ROUTE_SCREENSHOT: artifacts/crispbasic-production/llvm-route-failure.png

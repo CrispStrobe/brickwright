@@ -45,6 +45,9 @@ try {
     const context = await browser.newContext({locale: 'en-US', viewport: {width: 2000, height: 1100}, serviceWorkers: 'block'});
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
+    const mos = inventory.packages.find(pkg => pkg.id === 'crispllvm-mos-eater');
+    const mosRequests = [];
+    page.on('request', request => { if (mos && request.url().startsWith(mos.origin)) mosRequests.push(request.url()); });
     const packRequests = [];
     page.on('request', request => { if (request.url().startsWith(record.origin)) packRequests.push(request.url()); });
     if (process.env.LLVM_ROUTE_TRACE) {
@@ -211,6 +214,37 @@ try {
         await page.getByTestId('bw-run-c-llvm-avr').click();
         await serialShows('uno says 42');
         console.log('LLVM-07 Uno journey: PASS');
+        await page.getByTestId('bw-device-select').selectOption('');
+    }
+
+    if (mos) {
+        await page.getByTestId('bw-device-select').selectOption('eater6502');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-mos');
+        const program = n => `extern void __chrout(char);
+int main(void) {
+    int answer = 6 * ${n};
+    __chrout('M');
+    __chrout('0' + answer / 10);
+    __chrout('0' + answer % 10);
+    __chrout(10);
+    return answer;
+}
+`;
+        await setSource(program(7));
+        assert.deepEqual(mosRequests, [], 'selecting Eater must not start a download');
+        await clickDownload('bw-install-llvm-mos');
+        await page.waitForFunction(() => /installed and verified/.test(
+            document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''), null, {timeout: 240000});
+        assert.ok(mosRequests.some(url => url.endsWith('/manifest.json')));
+        const downloads = mosRequests.length;
+        const launch = page.getByTestId('bw-run-c-llvm-mos');
+        await launch.click();
+        await serialShows('M42');
+        await setSource(program(8));
+        await launch.click();
+        await serialShows('M48');
+        assert.equal(mosRequests.length, downloads);
+        console.log('LLVM-09 Eater W65C02 journey: PASS');
         await page.getByTestId('bw-device-select').selectOption('');
     }
 

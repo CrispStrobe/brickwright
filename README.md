@@ -54,6 +54,10 @@ for `<vector>`, `<string>` and `<algorithm>`. The same pack can compile C for
 the Arduino Uno and run a source debugger for [RV32](docs/COMPILER-WORKFLOWS.md#debug-c-on-the-rv32-console)
 and [STM32F103](docs/CODE-IDE.md#c-with-crispllvm).
 
+For the **Eater W65C02**, install [LLVM-MOS](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+separately. Its compiler builds a 32 KiB ROM for the simulator. You can
+remove either package without affecting the other.
+
 ## Use the terminal
 
 The `brickwright` command opens the same family of tools from a shell.
