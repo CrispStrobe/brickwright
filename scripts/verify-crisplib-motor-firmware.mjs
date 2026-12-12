@@ -8,25 +8,29 @@ import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
+import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
 
 const [platform, firmwarePath, z80Consumer] = process.argv.slice(2);
-assert.ok(['pico', 'pico-sram', 'arduino-uno', 'z80-latch', 'eater6502'].includes(platform) && firmwarePath,
-    'Usage: node scripts/verify-crisplib-motor-firmware.mjs pico|pico-sram|arduino-uno|z80-latch|eater6502 FIRMWARE [Z80_CONSUMER]');
+assert.ok(['pico', 'pico-sram', 'arduino-uno', 'z80-latch', 'z80-gallery', 'eater6502'].includes(platform) && firmwarePath,
+    'Usage: node scripts/verify-crisplib-motor-firmware.mjs pico|pico-sram|arduino-uno|z80-latch|z80-gallery|eater6502 FIRMWARE [Z80_CONSUMER]');
 const picoSram = platform === 'pico-sram';
 const pico = platform === 'pico' || picoSram;
-const z80 = platform === 'z80-latch';
+const z80Gallery = platform === 'z80-gallery';
+const z80 = platform === 'z80-latch' || z80Gallery;
 const eater = platform === 'eater6502';
 const serialCompletion = z80 || eater || picoSram;
 // The language wrappers and checked expressions add time around the board's wait.
 const z80TolerancesMs = new Map([
-    ['pascal', 1], ['ack-basic', 2], ['crispbasic', 3], ['logo', 16], ['cowgol', 1]
+    ['pascal', 1], ['ack-basic', 2], ['crispbasic', 3], ['logo', z80Gallery ? 20 : 16], ['cowgol', 1]
 ]);
 assert.ok(z80Consumer === undefined || (z80 && z80TolerancesMs.has(z80Consumer)),
-    'Z80_CONSUMER must be pascal, ack-basic, crispbasic, logo, or cowgol and requires z80-latch');
+    'Z80_CONSUMER must be pascal, ack-basic, crispbasic, logo, or cowgol and requires a Z80 profile');
 const timingToleranceMs = z80 ? z80TolerancesMs.get(z80Consumer ?? 'pascal') :
     ({'arduino-uno': 6, eater6502: 2}[platform] ?? 1);
 const firmware = await readFile(firmwarePath);
-const fixture = await readFile(new URL('../overlay/scratch-gui/static/code-examples/crisplib-motor-bench.json',
+const fixturePath = z80Gallery ? 'native-examples/crisplib-z80-l293d/circuit.json' :
+    'static/code-examples/crisplib-motor-bench.json';
+const fixture = await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`,
     import.meta.url), 'utf8');
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
@@ -35,8 +39,17 @@ async function firmwareAdapter() {
     if (z80) {
         const {createZ80Adapter} = await import('bw-board/z80-adapter.js');
         const {CPM64K} = await import('bw-board/z80-machine.js');
-        return () => createZ80Adapter({config: {...CPM64K,
-            ports: [...CPM64K.ports, {kind: 'latch', name: 'uno', at: 0x40}]},
+        let config = {...CPM64K, ports: [...CPM64K.ports, {kind: 'latch', name: 'uno', at: 0x40}]};
+        if (z80Gallery) {
+            const {extractZ80Machine} = await import('bw-board/z80-extract.js');
+            const extracted = extractMachine(JSON.parse(fixture), {extractZ80Machine});
+            assert.ok(extracted.ok, extracted.reasons.join('; '));
+            assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}]);
+            assert.deepEqual(extracted.regions,
+                [{kind: 'ram', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}]);
+            config = {...CPM64K, ports: extracted.ports, regions: extracted.regions};
+        }
+        return () => createZ80Adapter({config,
             cpm: {com: new Uint8Array(firmware)}});
     }
     if (eater) {
@@ -86,7 +99,7 @@ function coldBoot({stallViaTimer = false} = {}) {
         data.vcc = 3.3;
         data.parts.find(part => part.id === 'VCC').params.volts = 5;
     }
-    if (remap) {
+    if (remap && !z80Gallery) {
         controller.kind = pico ? 'pi_pico' : z80 ? '74hc374' : 'w65c22';
         if (eater) controller.id = 'via1';
         controller.terminals = Object.values(remap);
@@ -114,7 +127,7 @@ function coldBoot({stallViaTimer = false} = {}) {
     let completed = false;
     let fastest = 0, slowest = 0;
     const bank = pico ? 'gp' : 'd';
-    const [enable, a, b] = z80 || eater ?
+    const [enable, a, b] = z80Gallery ? ['latch.q2', 'latch.q1', 'latch.q0'] : z80 || eater ?
         [remap.d9, remap.d4, remap.d5].map(pin => controller.id + '.' + pin) :
         [9, 4, 5].map(pin => bank + pin);
     const pins = new Map();
@@ -173,9 +186,10 @@ function coldBoot({stallViaTimer = false} = {}) {
         return {releaseMs, output: output.trim(), states};
     }
     assert.ok(fastest > 1 && slowest < -1, JSON.stringify({fastest, slowest, states}));
-    for (const [command, duration] of [[6, 200], [5, 220], [4, 80]]) {
+    const durations = z80Gallery ? [250, 260, 120] : [200, 220, 80];
+    for (const [index, command] of [6, 5, 4].entries()) {
         const start = states.findIndex(([state]) => state === command);
-        assert.ok(Math.abs(states[start + 1][1] - states[start][1] - duration) <= timingToleranceMs,
+        assert.ok(Math.abs(states[start + 1][1] - states[start][1] - durations[index]) <= timingToleranceMs,
             `Incorrect timing for command ${command}: ${JSON.stringify(states)}`);
     }
     return {fastest, slowest, states, highVoltage};

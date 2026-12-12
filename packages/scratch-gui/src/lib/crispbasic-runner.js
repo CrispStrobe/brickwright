@@ -2,6 +2,7 @@
 // Brickwright owns this adapter; the interpreter package has no GUI dependency.
 import {VduDecoder} from 'bw-board/vdu-decoder.js';
 import {createCrispBasicCircuitSession} from './crispbasic-circuit-session.js';
+import {withCrispBasicCircuitLibraries} from './crisplib-basic-library.js';
 
 export const CRISPBASIC_VIEW_CAPABILITIES = Object.freeze({
     backend: 'bbcsdl-wasm', graphics: 'vdu-subset', graphicsQueries: false,
@@ -136,6 +137,7 @@ export class CrispBasicRunner {
             maxOutputBytes = positiveInteger(options.maxOutputBytes ?? this._options.maxOutputBytes, 'maxOutputBytes');
             if (options.signal !== undefined && !(options.signal instanceof AbortSignal)) throw new TypeError('signal must be an AbortSignal');
             if (this._options.circuit) {
+                source = withCrispBasicCircuitLibraries(source);
                 const ownedCircuit = this._options.circuit;
                 const board = ownedCircuit.runtime.circuitBoard ?? null;
                 circuit = Object.hasOwn(ownedCircuit, 'expectedBoard') ? ownedCircuit : {

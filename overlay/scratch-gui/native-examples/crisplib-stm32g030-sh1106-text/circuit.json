@@ -1,0 +1,236 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 100,
+      "y": 260,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "declName": "STM32G030",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "vcc2",
+        "pa9"
+      ],
+      "params": {
+        "device": "stm32g030",
+        "pins": [
+          "vcc",
+          "gnd",
+          "pa0",
+          "pa1",
+          "pa2",
+          "pa3",
+          "pa4",
+          "pa5",
+          "pa6",
+          "vcc2",
+          "pa9"
+        ]
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 420,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 560,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "oled",
+      "kind": "sh1106",
+      "x": 650,
+      "y": 170,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "columnOffset": 2
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new14",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new16",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new17",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "stm32-vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc2"
+      },
+      "color": "red"
+    }
+  ]
+}

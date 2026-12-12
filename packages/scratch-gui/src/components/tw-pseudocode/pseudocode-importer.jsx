@@ -72,6 +72,8 @@ import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAva
     MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
+import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
+    from '../../lib/crisplib-basic-firmware.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -11141,6 +11143,107 @@ ${document.code}` : document.code;
         }));
     }
 
+    async exportCrispBasicFirmware () {
+        const profile = this.selectedBasicProfile();
+        const source = this.activeCode();
+        if (this._unmounted || this.state.lang !== 'basic' || this.state.busy || this.state.running ||
+            this.state.basicResetting || this.state.basicGenerationFailed ||
+            !(profile?.compiled || this.usesCrispBasicInterpreter(profile)) ||
+            !source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const route = this._codeRunRoute;
+        const vm = this.props.vm;
+        const model = vm.runtime?.circuitModel;
+        const authoredCircuit = model?.toJSON?.();
+        const circuitSnapshot = JSON.stringify(authoredCircuit);
+        const german = pickLocale(this.props.locale) === 'de';
+        const editorCurrent = () => !this._unmounted && this.props.vm === vm &&
+            this._codeRunRoute === route && this.state.lang === 'basic' && this.activeCode() === source &&
+            vm.runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === circuitSnapshot;
+        const id = await this.chooseCodeTarget(german ? 'CrispLib-Firmwareprofil wählen' : 'Choose a CrispLib firmware profile',
+            crispBasicFirmwareProfiles.map(({id: profileId, label}) => ({id: profileId, label})));
+        if (!id || !editorCurrent() || this.state.busy || this.state.running || this.state.basicResetting) return;
+        const controller = new AbortController();
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource: editorCurrent,
+            stopOnCodeStop: true};
+        const current = () => this._libraryBuild === build && !build.signal.aborted && editorCurrent();
+        this._libraryBuild = build;
+        this.setState({busy: true, status: '', basicDiagnostic: null});
+        try {
+            const archive = await exportCrispBasicCircuit({source, profileId: id, signal: build.signal,
+                authoredCircuit: authoredCircuit?.parts?.length ? authoredCircuit : undefined});
+            if (current()) await this.saveBlob(archive.bytes, archive.name, 'application/zip');
+        } catch (error) {
+            if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
+    async loadCrispBasicFirmwareResult (event) {
+        const input = event.target;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file || this._unmounted || this.state.lang !== 'basic' || this.state.running ||
+            this.state.busy || this.state.basicResetting) return;
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        const model = runtime?.circuitModel;
+        const board = runtime?.circuitBoard;
+        const circuit = model?.toJSON?.();
+        const source = this.activeCode();
+        const snapshot = JSON.stringify(circuit);
+        const route = this._codeRunRoute;
+        const controller = new AbortController();
+        const matchesCircuit = () => this.props.vm === vm && runtime?.circuitBoard === board &&
+            runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === snapshot;
+        const matchesSource = () => !this._unmounted && matchesCircuit() && this.state.lang === 'basic' &&
+            this._codeRunRoute === route && this.activeCode() === source;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
+        const current = () => this._libraryBuild === build && !build.signal.aborted && matchesSource();
+        this._libraryBuild = build;
+        this.setState({busy: true, status: '', basicDiagnostic: null});
+        try {
+            if (!board || model?.netlistError) throw new Error(model?.netlistError || 'Open the original wired circuit first.');
+            const loadSdk = async () => {
+                const response = await fetch(new URL('static/ack-circuit/basic-firmware.json', document.baseURI),
+                    {signal: build.signal});
+                if (!response.ok) throw new Error('The installed CrispLib firmware package is unavailable.');
+                return response.json();
+            };
+            const {profile, device, bytes, text} = await readCrispBasicFirmwareResult(file, {source, circuit, loadSdk});
+            if (!current()) return;
+            const name = `crispbasic.${profile.extension}`;
+            const status = pickLocale(this.props.locale) === 'de' ? 'CrispLib-Firmware geladen.' : 'CrispLib firmware loaded.';
+            const retro = profile.group === 'z80-latch' || profile.group === 'w65c22';
+            if (profile.group === 'rp2040' || retro) {
+                const z80 = profile.group === 'z80-latch';
+                const config = retro && await this.blinkCircuitConfig(z80 ? 'z80' : '6502', model);
+                if (!current()) return;
+                if (retro && !config) throw new Error('The circuit does not provide the memory and I/O map required by this firmware.');
+                const detail = {
+                    name, bytes, keepCircuitView: true, startPaused: true, codeRoute: route,
+                    wiredCircuitCurrent: matchesCircuit,
+                    ...(z80 ? {kind: 'z80', slotId: 'com', wiredZ80Board: board, machineConfigZ80: config} :
+                        retro ? {kind: 'eater6502', slotId: 'rom', wired6502Board: board, machineConfig6502: config} :
+                            {kind: 'rp2040js', slotId: 'flash', wiredRp2040Board: board})
+                };
+                window.__bwPendingMedia = {type: 'media', detail};
+                window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
+                this.setState({status});
+            } else {
+                const avr = profile.group === 'atmega328p';
+                this.deliverAssembly({format: avr ? 'avr-sketch' : 'firmware', keepCircuitView: true, startPaused: true,
+                    kind: avr ? 'avr8js' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
+                    firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
+                        ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
+            }
+        } catch (error) {
+            if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {
         const profile = this.selectedBasicProfile();
         if (this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
@@ -17045,6 +17148,30 @@ ${document.code}` : document.code;
                                 style={actionBtn} data-testid="bw-basic-compile-target">
                                 {german ? 'BASIC für anderes Ziel kompilieren…' : 'Compile BASIC for another target…'}
                             </button>
+                        )}
+                        {menu && this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() && (
+                            <button type="button" onClick={() => this.exportCrispBasicFirmware()}
+                                disabled={compilerActionDisabled || this.state.basicGenerationFailed ||
+                                    this.basicGenerationPlaceholder(this.activeCode())}
+                                style={actionBtn} data-testid="bw-basic-export-circuit-firmware">
+                                {german ? 'CrispLib-Firmwareprojekt exportieren…' : 'Export CrispLib firmware project…'}
+                            </button>
+                        )}
+                        {menu && this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() && (
+                            <label role="button" style={actionBtn} data-testid="bw-basic-load-circuit-firmware"
+                                data-overflow-action tabIndex={compilerActionDisabled ? -1 : 0}
+                                aria-disabled={compilerActionDisabled}
+                                onKeyDown={event => {
+                                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                                    event.preventDefault();
+                                    if (!compilerActionDisabled) event.currentTarget.querySelector('input').click();
+                                }}>
+                                {german ? 'Neu gebaute CrispLib-Firmware laden…' : 'Load rebuilt CrispLib firmware…'}
+                                <input type="file" accept=".json,application/json" hidden disabled={compilerActionDisabled}
+                                    onChange={event => this.loadCrispBasicFirmwareResult(event)} />
+                            </label>
                         )}
                         {this.state.crispBasicActive && this.state.running ? (
                             <button data-code-action="stop" type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}

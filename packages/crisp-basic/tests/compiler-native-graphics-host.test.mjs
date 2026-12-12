@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, open, readFile, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {CompileError, compileSource} from '../src/compiler/index.mjs';
 import {runCompiledNativeGraphics} from '../src/compiled-native-graphics-host.mjs';
+import {GRAPHICS_EVENT_KINDS, GRAPHICS_OPERATIONS} from '../src/graphics-protocol.mjs';
 
 const posix = {skip: process.platform === 'win32' && 'Fixture uses POSIX descriptors or process groups'};
 const cc = process.env.CRISP_BASIC_C99_CC || process.env.CC || 'gcc';
@@ -117,6 +118,60 @@ test('generated native code executes every graphics operation with exact bytes a
 test('generated graphics code executes all operations under ASan/UBSan', {
     skip: process.platform !== 'linux' && 'Sanitizer execution is qualified on Linux; ordinary native execution runs on desktop hosts'
 }, t => exerciseSurface(t, ['-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']));
+
+test('native notification skips idle polls and a busy timer yields after two renderer reads', {
+    skip: !['darwin', 'linux'].includes(process.platform) && 'Fixture updates the mapped byte through POSIX file I/O'
+}, async t => {
+    const {dir, exe} = await compile(t, `ticks%=0
+ON TIME ticks%+=1 : p%=POINT(0,0) : p%=POINT(0,0) : RETURN
+FOR i%=1 TO 3
+FOR j%=1 TO 1000 : NEXT
+WAIT 77
+PRINT ;i%;":";ticks%
+NEXT
+ON TIME OFF
+END
+`);
+    const eventPendingPath = path.join(dir, 'event-pending.bin');
+    await writeFile(eventPendingPath, Buffer.of(0));
+    const notification = await open(eventPendingPath, 'r+');
+    const {EVENT_TRAP, EVENT_POLL, WAIT, POINT} = GRAPHICS_OPERATIONS;
+    let timerId = 0, pending = false;
+    async function publish(state) {
+        pending = state;
+        // Update the same file byte the generated process has mapped.
+        await notification.write(Buffer.of(Number(state)), 0, 1, 0);
+    }
+    try {
+        const result = await runCompiledNativeGraphics(exe, {maxGraphicsRequests: 20, provider: {
+            eventPendingPath,
+            async request(operation, args) {
+                if (operation === EVENT_TRAP) {
+                    assert.equal(args[0], GRAPHICS_EVENT_KINDS.TIME);
+                    timerId = args[1];
+                    return [];
+                }
+                if (operation === EVENT_POLL) {
+                    assert.ok(pending, 'the guest polled an empty queue');
+                    await publish(false);
+                    return [timerId, 0x113, 0, 0];
+                }
+                assert.ok(operation === WAIT || operation === POINT);
+                assert.ok(timerId, 'the timer trap is armed');
+                assert.equal(pending, false);
+                await publish(true);
+                return operation === POINT ? [0] : [];
+            }
+        }});
+        assert.equal(result.exitCode, 0, result.stderr.toString());
+        assert.equal(result.stdout.toString('latin1'), '1:1\r\n2:2\r\n3:3\r\n');
+        const iteration = [WAIT, EVENT_POLL, POINT, EVENT_POLL, POINT, EVENT_POLL];
+        assert.deepEqual(result.requests.map(({operation}) => operation),
+            [EVENT_TRAP, ...iteration, ...iteration, ...iteration, EVENT_TRAP]);
+    } finally {
+        await notification.close();
+    }
+});
 
 test('generated binary fails closed without a host and preserves explicit provider error status', async t => {
     const {exe} = await compile(t, '10 PRINT POINT(0,0)\n20 END\n');

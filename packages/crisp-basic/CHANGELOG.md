@@ -9,6 +9,12 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+## [0.1.0-dev.11] - 2026-12-12
+
+- Exercise save, reopen, edit, Run and exit in both compiled Linux IDEs after
+  extracting the distribution to a new location. Restore Python 3.11
+  compatibility in the CPC ROM build.
+
 - Add a [single-file bilingual player and BASIC editor](examples/electron-starter/README.md#play-and-edit-in-a-web-browser).
   Connect all three tone oscillators to their gain nodes and flush incomplete
   screens before timed keyboard waits. Exercise both language editions in
