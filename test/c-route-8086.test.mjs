@@ -165,7 +165,7 @@ function assertHostedCompileRoutes (src) {
         'runLibraryProgram = async () =>',
         'async runDirectC ({pseudocode = false} = {})',
         'async runCOnZ80 (eventOrBlocks)',
-        'async runSketchOnAvr ()',
+        'async runSketchOnAvr (mode)',
         'async flashStm32ViaSwd ()',
         'async deployPicoUf2 ()',
         'async flashToBoard ()'

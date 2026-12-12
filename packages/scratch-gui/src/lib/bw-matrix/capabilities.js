@@ -177,6 +177,10 @@ const dev = function (id, label, group, family, rest) {
     return {id, label, group, family, ...rest};
 };
 
+/** The simulated home computers whose BASIC runs in the code pane. */
+export const CPC6128_DEVICE = 'cpc6128';
+export const C64_DEVICE = 'c64';
+
 const STC_IDS = ['stc12c5a60s2', 'stc12c5a16s2', 'stc15f2k60s2', 'stc15w408as', 'stc89c52rc', 'stc89c52'];
 const AVR = 'Arduino (AVR)';
 const ARCADE = 'Arcade & SAMD51';
@@ -214,6 +218,11 @@ export const DEVICE_GROUP_CORE = Object.freeze({
     'KIM-1': 'kim1',
     'Z80': 'z80',
     'ZX Spectrum': 'z80',
+    // The two home computers simulated whole (lib/retro-chips.js, CPCBasic):
+    // their own cores, like the KIM-1, because they run in the code pane's
+    // retro screen and never on the Z80 or 6502 bench engines.
+    'Amstrad CPC': 'cpc6128',
+    'Commodore 64': 'c64',
     'RISC-V': 'riscv32',
     '8086': 'i8086',
     '80386': 'i80386',
@@ -337,6 +346,12 @@ export const DEVICES = Object.freeze([
         })],
         silicon: [tx('eeprom-programmer-webserial', ['hex', 'bin'], 'eeprom')]
     }),
+    // A whole simulated home computer, not a bench: its BASIC profiles
+    // (code-languages.js, device 'c64') boot the chips C64 core in the code
+    // pane. Like the KIM-1 it has no matrix column and no circuit.
+    dev(C64_DEVICE, 'Commodore 64', 'Commodore 64', 'c64', {
+        programmable: false, pickerCompile: false, sim: [], silicon: []
+    }),
     dev('z80', 'Z80 bench', 'Z80', 'z80', {
         pickerCompile: true,
         pickerEmulator: 'z80',
@@ -366,6 +381,12 @@ export const DEVICES = Object.freeze([
             sim: [eng('z80', ['bin'], {note: 'Standalone reset ROM with ULA video and keyboard'})],
             silicon: []
         })),
+    // A whole simulated home computer, not a bench: its BASIC profiles
+    // (code-languages.js, device 'cpc6128') run in CPCBasic or boot the chips
+    // CPC core in the code pane. Like the KIM-1 it has no matrix column and no circuit.
+    dev(CPC6128_DEVICE, 'Amstrad CPC 6128', 'Amstrad CPC', 'cpc6128', {
+        programmable: false, pickerCompile: false, sim: [], silicon: []
+    }),
     // The RISC-V RV32IMA console bench (bw-board src/riscv32*.js): a full
     // standard SoC — RV32IMA + M-mode CSRs/interrupts + CLINT + PLIC + NS16550
     // UART — that boots real programs. It ships a clang "Hello" and two real

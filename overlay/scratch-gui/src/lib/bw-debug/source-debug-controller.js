@@ -21,7 +21,7 @@ const describeStop = (info, pc) => {
 const siteMatchesMemory = (target, site) => {
     if (!site?.bytes) return true;
     try {
-        const live = target.readMem('code', site.start, site.bytes.length);
+        const live = target.readMem(target.kind === 'riscv32' ? 'mem' : 'code', site.start, site.bytes.length);
         return Boolean(live && site.bytes.every((value, i) => live[i] === value));
     } catch {
         return false;

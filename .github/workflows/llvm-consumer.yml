@@ -1,0 +1,105 @@
+name: CrispLLVM consumer
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/llvm-consumer.yml'
+      - 'overlay/scratch-gui/src/lib/llvm-wasm/**'
+      - 'overlay/scratch-gui/src/lib/bw-debug/stm32-llvm-source.js'
+      - 'overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js'
+      - 'overlay/scratch-gui/src/lib/runtime-package-inventory.json'
+      - 'scripts/verify-llvm-consumer.mjs'
+      - 'test/llvm-wasm-*.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            test
+            overlay/scratch-gui/src
+            overlay/scratch-gui/static/ack-em22
+            overlay/scratch-gui/static/ack-emvm
+            packages/scratch-gui/src
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Read the existing dependency pins
+        id: pins
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync, writeFileSync, appendFileSync, mkdirSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const lock = JSON.parse(readFileSync('package-lock.json'));
+          const board = lock.packages['node_modules/bw-board'].resolved.split('#')[1];
+          assert.match(board, /^[0-9a-f]{40}$/);
+          appendFileSync(process.env.GITHUB_OUTPUT, 'board=' + board + '\n');
+          // Install just the browser driver with its exact checked-in integrity.
+          const driver = lock.packages['node_modules/playwright-core'];
+          const project = {name: 'consumer-tests', devDependencies: {'playwright-core': driver.version}};
+          mkdirSync('.driver');
+          writeFileSync('.driver/package.json', JSON.stringify(project));
+          writeFileSync('.driver/package-lock.json', JSON.stringify({lockfileVersion: 3,
+            packages: {'': project, 'node_modules/playwright-core': driver}}));
+          JS
+          npm ci --prefix .driver --ignore-scripts --no-audit --no-fund
+          mkdir -p node_modules
+          mv .driver/node_modules/playwright-core node_modules/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/bw-board
+          ref: ${{ steps.pins.outputs.board }}
+          persist-credentials: false
+          path: node_modules/bw-board
+          sparse-checkout: src
+      - name: Check the mirrors and run focused Code tests
+        run: |
+          node scripts/generate-runtime-package-inventory.mjs --check
+          node --test test/llvm-wasm-{check,completion,pack,route,stm32}.test.mjs \
+            test/code-language-service-profile.test.mjs test/debug-runner-labwired-firmware-route.test.mjs
+      - name: Verify the release before extracting it
+        run: |
+          node --input-type=module <<'JS'
+          import {llvmPackRecord} from './overlay/scratch-gui/src/lib/llvm-wasm/llvm-pack.js';
+          import {writeFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const record = llvmPackRecord();
+          const asset = record.integrity.releaseUrl.replace('/tag/', '/download/') +
+              '/crispllvm-wasm-minimal-' + record.version + '.tar.gz';
+          const manifests = await Promise.all([new URL('manifest.json', record.origin),
+              asset.replace(/[^/]+$/, 'manifest.json')].map(async url => {
+              const response = await fetch(url);
+              assert.ok(response.ok, url.toString() + ' HTTP ' + response.status);
+              const data = Buffer.from(await response.arrayBuffer());
+              assert.equal(data.length, record.integrity.manifest.bytes);
+              assert.equal(createHash('sha256').update(data).digest('hex'), record.integrity.manifest.sha256);
+              return data;
+          }));
+          assert.deepEqual(manifests[0], manifests[1]);
+          const release = JSON.parse(manifests[0]);
+          assert.equal(release.inputs.sourceRevision, record.integrity.sourceRevision);
+          assert.equal(release.adapter, record.adapterVersion);
+          console.log('Release and Pages manifests match the pin', record.integrity.manifest.sha256);
+          const response = await fetch(asset);
+          assert.ok(response.ok);
+          const bytes = Buffer.from(await response.arrayBuffer());
+          assert.equal(createHash('sha256').update(bytes).digest('hex'),
+              '0a357e6bd6488ea2013c7b6df12808af6a89a50ecbf00e6fbe99ad51e72dbcd2');
+          writeFileSync('pack.tar.gz', bytes);
+          JS
+          mkdir pack
+          tar -xzf pack.tar.gz -C pack
+          node scripts/sync-labwired-wasm.mjs
+      - name: Exercise the installed Worker, C++20 runtimes, Clang services and STM32 breakpoints
+        run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
+          node scripts/verify-llvm-consumer.mjs pack

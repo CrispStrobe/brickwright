@@ -261,6 +261,19 @@ export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
     // no server); 'server' = the hosted service — full C via native gcc+picolibc
     // (`hostedTarget` 'riscv32-gcc'), or shecc hosted ('riscv32'). `preferHosted`
     // stays as an alias for 'server'.
+    // 'llvm' = the installed CrispLLVM pack's Clang/LLD (full C, no server).
+    if (route === 'llvm') {
+        const {compileRiscvWithLlvm} = await import(
+            /* webpackChunkName: "llvm-rv32" */ '../llvm-wasm/llvm-rv32.js');
+        try {
+            const r = await compileRiscvWithLlvm(source, {signal, debug: lines});
+            return {...riscvImageResult('local-llvm', r.image, r.log), llvm: r};
+        } catch (e) {
+            if (e?.name === 'AbortError') throw e;
+            throw Object.assign(new AsmRouteError(e.message, {route: 'local-llvm', target: 'riscv32',
+                reason: e.reason === 'source' || e.reason === 'image' ? 'source' : 'transport'}), {llvmResult: e.result || null});
+        }
+    }
     const wantServer = preferHosted || route === 'server';
     if (!wantServer) {
         try {

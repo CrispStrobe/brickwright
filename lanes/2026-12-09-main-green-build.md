@@ -1,7 +1,7 @@
 # Main green: Build workflow unit shards and browser groups
 
 - Owner: Claude
-- Status: Active
+- Status: #2609 merged (578cfcb07, 2026-12-11); deploy pending #2665 — see docs/HANDOFF-2026-12-11-MAIN-GREEN.md
 - Base: 1757168cf
 - Branch / PR: integrate/main-green-20261209 (#2609)
 - Scope: Build (permissive base) unit shards 1-8 (gallery counts, i18n, 8086 report and BIOS ROM, skip pointers, GUI-scope, gate coverage), the Robot Lab, heavy, light and lightcad browser groups, the Arcade job timeout, and the examples that #2610 reseated without an sb3-creator change (vendor-freshness), so production can deploy again (it serves 6e8f065c6 from 2026-11-15).
@@ -38,3 +38,12 @@ Each merge to main has made #2609 conflict (retro-chips.js), and a conflicting P
 merges to main until this file says #2609 has landed: Compact C64/CPC, CrispCAD SDK pin, Code IDE. #2609 now
 also carries the first-load split (code-source-document-record.js, bw-lang/ack-ids.js; 1304 → about 1290 KiB gz on CI).
 Further first-load work stacks on #2609 as perf/first-load-lazy.
+
+## Checkpoint 2026-12-11
+
+#2609 merged into main as 578cfcb07 (merge hold lifted). Main's Build on it failed
+only `browser (light2)`: the LM741 follower froze at 0.9477146 V, a bw-board
+precision op-amp reset bug (bw-board #866, merged as 8ddb4c72). #2664 fixed the
+CrispBASIC production expectations. The pin move with the fix, and the heavy
+shard's 40-minute ceiling, is #2665. Remaining work and DoDs:
+[docs/HANDOFF-2026-12-11-MAIN-GREEN.md](../docs/HANDOFF-2026-12-11-MAIN-GREEN.md).

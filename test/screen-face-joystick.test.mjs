@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The CPC/C64 screen face's joystick (on-screen pad, arrow keys + Space while
+// switched on, C64 port switch) and chorded machine keys (RUN/STOP + RESTORE).
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {readFile, unlink, writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {SCREEN_FACE_KEYS} from '../overlay/scratch-gui/src/lib/screen-session.js';
+
+const require = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+
+async function loadScreenFace (t) {
+    const babel = require('@babel/core');
+    const react = pathToFileURL(require.resolve('react')).href;
+    const dir = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/', import.meta.url);
+    const source = await readFile(new URL('screen-face.jsx', dir), 'utf8');
+    const code = babel.transformSync(source.replace(/from 'react'/g, `from '${react}'`), {
+        filename: 'screen-face.jsx', babelrc: false, configFile: false,
+        presets: [[require.resolve('@babel/preset-react'), {runtime: 'classic'}]]
+    }).code.replaceAll("'../../lib/screen-session.js'",
+        `'${new URL('../overlay/scratch-gui/src/lib/screen-session.js', import.meta.url).href}'`);
+    const target = new URL(`./screen-face-joy-test-${randomUUID()}.mjs`, dir);
+    await writeFile(target, code);
+    t.after(() => unlink(target));
+    return import(target.href);
+}
+
+test('joystickState keeps one mask per port from several sources', async t => {
+    const {joystickState} = await loadScreenFace(t);
+    const calls = [];
+    const joy = joystickState((port, mask) => calls.push([port, mask]));
+    joy.setPort(2);
+    joy.press('key-ArrowUp', 'up');
+    joy.press('pad-fire', 'fire');
+    joy.press('key-ArrowUp', 'up');        // auto-repeat: no change in the mask
+    joy.release('key-ArrowUp');
+    joy.setPort(1);                         // switching clears the old port, keeps what is held
+    joy.releaseAll();
+    assert.deepEqual(calls, [[2, 0], [2, 1], [2, 17], [2, 17], [2, 16], [2, 0], [1, 16], [1, 0]]);
+});
+
+test('the face drives the joystick from the pad and the arrow keys, and chords machine keys', async t => {
+    const {default: ScreenFace} = await loadScreenFace(t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const keys = [];
+    const sticks = [];
+    const joystick = {ports: [2, 1], set: (port, mask) => sticks.push([port, mask])};
+    const faceNode = {focus () {}, contains: () => false};
+    let renderer;
+    act(() => {
+        renderer = create(React.createElement(ScreenFace, {title: 'Commodore 64', mode: 'play',
+            keys: SCREEN_FACE_KEYS.c64, joystick, onKey: (key, down) => keys.push([key, down])}),
+        {createNodeMock: element => (element.props['data-testid'] === 'bw-screen-face' ? faceNode : {focus () {}})});
+    });
+    const face = () => renderer.root.findByProps({'data-testid': 'bw-screen-face'});
+    const button = id => renderer.root.findByProps({'data-testid': id});
+    const ev = key => ({key, target: faceNode, preventDefault () {}});
+    assert.deepEqual(sticks, [[2, 0]], 'port 2 first on the C64');
+    // Off: arrows are typed.
+    face().props.onKeyDown(ev('ArrowUp'));
+    face().props.onKeyUp(ev('ArrowUp'));
+    assert.deepEqual(keys, [['ArrowUp', true], ['ArrowUp', false]]);
+    keys.length = 0;
+    assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-joystick-up'}).length, 0, 'pad hidden while off');
+    act(() => button('bw-joystick-toggle').props.onClick());
+    assert.equal(button('bw-joystick-toggle').props['aria-pressed'], true);
+    // On: arrows and Space go to the stick, other keys are still typed.
+    face().props.onKeyDown(ev('ArrowLeft'));
+    face().props.onKeyDown(ev(' '));
+    face().props.onKeyDown(ev('a'));
+    face().props.onKeyUp(ev('ArrowLeft'));
+    assert.deepEqual(sticks.slice(1), [[2, 4], [2, 20], [2, 16]]);
+    assert.deepEqual(keys, [['a', true]]);
+    // The pad holds while pressed.
+    const pointer = {preventDefault () {}, currentTarget: {}, pointerId: 1};
+    button('bw-joystick-down').props.onPointerDown(pointer);
+    button('bw-joystick-down').props.onPointerUp(pointer);
+    assert.deepEqual(sticks.slice(-2), [[2, 18], [2, 16]]);
+    // Port switch: 2 -> 1 (old port released).
+    act(() => button('bw-joystick-port').props.onClick());
+    assert.deepEqual(sticks.slice(-2), [[2, 0], [1, 16]]);
+    assert.equal(button('bw-joystick-port').props.children, 'Port 1');
+    // Leaving the face releases the stick and held keys.
+    face().props.onBlur({currentTarget: faceNode, relatedTarget: null});
+    assert.deepEqual(sticks.at(-1), [1, 0]);
+    // RUN/STOP + RESTORE: pressed in order, released in reverse.
+    keys.length = 0;
+    renderer.root.findAllByType('button').find(node => node.props.children === 'RUN/STOP+RESTORE').props.onClick();
+    assert.deepEqual(keys, [['Escape', true], ['Restore', true], ['Restore', false], ['Escape', false]]);
+    act(() => renderer.unmount());
+});
+
+test('a face without a joystick has no joystick controls; the CPC has no port switch', async t => {
+    const {default: ScreenFace} = await loadScreenFace(t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    let renderer;
+    act(() => {
+        renderer = create(React.createElement(ScreenFace, {title: 'CPC', mode: 'play', keys: SCREEN_FACE_KEYS.cpc,
+            onKey () {}}), {createNodeMock: () => ({focus () {}})});
+    });
+    assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-joystick-toggle'}).length, 0);
+    act(() => renderer.update(React.createElement(ScreenFace, {title: 'CPC', mode: 'play', keys: SCREEN_FACE_KEYS.cpc,
+        joystick: {ports: [1], set () {}}, onKey () {}})));
+    act(() => renderer.root.findByProps({'data-testid': 'bw-joystick-toggle'}).props.onClick());
+    assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-joystick-port'}).length, 0);
+    assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-joystick-fire'}).length, 1);
+    act(() => renderer.unmount());
+});

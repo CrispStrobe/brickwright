@@ -2,11 +2,17 @@
 // Stage the real restricted interpreter as plain ESM assets. No GUI packages,
 // bundler, network fetch or generated source rewrite is needed here.
 import {createHash} from 'node:crypto';
+import {existsSync} from 'node:fs';
 import {mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
+import {cpcListing} from './lib/electron-cpc.mjs';
+import {basicIIAssets} from './package-electron-basic-ii.mjs';
+import {liveActivities, liveListing} from './lib/electron-z80.mjs';
+import {wasmRecordSource} from './lib/electron-wasm-records.mjs';
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,6 +23,7 @@ const compilerSources = Object.keys(compilerLock.files).filter(path => path !== 
 export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
     'browser.mjs', 'src/capabilities.mjs', 'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
     'src/wasm-session.mjs', 'src/wasm-worker.mjs', 'src/wasm-capabilities.mjs',
+    'src/bbc-sound.mjs', 'src/web-audio-sound.mjs',
     'src/simulation-host.mjs', 'src/simulation-protocol.mjs', 'src/cli-simulation.mjs',
     'src/board-targets.mjs', 'src/board-target-catalog.mjs', 'src/compiler-target-catalog.mjs',
     'src/compiled-wasm-electron.mjs', 'src/compiled-wasm-session.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm.mjs',
@@ -50,17 +57,20 @@ function expectDigest(bytes, expected, label) {
 
 /** Read and authenticate the built payload against its recipe and locks before
  * writing anything. The returned manifest describes the exact bytes we ship. */
-export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE) {
+export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE, {bundled = false} = {}) {
+    // An explicit build must be judged as a unit. Never mask a corrupt or
+    // incomplete local build with selected files from the offline runtime.
+    const artifactRoot = bundled ? join(ROOT, 'services/crispbasic-browser') : join(packageRoot, '.build/wasm');
     const files = new Map();
-    const copy = async (source, target = source) => {
-        const bytes = await required(packageRoot, source);
+    const copy = async (source, target = source, from = packageRoot) => {
+        const bytes = await required(from, source);
         files.set(target, bytes);
         return bytes;
     };
     const pkg = json(await required(packageRoot, 'package.json'));
     const lock = json(await copy('upstream.lock.json')).bbcSDL;
     const toolchain = json(await copy('wasm/toolchain.lock.json')).emscripten;
-    const build = json(await copy('.build/wasm/build.json', 'wasm/build.json'));
+    const build = json(await copy('build.json', 'wasm/build.json', artifactRoot));
     if (build.schemaVersion !== 1 || build.backend !== 'bbcsdl-wasm' ||
         build.upstreamCommit !== lock.commit || !isDeepStrictEqual(build.toolchain, toolchain)) {
         throw new Error(`CrispBASIC build does not match its locked interpreter/toolchain. ${rebuild}`);
@@ -76,23 +86,71 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE) 
     for (const input of build.localSourceInputs) {
         expectDigest(await required(packageRoot, input.path), input.sha256, input.path);
     }
-    const module = await copy('.build/wasm/crispbasic.mjs', 'wasm/crispbasic.mjs');
-    const binary = await copy('.build/wasm/crispbasic.wasm', 'wasm/crispbasic.wasm');
+    const module = await copy('crispbasic.mjs', 'wasm/crispbasic.mjs', artifactRoot);
+    const binary = await copy('crispbasic.wasm', 'wasm/crispbasic.wasm', artifactRoot);
     expectDigest(module, build.moduleSha256, 'generated JavaScript module');
     expectDigest(binary, build.wasmSha256, 'WASM binary');
     const compiled = await WebAssembly.compile(binary);
     if (!isDeepStrictEqual(WebAssembly.Module.imports(compiled), build.imports)) {
         throw new Error(`CrispBASIC WASM imports do not match the build record. ${rebuild}`);
     }
-    const upstreamLicense = await copy('.build/wasm/BBCSDL-LICENSE.txt', 'licenses/BBCSDL-LICENSE.txt');
+    const upstreamLicense = await copy(bundled ? 'native/BBCSDL-LICENSE.txt' : '.build/wasm/BBCSDL-LICENSE.txt',
+        'licenses/BBCSDL-LICENSE.txt');
     expectDigest(upstreamLicense, lock.files.find(file => file.path === 'licence.txt')?.sha256, 'BBCSDL licence');
     for (const notice of toolchain.notices) {
         const name = basename(notice.path);
-        const bytes = await copy(`.build/wasm/licenses/${name}`, `licenses/${name}`);
+        const bytes = await copy(bundled ? notice.path : `.build/wasm/licenses/${name}`, `licenses/${name}`);
         expectDigest(bytes, notice.sha256, notice.path);
     }
     for (const path of CRISPBASIC_SOURCE_FILES) await copy(path);
     for (const path of compilerSources) expectDigest(files.get(path), compilerLock.files[path].sha256, path);
+    // Plain, editable BASIC files include their own translations. The only
+    // metadata the picker reads separately is its IDE status-line help.
+    // Full-resolution INTRO and its companions share the standalone listings.
+    const starter = join(packageRoot, 'examples/electron-starter');
+    await copy('web/learning.mjs', 'electron/learning.mjs', starter);
+    const {programs} = json(await required(starter, 'manifest.json'));
+    const de = json(await required(starter, 'de/activities.json'));
+    const help = {};
+    for (const {id, controls} of programs) {
+        if (!/^[a-z]+$/.test(id)) throw new Error('Invalid Electron activity name');
+        const source = (await required(starter, id + '.bas')).toString('utf8');
+        for (const language of ['en', 'de']) {
+            const filename = id + '-' + language + '.bas';
+            help[filename] = language === 'en' ? controls : de[id]?.controls;
+            if (!help[filename]) throw new Error('Missing controls for ' + filename);
+            const readable = starterSource(source, id, language);
+            files.set('electron/' + filename, Buffer.from(readable));
+            files.set('electron-cpc/' + filename, Buffer.from(cpcListing({readable, id, language})));
+            const recordSource = wasmRecordSource({id, language, raw: source}, {pico: true});
+            if (recordSource) files.set('electron-pico/' + filename, Buffer.from(recordSource));
+            if (liveActivities.includes(id)) {
+                const listing = (language === 'de' ? 'de-' : '') + id + '.bas';
+                files.set('electron-z80/' + listing, Buffer.from(liveListing(source, id, language)));
+            }
+        }
+    }
+    // A matched runtime for the banked Starter editions only. Keep the older
+    // general-purpose desktop and Compact CPC profiles independent.
+    const cpcRoot = join(ROOT, 'services/electron-cpc');
+    for (const name of [
+        'src/lib/retro-chips.js',
+        'static/chips/LICENSE',
+        'static/chips/NOTICE',
+        'static/chips/manifest.json',
+        'static/chips/bw-chips.mjs',
+        'static/chips/bw-chips.wasm',
+        'static/cpc-open/LICENSE-Spleen',
+        'static/cpc-open/LICENSE-open-cpc-firmware',
+        'static/cpc-open/NOTICE-crispbasic-cpc.md',
+        'static/cpc-open/manifest.json',
+        'static/cpc-open/cpc-firmware.rom',
+        'static/cpc-open/crispbasic-cpc.rom',
+        'static/cpc-open/crispbasic-cpc-asm.rom',
+        'static/cpc-open/cpc-ext.rom'
+    ]) await copy(name, 'electron-cpc/' + name, cpcRoot);
+    for (const [path, source] of (await basicIIAssets()).files) files.set(path, source);
+    files.set('electron/controls.json', Buffer.from(JSON.stringify(help)));
     await copy('THIRD-PARTY-NOTICES.md');
     await copy('LICENSE', 'LICENSE.txt');
     const manifest = {
@@ -122,8 +180,9 @@ async function listFiles(directory, prefix = '') {
 }
 
 export async function packageCrispBasic({packageRoot = CRISPBASIC_PACKAGE,
-    destination = CRISPBASIC_DESTINATION, check = false} = {}) {
-    const {files, manifest} = await createCrispBasicPackage(packageRoot);
+    destination = CRISPBASIC_DESTINATION, check = false,
+    bundled = packageRoot === CRISPBASIC_PACKAGE && !existsSync(join(packageRoot, '.build/wasm'))} = {}) {
+    const {files, manifest} = await createCrispBasicPackage(packageRoot, {bundled});
     const target = resolve(destination);
     if (check) {
         let current;

@@ -1,0 +1,65 @@
+name: Electron BASIC II listings
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/electron-basic-ii.yml'
+      - 'examples/electron-basic-ii/**'
+      - 'examples/electron-cassette/**'
+      - 'overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-*.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/uef.js'
+      - 'scripts/package-electron-basic-ii.mjs'
+      - 'scripts/probe-electron-wave-6502.mjs'
+      - 'scripts/probe-electron-motion-6502.mjs'
+      - 'scripts/lib/electron-motion-6502.mjs'
+      - 'test/electron-motion-6502.test.mjs'
+      - 'scripts/probe-electron-6502-sessions.mjs'
+      - 'test/electron-6502-sessions.test.mjs'
+      - 'scripts/probe-electron-historical.mjs'
+      - 'test/electron-historical.test.mjs'
+      - 'packages/crisp-basic/validation/electron-starter-*/**/*.json'
+      - 'packages/crisp-basic/validation/electron-starter-workflows-20261210/observe.cjs'
+      - 'test/electron-roms.test.mjs'
+      - 'scripts/probe-electron-projects.mjs'
+      - 'test/electron-wave-6502.test.mjs'
+      - 'test/electron-tape.test.mjs'
+      - 'test/electron-basic-ii-gallery.test.mjs'
+      - 'test/electron-projects.test.mjs'
+      - 'scripts/probe-electron-cassette.mjs'
+      - 'test/electron-cassette.test.mjs'
+      - 'scripts/lib/electron-basic-ii*.mjs'
+      - 'scripts/probe-electron-basic-ii.mjs'
+      - 'scripts/probe-electron-memory.mjs'
+      - 'scripts/probe-electron-profiles.mjs'
+      - 'packages/crisp-basic/examples/electron-starter/**'
+      - 'packages/crisp-basic/scripts/electron-starter-*.mjs'
+      - 'test/electron-memory.test.mjs'
+      - 'test/electron-gomoku.test.mjs'
+      - 'test/electron-drawing.test.mjs'
+      - 'test/electron-keyboard.test.mjs'
+      - 'test/electron-projection.test.mjs'
+      - 'test/electron-solver.test.mjs'
+permissions:
+  contents: read
+jobs:
+  listings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check the storage inventory, branches and bilingual listings without ROM images
+        run: node --test test/electron-memory.test.mjs test/electron-gomoku.test.mjs test/electron-cassette.test.mjs test/electron-drawing.test.mjs test/electron-keyboard.test.mjs test/electron-projection.test.mjs test/electron-solver.test.mjs test/electron-projects.test.mjs test/electron-wave-6502.test.mjs test/electron-motion-6502.test.mjs test/electron-6502-sessions.test.mjs test/electron-historical.test.mjs test/electron-roms.test.mjs test/electron-tape.test.mjs test/electron-basic-ii-gallery.test.mjs
+      - name: Reproduce the exported source files in a fresh directory
+        run: |
+          node scripts/probe-electron-basic-ii.mjs --out "$RUNNER_TEMP/basic-ii"
+          diff -ru --exclude=README.md examples/electron-basic-ii "$RUNNER_TEMP/basic-ii"
+          node scripts/probe-electron-projects.mjs --out "$RUNNER_TEMP/projects"
+          node scripts/probe-electron-cassette.mjs --out "$RUNNER_TEMP/menu"
+          for name in intro de-intro; do
+            diff -u "examples/electron-cassette/$name.bas" "$RUNNER_TEMP/menu/$name.bas"
+          done

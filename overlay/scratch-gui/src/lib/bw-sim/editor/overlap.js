@@ -303,11 +303,12 @@ export const solidOverlaps = (model, catalog, placedPart, {ignore = []} = {}) =>
  * @returns {number[]|null} the first free offset, or null
  */
 export const freeOffset = ({model, catalog, parts, offsets}) => {
+    const copyId = Symbol();
     for (const offset of offsets) {
         let free = true;
         for (const part of parts) {
             const copy = {
-                ...part,
+                ...part, id: copyId,
                 position: [part.position[0] + offset[0], part.position[1] + offset[1], part.position[2] + offset[2]]
             };
             if (solidOverlaps(model, catalog, copy).length > 0) {

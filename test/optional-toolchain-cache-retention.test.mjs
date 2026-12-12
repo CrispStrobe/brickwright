@@ -9,6 +9,9 @@ const inventory = JSON.parse(readFileSync(new URL(
     '../overlay/scratch-gui/src/lib/runtime-package-inventory.json', import.meta.url), 'utf8'));
 const optionalCaches = inventory.packages
     .filter(record => record.delivery === 'optional-user-download')
+    // An IndexedDB installation (the CrispLLVM pack) is not a Cache Storage
+    // cache; the worker's activation purge never touches it.
+    .filter(record => (record.storage || 'cache-storage') === 'cache-storage')
     .map(record => record.cacheName);
 const appCache = /const CACHE = '([^']+)'/.exec(worker)?.[1];
 const previews = ['brickwright-library-previews-v1', 'brickwright-rendered-thumbnails-v1'];

@@ -151,6 +151,51 @@ node .build/electron-starter/run.mjs
 The native console runtime supplies the tokenizer. Full BBCSDL supplies the
 interactive window, graphics, keyboard and sound.
 
+### Build smaller editions
+
+After building the two native runtimes above, generate both compact packages
+and try the maze in German.
+
+```sh
+npm run package:electron-starter:slim
+node .build/electron-starter-single/run.mjs --lang de solver
+node .build/electron-starter-dual/run.mjs
+```
+
+The **single** edition resolves each literal `FNtr$` pair while packaging.
+Each program loads just one language. Both sets of files ship together so
+**L** still switches languages in INTRO. The **dual** edition keeps both
+languages inside every BASIC listing. To generate only one package, use
+`npm run package:electron-starter -- --edition single` or `--edition dual`.
+The default `readable` build keeps the original teaching sources.
+
+Keep the generated `menu/` folder beside INTRO. Use the standalone `.bas`
+files for a source editor and the `.bbc` files for modern BBCSDL. Make
+changes in the readable bilingual originals and rebuild. Compact editions
+shorten identifiers, preserve quoted strings and the licence header, and
+remove ordinary full-line comments and indentation. The generator expects
+this collection's unnumbered BASIC with uppercase keywords. Editing SOLVER's
+array layout, bounds or storage operations may require updating the checked
+rewrites in `scripts/electron-starter-solver.mjs`.
+
+| Tokenized BASIC bytes | Readable | Dual | Single EN | Single DE |
+| --- | ---: | ---: | ---: | ---: |
+| KEYBOARD | 36,092 | 26,575 | 20,722 | 20,777 |
+| SOLVER | 34,330 | 25,493 | 20,699 | 20,759 |
+| All 19 programs | 401,677 | 292,315 | 230,356 | 230,741 |
+
+Each column counts one copy of INTRO and each standalone program, excluding
+menu companions and alternate language copies. The per-file sizes and hashes
+are recorded in `package-manifest.json`.
+
+Both compact editions pack SOLVER's integer arrays into **10,724 bytes**
+(previously 57,952). The maze still has up to 30 × 20 cells, 24 robot
+rules, 576 commands and 512 undo entries. Packing uses signed 32-bit
+integers and leaves visit counts intact. In a Linux x64 native sample the
+English single-language maze used 20,699 token bytes plus 13,819 allocated
+above TOP after a robot lesson. This excludes peak stack use. Even a program
+that fits below 32 KiB can exceed an Electron's available RAM when running.
+
 ### Switch languages
 
 The package starts in English. Tap **L** at the welcome, a tour index or
@@ -422,7 +467,7 @@ Leave key codes, filenames, commands and learner input alone. In a program
 with a date prompt, use `PRINT FNtr$(...);` before `INPUT LINE "" value$`.
 BASIC requires a literal in the prompt position.
 
-Each standalone program can run in either language from its own file.
+Each readable or dual program can run in either language from its own file.
 INTRO also needs the packaged programs for CHAIN. The launchers select
 the initial flag. No BASIC program opens a dictionary. The web selector
 and command-line help still use [manifest.json](manifest.json) and
@@ -440,7 +485,7 @@ BASIC II experiments ran in an emulated Electron with 8,704 bytes between
 PAGE and HIMEM in MODE 1. See the memory report in
 `validation/electron-starter-followup-20261210/memory` for measurements.
 
-The native package keeps each canonical source byte-for-byte and includes
+The default native package keeps each canonical source byte-for-byte and includes
 a matching tokenized file. The `de-` copy changes the initial flag to 1.
 Each language has 19 main files and 18 generated `menu/` companions with
 a guarded return to its own INTRO. Keeping CHAIN in these companions
@@ -453,9 +498,17 @@ source/token pairs and their supporting files.
 npm run test:electron-starter
 npm run test:electron-starter:sdl
 npm run test:electron-starter:launcher
+npm run test:electron-starter:slim
 node --test tests/electron-starter-tour-wasm.test.mjs
 npm run test:browser
 ```
+
+The slim suite needs the native console, full SDL and WASM builds. It
+compares output bytes for selected input sequences with a fixed clock on
+WASM and, for programs without SOUND, on the native console. It also runs
+the real tokenized cassette and book tours and switches languages under SDL
+with the clock running. The SOLVER checks cover all 11 layouts, all robot
+scores, border edits, glyphs, undo and command capacity.
 
 The Linux x64 checks execute the real BASIC rules and interactive SDL entry
 points, inspect populated frames, record piano audio, round-trip both kinds of

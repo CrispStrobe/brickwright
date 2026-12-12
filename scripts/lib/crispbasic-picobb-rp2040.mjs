@@ -9,6 +9,7 @@
 // effects are read from bw-board's circuit solver, and program output is the
 // UART0 transcript. The program is entered exactly as Brickwright's Pico
 // route types it: one line per PicoBB prompt, then RUN.
+import {picoBasicProfileCommands} from '../../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
 import {parseUF2, FLASH_BASE} from 'bw-board/uf2.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {BoardImpl} from 'bw-board/board.js';
@@ -59,15 +60,23 @@ export function picoCircuit ({leds = [], buttons = []} = {}) {
  * @param {object} options
  * @param {Uint8Array} options.uf2   the pinned PicoBB console UF2 (with its LittleFS image)
  * @param {string} options.source    CrispBASIC source, exactly as authored
+ * @param {object} [options.profile] Code profile ({dialect: 'bbc', library?}) for exact UART delivery.
+ *   If omitted, always include the full library for hardware qualification.
+ * @param {string} [options.input] ASCII keys to queue after RUN, with CR for Return.
+ * @param {number} [options.inputAtMs] emulated delay from RUN before sending the keys
  * @param {object} [options.circuit] {leds, buttons} for picoCircuit
  * @param {{atMs: number, button: number, pressed: boolean}[]} [options.stimuli]
  *        button actions at absolute times after the library's time origin
  * @param {number} [options.maxRunMs] emulated milliseconds allowed after RUN
  */
-export function runCrispBasicOnEmulatedPico ({uf2, source, circuit = {}, stimuli = [], maxRunMs = 20_000}) {
+export function runCrispBasicOnEmulatedPico ({uf2, source, circuit = {}, stimuli = [], maxRunMs = 20_000,
+    profile, input = '', inputAtMs = 100}) {
     const {base, image} = parseUF2(uf2);
     if (base !== FLASH_BASE) throw new Error('not a pico-sdk flash UF2');
-    const {commands} = crispBasicPicoProgram(source);
+    const commands = profile ? picoBasicProfileCommands(source, profile) : crispBasicPicoProgram(source).commands;
+    if (!Number.isFinite(inputAtMs) || inputAtMs < 0 || typeof input !== 'string' || /[^\x01-\x7f]/.test(input)) {
+        throw new Error('PicoBB input needs ASCII keys and a non-negative delay');
+    }
     const board = picoCircuit(circuit);
     const adapter = createRp2040jsAdapter({clockHz: CLOCK_HZ, vcc: 3.3});
     adapter.attachBoard(board);
@@ -170,8 +179,30 @@ export function runCrispBasicOnEmulatedPico ({uf2, source, circuit = {}, stimuli
     watching = true;
     const end = runNs + maxRunMs * 1e6;
     let finished = false;
+    let inputSent = false;
     while (nowNs() < end) {
+        if (!inputSent && input && nowNs() >= runNs + inputAtMs * 1e6) {
+            pending.push(...input);
+            inputSent = true;
+        }
         advanceTo(nowNs() + STEP_NS);
+        // Interactive programs can leave a partial line at END or print
+        // their own ">" during a lesson. Confirm a candidate prompt by
+        // evaluating a fresh direct command on the firmware.
+        if (inputSent) {
+            if (!out.endsWith('>')) continue;
+            const mark = out.length;
+            advanceTo(nowNs() + 5 * STEP_NS);
+            if (out.length !== mark) continue;
+            pending.push(...'PRINT 6*7\r');
+            until(() => atPrompt(out.slice(mark)), 250, 'checking the final prompt');
+            if (!/^PRINT 6\*7\r\n +42\r\n>$/.test(visible(out.slice(mark)))) {
+                throw new Error('PicoBB did not confirm the final prompt');
+            }
+            out = out.slice(0, mark);
+            finished = true;
+            break;
+        }
         if (atPrompt(out.slice(runMark + 4))) {
             finished = true;
             break;
@@ -183,6 +214,7 @@ export function runCrispBasicOnEmulatedPico ({uf2, source, circuit = {}, stimuli
     const afterOrigin = originNs === null ? [] : runEvents.filter(event => event.ns >= originNs);
     return {
         finished,
+        inputSent,
         banner,
         commands,
         programOutput,

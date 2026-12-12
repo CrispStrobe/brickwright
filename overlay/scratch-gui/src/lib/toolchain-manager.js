@@ -37,6 +37,8 @@ import {
     primeToolchainCache, inspectToolchain, removeToolchain, measureToolchain
 } from './sdcc-wasm/toolchain-source.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
+import {renderLlvmPackSection} from './llvm-wasm/llvm-pack-panel.js';
+import {llvmPackRecord} from './llvm-wasm/llvm-pack.js';
 import {
     routeLabel, routeSummaries, preferredToolchain, setPreferredToolchain, probeAckService
 } from './bw-matrix/c8051-routes.js';
@@ -75,7 +77,8 @@ export const openPanel = () => {
 
     const header = el('div', 'display:flex;align-items:center;gap:8px;padding:10px 12px;' +
         'background:#1b2129;border-bottom:1px solid #2a323d;flex:0 0 auto;flex-wrap:wrap;');
-    header.appendChild(el('strong', 'font-size:14px;margin-right:auto;', 'C compiler for 8051 boards'));
+    header.appendChild(el('strong', 'font-size:14px;margin-right:auto;',
+        llvmPackRecord() ? 'C compilers' : 'C compiler for 8051 boards'));
 
     const body = el('div', 'flex:1 1 auto;overflow:auto;padding:14px 16px;max-width:760px;');
     const status = el('div', 'margin-bottom:14px;');
@@ -286,6 +289,9 @@ export const openPanel = () => {
     };
 
     header.appendChild(button('Close', closePanel));
+    // LLVM-04: the CrispLLVM pack, independent of the SDCC mode above.
+    const llvmSection = el('div', 'padding:10px;border:1px solid #2a323d;border-radius:8px;margin-bottom:16px;');
+    if (renderLlvmPackSection(llvmSection, {el, button, note})) body.appendChild(llvmSection);
     body.appendChild(status);
     body.appendChild(choices);
     body.appendChild(routes);

@@ -27,6 +27,31 @@ test('only the qualified language/runtime profiles advertise a local provider', 
     }
 });
 
+test('Python capabilities require the Skulpt runtime and its selected profile', async () => {
+    const python = {...context, language: 'python', runtime: 'skulpt', profile: 'skulpt'};
+    assert.deepEqual(codeLanguageCapabilities(python), codeLanguageCapabilities(context));
+    for (const patch of [{language: 'micropython'}, {runtime: 'pico-micropython'},
+        {runtime: 'microbit-micropython'}, {runtime: 'javascript-console'}, {runtime: null},
+        {profile: 'pico-usb'}, {profile: 'classic'}, {profile: 'future-profile'}, {active: false}]) {
+        assert.deepEqual(codeLanguageCapabilities({...python, ...patch}), []);
+        assert.equal(await loadCodeLanguageProvider({...python, ...patch}), null);
+    }
+});
+
+test('the real lazy registry keeps JavaScript and Python providers separate and reuses their packaged modules', async () => {
+    const python = {...context, language: 'python', runtime: 'skulpt', profile: 'skulpt'};
+    const jsLoading = loadCodeLanguageProvider(context);
+    const pyLoading = loadCodeLanguageProvider(python);
+    assert.notEqual(jsLoading, pyLoading);
+    const [javascriptProvider, pythonProvider] = await Promise.all([jsLoading, pyLoading]);
+    assert.equal(javascriptProvider.id, 'javascript-console');
+    assert.equal(pythonProvider.id, 'python-skulpt');
+    assert.deepEqual(javascriptProvider.capabilities, codeLanguageCapabilities(context));
+    assert.deepEqual(pythonProvider.capabilities, codeLanguageCapabilities(python));
+    assert.equal(await loadCodeLanguageProvider({...context, profile: 'owned-console-v1'}), javascriptProvider);
+    assert.equal(await loadCodeLanguageProvider(python), pythonProvider);
+});
+
 test('navigation belongs to the exact snapshot and cannot survive an edit followed by undo', async () => {
     const session = new CodeLanguageServiceSession({loadProvider: async () => provider()});
     assert.equal(session.update(context), true);
