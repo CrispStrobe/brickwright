@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from "node:assert/strict";
 import test from "node:test";
-import {createFirmwareVdu, FIRMWARE_VDU_CHUNK} from "../overlay/scratch-gui/src/lib/bw-debug/firmware-vdu.js";
+import {connectFirmwareVdu, createFirmwareVdu, FIRMWARE_VDU_CHUNK} from "../overlay/scratch-gui/src/lib/bw-debug/firmware-vdu.js";
 
 test("the firmware display replays fragmented VDU with unchanged control and high bytes", () => {
     const stream = createFirmwareVdu();
@@ -33,4 +33,59 @@ test("capture reports overflow without dropping a prefix or carrying bytes into 
     assert.deepEqual(stream.read(0), {bytes: new Uint8Array(), overflow: false});
     stream.append(0);
     assert.deepEqual(stream.read(0).bytes, Uint8Array.of(0));
+});
+
+test("display subscribers wake for bytes, the first overflow and reset, then detach", () => {
+    const stream = createFirmwareVdu(2);
+    const updates = [];
+    const unsubscribe = stream.subscribe(() => updates.push([stream.epoch, stream.read(0)]));
+    assert.deepEqual(updates, []);
+    stream.append(0);
+    stream.append(255);
+    stream.append(33);
+    stream.append(44);
+    stream.reset();
+    unsubscribe();
+    stream.append(55);
+    assert.deepEqual(updates, [
+        [0, {bytes: Uint8Array.of(0), overflow: false}],
+        [0, {bytes: Uint8Array.of(0, 255), overflow: false}],
+        [0, {bytes: Uint8Array.of(0, 255), overflow: true}],
+        [1, {bytes: new Uint8Array(), overflow: false}]
+    ]);
+});
+
+test("an idle display bridge waits for bytes, batches writes and discards a pending read on close", () => {
+    const source = createFirmwareVdu();
+    const messages = [];
+    let closed = false;
+    const port = {postMessage: message => messages.push(message), close: () => { closed = true; }};
+    const pending = new Map();
+    let next = 0;
+    const bridge = connectFirmwareVdu(source, port, {
+        schedule: callback => { pending.set(++next, callback); return next; },
+        cancel: id => pending.delete(id)
+    });
+    const read = offset => port.onmessage({data: {type: "read", offset}});
+    read(0);
+    assert.deepEqual(messages, []);
+    assert.equal(pending.size, 0);
+    source.append(0);
+    source.append(255);
+    assert.equal(pending.size, 1);
+    const [[id, send]] = pending;
+    pending.delete(id);
+    send();
+    assert.deepEqual(messages, [{bytes: Uint8Array.of(0, 255), overflow: false}]);
+    read(2);
+    assert.equal(pending.size, 0);
+    source.append(27);
+    assert.equal(pending.size, 1);
+    source.reset();
+    bridge.close();
+    source.append(1);
+    assert.equal(pending.size, 0);
+    assert.equal(messages.length, 1);
+    assert.equal(port.onmessage, null);
+    assert.equal(closed, true);
 });

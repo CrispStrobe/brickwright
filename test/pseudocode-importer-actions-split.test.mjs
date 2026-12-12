@@ -111,3 +111,43 @@ test('stopping an owned retro run aborts boot, stops the session and clears the 
         assert.equal(stops, booting ? 0 : 1);
     }
 });
+
+test('a retro frame failure clears the Controller or inline screen and reports the error in Code', async () => {
+    for (const mountController of [true, false]) {
+        let releases = 0;
+        const {runRetroMachine} = runInNewContext(`({${regions.get('runRetroMachine')}})`, {
+            RETRO_PROFILES: {'c64-basic': {machine: 'c64', open: true}},
+            AbortController,
+            createFrameChannel: () => ({publish (frame) { this.latest = frame; }}),
+            pickLocale: () => 'en',
+            recordDiagnostic () {},
+            loadOpenC64Roms: async () => ({}),
+            window: mountController ? {bwMountScreenSession: () => () => { releases++; }} : {},
+            SCREEN_FACE_KEYS: {c64: []},
+            joystickPorts: () => [1, 2],
+            createRetroSession: async ({onFrame}) => {
+                onFrame({width: 1, height: 1});
+                return {promise: Promise.reject(new Error('Video failed'))};
+            },
+            retroErrorMessage: error => error.message
+        });
+        const editor = {
+            props: {},
+            state: {},
+            L: {stError: message => `Error: ${message}`},
+            basicProfileLabel: () => 'C64 BASIC',
+            disposeCodeRun () {},
+            setState (update) { Object.assign(this.state, update); },
+            closeRetroScreen () {
+                this._retroScreenRelease?.();
+                this._retroScreenRelease = null;
+            }
+        };
+        await runRetroMachine.call(editor, 'c64-basic', '10 END');
+        assert.equal(editor.state.status, 'Error: Video failed');
+        assert.equal(editor.state.cpcFrame, null);
+        assert.equal(editor.state.running, false);
+        assert.equal(editor._retroSession, null);
+        assert.equal(releases, mountController ? 1 : 0);
+    }
+});

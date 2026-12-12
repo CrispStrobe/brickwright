@@ -11,15 +11,25 @@ export function createFirmwareVdu (limit = FIRMWARE_VDU_LIMIT) {
     let length = 0;
     let overflow = false;
     let epoch = 0;
+    const listeners = new Set();
+    const notify = () => listeners.forEach(listener => listener());
     return {
+        subscribe (listener) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
         get epoch () { return epoch; },
         append (byte) {
             if (length === limit) {
-                overflow = true;
+                if (!overflow) {
+                    overflow = true;
+                    notify();
+                }
                 return;
             }
             bytes ??= new Uint8Array(limit);
             bytes[length++] = byte;
+            notify();
         },
         read (offset) {
             if (!Number.isSafeInteger(offset) || offset < 0 || offset > length) return null;
@@ -33,6 +43,41 @@ export function createFirmwareVdu (limit = FIRMWARE_VDU_LIMIT) {
             length = 0;
             overflow = false;
             epoch++;
+            notify();
+        }
+    };
+}
+
+// Keep an empty read pending until new data arrives. The iframe can stay idle
+// after Stop, and a burst of UART bytes only schedules one delivery.
+export function connectFirmwareVdu (source, port, {schedule = requestAnimationFrame, cancel = cancelAnimationFrame} = {}) {
+    const epoch = source.epoch;
+    let offset = null;
+    let frame = null;
+    const send = () => {
+        frame = null;
+        if (offset === null || source.epoch !== epoch) return;
+        const chunk = source.read(offset);
+        if (chunk && !chunk.bytes.length && !chunk.overflow) return;
+        offset = null;
+        if (chunk) port.postMessage(chunk, [chunk.bytes.buffer]);
+    };
+    const unsubscribe = source.subscribe(() => {
+        if (offset !== null && frame === null && source.epoch === epoch) frame = schedule(send);
+    });
+    port.onmessage = ({data}) => {
+        if (data?.type !== 'read' || source.epoch !== epoch) return;
+        offset = data.offset;
+        if (frame === null) send();
+    };
+    return {
+        close () {
+            unsubscribe();
+            if (frame !== null) cancel(frame);
+            frame = null;
+            offset = null;
+            port.onmessage = null;
+            port.close();
         }
     };
 }

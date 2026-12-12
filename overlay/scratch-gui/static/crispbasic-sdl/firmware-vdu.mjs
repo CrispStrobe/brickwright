@@ -56,8 +56,7 @@ start.onclick = async () => {
                 if (overflow) {
                     status.textContent = german ? 'Grafikaufzeichnung ist voll.' : 'The graphics capture is full.';
                     await display.close();
-                } else if (bytes.length) read();
-                else requestAnimationFrame(read);
+                } else read();
             } catch (error) {
                 fail(error);
             }

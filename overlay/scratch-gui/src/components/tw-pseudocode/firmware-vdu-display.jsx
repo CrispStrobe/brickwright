@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import React from 'react';
 import {makeT} from '../../lib/bw-i18n.js';
+import {connectFirmwareVdu} from '../../lib/bw-debug/firmware-vdu.js';
 
 const VduTerminal = React.lazy(() => import(/* webpackChunkName: "bw-vdu-terminal" */ './vdu-terminal.jsx'));
 const t = makeT({
@@ -20,10 +21,13 @@ export default function FirmwareVduDisplay ({source, locale}) {
     React.useEffect(() => {
         let seenEpoch = source.epoch;
         let offset = 0;
-        let frame;
+        let frame = null;
         const update = () => {
+            frame = null;
             if (source.epoch !== seenEpoch) {
                 seenEpoch = source.epoch;
+                bridge.current?.close();
+                bridge.current = null;
                 offset = 0;
                 setPreview('');
                 setEpoch(seenEpoch);
@@ -35,28 +39,32 @@ export default function FirmwareVduDisplay ({source, locale}) {
                     offset += chunk.bytes.length;
                     const text = chunk.bytes.reduce((value, byte) => value + String.fromCharCode(byte), '');
                     setPreview(current => current + text);
+                    schedule();
                 }
                 if (chunk?.overflow) setOverflow(true);
             }
-            frame = requestAnimationFrame(update);
         };
-        frame = requestAnimationFrame(update);
+        const schedule = () => {
+            if (frame === null) frame = requestAnimationFrame(update);
+        };
+        const unsubscribe = source.subscribe(() => {
+            if (!sdl || source.epoch !== seenEpoch) schedule();
+        });
+        schedule();
         return () => {
-            cancelAnimationFrame(frame);
+            unsubscribe();
+            if (frame !== null) cancelAnimationFrame(frame);
             bridge.current?.close();
+            bridge.current = null;
         };
     }, [source, sdl]);
 
     const title = t(locale, sdl ? 'sdl' : 'canvas');
     const attach = event => {
+        if (source.epoch !== epoch) return;
         bridge.current?.close();
         const channel = new MessageChannel();
-        bridge.current = channel.port1;
-        channel.port1.onmessage = ({data}) => {
-            if (data?.type !== 'read' || source.epoch !== epoch) return;
-            const chunk = source.read(data.offset);
-            if (chunk) channel.port1.postMessage(chunk, [chunk.bytes.buffer]);
-        };
+        bridge.current = connectFirmwareVdu(source, channel.port1);
         event.currentTarget.contentWindow.postMessage({type: 'brickwright-firmware-vdu'}, window.location.origin,
             [channel.port2]);
     };
