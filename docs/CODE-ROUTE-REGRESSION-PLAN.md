@@ -242,3 +242,28 @@ button lessons passed the follow-up. The harness also now derives expected
 Pseudocode from the same retargeter as the picker. Three previously reported
 source mismatches on ATmega168P and ATtiny85 passed in Chromium after that change.
 The remaining board-family rendering and behavioral checks stay open above.
+
+The running baseline exposed board-only examples advertised on machines where the
+loader required a missing bench. The picker and coverage inventory now use that
+same bench decision for catalog programs, including programs that have no
+external circuit on their authored machine. Chromium verified that the two
+reported micro:bit and SPIKE examples are absent for ATmega168P and that the
+micro:bit lesson remains loadable on micro:bit.
+
+The Arduino GPIO sketches that read D2 now load a real momentary button on the
+Uno, Nano and Mega. The browser check presses D2 and verifies that the onboard
+LED stays off while held, pulses on release, then goes off again. All three
+machines passed on build `ffb3d351d8`. Follow-up builds and the targeted
+results are under `/mnt/volume1/brickwright-dec12-catalog-evidence`. The
+original four shards retain their original inventory and build identity.
+
+The revised inventory lists 5,327 cases across 284 rows. All 276 available
+profiles in the VPS inventory have at least twelve titles. Eight profiles
+are reported separately as unavailable. Title coverage does not substitute
+for execution evidence.
+
+Build `c3e5c1480a` also fixes two examples that compiled or started without
+the expected output. The Calliope P0 lesson now uses simulated touch. Its
+browser check observes the centre pixel switch on and off as P0 is touched and
+released. The Ben Eater C VIA-mask lesson now loads the wired LED bench and
+the browser observed exactly LEDs 1, 3 and 5 light.

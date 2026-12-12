@@ -437,7 +437,7 @@ const cases = {
         await chooseMachine(page, 'calliopemini');
         await selectCodeLanguage(page, '🐍 Py');
         await load(page, 'Light a pixel by touching P0');
-        await page.getByTestId('bw-code-primary-run').click();
+        await page.getByTestId('bw-code-run').click();
         const sim = page.locator('iframe[src*="microbit-sim"]').first();
         const frame = sim.contentFrame();
         const center = frame.locator('#LEDsOn > *').nth(12);
