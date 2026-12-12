@@ -247,11 +247,21 @@ test('Circuit and externally owned displays retain short limits and cannot recor
     }
 });
 
-test('Connect Circuit passes the actual runtime only when explicitly enabled', async () => {
-    const f = fixture(); f.editor.state.basicConnectCircuit = true;
-    const pending = f.editor.runBasic(); await f.entered.promise;
-    assert.deepEqual(f.runnerOptions.circuit, emptyCircuit(f.editor.props.vm.runtime));
-    f.completion.resolve(done); await pending;
+test('Connect Circuit acquires the displayed board without replacing it with a Controller screen', async t => {
+    const f = fixture();
+    const screen = controllerScreen(t, f.editor);
+    f.editor.state.basicConnectCircuit = true;
+    const parts = [], nets = [], board = {parts, getNets: () => nets};
+    const runtime = f.editor.props.vm.runtime;
+    runtime.circuitBoard = board;
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    assert.equal(screen.value, null);
+    assert.deepEqual(f.runnerOptions.circuit, {runtime, expectedBoard: board, expectedParts: parts, expectedNets: nets});
+    f.emit(view('Waiting for input', 'line'));
+    assert.equal(f.editor.state.basicInputMethod, 'line');
+    f.completion.resolve(done);
+    await pending;
 });
 
 test('Connect CAD motors requests the shared clock only with Circuit access enabled', async () => {
