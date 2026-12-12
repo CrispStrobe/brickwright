@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {openCodeAfterProjectLoad, selectCodeMachine} from './lib-code-actions.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -18,11 +19,12 @@ try {
         await page.addInitScript(() => {
             localStorage.setItem('bw-starter-v1-complete', '1');
             localStorage.setItem('bw-right-pane-hidden', '0');
+            localStorage.setItem('bw-diagnostic-capture', '1');
         });
         await page.goto(url, {waitUntil: 'domcontentloaded'});
-        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await openCodeAfterProjectLoad(page);
+        await selectCodeMachine(page, machine);
         const picker = page.getByTestId('bw-device-select');
-        await picker.selectOption(machine);
         await page.getByTestId('bw-code-examples-trigger').click();
         const examples = page.getByTestId('bw-code-examples-picker');
         await examples.getByTestId('bw-catalog-search').fill('Two-tone siren');

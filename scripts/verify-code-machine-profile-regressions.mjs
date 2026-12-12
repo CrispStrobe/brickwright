@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeAfterProjectLoad, openCodeDebugger, selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
 import {clickPauseUnlessPaused} from './lib/debug-browser-controls.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
@@ -15,9 +15,12 @@ const open = async () => {
     page.setDefaultTimeout(20000);
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => errors.push(error.message));
-    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-diagnostic-capture', '1');
+    });
     await page.goto(url);
-    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await openCodeAfterProjectLoad(page);
     return page;
 };
 const examples = async page => {
@@ -29,8 +32,7 @@ const examples = async page => {
 const selectMachine = async (page, machine) => {
     const picker = page.getByTestId('bw-device-select');
     if (await picker.locator(`option[value="${machine}"]`).isDisabled()) await picker.selectOption('__all_machines__');
-    await picker.selectOption(machine);
-    await page.waitForFunction(id => document.querySelector('[data-testid=bw-device-select]')?.value === id, machine);
+    await selectCodeMachine(page, machine);
 };
 const runDirectC = async page => {
     const choices = page.getByTestId('bw-code-primary-run-options');
@@ -66,9 +68,11 @@ try {
     await selectMachine(cpc, 'cpc6128');
     await cpc.getByTestId('bw-basic-profile').selectOption('cpcbasic');
     await typeIntoEditor(cpc, '10 MODE 1\n20 PLOT 100,100,2\n30 PRINT "CPC DONE"\n40 END');
-    await cpc.getByTestId('bw-code-primary-run').click();
+    const cpcRun = cpc.locator('[data-code-split-action]')
+        .filter({has: cpc.getByTestId('bw-code-primary-run-options')}).getByRole('button');
+    await cpcRun.click();
     await cpc.getByTestId('bw-basic-output').filter({hasText: 'CPC DONE'}).waitFor();
-    await cpc.locator('[data-testid="bw-code-primary-run"]:enabled').waitFor();
+    await cpcRun.and(cpc.locator(':enabled')).waitFor();
     const cpcFace = cpc.getByTestId('bw-screen-face-cpc');
     await cpcFace.getByTestId('bw-screen-face-canvas').waitFor();
     assert.equal(await cpc.getByTestId('bw-cpcbasic-display').count(), 0);
