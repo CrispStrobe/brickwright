@@ -3,9 +3,11 @@ import {requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-benc
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
+import {parseUF2, FLASH_BASE} from 'bw-board/uf2.js';
 import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {codeExampleSurfaces, groupCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {circuitExamplesWithArtwork} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
@@ -28,44 +30,137 @@ test('CrispLib Circuit checks are discoverable as editable Code examples', async
     }
 });
 
-test('the Circuit gallery serves all five native W65C22 SPI and I²C ROMs', async () => {
+test('the Circuit gallery serves five native ROMs and artwork for each wired W65C22 bench', async () => {
     const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
-    const prefix = 'crisplib-via-spi-sensors';
-    const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
-    const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
-    assert.equal(rows.length, languages.size);
-    for (const row of rows) {
-        const language = row.id.slice(prefix.length + 1);
-        assert.ok(languages.delete(language));
-        const example = circuitGalleryExample(row);
-        assert.deepEqual(example.targets, ['eater6502']);
-        assert.equal(example.files.circuit, `${prefix}/circuit.json`);
-        assert.equal(example.files.rom, `${prefix}/${language}.bin`);
-        const rom = await readFile(new URL(example.files.rom, root));
-        assert.equal(rom.length, 32768);
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d']) {
+        const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        assert.equal(rows.length, languages.size);
+        for (const row of rows) {
+            const language = row.id.slice(prefix.length + 1);
+            assert.ok(languages.delete(language));
+            const {targets, files} = circuitGalleryExample(row);
+            assert.deepEqual(targets, ['eater6502']);
+            assert.equal(files.circuit, `${prefix}/circuit.json`);
+            assert.equal(files.rom, `${prefix}/${language}.bin`);
+            assert.equal((await readFile(new URL(files.rom, root))).length, 32768);
+            assert.equal(artwork.circuits[row.id].source, files.circuit);
+            await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+        }
     }
 });
 
-test('the Circuit gallery packages the five Z80 COM images and their shared schematic', async () => {
+test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX image', async () => {
     const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
-    const prefix = 'crisplib-z80-spi-sensors';
+    const prefix = 'crisplib-avr-l293d';
     const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
-    const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+    const languages = new Set(['crispbasic', 'logo', 'cowgol']);
     assert.equal(rows.length, languages.size);
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     for (const row of rows) {
         const language = row.id.slice(prefix.length + 1);
         assert.ok(languages.delete(language));
-        const {targets, files} = circuitGalleryExample(row);
-        assert.deepEqual(targets, ['z80']);
-        assert.equal(files.circuit, `${prefix}/circuit.json`);
-        assert.equal(files.rom, `${prefix}/${language}.com`);
-        assert.ok((await readFile(new URL(files.rom, root))).length > 0);
-        assert.equal(artwork.circuits[row.id].source, files.circuit);
+        const example = circuitGalleryExample(row);
+        assert.deepEqual(example.targets, ['arduino-uno', 'arduino-nano']);
+        assert.equal(example.files.rom, `${prefix}/${language}.hex`);
+        assert.ok(parseIntelHex(await readFile(new URL(example.files.rom, root), 'utf8'))[0] !== 0);
+        for (const profile of ['uno', 'nano']) {
+            const bench = resolveExampleBench(example, `arduino-${profile}`, example.authored);
+            assert.equal(bench.path, `${prefix}/${profile}.json`);
+            const data = JSON.parse(await readFile(new URL(bench.path, root), 'utf8'));
+            assert.equal(data.parts.find(part => part.id === 'avr').kind, `arduino_${profile}`);
+        }
+        assert.equal(artwork.circuits[row.id].source, example.files.circuit);
         await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+
+        const incompatible = {...row, devices: [...row.devices, 'arduino-mega'],
+            benches: {...row.benches, 'arduino-mega': 'mega.json'}};
+        assert.deepEqual(circuitGalleryExample(incompatible).targets, example.targets);
+    }
+});
+
+test('the Circuit gallery packages five Z80 COM images and artwork for each wired bench', async () => {
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d']) {
+        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+        assert.equal(rows.length, languages.size);
+        for (const row of rows) {
+            const language = row.id.slice(prefix.length + 1);
+            assert.ok(languages.delete(language));
+            const {targets, files} = circuitGalleryExample(row);
+            assert.deepEqual(targets, ['z80']);
+            assert.equal(files.circuit, `${prefix}/circuit.json`);
+            assert.equal(files.rom, `${prefix}/${language}.com`);
+            assert.ok((await readFile(new URL(files.rom, root))).length > 0);
+            assert.equal(artwork.circuits[row.id].source, files.circuit);
+            await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+        }
+    }
+});
+
+test('the Circuit gallery packages each native MCU bench with five flash images and schematics', async () => {
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    const profiles = [
+        ['crisplib-pico-l293d', 'pico', 2 * 1024 * 1024],
+        ['crisplib-pico-lcd20', 'pico', 2 * 1024 * 1024],
+        ['crisplib-stm32-spi-sensors', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-gpio-motor', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-l293d', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-i2c-peripherals', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-sensor-snapshots', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-tcs34725', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-lcd20', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-oled-text', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32-sh1106-text', 'stm32f030', 16 * 1024, 0x20001000],
+        ['crisplib-stm32g030-spi-sensors', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-gpio-motor', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-l293d', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-i2c-peripherals', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-sensor-snapshots', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-tcs34725', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-lcd20', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-oled-text', 'stm32g030', 32 * 1024, 0x20002000],
+        ['crisplib-stm32g030-sh1106-text', 'stm32g030', 32 * 1024, 0x20002000]
+    ];
+    for (const [prefix, device, flashBytes, stackTop] of profiles) {
+        const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+        assert.equal(rows.length, languages.size);
+        for (const row of rows) {
+            const language = row.id.slice(prefix.length + 1);
+            assert.ok(languages.delete(language));
+            const {targets, files} = circuitGalleryExample(row);
+            assert.deepEqual(targets, [device]);
+            assert.equal(files.circuit, `${prefix}/circuit.json`);
+            const pico = device === 'pico';
+            assert.equal(files.rom, `${prefix}/${language}.${pico ? 'uf2' : 'bin'}`);
+            const rom = await readFile(new URL(files.rom, root));
+            if (pico) {
+                const {base, image} = parseUF2(rom);
+                assert.equal(base, FLASH_BASE);
+                assert.ok(image.length > 256 && image.length <= flashBytes);
+            } else {
+                assert.ok(rom.length >= 8 && rom.length <= flashBytes);
+                assert.equal(rom.readUInt32LE(0), stackTop);
+                const resetVector = rom.readUInt32LE(4);
+                assert.equal(resetVector % 2, 1);
+                assert.ok(resetVector >= 0x08000000 && resetVector < 0x08000000 + rom.length);
+            }
+            assert.equal(artwork.circuits[row.id].source, files.circuit);
+            await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+        }
     }
 });
 

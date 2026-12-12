@@ -225,6 +225,65 @@ media in the corresponding profile's qualification record.
 
 Use the [CrispLib peripheral roadmap](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#circuit-peripherals-for-the-five-language-consumers) for the part inventory, driver order and provider acceptance. Brickwright owns authored circuit selection and persistence, runtime admission, clock/pin ownership, Controller and instrument readouts, and offline package adoption. The Circuit canvas uses bw-circuit-ui for part placement and terminal mapping and bw-board for the circuit and device state. Keep the driver's view of wires identical across the editor, instrument and runner.
 
+### Native named CrispBASIC calls
+
+The compact compiler can link the generated CrispLib signatures against
+the selected native provider. The Circuit gallery has compiled motor,
+LCD, OLED, and sensor examples for the qualified board profiles.
+Code Editor → … → Export CrispLib firmware project downloads the edited
+source, provider, board recipe, and reference circuit. All 16 profiles build
+with the matching local toolchains and replay on their wired circuits.
+In-app firmware builds still need a compiler and linker with the selected
+provider and board toolchain.
+[Simulator qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#editable-crispbasic-firmware-projects)
+
+### Circuit delivery tasks
+
+Start with the firmware round trip and the device coverage pages. Adopt
+the new native profiles as their supplier builds qualify. [CrispLib device documentation and native provider tasks](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#circuit-delivery-tasks)
+
+#### Load rebuilt firmware back onto the authored circuit
+
+**Scope.** Extend the existing CrispBASIC firmware project export so a
+locally rebuilt image can return to the same Brickwright project and
+wired board. Reuse the current board adapters and native image loaders.
+Keep the local toolchain as the build route for this milestone.
+
+**Definition of done**
+
+- [ ] From Code Editor, export edited source and the actual authored schematic with the selected board and provider identity. Preserve the editable draft, wiring, target and native run profile across project save and reopen. Carry enough build identity to associate the returned artifact with that source and circuit revision.
+- [ ] Load the result through ordinary editor controls. Validate the board profile, format, address range or slot, and build identity as applicable to the profile. A malformed, mismatched, or stale result yields a specific diagnostic and preserves the active program and circuit. Cancel and Stop leave the board in the expected idle state.
+- [ ] Check artifact loading against all 16 existing export profiles. In assembled offline Chromium, edit and rebuild an L293D motor program, an HD44780 LCD program and a TCS34725 sensor program, then load each returned image through the editor. Confirm the changed drive timing or direction at the bridge, the edited text on the LCD, and the edited sensor program's result against a measured simulated input.
+- [ ] A second edit and rebuild runs the new image on the same board. Headless replay confirms the resulting pin or bus behavior, and the UI agrees after Stop and project reopen.
+
+[Existing export and native replay evidence](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#editable-crispbasic-firmware-projects)
+
+#### Adopt qualified native AVR, micro:bit and STC89 firmware in Circuit Examples
+
+**Scope.** Adopt AVR first, then take the qualified micro:bit and STC89
+image sets independently. Reuse the wired fixtures and generated
+schematic previews. Add a board and language choice only when the image
+and its exact board route have passed their supplier replay.
+
+**Definition of done**
+
+- [ ] Launch ACK EM BASIC and ACK Pascal L293D firmware from the Uno and classic Nano picker and rerun the three existing native consumers on both boards.
+- [ ] For each newly qualified micro:bit or STC89 release, open the GPIO and L293D lessons for every admitted language in Chromium. Confirm the intended schematic, CPU, and image, then measure simulated input, output and motor behavior through the normal controls. Exercise Sim, Stop, reset and reopening.
+- [ ] The installed package records board, compiler, CrispLib and image revisions. The gallery and per-device documentation advertise the same completed cells, and the wider five-language work remains tracked until its remaining native cells pass.
+
+#### Publish the qualified Circuit work to GitHub main
+
+**Scope.** Reconcile pending Circuit work with the current main branches and
+resolve conflicts in the open CrispLib PRs. Publish supplier changes before
+adopting their revisions in Brickwright. Defer workflow-triggering
+publication until the CrispASR CI hold clears.
+
+**Definition of done**
+
+- [ ] Review the relevant open PRs and reconcile them with current main. Preserve concurrent changes, remove superseded duplicate work from the review set, and rerun qualification on the actual merge candidates.
+- [ ] Merge the qualified changes to GitHub remote main in dependency order. Verify Brickwright's app, compiler, provider, and firmware pins resolve to the published commits and that the package inventory agrees with those versions.
+- [ ] Open the public CrispLib README on main and follow every Circuit peripheral link. Check that the device APIs, coverage, examples, and build guide match the published sources. From a clean checkout of the published Brickwright revision, verify the packaged gallery and redo the offline firmware round trip and the five-language hosted regressions. Record the merged revisions and results.
+
 ### Baseline and integration order
 
 - Brickwright `910290648` pins bw-circuit-ui `72173f3`, bw-board `b63701e5` and CrispBASIC `8f705a6` in [vendor-pins.json](vendor-pins.json). Current upstream bw-board is `e3ecbb82` and CrispBASIC is `61b03f2`. Keep the installed combination as the replay baseline. Try a newer producer pin in isolation with the same circuit receipts before adopting it.

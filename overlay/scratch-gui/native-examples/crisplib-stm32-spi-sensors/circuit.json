@@ -1,0 +1,1005 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 100,
+      "y": 260,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "vcc2",
+        "pa9"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 420,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 560,
+      "y": 80,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "light",
+      "kind": "bh1750",
+      "x": 580,
+      "y": 170,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "addr"
+      ],
+      "params": {
+        "lux": 40000
+      }
+    },
+    {
+      "id": "angle",
+      "kind": "as5600",
+      "x": 740,
+      "y": 170,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "dir",
+        "out"
+      ],
+      "params": {
+        "angle": 270,
+        "magnitude": 3000
+      }
+    },
+    {
+      "id": "oled",
+      "kind": "ssd1306",
+      "x": 890,
+      "y": 170,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 610,
+      "y": 670,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "vref",
+        "csb",
+        "clk",
+        "din",
+        "dout",
+        "ch0",
+        "ch1",
+        "ch2",
+        "ch3",
+        "ch4",
+        "ch5",
+        "ch6",
+        "ch7"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adcCsPull",
+      "kind": "resistor",
+      "x": 410,
+      "y": 600,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "input0Hi",
+      "kind": "resistor",
+      "x": 100,
+      "y": 655,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input0Lo",
+      "kind": "resistor",
+      "x": 100,
+      "y": 780,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Hi",
+      "kind": "resistor",
+      "x": 245,
+      "y": 655,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Lo",
+      "kind": "resistor",
+      "x": 245,
+      "y": 780,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 3000
+      }
+    },
+    {
+      "id": "matrix",
+      "kind": "max7219",
+      "x": 850,
+      "y": 455,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "din",
+        "clk",
+        "cs",
+        "dout"
+      ],
+      "params": {}
+    },
+    {
+      "id": "matrixCsPull",
+      "kind": "resistor",
+      "x": 420,
+      "y": 400,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "fiveVolt",
+      "kind": "battery",
+      "x": 120,
+      "y": 490,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      }
+    },
+    {
+      "id": "level",
+      "kind": "74hct245",
+      "x": 615,
+      "y": 420,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "dir",
+        "oeb",
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "b0",
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new6",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new7",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new8",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new9",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new10",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new11",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new12",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new13",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new14",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new16",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new17",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new24",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "addr"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new25",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "dir"
+      },
+      "color": "black"
+    },
+    {
+      "id": "adcCsPull-w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adcCsPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "adcCsPull-w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "adcCsPull-w5",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "adcCsPull-w6",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa6"
+      },
+      "to": {
+        "part": "adcCsPull",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "adcCsPull-w7",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa6"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "adcCsPull-w8",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa3"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "adcCsPull-w9",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa2"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "adcCsPull-w10",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa4"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      }
+    },
+    {
+      "id": "adcCsPull-w11",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      }
+    },
+    {
+      "id": "adcCsPull-w12",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch2"
+      }
+    },
+    {
+      "id": "adcCsPull-w13",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch7"
+      }
+    },
+    {
+      "id": "adcCsPull-w14",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch1"
+      }
+    },
+    {
+      "id": "adcCsPull-w15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch4"
+      }
+    },
+    {
+      "id": "adcCsPull-w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch5"
+      }
+    },
+    {
+      "id": "adcCsPull-w17",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch6"
+      }
+    },
+    {
+      "id": "adcCsPull-w18",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input0Hi",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "adcCsPull-w19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "input0Lo",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "adcCsPull-w20",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input0Lo",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "adcCsPull-w21",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      }
+    },
+    {
+      "id": "adcCsPull-w22",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input3Hi",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "adcCsPull-w23",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "input3Lo",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "adcCsPull-w24",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input3Lo",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "adcCsPull-w25",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch3"
+      }
+    },
+    {
+      "id": "matrixCsPull-w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "matrixCsPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "matrixCsPull-w4",
+      "from": {
+        "part": "fiveVolt",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "matrixCsPull-w5",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "matrixCsPull-w6",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa5"
+      },
+      "to": {
+        "part": "matrixCsPull",
+        "terminal": "b"
+      }
+    },
+    {
+      "id": "matrixCsPull-w7",
+      "from": {
+        "part": "level",
+        "terminal": "b2"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "cs"
+      }
+    },
+    {
+      "id": "matrixCsPull-w8",
+      "from": {
+        "part": "level",
+        "terminal": "b1"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "din"
+      }
+    },
+    {
+      "id": "matrixCsPull-w9",
+      "from": {
+        "part": "level",
+        "terminal": "b0"
+      },
+      "to": {
+        "part": "matrix",
+        "terminal": "clk"
+      }
+    },
+    {
+      "id": "GND-gnd-fiveVolt-neg",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "fiveVolt",
+        "terminal": "neg"
+      }
+    },
+    {
+      "id": "fiveVolt-pos-level-vcc",
+      "from": {
+        "part": "fiveVolt",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "fiveVolt-pos-level-dir",
+      "from": {
+        "part": "fiveVolt",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "dir"
+      }
+    },
+    {
+      "id": "GND-gnd-level-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-level-oeb",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "oeb"
+      }
+    },
+    {
+      "id": "uno-gp18-level-a0",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa2"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a0"
+      }
+    },
+    {
+      "id": "uno-gp19-level-a1",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa3"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a1"
+      }
+    },
+    {
+      "id": "uno-gp17-level-a2",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa5"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a2"
+      }
+    },
+    {
+      "id": "GND-gnd-level-a3",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a3"
+      }
+    },
+    {
+      "id": "GND-gnd-level-a4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a4"
+      }
+    },
+    {
+      "id": "GND-gnd-level-a5",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a5"
+      }
+    },
+    {
+      "id": "GND-gnd-level-a6",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a6"
+      }
+    },
+    {
+      "id": "GND-gnd-level-a7",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "a7"
+      }
+    },
+    {
+      "id": "stm32-vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc2"
+      },
+      "color": "red"
+    }
+  ]
+}
