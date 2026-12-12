@@ -31,6 +31,7 @@ const stm32 = profile === 'stm32f030' || stm32g0;
 const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
 const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
 const gallery = option === '--gallery';
+const viaGallery = Boolean(preset) && gallery;
 assert.ok(path && (!profile || preset || avr || z80 || stm32) && (!option || (gallery && (preset || avr))),
     'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano [--gallery] | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030');
 const firmware = await readFile(path);
@@ -47,7 +48,7 @@ if (z80 || stm32) {
     image = uf2.image;
 }
 const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
-const nativeFixture = stm32 ? stm32Fixture : z80 ? 'z80' : preset && gallery ? 'via' : null;
+const nativeFixture = stm32 ? stm32Fixture : z80 ? 'z80' : viaGallery ? 'via' : null;
 const fixturePath = avr && gallery ? `native-examples/crisplib-avr-spi-sensors/${profile}.json` :
     nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
         `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
@@ -81,7 +82,7 @@ if (z80) {
     assert.deepEqual(extracted.regions, [{kind: 'ram', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}]);
     z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
 }
-if (gallery) {
+if (viaGallery) {
     const extracted = extract6502Machine(fixture);
     assert.ok(extracted.ok, extracted.reasons.join('; '));
     const via = extracted.chips.find(chip => chip.kind === 'via');
@@ -127,13 +128,13 @@ function replay(disconnectMiso = false) {
     const data = structuredClone(fixture);
     if (profile === 'nano' && !gallery) data.parts.find(part => part.id === 'avr').kind = 'arduino_nano';
     if (disconnectMiso) {
-        const misoWire = data.wires.find(w => gallery ? w.from === pins.part && w.fromTerminal === pins.miso :
+        const misoWire = data.wires.find(w => viaGallery ? w.from === pins.part && w.fromTerminal === pins.miso :
             w.from.part === pins.part && w.from.terminal === pins.miso);
         assert.ok(misoWire);
         // Keep DOUT on a measurable net and define the detached input low.
         data.parts.push({id: 'doutProbe', kind: 'resistor', x: 0, y: 0,
             terminals: ['a', 'b'], params: {ohms: 100000}});
-        if (gallery) {
+        if (viaGallery) {
             Object.assign(misoWire, {from: 'doutProbe', fromTerminal: 'a'});
             data.wires.push(
                 {from: 'doutProbe', fromTerminal: 'b', to: 'gnd1', toTerminal: 'gnd'},
