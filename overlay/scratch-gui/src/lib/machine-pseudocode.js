@@ -25,10 +25,15 @@ export function nativeBenchBlocksDevice (runtime) {
 
 const sourceError = message => Object.assign(new Error(message), {reason: 'source'});
 
+// Both pickers run the Eater ROM and share its Pseudocode device model.
+const sourceDevice = device => device === 'w65c02' ? 'eater6502' : device;
+
 export function lowerMachinePseudocode (SB3Creator, source, device, {z80Ports} = {}) {
     if (!machinePseudocodeProfileFor(device)) throw sourceError('Select a machine with a native Pseudocode profile.');
     const creator = new SB3Creator();
-    const text = /^\s*DEVICE\s+/im.test(source) ? source : 'DEVICE ' + device.toUpperCase() + '\n' + source;
+    const text = /^\s*DEVICE\s+/im.test(source) ?
+        source.replace(/^([ \t]*DEVICE[ \t]+)W65C02\b/im, '$1EATER6502') :
+        'DEVICE ' + sourceDevice(device).toUpperCase() + '\n' + source;
     let project;
     try {
         project = creator.parse(text);
@@ -41,7 +46,7 @@ export function lowerMachinePseudocode (SB3Creator, source, device, {z80Ports} =
 
 export function lowerMachineBlockProject (creator, project, device, {z80Ports} = {}) {
     if (!machinePseudocodeProfileFor(device)) throw sourceError('Select a machine with a native Pseudocode profile.');
-    if (project.stc?.device !== device) {
+    if (project.stc?.device !== sourceDevice(device)) {
         throw sourceError('The DEVICE declaration must match the selected machine (' + device + ').');
     }
     if (device === 'riscv32') {

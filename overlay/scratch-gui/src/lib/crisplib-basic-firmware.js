@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {normalizeDeviceId} from './example-bench.js';
+
+const maxResultBytes = 8 * 1024 * 1024;
+
+const deviceFor = profile => ({
+    stm32f030: profile.args[2],
+    rp2040: 'pi_pico',
+    atmega328p: profile.id.startsWith('avr-nano-') ? 'arduino-nano' : 'arduino-uno',
+    w65c22: 'w65c02',
+    'z80-latch': 'z80'
+})[profile.group];
+
+function checkBoard(profile, circuit) {
+    const device = normalizeDeviceId(deviceFor(profile));
+    const matches = circuit?.parts?.filter(part => normalizeDeviceId(
+        part.kind === 'mcu' ? part.params?.device : part.kind) === device);
+    if (matches?.length !== 1)
+        throw new Error(`The authored circuit must contain exactly one ${deviceFor(profile)} for this profile.`);
+}
+
+function stableJson(value) {
+    return JSON.stringify(value, (key, entry) => entry && typeof entry === 'object' && !Array.isArray(entry) ?
+        Object.fromEntries(Object.keys(entry).sort().map(name => [name, entry[name]])) : entry);
+}
+
+async function digest(value) {
+    const data = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
+        byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function packScript(image) {
+    return `import {createHash} from 'node:crypto';
+import {readFileSync, writeFileSync} from 'node:fs';
+const digest = value => createHash('sha256').update(value).digest('hex');
+const build = JSON.parse(readFileSync('build-profile.json', 'utf8'));
+const image = readFileSync(${JSON.stringify(image)});
+const result = {...build, sourceHash: digest(readFileSync('program.bas')),
+    imageHash: digest(image), image: image.toString('base64')};
+writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\\n');
+`;
+}
+const scenarios = {
+    l293d: 'L293D motor',
+    lcd20: 'HD44780 20×4 LCD',
+    'oled-text': 'SSD1306 OLED',
+    'sh1106-text': 'SH1106 OLED',
+    tcs34725: 'TCS34725 color sensor'
+};
+
+const stm32Profiles = [
+    ['stm32f030', 'STM32F030', 'stm32'],
+    ['stm32g030', 'STM32G030', 'stm32g030']
+].flatMap(([board, label, fixture]) => Object.entries(scenarios).map(([scenario, part]) => ({
+    id: `${board}-${scenario}`, label: `${label} · ${part}`, group: 'stm32f030',
+    fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
+    args: [scenario, 'build', board], extension: 'bin'
+})));
+
+const picoProfiles = ['l293d', 'lcd20'].map(scenario => ({
+    id: `pico-${scenario}`, label: `Pico RP2040 · ${scenarios[scenario]}`, group: 'rp2040',
+    fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
+}));
+
+const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano']].map(([board, label]) => ({
+    id: `avr-${board}-l293d`, label: `${label} · ${scenarios.l293d}`, group: 'atmega328p',
+    fixture: `crisplib-avr-l293d/${board}.json`, args: ['build', 'l293d'], extension: 'hex'
+}));
+
+export const crispBasicFirmwareProfiles = Object.freeze([
+    ...stm32Profiles, ...picoProfiles, ...avrProfiles,
+    {id: 'via-l293d', label: 'Eater 6502 with W65C22 · L293D motor', group: 'w65c22',
+        fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
+    {id: 'z80-l293d', label: 'Z80/CP/M · L293D motor', group: 'z80-latch',
+        fixture: 'crisplib-z80-l293d/circuit.json', args: ['build'], extension: 'com'}
+]);
+
+const builders = {
+    stm32f030: ['build-stm32f030-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
+    rp2040: ['build-pico-circuit.sh', 'Arm GNU Toolchain, CMake, Ninja, and picotool on PATH. Set PICO_SDK_PATH to your Pico SDK.'],
+    atmega328p: ['build-atmega328p-circuit.sh', 'avr-gcc and avr-objcopy on PATH.'],
+    w65c22: ['build-w65c22-l293d.sh', 'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable.'],
+    'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.']
+};
+
+export async function exportCrispBasicCircuit ({source, profileId, fetchAsset = globalThis.fetch, baseURL, signal, authoredCircuit}) {
+    const profile = crispBasicFirmwareProfiles.find(item => item.id === profileId);
+    if (!profile || !source?.trim()) throw new Error('Choose a firmware profile and enter a CrispBASIC program.');
+    const base = baseURL || globalThis.document.baseURI;
+    const load = async path => {
+        const response = await fetchAsset(new URL(path, base), {signal});
+        if (!response.ok) throw new Error(`The app could not load ${path} (${response.status}).`);
+        return response.json();
+    };
+    const [sdk, circuit, {default: JSZip}] = await Promise.all([
+        load('static/ack-circuit/basic-firmware.json'), load(`examples/${profile.fixture}`), import('jszip')
+    ]);
+    if (sdk.schemaVersion !== 1 || !sdk.common || !sdk.platforms?.[profile.group]) {
+        throw new Error('The installed CrispLib firmware package is incomplete. Rebuild Brickwright with the matching Circuit assets.');
+    }
+
+    if (authoredCircuit) checkBoard(profile, authoredCircuit);
+    const zip = new JSZip();
+    const date = new Date('2000-01-01T00:00:00Z');
+    const add = (name, value) => zip.file(name, value, {date, createFolders: false});
+    for (const [name, content] of Object.entries({...sdk.common, ...sdk.platforms[profile.group]})) add(name, content);
+    const [builder, tools] = builders[profile.group];
+    add('program.bas', source);
+    add('reference-circuit.json', JSON.stringify(circuit, null, 2) + '\n');
+    const imagePath = `build/crispbasic.${profile.extension}`;
+    if (authoredCircuit) {
+        add('circuit.json', JSON.stringify(authoredCircuit, null, 2) + '\n');
+        add('build-profile.json', JSON.stringify({schemaVersion: 1, profileId, format: profile.extension,
+            board: deviceFor(profile), circuitHash: await digest(stableJson(authoredCircuit)),
+            sdkHash: await digest(stableJson(sdk))}, null, 2) + '\n');
+        add('pack-result.mjs', packScript(imagePath));
+    }
+    add('build.sh', `#!/bin/sh
+set -eu
+cd -- "$(dirname -- "$0")"
+CRISPBASIC_PROGRAM=program.bas sh tools/${builder} ${profile.args.join(' ')}
+${authoredCircuit ? 'node pack-result.mjs\n' : ''}`);
+    add('README.md', `# ${profile.label}
+
+This archive contains the CrispBASIC source exported by Brickwright. To change it, edit the Code Editor draft and export it again.
+
+You need CrispBASIC with the --crisplib-circuit-api option${authoredCircuit ? ' and Node.js' : ''}. Set CRISPBASIC to an absolute path to the executable if it is outside PATH.
+
+${tools}
+
+Run this command from the extracted folder.
+
+    CRISPBASIC=crispbasic sh build.sh
+
+The native image is ${imagePath}. Keep the wiring and named function pin arguments in sync.
+${authoredCircuit ? 'Open the original Code Editor project and choose Load rebuilt CrispLib firmware… to load build/crispbasic-result.json. The file carries the board, source and circuit identity. The circuit.json file records the authored wiring.' :
+        'Load the image on the corresponding board using Brickwright’s firmware controls.'}
+The reference-circuit.json file is the tested schematic for this recipe.
+
+The Code Editor's Run in Circuit action uses the hosted interpreter. This project builds a CPU firmware image with your local toolchain.
+`);
+    return {name: `crispbasic-${profile.id}.zip`, bytes: await zip.generateAsync({type: 'uint8array', compression: 'DEFLATE'})};
+}
+
+
+export async function readCrispBasicFirmwareResult(file, {source, circuit, loadSdk}) {
+    if (!file || file.size > maxResultBytes) throw new Error('The CrispLib firmware result exceeds 8 MiB.');
+    const result = JSON.parse(await file.text());
+    const profile = crispBasicFirmwareProfiles.find(item => item.id === result?.profileId);
+    if (result?.schemaVersion !== 1 || !profile || result.format !== profile.extension ||
+        result.board !== deviceFor(profile) || typeof result.image !== 'string')
+        throw new Error('Choose a build/crispbasic-result.json file from a matching CrispLib firmware project.');
+    checkBoard(profile, circuit);
+    if (result.sourceHash !== await digest(source))
+        throw new Error('The BASIC source changed since this firmware was built. Build the current source again.');
+    if (result.circuitHash !== await digest(stableJson(circuit)))
+        throw new Error('The circuit changed since export. Export and build this circuit again.');
+    if (result.sdkHash !== await digest(stableJson(await loadSdk())))
+        throw new Error('This firmware project uses a different installed CrispLib provider. Export it again.');
+    const bytes = Uint8Array.from(atob(result.image), char => char.charCodeAt(0));
+    if (!bytes.length || result.imageHash !== await digest(bytes))
+        throw new Error('The firmware image is empty or its checksum does not match.');
+    if (profile.extension === 'hex') {
+        const text = new TextDecoder().decode(bytes);
+        if (!/^:00000001FF$/i.test(text.trimEnd().split(/\r?\n/).at(-1)))
+            throw new Error('Expected complete Intel HEX firmware.');
+        const {parseIntelHex} = await import('bw-board/intel-hex.js');
+        parseIntelHex(text, 32256);
+        return {profile, device: result.board, text};
+    }
+    const view = new DataView(bytes.buffer);
+    if (profile.extension === 'bin') {
+        const g030 = profile.args[2] === 'stm32g030';
+        const start = 0x08000000;
+        const stack = g030 ? 0x20002000 : 0x20001000;
+        const reset = bytes.length >= 8 ? view.getUint32(4, true) : 0;
+        if (bytes.length < 16 || bytes.length > (g030 ? 32768 : 16384) ||
+            view.getUint32(0, true) !== stack || !(reset & 1) || reset < start || reset >= start + bytes.length)
+            throw new Error('The STM32 vector table or flash range does not match this board.');
+    } else if (profile.extension === 'uf2') {
+        const {parseUF2, FLASH_BASE} = await import('bw-board/uf2.js');
+        if (bytes.length % 512 !== 0 || bytes.length > 4 * 1024 * 1024)
+            throw new Error('Invalid Pico UF2 size.');
+        for (let offset = 0; offset < bytes.length; offset += 512) {
+            const address = view.getUint32(offset + 12, true);
+            const size = view.getUint32(offset + 16, true);
+            if (address < FLASH_BASE || size > 476 || address + size > FLASH_BASE + 2 * 1024 * 1024)
+                throw new Error('Pico UF2 block is outside flash.');
+        }
+        if (parseUF2(bytes).base !== FLASH_BASE) throw new Error('The Pico UF2 omits the flash boot block.');
+    } else if (profile.extension === 'rom') {
+        const reset = bytes.length === 32768 ? view.getUint16(0x7ffc, true) : 0;
+        if (reset < 0x8000 || reset === 0xffff) throw new Error('Expected a 32 KiB Eater ROM with a reset vector.');
+    } else if (bytes.length > 0x10000 - 0x100) {
+        throw new Error('The COM image exceeds the CP/M memory range.');
+    }
+    return {profile, device: result.board, bytes};
+}

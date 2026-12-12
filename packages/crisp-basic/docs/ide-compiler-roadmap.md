@@ -440,27 +440,26 @@ Acceptance:
 
 ## P20-C7 — Unchanged whole-IDE qualification
 
-**Status: open; first macOS arm64 evidence.** Both locked IDEs compile, link
-with zero warnings and run on macOS arm64 (native `native-bbcsdl`, pinned
-renderer with the opt-in reference fonts). The recorded runs cover start-up,
-drawing, opening a file, editing in TouchIDE, CHAIN (TouchIDE) and `*RUN`
-(SDLIDE) of a program, and quitting, compared with the interpreter; see the
-[end-to-end record](../validation/ide-e2e-20261204/README.md).
+**Status: six desktop previews published.** The
+[first macOS run](../validation/ide-e2e-20261204/README.md) established
+unchanged-source compilation, launch and child execution. The
+[desktop verification record](ide-build-status.md) includes the later
+Linux, Windows and macOS checks and the relocated dev.11 Linux ARM64 replay.
 
-At that first macOS checkpoint the following limits were recorded. Later Linux and macOS
-results are in the [IDE history](../HISTORY.md#ide-compilation-and-packaging).
-The open items are scoped as tasks in [PLAN.md](../PLAN.md#ide-workflows-and-hosts).
-
-- Event timing differs when a handler makes many renderer round trips per
-  timer tick (milliseconds each compiled, microseconds in the interpreter).
-  Handlers can then nest where the reference's would not. A reply-carried
-  "event pending" flag would remove the per-statement poll.
-- Start-up is about 18 s for SDLIDE.
-- The renderer layout lacks `examples/keywords.txt`. *Since resolved:* the
-  file is locked in `ide/resources.lock.json` and `src/bundle-sdl.mjs` stages
-  it beside `lib/` in both the interpreter app and the compiled renderer.
-- Mouse and touch input, the debugger, saving, add-ins and every other platform
-  are unqualified.
+- Native SDL publishes an event-pending byte so a statement boundary can
+  skip a renderer round trip when the queue is empty. Compiled timer
+  handlers coalesce recurring ticks while active. Regression coverage
+  includes the native pipe, renderer-backed waits and both compiled WASM
+  routes. The WASM paths use bounded polling. Cross-transport timing parity
+  against the pinned interpreter remains open.
+- Dev.11 SDLIDE accepted input in 0.96–0.97 s in the Linux ARM64 headless
+  probe. Its Run menu samples took 75 ms and 79 ms. Desktop input and
+  matching interpreter baselines are tracked in the
+  [work plan](../PLAN.md#ide-workflows-and-hosts).
+- The locked keyword file ships beside `lib/`. Packaged chooser, save,
+  add-in, menu and debugger evidence is recorded by host in the
+  [desktop verification record](ide-build-status.md). Physical touch and
+  the downloaded Linux ARM64 desktop workflow remain open.
 
 The other 72 attempts in that audit produced explicit refusals.
 

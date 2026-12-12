@@ -130,7 +130,8 @@ def data_items(items, word=False):
     return merged
 
 
-out = [f'\t.module\t{re.sub(r"\\W", "_", src.split("/")[-1].split(".")[0]).lower()}', f'\t.area\t{area}']
+module = re.sub(r"\W", "_", src.split("/")[-1].split(".")[0]).lower()
+out = [f'\t.module\t{module}', f'\t.area\t{area}']
 for raw in open(src, encoding='latin-1'):
     raw = raw.rstrip('\r\n').replace('\x1a', '')
     code, comment = split_comment(raw)

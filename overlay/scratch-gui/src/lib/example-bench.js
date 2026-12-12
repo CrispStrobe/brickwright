@@ -2,6 +2,11 @@ import {recordDiagnostic} from './bw-diagnostic-log.js';
 
 export const normalizeDeviceId = id => String(id || '').trim().toLowerCase().replace(/_/g, '-');
 
+export const ATMEGA328P_FIRMWARE_BOARDS = new Set(['arduino-uno', 'arduino-nano']);
+export const isAtmega328pCircuitFirmware = example =>
+    example?.firmwareChip === 'atmega328p' && /\.hex$/i.test(example.files?.rom || '') &&
+    ATMEGA328P_FIRMWARE_BOARDS.has(normalizeDeviceId(example.authored));
+
 // These targets deliberately have no Circuit-tab bench. Their board face and
 // inputs live in the simulator/controller pane, so retargeting a program to
 // one of them must not be rejected for lacking a circuit.json file.
@@ -22,8 +27,10 @@ export const circuitGalleryExample = example => {
     const authored = normalizeDeviceId(example.authored || example.device) || null;
     const circuit = example.files?.circuit || forDevice(example.benches, authored);
     if (!circuit) return null;
+    const avrFirmware = isAtmega328pCircuitFirmware(example);
     const devices = [...new Set([authored, ...(example.devices || [])].map(normalizeDeviceId).filter(Boolean))]
-        .filter(device => device === authored || (example.files?.program && forDevice(example.benches, device)));
+        .filter(device => device === authored || (forDevice(example.benches, device) &&
+            (example.files?.program || (avrFirmware && ATMEGA328P_FIRMWARE_BOARDS.has(device)))));
     return {
         ...example,
         files: {...example.files, circuit},

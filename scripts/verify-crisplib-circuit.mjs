@@ -250,6 +250,31 @@ if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
     }
 }
 
+if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
+    const headings = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC',
+        logo: 'CrispLogo', cowgol: 'Cowgol', pascal: 'ACK Pascal'};
+    const pages = {pwm: 'led-pwm', motor: 'l293d'};
+    const fence = String.fromCharCode(96).repeat(3);
+    for (const language of languages) {
+        for (const device of libraries) {
+            test(`${language} runs the ${device} API quick start`, {timeout: 90000}, async () => {
+                const text = await readFile(resolve(process.env.CRISPLIB_SDK_DIR,
+                    `docs/circuit-api/${pages[device] || device}.md`), 'utf8');
+                const section = text.split(`<summary>${headings[language]}</summary>`)[1];
+                assert.ok(section, `Missing ${headings[language]} quick start`);
+                const code = section.split(fence)[1]?.replace(/^\w+\n/, '');
+                assert.ok(code?.trim(), 'Missing source example');
+                const result = await page.evaluate(([lang, id, source]) =>
+                    window.bench.runBench(lang, id, false, source), [language, device, code]);
+                assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                assert.equal(result.released, true);
+                assert.doesNotMatch(result.text, /FAILED|ERROR/);
+                if (device === 'hd44780') assert.equal(result.display.row1, 'CRISP');
+            });
+        }
+    }
+}
+
 if (process.env.CRISPLIB_RESEAT) {
     const devices = process.env.CRISPLIB_RESEAT.split(',');
     for (const target of devices) {

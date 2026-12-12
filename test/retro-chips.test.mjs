@@ -215,13 +215,26 @@ test('every open-ROM BASIC gallery example displays its expected result on the s
         bytes('cpc-open/cpc-firmware.rom'), bytes('cpc-open/crispbasic-cpc.rom'), bytes('cpc-open/crispbasic-cpc-asm.rom')
     ]);
     // CrispBASIC CPC requires its BBC MOS/assembler ROM in upper slot 1 (as loadOpenCpcRoms ships it).
-    const cpcUpper = [{slot: 1, bytes: cpcMos}, (await cpcExtras()).ext];
+    const {ext, fileBlock} = await cpcExtras();
+    const [prg, compactCpcBasic, compactCpcSlot1, compactCpcSlot2] = await Promise.all([
+        bytes('c64-open/compact-c64.prg'), bytes('cpc-open/compact-cpc-slot0.rom'),
+        bytes('cpc-open/compact-cpc-slot1.rom'), bytes('cpc-open/compact-cpc-slot2.rom')
+    ]);
+    const c64Roms = {kernal, basic, chars};
+    const cpcRoms = {os: cpcOs, amsdos: null, fileBlock};
+    const profiles = [
+        ['c64-basic', true, c64Roms],
+        ['compact-c64', true, {...c64Roms, prg}],
+        ['crispbasic-cpc', false, {...cpcRoms, basic: cpcBasic, upper: [{slot: 1, bytes: cpcMos}, ext]}],
+        ['compact-cpc', false, {...cpcRoms, basic: compactCpcBasic,
+            upper: [{slot: 1, bytes: compactCpcSlot1}, {slot: 2, bytes: compactCpcSlot2}, ext]}]
+    ];
     const charset = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
     const glyphs = runInNewContext(`${charset}\n;cpcBasicCharset`);
     const characters = new Map(glyphs.slice(32, 127).map((glyph, index) =>
         [glyph.join(','), String.fromCharCode(32 + index)]).reverse());
     const c64Character = byte => byte >= 1 && byte <= 26 ? String.fromCharCode(byte + 64) :
-        byte >= 32 && byte < 64 ? String.fromCharCode(byte) : '?';
+        ((byte >= 32 && byte < 64) || (byte >= 65 && byte <= 90)) ? String.fromCharCode(byte) : '?';
     const readScreen = (session, c64) => Array.from({length: 25}, (_, row) =>
         Array.from({length: 40}, (_, column) => {
             if (c64) return c64Character(session.peek(0x0400 + row * 40 + column));
@@ -231,8 +244,7 @@ test('every open-ROM BASIC gallery example displays its expected result on the s
             });
             return characters.get(glyph.join(',')) || '?';
         }).join('').trimEnd()).join('\n');
-    for (const profile of ['c64-basic', 'crispbasic-cpc']) {
-        const c64 = profile === 'c64-basic';
+    for (const [profile, c64, roms] of profiles) {
         assert.equal(retroBasicExamples.filter(example => example.profile === profile).length, retroBasicLessons.length);
         for (const {id, source, expected} of retroBasicLessons) {
             await t.test(`${profile} ${id}`, async () => {
@@ -240,10 +252,10 @@ test('every open-ROM BASIC gallery example displays its expected result on the s
                 assert.equal(recipe.source, source);
                 let tick;
                 const session = await createRetroSession({profile, source: recipe.source, core, audio: false,
-                    roms: c64 ? {kernal, basic, chars} : {os: cpcOs, basic: cpcBasic, amsdos: null, upper: cpcUpper},
+                    roms,
                     schedule: fn => { tick = fn; return 1; }, unschedule: () => {}});
                 try {
-                    for (let frame = 0; frame < 60; frame++) tick();
+                    for (let frame = 0; frame < 100; frame++) tick();
                     const text = readScreen(session, c64);
                     const values = [...text.matchAll(/^OUT=\s*([A-Z]+|-?\d+) *$/gm)].map(match => match[1]);
                     assert.deepEqual(values, expected, text);

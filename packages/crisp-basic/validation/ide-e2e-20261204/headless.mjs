@@ -12,11 +12,12 @@ import {SYS_RESOLVE, SYS_CALL, SYS_ARG_INTEGER} from '../../src/compiler/sys-cal
 
 import {makeHello} from './make-hello.mjs';
 
-const [name, executable, pack, output, scenario] = process.argv.slice(2);
+const [name, executable, pack, output, scenario, savedPath, ...extra] = process.argv.slice(2);
 const newFile = scenario === '--new-file';
-if (!['SDLIDE', 'touchide'].includes(name) || !executable || !pack || !output ||
-    (scenario && (!newFile || name !== 'touchide')))
-    throw new Error('Usage: headless.mjs SDLIDE|touchide EXECUTABLE RUNTIME_PACK NEW_RUN_DIR [--new-file]');
+const reopen = scenario === '--reopen';
+if (!['SDLIDE', 'touchide'].includes(name) || !executable || !pack || !output || extra.length ||
+    (scenario && !(newFile && name === 'touchide' || reopen)) || reopen !== Boolean(savedPath))
+    throw new Error('Usage: headless.mjs SDLIDE|touchide EXECUTABLE RUNTIME_PACK NEW_RUN_DIR [--new-file | --reopen SAVED.bbc]');
 const directory = resolve(output), work = join(directory, 'program');
 const userDirectory = join(directory, 'user');
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -25,7 +26,10 @@ await mkdir(directory);
 await Promise.all([work, userDirectory].map(path => mkdir(path)));
 await copyFile(executable, localExecutable);
 await chmod(localExecutable, 0o755);
-await copyFile(new URL('./fixtures/hello.bbc.bin', import.meta.url), file);
+const before = await readFile(reopen ? savedPath : new URL('./fixtures/hello.bbc.bin', import.meta.url));
+const initialRemark = reopen ? ' headless-check' : '';
+assert.deepEqual(before, makeHello(initialRemark), 'Expected the original fixture or the exact saved edit');
+await writeFile(file, before);
 
 if (name === 'SDLIDE') {
     // The compiled program resolves @dir$ from its executable. Verify the
@@ -53,7 +57,7 @@ const screenshot = join(work, 'chained.bmp'), starterFile = join(work, 'new-chec
 const expectedStarter = '900ea39045f81ed632a3447bb90b609d8c6fb22c2f56671723f5ad3445c1dfca';
 const key = scancode => 0x40000000 | scancode;
 const down = key(81), right = key(79), end = key(77), escape = 27, enter = 13, tab = 9;
-const edit = {text: ' headless-check'}, save = {key: 's'.charCodeAt(0), mod: 0xc0};
+const edit = {text: reopen ? ' second-check' : ' headless-check'}, save = {key: 's'.charCodeAt(0), mod: 0xc0};
 const runMenu = {mouse: {x: 251, y: 9}}, runItem = {text: 'r'};
 const keys = name === 'SDLIDE' ? [end, edit, save, right, runMenu, runItem] : newFile ?
     [down, enter, {text: 'new-check.bbc'}, enter] :
@@ -219,7 +223,7 @@ try {
     assert.equal(result.exitCode, 0, result.stderr.toString());
     assert.equal(renderer.chained?.exitCode ?? null, name === 'SDLIDE' ? null : 7);
     const saved = await readFile(file);
-    assert.deepEqual(saved, makeHello(' headless-check'), 'IDE saved the complete edited tokenized program');
+    assert.deepEqual(saved, makeHello(initialRemark + edit.text), 'IDE saved the complete edited tokenized program');
     const savedFile = {bytes: saved.length, sha256: digest(saved)};
     if (name === 'SDLIDE') {
         assert.ok(didRun && closed, 'SDLIDE ran the program from its menu and handled close');
@@ -231,6 +235,7 @@ try {
     assert.equal(bmpSha256, 'a549acab8c38cb9edbf3b7ff59e13cf3795a4fc0c0cac38eb286863d2abc11dd',
         'child program screenshot matches the pinned interpreter');
     const summary = {name, exitCode: result.exitCode, chained: renderer.chained, operations, firstInputMs, accepted, savedFile, bmpSha256,
+        ...(reopen ? {reopenedSha256: digest(before)} : {}),
         ...(name === 'SDLIDE' ? {menuMs, menuRequests: Object.fromEntries(menuRequests), menuCommands: Object.fromEntries(menuCommands)} : {})};
     await writeFile(join(directory, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
     console.log(JSON.stringify(summary));

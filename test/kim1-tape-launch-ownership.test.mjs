@@ -94,7 +94,7 @@ test('a current KIM-1 tape reports a board that never becomes ready', async () =
 
 test('the gallery keeps cancellable KIM-1 and Microtronic launches on their own paths', async () => {
     const start = source.indexOf('            if (kim1Tape) {\n                if (!(await this.loadKim1TapeCircuit(');
-    const end = source.indexOf('            if (directMedia && isCurrent()) {', start);
+    const end = source.indexOf('            if (directMedia && !wiredFirmware && isCurrent()) {', start);
     assert.ok(start >= 0 && end > start);
     const launch = new Function('kim1Tape', 'kim1Part', 'microtronicPart', 'circuitData', 'nextState',
         'opts', 'isCurrent', 'directMedia', 'cancelled',

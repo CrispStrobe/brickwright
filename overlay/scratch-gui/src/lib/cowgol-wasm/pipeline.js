@@ -72,7 +72,7 @@ export function rejectSource (source, family, circuit = false) {
     if (source.includes('\0')) return {success: false, stage: 'source', error: 'Cowgol source cannot contain NUL'};
     const tokens = [...source.matchAll(TOKENS())].filter(m => !isPyWhitespace(m[0]) && !m[0].startsWith('#'));
     let allowed = ['riscv32', 'eater6502', 'avr'].includes(family) ? INCLUDES.filter(n => n !== 'file.coh') : INCLUDES;
-    if (circuit && Object.hasOwn(COWGOL_CIRCUIT_HEADERS, family)) allowed = [...allowed, 'circuit.coh'];
+    if (circuit && (family === 'em22' || family === 'em44')) allowed = [...allowed, 'circuit.coh', 'peripherals.coh'];
     for (let index = 0; index < tokens.length; index++) {
         const word = tokens[index][0].toLowerCase();
         let error = null;
@@ -230,6 +230,7 @@ export async function buildCowgolNative (req, toolchain) {
         if (circuit) {
             includePaths.push(`-I${WORK}`);
             sources[work('circuit.coh')] = utf8.encode(COWGOL_CIRCUIT_HEADERS[family]);
+            sources[work('peripherals.coh')] = utf8.encode(COWGOL_CIRCUIT_HEADERS.peripherals);
         }
         let out;
         try {

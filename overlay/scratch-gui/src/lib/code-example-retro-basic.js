@@ -30,8 +30,8 @@ export const retroBasicLessons = [
     expected
 }));
 
-export default Object.keys(RETRO_PROFILES).flatMap(profile =>
+export default Object.entries(RETRO_PROFILES).flatMap(([profile, {machine}]) =>
     retroBasicLessons.map(({id, title, source}) => ({
-        id: `basic-${profile}-${id}`, title, source, machine: 'stage', language: 'basic', profile,
+        id: `basic-${profile}-${id}`, title, source, machine, language: 'basic', profile,
         kind: 'simulator', routes: [profile]
     })));

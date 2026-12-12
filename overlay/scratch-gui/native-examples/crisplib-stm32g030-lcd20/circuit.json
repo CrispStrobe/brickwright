@@ -1,0 +1,532 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "backpack",
+      "kind": "pcf8574",
+      "x": 420,
+      "y": 730,
+      "terminals": [
+        "sda",
+        "scl",
+        "vcc",
+        "gnd",
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "int",
+        "a0",
+        "a1",
+        "a2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "lcd",
+      "kind": "hd44780",
+      "x": 765,
+      "y": 732,
+      "terminals": [
+        "vss",
+        "vdd",
+        "v0",
+        "rs",
+        "rw",
+        "e",
+        "d0",
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7",
+        "a",
+        "k"
+      ],
+      "params": {
+        "cols": 20,
+        "rows": 4
+      }
+    },
+    {
+      "id": "lcdLedR",
+      "kind": "resistor",
+      "x": 590,
+      "y": 841,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "supply3v3",
+      "kind": "battery",
+      "x": 40,
+      "y": 20,
+      "params": {
+        "volts": 3.3
+      }
+    },
+    {
+      "id": "level",
+      "kind": "level_shifter4",
+      "x": 270,
+      "y": 110,
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "declName": "STM32G030",
+      "kind": "mcu",
+      "x": 100,
+      "y": 140,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "vcc2",
+        "pa9"
+      ],
+      "params": {
+        "device": "stm32g030",
+        "pins": [
+          "vcc",
+          "gnd",
+          "pa0",
+          "pa1",
+          "pa2",
+          "pa3",
+          "pa4",
+          "pa5",
+          "pa6",
+          "vcc2",
+          "pa9"
+        ]
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w7",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a0"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a1"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "a2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "vdd"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "lcdLedR",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "vss"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "v0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "k"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w43",
+      "from": {
+        "part": "level",
+        "terminal": "hv2"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "sda"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "w46",
+      "from": {
+        "part": "level",
+        "terminal": "hv1"
+      },
+      "to": {
+        "part": "backpack",
+        "terminal": "scl"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "w50",
+      "from": {
+        "part": "backpack",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "rs"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w51",
+      "from": {
+        "part": "backpack",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "rw"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w52",
+      "from": {
+        "part": "backpack",
+        "terminal": "p2"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "e"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "w53",
+      "from": {
+        "part": "backpack",
+        "terminal": "p4"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d4"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "w54",
+      "from": {
+        "part": "backpack",
+        "terminal": "p5"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d5"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w55",
+      "from": {
+        "part": "backpack",
+        "terminal": "p6"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d6"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "w56",
+      "from": {
+        "part": "backpack",
+        "terminal": "p7"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "d7"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w57",
+      "from": {
+        "part": "lcdLedR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "lcd",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "logic-power-ground",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "logic-power-level",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv"
+      }
+    },
+    {
+      "id": "level-power-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "hv"
+      }
+    },
+    {
+      "id": "level-ground",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "scl-low-side",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv1"
+      }
+    },
+    {
+      "id": "sda-low-side",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "level",
+        "terminal": "lv2"
+      }
+    },
+    {
+      "id": "stm32-vdd",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdd"
+      }
+    },
+    {
+      "id": "stm32-vdda",
+      "from": {
+        "part": "supply3v3",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdda"
+      }
+    },
+    {
+      "id": "stm32-ground",
+      "from": {
+        "part": "stm32",
+        "terminal": "vss"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

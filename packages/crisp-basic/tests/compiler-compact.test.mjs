@@ -511,3 +511,33 @@ test('compact Circuit reporter requires opt-in and emits a checked provider call
     assert.match(c, /cl_basic_circuit\(\(\(cb_int\)7L\), .*\(\(cb_int\)65537L\)\)/);
     assert.doesNotMatch(compileSource('10 PRINT 1\n', options).c, /circuit-arguments/);
 });
+
+test('compact named Circuit bindings check signatures and preserve the portable ABI', () => {
+    const circuitApi = {
+        schemaVersion: 1,
+        functions: {FNCircuitMotorBegin: 'iii', FNCircuitMotorCoast: 'i', FNCircuitOledText: 'iiis', FNCircuitOledShow: ''}
+    };
+    const options = {target: 'cpm8080', allowCrispLibCircuit: true, circuitApi};
+    const source = [
+        'motor% = FNCircuitMotorBegin(1, 2, 65537)',
+        'PRINT FNCircuitMotorCoast(motor%)',
+        'PRINT FNCircuitOledText(1, 2, 1, "A")',
+        'PRINT FNCircuitOledShow',
+        'END'
+    ].join('\n');
+    const {c} = compileSource(source, options);
+    assert.match(c, /#include <crisp\/circuit_api\.h>/);
+    assert.doesNotMatch(c, /circuit-arguments\.h/);
+    assert.match(c, /> 32767L.*\? \(cb_int\)-1 : \(cb_int\)clmotorbegin\(/);
+    assert.match(c, /clmotorcoast\(\(int\)/);
+    assert.match(c, /cloledtext\(.*"\\101", 1\)/);
+    assert.match(c, /cloledshow\(\)/);
+    assert.throws(() => compileSource('PRINT FNCircuitMotorCoast', options), /expects 1 argument/);
+    assert.throws(() => compileSource('PRINT FNCircuitOledText(1,2,1,message$)', options), /requires a text literal/);
+    assert.throws(() => compileSource('END\nDEF FNCircuitOledShow=0', options), /supplied by CrispLib/);
+    assert.throws(() => compileSource(source, {target: 'cpm8080', circuitApi}), /requires allowCrispLibCircuit/);
+    assert.throws(() => compileSource(source, {...options, circuitApi: {
+        schemaVersion: 1, functions: {'FNCircuitBad);': 'i'}
+    }}), /Invalid CrispLib Circuit API signature/);
+    assert.doesNotMatch(compileSource('PRINT 1', options).c, /circuit_api\.h/);
+});

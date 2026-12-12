@@ -1,5 +1,131 @@
 # CrispLib wired Circuit qualification
 
+## Named peripheral APIs
+
+The 20 editable peripheral suites use named calls in the five Circuit
+languages. The HD44780 examples write complete strings and verify
+`CRISP` on row 1 and `OK` on row 2. CrispBASIC includes its source
+libraries on request. The other four routes use the same named
+operations over the installed Circuit provider.
+
+The wired Chromium workbench exercised all 100 peripheral and language
+pairs, their editable examples, and the 100 quick starts linked from
+the CrispLib device references. An additional 60 runs exercised motor,
+LCD, ADC, and motion-sensor calls after reseating onto Pico, micro:bit,
+and STM32F030. The native SH1106 text facade was checked separately
+with complete frames and NACK injection on STM32F030 and STM32G030.
+
+```sh
+CRISPLIB_SDK_DIR=/path/to/CrispLib CRISPLIB_CHECK_API_DOCS=1 \
+  CRISPLIB_CHECK_EXAMPLE_SOURCE=1 npm run test:crisplib-circuit
+```
+
+## Named calls in compact CrispBASIC firmware
+
+CrispBASIC `2ad11ba` compiled and linked all 111 named calls against the
+CrispLib SDK. The strict C89 host replay exercised the compiled calls with a
+mock provider. The [CrispLib device references](https://github.com/CrispStrobe/CrispLib/tree/main/docs/circuit-api)
+link the source programs and board recipes. The native builds use an
+explicit board provider. Circuit → Examples loads the resulting image
+into the board simulator.
+
+| Example | Native wired simulator profiles | Verified behavior |
+| --- | --- | --- |
+| L293D motor | Uno R3, classic Nano, Pico RP2040, STM32F030, STM32G030, Eater 6502 with W65C22, Z80/CP/M | Forward, coast, reverse, brake, final enable low. Reset or injected timer faults where supported by the bench. |
+| HD44780 20×4 | Pico RP2040, STM32F030, STM32G030 | Four exact rows, including the bottom-right cell. First-character NACK, error reporting, and bus release. |
+| SSD1306 and SH1106 text | STM32F030, STM32G030 | Complete framebuffer, clipping, page writes, and bus release after a NACK. |
+| TCS34725 clear light | STM32F030, STM32G030 | 50,000 counts, conversion wait, expected transfers, and bus release. |
+
+All 16 workload and board combinations ran from their gallery cards
+in Chromium as well as in headless replays. The 65C02 and Z80 gallery
+checks observe synchronous board changes so short phases are visible
+even when the CPU runs several solver steps between browser frames.
+The STM32F030 HD44780 20×4 recipe was also rebuilt and replayed in all
+five languages. The refreshed hosted package passed 20 motor and LCD
+tests that ran the editable examples and the device-page quick starts.
+
+The compiled CrispBASIC examples use literal text. Editable Code Editor
+examples use Brickwright's hosted CrispBASIC report functions.
+
+## Editable CrispBASIC firmware projects
+
+In the Code Editor, open the **…** menu and choose **Export CrispLib firmware
+project…**. Select the board and peripheral. The archive includes the
+editor's exact BASIC source, the matched provider and build script, and
+the reference schematic. It builds with the local CrispBASIC compiler and
+the board toolchain listed inside the ZIP.
+
+All 16 profiles in the table above built from fresh extracted archives and
+passed their wired simulator replays. Chromium also exported an edited
+STM32F030 LCD program. The extracted archive built with Arm GNU and its
+native program displayed `BRICKLAB` on the first row. The replay checked
+all four rows, the I²C writes on two cold boots, and bus release after a
+rejected character. A Chromium run served the rebuilt image through the
+STM32 LCD gallery card and checked the four rendered rows. The default
+STM32F030 build reproduced the previously qualified LCD images for all
+five languages byte for byte.
+
+```sh
+node --test test/crispbasic-integration/circuit-firmware-export.test.mjs
+node scripts/verify-crisplib-basic-editor-export.mjs http://127.0.0.1:8623/ \
+  /path/to/CrispLib/examples/circuit/stm32f030/lcd20.bas /tmp/edited-lcd.zip
+```
+
+Extract the browser download, follow its build instructions, then replay
+the image with
+`node scripts/verify-crisplib-lcd20-firmware.mjs /path/to/build/crispbasic.bin stm32f030 BRICKLAB`.
+
+### Import a local build onto the same circuit
+
+Open the wired bench in Circuit, then edit the CrispBASIC source in Code.
+Export the firmware project for that board. With a wired circuit open, the
+archive includes the current `circuit.json` and a build profile that records
+the wiring and provider. Extract the archive and run `sh build.sh` with
+the local compiler and toolchain described in its README. Node.js writes
+`build/crispbasic-result.json` after the native build.
+
+Back in the same project, choose **Load rebuilt CrispLib firmware…** in
+the Code menu and select that result file. The editor checks the source,
+circuit, provider, board and image before handing the result to the native
+loader. Start Sim to run the loaded image. Repeat the export when you
+change the BASIC program or the wiring.
+
+The December 12 headless checks passed packing and importing existing
+images for all 16 profiles. Two actual exports using the Uno L293D recipe
+were rebuilt with AVR GCC and imported by the same result reader. Wired
+bw-board replay measured 200.05 ms and 320.05 ms of forward motion for the
+two edits. Both replays also checked reverse, brake, coast, and enable
+release after a Timer 1 fault. The same export and import reader rebuilt
+and checked two STM32F030 programs. The LCD displayed `BRICKLAB` on
+both cold boots, with the other three rows preserved, and reported an
+injected character-write NACK. The TCS34725 edit read the red channel
+and confirmed 256 counts through the named API. Its ten I²C frames also
+contained 50,000 clear counts and the other original fixture values.
+The gallery catalog passed all seven tests.
+
+In offline Chromium, the Code Editor exported, rebuilt and loaded both
+Uno motor edits on the same board. Importing the first result after editing
+the program again showed a source mismatch and left the loaded firmware
+in place. After saving and reopening the project, the second result also ran against the restored wiring. The
+STM32F030 LCD and TCS34725 programs used the same route. The LCD test
+checked all four visible rows and the sensor test checked the native
+program's successful red-channel result and released bus.
+
+The production replay used local bw-board `1732efc66d`, bw-circuit-ui
+`723da73243`, and the CrispBASIC CLI `13dd4f8c`. The current published
+Circuit UI pin lacks the 20×4 display face.
+
+Run the production browser probe against a loopback-only Brickwright
+build with the target source and local CrispBASIC executable.
+
+```sh
+node scripts/verify-crisplib-basic-editor-roundtrip.mjs APP_URL UNO_L293D.bas CRISPBASIC_CLI uno
+node scripts/verify-crisplib-basic-editor-roundtrip.mjs APP_URL STM32_LCD20.bas CRISPBASIC_CLI lcd
+node scripts/verify-crisplib-basic-editor-roundtrip.mjs APP_URL STM32_TCS34725.bas CRISPBASIC_CLI color
+```
+
+## Initial wired Circuit qualification
+
 Qualified on 6 December 2026 using Brickwright's installed bw-board
 `b63701e58f47b949503a0779eb8453bab3262c91` and bw-circuit-ui
 `72173f36ccf9fbae62be026fe92834c2a6f8cb69`. Chromium used real browser workers
@@ -168,6 +294,37 @@ of static SRAM, including its 512-byte allocation arena.
 The simulator measurements apply to these firmware images and wiring.
 
 #### Z80/CP/M L293D in all five languages
+
+The **Z80 L293D motor control** cards in Circuit → Examples load native
+CP/M images built from the named CrispLib API examples. The gallery
+schematic extracts two 32 KiB RAM ranges and the `$40` output latch.
+All five images passed two cold boots on bw-board `a70600ff` and ran
+from their gallery cards in Chromium. The replay checked bidirectional
+rotation, enable low before direction inputs changed, brake, final
+coast, and success on the CP/M console.
+
+| Consumer | Forward / reverse / brake (ms) | COM bytes | Executed image SHA-256 |
+| --- | --- | ---: | --- |
+| ACK EM BASIC | 250.42 / 260.40 / 120.52 | 21,655 | `0c8abe0b5db84454230239ab5bca8cf168ad5439222622bad33baf9f67f3e9f1` |
+| CrispBASIC | 250.97 / 260.96 / 121.07 | 14,268 | `71aec8dfde2e5c7aec6f616061099767293dc3dca26bc5719333ab5718afbe6f` |
+| CrispLogo | 268.57 / 278.52 / 138.64 | 21,738 | `610c78af872525315d894bed54908ec37d6ed296d489a9bda9b44edf3d4efa6e` |
+| Cowgol | 250.62 / 260.60 / 120.72 | 4,151 | `9420b3b69ebd821bb2908c3de479a118270ae1af27a2eb29f2e869fc6115e5cf` |
+| ACK Pascal | 250.38 / 260.37 / 120.49 | 6,211 | `e305b9b031d94afb155cb2795c7268d1084c61132cf31a748aede8731a0019ca` |
+
+The requested waits were 250, 260, and 120 ms. The intervals include
+the caller's work between the board wait and the next command. The
+compact Logo procedure calls and status checks add about 19 ms.
+ACK `41041488` linked the latest CrispBASIC image. ACK `d2992fb88`
+produced the four other CP/M executables, including Cowgol through its
+EM22 toolchain. The build is in CrispLib's
+`tools/build-z80-l293d.sh`.
+
+```sh
+node scripts/verify-crisplib-motor-firmware.mjs z80-gallery overlay/scratch-gui/native-examples/crisplib-z80-l293d/cowgol.com cowgol
+node scripts/verify-crisplib-z80-gallery.mjs http://127.0.0.1:8619/ --l293d
+```
+
+##### Earlier direct-latch qualification
 
 All five native `.COM` images ran at 7.3728 MHz on bw-board
 `3fd7c9a918099c248bb7dd34a08b33c097ec34c4`. Writes to port `0x40`
@@ -382,6 +539,38 @@ chosen source in Code.
 [Pico replay](../scripts/verify-crisplib-sensor-firmware.mjs) ·
 [Sensor APIs, wiring and five firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md)
 
+### Native 65C02 W65C22 named L293D motor control
+
+The five **65C02 L293D motor control** cards boot 32 KiB ROMs on the
+same 1 MHz W65C02 schematic. W65C22 PB2/PB1/PB0 drive EN1/IN1/IN2.
+The decoded VIA window covers `$6000–$7FFF`, so both firmware layouts
+reach the same chip. All five ran from their gallery cards in Chromium
+and passed two identical cold boots in bw-board `a70600ff`.
+
+The replay counted 40, 250, 160, 260, and 120 Timer 1 ticks and checked
+motor direction, brake, and Coast. The measured intervals include
+the caller's checks and time to issue the next motor command. The
+fault replay suppressed the Timer 1 flag during forward drive. The
+last column measures from enable rising to the example releasing it.
+
+| Consumer | Forward / reverse / brake (ms) | Fault release (ms) |
+| --- | --- | ---: |
+| ACK EM BASIC | 280.59 / 290.43 / 150.66 | 44.98 |
+| CrispBASIC | 251.59 / 261.51 / 121.60 | 5.23 |
+| CrispLogo | 264.18 / 274.41 / 134.32 | 21.62 |
+| Cowgol | 251.82 / 261.59 / 121.59 | 5.43 |
+| ACK Pascal | 280.03 / 289.87 / 150.10 | 43.94 |
+
+ACK `41041488` produced the BASIC and Pascal ROMs. LLVM-MOS SDK
+23.4.0 linked the CrispBASIC, CrispLogo, and Cowgol C outputs.
+The builder is CrispLib's `tools/build-w65c22-l293d.sh`.
+
+```sh
+node scripts/verify-crisplib-via-l293d.mjs gpascal overlay/scratch-gui/native-examples/crisplib-via-l293d/pascal.bin
+node scripts/verify-crisplib-via-l293d.mjs eater overlay/scratch-gui/native-examples/crisplib-via-l293d/cowgol.bin
+node scripts/verify-crisplib-via-l293d-gallery.mjs http://127.0.0.1:8620/
+```
+
 ### Native 65C02 W65C22 GPIO and motor
 
 The 1 MHz W65C02 boots 32 KiB ROMs and drives the solved
@@ -530,6 +719,64 @@ node scripts/verify-crisplib-spi-sensors-firmware.mjs overlay/scratch-gui/native
 ```
 
 
+### Native ATmega328P L293D motor control
+
+The **AVR L293D motor control** cards offer Uno R3 and classic Nano
+in the Chip picker. The same 16 MHz ATmega328P HEX image runs on
+each board. D9 drives enable, D4 drives IN1, and D5 drives IN2.
+A pull-down holds enable low while the pins are inputs.
+
+CrispBASIC, CrispLogo, and Cowgol passed on both boards in two
+cold boots and through the six Circuit gallery selections in
+Chromium. The replay measured the bridge outputs and shaft direction,
+checked enable during direction changes, and stopped Timer 1 during
+forward drive to verify that the motor returned to Coast. All three
+drive intervals were within 0.34 ms of the requested durations. The
+bridge released within 4.1 ms of the simulated timer fault.
+
+| Consumer | Flash bytes | Static SRAM bytes | Intel HEX SHA-256 |
+| --- | ---: | ---: | --- |
+| CrispBASIC | 2,728 | 62 | `7c94c2ab209eec667c3aba0873a8a9f373f4851794a91664ec94cf7f5e0bf16e` |
+| CrispLogo | 11,082 | 1,274 | `ce2c5934e1ea34798d1d8fe075d1397e9b8c2436d4d5383d8c637f4538d84bb0` |
+| Cowgol | 2,678 | 1,130 | `2cc071a68e974fc64f780bdfedb723d88331a5f86c89b2c43c92326ddfa85170` |
+
+Those three builds used AVR GCC 9.5.0. Both ACK images use the
+ATmega328P reset and fixture runtime from ACK `5f3747592` and the named
+CrispLib functions from `25438d1`. Both passed two cold boots and the same
+wired motor and Timer 1 fault tests on Uno R3 and classic Nano. The
+production Chromium build also passed all ten board and language
+selections through the **Circuit → Examples** chip picker. The ACK
+motor phases were within 0.29 ms of the requested durations. Enable
+returned low within 8.23 ms of the injected timer fault.
+
+| ACK fixture | Flash bytes | Static SRAM bytes | Intel HEX SHA-256 |
+| --- | ---: | ---: | --- |
+| ACK EM BASIC | 9,953 | 60 | `a37be29cc1d6fff662ab53391db963814daa20841b9c932c3973f3cb362aecd1` |
+| ACK Pascal | 9,177 | 54 | `01fc80538b647de2005a6376b466e7eb554e3b5d0865f4ba3385f0ca9ed9c1c7` |
+
+[ACK firmware sources and rebuild commands](https://github.com/CrispStrobe/ack/tree/5f3747592/plat/atmega328p#wired-l293d-motor-probe)
+
+```sh
+node scripts/verify-crisplib-avr-l293d.mjs uno overlay/scratch-gui/native-examples/crisplib-avr-l293d/logo.hex
+node scripts/verify-crisplib-avr-l293d.mjs nano overlay/scratch-gui/native-examples/crisplib-avr-l293d/ack-pascal.hex
+node scripts/verify-crisplib-avr-l293d-gallery.mjs http://127.0.0.1:8621/
+```
+
+### Native STC89C52RC GPIO and motor control
+
+The ACK Pascal cards open a wired STC89C52RC circuit with its packaged
+schematic and Intel HEX image. Chromium loaded each card through the
+regular Circuit gallery on a production build. Pressing the wired button
+lit the LED. The motor card ran forward, reverse, brake, and coast. Returning to Build
+mode left enable low.
+
+```sh
+node scripts/verify-crisplib-stc89-gallery.mjs http://127.0.0.1:8621/
+```
+
+[STC89 wiring, sources, and the headless simulator replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-circuit.md)
+
+
 ### Native ATmega328P SPI and I²C peripherals
 
 The same 16 MHz firmware replays on the Arduino Uno R3 and classic Nano
@@ -619,3 +866,442 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/
 ```
 
 [Wiring, build commands, and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-sensors.md)
+
+## STM32F030 native SPI and I²C
+
+Five Cortex-M0 flash images run against the same
+[STM32F030 Circuit schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-spi-sensors/circuit.json).
+The firmware drives the MAX7219 matrix, MCP3008 ADC, BH1750 light sensor,
+AS5600 angle sensor, and SSD1306 OLED through GPIOA and TIM14 at 8 MHz HSI.
+The 5 V matrix sits behind a 74HCT245. The ADC and I²C devices stay at
+3.3 V. [CrispLib source, build, and wiring guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32f030-spi-sensors.md)
+
+| Consumer | Flash bytes | SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 11112 | `9b053468ab41265b5566cc5ae5c64ce48f37d3c2a2235fe4e57b860bf3193034` |
+| CrispBASIC | 7720 | `8da68615e77975fcc4b2799554507dbb0fcc80ea64d801f1aae4262c4d934983` |
+| CrispLogo | 15900 | `e6915c86837de5a2e6a1300f9534f41a69793e0784f5a46a0fae6081ca3c9223` |
+| Cowgol | 8260 | `88f3866769c6c0f684242ac03fb86c8c9aef501cac4e0be9fce106af50be04a8` |
+| ACK Pascal | 11112 | `e6502db3e28066c1157d5176823e8e2d1d3495b2cab739c1cbffcda50125f462` |
+
+```sh
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-spi-sensors-firmware.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-stm32-spi-sensors/$consumer.bin" stm32f030
+done
+```
+
+Every image passed two independent cold boots. Each boot produced 24
+matrix frames, seven ADC frames, and 60 I²C frames. The harness compared
+payloads, verified the displays, measured 6.75–13.5 µs SPI edge intervals
+and ADC conversions of up to 218.25 µs, and asserted open-drain I²C. Each
+image rejected the first ADC measurement with MISO disconnected. Physical
+hardware remains outside this qualification.
+
+The browser replay opened all five Circuit Editor cards, loaded their
+schematic artwork, attached each image to the designer's own solved board,
+and verified the MAX7219 rows and SSD1306 framebuffer in Sim mode. It
+returned to Build mode after each run.
+
+```sh
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/
+```
+
+## STM32F030 native GPIO, motor, and servo
+
+The [interactive STM32 bench](../overlay/scratch-gui/native-examples/crisplib-stm32-gpio-motor/circuit.json)
+uses PA2 for the button, PA3 for the servo, PA4–PA6 for the L293D control
+signals, and PA7 for the LED. The five native Cortex-M0 programs sample a
+real button press and release on the solved board before starting the
+outputs. [CrispLib wiring, build, and API guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32f030-gpio-motor.md)
+
+| Consumer | Flash bytes | SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 9768 | `9937e2a621e5ba69540298d2c2ce4df11a7d63aa54a1e6fabe45b3507f51be06` |
+| CrispBASIC | 5904 | `4430105fc2ff0f53b4cb4b7a0759b306374febe04874a457757913d64da5fab9` |
+| CrispLogo | 15304 | `64b611df302fd090a778700ec6412948309fd797ba0d4b8900490e8328f6ac38` |
+| Cowgol | 6800 | `b04df4cb68283888a82b02a603c5b3e7c4fb4ab145884d83839200ce662c6716` |
+| ACK Pascal | 9768 | `28061a949eb6e2dac8f9c6fcb12937578b7aacb4028cc9b0a88b8c3cffce02e2` |
+
+```sh
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-stm32-gpio-motor/$consumer.bin" stm32f030
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --gpio
+```
+
+The wired replay checks two cold boots per consumer, bounce at both edges,
+LED current and duty, forward and reverse motor motion, coast and brake,
+and 1 ms and 2 ms servo pulses at 20 ms intervals. It checks the L293D
+enable line following a cold reset during forward motion and while the
+program waits for a held button to be released. The browser replay presses
+and releases the actual Circuit Editor control, checks motion in both
+directions, verifies the final servo command, and returns to Build mode.
+
+The servo is an electrical high-impedance input. The updated board engine
+records its angle without causing a new electrical transient step. The
+wired test uses that engine on a bench that contains both the servo and
+the inductive DC motor. Physical bench testing is pending.
+
+## STM32G030 native Circuit benches
+
+The Circuit gallery includes ten STM32G030 examples with schematics,
+one per language for each of the [GPIO, L293D and servo bench](../overlay/scratch-gui/native-examples/crisplib-stm32g030-gpio-motor/circuit.json)
+and the [SPI and I²C bench](../overlay/scratch-gui/native-examples/crisplib-stm32g030-spi-sensors/circuit.json).
+Each card seats the STM32G030 GPIO interface and loads native Cortex-M0+
+code. The images use the G030 register map and 16 MHz reset clock, with
+STM32G030C6 limits of 32 KiB flash and 8 KiB SRAM. Physical board testing
+is pending. [CrispLib build, wiring and language examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32g030-circuit.md)
+
+| Consumer | GPIO image bytes | SPI and I²C image bytes |
+| --- | ---: | ---: |
+| ACK EM BASIC | 9764 | 11108 |
+| CrispBASIC | 5896 | 7708 |
+| CrispLogo | 15292 | 15892 |
+| Cowgol | 6796 | 8252 |
+| ACK Pascal | 9764 | 11108 |
+
+All ten images passed two cold boots in the wired board engine. The
+GPIO tests measure LED current and duty, both motor directions, coast
+and brake, and 1 ms and 2 ms servo pulses in 20 ms frames. They also
+reset during forward motion and check the motor enable while a button
+is held. The sensor tests check 24 matrix frames, seven ADC frames, and
+60 I²C frames per boot and require the disconnected MISO fault to be
+rejected. The Chromium replay opened all ten gallery cards, verified the
+seated STM32G030, exercised the button control and actuators on the GPIO
+bench, and checked the matrix and OLED output on the sensor bench.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-gpio-motor-firmware.mjs \
+    "$examples/crisplib-stm32g030-gpio-motor/$consumer.bin" stm32g030
+  node scripts/verify-crisplib-spi-sensors-firmware.mjs \
+    "$examples/crisplib-stm32g030-spi-sensors/$consumer.bin" stm32g030
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --g030 --gpio
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --g030
+```
+
+## STM32F030 and STM32G030 character LCD and I²C peripherals
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-i2c-peripherals/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-i2c-peripherals/circuit.json)
+wire PA0 and PA1 to a bidirectional 3.3 V/5 V level shifter. Each bench
+contains a PCF8574 GPIO expander, HD44780 with a second PCF8574 as its
+backpack, DS3231 RTC, MCP4725 DAC, and two AT24C02 EEPROMs. Both benches
+run native flash images for the five CrispLib languages.
+[CrispLib wiring, services and examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-i2c-peripherals.md)
+
+| Consumer | STM32F030 bytes | STM32G030 bytes |
+| --- | ---: | ---: |
+| ACK EM BASIC | 11508 | 11504 |
+| CrispBASIC | 7760 | 7748 |
+| CrispLogo | 15068 | 15056 |
+| Cowgol | 7600 | 7588 |
+| ACK Pascal | 11508 | 11504 |
+
+The wired replay checks two cold boots, correct ACK/NACK, four repeated
+STARTs, both supply domains, the LCD text and cursor placement, LED
+current, clock readback, DAC analog output, and EEPROM write protection
+and write-cycle timing. It also checks bounded timeout and recovery for
+SCL and SDA separately. Each held-line case reported the bounded retry
+failure in less than 10 ms of simulated time. With the line released,
+all ten images completed the three preflight transactions.
+The Chromium replay checks the text on the visible LCD face as well as
+the backing board state. Physical hardware measurements are pending.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs \
+    "$examples/crisplib-stm32-i2c-peripherals/$consumer.bin" stm32f030
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs \
+    "$examples/crisplib-stm32g030-i2c-peripherals/$consumer.bin" stm32g030
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --i2c
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --i2c --g030
+```
+
+## STM32F030 and STM32G030 sensor snapshots
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-sensor-snapshots/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-sensor-snapshots/circuit.json)
+connect PA0 and PA1 to a 3.3 V I²C bus with separate 4.7 kΩ pull-ups.
+Both run TCS34725, INA219, MPU6050, VEML7700, and SGP30 from native firmware.
+The SGP30 example validates raw hydrogen and ethanol signals from the
+simulated breakout. [CrispLib sensor API, wiring, and language examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#native-stm32-sensor-firmware)
+
+| Consumer | STM32F030 bytes | STM32G030 bytes |
+| --- | ---: | ---: |
+| ACK EM BASIC | 10536 | 10532 |
+| CrispBASIC | 7420 | 7412 |
+| CrispLogo | 15560 | 15548 |
+| Cowgol | 8504 | 8496 |
+| ACK Pascal | 10536 | 10532 |
+
+All ten images passed two cold boots. Each boot produced 31 I²C frames
+with ten repeated STARTs. The programs compared every returned sample
+byte, including negative shunt and motion codes and unsigned color
+counts. The VEML7700 clock periods measured 59.875–63.750 µs on F030
+and 33.561–35.502 µs on G030. The SGP30 reply started at least
+25 ms after the command ended.
+
+Each image rejected the wrong TCS34725 ID, a pending TCS34725 conversion,
+and both SGP30 CRC corruptions tested separately. The programs checked
+that failed reads invalidated the cache, and the verifier checked that the
+hardware released SCL and SDA. The ten gallery cards supply native flash
+images and show the result in the Controller's serial console.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-sensor-snapshots.mjs stm32f030 \
+    "$examples/crisplib-stm32-sensor-snapshots/$consumer.bin"
+  node scripts/verify-crisplib-sensor-snapshots.mjs stm32g030 \
+    "$examples/crisplib-stm32g030-sensor-snapshots/$consumer.bin"
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --snapshots
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --snapshots --g030
+```
+
+## STM32 TCS34725 clear-light quick start
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-tcs34725/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-tcs34725/circuit.json)
+use a single TCS34725 and two pull-ups. The application code follows a
+begin and read sequence. The C and ACK Pascal routines return a wide
+integer. The compact ACK EM BASIC and CrispLogo examples retain the two
+octets of the reading. [CrispLib named APIs and example sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/peripheral-apis.md#quick-start-with-the-tcs34725)
+
+Each of the ten native images validates 50,000 clear-light counts on
+the solved fixture. The wired replay checks all ten I²C frames, the
+initialization writes, the conversion wait, the color response, and the
+released bus pins. Chromium opens each card and verifies `SENSOR OK` in
+the Controller after the sensor's read completes.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-sensor-snapshots.mjs stm32f030 \
+    "$examples/crisplib-stm32-tcs34725/$consumer.bin" color-quickstart
+  node scripts/verify-crisplib-sensor-snapshots.mjs stm32g030 \
+    "$examples/crisplib-stm32g030-tcs34725/$consumer.bin" color-quickstart
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --color
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --color --g030
+```
+
+## STM32 HD44780 20×4 text
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-lcd20/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-lcd20/circuit.json)
+connect PA0 and PA1 through an I²C level shifter to the 5 V PCF8574
+backpack. Each card includes an LCD2004 face and a native flash image.
+[CrispLib text API, wiring, and examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-lcd20.md)
+
+| Consumer | STM32F030 bytes | STM32G030 bytes |
+| --- | ---: | ---: |
+| ACK EM BASIC | 11720 | 11716 |
+| CrispBASIC | 5588 | 5576 |
+| CrispLogo | 11860 | 11848 |
+| Cowgol | 5724 | 5716 |
+| ACK Pascal | 11720 | 11716 |
+
+The wired replay checks two cold boots per image and decodes each
+backpack transaction. It expects four cursor commands addressing DDRAM
+`0x00`, `0x42`, `0x14`, and `0x63`, followed by the expected text.
+The last string ends at DDRAM `0x67`, the bottom-right cell. The
+first-character NACK replay requires the program to report an error,
+leave the display blank, and release the bus. The LCD face in Chromium
+must show the same four rows as the board model.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-lcd20-firmware.mjs \
+    "$examples/crisplib-stm32-lcd20/$consumer.bin" stm32f030
+  node scripts/verify-crisplib-lcd20-firmware.mjs \
+    "$examples/crisplib-stm32g030-lcd20/$consumer.bin" stm32g030
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --lcd20
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --lcd20 --g030
+```
+
+## STM32 L293D motor channel
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-l293d/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-l293d/circuit.json)
+connect PA6 to enable with a 10 kΩ pull-down and PA4/PA5 to the direction
+inputs. The bridge and motor use a separate 5 V supply with common ground.
+Each language card has a native flash image and a schematic preview.
+[CrispLib motor API, wiring, and examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-l293d.md)
+
+| Consumer | STM32F030 bytes | STM32G030 bytes |
+| --- | ---: | ---: |
+| ACK EM BASIC | 10036 | 10032 |
+| CrispBASIC | 5220 | 5212 |
+| CrispLogo | 10932 | 10920 |
+| Cowgol | 5400 | 5388 |
+| ACK Pascal | 10036 | 10032 |
+
+The headless replay checks two cold boots per image and a CPU reset during
+forward drive. It checks signed shaft motion, enable voltage, pin ordering,
+and the 250 ms forward, 160 ms coast, 260 ms reverse, and 120 ms brake
+phases. It requires enable low at program completion and during reset.
+The Chromium replay opens each Circuit gallery card, loads its schematic
+and image, and observes the same sequence on the editor's wired board. All
+ten images passed both replays, with 20 cold boots and ten resets in the
+headless suite.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-l293d-firmware.mjs \
+    "$examples/crisplib-stm32-l293d/$consumer.bin" stm32f030
+  node scripts/verify-crisplib-l293d-firmware.mjs \
+    "$examples/crisplib-stm32g030-l293d/$consumer.bin" stm32g030
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --l293d
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --l293d --g030
+```
+
+## STM32 SSD1306 buffered text
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-oled-text/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-oled-text/circuit.json)
+connect PA0 and PA1 to a 3.3 V SSD1306 at `0x3C`, with 4.7 kΩ pull-ups.
+[CrispLib canvas API, wiring, and language examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-ssd1306.md)
+
+| Consumer | F030 flash bytes | F030 stack margin bytes | G030 flash bytes | G030 stack margin bytes |
+| --- | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 10916 | 368 | 10912 | 4464 |
+| CrispBASIC | 6248 | 664 | 6236 | 664 |
+| CrispLogo | 11096 | 480 | 11088 | 472 |
+| Cowgol | 6380 | 664 | 6372 | 664 |
+| ACK Pascal | 10916 | 368 | 10912 | 4464 |
+
+Stack margin is the unchanged portion of the reserved stack region below
+the lowest changed byte across both cold boots and the injected failure.
+Native C reserves 1 KiB for stack. The ACK OLED images reserve a
+2,176-byte application region and a 1,088-byte provider region, then
+use the remainder for stack.
+
+The headless replay checks all 1,024 display bytes, their positions in
+eight contiguous I²C page writes, and open-drain pin use. Its first
+data-byte NACK replay requires a STOP, both pins released, a blank frame,
+and an error on the serial console. A separate C test injects a later
+failure and retries the complete frame. The Chromium replay compares
+all 8,192 rendered canvas pixels after loading each Circuit gallery card.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-ssd1306.mjs \
+    "$examples/crisplib-stm32-oled-text/$consumer.bin" stm32f030
+  node scripts/verify-crisplib-stm32-ssd1306.mjs \
+    "$examples/crisplib-stm32g030-oled-text/$consumer.bin" stm32g030
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --oled
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --oled --g030
+```
+
+## STM32 SH1106 buffered text
+
+The [F030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32-sh1106-text/circuit.json)
+and [G030 schematic](../overlay/scratch-gui/native-examples/crisplib-stm32g030-sh1106-text/circuit.json)
+use the dedicated SH1106 model at I²C address `0x3C`, with PA0 and PA1
+pulled up to 3.3 V. The first visible column is RAM column 2.
+[CrispLib SH1106 wiring, API, and language examples](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stm32-sh1106.md)
+
+| Consumer | F030 flash bytes | F030 observed stack margin bytes | G030 flash bytes | G030 observed stack margin bytes |
+| --- | ---: | ---: | ---: | ---: |
+| ACK EM BASIC | 11092 | 352 | 11088 | 4448 |
+| CrispBASIC | 6244 | 664 | 6236 | 664 |
+| CrispLogo | 11332 | 464 | 11324 | 456 |
+| Cowgol | 6416 | 664 | 6404 | 664 |
+| ACK Pascal | 11092 | 352 | 11088 | 4448 |
+
+The replay decodes the SH1106 DC-DC initialization and each page's RAM
+column 2 address. It compares all 1,056 bytes of controller RAM, including
+the four hidden columns on each page, and the complete 128×64 visible
+frame. It also checks two cold boots and both I²C lines after a data-byte
+NACK. The Chromium replay compares every canvas pixel. All five consumers
+on both boards also passed a rebuild and replay of the SSD1306 example
+with the shared drawing changes.
+
+```sh
+examples=overlay/scratch-gui/native-examples
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-ssd1306.mjs \
+    "$examples/crisplib-stm32-sh1106-text/$consumer.bin" stm32f030 --sh1106
+  node scripts/verify-crisplib-stm32-ssd1306.mjs \
+    "$examples/crisplib-stm32g030-sh1106-text/$consumer.bin" stm32g030 --sh1106
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --sh1106
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --sh1106 --g030
+```
+
+## Pico L293D motor channel
+
+The [Pico motor schematic](../overlay/scratch-gui/native-examples/crisplib-pico-l293d/circuit.json)
+connects GP9 to enable and GP4/GP5 to direction. A 10 kΩ pull-down
+releases the bridge during reset. The Circuit gallery attaches each
+native UF2 to the board that owns these wires. [CrispLib Pico motor
+API and source in all five languages](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-l293d.md)
+
+| Consumer | UF2 bytes |
+| --- | ---: |
+| ACK EM BASIC | 134656 |
+| CrispBASIC | 30720 |
+| CrispLogo | 56832 |
+| Cowgol | 30720 |
+| ACK Pascal | 95744 |
+
+The headless replay runs two cold boots and a CPU reset during forward
+drive for each image. It checks signed shaft motion, enable voltage,
+enable low during direction changes, drive and brake times, and final
+coast. The Chromium replay opens the Circuit card, verifies that the
+retained UF2 uses the current board, and observes each motor phase.
+
+```sh
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-l293d-firmware.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-pico-l293d/$consumer.uf2" pico
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --pico --l293d
+```
+
+## Pico HD44780 20×4 text
+
+The [Pico LCD schematic](../overlay/scratch-gui/native-examples/crisplib-pico-lcd20/circuit.json)
+connects GP5 and GP4 to the 3.3 V side of the I²C level shifter.
+The 5 V side reaches the PCF8574 at `0x27`. In Circuit → Examples,
+the five cards appear under **Pico 20×4 LCD text**.
+[CrispLib Pico wiring and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-lcd20.md)
+
+| Consumer | UF2 bytes |
+| --- | ---: |
+| ACK EM BASIC | 133120 |
+| CrispBASIC | 33792 |
+| CrispLogo | 58368 |
+| Cowgol | 34304 |
+| ACK Pascal | 93696 |
+
+The replay decodes 235 I²C transactions on each successful cold boot
+and verifies the exact cursor commands and string bytes. It repeats
+the check with a circuit clock already 280 ms into the simulation.
+The first character NACK requires a STOP, both pins released, a blank
+display, and an error on the serial console. Chromium opens all five
+cards in sequence and checks the four visible rows on each wired board.
+The five native STM32F030 LCD builds also passed after the binding
+changes.
+
+```sh
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-lcd20-firmware.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-pico-lcd20/$consumer.uf2" pico
+done
+node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --pico --lcd20
+```

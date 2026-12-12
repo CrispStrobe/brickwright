@@ -1,5 +1,220 @@
 [
   {
+    "id": "crisplib-avr-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · CrispBASIC",
+      "de": "CrispLib AVR L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/crispbasic.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-l293d-logo",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · CrispLogo",
+      "de": "CrispLib AVR L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/logo.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-l293d-cowgol",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · Cowgol",
+      "de": "CrispLib AVR L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/cowgol.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · ACK EM BASIC",
+      "de": "CrispLib AVR L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/ack-basic.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-l293d-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · ACK Pascal",
+      "de": "CrispLib AVR L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/ack-pascal.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 L293D motor control · CrispBASIC",
+      "de": "CrispLib 65C02 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-l293d/circuit.json",
+      "rom": "crisplib-via-l293d/crispbasic.bin",
+      "intro": "crisplib-via-l293d/intro.md",
+      "introDE": "crisplib-via-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-l293d-logo",
+    "title": {
+      "en": "CrispLib 65C02 L293D motor control · CrispLogo",
+      "de": "CrispLib 65C02 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-l293d/circuit.json",
+      "rom": "crisplib-via-l293d/logo.bin",
+      "intro": "crisplib-via-l293d/intro.md",
+      "introDE": "crisplib-via-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-l293d-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 L293D motor control · Cowgol",
+      "de": "CrispLib 65C02 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-l293d/circuit.json",
+      "rom": "crisplib-via-l293d/cowgol.bin",
+      "intro": "crisplib-via-l293d/intro.md",
+      "introDE": "crisplib-via-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib 65C02 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-l293d/circuit.json",
+      "rom": "crisplib-via-l293d/ack-basic.bin",
+      "intro": "crisplib-via-l293d/intro.md",
+      "introDE": "crisplib-via-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-l293d-pascal",
+    "title": {
+      "en": "CrispLib 65C02 L293D motor control · ACK Pascal",
+      "de": "CrispLib 65C02 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-l293d/circuit.json",
+      "rom": "crisplib-via-l293d/pascal.bin",
+      "intro": "crisplib-via-l293d/intro.md",
+      "introDE": "crisplib-via-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-via-spi-sensors-crispbasic",
     "title": {
       "en": "CrispLib SPI and I²C · CrispBASIC",
@@ -85,6 +300,91 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-z80-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib Z80 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-l293d/circuit.json",
+      "rom": "crisplib-z80-l293d/ack-basic.com",
+      "intro": "crisplib-z80-l293d/intro.md",
+      "introDE": "crisplib-z80-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 L293D motor control · CrispBASIC",
+      "de": "CrispLib Z80 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-l293d/circuit.json",
+      "rom": "crisplib-z80-l293d/crispbasic.com",
+      "intro": "crisplib-z80-l293d/intro.md",
+      "introDE": "crisplib-z80-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-l293d-logo",
+    "title": {
+      "en": "CrispLib Z80 L293D motor control · CrispLogo",
+      "de": "CrispLib Z80 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-l293d/circuit.json",
+      "rom": "crisplib-z80-l293d/logo.com",
+      "intro": "crisplib-z80-l293d/intro.md",
+      "introDE": "crisplib-z80-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-l293d-cowgol",
+    "title": {
+      "en": "CrispLib Z80 L293D motor control · Cowgol",
+      "de": "CrispLib Z80 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-l293d/circuit.json",
+      "rom": "crisplib-z80-l293d/cowgol.com",
+      "intro": "crisplib-z80-l293d/intro.md",
+      "introDE": "crisplib-z80-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-l293d-pascal",
+    "title": {
+      "en": "CrispLib Z80 L293D motor control · ACK Pascal",
+      "de": "CrispLib Z80 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-l293d/circuit.json",
+      "rom": "crisplib-z80-l293d/pascal.com",
+      "intro": "crisplib-z80-l293d/intro.md",
+      "introDE": "crisplib-z80-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-z80-spi-sensors-ack-basic",
     "title": {
       "en": "CrispLib Z80 SPI and I²C · ACK EM BASIC",
@@ -166,6 +466,1736 @@
       "rom": "crisplib-z80-spi-sensors/pascal.com",
       "intro": "crisplib-z80-spi-sensors/intro.md",
       "introDE": "crisplib-z80-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 SPI and I²C · ACK EM BASIC",
+      "de": "CrispLib STM32 SPI und I²C · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32-spi-sensors/ack-basic.bin",
+      "intro": "crisplib-stm32-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 SPI and I²C · CrispBASIC",
+      "de": "CrispLib STM32 SPI und I²C · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32-spi-sensors/crispbasic.bin",
+      "intro": "crisplib-stm32-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib STM32 SPI and I²C · CrispLogo",
+      "de": "CrispLib STM32 SPI und I²C · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32-spi-sensors/logo.bin",
+      "intro": "crisplib-stm32-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib STM32 SPI and I²C · Cowgol",
+      "de": "CrispLib STM32 SPI und I²C · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32-spi-sensors/cowgol.bin",
+      "intro": "crisplib-stm32-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib STM32 SPI and I²C · ACK Pascal",
+      "de": "CrispLib STM32 SPI und I²C · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32-spi-sensors/pascal.bin",
+      "intro": "crisplib-stm32-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 GPIO, motor and servo · ACK EM BASIC",
+      "de": "CrispLib STM32 GPIO, Motor und Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32-gpio-motor/ack-basic.bin",
+      "intro": "crisplib-stm32-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 GPIO, motor and servo · CrispBASIC",
+      "de": "CrispLib STM32 GPIO, Motor und Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32-gpio-motor/crispbasic.bin",
+      "intro": "crisplib-stm32-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib STM32 GPIO, motor and servo · CrispLogo",
+      "de": "CrispLib STM32 GPIO, Motor und Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32-gpio-motor/logo.bin",
+      "intro": "crisplib-stm32-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib STM32 GPIO, motor and servo · Cowgol",
+      "de": "CrispLib STM32 GPIO, Motor und Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32-gpio-motor/cowgol.bin",
+      "intro": "crisplib-stm32-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib STM32 GPIO, motor and servo · ACK Pascal",
+      "de": "CrispLib STM32 GPIO, Motor und Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32-gpio-motor/pascal.bin",
+      "intro": "crisplib-stm32-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 SPI and I²C · ACK EM BASIC",
+      "de": "CrispLib STM32G030 SPI und I²C · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32g030-spi-sensors/ack-basic.bin",
+      "intro": "crisplib-stm32g030-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32g030-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 SPI and I²C · CrispBASIC",
+      "de": "CrispLib STM32G030 SPI und I²C · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32g030-spi-sensors/crispbasic.bin",
+      "intro": "crisplib-stm32g030-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32g030-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib STM32G030 SPI and I²C · CrispLogo",
+      "de": "CrispLib STM32G030 SPI und I²C · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32g030-spi-sensors/logo.bin",
+      "intro": "crisplib-stm32g030-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32g030-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 SPI and I²C · Cowgol",
+      "de": "CrispLib STM32G030 SPI und I²C · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32g030-spi-sensors/cowgol.bin",
+      "intro": "crisplib-stm32g030-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32g030-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 SPI and I²C · ACK Pascal",
+      "de": "CrispLib STM32G030 SPI und I²C · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-spi-sensors/circuit.json",
+      "rom": "crisplib-stm32g030-spi-sensors/pascal.bin",
+      "intro": "crisplib-stm32g030-spi-sensors/intro.md",
+      "introDE": "crisplib-stm32g030-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-motor-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 GPIO, motor and servo · ACK EM BASIC",
+      "de": "CrispLib STM32G030 GPIO, Motor und Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-motor/ack-basic.bin",
+      "intro": "crisplib-stm32g030-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-motor-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 GPIO, motor and servo · CrispBASIC",
+      "de": "CrispLib STM32G030 GPIO, Motor und Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-motor/crispbasic.bin",
+      "intro": "crisplib-stm32g030-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-motor-logo",
+    "title": {
+      "en": "CrispLib STM32G030 GPIO, motor and servo · CrispLogo",
+      "de": "CrispLib STM32G030 GPIO, Motor und Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-motor/logo.bin",
+      "intro": "crisplib-stm32g030-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-motor-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 GPIO, motor and servo · Cowgol",
+      "de": "CrispLib STM32G030 GPIO, Motor und Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-motor/cowgol.bin",
+      "intro": "crisplib-stm32g030-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-gpio-motor-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 GPIO, motor and servo · ACK Pascal",
+      "de": "CrispLib STM32G030 GPIO, Motor und Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-gpio-motor/circuit.json",
+      "rom": "crisplib-stm32g030-gpio-motor/pascal.bin",
+      "intro": "crisplib-stm32g030-gpio-motor/intro.md",
+      "introDE": "crisplib-stm32g030-gpio-motor/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib STM32 I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-i2c-peripherals/ack-basic.bin",
+      "intro": "crisplib-stm32-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 I²C peripherals · CrispBASIC",
+      "de": "CrispLib STM32 I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-i2c-peripherals/crispbasic.bin",
+      "intro": "crisplib-stm32-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib STM32 I²C peripherals · CrispLogo",
+      "de": "CrispLib STM32 I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-i2c-peripherals/logo.bin",
+      "intro": "crisplib-stm32-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib STM32 I²C peripherals · Cowgol",
+      "de": "CrispLib STM32 I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-i2c-peripherals/cowgol.bin",
+      "intro": "crisplib-stm32-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib STM32 I²C peripherals · ACK Pascal",
+      "de": "CrispLib STM32 I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32-i2c-peripherals/pascal.bin",
+      "intro": "crisplib-stm32-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib STM32G030 I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-i2c-peripherals/ack-basic.bin",
+      "intro": "crisplib-stm32g030-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 I²C peripherals · CrispBASIC",
+      "de": "CrispLib STM32G030 I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-i2c-peripherals/crispbasic.bin",
+      "intro": "crisplib-stm32g030-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib STM32G030 I²C peripherals · CrispLogo",
+      "de": "CrispLib STM32G030 I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-i2c-peripherals/logo.bin",
+      "intro": "crisplib-stm32g030-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 I²C peripherals · Cowgol",
+      "de": "CrispLib STM32G030 I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-i2c-peripherals/cowgol.bin",
+      "intro": "crisplib-stm32g030-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 I²C peripherals · ACK Pascal",
+      "de": "CrispLib STM32G030 I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-i2c-peripherals/circuit.json",
+      "rom": "crisplib-stm32g030-i2c-peripherals/pascal.bin",
+      "intro": "crisplib-stm32g030-i2c-peripherals/intro.md",
+      "introDE": "crisplib-stm32g030-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib STM32 Sensormesswerte · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32-sensor-snapshots/ack-basic.bin",
+      "intro": "crisplib-stm32-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 sensor snapshots · CrispBASIC",
+      "de": "CrispLib STM32 Sensormesswerte · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32-sensor-snapshots/crispbasic.bin",
+      "intro": "crisplib-stm32-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib STM32 sensor snapshots · CrispLogo",
+      "de": "CrispLib STM32 Sensormesswerte · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32-sensor-snapshots/logo.bin",
+      "intro": "crisplib-stm32-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib STM32 sensor snapshots · Cowgol",
+      "de": "CrispLib STM32 Sensormesswerte · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32-sensor-snapshots/cowgol.bin",
+      "intro": "crisplib-stm32-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib STM32 sensor snapshots · ACK Pascal",
+      "de": "CrispLib STM32 Sensormesswerte · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32-sensor-snapshots/pascal.bin",
+      "intro": "crisplib-stm32-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Sensormesswerte · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32g030-sensor-snapshots/ack-basic.bin",
+      "intro": "crisplib-stm32g030-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32g030-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 sensor snapshots · CrispBASIC",
+      "de": "CrispLib STM32G030 Sensormesswerte · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32g030-sensor-snapshots/crispbasic.bin",
+      "intro": "crisplib-stm32g030-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32g030-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib STM32G030 sensor snapshots · CrispLogo",
+      "de": "CrispLib STM32G030 Sensormesswerte · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32g030-sensor-snapshots/logo.bin",
+      "intro": "crisplib-stm32g030-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32g030-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 sensor snapshots · Cowgol",
+      "de": "CrispLib STM32G030 Sensormesswerte · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32g030-sensor-snapshots/cowgol.bin",
+      "intro": "crisplib-stm32g030-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32g030-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 sensor snapshots · ACK Pascal",
+      "de": "CrispLib STM32G030 Sensormesswerte · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sensor-snapshots/circuit.json",
+      "rom": "crisplib-stm32g030-sensor-snapshots/pascal.bin",
+      "intro": "crisplib-stm32g030-sensor-snapshots/intro.md",
+      "introDE": "crisplib-stm32g030-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tcs34725-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 TCS34725 clear light · ACK EM BASIC",
+      "de": "CrispLib STM32 TCS34725 Helligkeit · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tcs34725/circuit.json",
+      "rom": "crisplib-stm32-tcs34725/ack-basic.bin",
+      "intro": "crisplib-stm32-tcs34725/intro.md",
+      "introDE": "crisplib-stm32-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tcs34725-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 TCS34725 clear light · CrispBASIC",
+      "de": "CrispLib STM32 TCS34725 Helligkeit · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tcs34725/circuit.json",
+      "rom": "crisplib-stm32-tcs34725/crispbasic.bin",
+      "intro": "crisplib-stm32-tcs34725/intro.md",
+      "introDE": "crisplib-stm32-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tcs34725-logo",
+    "title": {
+      "en": "CrispLib STM32 TCS34725 clear light · CrispLogo",
+      "de": "CrispLib STM32 TCS34725 Helligkeit · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tcs34725/circuit.json",
+      "rom": "crisplib-stm32-tcs34725/logo.bin",
+      "intro": "crisplib-stm32-tcs34725/intro.md",
+      "introDE": "crisplib-stm32-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tcs34725-cowgol",
+    "title": {
+      "en": "CrispLib STM32 TCS34725 clear light · Cowgol",
+      "de": "CrispLib STM32 TCS34725 Helligkeit · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tcs34725/circuit.json",
+      "rom": "crisplib-stm32-tcs34725/cowgol.bin",
+      "intro": "crisplib-stm32-tcs34725/intro.md",
+      "introDE": "crisplib-stm32-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-tcs34725-pascal",
+    "title": {
+      "en": "CrispLib STM32 TCS34725 clear light · ACK Pascal",
+      "de": "CrispLib STM32 TCS34725 Helligkeit · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-tcs34725/circuit.json",
+      "rom": "crisplib-stm32-tcs34725/pascal.bin",
+      "intro": "crisplib-stm32-tcs34725/intro.md",
+      "introDE": "crisplib-stm32-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tcs34725-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 TCS34725 clear light · ACK EM BASIC",
+      "de": "CrispLib STM32G030 TCS34725 Helligkeit · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tcs34725/circuit.json",
+      "rom": "crisplib-stm32g030-tcs34725/ack-basic.bin",
+      "intro": "crisplib-stm32g030-tcs34725/intro.md",
+      "introDE": "crisplib-stm32g030-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tcs34725-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 TCS34725 clear light · CrispBASIC",
+      "de": "CrispLib STM32G030 TCS34725 Helligkeit · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tcs34725/circuit.json",
+      "rom": "crisplib-stm32g030-tcs34725/crispbasic.bin",
+      "intro": "crisplib-stm32g030-tcs34725/intro.md",
+      "introDE": "crisplib-stm32g030-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tcs34725-logo",
+    "title": {
+      "en": "CrispLib STM32G030 TCS34725 clear light · CrispLogo",
+      "de": "CrispLib STM32G030 TCS34725 Helligkeit · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tcs34725/circuit.json",
+      "rom": "crisplib-stm32g030-tcs34725/logo.bin",
+      "intro": "crisplib-stm32g030-tcs34725/intro.md",
+      "introDE": "crisplib-stm32g030-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tcs34725-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 TCS34725 clear light · Cowgol",
+      "de": "CrispLib STM32G030 TCS34725 Helligkeit · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tcs34725/circuit.json",
+      "rom": "crisplib-stm32g030-tcs34725/cowgol.bin",
+      "intro": "crisplib-stm32g030-tcs34725/intro.md",
+      "introDE": "crisplib-stm32g030-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-tcs34725-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 TCS34725 clear light · ACK Pascal",
+      "de": "CrispLib STM32G030 TCS34725 Helligkeit · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-tcs34725/circuit.json",
+      "rom": "crisplib-stm32g030-tcs34725/pascal.bin",
+      "intro": "crisplib-stm32g030-tcs34725/intro.md",
+      "introDE": "crisplib-stm32g030-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 20×4 LCD text · ACK EM BASIC",
+      "de": "CrispLib STM32 Text auf einem 20×4-LCD · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-lcd20/circuit.json",
+      "rom": "crisplib-stm32-lcd20/ack-basic.bin",
+      "intro": "crisplib-stm32-lcd20/intro.md",
+      "introDE": "crisplib-stm32-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 20×4 LCD text · CrispBASIC",
+      "de": "CrispLib STM32 Text auf einem 20×4-LCD · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-lcd20/circuit.json",
+      "rom": "crisplib-stm32-lcd20/crispbasic.bin",
+      "intro": "crisplib-stm32-lcd20/intro.md",
+      "introDE": "crisplib-stm32-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-lcd20-logo",
+    "title": {
+      "en": "CrispLib STM32 20×4 LCD text · CrispLogo",
+      "de": "CrispLib STM32 Text auf einem 20×4-LCD · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-lcd20/circuit.json",
+      "rom": "crisplib-stm32-lcd20/logo.bin",
+      "intro": "crisplib-stm32-lcd20/intro.md",
+      "introDE": "crisplib-stm32-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib STM32 20×4 LCD text · Cowgol",
+      "de": "CrispLib STM32 Text auf einem 20×4-LCD · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-lcd20/circuit.json",
+      "rom": "crisplib-stm32-lcd20/cowgol.bin",
+      "intro": "crisplib-stm32-lcd20/intro.md",
+      "introDE": "crisplib-stm32-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-lcd20-pascal",
+    "title": {
+      "en": "CrispLib STM32 20×4 LCD text · ACK Pascal",
+      "de": "CrispLib STM32 Text auf einem 20×4-LCD · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-lcd20/circuit.json",
+      "rom": "crisplib-stm32-lcd20/pascal.bin",
+      "intro": "crisplib-stm32-lcd20/intro.md",
+      "introDE": "crisplib-stm32-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 20×4 LCD text · ACK EM BASIC",
+      "de": "CrispLib STM32G030 Text auf einem 20×4-LCD · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-lcd20/circuit.json",
+      "rom": "crisplib-stm32g030-lcd20/ack-basic.bin",
+      "intro": "crisplib-stm32g030-lcd20/intro.md",
+      "introDE": "crisplib-stm32g030-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 20×4 LCD text · CrispBASIC",
+      "de": "CrispLib STM32G030 Text auf einem 20×4-LCD · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-lcd20/circuit.json",
+      "rom": "crisplib-stm32g030-lcd20/crispbasic.bin",
+      "intro": "crisplib-stm32g030-lcd20/intro.md",
+      "introDE": "crisplib-stm32g030-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-lcd20-logo",
+    "title": {
+      "en": "CrispLib STM32G030 20×4 LCD text · CrispLogo",
+      "de": "CrispLib STM32G030 Text auf einem 20×4-LCD · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-lcd20/circuit.json",
+      "rom": "crisplib-stm32g030-lcd20/logo.bin",
+      "intro": "crisplib-stm32g030-lcd20/intro.md",
+      "introDE": "crisplib-stm32g030-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 20×4 LCD text · Cowgol",
+      "de": "CrispLib STM32G030 Text auf einem 20×4-LCD · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-lcd20/circuit.json",
+      "rom": "crisplib-stm32g030-lcd20/cowgol.bin",
+      "intro": "crisplib-stm32g030-lcd20/intro.md",
+      "introDE": "crisplib-stm32g030-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-lcd20-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 20×4 LCD text · ACK Pascal",
+      "de": "CrispLib STM32G030 Text auf einem 20×4-LCD · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-lcd20/circuit.json",
+      "rom": "crisplib-stm32g030-lcd20/pascal.bin",
+      "intro": "crisplib-stm32g030-lcd20/intro.md",
+      "introDE": "crisplib-stm32g030-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib STM32 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-l293d/circuit.json",
+      "rom": "crisplib-stm32-l293d/ack-basic.bin",
+      "intro": "crisplib-stm32-l293d/intro.md",
+      "introDE": "crisplib-stm32-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 L293D motor control · CrispBASIC",
+      "de": "CrispLib STM32 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-l293d/circuit.json",
+      "rom": "crisplib-stm32-l293d/crispbasic.bin",
+      "intro": "crisplib-stm32-l293d/intro.md",
+      "introDE": "crisplib-stm32-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-l293d-logo",
+    "title": {
+      "en": "CrispLib STM32 L293D motor control · CrispLogo",
+      "de": "CrispLib STM32 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-l293d/circuit.json",
+      "rom": "crisplib-stm32-l293d/logo.bin",
+      "intro": "crisplib-stm32-l293d/intro.md",
+      "introDE": "crisplib-stm32-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-l293d-cowgol",
+    "title": {
+      "en": "CrispLib STM32 L293D motor control · Cowgol",
+      "de": "CrispLib STM32 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-l293d/circuit.json",
+      "rom": "crisplib-stm32-l293d/cowgol.bin",
+      "intro": "crisplib-stm32-l293d/intro.md",
+      "introDE": "crisplib-stm32-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-l293d-pascal",
+    "title": {
+      "en": "CrispLib STM32 L293D motor control · ACK Pascal",
+      "de": "CrispLib STM32 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-l293d/circuit.json",
+      "rom": "crisplib-stm32-l293d/pascal.bin",
+      "intro": "crisplib-stm32-l293d/intro.md",
+      "introDE": "crisplib-stm32-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib STM32G030 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-l293d/circuit.json",
+      "rom": "crisplib-stm32g030-l293d/ack-basic.bin",
+      "intro": "crisplib-stm32g030-l293d/intro.md",
+      "introDE": "crisplib-stm32g030-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 L293D motor control · CrispBASIC",
+      "de": "CrispLib STM32G030 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-l293d/circuit.json",
+      "rom": "crisplib-stm32g030-l293d/crispbasic.bin",
+      "intro": "crisplib-stm32g030-l293d/intro.md",
+      "introDE": "crisplib-stm32g030-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-l293d-logo",
+    "title": {
+      "en": "CrispLib STM32G030 L293D motor control · CrispLogo",
+      "de": "CrispLib STM32G030 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-l293d/circuit.json",
+      "rom": "crisplib-stm32g030-l293d/logo.bin",
+      "intro": "crisplib-stm32g030-l293d/intro.md",
+      "introDE": "crisplib-stm32g030-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-l293d-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 L293D motor control · Cowgol",
+      "de": "CrispLib STM32G030 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-l293d/circuit.json",
+      "rom": "crisplib-stm32g030-l293d/cowgol.bin",
+      "intro": "crisplib-stm32g030-l293d/intro.md",
+      "introDE": "crisplib-stm32g030-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-l293d-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 L293D motor control · ACK Pascal",
+      "de": "CrispLib STM32G030 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-l293d/circuit.json",
+      "rom": "crisplib-stm32g030-l293d/pascal.bin",
+      "intro": "crisplib-stm32g030-l293d/intro.md",
+      "introDE": "crisplib-stm32g030-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib STM32 SSD1306 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-oled-text/circuit.json",
+      "rom": "crisplib-stm32-oled-text/ack-basic.bin",
+      "intro": "crisplib-stm32-oled-text/intro.md",
+      "introDE": "crisplib-stm32-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib STM32 SSD1306 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-oled-text/circuit.json",
+      "rom": "crisplib-stm32-oled-text/crispbasic.bin",
+      "intro": "crisplib-stm32-oled-text/intro.md",
+      "introDE": "crisplib-stm32-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-oled-text-logo",
+    "title": {
+      "en": "CrispLib STM32 SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib STM32 SSD1306 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-oled-text/circuit.json",
+      "rom": "crisplib-stm32-oled-text/logo.bin",
+      "intro": "crisplib-stm32-oled-text/intro.md",
+      "introDE": "crisplib-stm32-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib STM32 SSD1306 OLED text · Cowgol",
+      "de": "CrispLib STM32 SSD1306 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-oled-text/circuit.json",
+      "rom": "crisplib-stm32-oled-text/cowgol.bin",
+      "intro": "crisplib-stm32-oled-text/intro.md",
+      "introDE": "crisplib-stm32-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-oled-text-pascal",
+    "title": {
+      "en": "CrispLib STM32 SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib STM32 SSD1306 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-oled-text/circuit.json",
+      "rom": "crisplib-stm32-oled-text/pascal.bin",
+      "intro": "crisplib-stm32-oled-text/intro.md",
+      "introDE": "crisplib-stm32-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-oled-text/circuit.json",
+      "rom": "crisplib-stm32g030-oled-text/ack-basic.bin",
+      "intro": "crisplib-stm32g030-oled-text/intro.md",
+      "introDE": "crisplib-stm32g030-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-oled-text/circuit.json",
+      "rom": "crisplib-stm32g030-oled-text/crispbasic.bin",
+      "intro": "crisplib-stm32g030-oled-text/intro.md",
+      "introDE": "crisplib-stm32g030-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-oled-text-logo",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-oled-text/circuit.json",
+      "rom": "crisplib-stm32g030-oled-text/logo.bin",
+      "intro": "crisplib-stm32g030-oled-text/intro.md",
+      "introDE": "crisplib-stm32g030-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED text · Cowgol",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-oled-text/circuit.json",
+      "rom": "crisplib-stm32g030-oled-text/cowgol.bin",
+      "intro": "crisplib-stm32g030-oled-text/intro.md",
+      "introDE": "crisplib-stm32g030-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-oled-text-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib STM32G030 SSD1306 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-oled-text/circuit.json",
+      "rom": "crisplib-stm32g030-oled-text/pascal.bin",
+      "intro": "crisplib-stm32g030-oled-text/intro.md",
+      "introDE": "crisplib-stm32g030-oled-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib STM32 SH1106 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32-sh1106-text/ack-basic.bin",
+      "intro": "crisplib-stm32-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib STM32 SH1106 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32-sh1106-text/crispbasic.bin",
+      "intro": "crisplib-stm32-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib STM32 SH1106 OLED text · CrispLogo",
+      "de": "CrispLib STM32 SH1106 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32-sh1106-text/logo.bin",
+      "intro": "crisplib-stm32-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib STM32 SH1106 OLED text · Cowgol",
+      "de": "CrispLib STM32 SH1106 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32-sh1106-text/cowgol.bin",
+      "intro": "crisplib-stm32-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib STM32 SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib STM32 SH1106 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "files": {
+      "circuit": "crisplib-stm32-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32-sh1106-text/pascal.bin",
+      "intro": "crisplib-stm32-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib STM32G030 SH1106 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32g030-sh1106-text/ack-basic.bin",
+      "intro": "crisplib-stm32g030-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32g030-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib STM32G030 SH1106 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32g030-sh1106-text/crispbasic.bin",
+      "intro": "crisplib-stm32g030-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32g030-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib STM32G030 SH1106 OLED text · CrispLogo",
+      "de": "CrispLib STM32G030 SH1106 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32g030-sh1106-text/logo.bin",
+      "intro": "crisplib-stm32g030-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32g030-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 SH1106 OLED text · Cowgol",
+      "de": "CrispLib STM32G030 SH1106 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32g030-sh1106-text/cowgol.bin",
+      "intro": "crisplib-stm32g030-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32g030-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stm32g030-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib STM32G030 SH1106 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "files": {
+      "circuit": "crisplib-stm32g030-sh1106-text/circuit.json",
+      "rom": "crisplib-stm32g030-sh1106-text/pascal.bin",
+      "intro": "crisplib-stm32g030-sh1106-text/intro.md",
+      "introDE": "crisplib-stm32g030-sh1106-text/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib Pico L293D motor control · ACK EM BASIC",
+      "de": "CrispLib Pico L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-l293d/circuit.json",
+      "rom": "crisplib-pico-l293d/ack-basic.uf2",
+      "intro": "crisplib-pico-l293d/intro.md",
+      "introDE": "crisplib-pico-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib Pico L293D motor control · CrispBASIC",
+      "de": "CrispLib Pico L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-l293d/circuit.json",
+      "rom": "crisplib-pico-l293d/crispbasic.uf2",
+      "intro": "crisplib-pico-l293d/intro.md",
+      "introDE": "crisplib-pico-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-l293d-logo",
+    "title": {
+      "en": "CrispLib Pico L293D motor control · CrispLogo",
+      "de": "CrispLib Pico L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-l293d/circuit.json",
+      "rom": "crisplib-pico-l293d/logo.uf2",
+      "intro": "crisplib-pico-l293d/intro.md",
+      "introDE": "crisplib-pico-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-l293d-cowgol",
+    "title": {
+      "en": "CrispLib Pico L293D motor control · Cowgol",
+      "de": "CrispLib Pico L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-l293d/circuit.json",
+      "rom": "crisplib-pico-l293d/cowgol.uf2",
+      "intro": "crisplib-pico-l293d/intro.md",
+      "introDE": "crisplib-pico-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-l293d-pascal",
+    "title": {
+      "en": "CrispLib Pico L293D motor control · ACK Pascal",
+      "de": "CrispLib Pico L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-l293d/circuit.json",
+      "rom": "crisplib-pico-l293d/pascal.uf2",
+      "intro": "crisplib-pico-l293d/intro.md",
+      "introDE": "crisplib-pico-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib Pico 20×4 LCD text · ACK EM BASIC",
+      "de": "CrispLib Pico Text auf einem 20×4-LCD · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-lcd20/circuit.json",
+      "rom": "crisplib-pico-lcd20/ack-basic.uf2",
+      "intro": "crisplib-pico-lcd20/intro.md",
+      "introDE": "crisplib-pico-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib Pico 20×4 LCD text · CrispBASIC",
+      "de": "CrispLib Pico Text auf einem 20×4-LCD · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-lcd20/circuit.json",
+      "rom": "crisplib-pico-lcd20/crispbasic.uf2",
+      "intro": "crisplib-pico-lcd20/intro.md",
+      "introDE": "crisplib-pico-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-lcd20-logo",
+    "title": {
+      "en": "CrispLib Pico 20×4 LCD text · CrispLogo",
+      "de": "CrispLib Pico Text auf einem 20×4-LCD · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-lcd20/circuit.json",
+      "rom": "crisplib-pico-lcd20/logo.uf2",
+      "intro": "crisplib-pico-lcd20/intro.md",
+      "introDE": "crisplib-pico-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib Pico 20×4 LCD text · Cowgol",
+      "de": "CrispLib Pico Text auf einem 20×4-LCD · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-lcd20/circuit.json",
+      "rom": "crisplib-pico-lcd20/cowgol.uf2",
+      "intro": "crisplib-pico-lcd20/intro.md",
+      "introDE": "crisplib-pico-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-pico-lcd20-pascal",
+    "title": {
+      "en": "CrispLib Pico 20×4 LCD text · ACK Pascal",
+      "de": "CrispLib Pico Text auf einem 20×4-LCD · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "pico",
+    "files": {
+      "circuit": "crisplib-pico-lcd20/circuit.json",
+      "rom": "crisplib-pico-lcd20/pascal.uf2",
+      "intro": "crisplib-pico-lcd20/intro.md",
+      "introDE": "crisplib-pico-lcd20/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-button-led-pascal",
+    "title": {
+      "en": "CrispLib STC89 button and LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/pascal.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-pascal",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/pascal.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
     },
     "kind": "circuit"
   }
