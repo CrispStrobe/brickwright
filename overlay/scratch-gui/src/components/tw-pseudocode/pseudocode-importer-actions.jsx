@@ -1701,6 +1701,7 @@ ${pseudo}`;
         }
         const build = this.beginCodeBuild(() => this.state.buffers.asm);
         if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
         const vm = this.props?.vm;
         const clickedCircuit = family ? this.captureWiredCodeCircuit() : null;
         const checkDrawing = family ? this.captureBlinkCircuitDrawing() : null;

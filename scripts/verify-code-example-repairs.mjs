@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {closeCodeActions, openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {closeCodeActions, openCodeActions, openCodeAfterProjectLoad, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {clickGreenFlag} from './lib/right-pane-view.mjs';
 
 const [url, ...requested] = process.argv.slice(2);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
-const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const code = page => page.getByTestId('bw-code-editor').locator('.cm-content');
 const dock = (page, name) => page.locator(`[data-bw-stage-dock=${name}]:visible`);
 const chooseMachine = async (page, machine) => {
@@ -420,6 +420,49 @@ const cases = {
             }
         }
     },
+    async cpcAsm (page) {
+        const origin = new URL(url).origin;
+        await page.route('**/*', route =>
+            new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        await chooseMachine(page, 'cpc6128');
+        await selectCodeLanguage(page, '🔩 ASM');
+        await load(page, 'Print on the CPC screen');
+        const source = code(page);
+        await source.filter({hasText: 'CALL &BB5A'}).waitFor();
+        const listing = await source.innerText();
+        assert.match(listing, /ORG &8000/);
+        const title = 'Amstrad CPC 6128 · Z80';
+        const canvas = dock(page, 'controller').getByTestId('bw-screen-face-canvas').and(page.getByLabel(title, {exact: true}));
+        const editor = page.getByTestId('bw-code-editor');
+        const verifyRun = async () => {
+            await canvas.waitFor();
+            await page.waitForFunction(() => {
+                const status = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus;
+                const visible = document.querySelector('[data-bw-stage-dock="controller"] [data-testid="bw-screen-face-canvas"]');
+                if (!visible || !status?.startsWith('Running.')) return false;
+                const {width, height} = visible;
+                const pixels = visible.getContext('2d').getImageData(0, 0, width, height).data;
+                for (let i = 4; i < pixels.length; i += 4) {
+                    if (pixels[i + 3] && (pixels[i] !== pixels[0] || pixels[i + 1] !== pixels[1] ||
+                        pixels[i + 2] !== pixels[2])) return true;
+                }
+                return false;
+            });
+            assert.equal(await source.innerText(), listing);
+        };
+
+        await page.getByTestId('bw-code-primary-run').click();
+        await verifyRun();
+        await page.getByTitle('Stop', {exact: true}).click();
+        await canvas.waitFor({state: 'detached'});
+        await editor.and(page.locator(':not([data-code-operation-status])')).waitFor();
+
+        await clickGreenFlag(page);
+        await verifyRun();
+        await chooseMachine(page, 'microbit');
+        await canvas.waitFor({state: 'detached'});
+        assert.doesNotMatch(await editor.getAttribute('data-code-operation-status') || '', /Starting the machine|^Running\./);
+    },
     async profiles (page) {
         await chooseMachine(page, 'generic-8052');
         await selectCodeLanguage(page, '🔧 C');
@@ -483,6 +526,10 @@ const cases = {
         });
     }
 };
+for (const name of requested) {
+    assert.ok(Object.hasOwn(cases, name), `Unknown example check "${name}". Choose from: ${Object.keys(cases).join(', ')}`);
+}
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 let failures = 0;
 try {
     for (const [name, run] of Object.entries(cases)) {
@@ -499,7 +546,7 @@ try {
         });
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
-            await page.getByRole('tab', {name: 'Code', exact: true}).click();
+            await openCodeAfterProjectLoad(page);
             await run(page);
             assert.deepEqual(errors, []);
             console.log(`PASS ${name}`);
