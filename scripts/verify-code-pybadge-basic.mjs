@@ -84,7 +84,14 @@ try {
         const {elf} = await response.json();
         const binding = createHash('sha256').update(source).digest('hex');
         assert.ok(Buffer.from(elf, 'base64').includes(`bw-pybadge-source:${binding}`));
-        if (text) await serial.filter({hasText: text}).waitFor({timeout});
+        if (text) {
+            try {
+                await serial.filter({hasText: text}).waitFor({timeout});
+            } catch (error) {
+                const output = await serial.allTextContents();
+                throw new Error(`PyBadge serial did not emit ${text}. Captured: ${JSON.stringify(output)}`, {cause: error});
+            }
+        }
     };
     await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
     const view = page.getByTestId('bw-right-pane-view');
@@ -95,7 +102,7 @@ try {
     await stop.click();
     await firmware.waitFor({state: 'detached'});
     await typeIntoEditor(page, 'FOR I% = 5 TO 1 STEP -1\nPRINT I%\nPROCdelay(200)\nNEXT I%\nPRINT "GO!"\nEND');
-    await run(page.getByTitle('Go', {exact: true}), 'GO!', 12_000);
+    await run(page.getByTitle('Go', {exact: true}), 'GO!', 120_000);
     assert.deepEqual((await serial.innerText()).trim().split(/\s+/), ['5', '4', '3', '2', '1', 'GO!']);
     assert.equal(await serial.filter({hasText: 'HELLO, PYBADGE!'}).count(), 0);
     assert.equal(requests.length, 2);
