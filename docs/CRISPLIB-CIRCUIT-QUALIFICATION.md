@@ -891,6 +891,49 @@ the schematic and simulated peripheral states. The AVR SPI and I²C fixture
 also passed on both chips in all five languages after rebuilding with the
 shared GPIO provider. These are native simulator results.
 
+### Native ATmega328P I²C sensor snapshots
+
+The five **CrispLib AVR I²C sensor snapshots** cards offer Uno R3 and
+classic Nano. Both wire TCS34725, INA219, MPU6050, VEML7700, and SGP30 on
+A5 and A4, with 4.7 kΩ pull-ups to the 3.3 V sensor rail and common ground
+to the 5 V controller. The same 16 MHz image runs on either board.
+
+[Uno bench](../overlay/scratch-gui/native-examples/crisplib-avr-sensor-snapshots/uno.json) ·
+[Nano bench](../overlay/scratch-gui/native-examples/crisplib-avr-sensor-snapshots/nano.json) ·
+[Named device APIs, sources, and AVR build recipe](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-sensor-snapshots.md)
+
+Twenty cold boots produced 31 bus frames and ten repeated STARTs each.
+The VEML7700 clock periods were 51.38–79.57 µs. The SGP30 acquisition
+wait was 25.09–25.16 ms. Each board and language also passed four
+injected faults covering a wrong color ID, an early color read, and a
+bad CRC in each gas word. A NACK at the unused MPU6050 address cleared
+the sample cache. Chromium opened all five cards on both chips,
+loaded the schematics, and showed the UART success message in the
+Controller pane.
+
+The replay used bw-board `9b1c1a10` and bw-circuit-ui `ced511b`. The two
+ACK images use compiler and startup revision `133377403` and the
+instruction-paced GPIO branch of the shared I²C driver. The other
+three use timer-paced GPIO.
+
+| Consumer | Packaged Intel HEX SHA-256 |
+| --- | --- |
+| ACK EM BASIC | `819a57d9902ba0da9458c04b6cf27ae43404be9feac8efa2ff719a70782795de` |
+| CrispBASIC | `81368a46ce0fcf287fe2b6dc1eb9d94b1908e96183d68def146b3510f82be271` |
+| CrispLogo | `67955dcd3e79e09d7f6ccf505f94c47f032cc67c46480e9c612a54b65991f3b1` |
+| Cowgol | `b3bfaf69ca1589eaf7fc6d9cab4259335e3f15628178314ab92b073b2943120c` |
+| ACK Pascal | `36e2c1c7c53334c31348e42026db0c593831e2b13bee32f1c43c9632dc4176aa` |
+
+```sh
+for board in uno nano; do
+  for language in ack-basic crispbasic logo cowgol ack-pascal; do
+    node scripts/verify-crisplib-sensor-snapshots.mjs "\$board" \
+      "overlay/scratch-gui/native-examples/crisplib-avr-sensor-snapshots/\$language.hex"
+  done
+done
+node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --snapshots
+```
+
 ## Circuit gallery chip selection
 
 The Circuit gallery contains 31 CrispLib lesson cards with 151 editable

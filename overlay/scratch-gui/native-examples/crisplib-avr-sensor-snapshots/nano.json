@@ -1,0 +1,507 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 480,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 635,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "color",
+      "kind": "tcs34725",
+      "x": 480,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "int",
+        "led"
+      ],
+      "params": {
+        "clear": 50000,
+        "red": 256,
+        "green": 30219,
+        "blue": 65535
+      }
+    },
+    {
+      "id": "current",
+      "kind": "ina219",
+      "x": 635,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "vin_p",
+        "vin_n"
+      ],
+      "params": {
+        "current_mA": -125,
+        "shuntOhms": 0.1,
+        "busVoltage": 4.8
+      }
+    },
+    {
+      "id": "motion",
+      "kind": "mpu6050",
+      "x": 790,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "ad0",
+        "int"
+      ],
+      "params": {
+        "ax": 0.25,
+        "ay": -0.5,
+        "az": 1,
+        "temperature": 23.47,
+        "gx": -20,
+        "gy": 50,
+        "gz": 0
+      }
+    },
+    {
+      "id": "light",
+      "kind": "veml7700",
+      "x": 480,
+      "y": 360,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "lux": 2304,
+        "white": 1474.56
+      }
+    },
+    {
+      "id": "gas",
+      "kind": "sgp30",
+      "x": 635,
+      "y": 360,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {}
+    },
+    {
+      "id": "fiveVolt",
+      "kind": "battery",
+      "x": 260,
+      "y": 20,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      }
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_nano",
+      "x": 160,
+      "y": 180,
+      "terminals": [
+        "5v",
+        "gnd2",
+        "a5",
+        "a4"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "avr-a5-pullScl-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-a4-pullSda-b",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-color-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-color-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-a5-color-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-a4-color-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "color",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-current-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-current-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-a5-current-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-a4-current-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "current",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-motion-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-motion-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-a5-motion-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-a4-motion-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-light-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-light-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-a5-light-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-a4-light-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-gas-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-gas-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-a5-gas-scl",
+      "from": {
+        "part": "avr",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-a4-gas-sda",
+      "from": {
+        "part": "avr",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "gas",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "GND-gnd-motion-ad0",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "motion",
+        "terminal": "ad0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-power",
+      "from": {
+        "part": "fiveVolt",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "controller-ground",
+      "from": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "supply-ground",
+      "from": {
+        "part": "fiveVolt",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    }
+  ]
+}
