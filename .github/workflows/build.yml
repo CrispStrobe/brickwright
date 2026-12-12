@@ -4992,6 +4992,7 @@ jobs:
             bw_browser_audit_0190	${{ steps['bw_browser_audit_0190'].outcome }}	${{ steps['bw_browser_audit_0190'].conclusion }}
             bw_browser_audit_0191	${{ steps['bw_browser_audit_0191'].outcome }}	${{ steps['bw_browser_audit_0191'].conclusion }}
             bw_browser_audit_0192	${{ steps['bw_browser_audit_0192'].outcome }}	${{ steps['bw_browser_audit_0192'].conclusion }}
+            retro_screen_faces_browser	${{ steps['retro_screen_faces_browser'].outcome }}	${{ steps['retro_screen_faces_browser'].conclusion }}
             bw_browser_audit_0193	${{ steps['bw_browser_audit_0193'].outcome }}	${{ steps['bw_browser_audit_0193'].conclusion }}
             esp32s3_firmware_browser	${{ steps['esp32s3_firmware_browser'].outcome }}	${{ steps['esp32s3_firmware_browser'].conclusion }}
             esp32s3_firmware_evidence	${{ steps['esp32s3_firmware_evidence'].outcome }}	${{ steps['esp32s3_firmware_evidence'].conclusion }}
@@ -5002,8 +5003,8 @@ jobs:
             bw_browser_audit_0196	${{ steps['bw_browser_audit_0196'].outcome }}	${{ steps['bw_browser_audit_0196'].conclusion }}
             default_route	${{ steps['default_route'].outcome }}	${{ steps['default_route'].conclusion }}
             bw_browser_audit_0198	${{ steps['bw_browser_audit_0198'].outcome }}	${{ steps['bw_browser_audit_0198'].conclusion }}
-            bw_browser_audit_0199	${{ steps['bw_browser_audit_0199'].outcome }}	${{ steps['bw_browser_audit_0199'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_4: |
+            bw_browser_audit_0199	${{ steps['bw_browser_audit_0199'].outcome }}	${{ steps['bw_browser_audit_0199'].conclusion }}
             bw_browser_audit_0200	${{ steps['bw_browser_audit_0200'].outcome }}	${{ steps['bw_browser_audit_0200'].conclusion }}
             bw_browser_audit_0201	${{ steps['bw_browser_audit_0201'].outcome }}	${{ steps['bw_browser_audit_0201'].conclusion }}
             bw_browser_audit_0202	${{ steps['bw_browser_audit_0202'].outcome }}	${{ steps['bw_browser_audit_0202'].conclusion }}
