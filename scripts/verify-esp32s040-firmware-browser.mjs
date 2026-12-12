@@ -16,7 +16,7 @@
  */
 import assert from 'node:assert/strict';
 import {openCodeDebugger} from './lib-code-actions.mjs';
-import {readControllerSerial} from './lib/right-pane-view.mjs';
+import {readControllerSerial, selectRightPaneView} from './lib/right-pane-view.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -212,6 +212,7 @@ async function run () {
     await panel.locator('[data-debug-run]').click();
     await page.waitForFunction(() => ['running', 'error'].includes(
         document.querySelector('[data-debug-panel]')?.dataset.debugPhase), null, {timeout});
+    await selectRightPaneView(page, 'Debugger', {timeout});
 }
 
 async function stop ({held = false} = {}) {

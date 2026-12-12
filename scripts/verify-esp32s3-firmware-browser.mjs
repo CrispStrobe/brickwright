@@ -269,6 +269,7 @@ async function run (panel) {
     await panel.locator('[data-debug-run]').click();
     await page.waitForFunction(() => ['running', 'error'].includes(
         document.querySelector('[data-debug-panel]')?.getAttribute('data-debug-phase')), null, {timeout});
+    await selectRightPaneView(page, 'Debugger', {timeout});
 }
 
 async function capture (id, panel) {
