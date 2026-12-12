@@ -16,6 +16,67 @@ const start = (recorder, overrides = {}) => recorder.start({session: {}, modelKe
 const sample = (recorder, session, time, value, rowOverrides = {}, overrides = {}) => recorder.update({session, modelKey,
     definitions: [definition()], selected: ['hinge'], rows: makeRows(value, rowOverrides), sampleTime: time, ...overrides});
 
+test('a clock advance into a window cannot retimestamp readings from before the window', () => {
+    const recorder = createMeasurementRecorder(), session = {};
+    const rows = makeRows(4);
+    start(recorder, {session, rows, window: {schema: 'bw.sim-lab.recording-window.v1', startTimeMs: 200, durationMs: 500}});
+    const before = makeRows(5);
+    sample(recorder, session, 100, 5, {}, {rows: before});
+    const inside = sample(recorder, session, 200, 5, {}, {rows: before});
+    assert.equal(inside.sampleCount, 0);
+    sample(recorder, session, 225, 7);
+    const [run] = recorder.stop().runs;
+    assert.deepEqual(run.samples.map(s => [s.elapsedMs, s.readings[0].value]), [[25, 7]]);
+});
+
+test('standalone CSV recordings with the same generated name can be appended', () => {
+    const session = {}, recorder = createMeasurementRecorder(), source = createMeasurementRecorder();
+    for (const [target, value] of [[recorder, 1], [source, 3]]) {
+        start(target, {session});
+        sample(target, session, 0, value);
+        target.stop();
+    }
+    const imported = recorder.importCsv(measurementRunsToCsv(source.snapshot().runs), {modelSha256: sha256Text(modelKey)});
+    assert.deepEqual(imported.runs.map(r => [r.id, r.samples[0].readings[0].value]), [['run-1', 1], ['run-2', 3]]);
+    assert.equal(imported.compatible, true);
+});
+
+test('plot selection order neither stops recording nor refuses comparison of identical quantities', () => {
+    const session = {}, recorder = createMeasurementRecorder();
+    const defs = [definition(), definition({id: 'second'})];
+    const rows = value => [...makeRows(value), ...makeRows(value * 2, {id: 'second'})];
+    const forward = ['hinge', 'second'], reverse = [...forward].reverse();
+    start(recorder, {session, definitions: defs, selected: forward});
+    sample(recorder, session, 0, 0, {}, {definitions: defs, selected: reverse, rows: rows(1)});
+    assert.equal(recorder.snapshot().active, true);
+    recorder.stop();
+    start(recorder, {session, definitions: defs, selected: reverse});
+    sample(recorder, session, 0, 0, {}, {definitions: defs, selected: reverse, rows: rows(3)});
+    recorder.stop();
+    const context = {modelSha256: sha256Text(modelKey), definitions: defs};
+    recorder.restore(recorder.exportExperiments(context), context);
+    const result = compareMeasurementRuns(recorder.snapshot().runs);
+    assert.deepEqual(result.map(q => [q.id, q.pairs[0].delta]), [['hinge', 2], ['second', 4]]);
+});
+
+test('hidden and missing plot choices do not occupy recording slots', () => {
+    const recorder = createMeasurementRecorder(), session = {};
+    const definitions = [definition({id: 'hidden', visible: false}), ...['a', 'b', 'c', 'd'].map(id => definition({id}))];
+    const selected = ['hidden', 'deleted', 'a', 'b', 'c', 'd'];
+    const rows = selected.map(id => makeRows(1, {id})[0]);
+    start(recorder, {session, definitions, selected});
+    sample(recorder, session, 0, 0, {}, {definitions, selected, rows});
+    assert.deepEqual(recorder.stop().runs[0].definitions.map(d => d.id), ['a', 'b', 'c', 'd']);
+});
+
+test('recording cannot start without a live simulation session', () => {
+    assert.equal(start(createMeasurementRecorder(), {session: null}).active, false);
+});
+
+test('the recorder refuses to start while showing an archived pose', () => {
+    assert.equal(start(createMeasurementRecorder(), {replaying: true}).active, false);
+});
+
 test('two bounded recordings admit 600 actual row sets at 100 ms simulated intervals', () => {
     const recorder = createMeasurementRecorder(), session = {};
     start(recorder, {session});
