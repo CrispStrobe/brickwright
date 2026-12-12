@@ -14,8 +14,8 @@ PRINT "UART 9600"
 END
 `),
     lesson('integer', 'Add two integer counts', 'Zwei ganzzahlige Zählwerte addieren', `
-N% = 40
-PRINT N% + 2
+REM Add the two integer literals directly to fit in the 16 KiB image.
+PRINT 40 + 2
 END
 `),
     lesson('fraction', 'Print a fractional voltage', 'Eine Spannung mit Nachkommastellen ausgeben', `
