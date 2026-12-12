@@ -6112,7 +6112,8 @@ ${document.code}` : document.code;
             if (resolvedBench.error) throw new Error(resolvedBench.error);
             const bench = resolvedBench.path && {
                 benchPath: resolvedBench.path, exampleId: ex.id, device: device || exDevice, isCurrent, signal,
-                galleryRequest: request.galleryRequest, data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
+                galleryRequest: request.galleryRequest, openInstruments: ex.openInstruments === true,
+                data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
             };
             if (!isCurrent()) return false;
             const title = typeof ex.title === 'string' ? ex.title :
