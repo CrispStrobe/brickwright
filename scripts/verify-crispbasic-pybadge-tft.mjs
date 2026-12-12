@@ -47,6 +47,7 @@ try {
         assert.equal(display.height, 160);
         const pixels = Uint8Array.from(display.bytes);
         assert.equal(pixels.length, 128 * 160 * 3);
+        assert.deepEqual([...pixels.slice(0, 3)], [0, 0, 0], "untouched display memory starts black");
         const matches = (r, g, b) => {
             let count = 0;
             for (let i = 0; i < pixels.length; i += 3)

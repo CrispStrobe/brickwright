@@ -51,6 +51,15 @@ try {
         const page = await browser.newPage({locale: 'en-US', viewport: {width: 1560, height: 980}, serviceWorkers: 'block'});
         page.setDefaultTimeout(30_000);
         const errors = [];
+        const diagnostics = [];
+        page.on('response', response => {
+            if (response.request().method() === 'POST' && !response.ok()) {
+                void response.text().then(text => diagnostics.push(text.slice(0, 1000)), () => {});
+            }
+        });
+        page.on('requestfailed', request => {
+            if (request.method() === 'POST') diagnostics.push(request.failure()?.errorText);
+        });
         page.on('pageerror', error => errors.push(error.message));
         await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
         try {
@@ -85,6 +94,11 @@ try {
             assert.equal(await page.getByTestId('bw-firmware-vdu-toggle').count(), 0);
             assert.deepEqual(errors, []);
             console.log(`${board} firmware drew in the ${sdl ? 'SDL' : 'canvas'} Controller view, with serial and Stop working.`);
+        } catch (error) {
+            const editor = await page.getByTestId('bw-code-editor').textContent().catch(() => '');
+            const screen = await page.getByTestId('bw-machine-terminal').allTextContents().catch(() => []);
+            console.error(JSON.stringify({board, sdl, diagnostics, errors, editor: editor?.slice(-2000), screen}));
+            throw error;
         } finally {
             await page.close();
         }

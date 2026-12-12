@@ -84,7 +84,8 @@ void initialise() {
     command(0x2d, lookup, sizeof lookup);
     command(0x29); // Display on
     digitalWrite(backlightPin, HIGH);
-    fill(0, 0, width - 1, height - 1, 0);
+    // The simulated ST7735 starts with black display memory after reset.
+    // Avoid sending a full frame before the application can draw or print.
 }
 
 int clamp(int value, int upper) {
@@ -98,6 +99,10 @@ int logicalWord(const uint8_t *bytes) {
 int absolute(int value) { return value < 0 ? -value : value; }
 
 void line(int x, int y, int endX, int endY, uint16_t color) {
+    if (y == endY || x == endX) {
+        fill(min(x, endX), min(y, endY), max(x, endX), max(y, endY), color);
+        return;
+    }
     int dx = absolute(endX - x);
     int dy = -absolute(endY - y);
     const int stepX = endX > x ? 1 : -1;
