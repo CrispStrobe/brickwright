@@ -68,9 +68,19 @@ try {
         }
 
         if (is168p) {
+            await page.getByTestId('bw-code-examples-trigger').click();
+            await examples.getByRole('button', {name: 'Add two integer counts', exact: true}).click();
+            await run.click();
+            await serial.filter({hasText: '42'}).waitFor();
+            await page.getByRole('img', {name: 'Stop', exact: true}).click();
+            await serial.waitFor({state: 'detached'});
+            console.log('ATmega168P ran the arithmetic gallery example and printed 42.');
+
             for (const [source, diagnosticPattern] of [
                 ['FOR N%=1 TO 3\nPRINT N%\nNEXT N%\nPRINT 4.25\nEND', /16384 bytes of flash.*[1-9]\d* bytes/],
-                ['PROCpinMode(13,"output")\nPROCdigitalWrite(13,1)\nPROCdelay(250)\nPROCdigitalWrite(13,0)\nPRINT "DONE"\nEND', /flash\/SRAM budget.*static RAM bytes/]
+                // Keep flash below its limit while reserving more than the chip's
+                // 512-byte static allowance. The old GPIO listing fits with GCC 14.1.
+                [`PRINT "${'A'.repeat(600)}"\nEND`, /flash\/SRAM budget.*\([0-9]+\/16384 flash, [0-9]+\/512 static RAM bytes\)/]
             ]) {
                 await typeIntoEditor(page, source);
                 const [response] = await Promise.all([
@@ -88,6 +98,54 @@ try {
             await page.getByRole('img', {name: 'Stop', exact: true}).click();
             await serial.waitFor({state: 'detached'});
             console.log('ATmega168P rejected flash and SRAM overflows, then ran the corrected listing.');
+
+            for (const [title, expected] of [['Drive PB5 high', [true]], ['Pulse PB5 for 250 milliseconds', [true, false]]]) {
+                await page.getByTestId('bw-code-examples-trigger').click();
+                await examples.getByRole('button', {name: title, exact: true}).click();
+                await page.waitForFunction(() => window.__brickwrightStore?.getState().scratchGui.vm.runtime
+                    .circuitBoard?.getLeds().includes('output-led'));
+                await page.evaluate(() => {
+                    const board = window.__brickwrightStore.getState().scratchGui.vm.runtime.circuitBoard;
+                    const transitions = [];
+                    let previous = false;
+                    const read = () => {
+                        const high = board.ledBrightnessNow('output-led') > 0.02;
+                        if (high !== previous) transitions.push(high);
+                        previous = high;
+                    };
+                    board.onChange(read);
+                    window.__avrBasicLed = {board, transitions, dispose: () => board.offChange(read)};
+                });
+                try {
+                    const [response] = await Promise.all([
+                        page.waitForResponse(reply => reply.url() === `${compiler}/${board}` && reply.request().method() === 'POST'),
+                        run.click()
+                    ]);
+                    assert.ok(response.ok(), await response.text());
+                    await page.waitForFunction(length => window.__avrBasicLed.transitions.length >= length, expected.length);
+                    const deadline = await page.evaluate(() => (window.__avrBasicLed.board.getTime() + 300_000_000n).toString());
+                    await page.waitForFunction(end => window.__avrBasicLed.board.getTime() >= BigInt(end), deadline);
+                    const observation = await page.evaluate(() => ({
+                        transitions: window.__avrBasicLed.transitions,
+                        sameBoard: window.__avrBasicLed.board === window.__brickwrightStore.getState().scratchGui.vm.runtime.bwRunBoard,
+                        dock: localStorage.getItem('bw-debug-dock')
+                    }));
+                    assert.deepEqual(observation.transitions, expected, title);
+                    assert.equal(observation.sameBoard, true);
+                    assert.equal(observation.dock, 'off');
+                } finally {
+                    await page.getByRole('img', {name: 'Stop', exact: true}).click();
+                    await page.waitForFunction(() => {
+                        const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+                        return !runtime.bwRunBoard && window.__avrBasicLed.board.ledBrightnessNow('output-led') <= 0.02;
+                    });
+                    await page.evaluate(() => {
+                        window.__avrBasicLed.dispose();
+                        delete window.__avrBasicLed;
+                    });
+                }
+            }
+            console.log('ATmega168P steady output and timed pulse lit the wired LED in Circuit.');
         }
     }
     assert.deepEqual(errors, []);

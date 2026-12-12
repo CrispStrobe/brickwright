@@ -198,8 +198,12 @@ function scenario (name, body, {prefix = '/workbench/', keepCircuitMounted = fal
         } catch (error) {
             record.status = 'failed';
             record.error = error.stack || String(error);
-            if (app) await app.page.screenshot({path: resolve(artifacts,
-                `failure-${report.scenarios.length}.png`), fullPage: true}).catch(() => {});
+            if (app) {
+                record.editorStatus = await app.page.getByTestId('bw-code-editor')
+                    .getAttribute('data-code-operation-status', {timeout: 1000}).catch(() => null);
+                await app.page.screenshot({path: resolve(artifacts,
+                    `failure-${report.scenarios.length}.png`), fullPage: true}).catch(() => {});
+            }
             throw error;
         } finally {
             if (app) {
@@ -625,7 +629,13 @@ END
             window.bwProofClearVdu = canvas => text.delete(canvas);
         });
         const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
-        const readVdu = () => canvas.evaluate(node => window.bwProofReadVdu(node));
+        const readVdu = async () => {
+            await page.waitForFunction(() => {
+                const node = document.querySelector('[data-testid="bw-vdu-terminal"] canvas');
+                return node && window.bwProofReadVdu(node).text.includes('         2');
+            });
+            return canvas.evaluate(node => window.bwProofReadVdu(node));
+        };
         await openCodeFile(page, 'roundtrip.bas', original);
         const portable = page.getByTestId('bw-basic-portable-library');
         assert.equal(await portable.isChecked(), false, 'a newly opened BASIC listing starts in its authored mode');
@@ -1292,7 +1302,13 @@ scenario('production Electron catalogue runs all 36 editions in Code', async (pa
             assert.ok(evidence.requests.some(url => url.endsWith('/electron/' + filename)), filename);
             await page.evaluate(() => { window.meters.length = 0; });
             await page.getByTestId('bw-basic-run').click();
-            for (const line of starterLines[id] || []) {
+            const lines = starterLines[id] || [];
+            const clockPrompts = language === 'de' ? ['Stunde (0-23)', 'Minute (0-59)', 'Sekunde (0-59)'] :
+                ['Hours (0-23)', 'Minutes (0-59)', 'Seconds (0-59)'];
+            for (const [index, line] of lines.entries()) {
+                // A line form can remain mounted across consecutive prompts.
+                // Wait for the new question before sending the next value.
+                if (id === 'clock') await waitForBasicOutput(page, clockPrompts[index]);
                 await sendBasicInput(page, line);
             }
             await focusBasicKeys(page);

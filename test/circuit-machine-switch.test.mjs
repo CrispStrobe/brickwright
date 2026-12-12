@@ -296,3 +296,19 @@ test('STC12 calibration uses the wired P1.4 PWM LED on the seated and flat bench
         }
     }
 });
+
+test('the ATmega168P BASIC LED bench uses the bare chip and both supply pairs', () => {
+    const drawing = sketchBoardCircuit('atmega168p', 'd13');
+    const circuit = Circuit.fromJSON(drawing);
+    assert.equal(circuit.netlistError, null);
+    assert.equal(circuit.parts.find(part => part.id === 'board').params.device, 'atmega168p');
+    const nets = circuit.board.getNets();
+    const connected = (a, ap, b, bp) => nets.some(net =>
+        net.terminals.some(end => end.part === a && end.terminal.toLowerCase() === ap) &&
+        net.terminals.some(end => end.part === b && end.terminal.toLowerCase() === bp));
+    for (const pin of ['vcc', 'avcc']) assert.ok(connected('power', 'vcc', 'board', pin), pin);
+    for (const pin of ['gnd', 'gnd2']) assert.ok(connected('ground', 'gnd', 'board', pin), pin);
+    assert.ok(connected('board', 'd13', 'output-resistor', 'a'));
+    assert.ok(connected('output-resistor', 'b', 'output-led', 'anode'));
+    assert.ok(connected('output-led', 'cathode', 'ground', 'gnd'));
+});

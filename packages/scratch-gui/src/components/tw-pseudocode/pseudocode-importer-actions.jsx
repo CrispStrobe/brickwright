@@ -5912,6 +5912,7 @@ ${document.code}` : document.code;
         const isEsp8266 = esp8266BasicRunAvailable(device);
         if ((!isEsp8266 && !avrBasicRunAvailable(device)) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
+        const circuit = isEsp8266 ? null : this.activeVisualSketchCircuit();
         const build = this.beginCodeBuild(() => this.activeCode(), {allowLanguageSwitch: true});
         if (!build) return;
         this._codeBuild.stopOnCodeStop = true;
@@ -5921,6 +5922,7 @@ ${document.code}` : document.code;
         try {
             const built = isEsp8266 ? await buildEsp8266BasicFirmware(source, build.signal) :
                 await buildAvrBasicFirmware(source, device, build.signal, {lines: true});
+            if (build.current()) circuit?.check();
             if (!build.finish()) return;
             // avr-gcc's line sites give the Code debugger breakpoints and source steps on avr8js.
             const {lines, ...detail} = built;
@@ -5934,8 +5936,15 @@ ${document.code}` : document.code;
                     console.warn('No source map for this AVR image:', error.message);
                 }
             }
-            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
-                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            if (circuit) {
+                detail.keepCircuitView = true;
+                detail.firmware = {...detail.firmware, focusController: false,
+                    wiredBoard: circuit.board, wiredCircuitCurrent: circuit.isCurrent};
+                setCircuitView({fullWidth: true, dock: 'off'});
+            } else {
+                showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                    window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            }
             this.deliverAssembly(detail, null, '');
         } catch (error) {
             if (!build.finish()) return;

@@ -2033,6 +2033,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return session;
     }
 
+    let releaseAvrFirmwarePins;
+
     // ── AVR attach path ─────────────────────────────────────────────────
     // avr8js is pure JS — no WASM, no callback-pointer gymnastics. The
     // adapter drives the board through the same boundary A as emu8051.
@@ -2086,6 +2088,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             hex: built.hex, symbols: built.symbols, clockHz,
             chip: (built.device || stc.device)?.toLowerCase() === 'atmega168p' ? 'atmega168p' : undefined,
         });
+
+        if (wiredBoard && userFirmware.clearOnStop) {
+            // The AVR target resets its CPU on Stop, but its last output
+            // levels stay on the shared circuit until the adapter attaches
+            // again. Release those drives before handing the board back.
+            const chip = avrAdapter.chip;
+            releaseAvrFirmwarePins = () => {
+                if (userFirmware.wiredCircuitCurrent?.() === false) return;
+                for (const [name, pin] of Object.entries(chip.pins)) {
+                    if (!pin.analogOnly && Object.hasOwn(chip.ports, pin.port)) {
+                        wiredBoard.setPin(name, 'input', false);
+                    }
+                }
+            };
+        }
 
         // Wire serial output: each byte from the AVR's USART0 (print
         // statements) accumulates into lines. The snapshot exposes them
@@ -5048,6 +5065,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (runtime.bwRunBoard !== publication.board) return;
         runBoardPublication = null;
         delete runtime.bwRunBoard;
+        releaseAvrFirmwarePins?.();
         if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
     }
 
