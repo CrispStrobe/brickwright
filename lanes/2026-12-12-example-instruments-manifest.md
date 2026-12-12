@@ -17,3 +17,13 @@ and [catalog #303](https://github.com/CrispStrobe/sb3-creator/pull/303).
 The initial catalog opt-in is the RC scope lesson. The KIM-1 gallery keeps
 Controller for its front panel. The app wiring has two focused checks.
 The product rollout needs the landed supplier pins and a combined gallery check.
+
+Follow-up: catalog #303 landed at `20fc14350`. Its complete diff from the
+previous supplier pin is the RC scope index entry, which this branch adopts.
+Circuit UI #227 at `1c04ff9` repairs the CARDIAC verifier's wait for the
+actual loaded circuit and verifies KIM-1 against the Board commit declared
+in package.json. The VPS passed 9 CARDIAC and 17 KIM-1 browser assertions
+and verified the checked-out Board against the installed package. The 14
+workflow pin checks and 8 Instruments behavior checks also passed. The
+automatic Circuit UI checks and the combined Brickwright browser proof
+remain pending.
