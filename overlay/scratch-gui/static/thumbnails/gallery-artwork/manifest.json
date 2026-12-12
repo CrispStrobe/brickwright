@@ -2327,6 +2327,20 @@
       "artwork": "9331ba573ea9a6dc942cfe014cd71a84db64c2cd8bb57722e49932cfa2464c06.svg",
       "bytes": 16165
     },
+    "crisplib-avr-l293d-ack-basic": {
+      "source": "crisplib-avr-l293d/uno.json",
+      "input": "6a1e30381a798ae8a5529a2b8bbd5849ba1dbb4190a802f0d8cd48ebe6b6da16",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "51cf6ac53cdc0b3552ea2c23c7fc25465accd6f8cb405eb309ab384856935399.svg",
+      "bytes": 8642
+    },
+    "crisplib-avr-l293d-ack-pascal": {
+      "source": "crisplib-avr-l293d/uno.json",
+      "input": "6a1e30381a798ae8a5529a2b8bbd5849ba1dbb4190a802f0d8cd48ebe6b6da16",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "51cf6ac53cdc0b3552ea2c23c7fc25465accd6f8cb405eb309ab384856935399.svg",
+      "bytes": 8642
+    },
     "crisplib-avr-l293d-cowgol": {
       "source": "crisplib-avr-l293d/uno.json",
       "input": "6a1e30381a798ae8a5529a2b8bbd5849ba1dbb4190a802f0d8cd48ebe6b6da16",

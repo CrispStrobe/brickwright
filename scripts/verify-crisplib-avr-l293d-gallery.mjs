@@ -4,7 +4,10 @@ import {chromium} from 'playwright';
 import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
 const [url = 'http://127.0.0.1:8621/', ...requested] = process.argv.slice(2);
-const languages = {crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol'};
+const languages = {
+    crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol',
+    'ack-basic': 'ACK EM BASIC', 'ack-pascal': 'ACK Pascal'
+};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});

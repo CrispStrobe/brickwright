@@ -78,6 +78,58 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-avr-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · ACK EM BASIC",
+      "de": "CrispLib AVR L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/ack-basic.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-l293d-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR L293D motor control · ACK Pascal",
+      "de": "CrispLib AVR L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-l293d/uno.json",
+      "arduino-nano": "crisplib-avr-l293d/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-l293d/uno.json",
+      "rom": "crisplib-avr-l293d/ack-pascal.hex",
+      "intro": "crisplib-avr-l293d/intro.md",
+      "introDE": "crisplib-avr-l293d/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-via-l293d-crispbasic",
     "title": {
       "en": "CrispLib 65C02 L293D motor control · CrispBASIC",

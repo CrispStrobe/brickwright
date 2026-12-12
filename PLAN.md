@@ -347,8 +347,9 @@ and its exact board route have passed their supplier replay.
 
 **Definition of done**
 
-- [ ] Launch ACK EM BASIC and ACK Pascal L293D firmware from the Uno and classic Nano picker and rerun the three existing native consumers on both boards.
-- [ ] For each newly qualified micro:bit or STC89 release, open the GPIO and L293D lessons for every admitted language in Chromium. Confirm the intended schematic, CPU, and image, then measure simulated input, output and motor behavior through the normal controls. Exercise Sim, Stop, reset and reopening.
+- [x] Launch ACK EM BASIC and ACK Pascal L293D firmware from the Uno and classic Nano picker and rerun the three existing native consumers on both boards. [Production Chromium and headless replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-atmega328p-l293d-motor-control)
+- [x] Open the STC89 ACK Pascal GPIO and L293D lessons in Chromium. Verify each schematic and image, press the wired button, measure the LED state and motor phases, and confirm the motor enable drops on leaving Sim mode. [STC89 browser replay](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-stc89c52rc-gpio-and-motor-control)
+- [ ] Qualify the remaining STC89 languages and the micro:bit firmware. Use the same gallery controls to check the schematic, CPU, wired input, motor phases, reset and reopening.
 - [ ] The installed package records board, compiler, CrispLib and image revisions. The gallery and per-device documentation advertise the same completed cells, and the wider five-language work remains tracked until its remaining native cells pass.
 
 #### Publish the qualified Circuit work to GitHub main

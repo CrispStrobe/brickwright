@@ -740,15 +740,42 @@ bridge released within 4.1 ms of the simulated timer fault.
 | CrispLogo | 11,082 | 1,274 | `ce2c5934e1ea34798d1d8fe075d1397e9b8c2436d4d5383d8c637f4538d84bb0` |
 | Cowgol | 2,678 | 1,130 | `2cc071a68e974fc64f780bdfedb723d88331a5f86c89b2c43c92326ddfa85170` |
 
-Builds used AVR GCC 9.5.0. ACK EM BASIC and ACK Pascal remain
-qualified on the host Uno circuit. Native AVR builds require an
-ATmega328P startup and runtime in ACK.
+Those three builds used AVR GCC 9.5.0. Both ACK images use the
+ATmega328P reset and fixture runtime from ACK `5f3747592` and the named
+CrispLib functions from `25438d1`. Both passed two cold boots and the same
+wired motor and Timer 1 fault tests on Uno R3 and classic Nano. The
+production Chromium build also passed all ten board and language
+selections through the **Circuit → Examples** chip picker. The ACK
+motor phases were within 0.29 ms of the requested durations. Enable
+returned low within 8.23 ms of the injected timer fault.
+
+| ACK fixture | Flash bytes | Static SRAM bytes | Intel HEX SHA-256 |
+| --- | ---: | ---: | --- |
+| ACK EM BASIC | 9,953 | 60 | `a37be29cc1d6fff662ab53391db963814daa20841b9c932c3973f3cb362aecd1` |
+| ACK Pascal | 9,177 | 54 | `01fc80538b647de2005a6376b466e7eb554e3b5d0865f4ba3385f0ca9ed9c1c7` |
+
+[ACK firmware sources and rebuild commands](https://github.com/CrispStrobe/ack/tree/5f3747592/plat/atmega328p#wired-l293d-motor-probe)
 
 ```sh
 node scripts/verify-crisplib-avr-l293d.mjs uno overlay/scratch-gui/native-examples/crisplib-avr-l293d/logo.hex
-node scripts/verify-crisplib-avr-l293d.mjs nano overlay/scratch-gui/native-examples/crisplib-avr-l293d/logo.hex
+node scripts/verify-crisplib-avr-l293d.mjs nano overlay/scratch-gui/native-examples/crisplib-avr-l293d/ack-pascal.hex
 node scripts/verify-crisplib-avr-l293d-gallery.mjs http://127.0.0.1:8621/
 ```
+
+### Native STC89C52RC GPIO and motor control
+
+The ACK Pascal cards open a wired STC89C52RC circuit with its packaged
+schematic and Intel HEX image. Chromium loaded each card through the
+regular Circuit gallery on a production build. Pressing the wired button
+lit the LED. The motor card ran forward, reverse, brake, and coast. Returning to Build
+mode left enable low.
+
+```sh
+node scripts/verify-crisplib-stc89-gallery.mjs http://127.0.0.1:8621/
+```
+
+[STC89 wiring, sources, and the headless simulator replay](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-circuit.md)
+
 
 ### Native ATmega328P SPI and I²C peripherals
 
