@@ -934,6 +934,47 @@ done
 node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --snapshots
 ```
 
+### Native micro:bit V2 5 V I²C peripherals
+
+The five **CrispLib micro:bit V2 5 V I²C peripherals** cards connect
+P0 and P1 to the 3.3 V side of a bidirectional shifter. The LCD
+backpack, GPIO expander, clock, DAC and EEPROMs use its 5 V side.
+Select **Sim mode** and open the Controller serial console to see
+`I2C OK` after the firmware checks every device.
+
+The wired replay exercised two cold boots and held and released SCL and
+SDA per language. Each cold boot produced 119 bus transfers and four
+repeated STARTs, with 3.747 V at the DAC output. The LCD shows `CRISP`
+and `OK` on separate rows. The writable EEPROM stores 195 at byte
+255 while the write-protected device keeps 255.
+
+Chromium opened all five Circuit cards, loaded each schematic preview
+and ran the attached native firmware. Each card reported `I2C OK` and
+displayed the expected LCD, expander, DAC and EEPROM state.
+
+The micro:bit target follows the matching channels of a wired shifter
+when selecting GPIO feedback. The existing published LabWired engine
+runs the firmware. [Board source](https://github.com/CrispStrobe/bw-board/commit/5e2e2e65534d4488b1c5b6ac2b7e87594ed759e7) ·
+[Supplier CI](https://github.com/CrispStrobe/bw-board/actions/runs/49023902216)
+
+| Firmware | SHA-256 |
+| --- | --- |
+| [ack-basic](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-i2c-peripherals/ack-basic.hex) | `557ece61746f71cd7608cba15e27ba31515fd04b38c75ec53b92e9d31f9cf805` |
+| [crispbasic](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-i2c-peripherals/crispbasic.hex) | `b14c56640bd8118da2ead7e014119c74146127cb734183253474a4d1c00fe9e6` |
+| [logo](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-i2c-peripherals/logo.hex) | `d9d6edff7d4fe70630d0fee24131c2e2a44b4b23f53a3ba3a74c20fe89440ba8` |
+| [cowgol](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-i2c-peripherals/cowgol.hex) | `9942f3c43fd1df9b5fed889acf3b729bc29c42d1aa2573b9124f049f06e33611` |
+| [pascal](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-i2c-peripherals/pascal.hex) | `52df1c7cba9e1b6f2cbd08b573a3f7f7b385807a51bdac4a8dd6942878e34215` |
+
+```sh
+for language in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-microbit-v2-i2c-peripherals/$language.hex" microbit-v2
+done
+node scripts/verify-crisplib-microbit-v2-gallery.mjs http://localhost:8617/ --i2c-peripherals
+```
+
+[Micro:bit wiring, named APIs and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-i2c-peripherals.md)
+
 ### Native micro:bit V2 I²C sensor snapshots
 
 The five **CrispLib micro:bit V2 I²C sensor snapshots** cards wire TCS34725,
