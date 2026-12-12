@@ -39,8 +39,18 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await selectCodeLanguage(page, '🔧 C');
     const cProfile = page.getByTestId('bw-c-profile');
-    await cProfile.selectOption(wasi.action);
+    const freestanding = llvmProfile('wasm32-freestanding').action;
+    await cProfile.selectOption(freestanding);
     assert.deepEqual(requests, [], 'Showing the profile does not download the pack');
+    const waitForStatus = (text, timeout) => page.waitForFunction(value =>
+        document.querySelector('[data-testid=bw-code-editor]')?.dataset.codeOperationStatus?.includes(value),
+    text, {timeout});
+    const editor = page.locator('.cm-content').first();
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText('int main(void) { return 0; }');
+    await page.getByTestId(freestanding).click();
+    await waitForStatus('not installed', 60000);
 
     const options = page.getByTestId('bw-code-primary-download-options');
     if (await options.isVisible()) {
@@ -50,15 +60,13 @@ try {
         await openCodeActions(page);
         await page.getByTestId('bw-code-download-menu-bw-install-llvm-pack').click();
     }
-    const waitForStatus = (text, timeout) => page.waitForFunction(value =>
-        document.querySelector('[data-testid=bw-code-editor]')?.dataset.codeOperationStatus?.includes(value),
-    text, {timeout});
     await waitForStatus('installed and verified', 600000);
     assert.ok(requests.some(request => request.endsWith('/manifest.json')));
     const installedRequests = requests.length;
+    console.log('Installed and verified CrispLLVM ' + pack.version);
+    await cProfile.selectOption(wasi.action);
 
     const picker = page.getByTestId('bw-code-examples-picker');
-    const editor = page.locator('.cm-content').first();
     const load = async id => {
         const example = examplesForCode.find(item => item.id === id);
         assert.ok(example, id);
@@ -89,8 +97,12 @@ try {
             assert.equal(await profile.inputValue(), selection, id);
             await page.getByTestId(run).click();
             await waitForStatus(status, 120000);
-            const rendered = (await page.getByTestId(output).innerText()).trim().replace(/\s+/g, ' ').toUpperCase();
-            assert.equal(rendered, answer, id);
+            const text = await page.getByTestId(output).innerText();
+            const stdout = output === 'bw-code-output' ? text.split('\nProgram exited with code 0\n', 1)[0] : text;
+            const rendered = stdout.trim().replace(/\s+/g, ' ').toUpperCase();
+            // BASIC PRINT A; B joins the two values without a separator.
+            const expectedOutput = selection === BASIC_LLVM_PROFILE && lesson === 'swap' ? '2514' : answer;
+            assert.equal(rendered, expectedOutput, id);
             console.log(`PASS ${id}`);
         }
     }
