@@ -63,6 +63,7 @@ const verbose = flag('verbose');
 
 // ---------------------------------------------------------------- inventory
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim();
 const inventory = value('cases') ? readJson(value('cases')) : JSON.parse(execFileSync(process.execPath,
     [join(ROOT, 'scripts/audit-code-example-coverage.mjs'), '--cases'], {cwd: ROOT, maxBuffer: 1 << 28,
         stdio: ['ignore', 'pipe', 'ignore']}).toString());
@@ -647,6 +648,64 @@ async function simulatorLeds (page) {
     return out;
 }
 
+const avrButtonIds = new Set(['avr-input-follow', 'avr-button-latch']);
+
+async function wireAvrButton (page, machine) {
+    const bare = machine === 'atmega328p';
+    const controller = {
+        id: 'mcu', kind: bare ? 'mcu' : machine.replaceAll('-', '_'),
+        params: bare ? {device: machine} : {}, terminals: bare ? ['PD2', 'PB0'] : ['d2', 'd8'],
+        x: 180, y: 140
+    };
+    const [input, output] = controller.terminals;
+    const parts = [
+        controller,
+        {id: 'qualification-button', kind: 'button', terminals: ['a', 'b'], x: 440, y: 130},
+        {id: 'qualification-resistor', kind: 'resistor', params: {ohms: 330}, terminals: ['a', 'b'], x: 440, y: 220},
+        {id: 'qualification-led', kind: 'led', terminals: ['anode', 'cathode'], x: 540, y: 220},
+        {id: 'ground', kind: 'gnd', terminals: ['gnd'], x: 600, y: 300}
+    ].map(part => ({params: {}, rotation: 0, ...part}));
+    const wires = [
+        ['mcu', input, 'qualification-button', 'a'],
+        ['qualification-button', 'b', 'ground', 'gnd'],
+        ['mcu', output, 'qualification-resistor', 'a'],
+        ['qualification-resistor', 'b', 'qualification-led', 'anode'],
+        ['qualification-led', 'cathode', 'ground', 'gnd']
+    ].map(([from, fromTerminal, to, toTerminal]) => ({from, fromTerminal, to, toTerminal}));
+    await page.evaluate(data => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('AVR button circuit did not load')), 12000);
+        window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
+            data, syncTrainer: false, onLoaded: (ownsCircuit, board) => {
+                clearTimeout(timer);
+                if (ownsCircuit && board?.getLeds().includes('qualification-led')) resolve();
+                else reject(new Error('AVR button circuit has no output LED'));
+            },
+            onError: error => { clearTimeout(timer); reject(error); }
+        }}));
+    }), {vcc: 5, parts, wires});
+}
+
+async function exerciseAvrButton (page, latching) {
+    return page.evaluate(async latch => {
+        const board = window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard;
+        if (!board?.getLeds().includes('qualification-led')) return null;
+        const settle = () => new Promise(resolve => setTimeout(resolve, 350));
+        const light = () => board.ledBrightnessNow('qualification-led') > 0.02;
+        const levels = [light()];
+        try {
+            for (const pressed of [1, 0, 1, 0]) {
+                board.setControl('qualification-button', pressed);
+                await settle();
+                levels.push(light());
+            }
+        } finally {
+            board.setControl('qualification-button', 0);
+        }
+        const expected = latch ? [false, true, true, false, false] : [false, true, false, true, false];
+        return {levels, expected};
+    }, latching);
+}
+
 async function glShots (page, {framesOnly = false} = {}) {
     const out = {};
     const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
@@ -745,6 +804,10 @@ async function runCase (page, row, example, previousText) {
     if (await runButton.isDisabled()) {
         return {...result, reason: 'never-started', detail: `Run (${result.runAction}) is disabled after loading`};
     }
+    const avrButton = row.language === 'asm' && avrButtonIds.has(example.id);
+    const stopBench = row.language === 'basic' && row.profile.includes('circuit') &&
+        /-(ssd1306|servo)-stop$/.exec(example.id)?.[1];
+    if (avrButton) await wireAvrButton(page, row.machine);
     const baseline = await page.evaluate(() => window.__bwMatrix.start());
     const glBefore = await glShots(page);
     const ledsBefore = await simulatorLeds(page);
@@ -766,6 +829,27 @@ async function runCase (page, row, example, previousText) {
     let stimulated = false, serialSent = false;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
+        if (stopBench) {
+            const active = await page.evaluate(bench => {
+                const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+                const board = runtime?.bwCrispBasicSimulation?.board;
+                const part = board?.getDeviceState(bench === 'servo' ? 'servo' : 'oled');
+                return bench === 'servo' ? part?.signal === 'pulse' :
+                    part?.displayOn && [24, 36, 66, 129].every((byte, index) => part.fb?.[380 + index] === byte);
+            }, stopBench).catch(() => false);
+            if (active) {
+                await page.getByTestId('bw-crispbasic-stop').click();
+                await page.waitForFunction(() => {
+                    const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+                    const board = runtime.circuitBoard;
+                    return board && !runtime.bwCrispBasicSimulation && !board._externalClock && !board.isPowered();
+                }, undefined, {timeout: 10000});
+                result.notes.push(`stopped an active ${stopBench} and verified board power, clock and ownership were released`);
+                result.stoppedPeripheral = stopBench;
+                observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
+                break;
+            }
+        }
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
             shotTaken = true;
             mkdirSync(shotDir, {recursive: true});
@@ -836,7 +920,15 @@ async function runCase (page, row, example, previousText) {
         // Input-driven programs on the micro:bit / Calliope simulator: press
         // A with P0 touched, then B, as a learner would (the simulator takes
         // set_value only from its parent window).
-        if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000) {
+        if (avrButton && !stimulated && Date.now() - clickedAt > 4000) {
+            const evidence = await exerciseAvrButton(page, example.id === 'avr-button-latch');
+            if (evidence) {
+                stimulated = true;
+                result.avrButton = evidence;
+                result.notes.push('stimulus: pressed and released the wired AVR button twice');
+            }
+        }
+        if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000 && !avrButton) {
             const sims = page.locator('iframe[src*="microbit-sim"]');
             if (await sims.count()) {
                 stimulated = true;
@@ -892,7 +984,7 @@ async function runCase (page, row, example, previousText) {
             observed.changedCanvases.length || frameChanged;
         if (signal && !sawSignalAt) sawSignalAt = Date.now();
         // Collect a little more after the first signal, then stop early.
-        if (sawSignalAt && Date.now() - sawSignalAt > 2500) break;
+        if (sawSignalAt && Date.now() - sawSignalAt > 2500 && !stopBench && (!avrButton || stimulated)) break;
         if (!signal && observed.errors.length && Date.now() - clickedAt > 3000) {
             const busy = await editor(page).getAttribute('data-code-operation-status').catch(() => '');
             if (!/compil|build|assembl|load|boot|start/i.test(busy || '')) break;
@@ -955,7 +1047,14 @@ async function runCase (page, row, example, previousText) {
     } else if (runClicked && wanted && !wanted.includes(runClicked.fields.action) && !(row.language === 'pseudocode' && runClicked.fields.action === 'stage')) {
         result.reason = 'wrong-route';
         result.detail = `Run used ${runClicked.fields.action}, expected ${wanted.join('|')}`;
-    } else if (hasOutput && !errorText.length) {
+    } else if (avrButton && !result.avrButton?.expected.every((level, index) => level === result.avrButton.levels[index])) {
+        result.reason = 'empty-output';
+        result.detail = result.avrButton ? `wired LED sequence ${result.avrButton.levels.join(', ')} did not match ${result.avrButton.expected.join(', ')}` :
+            'the running AVR never attached to the wired button circuit';
+    } else if (stopBench && !result.stoppedPeripheral && !errorText.length) {
+        result.reason = 'empty-output';
+        result.detail = `no active ${stopBench} observed before the Stop deadline`;
+    } else if ((hasOutput || avrButton || result.stoppedPeripheral) && !errorText.length) {
         result.status = 'pass';
     } else if (hasOutput && errorText.length && !result.signals.fresh.length && !result.signals.said.length &&
         !result.signals.leds && !result.signals.board) {
@@ -1050,12 +1149,14 @@ async function waitForLoad () {
 // ---------------------------------------------------------------- main
 mkdirSync(dirname(outPath), {recursive: true});
 const streamPath = `${outPath}.jsonl`;
-const done = new Set(existsSync(streamPath) && flag('resume') ? readFileSync(streamPath, 'utf8').split('\n').filter(Boolean)
-    .map(line => { const item = JSON.parse(line); return `${item.route}|${item.id}`; }) : []);
+const results = existsSync(streamPath) && flag('resume') ? readFileSync(streamPath, 'utf8').split('\n').filter(Boolean)
+    .map(line => JSON.parse(line)) : [];
+assert.ok(results.every(item => item.sourceRevision === sourceRevision), 'Existing shard results are for a different source revision');
+const done = new Set(results.map(item => `${item.route}|${item.id}`));
 if (!flag('resume')) writeFileSync(streamPath, '');
-const results = [];
 const record = result => {
     delete result.nextPrevious;
+    result.sourceRevision = sourceRevision;
     results.push(result);
     appendFileSync(streamPath, `${JSON.stringify(result)}\n`);
     const tag = result.status === 'pass' ? 'PASS' : result.status === 'unavailable' ? 'UNAV' : 'FAIL';
@@ -1155,7 +1256,7 @@ try {
     for (const result of results) summary[result.status]++;
     const byReason = {};
     for (const result of results.filter(item => item.status === 'fail')) byReason[result.reason] = (byReason[result.reason] || 0) + 1;
-    writeFileSync(outPath, JSON.stringify({url, shard: `${shardIndex}/${shardCount}`, routes: rows.map(routeKey),
+    writeFileSync(outPath, JSON.stringify({url, sourceRevision, shard: `${shardIndex}/${shardCount}`, routes: rows.map(routeKey),
         startedAt: new Date(startedAt).toISOString(), seconds: Math.round((Date.now() - startedAt) / 1000),
         summary, byReason, results}, null, 1));
     console.log(`done in ${Math.round((Date.now() - startedAt) / 1000)} s: ${JSON.stringify(summary)} ${JSON.stringify(byReason)}`);

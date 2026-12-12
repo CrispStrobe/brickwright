@@ -324,8 +324,12 @@ ${CRISP_BASIC_CIRCUIT_BINDINGS.hd44780}`;
     }
     const lines = bench === 'bmp280' ? ['clBmpReady%=0'] : [];
     const sensor = Object.hasOwn(i2cSensorFixtures, bench);
+    // Let the learner stop with the drawing or last servo position still
+    // visible. Repeating the entire transaction consumed the solver or host
+    // request budget before the Stop action could be exercised.
+    const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
     if (sensor) lines.push('clSensorReady%=0:clSensorAllocated%=0');
-    if (repeat) lines.push('FOR repeatCount%=1 TO 60');
+    if (repeat && !holdForStop) lines.push('FOR repeatCount%=1 TO 60');
     for (const {comment, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
@@ -339,7 +343,8 @@ ${CRISP_BASIC_CIRCUIT_BINDINGS.hd44780}`;
                 `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
         }
     }
-    if (repeat) lines.push('NEXT repeatCount%');
+    if (repeat && !holdForStop) lines.push('NEXT repeatCount%');
+    if (holdForStop) lines.push('INPUT "Press Enter to finish, or click Stop" stopRelease$');
     const source = CRISP_BASIC_CIRCUIT_BINDINGS[sensor ? 'sensors' : bench === 'bus-held' ? 'pcf8574' : bench];
     lines.push('PRINT "CIRCUIT OK"', 'END', '', source, '');
     return lines.join('\n');

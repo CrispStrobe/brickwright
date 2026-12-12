@@ -28,6 +28,32 @@ const load = async (page, title) => {
     await picker.waitFor({state: 'hidden'});
 };
 const circuit = page => page.locator('[data-bw-circuit-stage-slot]:visible');
+async function checkHeaderWires (page, partId, terminals) {
+    const canvas = circuit(page).locator('[data-canvas-svg]');
+    await canvas.locator(`[data-terminal-dot="${partId}:${terminals[0]}"] circle`).first().waitFor();
+    const ends = await canvas.evaluate((svg, {id, pins}) => {
+        const endpoint = (wire, side) => typeof wire[side] === 'string' ?
+            {part: wire[side], terminal: wire[`${side}Terminal`]} : wire[side];
+        return pins.map(pin => {
+            const dot = svg.querySelector(`[data-terminal-dot="${id}:${pin}"] circle`);
+            const errors = [];
+            for (const wire of window.__circuit.wires) {
+                for (const side of ['from', 'to']) {
+                    const end = endpoint(wire, side);
+                    if (end?.part !== id || end.terminal.toLowerCase() !== pin) continue;
+                    const path = svg.querySelector(`[data-wire="${wire.id}"] path`);
+                    const point = path?.getPointAtLength(side === 'from' ? 0 : path.getTotalLength());
+                    errors.push(dot && point ? Math.hypot(point.x - dot.cx.baseVal.value, point.y - dot.cy.baseVal.value) : null);
+                }
+            }
+            return {pin, errors};
+        });
+    }, {id: partId, pins: terminals});
+    for (const {pin, errors} of ends) {
+        assert.ok(errors.length && errors.every(distance => distance !== null && distance < 1),
+            `${partId}.${pin} wire end(s) miss the rendered header: ${JSON.stringify(errors)}`);
+    }
+}
 const selectRun = async (page, id) => {
     const choices = page.getByTestId('bw-code-primary-run-options');
     if (await choices.inputValue() !== id) await choices.selectOption(id);
@@ -116,17 +142,7 @@ const cases = {
         await chooseMachine(page, 'arduino-mega');
         await load(page, 'Blink an LED (Arduino Mega)');
         await code(page).getByText(/PIN led1 = D13 OUTPUT/).waitFor();
-        const canvas = circuit(page).locator('[data-canvas-svg]');
-        const header = canvas.locator('[data-terminal-dot="mega1:d13"] circle').first();
-        await header.waitFor();
-        const joint = await header.evaluate(dot => {
-            const wire = window.__circuit.wires.find(item => item.from.part === 'mega1' &&
-                item.from.terminal === 'd13' && item.to.part === 'led1');
-            const path = dot.closest('svg').querySelector(`[data-wire="${wire?.id}"] path`);
-            const start = path?.getPointAtLength(0);
-            return start && Math.hypot(start.x - dot.cx.baseVal.value, start.y - dot.cy.baseVal.value);
-        });
-        assert.ok(joint !== null && joint < 1, `D13 wire starts ${joint} units from the header`);
+        await checkHeaderWires(page, 'mega1', ['d13']);
         await page.getByTestId('bw-code-primary-run').click();
         const face = circuit(page).locator('wokwi-arduino-mega');
         const levels = await face.evaluate(boardFace => new Promise(resolve => {
@@ -146,6 +162,30 @@ const cases = {
             sample();
         }));
         assert.deepEqual(levels, {on: true, offAfterOn: true, onboard: true});
+    },
+    async 'mega-headers' (page) {
+        await chooseMachine(page, 'arduino-mega');
+        for (const [id, title, pins] of [
+            ['mega01-blink', 'Blink an LED (Arduino Mega)', ['d13']],
+            ['mega02-adc-print', '16-channel ADC print (Arduino Mega)', ['a9']],
+            ['mega03-port-current', '8-LED port walker (Arduino Mega)', Array.from({length: 8}, (_, i) => `d${22 + i}`)]
+        ]) {
+            await load(page, title);
+            await checkHeaderWires(page, 'mega1', pins);
+            await page.evaluate(async exampleId => {
+                const response = await fetch(`examples/${exampleId}/circuit-flat.json`);
+                if (!response.ok) throw new Error(`Flat circuit could not load: ${response.status}`);
+                const data = await response.json();
+                await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error('Flat circuit did not mount')), 10000);
+                    window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
+                        data, onLoaded: () => {clearTimeout(timer); resolve();},
+                        onError: error => {clearTimeout(timer); reject(error);}
+                    }}));
+                });
+            }, id);
+            await checkHeaderWires(page, 'mega1', pins);
+        }
     },
     async reaction (page) {
         await chooseMachine(page, 'arduino-uno');
