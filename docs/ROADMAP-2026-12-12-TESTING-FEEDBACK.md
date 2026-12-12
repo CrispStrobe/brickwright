@@ -188,19 +188,34 @@ is re-synced, and 08-led-chaser-595 agrees on nano and pico.
 
 ## E. Sibling repositories
 
-**E1 — bw-circuit-ui KIM-1 Circuits is still red.** The pin half was fixed in
-#220 (merged): the workflow now checks out the commit `package.json` pins, and
-that step passes. It now fails later, in `scripts/verify-kim1.mjs`, which times
-out waiting for `[data-kim1-panel]`.
-Reproduced locally on 2026-12-12 (vite on :3158, the shared Chromium, Node 26):
-the palette button places a part (`data-part-id="kim-1_9"`, `data-art-loaded`
-true) but no `[data-kim1-panel]` appears, even after selecting the part. The
-palette entry knows `kind: 'kim-1'` and `CircuitDesigner` renders the panel from
-`kim1s = parts.filter(p => p.kind === KIM1_KIND)` inside the instruments column,
-so the placed part is not reaching the `parts` prop that column reads — a state
-wiring bug in the designer, not a pin or asset problem.
-Done when: placing a KIM-1 from the palette shows its panel, the gate is green
-on master, and a regression test covers "place from palette → panel visible".
+**E1 — bw-circuit-ui: the instruments column could not be reopened.**
+Cause found 2026-12-12 and fixed in bw-circuit-ui #226 (merged a394ca6): the
+designer's `rightOpen` started as `!!debuggerOn` and the collapse button's
+`setRightOpen(false)` was the *only* call in the file, so the instruments column
+was one-way. A KIM-1 (or CARDIAC, Microtronic, CP1) placed from the palette drew
+its part on the canvas and no panel could ever appear — the gate's
+`[data-kim1-panel]` timeout. Placing or selecting a trainer now opens the
+column, which is what test/run-keeps-instruments-closed.test.js already
+described ("panels that need it still open it when they appear").
+Still open in bw-circuit-ui, with evidence:
+- `verify-cardiac.mjs` now fails later, at `[data-cardiac-panel]` in its
+  two-machine section (the panel is simply not on screen), and its `.first()`
+  panel for the earlier section is the *code* variant, which carries no
+  "Open wired I/O example" button — that gate needs the same "open the column"
+  step for both sections.
+- `verify-kim1.mjs` reaches the designer panel and stops waiting for that same
+  wired-example button, so the button is only rendered by the full/designer
+  variant, not by whichever panel the gate picks first.
+- Both gates still hardcode `[data-…-panel="one"]` in their later sections; that
+  id is real for the two-machine demo circuit, so it is not the bug — but the
+  cardiac gate's `.first()` picking a code-variant panel is.
+- bw-circuit-ui's own CI is red on master independently of this: `ngspice:
+  command not found` in the "test" job and "all workflow files reject new
+  unpinned checkout or raw clone sites".
+Done when: both browser gates open the instruments column before looking for a
+trainer panel (and read the designer panel, not the code variant), the cardiac
+and KIM-1 jobs are green in CI, and a regression test covers "place from palette
+→ panel visible".
 
 **E2 — bw-board #868.** i80386 SingleStepTests remainder (draft).
 Done when its own CI is green and the pin is moved with it.
