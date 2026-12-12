@@ -14,6 +14,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {starterKeys, starterLines, starterWorkshops, observeStarterHeadings} from './lib/crispbasic-electron-journeys.mjs';
 import {monitorAudio} from '../packages/crisp-basic/tests/helpers/electron-starter-browser.mjs';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = resolve(root, process.env.CRISP_BASIC_GUI_BUILD || 'packages/scratch-gui/build');
@@ -169,6 +170,7 @@ async function appPage (prefix = '/workbench/', keepCircuitMounted = false, enab
         }
     }, {keepCircuitMounted, enableCad});
     try {
+        await captureControllerVdu(page);
         await page.goto(`${origin}${prefix}`, {waitUntil: 'domcontentloaded', timeout: 60000});
         await page.waitForFunction(() => Boolean(window.__brickwrightStore?.getState?.()?.scratchGui?.vm?.runtime),
             null, {timeout: 60000});
@@ -211,12 +213,67 @@ function scenario (name, body, {prefix = '/workbench/', keepCircuitMounted = fal
 // CrispBASIC in app, or on a simulated board the Circuit host can drive.
 const BROWSER_BASIC_PROFILE = /^crispbasic(-circuit)?$/;
 
+const basicInputForm = page => page.locator(
+    '[data-testid="bw-screen-face-line"], [data-testid="bw-crispbasic-input-form"]');
+const basicInput = page => basicInputForm(page).locator('input');
+const sendBasicInput = async (page, text) => {
+    await basicInput(page).fill(text);
+    await basicInputForm(page).locator('button[type="submit"]').click();
+};
+
+async function focusBasicKeys (page) {
+    await page.waitForFunction(() => window.__bwProductionBasicVdu?.screen?.inputMethod === 'key');
+    await page.locator('[data-testid="bw-screen-face"][tabindex="0"]')
+        .filter({has: page.getByTestId('bw-controller-code-display')}).click();
+}
+
+// Read the exact VDU byte stream at the Controller handoff, including CR/LF
+// and control bytes. Pixel and text painting are checked separately below.
+async function observeBasicOutput (page) {
+    await page.waitForFunction(() => typeof window.bwMountCodeDisplay === 'function');
+    await page.evaluate(() => {
+        if (window.__bwProductionBasicVdu) return;
+        const probe = window.__bwProductionBasicVdu = {screen: null};
+        const mount = window.bwMountCodeDisplay;
+        window.bwMountCodeDisplay = display => {
+            const handle = mount(display);
+            if (!display.vdu || !handle) return handle;
+            const screen = {output: display.output, inputMethod: display.inputMethod};
+            probe.screen = screen;
+            return {
+                ...handle,
+                update (patch) {
+                    const result = handle.update(patch);
+                    if (Object.hasOwn(patch, 'output')) screen.output = patch.output;
+                    if (Object.hasOwn(patch, 'inputMethod')) screen.inputMethod = patch.inputMethod;
+                    return result;
+                },
+                close () {
+                    const result = handle.close();
+                    if (probe.screen === screen) probe.screen = null;
+                    return result;
+                }
+            };
+        };
+    });
+}
+
+const basicOutput = page => page.evaluate(() => window.__bwProductionBasicVdu?.screen?.output ??
+    document.querySelector('[data-testid="bw-basic-output"]')?.textContent);
+
+const waitForBasicOutput = (page, text, timeout = 30000) => page.waitForFunction(expected => {
+    const output = window.__bwProductionBasicVdu?.screen?.output ??
+        document.querySelector('[data-testid="bw-basic-output"]')?.textContent;
+    return output?.includes(expected);
+}, text, {timeout});
+
 async function codeTab (page, {basic = true} = {}) {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-code-editor').locator('.cm-content').waitFor({state: 'visible'});
     if (basic) {
         await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
+        await observeBasicOutput(page);
         assert.match(await page.getByTestId('bw-basic-profile').inputValue(), BROWSER_BASIC_PROFILE);
     }
 }
@@ -283,11 +340,12 @@ async function runSource (page, source) {
     await editSource(page, source);
     await page.getByTestId('bw-basic-run').click();
     await finished(page);
-    return page.evaluate(() => ({
-        output: document.querySelector('[data-testid="bw-basic-output"]')?.textContent,
+    const output = await basicOutput(page);
+    return page.evaluate(output => ({
+        output,
         status: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus,
         diagnostic: document.querySelector('[data-testid="bw-crispbasic-diagnostic"]')?.textContent || null
-    }));
+    }), output);
 }
 
 async function successfulOutput (page, source, expected) {
@@ -457,8 +515,8 @@ function cadState (page) {
 
 async function cadInputGate (page, prompt) {
     await page.getByTestId('bw-basic-run').click();
-    await page.getByTestId('bw-basic-output').filter({hasText: prompt}).waitFor({timeout: 120000});
-    await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+    await waitForBasicOutput(page, prompt, 120000);
+    await basicInput(page).waitFor({state: 'visible'});
     const state = await cadState(page);
     assert.equal(state.owner, true);
     assert.equal(state.lease, true);
@@ -468,8 +526,7 @@ async function cadInputGate (page, prompt) {
 }
 
 async function continueCadInput (page) {
-    await page.getByTestId('bw-crispbasic-input').fill('continue');
-    await page.getByTestId('bw-crispbasic-send').click();
+    await sendBasicInput(page, 'continue');
 }
 
 async function assertCadReleased (page, design) {
@@ -512,7 +569,8 @@ scenario('production CodeMirror generates BBC BASIC from blocks and loads the in
         assert.equal(await page.getByTestId('bw-crispbasic-connect-circuit').isChecked(), false);
         await page.getByTestId('bw-basic-run').click();
         await finished(page);
-        assert.equal(await page.getByTestId('bw-basic-output').textContent(), 'PRODUCTION\r\nX\r\nX\r\nX\r\n');
+        await waitForControllerVdu(page, 'PRODUCTION');
+        assert.equal(await basicOutput(page), 'PRODUCTION\r\nX\r\nX\r\nX\r\n');
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
         for (const suffix of ['browser.mjs', 'src/wasm-worker.mjs', 'wasm/crispbasic.mjs', 'wasm/crispbasic.wasm']) {
             assert.ok(evidence.requests.some(url => url.endsWith(`/static/crispbasic/${suffix}`)), `missing runtime request: ${suffix}`);
@@ -603,6 +661,7 @@ END
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
+        await observeBasicOutput(page);
         assert.match(await page.getByTestId('bw-basic-profile').inputValue(), BROWSER_BASIC_PROFILE);
         assert.equal(await page.getByTestId('bw-basic-portable-library').isChecked(), true);
         record.regenerated = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
@@ -672,14 +731,13 @@ WHEN flag clicked:
         assert.equal(idle.lease, false, 'generation took the simulation clock before Run');
         if (!hostProfile) await connected.check();
         await page.getByTestId('bw-basic-run').click();
-        await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+        await basicInput(page).waitFor({state: 'visible'});
         const before = await boardState(page);
         assert.equal(before.owner, true);
         assert.equal(before.lease, true);
-        await page.getByTestId('bw-crispbasic-input').fill('start');
-        await page.getByTestId('bw-crispbasic-send').click();
-        await page.getByTestId('bw-basic-output').filter({hasText: 'finish gate'}).waitFor();
-        await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+        await sendBasicInput(page, 'start');
+        await waitForBasicOutput(page, 'finish gate');
+        await basicInput(page).waitFor({state: 'visible'});
         const observed = await boardState(page);
         assert.equal(observed.owner, true);
         assert.equal(observed.lease, true);
@@ -688,10 +746,9 @@ WHEN flag clicked:
         assert.ok(observed.currentMa > 10 && observed.currentMa < 16, JSON.stringify(observed));
         await delay(40);
         assert.equal((await boardState(page)).timeNs, observed.timeNs, 'INPUT must hold the owned simulation clock');
-        await page.getByTestId('bw-crispbasic-input').fill('finish');
-        await page.getByTestId('bw-crispbasic-send').click();
+        await sendBasicInput(page, 'finish');
         await finished(page);
-        assert.equal(await page.getByTestId('bw-basic-output').textContent(),
+        assert.equal(await basicOutput(page),
             'PORTABLE GENERATOR\r\nstart gate\r\n? \r\n         0\r\n        25\r\n         0\r\nfinish gate\r\n? \r\n');
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
         const released = await boardState(page);
@@ -757,8 +814,8 @@ WHEN flag clicked:
         await page.getByTestId('bw-basic-run').click();
         record.observations = [];
         for (const [prompt, requested] of [['written high', true], ['toggled low', false], ['toggled high', true]]) {
-            await page.getByTestId('bw-basic-output').filter({hasText: prompt}).waitFor();
-            await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+            await waitForBasicOutput(page, prompt);
+            await basicInput(page).waitFor({state: 'visible'});
             const observed = await boardState(page);
             const pin = observed.pins.find(value => value.pin.toLowerCase() === 'd13');
             assert.equal(pin.mode, 'pushpull');
@@ -773,12 +830,11 @@ WHEN flag clicked:
             if (record.observations.length) assert.equal(observed.timeNs, record.observations[0].timeNs,
                 'toggle and INPUT must not advance the owned circuit clock');
             record.observations.push(observed);
-            await page.getByTestId('bw-crispbasic-input').fill('continue');
-            await page.getByTestId('bw-crispbasic-send').click();
+            await sendBasicInput(page, 'continue');
         }
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
-        assert.equal(await page.getByTestId('bw-basic-output').textContent(),
+        assert.equal(await basicOutput(page),
             'LATCH TOGGLE\r\n         1\r\nwritten high\r\n? \r\n         1\r\ntoggled low\r\n? \r\n         1\r\ntoggled high\r\n? \r\n');
         record.released = await boardState(page);
         assert.equal(record.released.owner, false);
@@ -838,12 +894,12 @@ scenario('production file import preserves error lines, Latin-1 and recursive in
     await successfulOutput(page, 'PRINT "é"\nVDU 128,255\nEND\n', 'é\r\n\x80\xff');
     await editSource(page, 'PRINT FNask(3)\nEND\nDEF FNask(n%)\nLOCAL a$\nIF n%>0 THEN =FNask(n%-1)\nINPUT "" a$\n=a$\n');
     await page.getByTestId('bw-basic-run').click();
-    await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
-    await page.getByTestId('bw-crispbasic-input').fill('Ada');
-    await page.getByTestId('bw-crispbasic-send').click();
+    await basicInput(page).waitFor({state: 'visible'});
+    await page.getByTestId('bw-screen-face-line').waitFor({state: 'visible'});
+    await sendBasicInput(page, 'Ada');
     await finished(page);
-    assert.equal(await page.getByTestId('bw-basic-output').textContent(), '\r\nAda\r\n');
-    assert.equal(await page.getByTestId('bw-crispbasic-input-form').count(), 0);
+    assert.equal(await basicOutput(page), '\r\nAda\r\n');
+    assert.equal(await basicInputForm(page).count(), 0);
     assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
 });
 
@@ -884,7 +940,7 @@ scenario('production Stop interrupts a tight interpreter loop and Reset permits 
     await page.getByTestId('bw-code-actions-trigger').click();
     await page.getByTestId('bw-crispbasic-reset').click();
     await waitForCodeStatus(page, 'CrispBASIC reset.');
-    assert.equal(await page.getByTestId('bw-basic-output').textContent(), '…');
+    assert.equal(await basicOutput(page), '…');
     assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
     await successfulOutput(page, 'PRINT "fresh production run"\nEND\n', 'fresh production run\r\n');
 });
@@ -900,7 +956,7 @@ scenario('production Circuit import connects the displayed electrical solver and
             'PROCpinMode(2,"input-pullup")\nPRINT STR$(FNdigitalRead(2))\nPROCdelay(25)\n' +
             'PRINT STR$(FNmillis)\nINPUT "" a$\nEND\n');
         await page.getByTestId('bw-basic-run').click();
-        await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+        await basicInput(page).waitFor({state: 'visible'});
         const paused = await boardState(page);
         paused.currentMa = await page.evaluate(() => -window.__board.branchCurrent('led', 'anode') * 1000);
         assert.equal(paused.sameDisplayedBoard, true);
@@ -908,12 +964,11 @@ scenario('production Circuit import connects the displayed electrical solver and
         assert.equal(paused.lease, true);
         assert.ok(paused.currentMa > 10 && paused.currentMa < 16, JSON.stringify(paused));
         assert.equal(await checkbox.isDisabled(), true);
-        assert.equal(await page.getByTestId('bw-basic-output').textContent(), '0\r\n1\r\n25\r\n');
+        assert.equal(await basicOutput(page), '0\r\n1\r\n25\r\n');
         // INPUT is a stable observation point: it must not advance solver time.
         await delay(40);
         assert.equal((await boardState(page)).timeNs, paused.timeNs);
-        await page.getByTestId('bw-crispbasic-input').fill('continue');
-        await page.getByTestId('bw-crispbasic-send').click();
+        await sendBasicInput(page, 'continue');
         await finished(page);
         const released = await boardState(page);
         assert.equal(released.lease, false);
@@ -934,7 +989,7 @@ scenario('production Circuit Stop and circuit-file replacement revoke a waiting 
         const source = 'PROCpinMode(13,"output")\nPROCdigitalWrite(13,1)\nINPUT "" a$\nPRINT "late"\nEND\n';
         await editSource(page, source);
         await page.getByTestId('bw-basic-run').click();
-        await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+        await basicInput(page).waitFor({state: 'visible'});
         await page.getByTestId('bw-crispbasic-stop').click();
         await finished(page);
         const stopped = await boardState(page);
@@ -944,11 +999,11 @@ scenario('production Circuit Stop and circuit-file replacement revoke a waiting 
         assert.equal(stopped.inputs, true);
         await noInterpreterWorkers(page);
         await page.getByTestId('bw-basic-run').click();
-        await page.getByTestId('bw-crispbasic-input').waitFor({state: 'visible'});
+        await basicInput(page).waitFor({state: 'visible'});
         const oldBoard = await page.evaluateHandle(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.circuitBoard);
         try {
             await openCircuit(page, '-replacement', {beforeImport: async () => {
-                assert.equal(await page.getByTestId('bw-crispbasic-input-form').count(), 1,
+                assert.equal(await basicInputForm(page).count(), 1,
                     'tab navigation canceled the run before circuit replacement');
                 const beforeImport = await boardState(page);
                 record.cleanup.beforeImport = beforeImport;
@@ -971,7 +1026,7 @@ scenario('production Circuit Stop and circuit-file replacement revoke a waiting 
             assert.equal(replaced.lease, false);
             assert.equal(replaced.inputs, true);
             assert.ok(replaced.partIds.includes('uno-replacement'));
-            assert.ok(!(await page.getByTestId('bw-basic-output').textContent()).includes('late'));
+            assert.ok(!(await basicOutput(page)).includes('late'));
             await noInterpreterWorkers(page);
             await successfulOutput(page, 'PRINT STR$(FNmillis)\nEND\n', '0\r\n');
         } finally { await oldBoard.dispose(); }
@@ -993,7 +1048,7 @@ scenario('production BASIC drives the shipped Scout project and a second run res
             await finished(page);
             assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
             assert.equal(await codeStatus(page), 'Completed.');
-            const output = await page.getByTestId('bw-basic-output').textContent();
+            const output = await basicOutput(page);
             assert.match(output, /Elapsed ms:\s*205\r\n/);
             assert.match(output, /Encoder:\s*[01]\r\n/);
             const settled = await assertCadReleased(page, design);
@@ -1048,7 +1103,7 @@ scenario('production BASIC Stop releases pins and motor ownership without discar
         await continueCadInput(page);
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
-        assert.match(await page.getByTestId('bw-basic-output').textContent(), /Elapsed ms:\s*205\r\n/);
+        assert.match(await basicOutput(page), /Elapsed ms:\s*205\r\n/);
         const settled = await assertCadReleased(page, design);
         assert.equal(settled.probe.releases.length, 2);
         assert.equal(settled.probe.steps - resumed.probe.steps, 41);
@@ -1172,7 +1227,7 @@ scenario('production Electron lessons persist across language changes, reload an
         };
         const play = async (...keys) => {
             await page.getByTestId('bw-basic-run').click();
-            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            await focusBasicKeys(page);
             assert.equal(await slot.isDisabled(), true);
             for (const key of keys) await page.keyboard.press(key);
             const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
@@ -1238,10 +1293,9 @@ scenario('production Electron catalogue runs all 36 editions in Code', async (pa
             await page.evaluate(() => { window.meters.length = 0; });
             await page.getByTestId('bw-basic-run').click();
             for (const line of starterLines[id] || []) {
-                await page.getByTestId('bw-crispbasic-input').fill(line);
-                await page.getByTestId('bw-crispbasic-send').click();
+                await sendBasicInput(page, line);
             }
-            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            await focusBasicKeys(page);
             for (const key of keys) await press(key);
             if (['piano', 'bugzap', 'gomoku'].includes(id)) {
                 await page.waitForFunction(() => window.peak() > 0.005, null, {timeout: 5000});
@@ -1274,7 +1328,7 @@ scenario('production Electron catalogue runs all 36 editions in Code', async (pa
             await waitForCodeStatus(page, controls[filename]);
             await page.evaluate(() => { window.starterText = ''; });
             await page.getByTestId('bw-basic-run').click();
-            await page.getByTestId('bw-crispbasic-direct-keys').click();
+            await focusBasicKeys(page);
             for (const key of workshop.keys) await press(key);
             await page.waitForFunction(title => window.starterText.includes(title), workshop[language], {timeout: 5000});
             assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0, filename);
