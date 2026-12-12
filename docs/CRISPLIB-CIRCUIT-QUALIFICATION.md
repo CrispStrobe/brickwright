@@ -95,7 +95,13 @@ images for all 16 profiles. Two actual exports using the Uno L293D recipe
 were rebuilt with AVR GCC and imported by the same result reader. Wired
 bw-board replay measured 200.05 ms and 320.05 ms of forward motion for the
 two edits. Both replays also checked reverse, brake, coast, and enable
-release after a Timer 1 fault. The gallery catalog passed all seven tests.
+release after a Timer 1 fault. The same export and import reader rebuilt
+and checked two STM32F030 programs. The LCD displayed `BRICKLAB` on
+both cold boots, with the other three rows preserved, and reported an
+injected character-write NACK. The TCS34725 edit read the red channel
+and confirmed 256 counts through the named API. Its ten I²C frames also
+contained 50,000 clear counts and the other original fixture values.
+The gallery catalog passed all seven tests.
 
 The full editor import, Stop, project save and reopen checks remain open
 in [Circuit delivery tasks](../PLAN.md#circuit-delivery-tasks).
