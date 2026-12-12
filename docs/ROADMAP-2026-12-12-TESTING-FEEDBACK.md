@@ -107,6 +107,18 @@ Done when: a run stopped, closed or replaced by a machine switch leaves no
 worker ticking (`top -l 120 -pid <pid>` after Stop), and the start screen
 stays under 5 % for ten minutes with the Code tab open.
 
+**B9 — The four Electron workshop shortcuts must still run from the gallery.**
+`scripts/verify-crispbasic-browser.mjs` "the four workshop shortcuts draw
+translated headings in the Code preview" (keyboard, dodgems, bugzap,
+marslander, en + de) times out at 60 s on the integrated tree, while the rest of
+that suite passes (39 of 40 tests green locally on 55fa4c75). The test waits for
+`basicFilename === '<id>-<lang>.bas'` and then for the lesson to stop after `q`;
+the merged importer derives that filename as `z80 ? <lang>-<id>.bas : <id>-<lang>.bas`
+(pseudocode-importer.jsx:11912), so the likely cause is the merged gallery
+routing these workshops through the Z80 branch.
+Done when: the test passes on an integrated tree and the German headings appear
+for all four workshops, and the run stops on `q` without a diagnostic.
+
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
 **C1 — Optional avr-gcc 13 with 64-bit doubles.**
