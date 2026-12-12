@@ -4,4 +4,4 @@
 - Owner: Codex Robot Lab continuation
 - Worktree: /private/tmp/bw-next.XjzO0PGT
 - Base: d4b6cfcf54cfd00075aa4ba5a24342150910ffb4
-- Scope: Replay startup and slider timestamps in  and .
+- Scope: Replay startup and slider timestamps in overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx and test/bw-sim-replay-readings.test.mjs.
