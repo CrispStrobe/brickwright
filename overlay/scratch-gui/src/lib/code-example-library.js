@@ -1,6 +1,7 @@
 import {modernExamples, tapeExamples} from './code-example-electron.js';
 import {basicIIEditions} from './bw-basic/electron-basic-ii.js';
 import stage from './code-example-stage.js';
+import {codeExampleLlvm, codeExampleMikeos} from './code-example-llvm.js';
 import retroBasic from './code-example-retro-basic.js';
 import stageConsole from './code-example-stage-console.js';
 import {stageCExamples} from './code-example-stage-c.js';
@@ -194,7 +195,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 }));
 
 export const examplesForCode = [
-    ...stage, ...retroBasic, ...modernExamples, ...tapeExamples(basicIIEditions), ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...pascalP5Console, ...ack8052, ...ackPdp11,
+    ...stage, ...codeExampleLlvm, ...codeExampleMikeos, ...retroBasic, ...modernExamples, ...tapeExamples(basicIIEditions), ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...pascalP5Console, ...ack8052, ...ackPdp11,
     ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic,
     ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic,
     ...z80C.filter(example => !example.routes.includes('ack:z80bench') || ackRouteAvailable('c', 'z80', 'z80bench')),

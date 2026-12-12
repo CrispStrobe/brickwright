@@ -133,3 +133,25 @@ test('every LLVM profile names the Run button the Code toolbar keys its choice b
     assert.match(preference, /llvmProfile\(this\.state\.codeDocument\.llvm\.profile\)[^\n]*\.action/);
     assert.doesNotMatch(preference, /return LLVM_ROUTE_ID/);
 });
+
+test('the remaining LLVM and MikeOS galleries have twelve profile-specific titles', async () => {
+    const {examplesForCode, matchesCodeExampleScope} = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
+    const scopes = [
+        ['stage', 'wasm'], ['stage', 'cxx'], ['stage', 'libcxx'], ['stage', 'stm32'],
+        ['arduino-uno', 'avr'], ['arduino-nano', 'avr'], ['atmega328p', 'avr'], ['eater6502', 'mos']
+    ];
+    for (const [machine, route] of scopes) {
+        const runProfile = route === 'wasm' ? 'bw-run-c-llvm' : `bw-run-c-llvm-${route}`;
+        const examples = examplesForCode.filter(example => example.runProfile === runProfile &&
+            matchesCodeExampleScope(example, {machine, language: 'c', runProfile}));
+        assert.equal(new Set(examples.map(example => example.title.en)).size, 12, `${machine}/${route}`);
+        assert.ok(examples.every(example => example.routes.includes('llvm-' + route)));
+        assert.ok(examples.every(example => !matchesCodeExampleScope(example,
+            {machine, language: 'c', runProfile: 'bw-ack-run'})));
+    }
+    const examples = examplesForCode.filter(example => example.profile === 'mikeos-basic' &&
+        matchesCodeExampleScope(example, {machine: 'i80386', language: 'basic', basicProfile: 'mikeos-basic'}));
+    assert.equal(new Set(examples.map(example => example.title.en)).size, 12);
+    assert.ok(examples.every(example => !matchesCodeExampleScope(example,
+        {machine: 'i80386', language: 'basic', basicProfile: 'gwbasic-dos'})));
+});
