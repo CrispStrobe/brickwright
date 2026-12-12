@@ -107,6 +107,11 @@ undo and navigation, then steps from BASIC to the guest processor. It runs
 fifteen NMOS, nineteen W65C02 and five portable Z80 examples, then reopens an edited project
 for each CPU offline after warming the editor. A browser with an empty cache still needs the editor assets.
 
+The optional CrispLLVM v0.4.0 pack supports completion, signature help and
+syntax checks for the C and C++ profiles described in the [Code guide](CODE-IDE.md#c-with-crispllvm).
+It provides statement breakpoints on STM32F103 and RV32. Hover and definition
+lookup require a newer adapter.
+
 **Remaining:** qualify additional language/runtime providers; expand supported
 JavaScript binding and type information where producer evidence supports it.
 The first provider is single-document lexical analysis, with no imported

@@ -118,6 +118,57 @@ watch `&0710` to see the input bytes appear in RAM before BASIC prints
 the greeting. Each CPU also has a five-byte real lesson. Compare the
 exponent at `&0700` on the 6502 with `&0704` on the Z80.
 
+## C with CrispLLVM
+
+On the C tab, select the in-app target and a Clang profile. Install the
+optional [v0.4.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
+in **Settings → Toolchains**. The pack contains 286 members plus its manifest.
+An older installation needs an explicit update. A saved WebAssembly document
+can retain its old pack identity until you choose to adopt the new one.
+
+**Check syntax** works on the freestanding WebAssembly, WASI and STM32F103 C
+profiles. It checks the editor against the selected target's headers and
+compiler flags. For example, an unresolved external function can pass this
+check and fail at link time. Select an error or warning in **Problems** to go
+to its source. Clang counts UTF-8 bytes, so the editor converts locations to
+UTF-16 offsets before navigating. Type a prefix and press Ctrl+Space to request
+completion. **Ctrl+Shift+Space** shows the function signature inside a call.
+See [C++20](COMPILER-WORKFLOWS.md#run-c20-on-the-wasi-console) for the WASI
+profiles and [RV32 debugging](COMPILER-WORKFLOWS.md#debug-c-on-the-rv32-console)
+for local variable inspection. These commands use the installed pack. They leave the program
+stopped and discard replies for an earlier source revision or profile.
+
+To debug, select **Clang · STM32F103**, set a gutter breakpoint on the line
+that calls `square`, and press Run.
+
+```c
+#include <bw_console.h>
+static int square(int x) {
+    return x * x;
+}
+int main(void) {
+    int total = 0;
+    for (int i = 1; i <= 4; ++i) {
+        total += square(i);
+    }
+    bw_put_i32(total);
+    return total;
+}
+```
+
+This route uses `-O0 -g`. LabWired loads the ELF and reads statement
+addresses for `/src/editor.c` from its DWARF information. The Code debugger
+can bind a breakpoint to several addresses on one line. Continue should
+visit the call four times. A line step can enter the body of `square`.
+When a PC cannot be mapped to an authored statement, machine debugging
+remains available without a source highlight. The Code pane does not yet
+present the simulator's frame variables on this route.
+
+[Consumer qualification](../.github/workflows/llvm-consumer.yml) exercises
+the browser modules against the pinned release. The separate assembled-editor
+journey runs with `node scripts/verify-llvm-route.mjs --built` after a GUI
+build and needs network access for the explicit pack installation.
+
 ## Shared architecture
 
 | Responsibility | Owner and contract |

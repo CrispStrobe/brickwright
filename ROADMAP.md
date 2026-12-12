@@ -1,5 +1,12 @@
 # Brickwright roadmap
 
+## LLVM/WASM compiler programme
+
+See the [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for target-specific checks
+and [CrispLLVM](https://github.com/CrispStrobe/CrispLLVM) for supplier builds.
+The optional v0.4.0 pack covers freestanding WebAssembly, WASI, RV32,
+STM32F103 and ATmega328P. MOS, Z80 and Xtensa require separate packages.
+
 ## Code example matrix and wiring gate checkpoint — 2026-12-11
 
 Every Code example route is now checked by a functional browser matrix

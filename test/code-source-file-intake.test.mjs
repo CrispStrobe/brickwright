@@ -82,6 +82,25 @@ test('authored MicroPython is editable while the generated MicroPython projectio
     assert.equal(canEdit('micropython', 'source', 'pseudocode'), false);
 });
 
+for (const name of ['solver.cpp', 'solver.CC']) {
+    test(`opening ${name} selects the C++ console, saves .cpp and leaves subsequent .c files in C`, async () => {
+        const {pane, open, downloads} = editor({machine: 'arduino-uno'});
+        const source = 'int main() { return []{ return 42; }(); }';
+        open(name, source);
+        assert.equal(pane.codeDevice(), null);
+        assert.equal(pane.codeLanguageServiceContext().profile, 'wasm32-wasi-cxx');
+        assert.equal(pane.codeProblemContext().filename, 'editor.cpp');
+        await pane.saveCodeFile();
+        assert.equal(downloads[0].name, 'program.cpp');
+        assert.equal(downloads[0].blob.type, 'text/x-c++src');
+        assert.equal(await downloads[0].blob.text(), source);
+        open('next.c', 'int main(void) {}');
+        assert.equal(pane.codeLanguageServiceContext().profile, 'wasm32-wasi-console');
+        assert.equal(pane.codeProblemContext().filename, 'editor.c');
+        assert.equal(pane.saveFileName(), 'program.c');
+    });
+}
+
 test('an opened AVR C file keeps the selected supported board and retires the old example', () => {
     const {pane, open, cleanup} = editor({machine: 'arduino-uno', patch: {
         libraryProgram: {language: 'asm'}, authoredSources: {basic: 'old'}, uploads: [{svg: 'old'}],

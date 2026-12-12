@@ -58,7 +58,7 @@ const signatures = [
     'captureWiredCodeCircuit (kind) {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
-    'async runSketchOnAvr () {',
+    'async runSketchOnAvr (mode) {',
     'activeVisualSketchCircuit () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n')

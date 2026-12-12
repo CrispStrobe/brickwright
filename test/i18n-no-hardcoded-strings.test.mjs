@@ -152,6 +152,8 @@ const FIELD = /(?:hint|label|title|placeholder|summary):\s*'([A-Z][^']{8,})'/g;
 const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / Uno',
     'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)']);
 const PROPER_NOUN_LABELS = {
+    // Exact CPU variant and computer names used in the shared assembly picker.
+    'lib/basic-6502-profiles.js': new Set(['NMOS 6502', 'Acorn Electron']),
     'lib/bw-debug/calliope-basic-firmware.js': new Set(['Calliope mini 1.x']),
     'lib/cowgol.js': COWGOL_TARGET_LABELS,
     'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS,
@@ -164,7 +166,10 @@ const PROPER_NOUN_LABELS = {
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
     'lib/bw-matrix/compiler-routes.js': new Set(['Pascal-P5 1.4', 'Pascual → C', 'Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99',
-        'CrispBASIC → Intel HEX', 'CrispBASIC · micro:bit V2', 'CrispBASIC · Calliope mini 1.x']),
+        'CrispBASIC → Intel HEX', 'CrispBASIC · micro:bit V2', 'CrispBASIC · Calliope mini 1.x', 'Clang (CrispLLVM)']),
+    // The CrispLLVM pack's profile names: the compiler, its output target and the
+    // profile's runtime kind, in the form of the ACK target labels above.
+    'lib/llvm-wasm/llvm-route.js': new Set(['Clang · WebAssembly (freestanding)', 'Clang · C console (WASI, printf)']),
     'lib/crispbasic-compiler.js': new Set([
         'Native computer', 'Raspberry Pi Pico', 'Arduino Uno / ATmega328P', 'Arduino Nano',
         'Arduino Mega', 'ATmega168P', 'RISC-V console', 'NodeMCU ESP8266', 'Adafruit PyBadge',

@@ -8,6 +8,8 @@
 | Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Edit costumes, backdrops, pixel animations, or sounds | [Artwork and sound workflows](ARTWORK-WORKFLOWS.md) |
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
+| Use the optional Clang pack offline | [First C program](COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang), [C++20 profiles](COMPILER-WORKFLOWS.md#run-c20-on-the-wasi-console), [source debugging](CODE-IDE.md#c-with-crispllvm) |
+| Check a compiler target or add a new one | [LLVM qualification roadmap](LLVM-WASM-ROADMAP.md) |
 | Build and run with ACK, Cowgol, or CrispBASIC | [Compiler walkthroughs](COMPILER-WORKFLOWS.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Reproduce a failing test or check a CI shard | [Testing workflows](TESTING-WORKFLOWS.md) |

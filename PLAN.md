@@ -1,5 +1,13 @@
 # Brickwright improvement plan
 
+## Optional Clang compiler in Code
+
+[Compiler walkthroughs](docs/COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
+cover the pinned CrispLLVM v0.4.0 package. The [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md)
+defines the separate acceptance checks for browser compilers, board simulators,
+language services and debugging. Next, qualify the separate W65C02 package and
+activate source navigation when a compatible adapter is released.
+
 ## Electron in Code — 11 December 2026
 
 - [x] **ASM-11c** shares the [Electron debugger](docs/BBC-BASIC-6502.md#choose-how-to-run-electron) across the offline interpreter and two optional compiled Wasm targets. A single gallery feeds all three. Rewind and restore reproduce the paused CPU and live operand edits.
