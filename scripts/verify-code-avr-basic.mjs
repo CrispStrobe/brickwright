@@ -70,7 +70,9 @@ try {
         if (is168p) {
             for (const [source, diagnosticPattern] of [
                 ['FOR N%=1 TO 3\nPRINT N%\nNEXT N%\nPRINT 4.25\nEND', /16384 bytes of flash.*[1-9]\d* bytes/],
-                ['PROCpinMode(13,"output")\nPROCdigitalWrite(13,1)\nPROCdelay(250)\nPROCdigitalWrite(13,0)\nPRINT "DONE"\nEND', /flash\/SRAM budget.*static RAM bytes/]
+                // Keep flash below its limit while reserving more than the chip's
+                // 512-byte static allowance. The old GPIO listing fits with GCC 14.1.
+                [`PRINT "${'A'.repeat(600)}"\nEND`, /flash\/SRAM budget.*\([0-9]+\/16384 flash, [0-9]+\/512 static RAM bytes\)/]
             ]) {
                 await typeIntoEditor(page, source);
                 const [response] = await Promise.all([
