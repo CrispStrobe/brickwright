@@ -35,6 +35,7 @@ import {createHash} from 'node:crypto';
 import {appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {cpus, loadavg} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeAfterProjectLoad} from './lib-code-actions.mjs';
@@ -327,7 +328,6 @@ const MONITOR = () => {
 };
 
 // ---------------------------------------------------------------- UI helpers
-const sleep = ms => new Promise(done => setTimeout(done, ms));
 const quick = {timeout: 4000};
 const editor = page => page.getByTestId('bw-code-editor');
 const diagnostics = page => page.evaluate(() => {
@@ -1193,12 +1193,12 @@ async function maybeShot (page, result) {
     await page.screenshot({path: file, timeout: 8000}).then(() => { result.screenshot = file; }).catch(() => {});
 }
 
-async function waitForLoad () {
+async function waitForLoad (signal) {
     const perCpu = () => loadavg()[0] / cpus().length;
     const since = Date.now();
-    while (perCpu() > maxLoad && Date.now() - since < maxLoadWait) {
+    while (!signal.aborted && perCpu() > maxLoad && Date.now() - since < maxLoadWait) {
         if (Date.now() - since < 1000) console.error(`load ${perCpu().toFixed(1)}/cpu > ${maxLoad}: waiting up to ${maxLoadWait / 1000} s`);
-        await sleep(15000);
+        await sleep(15000, undefined, {signal});
     }
     return perCpu();
 }
@@ -1223,13 +1223,28 @@ const record = result => {
 const total = rows.reduce((sum, row) => sum + row.examples.length, 0);
 console.log(`shard ${shardIndex}/${shardCount}: ${rows.length} routes, ${total} cases → ${outPath}`);
 const startedAt = Date.now();
-const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
-let browser = await launch();
+const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    handleSIGINT: false, handleSIGTERM: false});
+const stopping = new AbortController();
+let browser;
+const stop = (signal, code) => {
+    if (stopping.signal.aborted) return;
+    stopping.abort();
+    process.exitCode = code;
+    console.error(`${signal}: stopping the example matrix. Completed cases can be resumed.`);
+    void browser?.close().catch(() => {});
+};
+const onInterrupt = () => stop('SIGINT', 130);
+const onTerminate = () => stop('SIGTERM', 143);
+process.on('SIGINT', onInterrupt);
+process.on('SIGTERM', onTerminate);
 // A crashed or closed browser is replaced, so it cannot fail every later case.
 const freshContext = async () => {
+    stopping.signal.throwIfAborted();
     if (!browser.isConnected()) {
         console.error('browser disconnected: relaunching');
         browser = await launch();
+        stopping.signal.throwIfAborted();
     }
     return browser.newContext({viewport: {width: 1560, height: 960}, locale: 'en-US', serviceWorkers: 'block'})
     .then(async context => {
@@ -1246,10 +1261,13 @@ const freshContext = async () => {
     });
 };
 try {
-    for (const row of rows) {
+    browser = await launch();
+    routes: for (const row of rows) {
+        if (stopping.signal.aborted) break;
         const pending = row.examples.filter(example => !done.has(`${routeKey(row)}|${example.id}`));
         if (!pending.length) continue;
-        const load = await waitForLoad();
+        const load = await waitForLoad(stopping.signal);
+        if (stopping.signal.aborted) break;
         let context = await freshContext();
         let page = null;
         let setup = null;
@@ -1265,15 +1283,18 @@ try {
         } catch (error) {
             setup = {error: error.message.split('\n')[0]};
         }
+        if (stopping.signal.aborted) break;
         console.log(`-- ${routeKey(row)} (${pending.length} cases, load ${load.toFixed(1)}/cpu)${setup?.ok ? '' : ` ${JSON.stringify(setup)}`}`);
         let previous = '';
         for (const example of pending) {
+            if (stopping.signal.aborted) break routes;
             const base = {route: routeKey(row), machine: row.machine, language: row.language, profile: row.profile,
                 id: example.id, title: example.title};
             if (setup?.unavailable) { record({...base, status: 'unavailable', reason: 'unavailable', detail: setup.unavailable}); continue; }
             if (setup?.error) {
                 // Retry the setup once on a fresh page before blaming the case.
                 try { await open(); } catch (error) { setup = {error: error.message.split('\n')[0]}; }
+                if (stopping.signal.aborted) break routes;
                 if (setup?.unavailable) { record({...base, status: 'unavailable', reason: 'unavailable', detail: setup.unavailable}); continue; }
                 if (setup?.error) { record({...base, status: 'fail', reason: 'harness-error', detail: `route setup: ${setup.error}`}); continue; }
             }
@@ -1293,6 +1314,7 @@ try {
             } catch (error) {
                 result = {...base, status: 'fail', reason: 'harness-error', detail: error.message.split('\n')[0].slice(0, 240)};
             }
+            if (stopping.signal.aborted) break routes;
             // A case that failed before Run (loading, routing) still gets its trace.
             if (traceFrom && !result.trace) {
                 const entries = (await diagnostics(page)).filter(entry => entry.id > traceFrom.diag);
@@ -1300,6 +1322,7 @@ try {
                     diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40)};
             }
             if (result.status === 'fail') await maybeShot(page, result);
+            if (stopping.signal.aborted) break routes;
             record(result);
             if (result.status === 'fail' && ['timeout', 'harness-error', 'wrong-route'].includes(result.reason)) {
                 try { await open(); previous = ''; } catch (error) { setup = {error: error.message.split('\n')[0]}; }
@@ -1307,8 +1330,14 @@ try {
         }
         await context.close().catch(() => {});
     }
+} catch (error) {
+    if (!stopping.signal.aborted) throw error;
 } finally {
-    await browser.close();
+    await browser?.close().catch(error => {
+        if (!stopping.signal.aborted) throw error;
+    });
+    process.off('SIGINT', onInterrupt);
+    process.off('SIGTERM', onTerminate);
     const summary = {pass: 0, fail: 0, unavailable: 0};
     for (const result of results) summary[result.status]++;
     const byReason = {};
