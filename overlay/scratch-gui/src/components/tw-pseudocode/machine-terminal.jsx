@@ -1,5 +1,6 @@
 import React from 'react';
 import MachineScreenHeader from './machine-screen-header.jsx';
+import MicrobitMatrix from './microbit-matrix.jsx';
 import useMachineExport from './use-machine-export.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 
@@ -130,6 +131,7 @@ export default function MachineTerminal({session, title = session.title, isFullS
             {session.vdu && graphicsOpen && <React.Suspense fallback={null}>
                 <FirmwareVduDisplay source={session.vdu} locale={locale} />
             </React.Suspense>}
+            {session.microbitMatrix && <MicrobitMatrix readFrame={session.microbitMatrix} locale={locale} />}
             {session.gpio && (session.gpio.kind === 'pybadge' ? <PybadgePins gpio={session.gpio} /> :
                 <NrfPins gpio={session.gpio} locale={locale} />)}
             {session.importFile && (

@@ -1783,6 +1783,9 @@ class DebugPanel extends React.Component {
                     if (phase !== 'closed') updatePins();
                 }})
             }}),
+            ...(runner.microbitGpio && typeof runner.video === 'function' && {
+                microbitMatrix: () => phase === 'closed' ? null : runner.video()
+            }),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
             subscribe: listener => {
