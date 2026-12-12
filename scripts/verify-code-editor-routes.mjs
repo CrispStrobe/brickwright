@@ -7,6 +7,7 @@ import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
 import {closeCodeActions, openCodeActions, openPythonProfile, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
@@ -14,6 +15,7 @@ const browser = await chromium.launch({headless: true, executablePath: process.e
 const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(20000);
 await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+await captureControllerVdu(page);
 page.on('dialog', dialog => dialog.accept());
 page.on('pageerror', error => console.error('Page error:', error.message));
 const tab = label => page.getByTestId('bw-lang-row').getByRole('button', {name: label, exact: true});
@@ -158,8 +160,9 @@ try {
     const wasm = page.waitForResponse(response => /\/static\/crispbasic\/wasm\/crispbasic\.wasm$/.test(response.url()));
     await page.getByTestId('bw-basic-run').click();
     assert.equal((await wasm).headers()['content-type'], 'application/wasm');
-    await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
-    assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
+    await waitForControllerVdu(page, 'Hallo');
+    await page.getByTestId('bw-controller-code-display').getByTestId('bw-vdu-terminal').waitFor();
+    assert.equal(await page.getByTestId('bw-basic-output').count(), 0);
     if (!process.env.BW_SKIP_CONSOLE_CONVERSION_PROOF) {
         await selectCodeLanguage(page, '🐍 Py');
         await waitSource('print("Hallo")');
@@ -192,8 +195,9 @@ try {
         assert.match(await source.innerText(), /PRINT "Hallo"/);
         assert.equal(await page.getByTestId('bw-basic-engine').count(), 0);
         if (id === 'bbc') {
+            await page.evaluate(() => { window.__bwControllerVduText = ''; });
             await page.getByTestId('bw-basic-run').click();
-            await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+            await waitForControllerVdu(page, 'Hallo');
             assert.doesNotMatch(await source.innerText(), /^ *\d+/);
             assert.equal(await picker.inputValue(), 'z80');
         }
