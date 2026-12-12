@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {CRISPBASIC_CPM_PROFILE, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
-import {circuitGalleryExample, fetchExampleBench, requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, isAtmega328pCircuitFirmware, fetchExampleBench, requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
@@ -718,15 +718,21 @@ test('a wired example is cancelled if Code switches routes before Circuit reads 
     const loadExample = codeEditorMethod(read('circuit-tab'), 'async loadExample (ex, opts) {');
     const download = deferred(), waiting = deferred();
     const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch', 'circuitGalleryExample',
-        `return class { ${loadExample} };`)(async () => true, value => value, {language: 'en'},
-        () => { waiting.resolve(); return download.promise; }, circuitGalleryExample);
+        'isAtmega328pCircuitFirmware', `return class { ${loadExample} };`)(
+        async () => true, value => value, {language: 'en'}, () => {
+            waiting.resolve();
+            return download.promise;
+        }, circuitGalleryExample, isAtmega328pCircuitFirmware);
     const gallery = new Gallery();
     const changes = [];
     gallery.setState = patch => changes.push(patch);
     let codeRouteCurrent = true;
     const run = gallery.loadExample({id: 'wired', files: {program: 'wired.bw', circuit: 'wired.json', rom: 'wired.bin'}},
         {canStart: () => codeRouteCurrent});
-    await waiting.promise;
+    await Promise.race([
+        waiting.promise,
+        run.then(result => assert.fail(`Circuit loader returned before fetching the board: ${JSON.stringify(result)}`))
+    ]);
     codeRouteCurrent = false;
     download.resolve({ok: true, json: async () => ({parts: [], wires: []})});
     assert.deepEqual(await run, {ok: false, cancelled: true});
