@@ -12,6 +12,8 @@ import {
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {RETRO_PROFILES} from '../overlay/scratch-gui/src/lib/retro-chips.js';
 import stageExamples from '../overlay/scratch-gui/src/lib/code-example-stage.js';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {retroBasicLessons} from '../overlay/scratch-gui/src/lib/code-example-retro-basic.js';
 
 const CPC = ['cpcbasic', 'crispbasic-cpc', 'compact-cpc', 'cpc6128-basic'];
 const C64 = ['c64-basic', 'compact-c64'];
@@ -86,5 +88,17 @@ test('the CPCBasic catalog examples load onto the Amstrad CPC 6128', () => {
         assert.equal(example.machine, CPC6128_DEVICE, example.id);
         assert.equal(example.kind, 'simulator', example.id);
         assert.match(example.id, /^basic-cpcbasic-/);
+    }
+});
+
+
+test('the Examples selector finds all twelve retro BASIC lessons only on their owning machine', () => {
+    for (const [profile, {machine}] of Object.entries(RETRO_PROFILES)) {
+        const ids = new Set(retroBasicLessons.map(({id}) => `basic-${profile}-${id}`));
+        const select = device => examplesForCode.filter(example => ids.has(example.id) &&
+            matchesCodeExampleScope(example, {machine: device, language: 'basic', basicProfile: profile}));
+        assert.deepEqual(select(machine).map(({id}) => id), [...ids], profile);
+        assert.deepEqual(select('stage'), [], profile);
+        assert.deepEqual(select(machine === C64_DEVICE ? CPC6128_DEVICE : C64_DEVICE), [], profile);
     }
 });

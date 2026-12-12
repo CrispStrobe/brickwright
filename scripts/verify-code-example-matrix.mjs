@@ -663,6 +663,53 @@ async function simulatorLeds (page) {
     return out;
 }
 
+async function exercisePicoDebounce (page, runButton) {
+    await page.waitForFunction(() => {
+        const board = window.__brickwrightStore?.getState().scratchGui.vm.runtime.circuitBoard;
+        return board?.getLeds().includes('led1') && board.parts.some(part => part.id === 'btn1');
+    });
+    await page.evaluate(() => {
+        const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+        const board = runtime.circuitBoard;
+        const ms = 1000000n;
+        const contacts = new Map([[10n, 1], [20n, 0], [30n, 1], [70n, 0]]);
+        const transitions = [];
+        const ledCurrent = [];
+        let last = false;
+        const onChange = event => {
+            if (runtime.bwCrispBasicSimulation?.board !== board) return;
+            const ns = board.getTime();
+            if (event.type === 'time' && ns % ms === 0n) {
+                const time = ns / ms;
+                if (contacts.has(time)) board.setControl('btn1', contacts.get(time));
+                if (time === 51n || time === 91n) ledCurrent.push(-board.branchCurrent('led1', 'anode'));
+            }
+            if (event.type === 'pin' && event.detail.pin.toLowerCase() === 'gp15' &&
+                event.detail.mode === 'pushpull' && event.detail.driveHigh !== last) {
+                last = event.detail.driveHigh;
+                transitions.push({time: Number(ns / ms), high: last});
+            }
+        };
+        board.onChange(onChange);
+        window.__bwMatrixPicoButton = {dispose: () => board.offChange(onChange), transitions, ledCurrent};
+    });
+    try {
+        await runButton.click();
+        await page.waitForFunction(() =>
+            window.__bwMatrixPicoButton?.ledCurrent.length === 2, null, {timeout: 20000}).catch(() => {});
+        return await page.evaluate(() => {
+            const {transitions, ledCurrent} = window.__bwMatrixPicoButton;
+            return {transitions, ledCurrent};
+        });
+    } finally {
+        await page.evaluate(() => {
+            window.__bwMatrixPicoButton?.dispose();
+            delete window.__bwMatrixPicoButton;
+        });
+        await pressStop(page);
+    }
+}
+
 async function exerciseMicrobitTilt (page) {
     const widget = page.getByTestId('bw-controller-microbit-widget');
     const toggle = widget.getByTestId('bw-microbit-sensors-toggle');
@@ -965,9 +1012,22 @@ async function runCase (page, row, example, previousText) {
     }
     result.runAction = selection?.value ?? null;
     const runButton = control.locator('button').first();
+    if (row.profile === 'basic-ii' && await runButton.isDisabled() && await page.getByTestId('bw-electron-roms').count()) {
+        return {...result, status: 'unavailable', reason: 'unavailable',
+            detail: 'Load the Electron OS and BASIC II ROM files to enable Run', ms: Date.now() - started};
+    }
     await page.waitForFunction(button => !button.disabled, await runButton.elementHandle(), {timeout: 30000}).catch(() => {});
     if (await runButton.isDisabled()) {
         return {...result, reason: 'never-started', detail: `Run (${result.runAction}) is disabled after loading`};
+    }
+    if (row.profile === 'crispbasic-circuit' && example.id === 'basic-pico-crispbasic-debounced-button-led') {
+        const {transitions, ledCurrent} = await exercisePicoDebounce(page, runButton);
+        const [lit, cleared] = ledCurrent;
+        const outputMatches = transitions.length === 2 && transitions[0].high && transitions[0].time === 50 &&
+            !transitions[1].high && transitions[1].time === 90 && lit > 0.001 && Math.abs(cleared) < 0.00001;
+        const receipt = {...result, transitions, ledCurrent, ms: Date.now() - started};
+        return outputMatches ? {...receipt, status: 'pass', evidence: ['pin transitions', 'wired LED current']} :
+            {...receipt, reason: 'empty-output', detail: 'The wired LED did not follow the expected debounced button sequence'};
     }
     const rcxPulse = row.profile === 'robot-lab-rcx' && rcxPulseExamples[example.id];
     if (rcxPulse) {
@@ -1358,7 +1418,7 @@ const record = result => {
 const total = rows.reduce((sum, row) => sum + row.examples.length, 0);
 console.log(`shard ${shardIndex}/${shardCount}: ${rows.length} routes, ${total} cases → ${outPath}`);
 const startedAt = Date.now();
-const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+const launch = () => chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     handleSIGINT: false, handleSIGTERM: false});
 const stopping = new AbortController();
 let browser;
