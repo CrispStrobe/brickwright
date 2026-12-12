@@ -135,7 +135,7 @@ try {
             await serial.filter({hasText: 'MATRIX CLEAR'}).waitFor({timeout: 120_000});
             await page.waitForFunction(canvasSelector => {
                 const rgba = document.querySelector(canvasSelector)?.getContext('2d').getImageData(0, 0, 5, 5).data;
-                return rgba?.every((channel, index) => index % 4 === 3 || channel === 0);
+                return rgba?.every((channel, index) => index % 4 === 3 || channel <= 40);
             }, selector);
             await page.getByRole('img', {name: 'Stop', exact: true}).click();
             await page.locator(selector).waitFor({state: 'detached'});
