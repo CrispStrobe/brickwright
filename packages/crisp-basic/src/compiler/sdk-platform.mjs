@@ -18,7 +18,10 @@ export function sdkCompilerPlatform(target) {
     return `
 #include <stdarg.h>
 /* CrispBASIC host ABI, supplied by the board support. */
-extern void crispbasic_sdk_init(void);
+${target === 'microbit-v2' ? `#define CB_SDK_MICROBIT_MATRIX 1
+extern void crispbasic_microbit_matrix_plot(unsigned x, unsigned y, unsigned brightness);
+extern void crispbasic_microbit_matrix_clear(void);
+` : ''}extern void crispbasic_sdk_init(void);
 extern void crispbasic_sdk_putchar(unsigned char byte);
 extern int crispbasic_sdk_getchar(void);
 extern void crispbasic_sdk_mode(int pin, int mode, int latch);

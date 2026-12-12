@@ -4450,7 +4450,11 @@ class Generator {
             PROCdigitalToggle: [1, 'cb_pin_toggle'],
             PROCdelay: [1, 'cb_delay']
         };
-        const builtin = (e.kind === 'procedure' ? pinProcs : pinFns)[e.name];
+        const matrixProcs = this.target === 'microbit-v2' ? {
+            PROCmatrixPlot: [3, 'cb_matrix_plot'],
+            PROCmatrixClear: [0, 'crispbasic_microbit_matrix_clear']
+        } : {};
+        const builtin = (e.kind === 'procedure' ? {...pinProcs, ...matrixProcs} : pinFns)[e.name];
         const def = this.parser.definitions.find((d) => routineKey(d) === routineKey(e));
         // The same name with the other parenthesis form is a different
         // routine in the reference (No such FN/PROC); keep the arity refusal.
