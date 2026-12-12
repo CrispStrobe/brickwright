@@ -38,7 +38,7 @@ const build = JSON.parse(readFileSync('build-profile.json', 'utf8'));
 const image = readFileSync(${JSON.stringify(image)});
 const result = {...build, sourceHash: digest(readFileSync('program.bas')),
     imageHash: digest(image), image: image.toString('base64')};
-writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\n');
+writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\\n');
 `;
 }
 const scenarios = {
@@ -123,9 +123,9 @@ CRISPBASIC_PROGRAM=program.bas sh tools/${builder} ${profile.args.join(' ')}
 ${authoredCircuit ? 'node pack-result.mjs\n' : ''}`);
     add('README.md', `# ${profile.label}
 
-Edit program.bas to change the firmware. This file is the source exported by Brickwright.
+This archive contains the CrispBASIC source exported by Brickwright. To change it, edit the Code Editor draft and export it again.
 
-You need CrispBASIC with the --crisplib-circuit-api option. Set CRISPBASIC to an absolute path to the executable if it is outside PATH.
+You need CrispBASIC with the --crisplib-circuit-api option${authoredCircuit ? ' and Node.js' : ''}. Set CRISPBASIC to an absolute path to the executable if it is outside PATH.
 
 ${tools}
 

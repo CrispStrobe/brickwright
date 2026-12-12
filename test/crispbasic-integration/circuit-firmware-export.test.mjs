@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import JSZip from 'jszip';
 import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult} from
@@ -42,10 +44,12 @@ test('missing assets and unknown profiles fail before returning an archive', asy
     await assert.rejects(exportCrispBasicCircuit({...options, profileId: '../../wrong'}), /Choose a firmware profile/);
 });
 
-test('all rebuilt firmware profiles match their source and exact authored circuit', async () => {
+test('all rebuilt firmware profiles match their source and exact authored circuit', async t => {
     const source = '10 PRINT "EDITED"\n';
     const sdk = JSON.parse(await readFile(new URL('static/ack-circuit/basic-firmware.json', overlay), 'utf8'));
-    const sha = data => createHash('sha256').update(data).digest('hex');
+    const work = await mkdtemp(path.join(tmpdir(), 'crisplib-result-test-'));
+    t.after(() => rm(work, {recursive: true, force: true}));
+    await mkdir(path.join(work, 'build'));
     for (const profile of crispBasicFirmwareProfiles) {
         const fixture = new URL(`native-examples/${profile.fixture}`, overlay);
         const circuit = JSON.parse(await readFile(fixture, 'utf8'));
@@ -54,14 +58,20 @@ test('all rebuilt firmware profiles match their source and exact authored circui
                 new Response(url.pathname.startsWith('/examples/') ? JSON.stringify(circuit) : JSON.stringify(sdk))});
         const zip = await JSZip.loadAsync(archive.bytes, {checkCRC32: true});
         assert.deepEqual(JSON.parse(await zip.file('circuit.json').async('text')), circuit);
-        const build = JSON.parse(await zip.file('build-profile.json').async('text'));
         const extension = profile.extension === 'rom' ? 'bin' : profile.extension;
         const image = await readFile(new URL(`crispbasic.${extension}`, fixture));
-        const result = {...build, sourceHash: sha(source), imageHash: sha(image), image: image.toString('base64')};
+        for (const name of ['program.bas', 'build-profile.json', 'pack-result.mjs']) {
+            await writeFile(path.join(work, name), await zip.file(name).async('nodebuffer'));
+        }
+        await writeFile(path.join(work, 'build', `crispbasic.${profile.extension}`), image);
+        const packed = spawnSync(process.execPath, ['pack-result.mjs'], {cwd: work, encoding: 'utf8'});
+        assert.equal(packed.status, 0, packed.stderr);
+        const result = JSON.parse(await readFile(path.join(work, 'build/crispbasic-result.json'), 'utf8'));
         const file = value => new Blob([JSON.stringify(value)], {type: 'application/json'});
         const options = {source, circuit, loadSdk: async () => sdk};
         const loaded = await readCrispBasicFirmwareResult(file(result), options);
         assert.equal(loaded.profile.id, profile.id);
+        assert.deepEqual(loaded.bytes ? Buffer.from(loaded.bytes) : Buffer.from(loaded.text), image);
         await assert.rejects(readCrispBasicFirmwareResult(file(result), {...options, source: source + '20 END'}),
             /source changed/);
         await assert.rejects(readCrispBasicFirmwareResult(file(result), {...options, circuit: {...circuit, vcc: 1}}),

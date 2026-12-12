@@ -231,8 +231,13 @@ The compact compiler can link the generated CrispLib signatures against
 the selected native provider. The Circuit gallery has compiled motor,
 LCD, OLED, and sensor examples for the qualified board profiles.
 Code Editor → … → Export CrispLib firmware project downloads the edited
-source, provider, board recipe, and reference circuit. All 16 profiles build
-with the matching local toolchains and replay on their wired circuits.
+source, provider, board recipe, reference circuit, and the active schematic
+when a circuit is open. Build with the selected local toolchain and Node.js.
+In the original Code Editor project, choose **Load rebuilt CrispLib
+firmware…** and select `build/crispbasic-result.json`. The loader checks
+the current source, schematic, SDK and firmware before passing the image to
+the board's native firmware loader. Export again after changing the source
+or wiring. All 16 profiles have prior native build and replay evidence.
 In-app firmware builds still need a compiler and linker with the selected
 provider and board toolchain.
 [Simulator qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#editable-crispbasic-firmware-projects)
