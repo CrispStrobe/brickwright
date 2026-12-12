@@ -2051,9 +2051,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const clockHz = built.f_cpu || built.clockHz || 16_000_000;
 
         // Board — same one-board-one-truth rule as emu8051.
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl();
-        board.setNetlist(netlist.parts, netlist.nets);
+        const wiredBoard = userFirmware?.wiredBoard;
+        if (wiredBoard) {
+            const error = wiredCircuitError(wiredBoard, 'AVR');
+            if (error) throw error;
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl();
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         // Publish the RUN board: the Widgets panel binds to whatever board
         // the GUI resolves, and during a run the DESIGNER's board is the
@@ -2068,7 +2075,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // symbols are present — creates the boundary-D debug target with
         // yield breakpoints and block-level position reporting.
         const {target: avrTarget, adapter: avrAdapter} = await createDebugTarget(avrKind, {
-            board, hex: built.hex, symbols: built.symbols, clockHz,
+            board: wiredBoard ? boardAtClockOrigin(board) : board,
+            hex: built.hex, symbols: built.symbols, clockHz,
             chip: (built.device || stc.device)?.toLowerCase() === 'atmega168p' ? 'atmega168p' : undefined,
         });
 
@@ -2301,9 +2309,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const declared = projectStc(null);
         const stc = {...(declared || {}), pins: (declared && declared.pins) || []};
         const clockHz = 125_000_000;
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl(3.3);
-        board.setNetlist(netlist.parts, netlist.nets);
+        const wiredBoard = bootMedia.wiredRp2040Board;
+        const wireError = wiredCircuitError(wiredBoard, 'RP2040');
+        if (wireError) throw wireError;
+        if (wiredBoard) {
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl(3.3);
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         if (!publishRunBoard()) return null;
 
@@ -2311,7 +2326,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // restores THIS entry (bootFromFlash sets entryPC = FLASH_BASE), so the
         // panel's Reset re-boots the image rather than jumping into SRAM.
         const adapter = createRp2040jsAdapter({ clockHz, vcc: 3.3 });
-        adapter.attachBoard(board);
+        adapter.attachBoard(wiredBoard ? boardAtClockOrigin(board) : board);
         adapter.bootFromFlash(flash);
         const project = vm?.runtime?.getTargetForStage?.();
         const flashStorage = mountPicoFlashStorage(project, adapter.rp2040.flash, flash.length,
@@ -2927,20 +2942,31 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const declared = projectStc(null);
         const stc = {...(declared || {}), pins: (declared && declared.pins) || []};
 
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl(3.3);
-        board.setNetlist(netlist.parts, netlist.nets);
-        board.setPower(true);
-        // Publish the RUN board — same one-board-one-truth rule as the
-        // Pico path above (widget panel binds to the executing board).
-        if (!publishRunBoard()) return null;
-
+        const wiredBoard = userFirmware?.wiredBoard;
         const program = built.image instanceof Uint8Array ? built.image : null;
         if (!program) throw new Error(`the ${targetKind} build produced no flash image`);
 
-        const { target: f0Target, adapter: f0Adapter } = await createDebugTarget(targetKind, {
-            board, program, symbols: built.symbols,
+        // A gallery image belongs to the designer's authored circuit.
+        // Factory reset stays on a disposable board until we own that circuit.
+        const initialBoard = new BoardImpl(3.3);
+        if (!wiredBoard) {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            initialBoard.setNetlist(netlist.parts, netlist.nets);
+            initialBoard.setPower(true);
+        }
+        const result = await createDebugTarget(targetKind, {
+            board: initialBoard, program, symbols: built.symbols,
         });
+        if (wiredBoard) {
+            if (!attachWiredBoard(result, wiredBoard, 'STM32')) return null;
+        } else {
+            board = initialBoard;
+        }
+        const {target: f0Target, adapter: f0Adapter} = result;
+        if (!publishRunBoard()) {
+            f0Target.destroy?.();
+            return null;
+        }
 
         if (f0Adapter && f0Adapter.onSerial) {
             let lineBuf = '';
@@ -5258,7 +5284,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // start, and a stopped session can be started again later.
                 const error = wiredCircuitError(bootMedia?.wired6502Board, '65C02') ||
                     wiredCircuitError(bootMedia?.wiredZ80Board, 'Z80') ||
-                    wiredCircuitError(bootMedia?.wired8086Board, '8086');
+                    wiredCircuitError(bootMedia?.wired8086Board, '8086') ||
+                    wiredCircuitError(bootMedia?.wiredRp2040Board, 'RP2040') ||
+                    wiredCircuitError(userFirmware?.wiredBoard, targetKind === 'avr8js' ? 'AVR' : 'STM32');
                 if (error) throw error;
                 // Claim the board before start() can reset it or notify observers.
                 if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};

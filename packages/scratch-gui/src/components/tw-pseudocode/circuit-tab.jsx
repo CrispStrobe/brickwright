@@ -13,7 +13,7 @@ import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacemen
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, isAtmega328pCircuitFirmware, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -2229,7 +2229,8 @@ class CircuitTab extends React.Component {
                 (pending.type === 'asm' || media.slotId === 'rom') && !media.profile && !media.spectrum &&
                 !media.machineConfig6502 && !media.machineConfigZ80 && !media.machineConfig8086));
         const retireRunner = Boolean(projectReplaced || this.state.board || usesExtractedMap || media?.wiredZ80Board ||
-            media?.wired6502Board || media?.wired8086Board || media?.wiredExample || media?.asmBlink?.board);
+            media?.wired6502Board || media?.wired8086Board || media?.wiredRp2040Board ||
+            media?.firmware?.wiredBoard || media?.wiredExample || media?.asmBlink?.board);
         if (projectReplaced || clearMachine) delete window.__bwMachineExtracted;
         if (retireRunner) {
             delete window.__bwPendingMedia;
@@ -2743,6 +2744,7 @@ class CircuitTab extends React.Component {
             // Which circuit: the authored one for the authored device, the
             // generated bench for a genuinely different picked device.
             let circuitPath = path;
+            const avrImage = isAtmega328pCircuitFirmware(ex);
             if (pick && hasProgram) {
                 const pres = await fetch(`examples/${ex.files.program}`, {signal: opts?.signal});
                 if (!pres.ok) throw new Error(`program: HTTP ${pres.status}`);
@@ -2752,6 +2754,7 @@ class CircuitTab extends React.Component {
                 if (resolved.error) throw new Error(resolved.error);
                 circuitPath = resolved.path || path;
             } else if (pick) {
+                if (avrImage && !ex.targets?.includes(pick)) throw new Error(`The firmware has no ${pick} circuit.`);
                 const resolved = resolveExampleBench(ex, pick, ex.authored, benchOverride);
                 if (resolved.error) throw new Error(resolved.error);
                 circuitPath = resolved.path || path;
@@ -2789,6 +2792,14 @@ class CircuitTab extends React.Component {
             const cpu = data.parts.find(part => /^(w65c02|z80|i?808[68])$/.test(part.kind));
             const exampleMachine = cpu && (cpu.kind === 'w65c02' ? 'eater6502' :
                 cpu.kind === 'z80' ? 'z80' : 'i8086');
+            const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[ex.authored];
+            const picoImage = ex.authored === 'pico' && ex.files?.rom?.endsWith('.uf2');
+            const firmwareDevice = avrImage ? (pick || ex.authored) : picoImage ? 'pi_pico' : ex.authored;
+            const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
+            const wiredFirmware = firmwareKind && data.parts.some(part =>
+                normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind) ===
+                    normalizeDeviceId(firmwareDevice));
+            if (avrImage && !wiredFirmware) throw new Error(`The ${firmwareDevice} circuit has no matching AVR board.`);
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
             const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
@@ -2882,7 +2893,14 @@ class CircuitTab extends React.Component {
             const startPaused = wiredBlink || !opts?.activateCircuit;
             try {
                 const romPath = ex.files && ex.files.rom;
-                if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
+                if (wiredFirmware && !circuitFirmware && !prepareWiredSource) {
+                    const response = await fetch(`examples/${romPath}`, {signal: opts?.signal});
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const bytes = new Uint8Array(await response.arrayBuffer());
+                    if (!isCurrent()) return cancelled;
+                    directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
+                        firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes}};
+                } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
                     const rres = await fetch(`examples/${romPath}`, {signal: opts?.signal});
                     if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
                     const bytes = new Uint8Array(await rres.arrayBuffer());
@@ -2959,7 +2977,9 @@ class CircuitTab extends React.Component {
             });
             this._wiredExample?.media?.bootCompletion?.cancel?.();
             this._wiredExample?.attachment?.cancel();
-            this._wiredExample = wiredBoot ? {data: circuitData, media: wiredMedia, attachment: sourceAttachment, isCurrent} : null;
+            this._wiredExample = wiredBoot ? {data: circuitData, media: wiredMedia, attachment: sourceAttachment, isCurrent}
+                : wiredFirmware && directMedia ? {data: circuitData, media: directMedia, isCurrent,
+                    previousBoard: this.props.vm?.runtime?.circuitBoard} : null;
             const nextState = {
                 // fileOnly tells the designer this circuit came with no
                 // program: never rebuild it from whatever pins the previous
@@ -2984,7 +3004,7 @@ class CircuitTab extends React.Component {
                 if (!await this.loadMicrotronicExampleCircuit(microtronicPart.id, nextState, isCurrent, opts?.signal)) return cancelled;
             } else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
             else this.setState(nextState);
-            if (directMedia && isCurrent()) {
+            if (directMedia && !wiredFirmware && isCurrent()) {
                 window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: directMedia}));
             }
             if (attachment && !(await attachment)) return cancelled;
@@ -3545,6 +3565,28 @@ class CircuitTab extends React.Component {
                             // epoch — announce it, since the circuit-ready
                             // event fires before the board exists.
                             window.dispatchEvent(new CustomEvent('bw-board-ready'));
+                            const pending = this._wiredExample;
+                            // The Designer rebuilds its Board while loading a file.
+                            // Attach only after it publishes the new solved board.
+                            const device = pending?.media?.firmware?.device;
+                            if (pending?.media?.format === 'firmware' &&
+                                pending.data === this.state.circuitData && pending.isCurrent() &&
+                                board !== pending.previousBoard && vm.runtime.circuitBoard === board &&
+                                board.getParts?.().some(part => normalizeDeviceId(
+                                    part.kind === 'mcu' ? part.params?.device : part.kind) === normalizeDeviceId(device))) {
+                                this._wiredExample = null;
+                                const {media} = pending;
+                                if (media.kind === 'rp2040js') {
+                                    window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: {
+                                        kind: media.kind, slotId: 'flash', keepCircuitView: true,
+                                        startPaused: media.startPaused, wiredRp2040Board: board,
+                                        name: media.firmware.name, bytes: media.firmware.bytes
+                                    }}));
+                                } else {
+                                    media.firmware.wiredBoard = board;
+                                    window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail: media}));
+                                }
+                            }
                         }
                     }}
                     simulationOnly={(() => {
