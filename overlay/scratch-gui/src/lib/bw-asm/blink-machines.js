@@ -23,6 +23,14 @@ export const blinkMachines = [
         circuit: '01-blink/circuit.stc12c5a60s2.json', led: 'LED_led1'},
     {id: 'stc16', family: '8051', device: 'stc12c5a16s2', label: 'STC12C5A16S2 · P1.0',
         circuit: '01-blink/circuit.stc12c5a60s2.json', led: 'LED_led1'},
+    {id: 'stc15f2k60s2', family: '8051', device: 'stc15f2k60s2', label: 'STC15F2K60S2 · P1.0',
+        circuit: '01-blink/circuit.stc15f2k60s2.json', led: 'LED_led1'},
+    {id: 'stc15w408as', family: '8051', device: 'stc15w408as', label: 'STC15W408AS · P1.0',
+        circuit: '01-blink/circuit.stc15w408as.json', led: 'LED_led1'},
+    {id: 'stc89c52rc', family: '8051', device: 'stc89c52rc', label: 'STC89C52RC · P1.0',
+        circuit: '01-blink/circuit.stc89c52rc.json', led: 'LED_led1'},
+    {id: 'stc89c52', family: '8051', device: 'stc89c52', label: 'STC89C52 · P1.0',
+        circuit: '01-blink/circuit.stc89c52rc.json', led: 'LED_led1'},
     {id: '6502-wired', family: '6502', device: 'eater6502', label: machineLabel('en', '6502-wired'),
         circuit: 'eater6502-blink/circuit.json', led: 'led0'},
     {id: '6502-virtual', family: '6502', device: 'eater6502', label: machineLabel('en', '6502-virtual')},
@@ -36,9 +44,15 @@ const families = {
     z80: 'z80'
 };
 
-export function blinkSource (family) {
+export function blinkSource (family, device) {
     const example = asmExamplesFor(families[family]).find(item => item.id === 'blink');
-    return example ? `; BW-BLINK0: ${family}\n${example.source}` : '';
+    if (!example) return '';
+    // The STC89 uses 12 clocks per machine cycle. Keep the visible delay close
+    // to the STC12 and STC15 examples, which use single-clock cores.
+    const source = /^stc89/.test(device || '') ?
+        example.source.replace('on the fast STC12 core', 'on the STC89 core').replace('mov  r5, #48', 'mov  r5, #4') :
+        example.source;
+    return `; BW-BLINK0: ${family}\n${source}`;
 }
 
 function legacyStcBlink (source, sample = blinkSource('8051')) {
@@ -106,7 +120,7 @@ export function asmPickerExamples (device, targetForDevice, isSpectrum) {
     const target = device && targetForDevice(device);
     const machine = blinkMachines.find(item => item.device === device || item.device === target);
     const blink = examples.find(item => item.id === 'blink');
-    const source = machine ? blinkSource(machine.family) : blink?.source;
+    const source = machine ? blinkSource(machine.family, machine.device) : blink?.source;
     const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
     return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
 }

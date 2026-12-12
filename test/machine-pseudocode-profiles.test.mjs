@@ -47,6 +47,22 @@ test('Pseudocode profiles expose their actual simulators and twelve source examp
         'DEVICE RISCV32\nPIN red = PA0 OUTPUT\nWHEN flag clicked:\n  turn on red\n', 'riscv32'), {reason: 'source'});
 });
 
+test('W65C02 lowers its Eater 6502 gallery source on the shared VIA route', () => {
+    const device = 'w65c02';
+    const {id} = machinePseudocodeProfileFor(device);
+    assert.deepEqual(codeLanguageRoutes('pseudocode', device).map(route => route.id), [id]);
+    const scope = {machine: device, language: 'pseudocode', runProfile: id};
+    const example = examplesForCode.find(item => item.id === 'eater6502-pseudocode-gpio-power-light');
+    assert.ok(matchesCodeExampleScope(example, scope));
+    const canonical = lowerMachinePseudocode(SB3Creator, example.source, 'eater6502');
+    assert.match(canonical, /main\(/);
+    assert.equal(lowerMachinePseudocode(SB3Creator, example.source, device), canonical);
+    assert.equal(lowerMachinePseudocode(SB3Creator, example.source.replace(/DEVICE EATER6502/i, 'DEVICE W65C02'), device),
+        canonical);
+    assert.throws(() => lowerMachinePseudocode(SB3Creator, 'DEVICE Z80\nWHEN flag clicked:\n  wait 1 second\n', device),
+        /DEVICE declaration/);
+});
+
 test('Z80 refuses source outside the executable ROM and I/O contract', () => {
     const source = body => 'DEVICE Z80\n' + body + '\n';
     const lower = (body, options) => lowerMachinePseudocode(SB3Creator, source(body), 'z80', options);

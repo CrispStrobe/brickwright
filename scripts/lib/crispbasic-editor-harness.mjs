@@ -22,7 +22,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
         ['    academyOwnsDocument (state = this.state) {', '    async openAcademyRequest (request) {'],
         ['    codeDevice () {', '    // Publish the device of the successfully loaded project'],
         ['    selectedPicoBasicMachine () {', '    picoBasicHardwareText (key) {'],
-        ['    disposeCodeRun () {', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
+        ['    disposeCodeRun (', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
         ['    closePicoBasicHardware = error => {', '    async sendPicoBasicToHardware (profile) {'],
         ['    invalidateArcadeReport () {', '    beginArcadeReport () {'],
         ['    ideEditorIdentity () {', '    captureCodeIdeEditor = '],
@@ -52,7 +52,7 @@ export function createCrispBasicEditorHarness(sourceText) {
     const resetStart = "                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (";
     const resetEnd = '                        ) : null}';
     const controls = extract(sourceText,
-        '                        {basicRunProfile && !basicRunProfile.compiled ? (', resetStart) +
+        '                        {basicRunProfile && !basicRunProfile.compiled', resetStart) +
         extract(sourceText, resetStart, resetEnd) + resetEnd;
     const circuitControls = extract(sourceText,
         "                {basicProfile?.id === 'basic-ii' && <>",

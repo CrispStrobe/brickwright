@@ -42,17 +42,23 @@ regressions of #2647/#2648, one is a missing service (D), the rest are older
 than the integration.
 
 **B1 — A program screen must outlive the program.** (#2647 regression)
-A CPCBasic or CPC/C64 run mounts its Controller screen and releases it in the
+A CPCBasic or CPC/C64 run mounted its Controller screen and released it in the
 same `finally` that ends the run, so a short program (MODE 1 / MOVE / DRAW /
-END) is cleared before it is seen.
+END) was cleared before it was seen. Main now keeps the screen when a frame was
+published and closes it only when nothing was drawn (`!frames.latest` in the
+CPCBasic route, `closeRetroScreen` on stop); confirm on a packaged build that a
+one-second program stays.
 Done when: the screen keeps the last frame after the run ends and is released
 only by the next run, Stop, or dispose; `verify-code-cpcbasic.mjs` asserts the
 frame is still visible one second after `done`.
 
 **B2 — CPCBasic must take keyboard input on the screen face.**
-The CPCBasic worker currently throws on any key (`Direct CPC keyboard and
-joystick access is unavailable in this profile`), so `INPUT`/`INKEY$` can only
-be answered from the Code tab.
+Still open on main: the CPCBasic route mounts the CPC screen face with a frame
+channel but no `keyboard:` handlers, and the worker throws on any key (`Direct
+CPC keyboard and joystick access is unavailable in this profile`), so `INPUT` /
+`INKEY$` can only be answered from the Code tab. The B2 lane is claimed in main
+by "Claim CPCBasic Controller input" (fbcb502f), so this needs coordinating
+rather than a second implementation.
 Done when: the worker accepts key events from the face, `INPUT A$` typed on the
 Controller runs to completion, and the Code-tab input line stays as a fallback.
 
@@ -97,27 +103,60 @@ Done when: the micro:bit offers its in-app interpreter without requiring a
 circuit, or the message names exactly which circuit it needs.
 
 **B8 — The packaged app must idle cool.**
-The ad-hoc-signed Mac app, opened once and left alone, held 152 % CPU for nine
-hours in a smoke test on 2026-12-12, on a machine that was otherwise busy but
-not running a program.
-Done when: a packaged app left on the start screen idles under 5 % CPU for
-ten minutes (`top -l 600 -pid <pid>`), and the same is true with the Code tab
-open and no program running.
+An app instance opened on 2026-12-11 held 152 % CPU for nine hours. The build
+from main cbba81fe3 (2026-12-12) does not reproduce it: left on the start
+screen it settles at 2.4 % CPU / 92 MB from the external SSD and ~5 % / 107 MB
+from `/Applications` on first load. So the report narrows to "a run left
+spinning", most likely a program whose worker kept ticking after its panel was
+gone.
+Done when: a run stopped, closed or replaced by a machine switch leaves no
+worker ticking (`top -l 120 -pid <pid>` after Stop), and the start screen
+stays under 5 % for ten minutes with the Code tab open.
+
+**B9 — The four Electron workshop shortcut test needs a realistic budget.**
+(closed 2026-12-12) `the four workshop shortcuts draw translated headings in the
+Code preview` drives eight full lesson selections — gallery mount, listing run,
+heading wait — and takes 47 s on an idle machine, so its 60 s cap failed under
+build load (seen locally and in CI). Not a routing defect: a debug run showed
+every lesson choosing the expected profile and filename. The cap is now 120 s
+with the reason recorded beside it.
+Done when: the test passes in CI on a loaded runner. ✔ timeout raised.
+
+**B10 — The CPC gate still checks the pre-screen-face widgets.**
+`scripts/verify-code-cpcbasic.mjs` waits for `bw-cpcbasic-display` (the Code
+tab's canvas) and for `[data-retro-screen]` canvases inside
+`bw-controller-wasm-canvas`. Since #2647 CPCBasic and CPC/C64 BASIC draw into
+the Controller's screen face (`bw-screen-face-cpc` / `bw-screen-face-canvas`),
+so the gate fails on a packaged build at the first wait. A headless run on
+2026-08-12 confirmed it: the Code-tab canvas never appears while a Controller
+exists.
+Done when: the gate reads whichever canvas the build produces (face first, Code
+tab as fallback), it passes headless against `packages/scratch-gui/build`, and
+the C64 half of it respects the build's machine-media policy (an offline build
+refuses C64 media, and the gate must say so rather than time out).
 
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
-**C1 — Optional avr-gcc 13 with 64-bit doubles.**
+**C1 — Optional avr-gcc 10+ with 64-bit doubles.**
 avr-gcc 5.4.0, which stc-compiler vendors in `avr/`, predates `-mdouble=64`, so
-BBC BASIC's C99 output cannot be built for AVR anywhere today. Microchip's
-download is blocked to scripts, so build the toolchain in a Docker stage the
-way Cowgol already is.
-Steps: a bullseye stage building binutils 2.41 + avr-gcc 13 + avr-libc 2.1 into
-`avr64/`; a request option (`double: 64`, already sent as `-mdouble=64`) that
-selects it; the existing `avr/` untouched.
+BBC BASIC's C99 output cannot be built for AVR anywhere today.
+Routes checked on 2026-08-12:
+- Debian packages: dead end, as `scripts/fetch-avr-gcc.sh` already records —
+  bullseye ships 5.4.0, bookworm's build needs GLIBC_2.36, trixie's needs newer
+  than Vercel's Amazon Linux 2023 (2.34).
+- Microchip's `avr8-gnu-toolchain-3.7.0` tarball redirects and answers 403 to
+  scripts, with or without a browser User-Agent.
+- PlatformIO ships `toolchain-atmelavr 3.70300.220127` (avr-gcc 7.3.0, the first
+  with `-mdouble=64`) for `linux_x86_64`, but the registry refuses direct
+  downloads ("use PlatformIO Core", 403) and `pio pkg install -g -p` does not
+  resolve that name; the supported route is a PlatformIO project, which pulls
+  5.4.0 by default.
+So the remaining route is the repo's own pattern: build binutils + avr-gcc 13 +
+avr-libc in a bullseye Docker stage (as the Cowgol bundle already is) and vendor
+`avr64/`, then select it with a request option such as `-mdouble=64`.
 Done when: an actual BBC BASIC C99 listing with graphics compiles for
-`atmega328p` and `arduino-mega`, the HEX runs in Brickwright's avr8js and
-prints the expected output, and the build is reproducible (`avr64/.provenance`
-records versions and hashes).
+`atmega328p` and `arduino-mega`, the HEX runs in Brickwright's avr8js and prints
+the expected output, and `avr64/.provenance` records versions and hashes.
 
 **C2 — Enable the compiled-BASIC AVR route once C1 exists.**
 Set `BW_CRISPBASIC_AVR_ENDPOINT` (builds) and `BW_CRISPBASIC_AVR_BOARD_ENDPOINT`
@@ -154,9 +193,19 @@ is re-synced, and 08-led-chaser-595 agrees on nano and pico.
 
 ## E. Sibling repositories
 
-**E1 — bw-circuit-ui #220.** KIM-1 Circuits has been red on master since the
-bw-board pin moved: the workflow checked out a hard-coded commit. Done when
-merged and the workflow is green on master.
+**E1 — bw-circuit-ui KIM-1 Circuits is still red.** The pin half was fixed in
+#220 (merged): the workflow now checks out the commit `package.json` pins, and
+that step passes. It now fails later, in `scripts/verify-kim1.mjs`, which times
+out waiting for `[data-kim1-panel]`.
+Reproduced locally on 2026-12-12 (vite on :3158, the shared Chromium, Node 26):
+the palette button places a part (`data-part-id="kim-1_9"`, `data-art-loaded`
+true) but no `[data-kim1-panel]` appears, even after selecting the part. The
+palette entry knows `kind: 'kim-1'` and `CircuitDesigner` renders the panel from
+`kim1s = parts.filter(p => p.kind === KIM1_KIND)` inside the instruments column,
+so the placed part is not reaching the `parts` prop that column reads — a state
+wiring bug in the designer, not a pin or asset problem.
+Done when: placing a KIM-1 from the palette shows its panel, the gate is green
+on master, and a regression test covers "place from palette → panel visible".
 
 **E2 — bw-board #868.** i80386 SingleStepTests remainder (draft).
 Done when its own CI is green and the pin is moved with it.

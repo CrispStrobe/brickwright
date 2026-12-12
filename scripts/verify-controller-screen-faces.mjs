@@ -293,6 +293,28 @@ try {
     await stop.click().catch(() => {});
     await page.waitForTimeout(500);
 
+    // The global red Stop freezes the program's screen in its Controller widget.
+    await typeIntoEditor(page, '10 MODE 1\n20 GCOL 0,2\n30 CIRCLE FILL 640,512,200\n40 INPUT "Name",N$');
+    await run.click();
+    const bbcInput = bbcFace.getByTestId('bw-screen-face-line');
+    await bbcInput.waitFor();
+    const canvas = bbcFace.getByTestId('bw-vdu-terminal').locator('canvas');
+    const beforeStop = await canvas.evaluate(node => node.toDataURL());
+    const editor = page.locator('.cm-editor').first();
+    const editorHeight = (await editor.boundingBox()).height;
+    await page.getByTitle('Stop', {exact: true}).click();
+    await bbcInput.waitFor({state: 'hidden'});
+    assert.equal(await canvas.evaluate(node => node.toDataURL()), beforeStop, 'Stop preserves the Controller frame');
+    assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 1, 'one display after Stop');
+    assert.equal((await editor.boundingBox()).height, editorHeight, 'Stop preserves the editor height');
+    await run.click();
+    await bbcInput.waitFor();
+    await page.getByTitle('Stop', {exact: true}).click();
+    await bbcInput.waitFor({state: 'hidden'});
+    await device.selectOption('c64');
+    await bbcFace.waitFor({state: 'hidden'});
+    assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0, 'machine switch clears the stopped screen');
+
     // Mirrored machine screens: the same window.bwMirrorMachineVideo path the
     // Spectrum, the PC benches and CP/M TMS9918 use, fed by a synthetic source.
     for (const [face, width, height, keyboardSet] of [['zx', 320, 240, 'spectrum'], ['pc', 640, 400, 'xt-set1'],

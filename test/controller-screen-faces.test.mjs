@@ -276,3 +276,17 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
     assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-screen-face-line'}).length, 0);
     act(() => renderer.unmount());
 });
+
+test('switching machine ends the previous machine program screen', () => {
+    // A screen face binds a session by id and hides when unbound (play mode),
+    // so clearing the session on a machine change is what removes a ZX, PC or
+    // CPC screen the previous machine left in the Controller.
+    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx',
+        import.meta.url), 'utf8');
+    const handler = gui.match(/const onMachineChange = \(\) => \{([\s\S]*?)\n        \};/)?.[1];
+    assert.ok(handler, 'read the production machine-change handler');
+    assert.match(handler, /setScreenSession\(null\)/,
+        'a machine change must unbind the previous machine program screen');
+    assert.match(handler, /setMachineTerminal\(null\)/);
+    assert.match(handler, /setCodeDisplay\(null\)/);
+});

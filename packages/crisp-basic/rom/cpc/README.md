@@ -91,3 +91,22 @@ The harness puts Open CPC firmware's extension ROM (`cpc-ext.rom` beside
 `CPC_FIRMWARE`, or `CPC_EXT`) in upper ROM slot 7; CrispBASIC CPC starts the
 background ROMs with KL ROM WALK at start-up, as Locomotive BASIC does, and
 puts HIMEM below the memory they take (`&AB80` when they take none).
+
+### December 12 emulator verification
+
+All 26 tests passed, including boot, typed programs, Escape, the inline
+assembler, `SAVE`, `LOAD`, `*CAT` and the error when the host does not serve
+files. Both CrispBASIC ROMs were built with Python 3.11 and the BBCZ80
+revision pinned in the build. The emulator used Open CPC firmware and its
+extension from commit `dfa66caf108a1f94a2279dd420ff9956a86e5728`. The chips
+wrapper was built from `28fdb631761f0747803101d314546530078fe946`
+with Emscripten 6.0.2.
+
+| Input | SHA-256 |
+| --- | --- |
+| `cpc-firmware.rom` | `6290bf78c443b80df98b995c8b4fbf4312d8443c51d4d7255265632f644cf240` |
+| `cpc-ext.rom` | `cbe21dbbba88390dcd5d29b4b93191fa51cb23d3f566bb1075da06c340ace8f3` |
+| `font/charset.bin` | `70232260fb4b516270f7a51ff51b4890663df8251fa3afe3311e873203aeb6f1` |
+| `bw-chips.wasm` | `6f049fc6ac2ca9c7c2b5fb718e8ef692d7fe5e1613f0c88e72689213dd15c5fe` |
+| `crispbasic-cpc.rom` | `69e5d58fd8d28845e05ca263b17f86dc626a94ec25a5ad7bae95bc903088e7ea` |
+| `crispbasic-cpc-asm.rom` | `122f46e038a3a259b1a748b4f423b2aa3e06b57a8ec35cb1c3fcbb84209fd4b4` |

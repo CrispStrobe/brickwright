@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {BoardImpl} from 'bw-board/board.js';
+import {registerAllDevices} from 'bw-board/register-all.js';
+import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
+import {getDevice} from 'bw-board/devices.js';
+import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
+import {setEngine} from 'bw-circuit-ui/engine.js';
+import {Circuit} from 'bw-circuit-ui/model/circuit.js';
+import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
+
+const [path, device, option] = process.argv.slice(2);
+const g030 = device === 'stm32g030';
+assert.ok(path && (device === 'stm32f030' || g030) && (!option || option === '--faults'),
+    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE.bin stm32f030|stm32g030 [--faults]');
+const program = await readFile(path);
+assert.ok(program.length > 8 && program.length <= (g030 ? 32 : 16) * 1024);
+const platform = g030 ? 'stm32g030' : 'stm32';
+const fixture = JSON.parse(await readFile(new URL(
+    `../overlay/scratch-gui/native-examples/crisplib-${platform}-i2c-peripherals/circuit.json`,
+    import.meta.url), 'utf8'));
+const createAdapter = g030 ? createStm32G0Adapter : createStm32F0Adapter;
+const pins = ['PA0', 'PA1'];
+registerAllDevices();
+setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+
+function fixtureWithFault(pin) {
+    const data = structuredClone(fixture);
+    if (pin) {
+        // The retry preflight uses only the GPIO expander. Keep its wires
+        // and both supply domains without the unused peripheral load.
+        const required = new Set(['VCC', 'GND', 'supply3v3', 'stm32', 'level', 'expander',
+            'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
+        data.parts = data.parts.filter(part => required.has(part.id));
+        data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
+        data.parts.push({id: 'hold', kind: 'switch', x: 10, y: 120, params: {}});
+        data.wires.push(
+            {id: 'hold-ground', from: {part: 'GND', terminal: 'gnd'}, to: {part: 'hold', terminal: 'a'}},
+            {id: 'hold-line', from: {part: 'stm32', terminal: pin.toLowerCase()}, to: {part: 'hold', terminal: 'b'}}
+        );
+    }
+    return data;
+}
+
+function replay(pin, release = false) {
+    const {board, netlistError} = Circuit.fromJSON(fixtureWithFault(pin));
+    assert.equal(netlistError, null);
+    const adapter = createAdapter({program: new Uint8Array(program)});
+    const trace = [];
+    let output = '';
+    let released = false;
+    let terminalAtUs;
+    const complete = /I2C[ -](OK|HELD|ERROR)[^\r\n]*\r?\n/;
+    adapter.onSerial(byte => {
+        output += String.fromCharCode(byte);
+        if (byte === 10 && complete.test(output)) terminalAtUs ??= Number(adapter.timeNs()) / 1000;
+    });
+    board.setPower(true);
+    if (pin) board.setControl('hold', 1);
+
+    function sample() {
+        const [scl, sda] = pins.map(p => board.readPin(p));
+        if (trace.at(-1)?.scl !== scl || trace.at(-1)?.sda !== sda)
+            trace.push({scl, sda, time: Number(board.getTime()) / 1000});
+    }
+    sample();
+    adapter.attachBoard({
+        advanceTo(t) {
+            // The first bus attempt must time out before the hold goes away.
+            if (release && !released && t >= 3_000_000n) {
+                board.advanceTo(3_000_000n);
+                board.setControl('hold', 0);
+                sample();
+                released = true;
+            }
+            board.advanceTo(t);
+        },
+        dueDeviceDeadline(t) {
+            return (release && !released && t >= 3_000_000n) || board.dueDeviceDeadline(t);
+        },
+        readPin(pin) { return pins.includes(pin) ? board.readPin(pin) : 0; },
+        setPin(pin, mode, high) {
+            if (!pins.includes(pin)) return;
+            assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
+            board.setPin(pin, mode, high);
+            sample();
+        }
+    });
+    const deadlineMs = pin ? 20 : 500;
+    for (let ms = 0; ms < deadlineMs; ms += 2) {
+        adapter.advanceNs(2_000_000);
+        if (terminalAtUs !== undefined) break;
+        // The preflight completes before the 40 ms LCD power-up delay.
+        if (release && clockFrames(trace, true).some(frame => frame.values[0] === 0x43)) break;
+    }
+    const pinStates = board.getPinStates().filter(({pin}) => pins.includes(pin));
+    assert.equal(pinStates.length, 2);
+    assert.ok(pinStates.every(({mode}) => mode === 'input'), JSON.stringify(pinStates));
+
+    if (pin && !release) {
+        assert.match(output, /I2C[ -]HELD\r?\n/);
+        assert.equal(board.getDeviceState('expander').outputReg, 255, 'A transfer reached the held bus');
+        assert.ok(terminalAtUs < 20000, `${pin} retry completed after ${terminalAtUs} µs`);
+        return {held: pin, microseconds: terminalAtUs};
+    }
+    const frames = clockFrames(trace);
+    assert.deepEqual(frames.slice(0, 3).map(({values, ack}) => [values, ack]),
+        [[[0x40, 0xfb], [0, 0]], [[0x41, 0xfb], [0, 1]], [[0x43], [1]]], output);
+    if (release) {
+        assert.doesNotMatch(output, /I2C[ -](HELD|ERROR)/);
+        assert.equal(frames.length, 3);
+        assert.ok(frames.every(frame => frame.stop !== undefined));
+        assert.ok(frames[0].start >= 5000, 'First I²C transaction preceded the retry delay');
+        return {released: pin, firstTransactionUs: frames[0].start, frames: frames.length};
+    }
+    assert.match(output, /I2C[ -]OK\r?\n/, JSON.stringify({output, last: frames.slice(-3)}));
+    const repeated = frames.filter(frame => frame.repeated);
+    assert.deepEqual(repeated.map(frame => frame.values[0]), [0xd1, 0xd1, 0xa1, 0xa3]);
+    for (const [index, frame] of frames.entries()) {
+        const [address] = frame.values;
+        assert.ok(frame.stop !== undefined || frames[index + 1]?.repeated, 'Transfer lacked STOP or repeated START');
+        if (address === 0x43) continue;
+        assert.deepEqual(frame.ack, frame.values.map((_, i) => Number(Boolean(address & 1) && i === frame.values.length - 1)));
+    }
+    for (const address of [0xa0, 0xa2]) {
+        const write = frames.find(frame => frame.values[0] === address && frame.values.length === 3);
+        const pointer = frames.find(frame => frame.values[0] === address && frame.values.length === 2);
+        assert.ok(pointer.start - write.stop >= 5000, 'EEPROM read started before the write-cycle delay');
+    }
+
+    assert.equal(board.getDeviceState('expander').port, 0xfb);
+    assert.ok(board.ledCurrents.get('expLed') > 0.0005);
+    const lcd = board.getDeviceState('lcd');
+    assert.equal(lcd.displayOn, true);
+    assert.deepEqual(lcd.text.map(row => row.trimEnd()), ['CRISP', '  OK']);
+    assert.equal(board.getDeviceState('rtc').sec, 12);
+    assert.equal(board.getDeviceState('dac').dacCode, 3072);
+    assert.equal(board.getDeviceState('eeprom').mem[255], 195);
+    assert.equal(board.getDeviceState('protected').mem[255], 255);
+
+    function voltage(part, terminal) {
+        const net = board.nets.find(net => net.terminals.some(pin => pin.part === part && pin.terminal === terminal));
+        assert.ok(net, `${part}.${terminal}`);
+        return board.nodeVoltage(net.id);
+    }
+    const dacVolts = voltage('dac', 'out');
+    assert.ok(Math.abs(dacVolts - 3.75) < 0.02, `DAC output ${dacVolts} V`);
+    for (const channel of [1, 2]) {
+        assert.ok(Math.abs(voltage('level', `lv${channel}`) - 3.3) < 0.02);
+        assert.ok(Math.abs(voltage('level', `hv${channel}`) - 5) < 0.02);
+    }
+    return {frames: frames.length, repeatedStarts: repeated.length, dacVolts};
+}
+
+const coldBoots = option ? [] : [replay(), replay()];
+const held = pins.map(pin => replay(pin));
+const recovered = pins.map(pin => replay(pin, true));
+console.log(JSON.stringify({coldBoots, held, recovered}, null, 2));

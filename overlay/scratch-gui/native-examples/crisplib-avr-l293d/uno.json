@@ -1,0 +1,280 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 25,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 25,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "avr",
+      "kind": "arduino_uno",
+      "x": 280,
+      "y": 210,
+      "terminals": [
+        "5v",
+        "gnd2",
+        "d9",
+        "d4",
+        "d5"
+      ],
+      "params": {}
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "x": 660,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "params": {}
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "x": 865,
+      "y": 200,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      }
+    },
+    {
+      "id": "motorSupply",
+      "kind": "battery",
+      "x": 500,
+      "y": 35,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      }
+    },
+    {
+      "id": "enablePull",
+      "kind": "resistor",
+      "x": 455,
+      "y": 275,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-avr-5v",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "motorSupply-pos-bridge-vcc",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-avr-gnd2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "avr",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "GND-gnd-bridge-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "GND-gnd-bridge-en2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "GND-gnd-bridge-in3",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "GND-gnd-bridge-in4",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in4"
+      },
+      "color": "black"
+    },
+    {
+      "id": "avr-d9-bridge-en1",
+      "from": {
+        "part": "avr",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en1"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "avr-d4-bridge-in1",
+      "from": {
+        "part": "avr",
+        "terminal": "d4"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in1"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "avr-d5-bridge-in2",
+      "from": {
+        "part": "avr",
+        "terminal": "d5"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "bridge-out1-motor-a",
+      "from": {
+        "part": "bridge",
+        "terminal": "out1"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "bridge-out2-motor-b",
+      "from": {
+        "part": "bridge",
+        "terminal": "out2"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "motorSupply-neg-GND-gnd",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "avr-d9-enablePull-a",
+      "from": {
+        "part": "avr",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "enablePull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "enablePull-b-GND-gnd",
+      "from": {
+        "part": "enablePull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

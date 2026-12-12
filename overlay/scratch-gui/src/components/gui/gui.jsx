@@ -939,6 +939,11 @@ const GUIComponent = props => {
         const onMachineChange = () => {
             setMachineTerminal(null);
             setCodeDisplay(null);
+            // A machine's program screen belongs to that machine: switching
+            // machine ends its session, so a screen face left in the Controller
+            // from the previous machine (ZX, PC, CPC, C64) unbinds and hides
+            // instead of sitting there unremovable.
+            setScreenSession(null);
             stop();
             stopKbd();
             stopAudio();

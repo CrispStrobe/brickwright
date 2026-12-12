@@ -109,7 +109,10 @@ test('CPCBasic draws into the CPC face and the Z80 bench BBC BASIC into the code
     const cpcbasic = editor.slice(editor.indexOf("        if (profile === 'cpcbasic') {"), editor.indexOf('        if (selection.openSe)'));
     assert.match(cpcbasic, /window\.bwMountScreenSession\?\.\(\{\s*face: 'cpc'/);
     assert.match(cpcbasic, /if \(release\) frames\.publish\(cpcFrame\);\s*else this\.setState\(\{cpcFrame\}\);/);
-    assert.match(cpcbasic, /\.finally\(\(\) => release\?\.\(\)\)/);
+    // The screen outlives the program (#2647 kept the frame, B1): release only
+    // when nothing was drawn, and only for the run that still owns it.
+    assert.match(cpcbasic, /\.finally\(\(\) => \{\s*if \(release && this\._retroScreenRelease === release && !frames\.latest\) this\.closeRetroScreen\(\);/);
+    assert.match(editor, /closeRetroScreen \(\) \{\s*const release = this\._retroScreenRelease;/);
     // The PicoBB terminal reached this branch with #2648: isBbc also covers pico.
     const bbc = editor.slice(editor.indexOf('            const isBbc = profile === \'bbc\' || Boolean(pico);'), editor.indexOf('    // Fetch examples/index.json once'));
     assert.match(bbc, /bwMountCodeDisplay\?\.\(\{vdu: true, output: '', inputMethod: null,/);

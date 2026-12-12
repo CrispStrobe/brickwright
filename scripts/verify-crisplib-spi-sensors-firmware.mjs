@@ -11,6 +11,7 @@ import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
+import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
 import {createZ80Adapter} from 'bw-board/z80-adapter.js';
 import {CPM64K} from 'bw-board/z80-machine.js';
 import {extractZ80Machine} from 'bw-board/z80-extract.js';
@@ -25,13 +26,17 @@ const [path, profile, option] = process.argv.slice(2);
 const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const avr = profile === 'uno' || profile === 'nano';
 const z80 = profile === 'z80';
+const stm32g0 = profile === 'stm32g030';
+const stm32 = profile === 'stm32f030' || stm32g0;
+const stm32Fixture = stm32g0 ? 'stm32g030' : 'stm32';
+const createStm32Adapter = stm32g0 ? createStm32G0Adapter : createStm32F0Adapter;
 const gallery = option === '--gallery';
-assert.ok(path && (!profile || preset || avr || z80) && (!option || (gallery && preset)),
-    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano | FIRMWARE.com z80');
+assert.ok(path && (!profile || preset || avr || z80 || stm32) && (!option || (gallery && preset)),
+    'Usage: verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano | FIRMWARE.com z80 | FIRMWARE.bin stm32f030|stm32g030');
 const firmware = await readFile(path);
 let image;
-if (z80) {
-    assert.ok(firmware.length > 0 && firmware.length <= 0xff00);
+if (z80 || stm32) {
+    assert.ok(firmware.length > 0 && firmware.length <= (stm32 ? (stm32g0 ? 32 : 16) * 1024 : 0xff00));
 } else if (preset) {
     assert.equal(firmware.length, 32768);
 } else if (avr) {
@@ -42,7 +47,8 @@ if (z80) {
     image = uf2.image;
 }
 const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
-const fixturePath = z80 || gallery ? `native-examples/crisplib-${z80 ? 'z80' : 'via'}-spi-sensors/circuit.json` :
+const nativeFixture = stm32 ? stm32Fixture : z80 ? 'z80' : gallery ? 'via' : null;
+const fixturePath = nativeFixture ? `native-examples/crisplib-${nativeFixture}-spi-sensors/circuit.json` :
     `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const pins = preset ? {
@@ -53,6 +59,9 @@ const pins = preset ? {
     spi: ['latch.Q0', 'latch.Q1', 'latch.Q2', 'latch.Q3']
 } : avr ? {
     part: 'avr', miso: 'd12', scl: 'A5', sda: 'A4', spi: ['D9', 'D10', 'D11', 'D12', 'D13']
+} : stm32 ? {
+    part: 'stm32', miso: 'pa4', scl: 'PA0', sda: 'PA1',
+    spi: ['PA2', 'PA3', 'PA4', 'PA5', 'PA6']
 } : {
     part: 'pico', miso: 'gp16', scl: 'GP5', sda: 'GP4',
     spi: ['GP16', 'GP17', 'GP18', 'GP19', 'GP20']
@@ -155,14 +164,15 @@ function replay(disconnectMiso = false) {
     const matrix = recordSpi(pin => Number(matrixSignals[pin]() > 3.5), 'cs');
     const adc = recordSpi(pin => Number(adcSignals[pin]() > adcHigh), 'csb');
     const i2c = [];
-    const adapter = config ? createM6502Adapter({config, rom: firmware}) :
+    const adapter = stm32 ? createStm32Adapter({program: new Uint8Array(firmware)}) :
+        config ? createM6502Adapter({config, rom: firmware}) :
         avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: image}) :
             z80 ? createZ80Adapter({config: z80Config,
                 cpm: {com: new Uint8Array(firmware)}}) :
             createRp2040jsAdapter();
     let output = '';
     adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-    if (!config && !avr && !z80) adapter.bootFromFlash(image);
+    if (!config && !avr && !z80 && !stm32) adapter.bootFromFlash(image);
     board.setPower(true);
     function sampleI2c(time) {
         const scl = board.readPin(pins.scl), sda = board.readPin(pins.sda);
@@ -191,7 +201,7 @@ function replay(disconnectMiso = false) {
             }
         }
     });
-    for (let ms = 0; ms < (z80 ? 3500 : config || avr ? 2500 : 300); ms += 5) {
+    for (let ms = 0; ms < (z80 ? 3500 : config || avr || stm32 ? 2500 : 300); ms += 5) {
         adapter.advanceNs(5_000_000);
         if (/(?:BUS[ -](?:OK|ERROR)|I2C (?:OK|ERROR|INIT ERROR)).*\n/.test(output)) break;
     }
@@ -278,7 +288,7 @@ function replay(disconnectMiso = false) {
         assert.equal(board.readPin(pins.scl), 1);
         assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > adcHigh);
     }
-    if (avr || z80) {
+    if (avr || z80 || stm32) {
         let lastEdge;
         for (const edge of i2c) {
             if (edge.scl === lastEdge?.scl) continue;

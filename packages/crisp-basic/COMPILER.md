@@ -2001,3 +2001,22 @@ and numbers outside 0 through 255 return −1. Strings raise a type error.
 Add the CrispLib root and its `include` directory to the C include path and
 link `c/core/bcd_decode.c`. For restricted interpreter packages, set
 `CRISPLIB_BCD_DECODE_ROOT` to the same supplier checkout at build time.
+
+### CrispLib Circuit firmware
+
+Pass `--allow-crisplib-circuit --crisplib-circuit-api PATH --emit-c` with
+the portable-integer profile to compile named peripheral calls such as
+`FNCircuitMotorForward(motor%)`. Set `PATH` to CrispLib's
+`bindings/circuit/basic-native.json`. From JavaScript, pass the parsed
+manifest as `circuitApi` and set `allowCrispLibCircuit: true`.
+
+Compile the emitted C against the matching CrispLib SDK and link
+`c/core/circuit_api.c` with the board provider. For LCD and OLED text,
+also link `c/core/circuit_text.c`. The compact profile accepts text
+literals for those calls. Each character must fit in one byte. Numeric
+arguments outside the signed 16-bit range return −1 before calling the
+provider. The existing `FNclcircuit` reporter continues to work with
+`--allow-crisplib-circuit`.
+
+See the [CrispLib Circuit API](https://github.com/CrispStrobe/CrispLib/tree/main/docs/circuit-api)
+for device references and board-specific build recipes.

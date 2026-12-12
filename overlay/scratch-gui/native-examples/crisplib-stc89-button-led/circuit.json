@@ -1,0 +1,132 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "params": {},
+      "terminals": [
+        "vcc"
+      ],
+      "x": 80,
+      "y": 75
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 80,
+      "y": 350
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "params": {
+        "device": "stc89c52rc"
+      },
+      "terminals": [
+        "P1.0",
+        "P1.7"
+      ],
+      "x": 250,
+      "y": 180
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "params": {},
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 490,
+      "y": 330
+    },
+    {
+      "id": "pullup",
+      "kind": "resistor",
+      "params": {
+        "ohms": 10000
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 340,
+      "y": 100
+    },
+    {
+      "id": "limit",
+      "kind": "resistor",
+      "params": {
+        "ohms": 330
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 520,
+      "y": 100
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "params": {
+        "vForward": 2
+      },
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "x": 620,
+      "y": 180
+    }
+  ],
+  "wires": [
+    {
+      "from": "VCC",
+      "fromTerminal": "vcc",
+      "to": "pullup",
+      "toTerminal": "a"
+    },
+    {
+      "from": "VCC",
+      "fromTerminal": "vcc",
+      "to": "limit",
+      "toTerminal": "a"
+    },
+    {
+      "from": "pullup",
+      "fromTerminal": "b",
+      "to": "MCU",
+      "toTerminal": "P1.0"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "P1.0",
+      "to": "button",
+      "toTerminal": "a"
+    },
+    {
+      "from": "button",
+      "fromTerminal": "b",
+      "to": "GND",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "limit",
+      "fromTerminal": "b",
+      "to": "led",
+      "toTerminal": "anode"
+    },
+    {
+      "from": "led",
+      "fromTerminal": "cathode",
+      "to": "MCU",
+      "toTerminal": "P1.7"
+    }
+  ]
+}
