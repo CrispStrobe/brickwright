@@ -18,7 +18,7 @@ import {llvmBasicAvailable, BASIC_LLVM_PROFILE} from '../llvm-wasm/llvm-basic.js
 import {llvmStm32Available, STM32_LLVM_ROUTE} from '../llvm-wasm/llvm-stm32.js';
 import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../bw-asm/spectrum-assembly.js';
-import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '../bw-debug/pybadge-compile.js';
+import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION} from '../bw-debug/pybadge-compile.js';
 import {calliopeBasicRunAvailable, CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION}
     from '../bw-debug/calliope-basic-firmware.js';
 import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
@@ -27,7 +27,7 @@ import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASI
 import {armRunFor} from '../bw-asm/arm-image.js';
 import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../bw-debug/avr-basic-firmware.js';
-import {KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable} from '../bw-machines/kim1-basic.js';
+import {KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable} from '../bw-machines/kim1-basic.js';
 import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
@@ -41,6 +41,8 @@ export const ACK_BASIC_PROFILE = 'ack-basic';
 
 export const pybadgeBasicSimulatorProfile = Object.freeze({
     id: 'crispbasic-pybadge-uart',
+    editorProfile: PYBADGE_BASIC_PROFILE,
+    runAction: PYBADGE_BASIC_RUN_ACTION,
     device: 'pybadge',
     label: 'CrispBASIC · PyBadge simulator',
     kind: 'simulator',
@@ -336,6 +338,11 @@ export const basicProfileAvailable = (profile, {remoteImages = true, remoteToolc
         (profile.id !== CRISPBASIC_CPM_PROFILE || crispBasicCpmAvailable(profile.device)) &&
         (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
 
+// A board compiler can reuse the C-source editor profile while presenting a separate Run action.
+const basicSimulatorRoute = (action, editorProfile, label, available) => ({
+    ...run(action, label, 'simulator', available), editorProfile, runAction: action
+});
+
 const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => profile.localRoms ? {...run(profile.id, basicProfileName(profile.id)), requires: 'local-roms'} :
@@ -354,23 +361,23 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
         rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});
     }
     if (device === 'esp8266') {
-        rows.push(run(ESP8266_BASIC_RUN_ACTION, 'CrispBASIC · NodeMCU ESP8266 simulator', 'simulator',
+        rows.push(basicSimulatorRoute(ESP8266_BASIC_RUN_ACTION, ESP8266_BASIC_PROFILE, 'CrispBASIC · NodeMCU ESP8266 simulator',
             esp8266BasicRunAvailable(device, remoteToolchains)));
     }
     if (AVR_BASIC_DEVICES.includes(device)) {
-        rows.push(run(AVR_BASIC_RUN_ACTION, `CrispBASIC · ${sourceTargets.get(device).label} simulator`, 'simulator',
+        rows.push(basicSimulatorRoute(AVR_BASIC_RUN_ACTION, `source:${sourceTargets.get(device).id}`, `CrispBASIC · ${sourceTargets.get(device).label} simulator`,
             avrBasicRunAvailable(device, remoteToolchains)));
     }
     if (device === 'calliopemini') {
-        rows.push(run(CALLIOPE_BASIC_RUN_ACTION, 'Run CrispBASIC on Calliope mini 1.x', 'simulator',
+        rows.push(basicSimulatorRoute(CALLIOPE_BASIC_RUN_ACTION, CALLIOPE_BASIC_PROFILE, 'Run CrispBASIC on Calliope mini 1.x',
             calliopeBasicRunAvailable(device, remoteToolchains)));
     }
     if (device === 'kim1') {
-        rows.push(run(KIM1_BASIC_RUN_ACTION, 'Run CrispBASIC on expanded KIM-1', 'simulator',
+        rows.push(basicSimulatorRoute(KIM1_BASIC_RUN_ACTION, KIM1_BASIC_PROFILE, 'Run CrispBASIC on expanded KIM-1',
             kim1BasicRunAvailable(device, remoteToolchains)));
     }
     if (device === 'microbit') {
-        rows.push(run(MICROBIT_BASIC_RUN_ACTION, 'Run CrispBASIC on micro:bit V2', 'simulator',
+        rows.push(basicSimulatorRoute(MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE, 'Run CrispBASIC on micro:bit V2',
             microbitBasicRunAvailable(device, remoteToolchains)));
         rows.push({...run(MICROBIT_BASIC_FIRMWARE_ACTION, 'Build and download micro:bit V2 HEX', 'build',
             microbitBasicFirmwareAvailable(device, remoteToolchains)), runnable: false});

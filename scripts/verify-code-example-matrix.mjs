@@ -39,6 +39,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeAfterProjectLoad} from './lib-code-actions.mjs';
+import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GUI = join(ROOT, 'overlay/scratch-gui');
@@ -75,9 +76,16 @@ const matchesRoute = row => !routeFilters.length || routeFilters.some(filter => 
     const key = routeKey(row);
     return key === filter || key.startsWith(`${filter}:`) || (filter.endsWith('*') && key.startsWith(filter.slice(0, -1)));
 });
-const selected = inventory.filter(matchesRoute).map(row => ({...row,
-    examples: row.examples.filter(example => !idFilter || idFilter.has(example.id)).slice(offset, offset + limit)}))
-    .filter(row => row.examples.length);
+const selected = inventory.filter(matchesRoute).map(row => {
+    // Older saved inventories carry only the public route ID.
+    const route = row.language === 'basic' && !row.editorProfile ?
+        codeLanguageRoutes(row.language, row.machine === 'stage' ? null : row.machine).find(item => item.id === row.profile) : null;
+    return {
+        ...row,
+        ...(route?.editorProfile && {editorProfile: route.editorProfile, runAction: route.runAction}),
+        examples: row.examples.filter(example => !idFilter || idFilter.has(example.id)).slice(offset, offset + limit)
+    };
+}).filter(row => row.examples.length);
 // Balance shards by case count (largest rows first, each to the lightest shard).
 const shards = Array.from({length: shardCount}, () => ({rows: [], cases: 0}));
 for (const row of [...selected].sort((a, b) => b.examples.length - a.examples.length || routeKey(a).localeCompare(routeKey(b)))) {
@@ -434,8 +442,7 @@ async function chooseLanguage (page, language) {
 // Which select carries the route's profile, and which value it should hold.
 const profileTarget = row => {
     const {language, profile} = row;
-    if (language === 'basic') return profile === 'bw-basic-run-kim1' ? {select: 'bw-basic-profile', value: 'source:kim1'} :
-        {select: 'bw-basic-profile', value: profile};
+    if (language === 'basic') return {select: 'bw-basic-profile', value: row.editorProfile || profile};
     if (language === 'python' || language === 'micropython') return {select: 'bw-python-profile', value: profile};
     if (language === 'javascript') return {select: 'bw-js-execution-target', value: profile};
     if (language === 'sql') return {select: 'bw-sql-profile', value: profile};
@@ -449,7 +456,7 @@ const expectedRun = (row, example) => {
     if (example.runProfile) return [example.runProfile];
     const {language, profile, machine} = row;
     if (language === 'pseudocode') return profile === 'blocks-circuit' || profile === 'stage' ? ['stage'] : [profile];
-    if (language === 'basic' && profile === 'bw-basic-run-kim1') return ['bw-basic-run-kim1'];
+    if (row.runAction) return [row.runAction];
     if (TRAINERS[language]) return [language];
     if (language === 'nqc') return ['robot-lab-rcx'];
     if (language === 'asm') return ['bw-asm-assemble'];
