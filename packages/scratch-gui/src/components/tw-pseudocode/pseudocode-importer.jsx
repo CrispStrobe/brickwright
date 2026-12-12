@@ -62,7 +62,7 @@ import {
     esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION
 } from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../../lib/bw-debug/avr-basic-firmware.js';
-import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
+import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
@@ -10279,7 +10279,7 @@ class PseudocodeImporter extends React.Component {
                             <button type="button" data-code-action="stop" data-testid="bw-basic-stop-pybadge"
                                 style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
                         {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
-                            <button type="button" data-code-action="run" data-testid="bw-basic-run-pybadge"
+                            <button type="button" data-code-action="run" data-testid={PYBADGE_BASIC_RUN_ACTION}
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
                             </button>}
