@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -788,4 +789,59 @@ test('Clang F12, local inspection, back and forward preserve CodeMirror undo and
         assert.equal(element('definition-preview'), null);
     `, {lang: 'c', value: 'int scale(int);', sourceIdentity: 'c:1', highlightedLine: null,
         languageServiceContext: {language: 'c', runtime: 'crispllvm', profile: 'wasm32-freestanding', llvmSignature: true}});
+});
+
+test('editor assertion failures remain visible while a scenario captures console.error', () => {
+    assert.throws(() => inEditor(`
+        console.error = () => {};
+        assert.equal('actual', 'expected', 'editor failure reporting control');
+    `), /editor failure reporting control/);
+});
+
+test('controlled source callbacks preserve current diagnostics, pause markers and undo', () => {
+    inEditor(`
+        const editorErrors = [];
+        console.error = (...parts) => editorErrors.push(parts.map(String).join(' '));
+        const {diagnosticCount, forEachDiagnostic} = gui('@codemirror/lint');
+        const {undo, undoDepth} = gui('@codemirror/commands');
+        const {EditorState, StateEffect} = gui('@codemirror/state');
+        const {EditorView} = gui('@codemirror/view');
+        const view = instance._view;
+        const edits = [];
+        view.dispatch({effects: StateEffect.appendConfig.of(EditorView.updateListener.of(value => {
+            if (value.docChanged) edits.push(value);
+        }))});
+        const old = {sourceIdentity: props.sourceIdentity, language: 'basic',
+            message: 'Old result', from: 4, to: 7};
+        const fresh = {sourceIdentity: 'edited:1', language: 'basic',
+            message: 'Current result', from: 5, to: 8};
+        update({diagnostics: [old], breakpoints: [2], onBreakpointsChange () {}});
+        update({onChange: value => {
+            changes.push(value);
+            update({value, sourceIdentity: 'edited:1', diagnostics: [fresh], readOnly: true});
+            // A second parent render must retain the first source transition.
+            update({highlightedLine: 3});
+        }});
+        view.dispatch({changes: {from: 0, insert: 'X'}, userEvent: 'input.type'});
+        assert.equal(edits.length, 1, 'controlled callbacks do not cause another source edit');
+        assert.equal(diagnosticCount(edits[0].state), 0, 'old diagnostics clear in the editing transaction');
+        assert.equal(instance.revealDiagnostic(old), false, 'old navigation retires immediately');
+        await settle();
+        assert.deepEqual(editorErrors, [], 'controlled callbacks cannot raise editor exceptions');
+        assert.equal(view.state.doc.toString(), 'Xone\\ntwo\\nthree');
+        assert.deepEqual(changes, ['Xone\\ntwo\\nthree']);
+        assert.equal(undoDepth(view.state), 1);
+        assert.deepEqual(instance.getBreakpoints(), [2]);
+        assert.deepEqual(highlighted(), ['three'], 'the new controlled pause location is applied');
+        assert.equal(view.state.facet(EditorState.readOnly), true);
+        const actual = [];
+        forEachDiagnostic(view.state, (row, from, to) => actual.push({message: row.message, from, to}));
+        assert.deepEqual(actual, [{message: 'Current result', from: 5, to: 8}]);
+        assert.equal(instance.revealDiagnostic(fresh), true);
+        update({readOnly: false, onChange: value => changes.push(value)});
+        assert.equal(undo(view), true);
+        assert.equal(view.state.doc.toString(), 'one\\ntwo\\nthree');
+        assert.equal(diagnosticCount(view.state), 0);
+        assert.deepEqual(highlighted(), []);
+    `);
 });

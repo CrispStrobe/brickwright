@@ -5,6 +5,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import electronCatalogue from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.json' with {type: 'json'};
+import {createElectronSession} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm-session.js';
+import picoSources from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.json' with {type: 'json'};
+import {createCrispBasicPackage} from '../scripts/package-crispbasic.mjs';
+import {picoEdition, picoListing} from '../overlay/scratch-gui/src/lib/bw-basic/electron-pico.js';
+import {loadElectronSource, loadElectronWasm, readAsset} from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import * as codeExampleLibrary from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {liveActivities} from '../overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js';
+import {openLearnerBook, recordsActivity} from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
+import * as learning from '../packages/crisp-basic/examples/electron-starter/web/learning.mjs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
@@ -41,9 +51,10 @@ function between(source, start, end) {
 // dependencies) plus conversion, on the shared fixture's production document
 // adapters and neutral machine hooks; only the VM and worker edges belong here.
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
+    between(editorSource, '    async chooseCodeExample (', '    // Closing the picker') +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {liveActivities, openLearnerBook, recordsActivity, DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError, isRetroProfile});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -87,11 +98,11 @@ function fixture({loadGate = null, disposeGate = null, runFailure = null, dispos
         L: {basicCrispLoading: 'loading', basicCrispRunning: 'running', basicCrispError: 'error',
             basicZ80Numbering: line => `Z80 needs valid increasing numbered statements at editor line ${line}; regenerate or use CrispBASIC`,
             basicCrispCompleted: code => `completed:${code}`, basicCrispStopped: 'stopped',
-            basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
+            basicCrispStopping: 'stopping', basicCrispTimeout: 'timeout', basicActivityTimeout: 'timeout', basicCrispOutputLimit: 'output-limit',
             basicCrispSimulationLimit: 'simulation-limit',
             basicCrispResetDone: 'reset', basicInputKeyError: 'one Latin-1 character'},
-        setState(update) { const patch = typeof update === 'function' ? update(this.state) : update;
-            if (patch) Object.assign(this.state, patch); },
+        setState(update, done) { const patch = typeof update === 'function' ? update(this.state) : update;
+            if (patch) Object.assign(this.state, patch); done?.(); },
         setHighlightedLine(line) { highlights.push(line); },
         async loadCrispBasicRunner() {
             if (loadGate) await loadGate.promise;
@@ -109,7 +120,7 @@ test('BBC Run sends the exact edited source and filename to the interactive WASM
     const source = '100 REM retained filename and physical lines\n\n200 PRINT "é"\n';
     f.editor.state.buffers.basic = source;
     const pending = f.editor.runBasic(); await f.entered.promise;
-    assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
+    assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 600000, maxOutputBytes: 8388608}]);
     assert.equal(f.editor.state.running, true);
     assert.equal(f.runnerOptions.circuit, undefined, 'Circuit access remains opt-in');
     f.emit({...view('é\n'), rawOutput: '\x16\x01é\r\n'});
@@ -325,6 +336,124 @@ test('the Circuit profile captures its board and controller before the runtime i
     await pending;
 });
 
+const packaged = createCrispBasicPackage(undefined, {bundled: true});
+const base = new URL('../overlay/scratch-gui/', import.meta.url);
+const fromDisk = async url => new Response(readFileSync(url));
+async function galleryFixture (override = {}) {
+    const {files} = await packaged;
+    const Picker = codeDocumentEditorClass(editorSource, editorMethods, {
+        liveActivities, openLearnerBook, recordsActivity, picoEdition, picoListing, electronCatalogue, picoSources,
+        readAsset, createElectronSession, pickLocale: () => 'en', setProjectTitle: String, confirmAsync: async () => true,
+        document: {baseURI: 'https://example.invalid/ide/'}, window: {},
+        loadElectronWasm: entry => loadElectronWasm(entry, {base, fetcher: fromDisk}),
+        loadElectronSource: (entry, options) => loadElectronSource(entry, {...options, base,
+            fetcher: async url => url.pathname.includes('/electron-pico/') ?
+                new Response(files.get('electron-pico/' + entry.source)) : fromDisk(url)}),
+        fetch: async url => new Response(files.get(url.pathname.replace('/ide/static/crispbasic/', ''))),
+        ...override
+    });
+    const {editor} = fixture();
+    Object.setPrototypeOf(editor, Picker.prototype);
+    editor.state.codeExampleLibrary = codeExampleLibrary;
+    editor.props.dispatch = () => {};
+    editor.basicProfileLabel = String;
+    editor.publishGameControls = editor.revealCodeExampleOutput = () => {};
+    editor.retireStaleTrainers = async () => {};
+    editor.loadElectronLearning = async () => learning;
+    editor.compiledElectronAvailable = () => true;
+    Object.assign(editor.L, {basicExampleError: 'invalid', basicWasmStarterError: 'unverified', stError: String, openDone: String});
+    editor.choose = (name, profile, edition, language = 'en') => {
+        const id = ['electron', name, profile, edition, language].join('-');
+        const row = codeExampleLibrary.examplesForCode.find(item => item.id === id);
+        assert.ok(row, id);
+        return editor.chooseCodeExample(row, row.machine, undefined, true);
+    };
+    return editor;
+}
+
+test('gallery selection never overwrites a retargeted, declined or edited listing', async () => {
+    let confirm = true, delayed, invalid;
+    const {files} = await packaged;
+    const editor = await galleryFixture({confirmAsync: async () => confirm, fetch: async url => {
+        if (delayed) await delayed.promise;
+        return new Response(invalid || files.get(url.pathname.replace('/ide/static/crispbasic/', '')));
+    }});
+    assert.equal(await editor.choose('keyboard', 'bbc', 'z80', 'de'), true);
+    const source = editor.activeCode();
+    assert.match(source, /REM BW-LIVE/);
+    assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
+    assert.equal(editor.state.basicLineNumbers, true);
+    assert.equal(editor.state.codeDocument.target, 'z80');
+    assert.equal(editor.selectedBasicProfile().id, 'bbc');
+    assert.ok(editor.electronLessonActive());
+    editor.selectElectronLearner('3');
+    assert.equal(editor.state.basicLearner, '3');
+    for (invalid of ['<!doctype html>', '10 PRINT 42', '2 REM BW-LIVE\n1 END', source]) {
+        await assert.rejects(editor.choose('solver', 'bbc', 'z80'), /invalid/);
+        assert.equal(editor.activeCode(), source);
+    }
+    invalid = null;
+    confirm = false;
+    await editor.choose('solver', 'bbc', 'z80');
+    assert.equal(editor.activeCode(), source);
+    confirm = true;
+    delayed = deferred();
+    const previousLearner = editor.choose('solver', 'bbc', 'z80');
+    await editor.selectElectronLearner('2');
+    delayed.resolve();
+    await previousLearner;
+    assert.equal(editor.state.basicLearner, '2');
+    assert.equal(editor.activeCode(), source);
+    delayed = deferred();
+    const obsolete = editor.choose('solver', 'bbc', 'z80');
+    Object.assign(editor.state, {libraryTarget: 'eater6502', basicProfile: 'ms'});
+    delayed.resolve();
+    await obsolete;
+    assert.equal(editor.state.basicFilename, 'de-keyboard.bas');
+    assert.equal(editor.activeCode(), source);
+    Object.assign(editor.state, {libraryTarget: 'z80', basicProfile: 'bbc'});
+    const edited = editor.choose('solver', 'bbc', 'z80');
+    editor.setActiveCode('10 PRINT 123');
+    await edited;
+    assert.equal(editor.activeCode(), '10 PRINT 123');
+    editor.academyOwnsDocument = () => true;
+    assert.equal(await editor.choose('solver', 'bbc', 'z80'), undefined);
+});
+
+test('both PicoBB gallery routes retain editable listings and the selected learner', async () => {
+    for (const profile of ['pico-bbcbasic', 'pico-crispbasic']) {
+        const editor = await galleryFixture();
+        const initial = editor.state.buffers.basic;
+        assert.equal(await editor.choose('piano', profile, 'pico', 'de'), true);
+        assert.equal(editor.selectedBasicProfile()?.id, profile);
+        assert.match(editor.activeCode(), /^2 REM BW-PICOBB de piano$/m);
+        assert.match(editor.activeCode(), /OPENOUT\("project.out"\)/);
+        assert.equal(editor._starterLesson.pico, true);
+        assert.ok(editor.electronLessonActive());
+        editor.selectElectronLearner('2');
+        assert.equal(editor.state.basicLearner, '2');
+        if (profile === 'pico-crispbasic') assert.equal(editor.state.buffers.basic, initial);
+        editor.setActiveCode(editor.activeCode() + '\n60000 PRINT 1');
+        assert.equal(editor.electronLessonActive(), false);
+    }
+});
+
+test('full resolution in both Stage profiles stays byte-identical to the supplier editions', async () => {
+    const {files} = await packaged;
+    const editor = await galleryFixture();
+    for (const profile of ['crispbasic', 'crispbasic-sdl']) {
+        for (const lang of ['en', 'de']) {
+            for (const name of liveActivities.filter(id => id !== 'intro')) {
+                assert.equal(await editor.choose(name, profile, 'full', lang), true);
+                assert.equal(editor.selectedBasicProfile().id, profile);
+                assert.equal(editor.state.basicFilename, name + '-' + lang + '.bas');
+                assert.equal(editor.activeCode(), files.get('electron/' + editor.state.basicFilename).toString());
+                if (profile === 'crispbasic-sdl') assert.equal(editor._starterLesson, null);
+            }
+        }
+    }
+});
+
 test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {
     const originalFetch = globalThis.fetch;
     let fetched = 0;
@@ -357,12 +486,14 @@ test('Z80 refuses mixed or malformed numbering before loading its ROM', async ()
 
 test('valid numbered source still routes to the selected Z80 runner without rewriting it', async () => {
     const actual = between(editorSource, '    async runBasic () {', '    // Fetch examples/index.json once');
-    const importExpression = 'await import(/* webpackChunkName: "bw-board" */ \'bw-board/bbc-z80-runner.js\')';
+    // The Acorn build of BBC BASIC (Z80) over a MOS shim: graphics and sound
+    // statements reach the VDU stream instead of the CP/M build's "Sorry".
+    const importExpression = 'await import(/* webpackChunkName: "bw-bbc-acorn" */ \'../../lib/bbc-acorn-z80-runner.js\')';
     assert.ok(actual.includes(importExpression));
     const calls = [];
-    const loadZ80 = async () => ({BbcZ80Runner: class {
-        constructor({com}) { calls.push(['image', [...com]]); this.rawOutput = 'retro'; }
-        start(source) { calls.push(['start', source]); return this; }
+    const loadZ80 = async () => ({BbcAcornZ80Runner: class {
+        constructor({com}) { calls.push(['image', [...com]]); this.rawOutput = 'retro'; this.programRaw = 'retro'; }
+        start(source, options) { calls.push(['start', source, options]); return this; }
         pump() { return {done: true, reason: 'ok', output: 'retro'}; }
     }});
     const fetchRom = async url => {
@@ -381,9 +512,22 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     assert.equal(f.editor.selectedBasicProfile().id, 'bbc');
     f.editor.state.basicLineNumbers = false;
     f.editor.state.buffers.basic = source;
-    await f.editor.runBasic();
+    f.editor.basicProfileLabel = () => 'BBC BASIC (Z80)';
+    // The Acorn build needs the Controller's screen face; without one the live
+    // CP/M runner and the editor's Direct keys take the run (#2648).
+    const previousWindow = globalThis.window;
+    const updates = [];
+    globalThis.window = {bwMountCodeDisplay: () => ({update: patch => updates.push(patch), close () {}})};
+    try {
+        await f.editor.runBasic();
+    } finally {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    }
     assert.equal(f.created, 0);
-    assert.deepEqual(calls, [['fetch', 'static/roms/bbcbasic.com'], ['image', [1, 2, 3]], ['start', source]]);
+    assert.deepEqual(calls, [['fetch', 'static/roms/bbcbasic-acorn.com'], ['image', [1, 2, 3]],
+        ['start', source, {maxSteps: Infinity, interactive: true}]], 'the Controller face makes the run interactive');
+    assert.ok(updates.length > 0);
     assert.equal(f.editor.state.output, 'retro');
     assert.equal(f.editor.state.running, false);
     assert.equal(f.editor.state.buffers.basic, source);
@@ -679,10 +823,11 @@ function terminal(output, resetKey = 1) {
     const operations = [];
     const paints = [];
     const ctx = Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill',
-        'save', 'rect', 'clip', 'restore'].map(key => [key, (...args) => {
+        'save', 'rect', 'clip', 'restore', 'arc', 'ellipse', 'drawImage'].map(key => [key, (...args) => {
         operations.push([key, ...args]);
         if (key === 'fillRect' || key === 'fillText') paints.push([key, ctx.fillStyle, ...args]);
     }]));
+    ctx.getImageData = (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)});
     const component = new Terminal({output, resetKey});
     component._canvasRef.current = {width: 320, height: 256, getContext: () => ctx};
     component.componentDidMount();
@@ -827,12 +972,190 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
 });
 
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {
-    const t = terminal(plot(153, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
-    assert.deepEqual(t.component.state.unsupported, ['PLOT 153', 'GCOL 3']);
+    const t = terminal(plot(189, 640, 512) + vdu(18, 5, 1) + plot(5, 100, 100));
+    assert.deepEqual(t.component.state.unsupported, ['PLOT 189', 'GCOL 5']);
     assert.equal(t.operations.some(op => op[0] === 'stroke' || op[0] === 'lineTo'), false);
     assert.deepEqual([t.component._gx, t.component._gy], [100, 100], 'the final cursor still tracks the requested points');
     t.update('', 2);
     assert.deepEqual(t.component.state.unsupported, [], 'warnings belong only to their run');
+});
+
+test('MODE selects its text grid and colour depth; COLOUR l,r,g,b redefines a logical colour', () => {
+    // MODE 1: 40x32 text in four colours; COLOUR 0,10,14,30 = VDU 19,0,16,10,14,30.
+    const t = terminal(vdu(22, 1, 19, 0, 16, 10, 14, 30, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0, 12, 17, 2, 31, 39, 31) + 'Z');
+    assert.deepEqual([t.component._cols, t.component._rows], [40, 32]);
+    // BBC BASIC for SDL draws MODE 1 on 640x512 pixels (bbcwin3.html#modes), so the
+    // 40x32 grid has 16x16 cells, as the MODE 1 and 9 test below also requires.
+    assert.ok(t.paints.some(paint => paint.join() === 'fillRect,#0a0e1e,0,0,640,512'), 'CLS paints the redefined background');
+    assert.deepEqual(t.paints.filter(paint => paint[0] === 'fillText'), [['fillText', '#ffff00', 'Z', 626, 509]],
+        'logical colour 2 is yellow in MODE 1 and the cell is 16x16 at row 31');
+    assert.deepEqual(t.component.state.unsupported, [], 'OFF (VDU 23,1) is not reported');
+    // Text past the last row scrolls once a MODE is selected.
+    t.update(t.component.props.output + vdu(10));
+    assert.equal(t.component._cy, 31);
+    assert.ok(t.operations.some(op => op[0] === 'drawImage'));
+});
+
+test('CIRCLE and CIRCLE FILL draw around the previous point and keep the centre', () => {
+    const t = terminal(plot(4, 640, 512) + plot(153, 128, 0) + plot(4, 640, 512) + plot(145, 128, 0));
+    const ellipses = t.operations.filter(op => op[0] === 'ellipse');
+    assert.deepEqual(ellipses.map(op => op.slice(1, 5)), [[160, 127, 32, 32], [160, 127, 32, 32]]);
+    assert.equal(t.operations.filter(op => op[0] === 'fill').length, 1);
+    assert.equal(t.operations.filter(op => op[0] === 'stroke').length, 1);
+    assert.deepEqual([t.component._gx, t.component._gy], [640, 512]);
+});
+
+// A canvas with real pixels for the raster paths (GCOL modes, dotted lines, fills, windows).
+function pixelTerminal(output) {
+    const width = 320, height = 256;
+    const data = new Uint8ClampedArray(width * height * 4).fill(0);
+    for (let i = 3; i < data.length; i += 4) data[i] = 255;
+    const operations = [];
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const ctx = {fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1,
+        fillRect(x, y, w, h) {
+            operations.push(['fillRect', x, y, w, h]);
+            const [r, g, b] = rgb(this.fillStyle);
+            for (let py = Math.max(0, Math.round(y)); py < Math.min(height, Math.round(y + h)); py++) {
+                for (let px = Math.max(0, Math.round(x)); px < Math.min(width, Math.round(x + w)); px++) {
+                    data.set([r, g, b, 255], ((py * width) + px) * 4);
+                }
+            }
+        },
+        getImageData(x, y, w, h) {
+            const out = new Uint8ClampedArray(w * h * 4);
+            for (let row = 0; row < h; row++) out.set(data.subarray(((y + row) * width + x) * 4, ((y + row) * width + x + w) * 4), row * w * 4);
+            return {data: out, width: w, height: h};
+        },
+        putImageData(image, x, y) {
+            operations.push(['putImageData', x, y, image.width, image.height]);
+            for (let row = 0; row < image.height; row++) {
+                data.set(image.data.subarray(row * image.width * 4, (row + 1) * image.width * 4), ((y + row) * width + x) * 4);
+            }
+        },
+        drawImage(source, sx, sy, sw, sh, dx, dy) {
+            operations.push(['drawImage', sx, sy, sw, sh, dx, dy]);
+            const copy = ctx.getImageData(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh));
+            ctx.putImageData(copy, Math.round(dx), Math.round(dy));
+            operations.pop();
+        }};
+    for (const key of ['fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill', 'save', 'rect', 'clip',
+        'restore', 'ellipse']) ctx[key] = (...args) => operations.push([key, ...args]);
+    const component = new Terminal({output, resetKey: 1});
+    component._canvasRef.current = {width, height, getContext: () => ctx};
+    component.componentDidMount();
+    const at = (x, y) => '#' + [...data.subarray(((y * width) + x) * 4, ((y * width) + x) * 4 + 3)]
+        .map(v => v.toString(16).padStart(2, '0')).join('');
+    return {component, operations, at, update(next) {
+        const previous = component.props;
+        component.props = {output: next, resetKey: 1};
+        component.componentDidUpdate(previous);
+    }};
+}
+const gcol = (mode, colour) => vdu(18, mode, colour);
+const rect = (x0, y0, x1, y1, action = 1) => plot(4, x0, y0) + plot(96 + 4 + action, x1, y1);
+const words = (...values) => vdu(...values.flatMap(v => [v & 255, (v >> 8) & 255]));
+
+test('GCOL modes 1-4 and the inverse PLOT action combine logical colours', () => {
+    // Red (1) block, then OR green (2) over its right half: yellow (3).
+    const t = pixelTerminal(gcol(0, 1) + rect(0, 0, 639, 511) + gcol(1, 2) + rect(320, 0, 959, 511));
+    assert.equal(t.at(10, 250), '#ff0000');
+    assert.equal(t.at(100, 250), '#ffff00', 'red OR green');
+    assert.equal(t.at(200, 250), '#00ff00', 'black OR green');
+    // AND with cyan (6): yellow 3 AND 6 = green 2; green AND 6 = green; red AND 6 = black.
+    t.update(t.component.props.output + gcol(2, 6) + rect(0, 0, 959, 511));
+    assert.deepEqual([t.at(10, 250), t.at(100, 250), t.at(200, 250)], ['#000000', '#00ff00', '#00ff00']);
+    // EOR twice restores; invert (GCOL 4) turns black (0) to white (7).
+    t.update(t.component.props.output + gcol(3, 5) + rect(0, 0, 1279, 1023));
+    assert.deepEqual([t.at(10, 250), t.at(100, 250), t.at(300, 10)], ['#ff00ff', '#ffffff', '#ff00ff']);
+    t.update(t.component.props.output + rect(0, 0, 1279, 1023));
+    assert.deepEqual([t.at(10, 250), t.at(100, 250), t.at(300, 10)], ['#000000', '#00ff00', '#000000']);
+    t.update(t.component.props.output + gcol(4, 0) + plot(69, 0, 0));
+    assert.equal(t.at(0, 255), '#ffffff', 'GCOL 4 inverts the logical colour');
+    // PLOT action 2 (inverse) under GCOL 0: white back to black.
+    t.update(t.component.props.output + gcol(0, 1) + plot(70, 0, 0));
+    assert.equal(t.at(0, 255), '#000000');
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
+test('EOR lines and circles toggle each pixel once; CLG follows the background GCOL mode', () => {
+    const t = pixelTerminal(gcol(3, 7) + plot(4, 0, 512) + plot(5, 1279, 512) + plot(4, 640, 512) + plot(145, 200, 0));
+    assert.equal(t.at(10, 127), '#ffffff');
+    assert.equal(t.at(209, 127), '#000000', 'the circle crosses the line and EOR clears it there');
+    t.update(t.component.props.output + gcol(3, 130) + vdu(16));
+    assert.equal(t.at(5, 5), '#00ff00', 'CLG with GCOL 3,130 EORs green over black');
+    assert.equal(t.at(10, 127), '#ff00ff', 'white EOR green is magenta');
+});
+
+test('dotted lines (PLOT 16-31) leave every other pixel unset and continue the pattern when the end is omitted', () => {
+    const t = pixelTerminal(plot(4, 0, 512) + plot(21, 400, 512));
+    const row = Array.from({length: 101}, (_, x) => t.at(x, 127) === '#ffffff' ? 1 : 0);
+    assert.deepEqual(row.slice(0, 8), [1, 0, 1, 0, 1, 0, 1, 0]);
+    assert.equal(row[100], 1, 'PLOT 21 draws both end points');
+    assert.equal(row.reduce((a, b) => a + b, 0), 51);
+    assert.equal(t.operations.some(op => op[0] === 'stroke'), false, 'not drawn as a solid canvas stroke');
+    // PLOT 29 omits the last point.
+    const omit = pixelTerminal(plot(4, 0, 0) + plot(29, 8, 0));
+    assert.deepEqual([omit.at(0, 255), omit.at(1, 255), omit.at(2, 255)], ['#ffffff', '#000000', '#000000']);
+});
+
+test('flood fills: PLOT 133 to non-background, PLOT 141 to the foreground, PLOT 77 along one row', () => {
+    // A red block in a black screen; flood the black from a corner.
+    const t = pixelTerminal(gcol(0, 1) + rect(400, 400, 799, 599) + gcol(0, 6) + plot(133, 0, 0));
+    assert.equal(t.at(0, 255), '#00ffff');
+    assert.equal(t.at(319, 0), '#00ffff');
+    assert.equal(t.at(150, 128), '#ff0000', 'the red block stops the fill');
+    assert.deepEqual([t.component._gx, t.component._gy], [0, 0]);
+    // A green wall; fill to green from the left fills black and red alike, the right stays.
+    const f = pixelTerminal(gcol(0, 1) + rect(100, 100, 300, 300) + gcol(0, 2) + rect(600, 0, 679, 1023) + plot(141, 0, 0));
+    assert.deepEqual([f.at(0, 255), f.at(50, 220), f.at(200, 10)], ['#00ff00', '#00ff00', '#000000']);
+    // PLOT 77 fills left and right to non-background on the start row only.
+    const r = pixelTerminal(gcol(0, 1) + rect(0, 0, 99, 1023) + rect(1200, 0, 1279, 1023) + gcol(0, 3) + plot(77, 640, 512));
+    assert.deepEqual([r.at(25, 127), r.at(160, 127), r.at(299, 127), r.at(300, 127), r.at(160, 126)],
+        ['#ffff00', '#ffff00', '#ffff00', '#ff0000', '#000000']);
+    assert.deepEqual([t.component.state.unsupported, f.component.state.unsupported], [[], []]);
+});
+
+test('VDU 24 graphics window clips drawing and CLG; VDU 26 restores the full screen', () => {
+    const t = pixelTerminal(origin(100, 0) + vdu(24) + words(-100, 0, 539, 511) + origin(0, 0) +
+        vdu(18, 0, 129, 16) + gcol(3, 7) + rect(0, 0, 1279, 1023));
+    assert.deepEqual(t.component._graphicsWindow, {left: 0, bottom: 0, right: 639, top: 511}, 'relative to the origin at VDU 24');
+    assert.equal(t.at(0, 255), '#00ffff', 'CLG red, then EOR white: cyan inside');
+    assert.equal(t.at(159, 128), '#00ffff');
+    assert.equal(t.at(160, 255), '#000000', 'outside the window nothing changes');
+    assert.equal(t.at(0, 127), '#000000');
+    // GCOL 0 canvas paths are clipped to the window rectangle.
+    t.update(t.component.props.output + gcol(0, 2) + plot(4, 0, 0) + plot(5, 1279, 1023));
+    assert.deepEqual(t.operations.filter(op => op[0] === 'rect').at(-1), ['rect', 0, 128, 160, 128]);
+    t.update(t.component.props.output + vdu(26) + vdu(16));
+    assert.equal(t.component._graphicsWindow, null);
+    assert.equal(t.at(300, 10), '#ff0000', 'CLG after VDU 26 clears the whole screen');
+});
+
+test('VDU 28 text window confines CLS, wrapping, TAB and scrolling; VDU 26 resets it', () => {
+    // Window columns 10-19, rows 2-5 of the 40x16 preview (8x16 cells).
+    const t = pixelTerminal(vdu(28, 10, 5, 19, 2, 17, 132, 12));
+    assert.deepEqual([t.component._cx, t.component._cy], [10, 2]);
+    assert.equal(t.at(80, 32), '#0000ff');
+    assert.equal(t.at(159, 95), '#0000ff');
+    assert.equal(t.at(79, 32), '#000000');
+    assert.equal(t.at(160, 96), '#000000');
+    t.update(t.component.props.output + 'ABCDEFGHIJK');
+    assert.deepEqual([t.component._cx, t.component._cy], [11, 3], 'wraps at the window edge');
+    t.update(t.component.props.output + vdu(31, 2, 1));
+    assert.deepEqual([t.component._cx, t.component._cy], [12, 3], 'TAB is window-relative');
+    t.update(t.component.props.output + vdu(31, 20, 0));
+    assert.deepEqual([t.component._cx, t.component._cy], [12, 3], 'TAB outside the window is ignored');
+    t.update(t.component.props.output + vdu(31, 0, 3, 10));
+    assert.deepEqual([t.component._cx, t.component._cy], [10, 5], 'LF on the last row scrolls the window');
+    assert.deepEqual(t.operations.filter(op => op[0] === 'drawImage').at(-1), ['drawImage', 80, 48, 80, 48, 80, 32]);
+    assert.deepEqual(t.component.state.unsupported, []);
+    t.update(t.component.props.output + vdu(26));
+    assert.equal(t.component._textWindow, null);
+    assert.deepEqual([t.component._cx, t.component._cy], [0, 0]);
+    // An impossible window is ignored.
+    t.update(t.component.props.output + vdu(28, 30, 2, 50, 0));
+    assert.equal(t.component._textWindow, null);
 });
 
 test('unsupported VDU reports are bounded and duplicate commands do not grow the list', () => {
@@ -912,4 +1235,173 @@ test('the SDL Code profile streams VDU to Controller without acquiring Circuit',
         if (previousIsolation) Object.defineProperty(globalThis, 'crossOriginIsolated', previousIsolation);
         else delete globalThis.crossOriginIsolated;
     }
+});
+
+test('MODE 1 and 9 paint the last cell, preserve split RGB and isolate each run', () => {
+    for (const mode of [1, 9]) {
+        const t = terminal(vdu(22, mode, 19, 12, 16, 9));
+        const canvas = t.component._canvasRef.current;
+        assert.deepEqual([canvas.width, canvas.height], [640, 512]);
+        t.update(t.component.props.output + vdu(20, 255, 17, 12, 31, 39, 31) + 'ü');
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'ü', 626, 509]);
+        assert.deepEqual(t.component.state.unsupported, []);
+        // BBC BASIC for SDL's default 'pending scroll' (VDU 23,16 bit 0 = 0): the next
+        // character scrolls the 40x32 screen and lands at the start of row 31 rather
+        // than being reported as outside the grid.
+        t.update(t.component.props.output + 'Z');
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#0914ff', 'Z', 2, 509]);
+        assert.ok(t.operations.some(op => op[0] === 'drawImage'));
+        assert.deepEqual(t.component.state.unsupported, []);
+        t.update('Y', 2);
+        assert.deepEqual([canvas.width, canvas.height], [320, 256]);
+        assert.deepEqual(t.paints.at(-1), ['fillText', '#ffffff', 'Y', 2, 13]);
+    }
+});
+
+test('MODE 9 draws circles, ellipses and transparent VDU 5 text at the graphics cursor', () => {
+    const t = terminal(vdu(22, 9, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0) +
+        plot(4, 100, 100) + plot(153, 20, 0) +
+        plot(4, 100, 100) + plot(4, 160, 100) + plot(197, 160, 120) + vdu(5) + 'B' + vdu(4) + 'C');
+    // CIRCLE paints with ctx.ellipse and equal radii, as the CIRCLE test above pins;
+    // the canvas call is a preview detail, the geometry is what BBC BASIC defines.
+    assert.deepEqual(t.operations.filter(op => op[0] === 'ellipse').map(op => op.slice(1, 5)),
+        [[50, 461, 10, 10], [50, 461, 30, 10]]);
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText'),
+        [['fillText', 'B', 82, 464], ['fillText', 'C', 2, 13]]);
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
+test('PLOT 77 and 133 respect both boundaries and exclude diagonal-only contacts', () => {
+    const t = terminal(vdu(22, 9));
+    t.ctx.getImageData = (x, y, w, h) => {
+        const data = new Uint8ClampedArray(w * h * 4).fill(255);
+        for (const i of [10, 11, w + 11, 2 * w + 12]) data.fill(0, 4 * i, 4 * i + 3);
+        return {data};
+    };
+    t.update(t.component.props.output + plot(77, 20, 1022) + plot(133, 20, 1022));
+    assert.deepEqual(t.operations.slice(-3), [
+        ['fillRect', 10, 0, 2, 1], ['fillRect', 10, 0, 2, 1], ['fillRect', 11, 1, 1, 1]
+    ]);
+});
+
+test('typing in direct mode cannot consume shortcuts or send to an INPUT line or stopped worker', async () => {
+    const f = fixture();
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    const key = (value, extra) => {
+        let captured = false;
+        f.editor.directBasicKey({key: value, ...extra, preventDefault() { captured = true; }, stopPropagation() {}});
+        return captured;
+    };
+    f.emit(view('>', 'key'));
+    assert.equal(key('Tab', {shiftKey: true}), false);
+    assert.equal(key('a', {metaKey: true}), false);
+    assert.equal(key('s', {ctrlKey: true}), false);
+    assert.equal(key('x', {nativeEvent: {isComposing: true}}), false);
+    assert.equal(key('€'), false);
+    for (const value of ['ä', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Tab', 'Backspace', 'Delete', ' ']) {
+        assert.equal(key(value), true);
+    }
+    f.emit(view('name?', 'line'));
+    assert.equal(key('x'), false);
+    f.emit(view('>', 'key'));
+    f.editor.stopCrispBasic();
+    assert.equal(key('q'), false);
+    await pending;
+    assert.deepEqual(f.calls.filter(call => call[0] === 'input').map(call => call[1].charCodeAt(0)),
+        [228, 136, 137, 138, 139, 9, 8, 127, 32]);
+});
+
+test('a portable listing on a board resolves to the board\'s circuit-host profile', async () => {
+    // Main's 4529c25e8 resolves a board's portable CrispBASIC to its circuit-host
+    // profile everywhere (Run, generation, saved document); the Electron branch's
+    // earlier rule that the portable flag alone never binds Circuit predates it.
+    const f = fixture();
+    Object.assign(f.editor.state, {libraryTarget: 'arduino-uno', basicPortableLibrary: true,
+        basicProfile: 'crispbasic', basicConnectCircuit: false});
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    assert.equal(f.runnerOptions.circuit?.expectedController?.id, 'crispbasic-circuit');
+    f.completion.resolve(done);
+    await pending;
+});
+
+test('the Wasm gallery binds verified INTRO, revokes access on edit and forgets identity on exact source import', async () => {
+    const editor = await galleryFixture();
+    assert.equal(await editor.choose('intro', 'crispbasic-sdl', 'wasm'), true);
+    assert.equal(editor.state.basicFilename, 'intro-en.bas');
+    assert.ok(editor.electronLessonActive());
+    assert.ok(editor.compiledElectronActive());
+    editor.state.basicRememberVisitors = true;
+    editor.selectElectronLearner('2');
+    assert.equal(editor.state.basicRememberVisitors, false);
+    assert.equal(editor.state.basicLearner, '2');
+    const source = editor.activeCode();
+    let selected;
+    editor.mountCompiledWasmApplication = (application, options) => { selected = {application, ...options}; };
+    editor.runCrispBasicSdl(source);
+    const signal = new AbortController().signal;
+    assert.deepEqual((await selected.electron.begin(selected.application, signal)).workspace, {});
+    editor.setActiveCode(source + 'REM test\n');
+    assert.equal(editor.electronLessonActive(), false);
+    assert.equal(editor.compiledElectronActive(), false);
+    await assert.rejects(selected.electron.advance({}, signal), /selection changed/);
+    editor.setActiveCode(source);
+    assert.ok(editor.electronLessonActive());
+    await editor.choose('piano', 'crispbasic-sdl', 'wasm', 'de');
+    assert.ok(editor.state.status);
+    assert.ok(editor.electronLessonActive());
+    assert.equal(editor.state.basicLearner, '2');
+    const imported = editor.activeCode();
+    editor.adoptSourceFile('piano-de.bas', 'basic', imported);
+    assert.equal(editor.activeCode(), imported);
+    assert.equal(editor.state.basicFilename, 'piano-de.bas');
+    assert.equal(editor.compiledElectronActive(), false);
+    assert.equal(editor.electronLessonActive(), false);
+});
+
+test('reopening a catalogue ID reacquires the trusted runtime without overwriting edits or accepting a forged route', async () => {
+    const original = await galleryFixture();
+    await original.choose('piano', 'crispbasic-sdl', 'wasm', 'de');
+    const source = original.activeCode();
+    original.setActiveCode(source + 'REM edits\n');
+    const saved = JSON.stringify(original.codeDocumentSnapshot());
+    assert.doesNotMatch(saved, /wasm\.bin|application":|basicResults|basicRememberVisitors/);
+    const reopened = await galleryFixture();
+    reopened.setState(reopened.codeDocumentState(JSON.parse(saved)));
+    await reopened.restoreExampleResource();
+    assert.equal(reopened.state.basicFilename, 'piano-de.bas');
+    assert.equal(reopened.activeCode(), source + 'REM edits\n');
+    assert.equal(reopened.compiledElectronActive(), false);
+    reopened.setActiveCode(source);
+    assert.equal(reopened.compiledElectronActive(), true);
+    const forged = JSON.parse(saved);
+    forged.generationOptions.exampleId = 'https://example.invalid/untrusted.wasm';
+    reopened.setState(reopened.codeDocumentState(forged));
+    await reopened.restoreExampleResource();
+    assert.equal(reopened.state.status, 'invalid');
+    assert.equal(reopened.compiledElectronActive(), false);
+    assert.equal(reopened._starterLesson, null);
+});
+
+test('reopening a gallery program resets consent and the previous machine even for the same example', async () => {
+    const editor = await galleryFixture();
+    assert.equal(await editor.choose('greeter', 'bbc', 'z80'), true);
+    const saved = JSON.parse(JSON.stringify(editor.state.codeDocument));
+    const initial = editor._starterLesson;
+    Object.assign(editor.state, {libraryTarget: 'pico', libraryProgram: {}, picoBasicMachine: {},
+        basicRememberVisitors: true, basicResults: 'old', basicLearner: '2'});
+    const state = editor.codeDocumentState(saved);
+    editor.setState({...state, ...editor.restoreStandaloneBasic({...editor.state, ...state}, saved)});
+    assert.equal(editor._starterLesson, null);
+    assert.equal(editor.state.basicRememberVisitors, false);
+    assert.equal(editor.state.basicResults, null);
+    assert.equal(editor.state.picoBasicMachine, null);
+    assert.equal(editor.state.libraryProgram, null);
+    assert.equal(editor.codeDevice(), 'z80');
+    await editor.restoreExampleResource();
+    assert.notEqual(editor._starterLesson, initial);
+    assert.equal(editor._starterLesson.id, 'greeter');
+    assert.equal(editor.state.basicLearner, '2');
+    assert.equal(editor.state.basicRememberVisitors, false);
 });

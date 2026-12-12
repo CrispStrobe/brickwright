@@ -12,6 +12,15 @@ const JAVASCRIPT_CONSOLE = Object.freeze({
     id: 'javascript-console',
     capabilities: CODE_LANGUAGE_OPERATIONS
 });
+const PYTHON_CONSOLE = Object.freeze({
+    id: 'python-skulpt',
+    capabilities: CODE_LANGUAGE_OPERATIONS
+});
+
+const BBC6502 = Object.freeze({
+    id: 'bbc6502',
+    capabilities: Object.freeze(['completion', 'hover', 'outline', 'definition'])
+});
 
 // LLVM-13: completion from the installed CrispLLVM pack's Clang, for C on a
 // Clang route (the profile names the pack's target profile).
@@ -30,11 +39,6 @@ const CRISPLLVM_NAVIGATION = Object.freeze({
 const CRISPLLVM_PROFILES = ['wasm32-freestanding', 'wasm32-wasi-console', 'stm32f103-console',
     'wasm32-wasi-cxx', 'wasm32-wasi-libcxx'];
 
-const BBC6502 = Object.freeze({
-    id: 'bbc6502',
-    capabilities: Object.freeze(['completion', 'hover', 'outline', 'definition'])
-});
-
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
 export const isBbc6502Context = context => context?.language === 'basic' &&
@@ -48,6 +52,9 @@ const descriptorFor = context => {
     if (context.language === 'c' && context.runtime === 'crispllvm' && CRISPLLVM_PROFILES.includes(context.profile)) {
         if (context.llvmNavigation === true && context.llvmManifest) return CRISPLLVM_NAVIGATION;
         return context.llvmSignature === true ? CRISPLLVM_SIGNATURE : CRISPLLVM_C;
+    }
+    if (context.language === 'python' && context.runtime === 'skulpt' && context.profile === 'skulpt') {
+        return PYTHON_CONSOLE;
     }
     return null;
 };
@@ -63,6 +70,8 @@ export const loadCodeLanguageProvider = context => {
             import(/* webpackChunkName: "bw-code-language-bbc6502" */ './code-language-services/bbc6502.js') :
             descriptor.id === 'crispllvm-c' ?
                 import(/* webpackChunkName: "bw-code-language-crispllvm-c" */ './code-language-services/crispllvm-c.js') :
+            descriptor === PYTHON_CONSOLE ?
+                import(/* webpackChunkName: "bw-code-language-python" */ './code-language-services/python.js') :
                 import(/* webpackChunkName: "bw-code-language-javascript" */ './code-language-services/javascript.js');
         providers.set(descriptor, loading.then(module => module.default).catch(error => {
             // A failed optional chunk must not disable later retries.

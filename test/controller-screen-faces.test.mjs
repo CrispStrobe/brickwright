@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The Controller screen face: one widget design for in-app CrispBASIC, the
+// CrispBASIC (Controller) profiles and the CPC 6128 / C64 machine screens.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {readFile, unlink, writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {ControllerPanel} from 'bw-board/controller.js';
+import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {addChip8Face, isMicrobitSimFace, addScreenFace, CODE_SCREEN_FACE, isAceKimFaceVisible, isCardiacFace, isChip8Face,
+    isChip8FaceVisible, isCp1Face, isKim1FaceVisible, isMicrotronicFace, isMicrotronicFaceBound, isScreenFace,
+    isScreenFaceVisible, isSerialFace, SCREEN_FACES, SCREEN_WIDGET_HEIGHT, screenFaceLabel, screenFaceSession}
+    from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {bbcKeyInput, coalesceFrames, createDisplayStore, createFrameChannel, SCREEN_FACE_KEYS}
+    from '../overlay/scratch-gui/src/lib/screen-session.js';
+
+const gui = '../overlay/scratch-gui/src/';
+const require = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+
+test('screen faces are added once per machine below the existing layout and survive serialization', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('existing', 'text', {}, {x: 40, y: 30, h: 110});
+    const cpc = addScreenFace(panel, 'cpc');
+    assert.ok(isScreenFace(cpc));
+    assert.deepEqual({face: cpc.config.face, y: cpc.layout.y, h: cpc.layout.h, label: cpc.layout.label},
+        {face: 'cpc', y: 156, h: SCREEN_WIDGET_HEIGHT, label: 'Amstrad CPC 6128'});
+    assert.equal(addScreenFace(panel, 'cpc'), undefined, 'a second CPC face is not added');
+    panel.setWidgetLayout(cpc.name, {w: 520});
+    const c64 = addScreenFace(panel, 'c64');
+    const code = addScreenFace(panel, CODE_SCREEN_FACE, screenFaceLabel(CODE_SCREEN_FACE, 'de'));
+    assert.equal(code.layout.label, 'Programmbildschirm');
+    assert.deepEqual([c64.layout.x, c64.layout.y, c64.layout.w, c64.layout.h], [8, 156, 520, SCREEN_WIDGET_HEIGHT],
+        'the next machine screen takes the laid-out screen slot (only one is bound at a time)');
+    assert.deepEqual([code.layout.y, code.layout.w], [156, 520]);
+    assert.throws(() => addScreenFace(panel, 'spectrum'), /Unknown screen face/);
+
+    // Move and resize like any widget, then round-trip through the saved form.
+    panel.setWidgetLayout(cpc.name, {x: 24, y: 8, w: 480, h: 300});
+    const restored = ControllerPanel.fromJSON(JSON.parse(JSON.stringify(serializeControllerPanel(panel))));
+    assert.deepEqual(restored.getWidgets().map(({name}) => name), ['existing', 'cpc', 'c64', 'code-screen']);
+    const moved = restored.getWidget('cpc');
+    assert.ok(isScreenFace(moved));
+    assert.deepEqual([moved.layout.x, moved.layout.y, moved.layout.w, moved.layout.h], [24, 8, 480, 300]);
+
+    restored.removeWidget('c64');
+    assert.deepEqual(restored.getWidgets().filter(isScreenFace).map(widget => widget.config.face), ['cpc', 'code-screen']);
+    assert.ok(addScreenFace(restored, 'c64'), 'a removed face can be added again');
+});
+
+test('a screen face binds only to its own session and hides without one outside edit mode', () => {
+    const panel = new ControllerPanel();
+    const cpc = addScreenFace(panel, 'cpc');
+    const c64 = addScreenFace(panel, 'c64');
+    const code = addScreenFace(panel, CODE_SCREEN_FACE);
+    const button = panel.addWidget('button', 'button');
+    const cpcSession = {face: 'cpc'};
+    const display = {store: createDisplayStore()};
+    const sessions = {cpc: cpcSession, [CODE_SCREEN_FACE]: display};
+    assert.equal(screenFaceSession(cpc, sessions), cpcSession);
+    assert.equal(screenFaceSession(c64, sessions), null);
+    assert.equal(screenFaceSession(code, sessions), display);
+    assert.equal(screenFaceSession(button, sessions), null);
+    for (const widget of [cpc, c64, code, button]) assert.equal(isScreenFaceVisible(widget, 'edit', {}), true);
+    assert.deepEqual([cpc, c64, code, button].map(widget => isScreenFaceVisible(widget, 'play', sessions)),
+        [true, false, true, true]);
+    assert.deepEqual([cpc, c64, code].map(widget => isScreenFaceVisible(widget, 'play', {})), [false, false, false]);
+    assert.deepEqual(Object.keys(SCREEN_FACES), [CODE_SCREEN_FACE, 'cpc', 'c64']);
+});
+
+test('the Controller render binds the Code display and the running machine to their faces', () => {
+    const view = readFileSync(new URL(`${gui}components/tw-pseudocode/controller-panel-view.jsx`, import.meta.url), 'utf8');
+    const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
+    assert.ok(renderSetup, 'read the production Controller render setup');
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound,
+        isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, isMicrobitSimFace, CODE_SCREEN_FACE, isScreenFaceVisible};
+    const visible = new Function(...Object.keys(helpers),
+        `return function () { ${renderSetup}\n return widgets.map(widget => widget.name); }`)(...Object.values(helpers));
+    const panel = new ControllerPanel();
+    for (const face of ['cpc', 'c64', CODE_SCREEN_FACE]) addScreenFace(panel, face);
+    addChip8Face(panel);
+    const context = {_getPanel: () => panel, props: {}};
+    panel.setMode('play');
+    assert.deepEqual(visible.call(context), []);
+    context.props.screenSession = {face: 'c64'};
+    assert.deepEqual(visible.call(context), ['c64']);
+    context.props.codeDisplay = {store: createDisplayStore()};
+    assert.deepEqual(visible.call(context), ['c64', 'code-screen']);
+    context.props.simulatorWidget = {};
+    assert.deepEqual(visible.call(context), ['c64'], 'a simulator owns the panel, not the Code display');
+    panel.setMode('edit');
+    // A stopped CHIP-8 face stays hidden in edit mode (42ca7a807); unbound screen faces show for layout.
+    assert.deepEqual(visible.call(context), ['cpc', 'c64', 'code-screen']);
+});
+
+test('the Controller no longer replaces its widgets with the Code display', () => {
+    const view = readFileSync(new URL(`${gui}components/tw-pseudocode/controller-panel-view.jsx`, import.meta.url), 'utf8');
+    assert.doesNotMatch(view, /showCodeDisplay/);
+    assert.match(view, /<CodeScreenFace display=\{bound\}/);
+    const app = readFileSync(new URL(`${gui}components/gui/gui.jsx`, import.meta.url), 'utf8');
+    const mount = app.slice(app.indexOf('window.bwMountCodeDisplay = display => {'), app.indexOf('window.bwMountScreenSession'));
+    assert.match(mount, /showScreenFace\(CODE_SCREEN_FACE\)/);
+    assert.match(mount, /update: patch => store\.set\(patch\)/, 'output updates do not set GUI state');
+    assert.doesNotMatch(mount, /setCodeDisplay\(active => active\?\.owner === owner \? \{\.\.\.active/);
+});
+
+test('frame channels, display stores and frame coalescing keep the latest value', () => {
+    const channel = createFrameChannel();
+    const seen = [];
+    channel.publish('a');
+    const off = channel.subscribe(frame => seen.push(frame));
+    channel.publish('b');
+    off();
+    channel.publish('c');
+    assert.deepEqual(seen, ['a', 'b']);
+    assert.equal(channel.latest, 'c');
+    assert.equal(channel.listeners, 0);
+
+    const store = createDisplayStore({vdu: true, output: ''});
+    const values = [];
+    store.subscribe(value => values.push(value.output));
+    store.set({output: 'x'});
+    assert.deepEqual(store.get(), {vdu: true, output: 'x'});
+    assert.deepEqual(values, ['x']);
+
+    const queued = [];
+    const painted = [];
+    const coalesced = coalesceFrames(value => painted.push(value), callback => queued.push(callback) && queued.length, () => {});
+    for (const value of [1, 2, 3]) coalesced.push(value);
+    assert.equal(queued.length, 1);
+    queued.shift()();
+    assert.deepEqual(painted, [3], 'only the newest frame is painted');
+});
+
+test('browser keys map to the bytes BBC BASIC reads with INKEY$ and GET', () => {
+    assert.equal(bbcKeyInput('a'), 'a');
+    assert.equal(bbcKeyInput(' '), ' ');
+    assert.equal(bbcKeyInput('Enter'), '\r');
+    assert.deepEqual(['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].map(key => bbcKeyInput(key).charCodeAt(0)),
+        [136, 137, 138, 139]);
+    assert.equal(bbcKeyInput('Shift'), null);
+    assert.equal(bbcKeyInput('€'), null);
+    assert.deepEqual(SCREEN_FACE_KEYS.c64.map(({label}) => label), ['RUN/STOP', 'RESTORE', 'RUN/STOP+RESTORE', 'CLR/HOME']);
+    assert.deepEqual(SCREEN_FACE_KEYS.c64[2].chord, ['Escape', 'Restore']);
+});
+
+async function loadComponent (file, t) {
+    const babel = require('@babel/core');
+    const react = pathToFileURL(require.resolve('react')).href;
+    const dir = new URL(`${gui}components/tw-pseudocode/`, import.meta.url);
+    const transpiled = [];
+    // Transpile the face and its local JSX imports beside the sources.
+    const compile = async name => {
+        const source = await readFile(new URL(name, dir), 'utf8');
+        const target = new URL(`./${name.replace('.jsx', '')}-test-${randomUUID()}.mjs`, dir);
+        let code = babel.transformSync(source.replace(/from 'react'/g, `from '${react}'`), {
+            filename: name, babelrc: false, configFile: false,
+            presets: [[require.resolve('@babel/preset-react'), {runtime: 'classic'}]]
+        }).code;
+        for (const [local, compiled] of transpiled) code = code.replaceAll(`'./${local}'`, `'${compiled}'`);
+        await writeFile(target, code);
+        transpiled.push([name, target.href]);
+        t.after(() => unlink(target));
+        return target.href;
+    };
+    let href;
+    for (const name of file) href = await compile(name);
+    return (await import(href)).default;
+}
+
+function fakeFrames (t) {
+    let next = 0;
+    const queue = new Map();
+    for (const [name, value] of [['requestAnimationFrame', callback => { queue.set(++next, callback); return next; }],
+        ['cancelAnimationFrame', id => queue.delete(id)]]) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, name);
+        Object.defineProperty(globalThis, name, {configurable: true, value});
+        t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
+    }
+    return {flush () { const callbacks = [...queue.values()]; queue.clear(); for (const callback of callbacks) callback(0); },
+        get pending () { return queue.size; }};
+}
+
+test('the machine screen face paints frames outside React, types into the machine and releases keys', async t => {
+    const ScreenFace = await loadComponent(['screen-face.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const puts = [];
+    const canvas = {width: 0, height: 0, focus () {}, getContext: () => ({
+        createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+        putImageData: image => puts.push(Array.from(image.data.slice(0, 4)))
+    })};
+    const keys = [];
+    const frames = createFrameChannel();
+    const faceNode = {focus () {}, contains: () => false};
+    let renderer;
+    let renders = 0;
+    const Counted = props => { renders++; return React.createElement(ScreenFace, props); };
+    act(() => {
+        renderer = create(React.createElement(Counted, {title: 'Commodore 64', mode: 'play', frames,
+            keys: SCREEN_FACE_KEYS.c64, onKey: (key, down) => keys.push([key, down])}),
+        {createNodeMock: element => element.type === 'canvas' ? canvas :
+            element.props['data-testid'] === 'bw-screen-face' ? faceNode : {focus () {}}});
+    });
+    const rendersBefore = renders;
+    act(() => {
+        for (let value = 1; value <= 3; value++) {
+            frames.publish({width: 2, height: 1, aspect: 2, pixels: Uint8ClampedArray.of(value, 0, 0, 255, 0, 0, 0, 255)});
+        }
+        clock.flush();
+    });
+    assert.deepEqual(puts, [[3, 0, 0, 255]], 'three frames, one paint of the newest');
+    assert.deepEqual([canvas.width, canvas.height], [2, 1]);
+    assert.equal(renders, rendersBefore, 'frames do not re-render the parent');
+    const face = () => renderer.root.findByProps({'data-testid': 'bw-screen-face'});
+    face().props.onKeyDown({key: 'a', target: {}, preventDefault () {}});
+    assert.deepEqual(keys, [], 'a key from a nested control is not typed');
+    face().props.onKeyDown({key: 'a', target: faceNode, preventDefault () {}});
+    face().props.onKeyDown({key: 'Shift', target: faceNode, preventDefault () {}});
+    face().props.onKeyUp({key: 'a', target: faceNode, preventDefault () {}});
+    face().props.onKeyDown({key: 'r', metaKey: true, target: faceNode, preventDefault () { assert.fail('browser shortcut'); }});
+    renderer.root.findAllByType('button').find(node => node.props.children === 'RUN/STOP').props.onClick();
+    assert.deepEqual(keys, [['a', true], ['Shift', true], ['a', false], ['Escape', true], ['Escape', false]]);
+    keys.length = 0;
+    // Leaving the face releases what is still held (Shift).
+    face().props.onBlur({currentTarget: faceNode, relatedTarget: null});
+    assert.deepEqual(keys, [['Shift', false]]);
+    // Edit mode: the face is laid out, not played.
+    keys.length = 0;
+    act(() => renderer.update(React.createElement(Counted, {title: 'Commodore 64', mode: 'edit', frames,
+        keys: SCREEN_FACE_KEYS.c64, onKey: (key, down) => keys.push([key, down])})));
+    face().props.onKeyDown({key: 'a', target: faceNode, preventDefault () {}});
+    assert.deepEqual(keys, []);
+    assert.equal(face().props.style.pointerEvents, 'none');
+    assert.equal(renderer.root.findAllByType('button').some(node => node.props.children === 'RUN/STOP'), false);
+    act(() => renderer.unmount());
+    assert.equal(clock.pending, 0);
+});
+
+test('the program screen face shows the VDU, sends keys and offers a line only while INPUT waits', async t => {
+    const CodeScreenFace = await loadComponent(['screen-face.jsx', 'code-screen-face.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const sent = [];
+    const store = createDisplayStore({vdu: true, output: '', inputMethod: null, title: 'CrispBASIC (in app)',
+        keyboard: {sendKey: bytes => sent.push(['key', bytes]), sendLine: line => sent.push(['line', line])}});
+    const faceNode = {focus () {}, contains: () => false};
+    let renderer;
+    act(() => {
+        renderer = create(React.createElement(CodeScreenFace, {display: {store, owner: {}}, mode: 'play', locale: 'en'}),
+            {createNodeMock: element => element.props['data-testid'] === 'bw-screen-face' ? faceNode : {focus () {}}});
+    });
+    assert.ok(renderer.root.findByProps({'data-testid': 'bw-controller-code-display'}));
+    const face = () => renderer.root.findByProps({'data-testid': 'bw-screen-face'});
+    for (const key of ['q', 'ArrowLeft', 'Enter', 'Shift']) face().props.onKeyDown({key, target: faceNode, preventDefault () {}});
+    face().props.onKeyUp({key: 'q', target: faceNode, preventDefault () {}});
+    assert.deepEqual(sent, [['key', 'q'], ['key', '\x88'], ['key', '\r']], 'INKEY$/GET bytes; releases send nothing');
+    sent.length = 0;
+    act(() => {
+        store.set({inputMethod: 'line'});
+        clock.flush();
+    });
+    const line = renderer.root.findByProps({'data-testid': 'bw-screen-face-line'});
+    const input = line.findByType('input');
+    act(() => input.props.onChange({target: {value: 'Ada'}}));
+    act(() => line.props.onSubmit({preventDefault () {}}));
+    assert.deepEqual(sent, [['line', 'Ada']]);
+    act(() => {
+        store.set({inputMethod: null, output: 'Hello Ada'});
+        clock.flush();
+    });
+    assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-screen-face-line'}).length, 0);
+    act(() => renderer.unmount());
+});

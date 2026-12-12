@@ -1,17 +1,20 @@
 {
   "name": "c64-open",
-  "description": "Commodore 64 system ROMs with no Commodore code: Pascual's BASIC (Microsoft 6502 BASIC, MIT) and its independently written KERNAL (MIT), plus a Brickwright character ROM.",
+  "description": "Commodore 64 system ROMs with no Commodore code: Pascual's BASIC (Microsoft 6502 BASIC, MIT) and its independently written KERNAL (MIT) from the Brickwright fork, plus a Brickwright character ROM.",
+  "vendored_by": "scripts/vendor-retro-machines.mjs",
   "kernal.bin": {
-    "source": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC",
-    "commit": "84f96d0563d636bc8b4917653d4b6a0eae67864e",
+    "source": "https://github.com/CrispStrobe/Pascuals-BASIC",
+    "commit": "b77c22c82825bcd9ffe1c833c055dfab79c584a9",
     "path": "bin/kernal_c64.bin",
-    "license": "MIT"
+    "license": "MIT",
+    "upstream": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC (changes listed in NOTICE-Pascuals-BASIC)"
   },
   "basic.bin": {
-    "source": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC",
-    "commit": "84f96d0563d636bc8b4917653d4b6a0eae67864e",
+    "source": "https://github.com/CrispStrobe/Pascuals-BASIC",
+    "commit": "b77c22c82825bcd9ffe1c833c055dfab79c584a9",
     "path": "bin/basic_c64.bin",
-    "license": "MIT (Microsoft BASIC-M6502)"
+    "license": "MIT (Microsoft BASIC-M6502)",
+    "upstream": "https://github.com/Pascual-Candel-Palazon/Pascuals-BASIC (changes listed in NOTICE-Pascuals-BASIC)"
   },
   "chargen.bin": {
     "generator": "scripts/c64-chargen.py",
@@ -21,17 +24,19 @@
   },
   "compact-c64.prg": {
     "source": "https://github.com/CrispStrobe/crispbasic",
-    "commit": "e52a58663d47b036b034fd5debda94ce218f4744",
-    "build": "sh compact/hal/c64/build.sh (cc65 2.19)",
-    "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter); cc65 runtime: zlib"
+    "commit": "a427a516e7bafe8148b85a04ed36e30f1c96eb16",
+    "build": "sh compact/hal/c64/build.sh (llvm-mos SDK)",
+    "path": "compact/build/c64/cbasic.prg",
+    "license": "BSD-3-Clause (CrispBASIC Compact, clean-room C89 interpreter); llvm-mos runtime: Apache-2.0 WITH LLVM-exception"
   },
   "sha256": {
-    "kernal.bin": "b83798085fe9512d8b6822ad40610fac47b219508f7d844c2b674d0604f4c518",
-    "basic.bin": "a0d0b47d554114729a7888cc6bdc07cc4d426b01889b5717860aed5990961f65",
+    "kernal.bin": "fd80c7e5e8783c06a8ee9a9287148ca53b3f97e870cbacdb952ebe77f2ee6ce9",
+    "basic.bin": "727f07d4a57249421205eda4579984dc1d90438629a77c428bb178572e2131a1",
     "chargen.bin": "45e489ca0e845739a3d0a6b2a1aceae4b2011b0c9bad8993b0489ef510b50a38",
+    "compact-c64.prg": "0a20d6f642f694b77451f0ceac817f334b9aebd098619f6bd6d8d1c8203c7a4f",
     "LICENSE-Pascuals-BASIC": "51fd03770723656523a3fe7e3fdaa403b6a7912009c7af671201b80fa80c185e",
+    "NOTICE-Pascuals-BASIC": "bf182a9f5711b083e6bb2e287006762dad3bf65499aa08dc288e5032d4727b2f",
     "LICENSE-Microsoft-BASIC": "561ee3b30fa5ad0b65e542e85212960769eb9b26d68dca285b739486fa2ce10a",
-    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af",
-    "compact-c64.prg": "f8bab31afee15308f797476c44e7f26027d58da1a6c3ed77e6c6cbc1bc8645c4"
+    "LICENSE-Spleen": "f33fe8679d5b2abecc4f1313ce6c6bfa58262964de5f7bca146596a7318047af"
   }
 }

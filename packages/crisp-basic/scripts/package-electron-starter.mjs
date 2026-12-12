@@ -5,7 +5,8 @@ import {chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, utimes, wri
 import {tmpdir} from 'node:os';
 import {dirname, isAbsolute, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {starterSource} from './electron-starter-locale.mjs';
+import {slimStarterSource} from './electron-starter-slim.mjs';
+import {starterSource, starterMenuSource} from './electron-starter-locale.mjs';
 import {createNativeSession} from '../src/native-session.mjs';
 import {prepareSource, SOURCE_LIMITS} from '../src/source.mjs';
 import {detokenizeBbc, isTokenizedBbc} from '../src/detokenize.mjs';
@@ -18,24 +19,7 @@ const jsonBytes = value => Buffer.from(JSON.stringify(value, null, 2) + '\n');
 const expectedListing = prepared => prepared.lines.map(line =>
     `${line.basicLine} ${line.text.replace(/^[ \t]+/, '')}`).join('\n') + '\n';
 
-/** A separately shipped menu companion; standalone sources stay unchanged. */
-export function starterMenuSource(source, language = 'en') {
-    const german = language === 'de';
-    const entry = /^PROCmain\r?\nEND$/m;
-    if (!entry.test(source) || source.includes('PROCstarterMenuReturn')) {
-        throw new Error('Menu companions require one PROCmain / END entry and an unused return procedure name');
-    }
-    return source.replace(entry, 'PROCmain\nPROCstarterMenuReturn\nEND').trimEnd() + `
-
-REM Generated menu adapter. @dir$ remains the initial INTRO directory.
-DEF PROCstarterMenuReturn
-IF Z%<>&454C53 ENDPROC
-ON ERROR LOCAL Z%=0:PRINT "${german ? 'Menü fehlt. INTRO neu starten.' : 'Menu unavailable. Run INTRO again.'}":ENDPROC
-SOUND OFF
-CHAIN @dir$+"${german ? 'de-' : ''}intro.bbc"
-ENDPROC
-`;
-}
+export {starterMenuSource};
 
 /** Use the actual native tokenizer; original source is loaded but never run. */
 export async function tokenizeStarterSource(source, {filename = 'program.bas', native = {}} = {}) {
@@ -229,7 +213,10 @@ try {
 
 /** Build a source-and-token package; runtime distribution is deliberately separate. */
 export async function packageElectronStarter({sourceDir = starterSourceDirectory,
-    outputDir = join(root, '.build/electron-starter'), native = {}} = {}) {
+    edition = 'readable', outputDir, native = {}} = {}) {
+    if (!['readable', 'dual', 'single'].includes(edition)) throw new Error('Expected --edition readable, dual or single');
+    const slim = edition !== 'readable';
+    outputDir ??= join(root, '.build/electron-starter' + (slim ? '-' + edition : ''));
     sourceDir = resolve(sourceDir);
     outputDir = resolve(outputDir);
     if (contains(sourceDir, outputDir) || contains(outputDir, sourceDir)) {
@@ -272,11 +259,14 @@ export async function packageElectronStarter({sourceDir = starterSourceDirectory
             const base = prefix + program.id;
             const filename = base + '.bas';
             const original = inputs.get(program.file).toString('utf8');
-            const source = prefix ? starterSource(original, program.id, language) : original;
-            if (prefix) files.set(filename, Buffer.from(source));
+            const source = slim ? slimStarterSource(original, program.id, language, {edition}) :
+                (prefix ? starterSource(original, program.id, language) : original);
+            if (slim || prefix) files.set(filename, Buffer.from(source));
             files.set(base + '.bbc', await tokenizeStarterSource(source, {filename, native}));
             if (program.id === 'intro') continue;
-            const adapter = starterMenuSource(source, language);
+            // Add the return hook before shortening identifiers to avoid name collisions.
+            const adapter = slim ? slimStarterSource(original, program.id, language, {edition, menu: true}) :
+                starterMenuSource(source, language);
             const path = 'menu/' + base;
             files.set(path + '.bas', Buffer.from(adapter));
             files.set(path + '.bbc', await tokenizeStarterSource(adapter, {filename: path + '.bas', native}));
@@ -285,7 +275,7 @@ export async function packageElectronStarter({sourceDir = starterSourceDirectory
     }
     const executable = resolve(native.executable || join(root, '.build/crispbasic-native'));
     const receipt = {
-        schemaVersion: 1, format, license: 'BSD-3-Clause', entryPoint: 'intro.bbc', timestampEpoch: 0,
+        schemaVersion: 1, format, edition, license: 'BSD-3-Clause', entryPoint: 'intro.bbc', timestampEpoch: 0,
         sourceManifest: 'manifest.json', launcher: 'run.mjs', languages, menuPrograms,
         tokenizer: {method: 'native-save-exact-round-trip', nativeExecutableSha256: digest(await readFile(executable))},
         files: [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([path, bytes]) =>
@@ -345,17 +335,18 @@ async function main(args) {
         }
         if (option === '--help') {
             console.log('Usage: node scripts/package-electron-starter.mjs [--output DIR] [--source DIR] [--native-executable FILE]\n' +
-                '       [--native-runner FILE] [--native-runner-arg ARG] [--json]\n' +
+                '       [--edition readable|dual|single] [--native-runner FILE] [--native-runner-arg ARG] [--json]\n' +
                 'Build the native tokenizer first with npm run build:native. The package launcher uses the normal full SDL runner.');
             return;
         }
         if (option === '--json' && inlineValue === undefined) { json = true; continue; }
-        if (!['--output', '-o', '--source', '--native-executable', '--native-runner', '--native-runner-arg'].includes(option)) {
+        if (!['--output', '-o', '--source', '--edition', '--native-executable', '--native-runner', '--native-runner-arg'].includes(option)) {
             throw new Error('Unknown or incomplete option: ' + option);
         }
         const value = inlineValue === undefined ? args[++index] : inlineValue;
         if (value === undefined || value === '') throw new Error('Missing value for ' + option);
         if (option === '--source') options.sourceDir = value;
+        else if (option === '--edition') options.edition = value;
         else if (option === '--native-executable') options.native.executable = value;
         else if (option === '--native-runner') runnerExecutable = value;
         else if (option === '--native-runner-arg') runnerArgs.push(value);

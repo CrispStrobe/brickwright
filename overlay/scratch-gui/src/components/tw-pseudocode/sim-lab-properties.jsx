@@ -41,7 +41,7 @@ const Section = ({title, children}) => (
 );
 
 const SimLabProperties = ({T, lib, editor, view, selectionIds, palette, colourName, placeColor, pick, editGroup, partName, tick,
-    onColour, onTick, onClose, button, field, docked}) => {
+    onColour, onPort, onTick, onClose, button, field, docked}) => {
     const [alignAxis, setAlignAxis] = React.useState('x');
     const model = editor ? editor.model : {parts: []};
     const byId = lib.partsByIdOf(model);
@@ -130,10 +130,10 @@ const SimLabProperties = ({T, lib, editor, view, selectionIds, palette, colourNa
 
             {one && meta && lib.isPortPart(meta) && (
                 <Section title={T.port}>
-                    <select data-testid="bw-sim-lab-prop-port" aria-label={T.port} value={one.port || ''} style={field}
-                        onChange={e => { editor.apply({type: 'setPort', id: one.id, port: e.target.value || null}); onTick(); }}>
+                    <select data-testid="bw-sim-lab-prop-port" aria-label={T.port} value={one.port?.port ?? one.port ?? ''} style={field}
+                        onChange={e => onPort(one.id, e.target.value)}>
                         <option value="">{T.none}</option>
-                        {['A', 'B', 'C', 'D', 'E', 'F'].map(p => <option key={p} value={p}>{p}</option>)}
+                        {editor.portChoices(one.id).map(p => <option key={p} value={p}>{p}</option>)}
                     </select>
                 </Section>
             )}

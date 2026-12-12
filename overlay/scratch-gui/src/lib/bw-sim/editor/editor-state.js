@@ -18,7 +18,7 @@
 // build view's spatial index (spatial-index.js) and per-part caches skip it.
 
 import {HUB_PORTS, isPortPart, portRefOf, validatePlacedModel, partMotorJoint} from '../contracts.js';
-import {alignMoves, distributeMoves, gridMoves, mirrorPivot, mirrorPoses} from './editor-parity.js';
+import {alignMoves, distributeMoves, firstAssemblyHub, gridMoves, mirrorPivot, mirrorPoses} from './editor-parity.js';
 import {isProperRotation} from './transform-math.js';
 
 /** A deep copy of a plain value (part fields: numbers, strings, arrays, small objects such as a v2 port). */
@@ -138,6 +138,9 @@ const keptGroups = groups => {
 };
 
 export const portsForCopies = (model, catalog, parts) => {
+    // V2 ports identify physical sockets. Only a copied hub can keep its own
+    // wiring. Other copies start unplugged and the simulator can auto-wire them.
+    if (model.version === 2) return parts.map(() => undefined);
     const catalogMap = catalog instanceof Map ? catalog : new Map(Object.entries(catalog || {}));
     // Build used ports set from current model
     const used = new Set();
@@ -158,7 +161,7 @@ export const portsForCopies = (model, catalog, parts) => {
         const meta = catalogMap.get(part.part);
         const isMotor = Boolean(partMotorJoint(meta));
         const isSensor = !!(meta && meta.category === 'sensor');
-        if (!isMotor && !isSensor) {
+        if ((!isMotor && !isSensor) || (part.port && typeof part.port !== 'string')) {
             assigned.set(part.id, undefined);
             continue;
         }
@@ -206,7 +209,7 @@ export const portsForCopies = (model, catalog, parts) => {
 
 // History list names for editor commands.
 const STEP_WORDS = {place: 'Add', delete: 'Remove', deleteMany: 'Remove', move: 'Move', moveMany: 'Move',
-    clone: 'Duplicate', cloneMany: 'Duplicate', recolor: 'Colour', paint: 'Colour', setPort: 'Set port',
+    clone: 'Duplicate', cloneMany: 'Duplicate', pasteAssembly: 'Paste', recolor: 'Colour', paint: 'Colour', setPort: 'Set port',
     group: 'Group', ungroup: 'Ungroup', renameGroup: 'Rename group', align: 'Align', distribute: 'Distribute',
     mirror: 'Mirror', toGrid: 'Snap to grid', addBelt: 'Add band', removeBelt: 'Remove band', addRope: 'Add rope',
     removeRope: 'Remove rope', addHose: 'Add hose', removeHose: 'Remove hose', setPen: 'Pen'};
@@ -249,7 +252,8 @@ export const createEditor = ({model, catalog}) => {
      * A new model: `parts` (frozen parts, unchanged ones shared) and the current groups and steps unless
      * given. A rubber band or a rope goes with the parts it is round: one round a part that is gone goes too.
      */
-    const derive = (parts, groups = current.groups || null, belts = current.belts || null, ropes = current.ropes || null, hoses = current.hoses || null) => {
+    const derive = (parts, groups = current.groups || null, belts = current.belts || null, ropes = current.ropes || null,
+        hoses = current.hoses || null, metadata = {}, version = current.version) => {
         // A deletion invalidates references. Keep untouched metadata shared for moves and additions.
         const removed = parts.length < current.parts.length;
         const ids = removed ? new Set(parts.map(p => p.id)) : null;
@@ -259,14 +263,15 @@ export const createEditor = ({model, catalog}) => {
         const carried = {...current,
             drawings: ids && current.drawings ? Object.freeze(current.drawings.filter(d => ids.has(d.surface) && ids.has(d.pen))) : current.drawings,
             internalEdgeRemovalPairs: ids && current.internalEdgeRemovalPairs ?
-                Object.freeze(current.internalEdgeRemovalPairs.filter(pair => pair.every(id => ids.has(id)))) : current.internalEdgeRemovalPairs};
+                Object.freeze(current.internalEdgeRemovalPairs.filter(pair => pair.every(id => ids.has(id)))) : current.internalEdgeRemovalPairs,
+            ...metadata};
         const connected = ids && current.version === 2 ? parts.map(part => {
             const hub = portRefOf(part)?.hub;
             if (!hub || ids.has(hub)) return part;
             const {port, ...unplugged} = part;
             return Object.freeze(unplugged);
         }) : parts;
-        return makeModel(current.version, connected, groups, steps?.length ? steps : null, keep(belts), keep(ropes), keptHoses, carried);
+        return makeModel(version, connected, groups, steps?.length ? steps : null, keep(belts), keep(ropes), keptHoses, carried);
     };
     /** `parts` with the part at `idx` replaced by a frozen copy carrying `changes` (a field set to undefined is removed). */
     const withPart = (parts, idx, changes) => {
@@ -289,7 +294,9 @@ export const createEditor = ({model, catalog}) => {
         if (port === undefined || port === null) return;
         const meta = catalogMap.get(part);
         if (!isPortPart(meta) && meta?.category !== 'sensor') throw new Error(`port on non-motor/sensor part '${part}'`);
-        if (!HUB_PORTS.includes(port)) throw new Error(`bad port '${port}'`);
+        if (current.version === 2) {
+            if (!portRefOf({port})?.port.trim() || Array.isArray(port)) throw new Error('bad port address');
+        } else if (!HUB_PORTS.includes(port)) throw new Error(`bad port '${port}'`);
     };
     const copyAt = (orig, offset, port) => {
         const position = orig.position.map((value, i) => value + offset[i]);
@@ -297,9 +304,68 @@ export const createEditor = ({model, catalog}) => {
         if (!port) delete placement.port;
         return placement;
     };
+    const copyLinks = (existing, incoming, ids, endpoints, remap, prefix) => {
+        if (!incoming?.length) return existing;
+        const result = existing?.slice() || [];
+        const used = new Set(result.map(link => link.id));
+        let next = 1;
+        for (const link of incoming) {
+            if (!endpoints(link).every(id => ids.has(id))) continue;
+            const copy = remap(link);
+            if (prefix) {
+                while (used.has(`${prefix}${next}`)) next++;
+                copy.id = `${prefix}${next++}`;
+            }
+            result.push(copy);
+        }
+        return result.length ? result : existing;
+    };
     const groupName = name => {
         if (typeof name !== 'string' || /[\r\n\u2028\u2029]/.test(name) || !name.trim()) throw new Error('bad name');
         return name.trim();
+    };
+
+    const appendAssembly = (source, selected, offset) => {
+        const version = source.version === 2 || current.version === 2 ? 2 : 1;
+        const internalCopy = source === current;
+        const portSources = internalCopy ? selected : selected.map(part => ({...part, id: Symbol()}));
+        const ports = portsForCopies({...current, version}, catalogMap, portSources);
+        const ids = new Set(current.parts.map(part => part.id));
+        const parts = current.parts.slice();
+        const copies = new Map();
+        for (const part of selected) {
+            const id = nextPartId(parts, ids);
+            ids.add(id);
+            copies.set(part.id, id);
+            parts.push({id});
+        }
+        const copiedId = id => copies.get(id);
+        const firstHub = version === 2 && firstAssemblyHub(source, catalogMap)?.id;
+        selected.forEach((part, index) => {
+            const ref = version === 2 ? portRefOf(part) : null;
+            const hub = ref && copiedId(ref.hub ?? firstHub);
+            const port = hub ? {hub, port: ref.port} : ports[index];
+            parts[current.parts.length + index] = frozenPart({...copyAt(part, offset, port), id: copiedId(part.id)});
+        });
+        const groups = current.groups?.slice() || [];
+        for (const group of source.groups || []) {
+            const members = group.parts.filter(id => copies.has(id)).map(copiedId);
+            if (members.length >= 2) groups.push({id: nextGroupId({groups}), name: group.name, parts: members});
+        }
+        const around = link => link.around;
+        const remapAround = link => ({...link, around: link.around.map(copiedId)});
+        const belts = copyLinks(current.belts, source.belts, copies, around, remapAround, 'b');
+        const ropes = copyLinks(current.ropes, source.ropes, copies, around, remapAround, 'r');
+        const hoses = copyLinks(current.hoses, source.hoses, copies, h => [h.a.part, h.b.part],
+            h => ({a: {...h.a, part: copiedId(h.a.part)}, b: {...h.b, part: copiedId(h.b.part)}}), 'h');
+        const drawings = copyLinks(current.drawings, source.drawings, copies, d => [d.surface, d.pen],
+            d => ({...copyValue(d), surface: copiedId(d.surface), pen: copiedId(d.pen)}));
+        const internalEdgeRemovalPairs = copyLinks(current.internalEdgeRemovalPairs, source.internalEdgeRemovalPairs, copies,
+            pair => pair, pair => pair.map(copiedId));
+        return derive(parts, groups.length ? groups : current.groups, belts, ropes, hoses, {
+            drawings: drawings && deepFreeze(drawings),
+            internalEdgeRemovalPairs: internalEdgeRemovalPairs && deepFreeze(internalEdgeRemovalPairs)
+        }, version);
     };
 
     const editor = {
@@ -310,6 +376,12 @@ export const createEditor = ({model, catalog}) => {
         get redoDepth() { return redoStack.length; },
         /** Step names for the History list: past oldest first, future next redo first. */
         get historyLabels() { return {past: undoLabels.slice(), future: redoLabels.slice().reverse()}; },
+        portChoices(id) {
+            const ref = portRefOf(current.parts[indexOf(id)]);
+            const hub = ref?.hub ? current.parts[indexOf(ref.hub)] : firstAssemblyHub(current, catalogMap);
+            const ports = catalogMap.get(hub?.part)?.hub?.ports || HUB_PORTS;
+            return ref && !ports.includes(ref.port) ? [...ports, ref.port] : ports.slice();
+        },
         subscribe(fn) {
             subs.add(fn);
             return () => subs.delete(fn);
@@ -480,27 +552,14 @@ export const createEditor = ({model, catalog}) => {
                 const selection = [...new Set(ids)];
                 const off = offset || [40, 0, 0];
                 if (!Array.isArray(off) || off.length !== 3 || !off.every(Number.isFinite)) throw new Error('bad offset');
-                // Ports for the copies (in model order).
-                const partsToCopy = selection.map(pid => current.parts.find(p => p.id === pid));
-                const ports = portsForCopies(current, catalogMap, partsToCopy);
-                const origToCloneId = new Map();
-                let parts = current.parts;
-                selection.forEach((pid, i) => {
-                    const orig = partsToCopy[i];
-                    const port = ports[i];
-                    parts = appended(parts, copyAt(orig, off, port));
-                    origToCloneId.set(pid, parts[parts.length - 1].id);
-                });
-                // Clones keep their group structure: a cloned group (two or more members copied) becomes a new group.
-                let groups = current.groups || null;
-                if (current.groups) {
-                    groups = current.groups.slice();
-                    for (const og of current.groups.filter(g => g.parts.some(pid => selection.includes(pid)))) {
-                        const clonedParts = og.parts.filter(pid => selection.includes(pid)).map(pid => origToCloneId.get(pid));
-                        if (clonedParts.length >= 2) groups.push({id: nextGroupId({groups}), name: og.name, parts: clonedParts});
-                    }
-                }
-                next = derive(parts, groups);
+                next = appendAssembly(current, selection.map(pid => current.parts[indexOf(pid)]), off);
+            } else if (cmd.type === 'pasteAssembly') {
+                const {assembly, offset} = cmd;
+                const errors = validatePlacedModel(assembly, catalog);
+                if (errors.length || !assembly.parts.length) throw new Error(errors[0] || 'paste: no parts');
+                if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isFinite)) throw new Error('bad offset');
+                for (const part of assembly.parts) checkRotation(part.rotation);
+                next = appendAssembly(assembly, assembly.parts, offset);
             } else if (cmd.type === 'recolor') {
                 const {id, color} = cmd;
                 const idx = indexOf(id);

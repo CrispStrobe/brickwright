@@ -2,6 +2,12 @@
 import {makeStandaloneSdl} from './program.mjs';
 
 const status = document.querySelector('[role="status"]');
+const COMPACT_STYLE = '<style>body{margin:0!important;padding:0!important;max-width:none!important;display:flex;' +
+    'flex-direction:column;height:100vh;overflow:hidden}h1,body>p,details,.controls label{display:none!important}' +
+    '.controls{margin:0!important;padding:3px 6px;gap:6px!important;background:#111827;flex:none}' +
+    '.controls button{padding:2px 10px!important;font-size:12px!important;border-radius:4px!important}' +
+    '#status{font-size:12px!important}canvas{flex:1;min-height:0;width:100%;height:auto!important;' +
+    'max-width:100%!important;object-fit:contain;border:0!important}</style>';
 const token = location.hash.slice(1);
 if (/^[0-9a-f]{32}$/.test(token)) startSession(token);
 else status.textContent = 'Open this display from the Brickwright Code tab.';
@@ -15,6 +21,12 @@ function startSession (id) {
     let active = true;
     let received = false;
     let lastStatus;
+    let step = 0;
+    let resume;
+    const advance = workspace => new Promise(resolve => {
+        resume = resolve;
+        channel.postMessage({type: 'completed', step: ++step, workspace});
+    });
     const shutdown = (type, message) => {
         const wasActive = active;
         active = false;
@@ -22,6 +34,8 @@ function startSession (id) {
         // Keep the channel open with the final frame so Code can dispose it on replacement.
         if (type !== 'finished') {
             compiled?.dispose();
+            resume?.(null);
+            resume = null;
             frame?.contentWindow?.crispbasicSDL?.stop();
             frame?.remove();
             status.hidden = false;
@@ -50,6 +64,11 @@ function startSession (id) {
         }
         if (!active) return;
         if (data?.type === 'ping') lastPing = Date.now();
+        if (data?.type === 'continue' && resume && data.step === step) {
+            resume(data.next);
+            resume = null;
+            return;
+        }
         if (data?.type !== 'start' || received || typeof data.title !== 'string' ||
             (typeof data.source !== 'string' && !(data.application instanceof Uint8Array))) return;
         received = true;
@@ -62,6 +81,8 @@ function startSession (id) {
                 const {mountCompiledSdl} = await import('./compiled-viewer.mjs');
                 if (!active) return;
                 compiled = mountCompiledSdl(data.application, {
+                    workspace: data.starter === true ? data.workspace : undefined,
+                    advance: data.starter === true ? advance : null,
                     onReady: () => {
                         status.hidden = true;
                         report('status', 'Press Start in Controller Widgets.');
@@ -76,7 +97,10 @@ function startSession (id) {
             if (!active) return;
             frame = document.createElement('iframe');
             frame.title = 'CrispBASIC SDL display';
-            frame.srcdoc = page;
+            // Inside the Controller screen face the page is chrome-light: the
+            // canvas dominates, the explanations and notices stay in the
+            // downloadable page.
+            frame.srcdoc = page.replace('</head>', `${COMPACT_STYLE}</head>`);
             frame.onload = () => {
                 if (!active) return;
                 status.hidden = true;

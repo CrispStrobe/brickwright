@@ -15,6 +15,7 @@ import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-d
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 import {pascualTranslatorPath} from '../bw-lang/pascual-export.js';
+import {llvmMosAvailable} from '../llvm-wasm/llvm-mos.js';
 import {llvmPackRecord} from '../llvm-wasm/llvm-pack.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
@@ -65,6 +66,10 @@ const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map
 }));
 
 export const compilerMatrix = Object.freeze([
+    ...(llvmMosAvailable('eater6502') ? [{label: 'LLVM-MOS', machine: 'Ben Eater W65C02',
+        device: 'eater6502', execution: 'Freestanding C to a 32 KiB ROM with W65C51 output',
+        available: () => llvmMosAvailable('eater6502'),
+        requirement: 'Separate optional LLVM-MOS pack, installed in Settings → Toolchains'}] : []),
     ...(llvmPackRecord() ? [{label: 'Clang (CrispLLVM)', machine: 'None / In-app',
         execution: 'Freestanding C and WASI console programs in C or C++20 in a browser Worker',
         available: () => Boolean(llvmPackRecord()),
@@ -110,6 +115,13 @@ export const compilerMatrix = Object.freeze([
         available: environment => basicProfileAvailable(basicProfilesFor('zx48')
             .find(profile => profile.id === OPENSE_BASIC_PROFILE), environment),
         requirement: 'On-demand zmakebas WebAssembly and OpenSE BASIC ROM'},
+    // The simulated home computers: their BASIC profiles run in the code pane's retro screen.
+    ...[['cpc6128', 'Amstrad CPC 6128'], ['c64', 'Commodore 64']].flatMap(([device, machine]) =>
+        basicProfilesFor(device).map(profile => ({label: basicProfileName(profile.id), machine, device,
+            execution: profile.id === 'cpcbasic' ? 'CPCBasic interpreter with CPC screen' : 'chips emulator in the code pane',
+            available: () => true,
+            requirement: profile.id === 'cpc6128-basic' ? 'Amstrad ROMs you load once in this browser' :
+                profile.id === 'cpcbasic' ? 'Built in' : 'Bundled open ROMs and chips WebAssembly core'}))),
     {label: 'CrispBASIC', machine: 'Scratch stage / In-app', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',

@@ -56,10 +56,10 @@ const signatures = [
     'runTclOnRiscv () {',
     'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\', origin = 0) {',
     'captureWiredCodeCircuit (kind) {',
+    'activeVisualSketchCircuit () {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
-    'async runSketchOnAvr (mode) {',
-    'activeVisualSketchCircuit () {'
+    'async runSketchOnAvr (mode) {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace("import('../../lib/dwarf-line-sites.js')", 'loadRiscvLineSites()')

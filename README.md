@@ -45,14 +45,26 @@ stores, what its Run control starts, and where to look for output.
 
 Open **Code → C** with no board selected. Choose **Clang · WebAssembly**,
 enter `int main(void) { return 6 * 7; }` and press **Run**. Install the optional
-Clang pack when prompted, then run again to see `main() returned 42`.
+[Clang v0.4.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
+when prompted, then run again to see `main() returned 42`.
 The browser verifies the download and keeps it for offline use. Manage it
 in **Settings → Toolchains → C compilers**.
+
+For [Clang language tools](docs/CODE-IDE.md#c-with-crispllvm), press
+**Ctrl+Space** for completion or **Ctrl+Shift+Space** inside a call for
+signature help. [Hover and go-to-definition](docs/CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+require a newer adapter than the one in v0.4.0.
 
 Use the WASI console for `printf` or switch to the C++20 libc++ profile
 for `<vector>`, `<string>` and `<algorithm>`. The same pack can compile C for
 the Arduino Uno and run a source debugger for [RV32](docs/COMPILER-WORKFLOWS.md#debug-c-on-the-rv32-console)
-and [STM32F103](docs/CODE-IDE.md#c-with-crispllvm).
+and [STM32F103](docs/CODE-IDE.md#c-with-crispllvm). On the Uno, Arduino
+sketches remain the default. Select Clang explicitly for the C console.
+
+For the **Eater W65C02**, install [LLVM-MOS](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+separately. The [0.1.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.0)
+builds a 32 KiB ROM for the simulator. You can
+remove either package without affecting the other.
 
 ## Use the terminal
 

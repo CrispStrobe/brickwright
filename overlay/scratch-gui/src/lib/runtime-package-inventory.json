@@ -459,6 +459,107 @@
           "crispllvm-adapter.js"
         ]
       }
+    },
+    {
+      "id": "crispllvm-mos-eater",
+      "name": "LLVM-MOS for Eater W65C02",
+      "version": "0.1.0",
+      "adapterVersion": "0.1.0",
+      "kind": "compiler-toolchain",
+      "targets": [
+        "mos-eater-w65c02"
+      ],
+      "compilerLicense": {
+        "declaredSpdx": "Apache-2.0 WITH LLVM-exception",
+        "status": "permissive-declared",
+        "licenseUrl": "https://github.com/llvm-mos/llvm-mos/blob/a40207a371b60ff787ece46817d9c0f62eada719/llvm/LICENSE.TXT",
+        "sourceUrl": "https://github.com/llvm-mos/llvm-mos/tree/a40207a371b60ff787ece46817d9c0f62eada719",
+        "buildInfoUrl": "https://github.com/CrispStrobe/CrispLLVM/tree/0a0f1671dad13e56e588946a54e6943853e2845a/packs/mos",
+        "note": "LLVM-MOS Clang and LLD, Emscripten and musl with notices in the separate Eater package."
+      },
+      "runtimeLicense": {
+        "status": "declared-per-file",
+        "evidenceUrl": "https://github.com/CrispStrobe/CrispLLVM/blob/0a0f1671dad13e56e588946a54e6943853e2845a/packs/mos/inputs.json",
+        "note": "The manifest lists the selected SDK runtime, startup, linker scripts and local halt object with their licenses."
+      },
+      "delivery": "optional-user-download",
+      "bundled": false,
+      "origin": "https://crispstrobe.github.io/CrispLLVM/packs/mos/0.1.0/",
+      "cacheName": "bw-llvm-mos-eater-v1",
+      "storage": "indexeddb",
+      "files": [
+        "manifest.json",
+        "clang.wasm",
+        "lld.wasm",
+        "clang.mjs",
+        "lld.mjs",
+        "runtime/mos-eater-w65c02/link.ld",
+        "runtime/mos-eater-w65c02/imag-regs.ld",
+        "runtime/mos-eater-w65c02/c.ld",
+        "runtime/mos-eater-w65c02/text.ld",
+        "runtime/mos-eater-w65c02/text-sections.ld",
+        "runtime/mos-eater-w65c02/rodata.ld",
+        "runtime/mos-eater-w65c02/rodata-sections.ld",
+        "runtime/mos-eater-w65c02/data.ld",
+        "runtime/mos-eater-w65c02/data-symbols.ld",
+        "runtime/mos-eater-w65c02/data-sections.ld",
+        "runtime/mos-eater-w65c02/bss.ld",
+        "runtime/mos-eater-w65c02/bss-symbols.ld",
+        "runtime/mos-eater-w65c02/bss-sections.ld",
+        "runtime/mos-eater-w65c02/noinit.ld",
+        "runtime/mos-eater-w65c02/noinit-sections.ld",
+        "runtime/mos-eater-w65c02/zp.ld",
+        "runtime/mos-eater-w65c02/zp-bss.ld",
+        "runtime/mos-eater-w65c02/zp-bss-symbols.ld",
+        "runtime/mos-eater-w65c02/zp-bss-sections.ld",
+        "runtime/mos-eater-w65c02/zp-data.ld",
+        "runtime/mos-eater-w65c02/zp-data-symbols.ld",
+        "runtime/mos-eater-w65c02/zp-data-sections.ld",
+        "runtime/mos-eater-w65c02/zp-noinit.ld",
+        "runtime/mos-eater-w65c02/zp-noinit-sections.ld",
+        "runtime/mos-eater-w65c02/crt0.S.o",
+        "runtime/mos-eater-w65c02/init-stack.S.o",
+        "runtime/mos-eater-w65c02/copy-data.c.o",
+        "runtime/mos-eater-w65c02/copy-zp-data.c.o",
+        "runtime/mos-eater-w65c02/zero-bss.c.o",
+        "runtime/mos-eater-w65c02/zero-zp-bss.c.o",
+        "runtime/mos-eater-w65c02/reset.S.o",
+        "runtime/mos-eater-w65c02/serial.S.o",
+        "runtime/mos-eater-w65c02/systick.S.o",
+        "runtime/mos-eater-w65c02/halt.S.o",
+        "runtime/mos-eater-w65c02/libeater.a",
+        "runtime/mos-eater-w65c02/libeater-lto.a",
+        "notices/LLVM-MOS-LICENSE.TXT",
+        "notices/EMSCRIPTEN-LICENSE.txt",
+        "notices/MUSL-COPYRIGHT.txt",
+        "notices/DLMALLOC.txt",
+        "notices/SDK-LICENSE",
+        "notices/CrispLLVM-LICENSE",
+        "notices/NOTICE",
+        "crispllvm-adapter.js"
+      ],
+      "integrity": {
+        "status": "manifest-pinned",
+        "algorithm": "SHA-256",
+        "sourceRevision": "0a0f1671dad13e56e588946a54e6943853e2845a",
+        "release": "mos-v0.1.0",
+        "releaseUrl": "https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.0",
+        "manifest": {
+          "sha256": "f8842385e87fbf3ed7e65cd7c33cf53e58a7a6b2cc2ce824bb704c912679d93c",
+          "bytes": 19158
+        },
+        "note": "The pinned manifest lists every member with its length and SHA-256; the app verifies the manifest against this pin and each member against the manifest before use."
+      },
+      "buildExclusions": {
+        "directories": [
+          "crispllvm-mos-eater"
+        ],
+        "filenames": [
+          "clang.wasm",
+          "lld.wasm",
+          "crispllvm-adapter.js"
+        ]
+      }
     }
   ]
 }

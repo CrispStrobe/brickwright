@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {closeCodeActions, openPythonProfile, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url] = process.argv.slice(2);
@@ -88,8 +88,10 @@ try {
     const pico = await open();
     await selectMachine(pico, 'pico');
     await selectCodeLanguage(pico, '🐍 Py');
-    const profile = pico.getByTestId('bw-python-profile');
+    const profile = await openPythonProfile(pico);
     if (await profile.inputValue() !== 'pico-simulator') await profile.selectOption('pico-simulator');
+    assert.equal(await profile.inputValue(), 'pico-simulator');
+    await closeCodeActions(pico);
     await typeIntoEditor(pico, 'print("Pico serial widget")');
     await pico.getByTestId('bw-code-run').click();
     const widget = pico.getByTestId('bw-ctl-widget-serial');

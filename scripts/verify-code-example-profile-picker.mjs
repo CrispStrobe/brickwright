@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {closeCodeActions, openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import spectrumCExamples from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
 
 const url = process.argv[2];
@@ -96,6 +96,7 @@ try {
     await page.getByText('C options', {exact: true}).click();
     await page.getByTestId('bw-c-options-menu').getByRole('button', {name: 'Show C options row'}).click();
     await row.waitFor();
+    await closeCodeActions(page);
 
     const runSimulatorExample = async (target, action) => {
         await page.evaluate(() => { window.__exampleBoot = null; });
@@ -159,6 +160,16 @@ try {
             detail: {kind: 'z80', config: {machine: id}, title: label}
         })), {id, label});
         await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
+        // Spectrum C has one route. Other machines are accessible from
+        // C options in More Code controls, including after a handoff.
+        assert.equal(await row.count(), 0);
+        await openCodeActions(page);
+        const menu = page.getByTestId('bw-code-actions-menu');
+        await menu.getByText('C options', {exact: true}).click();
+        const spectrumProfile = menu.getByTestId('bw-c-options-menu').getByTestId('bw-c-profile');
+        await spectrumProfile.waitFor();
+        assert.equal(await spectrumProfile.inputValue(), 'bw-run-c-spectrum');
+        await closeCodeActions(page);
         await openExamples();
         assert.equal(await quick.getByTestId('bw-catalog-panel').getAttribute('data-device'), id);
         assert.equal(await profile.count(), 0);

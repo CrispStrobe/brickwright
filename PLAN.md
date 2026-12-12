@@ -1,12 +1,21 @@
 # Brickwright improvement plan
 
+## Open work — [testing feedback and profile matrix, 2026-12-12](docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md)
+
+That roadmap carries the open tasks with definitions of done: the nine Controller
+and Code defects from a testing session (A1–A4 ship the integration, B1–B8 the
+defects, C1–C3 the optional AVR binary64 compiler route, D1–D3 the corpus
+differential, E the sibling repositories, F housekeeping).
+
 ## Optional Clang compiler in Code
 
 [Compiler walkthroughs](docs/COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
 cover the pinned CrispLLVM v0.4.0 package. The [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md)
 defines the separate acceptance checks for browser compilers, board simulators,
-language services and debugging. Next, qualify the separate W65C02 package and
-activate source navigation when a compatible adapter is released.
+language services and debugging. The [Eater W65C02](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+uses a separate LLVM-MOS 0.1.0 pack. The v0.4.0 release includes signature
+help. [Hover and definition lookup](docs/CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+require the development adapter 0.8.0 or a later compatible version.
 
 ## Electron in Code — 11 December 2026
 
@@ -43,8 +52,10 @@ the whole handoff; the history behind it is in `lanes/2026-12-09-wiring-gate.md`
   Circuit 9009fdab3); every fix from the functional matrix run (SmallerC/8086 delivery,
   AVR/ARM/STC debugger open, KIM-1 selection ownership, CrispBASIC profile resolution,
   micro:bit/Calliope); and the repair of every unit-test failure found in a full local run.
-- #2609 (`integrate/main-green-20261209`) has merged into main; #2637 now targets main
-  with auto-merge on green.
+- #2609 and then #2637 have both merged into main (#2637 as 10b14e92c, 2026-12-11).
+  Main has no required status checks, so `gh pr merge --auto` merged #2637 at once,
+  before CI on its final head. That head (cb3d756ed) merged main in; its CI is main's
+  push CI on 10b14e92c.
 - Pins: bw-board a4e8d567, bw-circuit-ui afc665ee (from the #2609 base), sb3-creator
   f7c50205 = sb3-creator main after merging its stack #300 -> #302 -> #301 (identical tree
   to the green fa7ec87f; the 47 stale ESP8266 MCU seats are gone).
@@ -65,8 +76,8 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
 
 ### Tasks
 
-1. **Get #2637 green and merged.**
-   Watch the CrispBASIC production job. For each failing script in the step (in order:
+1. **Get main green after #2637.**
+   Watch every workflow on main at 10b14e92c (and later). In the CrispBASIC production job, For each failing script in the step (in order:
    `verify-code-machine-and-serial-widget`, `-wired-examples`, `-example-repairs`,
    `-wired-run`, `-pseudocode-roms`, `-arduboy-python`, `-spectrum-examples`,
    `-stage-c-examples`), reproduce against a local production build: `npm run integrate`
@@ -76,8 +87,9 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    product regressed or the script predates a deliberate change (42ca7a807 and 9009fdab3
    landed with [skip ci], so several scripts were never updated); fix the right side and
    say which in the commit.
-   *Done when:* every workflow on the #2637 head is success or skipped, and the PR has
-   auto-merged into main.
+   *Done when:* every workflow on main is success or skipped. If auto-merge on green is
+   wanted in future, the owner has to add required status checks to main's branch
+   protection first; without them, auto-merge merges immediately.
 
 2. **Finish the two open matrix cases.**
    Mega CrispBASIC `ssd1306-stop` (no fresh output after Stop) and `servo-stop` (hosted
@@ -132,9 +144,61 @@ while it runs: the atlas-six acceptance records HEAD at start and fails if it mo
    A steam-train hiss flicker was reported and has not been investigated.
    *Done when:* reproduced and fixed, or closed with the owner.
 
+## Shared Examples library and Electron projects · 11 December 2026
+
+[Integration PR #2668](https://github.com/CrispStrobe/brickwright/pull/2668)
+combines the two runtime branches for the [gallery roadmap in #2667](https://github.com/CrispStrobe/brickwright/pull/2667).
+Keep the original stacks and review the combined head before merging.
+
+| Work | Implemented in the integration branch | Still open |
+| --- | --- | --- |
+| EGallery-01 | 19 cards and 372 choices. The 266 modern choices include 38 CPC editions. Of the 106 BASIC II choices, 16 use optional 6502 routines. Both full-resolution interpreters launch editable INTRO with all 18 companions. | Repeat the edited launcher, language switch and all returns when the supplier changes. |
+| EGallery-02 | Shared selection transaction, draft and SB3 identity, capability checks, learner isolation | Repeat the full browser and hardware matrix whenever the pinned runtimes change. |
+| EGallery-03 | [In-app BASIC II](docs/ELECTRON-ROM-RUNNER.md) with private ROMs, keyboard, Stop and seven data tapes. UEF export remains available without ROMs. | Check physical timing, sustained play, additional ROM revisions and hardware key scans. |
+| EGallery-04 | Removed the separate selector. Packaged browser checks cover EN, DE and narrow screens. | Require green hosted checks for the current head before landing. |
+
+See [profiles and limits](docs/ELECTRON-PROFILES.md) and
+[transferring learner work](docs/ELECTRON-TRANSFER.md). Keep the gallery
+independent of each runtime. A new collection supplies labels, variant
+IDs, compatibility and a loader. File exchange belongs to the activity.
+
+### Electron ports and longer sessions · 11 December 2026
+
+| Work | Local result | Next check |
+| --- | --- | --- |
+| [CPC 6128](docs/ELECTRON-CPC.md) | All 38 standalone actions, both 18-visit firmware tours and three edited INTRO returns per language in Chromium passed locally. The browser checks cover PIANO sound and mute. | Require hosted checks on the latest head and repeat the tests after firmware changes. |
+| [CPC layout and speed](docs/ELECTRON-CPC-LAYOUT.md) | Reviewed 38 action screens, both TURTLE GRID views and 32 teaching screens. Fixed Home/Pos1 instructions, typing feedback, charts and both PIANO staves. Checked 1,678 fixed row placements. All six longer sessions passed. SKETCH reached 512 marks in both languages. KEYBOARD saves 1,221/1,224 bytes. Weirs takes about 48% fewer emulation slices. | Check other help and editor states and adjacent GRID stamps. Monitor German SOLVER's 471-byte sampled minimum gap. |
+| [CPC CLOCK](docs/ELECTRON-CPC-LAYOUT.md#clock-and-the-midnight-exercise) | Both languages showed 27 consecutive seconds across midnight. The restored dial matched all 16,384 display bytes of a fresh draw at 00:00:11. | Initial face construction still takes about eight emulated seconds. Check large digits separately. |
+| [CPC learner work](docs/ELECTRON-TRANSFER.md) | All seven full tapes passed EN CPC → DE CPC → compact Wasm → live Z80 and both simulated PicoBB profiles. KEYBOARD rolls 730 days in JSON and exports the latest 28. The browser checks downloading a continued score. | Repeat the full exchanges in the BASIC II listings with private ROMs. Edited listings, guided visits and the offline page remain session-only. |
+| [PicoBB terminal](docs/ELECTRON-PICO-UART.md) | Optional Web Serial action uses the computer for graphics, keys and sound. The pinned firmware in rp2040js ran edited INTRO → PIANO → visited INTRO. | On a physical board check both languages, key latency, redraws, note spacing and disconnect recovery. Keep learner files disabled on this route. |
+| [BIORHYTHMS](docs/ELECTRON-WAVE-6502.md) | Opt-in standalone, visit and guided tour. The earlier 6502 wide plot used about 37% fewer frames. All four accelerated listings save 252 bytes. The NMOS plotter passed 8,172 calls and 223,728 points. | Strongest default candidate. Recheck date correction, help, calendar limits and both language tours with the pinned ROMs before switching. |
+| [MARSLANDER and DODGEMS](docs/ELECTRON-MOTION-6502.md#gallery-choices) | Opt-in standalone, visit and guided tour plus DODGEMS project tape. The synthetic NMOS drive tests exercise 148 loads and 46 learner transfers, including all seven formats. All 88 existing source hashes are unchanged. | Repeat the four 37-load tours and the long sessions with local firmware. Keep MARSLANDER optional given its 321-byte minimum sampled gap. Check DODGEMS cached comparisons and data compatibility on physical media. |
+| [Historical comparisons](docs/ELECTRON-HISTORICAL.md) | 109 archived trials cover all 19 entries and 403 checkpoints. Matched 15 displays across reports. Reproduced the 2,952-day exercise on both CPC editions. | Resolve open scoring, controls, timing and teaching questions with new observations. Keep the historical material separate from the new activities. |
+
 ## Code route regressions and coverage
 
 [Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.
+
+## Main green and production deploy — handoff 2026-12-11
+
+Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
+the programme stands and scopes the remaining work as tasks T1–T11 with a
+definition of done. In short: #2609, #2664 and bw-board #866 are landed. The
+only deploy blocker is the LM741 gate in `browser (light2)`, fixed by the
+bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
+new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
+device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
+owner decision on required status checks (T11).
+
+## Electron Starter — one Code Examples Gallery (approved 2026-12-11)
+
+[EGallery-01–04 roadmap](docs/ELECTRON-GALLERY-ROADMAP.md): catalogue and
+edition variants, shared selection/routing and learner-state ownership,
+original Electron BASIC II and cassette integration, removal of the
+separate Electron dropdown and packaged-IDE qualification. All editions
+must use Code → BAS → Examples Gallery; preserve the full-featured/high-
+resolution sources and add machine-specific variants without downgrading
+them. Implementation remains open; use exact-head green CI for merging.
 
 ## Shared Code IDE across languages and targets — 2026-12-01
 
@@ -155,7 +219,10 @@ replies cannot silently transfer control or stale inspection into another run.
 The next work is scoped in the [Code IDE roadmap](docs/CODE-IDE-ROADMAP.md)
 (IDE-01–IDE-08), updated 9 December 2026. The first language-mode, Problems and
 JavaScript console language-service slices are implemented in integration PR
-#2609. Extend the qualified language/provider coverage and reuse the current
+#2609. The [Python/Skulpt provider](lanes/2026-12-09-code-ide-python.md) is
+implemented and locally qualified in stacked [PR #2636](https://github.com/CrispStrobe/brickwright/pull/2636),
+respecting #2609's push freeze. Extend qualified
+language/provider coverage and reuse the current
 debugger and execution owners as the workspace and inspection APIs expand.
 Existing LP2–LP4 board work, application WASM and LP5 device-WASM work
 retain their separate runtime, ABI, memory and host qualification gates.

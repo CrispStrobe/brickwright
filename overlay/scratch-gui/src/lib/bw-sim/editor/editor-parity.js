@@ -43,6 +43,7 @@ import {collidersOf} from './overlap.js';
 import {DEFAULT_GRID, IDENTITY, cleanRotation, det3, isProperRotation, mul3, mulVec3, worldAxisRotation} from './transform-math.js';
 import {transpose} from '../part-meta/canonical-frame.js';
 import {parseModel, serializeModel} from '../model/ldraw-model.js';
+import {partHubProfile, portRefOf} from '../contracts.js';
 
 /** 1 LDU is 0.4 mm; a stud (and a Technic hole) is 20 LDU = 8 mm. */
 export const MM_PER_LDU = 0.4;
@@ -473,12 +474,34 @@ const CLIPBOARD_TITLE = 'Brickwright parts';
  * LeoCAD paste, with Brickwright's `0 !BW` meta lines (ids, ports, the groups
  * wholly inside the selection) that other programs ignore as comments.
  */
-export const clipboardText = (model, ids) => {
+export const firstAssemblyHub = (model, catalog) => model.parts.find(({part}) => {
+    const meta = catalog instanceof Map ? catalog.get(part) : catalog?.[part];
+    return meta?.category === 'hub' || partHubProfile(meta);
+});
+
+export const clipboardAssembly = (model, ids, catalog) => {
     const want = new Set(ids);
-    const parts = model.parts.filter(p => want.has(p.id));
-    const groups = (model.groups || []).filter(g => g.parts.every(m => want.has(m)));
-    return serializeModel({version: 1, parts, ...(groups.length ? {groups} : {})}, {name: 'clipboard.ldr', title: CLIPBOARD_TITLE});
+    const firstHub = model.version === 2 ? firstAssemblyHub(model, catalog)?.id : null;
+    const parts = model.parts.filter(p => want.has(p.id)).map(part => {
+        const ref = model.version === 2 ? portRefOf(part) : null;
+        if (!ref) return part;
+        const {port, ...unplugged} = part;
+        const hub = ref.hub ?? firstHub;
+        return want.has(hub) ? {...unplugged, port: {hub, port: ref.port}} : unplugged;
+    });
+    const inside = (links, endpoints) => links?.filter(link => endpoints(link).every(id => want.has(id)));
+    return {
+        version: model.version, parts,
+        groups: inside(model.groups, group => group.parts),
+        belts: inside(model.belts, belt => belt.around),
+        ropes: inside(model.ropes, rope => rope.around),
+        hoses: inside(model.hoses, hose => [hose.a.part, hose.b.part]),
+        drawings: inside(model.drawings, drawing => [drawing.surface, drawing.pen]),
+        internalEdgeRemovalPairs: inside(model.internalEdgeRemovalPairs, pair => pair)
+    };
 };
+export const clipboardText = (model, ids, catalog) => serializeModel(ids ? clipboardAssembly(model, ids, catalog) : model,
+    {name: 'clipboard.ldr', title: CLIPBOARD_TITLE});
 
 /**
  * The parts in LDraw text from a clipboard (ours, Studio's, LeoCAD's): the
@@ -496,5 +519,5 @@ export const partsFromClipboard = (text, catalog) => {
     const parts = parsed.model.parts.filter(p => isProperRotation(p.rotation, 1e-3));
     // Decoration (a mirrored or stretched line) is not pasted either; an unknown part is decoration AND a refusal.
     const decorOnly = (parsed.model.decor || []).length - parsed.refusals.filter(r => r.code === 'unknown-part').length;
-    return {parts, refused: parsed.refusals.length + Math.max(0, decorOnly) + parsed.model.parts.length - parts.length};
+    return {...parsed.model, parts, refused: parsed.refusals.length + Math.max(0, decorOnly) + parsed.model.parts.length - parts.length};
 };

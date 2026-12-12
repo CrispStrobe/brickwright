@@ -113,8 +113,8 @@ const PETSCII_NAMES = {
     CLR: 147, CLEAR: 147, CLS: 147, 'SHIFT-CLR/HOME': 147, 'SHIFT-HOME': 147, HOME: 19, 'CLR/HOME': 19,
     DOWN: 17, DN: 17, 'CRSR DN': 17, 'CRSR DOWN': 17, CD: 17, UP: 145, 'CRSR UP': 145, CU: 145,
     LEFT: 157, LFT: 157, 'CRSR LEFT': 157, CL: 157, RIGHT: 29, RGHT: 29, RT: 29, 'CRSR RIGHT': 29, CR: 29,
-    'RVS ON': 18, RVSON: 18, RVS: 18, REV: 18, 'REV ON': 18, 'REVERSE ON': 18, RON: 18,
-    'RVS OFF': 146, RVSOFF: 146, 'REV OFF': 146, 'REVERSE OFF': 146, ROFF: 146,
+    'RVS ON': 18, RVSON: 18, RVS: 18, REV: 18, 'REV ON': 18, 'REVERSE ON': 18, REVERSE: 18, RON: 18, RVON: 18,
+    'RVS OFF': 146, RVSOFF: 146, 'REV OFF': 146, 'REVERSE OFF': 146, ROFF: 146, RVOF: 146, OFF: 146,
     BLK: 144, BLACK: 144, WHT: 5, WHITE: 5, RED: 28, CYN: 159, CYAN: 159, PUR: 156, PURPLE: 156,
     GRN: 30, GREEN: 30, BLU: 31, BLUE: 31, YEL: 158, YELLOW: 158, ORNG: 129, ORG: 129, ORANGE: 129,
     BRN: 149, BROWN: 149, LRED: 150, 'LT RED': 150, 'LIGHT RED': 150, PINK: 150,
@@ -123,9 +123,10 @@ const PETSCII_NAMES = {
     LGRN: 153, 'LT GREEN': 153, 'LIGHT GREEN': 153, LBLU: 154, 'LT BLUE': 154, 'LIGHT BLUE': 154,
     GRY3: 155, GRAY3: 155, GREY3: 155, LGRY: 155, 'LT GRAY': 155, 'LIGHT GRAY': 155,
     F1: 133, F3: 134, F5: 135, F7: 136, F2: 137, F4: 138, F6: 139, F8: 140,
-    INST: 148, INS: 148, SPACE: 32, SPC: 32, 'SHIFT-SPACE': 160, 'SHIFT SPACE': 160, PI: 0xDE,
+    INST: 148, INS: 148, SPACE: 32, SPACES: 32, SPC: 32, 'SHIFT-SPACE': 160, 'SHIFT SPACE': 160,
+    'SHIFT-SPACES': 160, 'SHIFT SPACES': 160, PI: 0xDE,
     'SHIFT-RETURN': 141, 'UP ARROW': 0x5E, 'LEFT ARROW': 0x5F, POUND: 0x5C, LOWER: 14, UPPER: 142,
-    'SWLC': 14, 'SWUC': 142
+    'SWLC': 14, 'SWUC': 142, SRET: 141, DISH: 8, ENSH: 9, STOP: 3
 };
 // keys with the Commodore key held (C= A .. Z, + - * @ £)
 const CBM_KEYS = {
@@ -138,7 +139,10 @@ const SHIFT_KEYS = {'*': 0xC0, '+': 0xDB, '-': 0xDD, '@': 0xBA, '£': 0xA9, POUN
 const UNICODE_PETSCII = {'£': 0x5C, '↑': 0x5E, '←': 0x5F, 'π': 0xDE, 'Π': 0xDE};
 
 function placeholderCodes (body) {
-    const name = body.trim().toUpperCase().replace(/\s+/g, ' ');
+    // "LT. RED", "DK. GRAY": Compute!'s Gazette writes the abbreviations with a full stop
+    const name = body.trim().toUpperCase().replace(/\.(?=\s|$)/g, '').replace(/\s+/g, ' ');
+    // {147}: a PETSCII code in decimal (several magazines and converters print these)
+    if (/^\d{1,3}$/.test(name)) return Number(name) < 256 ? [Number(name)] : null;
     const repeat = /^(\d+)\s*(.+)$/.exec(name) || /^(.+?)\s*[*X]\s*(\d+)$/.exec(name);
     if (repeat) {
         const [count, inner] = /^\d/.test(repeat[1]) ? [repeat[1], repeat[2]] : [repeat[2], repeat[1]];
@@ -147,7 +151,7 @@ function placeholderCodes (body) {
     }
     if (PETSCII_NAMES[name] !== undefined) return [PETSCII_NAMES[name]];
     if (name === 'DEL') return [148, 20];       // INST, then DEL is stored, not obeyed
-    const key = /^(SHIFT|SHFT|S|CBM|C=|COMMODORE|C)[- ]?(.+)$/.exec(name);
+    const key = /^(SHIFT|SHFT|S|CBM|CMDR|COMM|C=|COMMODORE|C)[- ]?(.+)$/.exec(name);
     if (key) {
         const [, mod, ch] = key;
         if (/^(SHIFT|SHFT|S)$/.test(mod)) {
@@ -305,29 +309,9 @@ function c64Unspace (bytes) {
     return same(c64Tokens(out), c64Tokens(bytes)) ? out : bytes;
 }
 
-// Pascual's BASIC's READ does not find a DATA statement that follows a colon
-// and a space (": DATA" gives ?OUT OF DATA; CBM BASIC skips the space):
-// type those as ":DATA".
-function c64DataAfterColon (bytes) {
-    const out = [];
-    let quote = false;
-    for (let i = 0; i < bytes.length; i++) {
-        const c = bytes[i];
-        if (c === 0x22) quote = !quote;
-        if (!quote && c === 0x20 && out[out.length - 1] === 0x3A) {
-            let j = i;
-            while (bytes[j] === 0x20) j++;
-            if (String.fromCharCode(...bytes.slice(j, j + 4)) === 'DATA') { i = j - 1; continue; }
-        }
-        if (!quote && String.fromCharCode(...bytes.slice(i, i + 3)) === 'REM') return out.concat(bytes.slice(i));
-        out.push(c);
-    }
-    return out;
-}
-
 /** The bytes to type for one C64 listing line, at most 80 screen columns. */
 export function c64TypedLine (line) {
-    let bytes = c64DataAfterColon(c64ListingBytes(line));
+    let bytes = c64ListingBytes(line);
     const width = b => b.filter(c => c !== 148).length;     // INST takes no column
     if (width(bytes) > 80) {
         // COMPUTE!'s proofreader checksums (":REM 123") are not typed
@@ -346,23 +330,123 @@ export function c64TypedLine (line) {
     return bytes;
 }
 
-/**
- * The open CPC set: Open CPC firmware as the lower ROM and CrispBASIC CPC
- * (BBCZ80 interpreter + CPC layer) as the BASIC ROM. chips maps every empty
- * upper slot to its BASIC ROM, so CrispBASIC answers in slot 0.
- */
-/** CrispBASIC Compact (clean-room C89 interpreter) on the Open CPC firmware: two upper ROMs. */
-export async function loadCompactCpcRoms (baseURI = globalThis.document?.baseURI) {
-    const [os, slot0, slot1] = await Promise.all(['cpc-firmware.rom', 'compact-cpc-slot0.rom', 'compact-cpc-slot1.rom']
-        .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
-    return {os, basic: slot0, amsdos: null, upper: [{slot: 1, bytes: slot1}]};
+async function cpcOpenManifest (baseURI) {
+    try {
+        const response = await fetch(new URL('static/cpc-open/manifest.json', baseURI));
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
 }
 
+// The Open CPC firmware's extension ROM (maths pack, screen pack, key
+// expansions) sits in upper slot 7, where a 6128 has AMSDOS; a foreground
+// program starts it with KL ROM WALK.
+const CPC_EXT_SLOT = 7;
+
+/**
+ * CrispBASIC Compact (clean-room C89 interpreter) on the Open CPC firmware:
+ * three upper ROMs, all required (slot 0 is the BASIC ROM, slots 1 and 2
+ * hold the cold code and the machine keywords with the common code), plus the
+ * firmware's extension ROM in slot 7.
+ */
+export async function loadCompactCpcRoms (baseURI = globalThis.document?.baseURI) {
+    const [os, slot0, slot1, slot2, ext, manifest] = await Promise.all([...['cpc-firmware.rom', 'compact-cpc-slot0.rom',
+        'compact-cpc-slot1.rom', 'compact-cpc-slot2.rom', 'cpc-ext.rom'].map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)),
+    cpcOpenManifest(baseURI)]);
+    return {os, basic: slot0, amsdos: null, fileBlock: cpcFileBlock(manifest),
+        upper: [{slot: 1, bytes: slot1}, {slot: 2, bytes: slot2}, {slot: CPC_EXT_SLOT, bytes: ext}]};
+}
+
+/**
+ * The open CPC set: Open CPC firmware as the lower ROM and CrispBASIC CPC
+ * (BBCZ80 interpreter + CPC layer) as the BASIC ROM in slot 0. Slot 1 holds
+ * the BBC MOS layer (VDU driver, OSBYTE, OSWORD, OSCLI) and the inline
+ * assembler; the interpreter calls into it, so it is required. Slot 7 holds
+ * the firmware's extension ROM.
+ */
 export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
-    const [os, basic, assembler] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom', 'crispbasic-cpc-asm.rom']
-        .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
-    // The inline assembler is a second ROM in upper slot 1.
-    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: assembler}]};
+    const [os, basic, mos, ext, manifest] = await Promise.all([...['cpc-firmware.rom', 'crispbasic-cpc.rom',
+        'crispbasic-cpc-asm.rom', 'cpc-ext.rom'].map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)),
+    cpcOpenManifest(baseURI)]);
+    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: mos}, {slot: CPC_EXT_SLOT, bytes: ext}],
+        hostBlock: cpcHostBlock(manifest), fileBlock: cpcFileBlock(manifest)};
+}
+
+const manifestAddress = (value, fallback) => {
+    const address = typeof value === 'string' ? parseInt(value, 16) : value;
+    return Number.isInteger(address) && address > 0 && address < 0x10000 ? address : fallback;
+};
+
+// CrispBASIC CPC's file doorbell: a request block with status &FE (pending),
+// served between frames. Its address follows the ROM's RAM map: &AE90 since
+// the 6128 memory map (HIMEM &AB7F), &B790 before. The vendoring script
+// records the shipped ROM's address in cpc-open/manifest.json.
+export const CPC_HOST_BLOCK = 0xAE90;
+export const cpcHostBlock = manifest => manifestAddress(manifest?.['crispbasic-cpc.rom']?.host_block, CPC_HOST_BLOCK);
+
+// The Open CPC firmware's own doorbell (cassette/AMSDOS file entries, src/cassette.s FH_BLK).
+export const CPC_FILE_BLOCK = 0xB580;
+export const cpcFileBlock = manifest => manifestAddress(manifest?.['cpc-firmware.rom']?.file_block, CPC_FILE_BLOCK);
+
+/**
+ * Serve one file request block (the Open CPC firmware's test/hostfiles.mjs
+ * protocol, which CrispBASIC CPC's block shares):
+ *   +0 op  +1 status (&FE pending)  +2 name pointer (CR-terminated)
+ *   +4 address  +6 length  +8 result  +10 offset  +12 file size  +14 flags (bit 0: empty first)
+ * Ops: 1 LOAD, 2 SAVE, 3 CAT, 4 READ at an offset, 5 WRITE at an offset.
+ * Status: 0 done, 1 not found, 2 too long, 3 failed.
+ */
+export function serveFileBlock (block, rd, wr, files) {
+    const w = a => rd(a) | rd(a + 1) << 8;
+    const put16 = (a, v) => { wr(a, v & 255); wr(a + 1, (v >> 8) & 255); };
+    const op = rd(block);
+    const ptr = w(block + 2), addr = w(block + 4), len = w(block + 6), off = w(block + 10);
+    let name = '';
+    for (let i = 0; i < 64 && rd(ptr + i) !== 13; i++) name += String.fromCharCode(rd(ptr + i));
+    name = name.trim().replace(/^"|"$/g, '').toUpperCase();
+    let status = 3;
+    let result = 0;
+    try {
+        const data = name ? files.get(name) : null;
+        if (op === 1) {
+            status = !data ? 1 : data.length > len ? 2 : 0;
+            if (status === 0) {
+                data.forEach((b, i) => wr(addr + i, b));
+                result = data.length;
+            }
+        } else if (op === 2 && name) {
+            files.set(name, Uint8Array.from({length: len}, (_, i) => rd(addr + i)));
+            status = 0;
+        } else if (op === 3) {
+            const text = files.names().join('  ').slice(0, Math.max(0, len - 1));
+            [...text].forEach((ch, i) => wr(addr + i, ch.charCodeAt(0)));
+            wr(addr + text.length, 13);
+            status = 0;
+        } else if (op === 4) {
+            if (!data) status = 1;
+            else {
+                const part = data.subarray(Math.min(off, data.length), Math.min(off + len, data.length));
+                part.forEach((b, i) => wr(addr + i, b));
+                result = part.length;
+                put16(block + 12, Math.min(data.length, 0xFFFF));
+                status = 0;
+            }
+        } else if (op === 5 && name) {
+            const old = rd(block + 14) & 1 ? new Uint8Array(0) : (data || new Uint8Array(0));
+            const out = new Uint8Array(Math.max(old.length, off + len));
+            out.set(old);
+            for (let i = 0; i < len; i++) out[off + i] = rd(addr + i);
+            files.set(name, out);
+            result = len;
+            status = 0;
+        }
+    } catch {
+        status = 3;
+    }
+    put16(block + 8, result);
+    wr(block + 1, status);
+    return status;
 }
 
 // Files for CrispBASIC CPC, kept in this browser: name -> bytes.
@@ -453,7 +537,11 @@ const SPECIAL_KEYS = {
     Enter: 0x0D, Backspace: 0x01, Delete: 0x01, ArrowLeft: 0x08, ArrowRight: 0x09,
     ArrowDown: 0x0A, ArrowUp: 0x0B, Home: 0x0C, Escape: 0x03
 };
+// The C64's RESTORE key is wired to the NMI line, not the keyboard matrix;
+// the face sends it as 'Restore', the browser keyboard as Page Up (VICE's key).
+const C64_RESTORE = 0xFF;
 export function chipsKeyCode (key, machine = 'cpc6128') {
+    if (machine === 'c64' && (key === 'Restore' || key === 'PageUp')) return C64_RESTORE;
     if (SPECIAL_KEYS[key] !== undefined) return SPECIAL_KEYS[key];
     if (key.length !== 1 || key.charCodeAt(0) < 0x20 || key.charCodeAt(0) >= 0x7F) return null;
     // chips' C64 key map has the unshifted letter keys as upper-case ASCII
@@ -464,6 +552,12 @@ export function chipsKeyCode (key, machine = 'cpc6128') {
     }
     return key.charCodeAt(0);
 }
+
+// Joystick bits as bw_joystick takes them (chips' CPC_JOYSTICK_* / C64_JOYSTICK_*).
+export const JOYSTICK = Object.freeze({up: 1, down: 2, left: 4, right: 8, fire: 16});
+
+/** Joystick ports a machine has: the CPC's one (in the keyboard matrix), the C64's two CIA ports. */
+export const joystickPorts = machine => (machine === 'c64' ? [2, 1] : [1]);
 
 // Key events go through one queue, one per frame: a key stays down for at
 // least KEY_HOLD_FRAMES and the next key goes down only KEY_GAP_FRAMES after
@@ -499,8 +593,8 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
  * Returns {stop, keyDown, keyUp, promise}.
  */
 export async function createRetroSession ({profile, source, roms, onFrame, onStatus = () => {},
-    files = profile === 'crispbasic-cpc' ? cpcFileStore() : null, audio = true,
-    core: coreModule, now = () => performance.now(), schedule = fn => setInterval(fn, FRAME_US / 1000),
+    files = profile === 'crispbasic-cpc' || profile === 'compact-cpc' ? cpcFileStore() : null, audio = true,
+    core: coreModule, now = null, schedule = fn => setInterval(fn, FRAME_US / 1000),
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
     if (!spec) throw new Error(`Unknown machine profile ${profile}`);
@@ -545,22 +639,35 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     const pumpKeys = () => {
         while (keyQueue.length) {
             const {code, down} = keyQueue[0];
+            const press = (value, pressed) => {
+                if (c64 && value === C64_RESTORE) M._bw_c64_restore(handle, pressed ? 1 : 0);
+                else if (pressed) M._bw_key_down(handle, value);
+                else M._bw_key_up(handle, value);
+            };
             if (down) {
                 if (downAt.has(code)) { keyQueue.shift(); continue; }
                 if (frameNo - lastUp < KEY_GAP_FRAMES) return;
-                M._bw_key_down(handle, code);
+                press(code, true);
                 downAt.set(code, frameNo);
                 keyQueue.shift();
                 return;
             }
             if (!downAt.has(code)) { keyQueue.shift(); continue; }
             if (frameNo - downAt.get(code) < holdFrames) return;
-            M._bw_key_up(handle, code);
+            press(code, false);
             downAt.delete(code);
             lastUp = frameNo;
             keyQueue.shift();
             return;
         }
+    };
+    // Joystick masks per port (C64: 1 and 2; CPC: 1). They reach the machine
+    // directly, not through the key queue: a game polls the port every frame.
+    const joy = {1: 0, 2: 0};
+    const setJoystick = (port, mask) => {
+        if (stopped || !joystickPorts(spec.machine).includes(port)) return;
+        joy[port] = mask & 0x1F;
+        M._bw_joystick(handle, joy[1], joy[2]);
     };
     let finish;
     const promise = new Promise(resolve => { finish = resolve; });
@@ -571,46 +678,22 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         onFrame?.({width, height, pixels: new Uint8ClampedArray(M.HEAPU8.slice(ptr, ptr + width * height * 4)),
             aspect: c64 ? width / height : width / (height * 2)});
     };
-    // CrispBASIC CPC's file doorbell: a request block at &B790 with status
-    // &FE (pending), served between frames from `files`.
-    const HOST_BLOCK = 0xB790;
+    // File doorbells served between frames from `files`: CrispBASIC CPC's
+    // (see cpcHostBlock) and the Open CPC firmware's cassette/AMSDOS entries
+    // (see cpcFileBlock). Both use the same block layout (serveFileBlock).
     const rd = a => M._bw_mem_read(handle, a);
     const wr = (a, v) => M._bw_mem_write(handle, a, v);
-    const serveHost = () => {
-        const op = rd(HOST_BLOCK);
-        const ptr = rd(HOST_BLOCK + 2) | rd(HOST_BLOCK + 3) << 8;
-        const addr = rd(HOST_BLOCK + 4) | rd(HOST_BLOCK + 5) << 8;
-        const len = rd(HOST_BLOCK + 6) | rd(HOST_BLOCK + 7) << 8;
-        let name = '';
-        for (let i = 0; i < 64 && rd(ptr + i) !== 13; i++) name += String.fromCharCode(rd(ptr + i));
-        name = name.trim().replace(/^"|"$/g, '').toUpperCase();
-        let status = 3;
-        try {
-            if (op === 1) {
-                const data = name && files.get(name);
-                status = !data ? 1 : data.length > len ? 2 : 0;
-                if (status === 0) data.forEach((b, i) => wr(addr + i, b));
-            } else if (op === 2 && name) {
-                files.set(name, Uint8Array.from({length: len}, (_, i) => rd(addr + i)));
-                status = 0;
-            } else if (op === 3) {
-                const text = files.names().join('  ').slice(0, Math.max(0, len - 1));
-                [...text].forEach((ch, i) => wr(addr + i, ch.charCodeAt(0)));
-                wr(addr + text.length, 13);
-                status = 0;
-            }
-        } catch {
-            status = 3;
-        }
-        wr(HOST_BLOCK + 1, status);
-    };
+    const fileBlocks = c64 || !spec.open ? [] : [
+        ...(roms.basic && profile === 'crispbasic-cpc' ? [roms.hostBlock ?? CPC_HOST_BLOCK] : []),
+        roms.fileBlock ?? CPC_FILE_BLOCK
+    ];
     const speaker = audio ? createAudioOut(44100) : null;
     const run = frames => {
         for (let i = 0; i < frames; i++) {
             pumpKeys();
             M._bw_exec(handle, FRAME_US);
             frameNo++;
-            if (files && rd(HOST_BLOCK + 1) === 0xFE) serveHost();
+            if (files) for (const block of fileBlocks) if (rd(block + 1) === 0xFE) serveFileBlock(block, rd, wr, files);
         }
         if (speaker) {
             const count = M._bw_audio_count(handle);
@@ -628,6 +711,8 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         finish(reason || 'stopped');
     };
 
+    // Typing timeouts count emulated time (frames), so a loaded host only slows them down.
+    const clock = now || (() => frameNo * FRAME_US / 1000);
     onStatus('boot');
     run(BOOT_FRAMES);
     frame();
@@ -653,7 +738,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
             bytes.push(0x0D);
         }
         let at = 0;
-        const started = now();
+        const started = clock();
         while (at < bytes.length && !stopped) {
             if (M._bw_mem_read(handle, 0xC6) === 0) {
                 // Compact reads a whole line through CHRIN: one line per fill.
@@ -664,7 +749,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 at += chunk.length;
             }
             run(1);
-            if (now() - started > 20000 + 20 * bytes.length) throw retroError('typingTimeout');
+            if (clock() - started > 20000 + 20 * bytes.length) throw retroError('typingTimeout');
         }
     } else if (spec.open) {
         // The open firmware reads the keyboard matrix, so type key by key;
@@ -672,7 +757,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         // Scripted keys need one frame down (several firmware ticks); the
         // gap before the next key stays, so doubled letters survive.
         holdFrames = 1;
-        const started = now();
+        const started = clock();
         const budget = 20000 + 100 * typed.join('').length;
         for (const line of typed) {
             for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
@@ -681,7 +766,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 while (keyQueue.length && !stopped) run(1);
             }
             run(2);
-            if (now() - started > budget) throw retroError('cpcTypingTimeout');
+            if (clock() - started > budget) throw retroError('cpcTypingTimeout');
         }
         holdFrames = KEY_HOLD_FRAMES;
     } else {
@@ -711,6 +796,9 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
             const code = chipsKeyCode(key, spec.machine);
             if (code !== null && !stopped) keyQueue.push({code, down: false});
         },
+        /** Set the joystick on `port` (C64: 2 or 1; CPC: 1) to a JOYSTICK bit mask. */
+        joystick: setJoystick,
+        joystickPorts: joystickPorts(spec.machine),
         peek: address => M._bw_mem_read(handle, address),
         // CPC screen memory (&C000-&FFFF, RAM bank 3) as stored, also while an
         // upper ROM covers it for the CPU

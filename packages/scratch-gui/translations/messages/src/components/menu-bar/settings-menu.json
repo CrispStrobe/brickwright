@@ -34,8 +34,8 @@
   },
   {
     "id": "gui.menuBar.toolchainManager",
-    "description": "Settings item opening the SDCC toolchain download manager",
-    "defaultMessage": "C compiler for 8051 boards…"
+    "description": "Settings item opening the optional compiler download manager",
+    "defaultMessage": "Toolchains…"
   },
   {
     "id": "gui.menuBar.connectionDiagnostics",

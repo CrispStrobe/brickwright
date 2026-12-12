@@ -161,6 +161,9 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
         const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
         let circuitSignal;
         const views = [];
+        const benchWindow = new EventTarget();
+        let focuses = 0;
+        benchWindow.addEventListener('bw-focus-example-canvas', () => { focuses++; });
         const Editor = codeDocumentEditorClass(source, exampleMethods, {
             pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
             setCircuitView: view => views.push(view),
@@ -169,7 +172,7 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
                 circuitSignal = signal;
                 return pause.promise;
             },
-            window: {dispatchEvent () {}}
+            window: benchWindow
         });
         const editor = new Editor();
         const applied = [], titles = [];
@@ -204,6 +207,7 @@ for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-bef
         const data = JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url)));
         pause.resolve({ok: true, json: async () => data});
         await selection;
+        assert.equal(focuses, outcome === 'install' ? 1 : 0);
         if (outcome !== 'install') {
             assert.deepEqual(applied, gallerySuperseded ? [data] : []);
             assert.deepEqual(titles, []);
@@ -1075,4 +1079,43 @@ test('opening the P5 checksum uses its Stage profile and restores the original A
     assert.equal(pane.state.codeDocument.pascal.engine, 'pascal-p5');
     assert.equal(pane.state.codeDocument.pascal.provider, 'standalone-pascal');
     assert.equal(selectPascalEngine(pane.codeDocumentSnapshot(), 'ack').code, original);
+});
+
+test('reopening an in-app BASIC autosave restores the standalone buffer without inventing a machine', () => {
+    const listing = '10 REM INTRO\n20 PRINT "PIANO"\n';
+    // CrispBASIC CPC and the C64 BASIC profiles live under their simulated
+    // machines since #2638/#2647; only device-less in-app profiles restore here.
+    for (const basicProfile of ['crispbasic-sdl']) {
+        for (const remote of [true, false]) {
+            const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'activeCode () {'), {
+                remoteMachineImagesAllowed: () => remote
+            });
+            const editor = new Editor();
+            const saved = createCodeDocument({lang: 'basic', code: listing, target: null, generationOptions: {basicProfile}});
+            const state = editor.codeDocumentState(saved);
+            const buffers = {...state.buffers, pseudocode: '# learner draft\n', 'pico-crispbasic': 'REM Pico'};
+            editor.state = {...state, ...editor.restoreStandaloneBasic({...state, buffers, libraryTarget: 'pico'}, saved)};
+            assert.equal(editor.codeDevice(), null);
+            assert.equal(editor.selectedBasicProfile().id, basicProfile);
+            assert.equal(editor.activeCode(), listing);
+            assert.equal(editor.state.buffers.pseudocode, buffers.pseudocode);
+            assert.equal(editor.state.buffers['pico-crispbasic'], 'REM Pico');
+
+            const pico = editor.restoreCodeBuffer({buffers}, {lang: 'basic', profile: 'pico-crispbasic', code: listing});
+            assert.equal(pico.basicProfile, remote ? 'pico-crispbasic' : undefined);
+            assert.equal(pico.buffers.pseudocode, (remote ? 'DEVICE PICO\n' : '') + buffers.pseudocode);
+        }
+    }
+});
+
+test('a BASIC machine change detaches the previous gallery edition from the new draft', async () => {
+    const {editor} = fixture({lang: 'basic', code: '10 PRINT "Z80"', target: 'z80'});
+    const exampleId = 'electron-piano-bbc-z80-en';
+    Object.assign(editor.state.codeDocument.generationOptions, {basicProfile: 'bbc', exampleId});
+    Object.assign(editor.state, {basicProfile: 'bbc', basicEdition: {key: exampleId}});
+    await editor.applyDeviceSelection('arduino-uno');
+    assert.equal(editor.state.basicProfile, 'bbc-c99');
+    assert.equal(editor.state.codeDocument.generationOptions.exampleId, undefined);
+    assert.equal(editor.state.basicEdition, null);
+    assert.equal(editor.activeCode(), '');
 });

@@ -1,0 +1,71 @@
+name: Electron Controller catalogue
+on:
+  pull_request:
+    paths:
+      - 'scripts/package-electron-wasm.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-full-intro.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-machine.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-session.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-roms.js'
+      - 'scripts/verify-electron-wasm.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/electron-wasm*'
+      - 'overlay/scratch-gui/static/electron-wasm/**'
+      - 'overlay/scratch-gui/static/crispbasic-sdl/**'
+      - 'overlay/scratch-gui/src/lib/crispbasic-sdl-session.js'
+      - 'packages/crisp-basic/examples/electron-starter/**'
+      - 'packages/crisp-basic/src/compiler/**'
+      - 'test/crispbasic-electron*.test.mjs'
+      - 'test/helpers/electron-capacity*.mjs'
+      - 'test/helpers/electron-learner.mjs'
+      - 'test/electron-wasm*.test.mjs'
+      - 'test/crispbasic-ui.test.mjs'
+      - 'scripts/lib/electron-wasm*.mjs'
+      - 'scripts/lib/electron-z80-records.mjs'
+      - 'scripts/probe-electron-compilers.mjs'
+      - 'overlay/scratch-gui/src/lib/bw-basic/z80-*.js'
+      - 'overlay/scratch-gui/src/lib/bw-basic/live-electron-activities.js'
+      - '.github/workflows/electron-controller.yml'
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: packages/crisp-basic
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check out the pinned SDK installer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: packages/crisp-basic/.build/emsdk
+          persist-credentials: false
+      - name: Install the validated Emscripten toolchain
+        run: |
+          .build/emsdk/emsdk install 3.1.64
+          .build/emsdk/emsdk activate 3.1.64
+      - name: Relink each edition and compare every module byte
+        working-directory: .
+        env:
+          EMCC: ${{ github.workspace }}/packages/crisp-basic/.build/emsdk/upstream/emscripten/emcc
+        run: node scripts/package-electron-wasm.mjs --check --rebuild
+  controller:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Verify source, worker journeys and Electron memory inventory
+        run: node --test test/crispbasic-electron*.test.mjs test/electron-wasm*.test.mjs test/electron-memory.test.mjs test/crispbasic-ui.test.mjs test/crispbasic-sdl-controller.test.mjs
+      - name: Play all 38 compiled editions in the real SDL Controller
+        run: node scripts/verify-electron-wasm.mjs

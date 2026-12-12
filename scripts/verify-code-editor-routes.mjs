@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
-import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
+import {closeCodeActions, openCodeActions, openPythonProfile, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -61,57 +61,41 @@ try {
         await selectCodeLanguage(page, '🐍 Py');
         await waitSource('print("In-app Python")');
         assert.equal(await target.count(), 0);
-        // A lone in-app Python profile lives in the Run menu with its "Allow other
-        // machines" choice (42ca7a807); a machine's profiles may sit in the options row.
-        // Find the one select wherever it is, opening the menu when it is not shown.
-        const pythonProfileSelect = page.getByTestId('bw-python-profile');
-        const python = async () => {
-            if (!await pythonProfileSelect.isVisible()) {
-                if (!await menu.isVisible()) await actions.click();
-                // The menu keeps the profile under its own expandable "Python options".
-                const details = menu.locator('details', {has: pythonProfileSelect});
-                if (await details.count() && !await details.evaluate(node => node.open)) {
-                    await details.locator('summary').click();
-                }
-                await pythonProfileSelect.waitFor({state: 'visible'});
-            }
-            return pythonProfileSelect;
+        const pythonProfile = await openPythonProfile(page);
+        const checkPython = async (device, id) => {
+            await page.waitForFunction(targetId =>
+                document.querySelector('[data-testid="bw-device-select"]')?.value === targetId, device);
+            await openPythonProfile(page);
+            await page.waitForFunction(({id, other}) => {
+                const select = document.querySelector('[data-testid="bw-python-profile"]');
+                return select?.value === id && select.querySelector('option[value="' + other + '"]')?.disabled;
+            }, {id, other: device ? 'skulpt' : 'pico-simulator'});
+            await closeCodeActions(page);
         };
-        const picoSimulator = async () => (await python()).locator('option[value="pico-simulator"]');
-        assert.equal(await (await python()).isEnabled(), true);
-        assert.equal(await (await picoSimulator()).evaluate(option => option.disabled), true);
-        await (await python()).selectOption({label: 'Allow other machines'});
+        const switchPython = async (device, id) => {
+            const select = await openPythonProfile(page);
+            await select.selectOption({label: 'Allow other machines'});
+            await select.selectOption(id);
+            await checkPython(device, id);
+        };
+        const picoSimulator = pythonProfile.locator('option[value="pico-simulator"]');
+        assert.equal(await pythonProfile.isEnabled(), true);
+        assert.equal(await picoSimulator.evaluate(option => option.disabled), true);
+        await pythonProfile.selectOption({label: 'Allow other machines'});
         assert.equal(await picker.inputValue(), '');
-        assert.equal(await (await python()).inputValue(), 'skulpt');
-        assert.equal(await (await picoSimulator()).evaluate(option => option.disabled), false);
-        await (await python()).selectOption('pico-simulator');
-        await page.waitForFunction(() =>
-            document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
+        assert.equal(await pythonProfile.inputValue(), 'skulpt');
+        assert.equal(await picoSimulator.evaluate(option => option.disabled), false);
+        await pythonProfile.selectOption('pico-simulator');
+        await checkPython('pico', 'pico-simulator');
         await waitSource('print("In-app Python")');
-        assert.equal(await (await python()).inputValue(), 'pico-simulator');
-        await python();
-        await page.waitForFunction(() =>
-            document.querySelector('[data-testid="bw-python-profile"] option[value="skulpt"]')?.disabled);
         await page.getByTestId('bw-global-undo').click();
-        await page.waitForFunction(() =>
-            document.querySelector('[data-testid="bw-device-select"]')?.value === '');
-        assert.equal(await (await python()).inputValue(), 'skulpt');
+        await checkPython('', 'skulpt');
         await page.getByTestId('bw-global-redo').click();
-        await page.waitForFunction(() =>
-            document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
-        assert.equal(await (await python()).inputValue(), 'pico-simulator');
-        await (await python()).selectOption({label: 'Allow other machines'});
-        await (await python()).selectOption('skulpt');
-        await page.waitForFunction(() =>
-            document.querySelector('[data-testid="bw-device-select"]')?.value === '');
+        await checkPython('pico', 'pico-simulator');
+        await switchPython('', 'skulpt');
         await waitSource('print("In-app Python")');
         for (const [id, device] of [['microbit-simulator', 'microbit'], ['calliope-simulator', 'calliopemini']]) {
-            await (await python()).selectOption({label: 'Allow other machines'});
-            await (await python()).selectOption(id);
-            await page.waitForFunction(({id, device}) =>
-                document.querySelector('[data-testid="bw-device-select"]')?.value === device &&
-                document.querySelector('[data-testid="bw-python-profile"]')?.value === id &&
-                document.querySelector('[data-testid="bw-python-profile"] option[value="skulpt"]')?.disabled, {id, device});
+            await switchPython(device, id);
             await waitSource('print("In-app Python")');
             const output = `Python on ${device}`;
             await typeIntoEditor(page, `from microbit import display\nprint("${output}")\ndisplay.show("A")`);
@@ -120,10 +104,7 @@ try {
             // The serial log is the Controller's own panel beside the simulator card.
             await page.getByTestId('bw-microbit-serial').getByText(output, {exact: false}).first().waitFor();
             await sim.getByTestId('bw-microbit-stop').click();
-            await (await python()).selectOption({label: 'Allow other machines'});
-            await (await python()).selectOption('skulpt');
-            await page.waitForFunction(() =>
-                document.querySelector('[data-testid="bw-device-select"]')?.value === '');
+            await switchPython('', 'skulpt');
             await typeIntoEditor(page, 'print("In-app Python")');
         }
         await reset();
@@ -134,6 +115,20 @@ try {
         await waitSource('machine');
         assert.equal(await picker.inputValue(), 'pico');
         assert.doesNotMatch(await source.innerText(), /stc12c5a60s2/i);
+        // Exercise the collapsible row on a machine with driver controls.
+        // A Pico driver exposes these even when Web Serial is unavailable.
+        await typeIntoEditor(page, 'from machine import Pin\nclass LedDriver:\n    led = Pin(1, Pin.OUT)');
+        const pythonRow = page.getByTestId('bw-python-options-row');
+        await pythonRow.waitFor();
+        assert.equal(await pythonRow.getByTestId('bw-python-profile').inputValue(), 'pico-simulator');
+        await pythonRow.getByRole('button', {name: 'Hide Python options row'}).click();
+        assert.equal(await pythonRow.count(), 0);
+        await openPythonProfile(page);
+        const pythonOptions = menu.getByTestId('bw-python-options-menu');
+        assert.equal(await pythonOptions.getByTestId('bw-python-profile').inputValue(), 'pico-simulator');
+        await pythonOptions.getByRole('button', {name: 'Show Python options row'}).click();
+        await pythonRow.waitFor();
+        await closeCodeActions(page);
         await reset();
     }
 
@@ -168,15 +163,13 @@ try {
     if (!process.env.BW_SKIP_CONSOLE_CONVERSION_PROOF) {
         await selectCodeLanguage(page, '🐍 Py');
         await waitSource('print("Hallo")');
-        // A lone in-app Python profile has no options row to show or hide
-        // (42ca7a807): it lives in the Run menu with "Allow other machines".
+        // Skulpt is the lone Stage runtime. Its alternatives are menu-only.
+        await openPythonProfile(page);
         assert.equal(await page.getByTestId('bw-python-options-row').count(), 0);
-        await actions.click();
-        await menu.getByText('Python options', {exact: true}).click();
         const pythonOptions = menu.getByTestId('bw-python-options-menu');
         assert.equal(await pythonOptions.getByTestId('bw-python-profile').inputValue(), 'skulpt');
         assert.equal(await pythonOptions.getByRole('button', {name: 'Show Python options row'}).count(), 0);
-        if (await menu.isVisible()) await page.keyboard.press('Escape');
+        await closeCodeActions(page);
         await selectCodeLanguage(page, '📺 BAS');
         await selectCodeLanguage(page, '🟨 JS');
         await waitSource('console.log("Hallo")');

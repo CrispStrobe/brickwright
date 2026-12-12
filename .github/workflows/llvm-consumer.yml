@@ -8,6 +8,7 @@ on:
       - 'overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js'
       - 'overlay/scratch-gui/src/lib/runtime-package-inventory.json'
       - 'scripts/verify-llvm-consumer.mjs'
+      - 'scripts/verify-llvm-mos-consumer.mjs'
       - 'scripts/lib/llvm-navigation.mjs'
       - 'test/llvm-wasm-*.test.mjs'
   workflow_dispatch:
@@ -65,7 +66,7 @@ jobs:
       - name: Check the mirrors and run focused Code tests
         run: |
           node scripts/generate-runtime-package-inventory.mjs --check
-          node --test test/llvm-wasm-{check,completion,navigation,pack,route,stm32}.test.mjs \
+          node --test test/llvm-wasm-{check,completion,navigation,pack,pack-panel,route,stm32}.test.mjs \
             test/code-language-service-profile.test.mjs test/debug-runner-labwired-firmware-route.test.mjs
       - name: Verify the release before extracting it
         run: |
@@ -105,3 +106,32 @@ jobs:
         run: |
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
           node scripts/verify-llvm-consumer.mjs pack
+      - name: Verify the independent MOS release and boot its offline Worker output
+        run: |
+          node --test test/llvm-wasm-mos.test.mjs
+          node --input-type=module <<'JS'
+          import {mosPackRecord} from './overlay/scratch-gui/src/lib/llvm-wasm/llvm-mos.js';
+          import {writeFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const record = mosPackRecord();
+          const release = record.integrity.releaseUrl.replace('/tag/', '/download/') + '/';
+          const get = async url => {
+              const response = await fetch(url);
+              assert.ok(response.ok, url + ' HTTP ' + response.status);
+              return Buffer.from(await response.arrayBuffer());
+          };
+          const [mirror, original, archive] = await Promise.all([
+              get(record.origin + 'manifest.json'), get(release + 'manifest.json'),
+              get(release + record.id + '-' + record.version + '.tar.gz')
+          ]);
+          const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+          assert.deepEqual(mirror, original);
+          assert.equal(sha(mirror), record.integrity.manifest.sha256);
+          assert.equal(sha(archive), 'deb9d6ec0500054e4c8d62ab1601e9093571e20e3a75b45259fe646d8b056274');
+          writeFileSync('mos.tar.gz', archive);
+          JS
+          mkdir mos
+          tar -xzf mos.tar.gz -C mos ./pack
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
+          node scripts/verify-llvm-mos-consumer.mjs mos/pack
