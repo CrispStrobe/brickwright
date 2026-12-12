@@ -7,6 +7,7 @@ import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import pybadgeExamples from '../overlay/scratch-gui/src/lib/code-example-pybadge-basic.js';
 import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
@@ -29,6 +30,7 @@ try {
     const compile = request => request.method() === 'POST' && request.url() === compilerUrl &&
         request.postDataJSON()?.contract === 1;
     page.on('request', request => { if (compile(request)) requests.push(request.postDataJSON().source); });
+    await captureControllerVdu(page);
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.waitForFunction(() => !!document.createElement('canvas').getContext('webgl'), null, {timeout: 10_000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -52,10 +54,11 @@ try {
     await matrix.waitFor({state: 'detached'});
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker').getByText('Send a greeting over USB serial', {exact: true}).click();
-    await openCodeActions(page);
+    await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(/HELLO, PYBADGE!/).waitFor();
+    await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-compile');
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for PyBadge'}).click()
+        page.getByRole('button', {name: 'Download C source for Adafruit PyBadge', exact: true}).click()
     ]);
     assert.equal(download.suggestedFilename(), 'pybadge-basic.c');
     const downloaded = await readFile(await download.path(), 'utf8');
@@ -130,9 +133,7 @@ try {
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
     await typeIntoEditor(page, 'FOR I = 1 TO 5\nPRINT I\nNEXT I\nEND');
     await page.getByTestId('bw-basic-run').click();
-    const output = page.getByTestId('bw-basic-output');
-    await output.filter({hasText: /1\s+2\s+3\s+4\s+5/}).waitFor();
-    assert.deepEqual((await output.innerText()).trim().split(/\s+/), ['1', '2', '3', '4', '5']);
+    await waitForControllerVdu(page, '         1         2         3         4         5');
     assert.equal(requests.length, 3, 'in-app execution uses the bundled interpreter');
     assert.equal(pickers, 0);
     console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, Stop, and target change.');

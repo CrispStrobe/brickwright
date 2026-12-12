@@ -3,19 +3,26 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
 
-const [url, ...requested] = process.argv.slice(2);
-assert.ok(url, 'Usage: node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL [CONSUMER ...]');
+const [url, ...options] = process.argv.slice(2);
+assert.ok(url, 'Usage: node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL [--snapshots] [CONSUMER ...]');
+const snapshots = options.includes('--snapshots');
+const requested = options.filter(option => option !== '--snapshots');
+const lessons = snapshots ? [['sensor-snapshots', 'I²C sensor snapshots']] :
+    [['button-led', 'button and LED'], ['l293d', 'L293D motor control']];
 const consumers = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});
     page.setDefaultTimeout(60_000);
     await page.route(/.*/, r => new URL(r.request().url()).origin === new URL(url).origin ? r.continue() : r.abort());
-    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.addInitScript(showSerial => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        if (showSerial) localStorage.setItem('bw-right-pane-hidden', '0');
+    }, snapshots);
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     for (const language of requested.length ? requested : Object.keys(consumers)) {
         assert.ok(consumers[language], `Unknown consumer ${language}`);
-        for (const [part, label] of [['button-led', 'button and LED'], ['l293d', 'L293D motor control']]) {
+        for (const [part, label] of lessons) {
             const id = `crisplib-microbit-v2-${part}-${language}`;
             const name = `CrispLib micro:bit V2 ${label} · ${consumers[language]}`;
             const card = await findCircuitGalleryExample(page, id, name);
@@ -36,8 +43,23 @@ try {
                     firmware.name === `${language}.hex` && firmware.wiredBoard === window.__board &&
                     window.__board.getParts().some(item => item.kind === 'microbit_breakout') &&
                     window.__board.getParts().some(item => item.id === part);
-            }, {language, part: part === 'button-led' ? 'button' : 'motor'});
-            if (part === 'l293d') {
+            }, {language, part: snapshots ? 'gas' : part === 'button-led' ? 'button' : 'motor'});
+            if (snapshots) {
+                await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+                const compact = page.getByTestId('bw-right-pane-view');
+                const expanded = page.locator('[data-right-pane] button[title="Controller"]');
+                await compact.or(expanded).filter({visible: true}).first().waitFor();
+                if (await compact.isVisible()) await compact.selectOption({label: 'Controller'});
+                else await expanded.click();
+                const controller = page.locator('[data-bw-stage-dock="controller"]');
+                const serial = controller.getByTestId('bw-serial-console').filter({hasText: /SENSOR[ -]OK/}).first();
+                await serial.waitFor({state: 'visible', timeout: 180_000});
+                await page.waitForFunction(() => {
+                    const board = window.__board;
+                    return board?.getDeviceState('gas')?._respIdx === 6 &&
+                        ['p0', 'p1'].every(pin => board.readPin(pin) === 1);
+                });
+            } else if (part === 'l293d') {
                 await verifyCircuitGalleryMotorPhases(page, ['p8', 'p12', 'p16']);
             } else {
                 await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
