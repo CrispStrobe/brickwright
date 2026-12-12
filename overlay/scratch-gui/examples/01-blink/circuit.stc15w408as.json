@@ -1,0 +1,15 @@
+{
+  "vcc": 5,
+  "parts": [
+    {"id": "VCC", "kind": "vcc", "params": {}, "terminals": ["vcc"], "x": 275, "y": 45},
+    {"id": "GND", "kind": "gnd", "params": {}, "terminals": ["gnd"], "x": 80, "y": 240},
+    {"id": "MCU", "kind": "mcu", "params": {"device": "STC15W408AS"}, "terminals": ["P1.0"], "x": 80, "y": 120},
+    {"id": "R_led1", "kind": "resistor", "params": {"ohms": 1000}, "terminals": ["a", "b"], "x": 260, "y": 100},
+    {"id": "LED_led1", "kind": "led", "params": {"vf": 2, "color": "red"}, "terminals": ["anode", "cathode"], "x": 260, "y": 170}
+  ],
+  "wires": [
+    {"from": "VCC", "fromTerminal": "vcc", "to": "R_led1", "toTerminal": "a"},
+    {"from": "R_led1", "fromTerminal": "b", "to": "LED_led1", "toTerminal": "anode"},
+    {"from": "LED_led1", "fromTerminal": "cathode", "to": "MCU", "toTerminal": "P1.0"}
+  ]
+}
