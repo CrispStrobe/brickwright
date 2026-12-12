@@ -857,7 +857,7 @@ scenario('production VDU renderer paints the expected pixels on identical repeat
         const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
         await canvas.waitFor({state: 'visible'});
         const colour = await canvas.evaluate(node => [...node.getContext('2d').getImageData(80, 190, 1, 1).data]);
-        assert.ok(colour[0] > 200 && colour[1] < 20 && colour[2] < 20, JSON.stringify(colour));
+        assert.deepEqual(colour, [255, 255, 255, 255], 'MODE 0 foreground pixel is white');
         colours.push(colour);
     }
     assert.deepEqual(colours[1], colours[0]);
