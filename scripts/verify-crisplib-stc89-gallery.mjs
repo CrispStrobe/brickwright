@@ -5,7 +5,7 @@ import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/
 
 const [url, ...requested] = process.argv.slice(2);
 assert.ok(url, 'Usage: node scripts/verify-crisplib-stc89-gallery.mjs APP_URL [CONSUMER ...]');
-const consumers = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', cowgol: 'Cowgol', pascal: 'ACK Pascal'};
+const consumers = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol', pascal: 'ACK Pascal'};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});

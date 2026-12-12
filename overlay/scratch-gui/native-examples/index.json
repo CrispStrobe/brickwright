@@ -2215,6 +2215,21 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-stc89-button-led-logo",
+    "title": {
+      "en": "CrispLib STC89 button and LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-button-led/circuit.json",
+      "rom": "crisplib-stc89-button-led/logo.ihx",
+      "intro": "crisplib-stc89-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-stc89-button-led-pascal",
     "title": {
       "en": "CrispLib STC89 button and LED · ACK Pascal"
@@ -2270,6 +2285,21 @@
     "files": {
       "circuit": "crisplib-stc89-l293d/circuit.json",
       "rom": "crisplib-stc89-l293d/crispbasic.ihx",
+      "intro": "crisplib-stc89-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-l293d-logo",
+    "title": {
+      "en": "CrispLib STC89 L293D motor control · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 1,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-l293d/circuit.json",
+      "rom": "crisplib-stc89-l293d/logo.ihx",
       "intro": "crisplib-stc89-l293d/intro.md"
     },
     "kind": "circuit"
