@@ -387,24 +387,35 @@ const cases = {
     async retro (page) {
         await selectCodeLanguage(page, '📺 BAS');
         const profile = page.getByTestId('bw-basic-profile');
-        for (const id of ['c64-basic', 'crispbasic-cpc', 'cpc6128-basic']) {
+        for (const [machine, id] of [['c64', 'c64-basic'], ['cpc6128', 'crispbasic-cpc'],
+            ['cpc6128', 'cpc6128-basic']]) {
+            await chooseMachine(page, machine);
             await profile.selectOption(id);
-            await load(page, 'Write a first message');
+            const option = profile.locator(`option[value="${id}"]:checked`);
+            await option.waitFor({state: 'attached'});
+            const picker = await examples(page, 'Write a first message');
+            const catalog = picker.locator(`[data-catalog=ready][data-device="${machine}"]`);
+            await catalog.locator(`[data-testid="bw-catalog-item"][title="basic-${id}-first-message"]`).click();
+            await picker.waitFor({state: 'hidden'});
             await code(page).getByText(/OUT=HELLO/).waitFor();
+            assert.equal(await profile.inputValue(), id);
             await page.getByTestId('bw-basic-run').filter({visible: true}).first().click();
             if (id === 'cpc6128-basic') {
                 const roms = page.getByTestId('bw-cpc-rom-dialog');
                 await roms.waitFor();
                 await page.keyboard.press('Escape');
             } else {
-                const canvas = dock(page, 'controller').locator('canvas[data-retro-screen]');
+                const canvas = dock(page, 'controller').getByTestId('bw-screen-face-canvas');
                 await canvas.waitFor();
-                assert.equal(await canvas.getAttribute('data-retro-screen'), id);
-                await page.waitForFunction(() => {
-                    const screen = document.querySelector('canvas[data-retro-screen]');
-                    const pixels = screen?.getContext('2d').getImageData(0, 0, screen.width, screen.height).data;
-                    return pixels?.some((value, index) => index % 4 === 3 && value === 255);
-                });
+                const screen = await canvas.elementHandle();
+                try {
+                    await page.waitForFunction(node => {
+                        const pixels = node.getContext('2d').getImageData(0, 0, node.width, node.height).data;
+                        return pixels.some((value, index) => index % 4 === 3 && value === 255);
+                    }, screen);
+                } finally {
+                    await screen.dispose();
+                }
                 await page.getByRole('img', {name: 'Stop', exact: true}).click();
             }
         }
