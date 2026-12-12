@@ -3,7 +3,8 @@
 // 512-byte static SRAM budgets. The pin numbers follow the AVR GPIO mapping.
 const lesson = (id, en, de, source, kind = 'simulator') => ({
     id: `basic-atmega168p-c99-${id}`, title: {en, de}, source: source.trim() + '\n',
-    language: 'basic', machine: 'atmega168p', profile: 'source:atmega168p', kind
+    language: 'basic', machine: 'atmega168p', profile: 'source:atmega168p', kind,
+    ...(kind === 'circuit' && {sketchBoardOutput: true, outputLed: 'd13'})
 });
 
 export default [
