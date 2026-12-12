@@ -59,11 +59,12 @@ try {
                     const board = window.__board;
                     if (!board || !['buffer.1a0', 'buffer.1a1'].every(pin => board.readPin(pin) === 1)) return false;
                     if (snapshots) return board.getDeviceState('gas')?._respIdx === 6;
+                    // The receipt covers the clock snapshot. Its live seconds can
+                    // advance between the receipt and Chromium reading this state.
                     const lcd = board.getDeviceState('lcd');
                     const rows = lcd?.text?.map(row => row.trimEnd());
                     return lcd?.displayOn && rows?.join('|') === 'CRISP|  OK' &&
                         board.getDeviceState('expander')?.port === 0xfb &&
-                        board.getDeviceState('rtc')?.sec === 12 &&
                         board.getDeviceState('dac')?.dacCode === 3072 &&
                         board.getDeviceState('eeprom')?.mem[255] === 195 &&
                         board.getDeviceState('protected')?.mem[255] === 255;
