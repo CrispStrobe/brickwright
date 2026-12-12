@@ -4127,6 +4127,14 @@ jobs:
           name: first-load-weight
           path: artifacts/first-load-weight/*
           if-no-files-found: warn
+      - name: Browser gate — CPC and C64 run in Controller screen faces
+        id: retro_screen_faces_browser
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light4' }}
+        run: |
+          mkdir -p artifacts/retro-screen-faces
+          node scripts/verify-controller-screen-faces.mjs http://127.0.0.1:8617/ artifacts/retro-screen-faces
+
       - name: Browser gate — the labwired heavy tier actually executes
         id: bw_browser_audit_0193
         timeout-minutes: 5  # derived: p95 90 s × 3 → 5 min over 20 green runs to 36823340082; max 168 s in run 34067968927 (gen-gate-budgets.mjs)
