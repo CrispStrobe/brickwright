@@ -17,7 +17,9 @@ export function renderLlvmPackSection (section, {el, button, note}, {record = ll
     const mos = record.id === 'crispllvm-mos-eater';
     const id = mos ? 'bw-llvm-mos-pack' : 'bw-llvm-pack';
     section.setAttribute('data-testid', id);
+    const changed = () => globalThis.window?.dispatchEvent(new CustomEvent('bw-llvm-pack-changed', {detail: {id: record.id}}));
     let controller = null;
+    let removing = false;
     const paint = async () => {
         const state = await inspect({record}).catch(error => ({installed: false, complete: false, error: error.message}));
         section.textContent = '';
@@ -45,6 +47,7 @@ export function renderLlvmPackSection (section, {el, button, note}, {record = ll
         section.appendChild(link);
     };
     const download = async () => {
+        if (controller || removing || !allowDownload()) return;
         controller = new AbortController();
         const line = el('div', 'font-size:12px;', 'Preparing…');
         line.setAttribute('data-testid', id + '-progress');
@@ -59,6 +62,7 @@ export function renderLlvmPackSection (section, {el, button, note}, {record = ll
                 line.textContent = `Downloading ${file} — ${mib(bytes)} of ${mib(totalBytes)}`;
                 barInner.style.width = `${Math.round((bytes / totalBytes) * 100)}%`;
             }});
+            changed();
             await paint();
         } catch (error) {
             const stopped = error?.name === 'AbortError';
@@ -70,8 +74,18 @@ export function renderLlvmPackSection (section, {el, button, note}, {record = ll
         }
     };
     const remove = async () => {
-        await removePack({record}).catch(() => false);
-        await paint();
+        if (controller || removing) return;
+        removing = true;
+        try {
+            const removed = await removePack({record});
+            if (removed !== false) changed();
+            await paint();
+        } catch (error) {
+            await paint();
+            section.appendChild(el('div', 'font-size:12px;color:#ff9b9b;', `Removal failed: ${error?.message || error}`));
+        } finally {
+            removing = false;
+        }
     };
     const first = paint();
     return Object.assign(paint, {ready: first, download, remove});

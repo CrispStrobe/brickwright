@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {EATER6502} from 'bw-board/m6502-machine.js';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {compileMosWithLlvm, llvmMosAvailable, mosEaterDetail, mosPackRecord}
     from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-mos.js';
 
@@ -49,7 +52,10 @@ test('editor text and multi-file projects keep their build modes and hand off th
     assert.equal(built.stats, stats);
     assert.equal(built.compiler, 'LLVM-MOS 0.1.0');
     assert.equal(built.bytes, 32768);
-    assert.deepEqual(mosEaterDetail(built), {target: 'eater6502', profile: 'eater', origin: 0x8000, rom, listing: null});
+    const detail = await mosEaterDetail(built);
+    assert.equal(detail.machineConfig6502, EATER6502);
+    assert.deepEqual(detail, {target: 'eater6502', profile: 'eater', origin: 0x8000, rom, listing: null,
+        machineConfig6502: EATER6502});
     await compileMosWithLlvm(project, {...options, opt: '-O0'});
     await compileMosWithLlvm(project, {...options, lto: true});
     assert.deepEqual(calls, [
@@ -81,7 +87,7 @@ test('both compilation and debugger handoff reject invalid ROM lengths, types an
     }
     let disposed = 0;
     for (const rom of bad) {
-        assert.throws(() => mosEaterDetail({rom}), /ROM/);
+        await assert.rejects(mosEaterDetail({rom}), /ROM/);
         await assert.rejects(compileMosWithLlvm('x', {record, inspect: installed,
             createCompiler: mock(async () => ({rom}), () => disposed++)}), /ROM/);
     }
@@ -112,4 +118,99 @@ test('preserve a Clang diagnostic and release the failed Worker', async () => {
     const createCompiler = mock(async () => { throw new Error('editor.c:1:4: bad input'); }, () => disposed++);
     await assert.rejects(compileMosWithLlvm('x', {record, inspect: installed, createCompiler}), /editor.c:1:4: bad input/);
     assert.equal(disposed, 1);
+});
+
+// Exercise the component methods used by the Code toolbar, including its own
+// route and VM lifetime checks. Only browser effects and the Worker are replaced.
+const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+    import.meta.url), 'utf8');
+function eaterEditor (compile, inspect = installed) {
+    const env = {compileMosWithLlvm: compile, mosEaterDetail, mosPackRecord, inspectLlvmPack: inspect,
+        pickLocale: () => 'en', showDebuggerOnStage: () => {}};
+    const signature = 'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) ';
+    const at = importer.indexOf(signature);
+    assert.ok(at >= 0 && importer.lastIndexOf(signature) === at);
+    const Editor = Function(...Object.keys(env), `return class Editor {
+        async runCOnEaterWithLlvm () ${scopeAfter(importer, 'async runCOnEaterWithLlvm () {')}
+        beginCodeCBuild (readSource = () => this.state.buffers.c || '', options)
+            ${scopeAfter(importer, 'beginCodeCBuild (readSource = () =>')}
+        ${signature}${balancedFrom(importer, at + signature.length, '{', '}')}
+        _onExplicitStopCodeRun = () => ${scopeAfter(importer, '_onExplicitStopCodeRun = () => {')};
+        refreshMosInstallation = async event => ${scopeAfter(importer, 'refreshMosInstallation = async event => {')};
+    }`)(...Object.values(env));
+    const editor = new Editor();
+    editor.props = {locale: 'en', vm: {}};
+    editor.state = {lang: 'c', buffers: {c: 'int main(void) { return 42; }'}};
+    editor.L = {stError: message => message};
+    editor._codeRunRoute = {lang: 'c', device: 'eater6502'};
+    editor.codeDevice = () => editor._codeRunRoute.device;
+    editor.setState = patch => Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch);
+    editor.arduboySourceMismatch = () => false;
+    editor.delivered = [];
+    editor.deliverAssembly = detail => editor.delivered.push(detail);
+    editor.leaveCardiac = editor.cancelLibraryProgramRun = editor.stopCodeRun = () => {};
+    return editor;
+}
+
+test('the Code route boots only the current Eater image and drops stale results and diagnostics', async () => {
+    for (const change of ['none', 'source', 'device', 'vm', 'stop', 'error-after-stop']) {
+        const result = Promise.withResolvers();
+        let signal;
+        const editor = eaterEditor((text, options) => {
+            assert.equal(text, editor.state.buffers.c);
+            signal = options.signal;
+            return result.promise;
+        });
+        const job = editor.runCOnEaterWithLlvm();
+        assert.ok(editor.state.busy);
+        assert.equal(editor._codeBuild.stopOnCodeStop, true);
+        if (change === 'source') editor.state.buffers.c += '\n';
+        if (change === 'device') editor._codeRunRoute = {lang: 'c', device: 'arduino-uno'};
+        if (change === 'vm') editor.props.vm = {};
+        if (change.endsWith('stop')) {
+            editor._onExplicitStopCodeRun();
+            assert.equal(signal.aborted, true);
+            editor.state.status = 'next request';
+        }
+        const rom = makeRom();
+        if (change === 'error-after-stop') result.reject(new Error('old diagnostic'));
+        else result.resolve({rom});
+        await job;
+        assert.equal(editor.delivered.length, change === 'none' ? 1 : 0, change);
+        if (change === 'none') {
+            assert.equal(editor.delivered[0].rom, rom);
+            assert.equal(editor.delivered[0].codeRoute, editor._codeRunRoute);
+            assert.equal(editor.delivered[0].machineConfig6502, EATER6502);
+        } else assert.equal(editor.state.busy, false);
+        if (change.endsWith('stop')) assert.equal(editor.state.status, 'next request');
+    }
+});
+
+test('Eater selection and Toolchains refresh respect the latest install, removal and target', async () => {
+    const pending = [];
+    const editor = eaterEditor(null, async ({record}) => {
+        assert.equal(record.id, 'crispllvm-mos-eater');
+        const query = Promise.withResolvers();
+        pending.push(query);
+        return query.promise;
+    });
+    const event = {detail: {id: 'crispllvm-mos-eater'}};
+    await editor.refreshMosInstallation({detail: {id: 'crispllvm-wasm'}});
+    assert.equal(pending.length, 0);
+    const slow = editor.refreshMosInstallation();
+    const install = editor.refreshMosInstallation(event);
+    pending[1].resolve({complete: true});
+    await install;
+    pending[0].resolve({complete: false});
+    await slow;
+    assert.equal(editor.state.mosPackInstalled, true);
+    const removal = editor.refreshMosInstallation(event);
+    pending[2].resolve({complete: false});
+    await removal;
+    assert.equal(editor.state.mosPackInstalled, false);
+    const late = editor.refreshMosInstallation();
+    editor._codeRunRoute = {lang: 'c', device: 'riscv32'};
+    pending[3].resolve({complete: true});
+    await late;
+    assert.equal(editor.state.mosPackInstalled, false);
 });

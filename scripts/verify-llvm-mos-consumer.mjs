@@ -38,7 +38,7 @@ const server = createServer(async (request, response) => {
     const path = new URL(request.url, 'http://127.0.0.1').pathname;
     const send = (type, data) => response.writeHead(200, {'Content-Type': type, 'Cache-Control': 'no-store'}).end(data);
     try {
-        if (path === '/') return send('text/html', '<!doctype html><title>Brickwright MOS</title><link rel="icon" href="data:,">');
+        if (path === '/') return send('text/html', '<!doctype html><title>Brickwright MOS</title><link rel="icon" href="data:,"><script type="importmap">{"imports":{"bw-board/":"/board/"}}</script>');
         if (path === '/shell.js') {
             // Cache only the previously imported editor and machine modules.
             // An offline compile must retrieve the adapter and tools from IndexedDB.
@@ -128,12 +128,12 @@ try {
         });
         const run = async (source, options) => {
             const built = await route.compileMosWithLlvm(source, {record, ...options});
-            const detail = route.mosEaterDetail(built);
+            const detail = await route.mosEaterDetail(built);
             if (detail.target !== 'eater6502' || detail.profile !== 'eater' || detail.origin !== 0x8000 ||
-                detail.listing !== null || detail.rom !== built.rom) {
+                detail.machineConfig6502?.clockHz !== 1000000 || detail.listing !== null || detail.rom !== built.rom) {
                 throw new Error('invalid Eater debugger handoff');
             }
-            const adapter = board.createM6502Adapter({rom: detail.rom});
+            const adapter = board.createM6502Adapter({rom: detail.rom, config: detail.machineConfig6502, romAt: detail.origin});
             const target = debug.createM6502DebugTarget(adapter);
             adapter.machine.mem.fill(0xa5, 0, 0x4000);
             let serial = '';

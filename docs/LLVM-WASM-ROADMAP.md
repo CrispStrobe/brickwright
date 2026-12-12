@@ -10,8 +10,8 @@ The [separate Eater package](COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) us
 IndexedDB installation. [Its reference comparison](https://github.com/CrispStrobe/CrispLLVM/actions/runs/48935429115)
 covers six native ROMs on each of three browser engines. The [Z80 reference](https://github.com/CrispStrobe/CrispLLVM/pull/17)
 covers native Linux builds and CP/M command loading.
-The [assembled Chromium run](https://github.com/CrispStrobe/brickwright/actions/runs/48873962147/job/150297592119)
-covered the installed package in the production editor build.
+The [assembled Chromium run](https://github.com/CrispStrobe/brickwright/actions/runs/48935568633/job/150510727275)
+verified the installed general compiler in the production editor build.
 The numbered tasks below describe acceptance criteria. Follow the
 [supplier plan](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md)
 for individual backend and release status.

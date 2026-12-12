@@ -197,7 +197,8 @@ try {
         await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("rv32 says ");\n  bw_put_i32(6 * 7);\n' +
             '  bw_putc(\'\\n\');\n  return 0;\n}\n');
         await (await reach('bw-riscv-c-route')).selectOption('llvm');
-        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-riscv').catch(() => {});
+        const rvProfile = page.getByTestId('bw-c-profile');
+        if (await rvProfile.isVisible()) await rvProfile.selectOption('bw-run-c-riscv');
         await page.getByTestId('bw-run-c-riscv').click();
         await serialShows('rv32 says 42');
         console.log('LLVM-05 RV32 journey: PASS');

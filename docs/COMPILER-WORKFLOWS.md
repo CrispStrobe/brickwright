@@ -178,13 +178,18 @@ int main(void) {
 The installed Worker uses freestanding C with 16-bit integers and pointers.
 It links a 32 KiB ROM for the W65C02 at `$8000`. The Eater simulator reads
 the reset vector and sends characters through the W65C51 at `$5000`.
-The debugger can step machine instructions. The Code editor submits one
+The compiler always uses the Eater map, including when a different circuit
+is open in the Designer. Press **Stop** during compilation to discard a
+pending ROM. The debugger can step machine instructions after boot.
+
+The Code editor submits one
 file at `-Os`. The [supplier API](https://github.com/CrispStrobe/CrispLLVM/blob/mos-v0.1.0/packs/mos/README.md#project-contract-and-limits)
 also accepts C projects with headers and up to 16 translation units.
 
 This profile targets the W65C02 only. The NMOS 6502, BBC Micro, Electron
 and other machines have different hardware or instruction sets. Removing
-LLVM-MOS in Toolchains leaves the general Clang pack installed.
+LLVM-MOS in Toolchains leaves the general Clang pack installed. You can
+remove either package offline even when the cached adapter is damaged.
 
 ## Run C++20 on the WASI console
 

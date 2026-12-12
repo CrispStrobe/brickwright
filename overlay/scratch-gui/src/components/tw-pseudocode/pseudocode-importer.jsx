@@ -2217,6 +2217,7 @@ class PseudocodeImporter extends React.Component {
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onExplicitStopCodeRun);
+        window.addEventListener('bw-llvm-pack-changed', this.refreshMosInstallation);
         this.bindCodeStopRuntime();
         this._unmounted = false;
         this.syncCodeRunRoute();
@@ -2538,6 +2539,7 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, pascalEngine, picoBasicMachine, vm};
+        if (lang === 'c' && device === 'eater6502') this.refreshMosInstallation();
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
@@ -4980,6 +4982,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        window.removeEventListener('bw-llvm-pack-changed', this.refreshMosInstallation);
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this._codeBarObserver?.disconnect();
         this._ideSlotObserver?.disconnect();
@@ -6800,6 +6803,20 @@ ${pseudo}`;
         return this._llvmCompiler;
     }
 
+    // Inspect only the installed pack. A Settings change can complete while
+    // an earlier inspection is pending or after the user switches targets.
+    refreshMosInstallation = async event => {
+        const route = this._codeRunRoute;
+        if (this._unmounted || route?.lang !== 'c' || route.device !== 'eater6502') return;
+        const record = mosPackRecord();
+        if (!record || (event && event.detail?.id !== record.id)) return;
+        const probe = this._mosProbe = {};
+        const state = await inspectLlvmPack({record}).catch(() => null);
+        if (!this._unmounted && this._codeRunRoute === route && this._mosProbe === probe) {
+            this.setState({mosPackInstalled: Boolean(state?.complete)});
+        }
+    };
+
     async installLlvmPackNow (record = llvmPackRecord()) {
         if (!remoteToolchainsAllowed() || !record || this.state.llvmInstalling || this._unmounted) return;
         const de = pickLocale(this.props.locale) === 'de';
@@ -6810,8 +6827,10 @@ ${pseudo}`;
             }});
             const state = await inspectLlvmPack({record});
             if (!state.complete) throw new Error(de ? 'Prüfung fehlgeschlagen' : 'Verification failed');
+            const mos = record.id === mosPackRecord()?.id;
+            if (mos) this._mosProbe = null;
             if (!this._unmounted) this.setState({llvmInstalling: false,
-                ...(record.id === mosPackRecord()?.id ? {mosPackInstalled: true} : {llvmPackState: state}),
+                ...(mos ? {mosPackInstalled: true} : {llvmPackState: state}),
                 status: de ? 'Clang-Paket installiert und geprüft.' : 'Clang pack installed and verified.'});
         } catch (error) {
             if (!this._unmounted) this.setState({llvmInstalling: false,
@@ -7249,13 +7268,14 @@ ${pseudo}`;
         if (!source.trim()) return;
         const build = this.beginCodeCBuild();
         if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
         const de = pickLocale(this.props.locale) === 'de';
         this.setState({busy: true, output: null, codeProblems: null,
             status: de ? 'LLVM-MOS übersetzt…' : 'Compiling with LLVM-MOS…'});
         let detail;
         try {
             const built = await compileMosWithLlvm(source, {signal: build.signal});
-            detail = {...mosEaterDetail(built), codeRoute: this._codeRunRoute};
+            detail = {...await mosEaterDetail(built), codeRoute: this._codeRunRoute};
         } catch (error) {
             if (build.finish()) this.setState({busy: false, output: error.message,
                 ...(error.code === 'missing-mos-pack' ? {mosPackInstalled: false} : {}), status: this.L.stError(error.message)});
@@ -15809,7 +15829,7 @@ ${document.code}` : document.code;
                                     data-testid={menu ? 'bw-run-c-llvm-mos-menu' : 'bw-run-c-llvm-mos'}
                                     title={german ? 'Für den Eater W65C02 übersetzen und starten' : 'Compile and run on the Eater W65C02'}
                                     style={actionBtn}>▶ LLVM-MOS · Eater W65C02</button>
-                                {remoteToolchainsAllowed() && !this.state.mosPackInstalled &&
+                                {remoteToolchainsAllowed() && this.state.mosPackInstalled === false &&
                                     <button data-code-action="download" type="button" disabled={Boolean(this.state.llvmInstalling)}
                                         onClick={() => this.installLlvmPackNow(mosPackRecord())}
                                         data-testid={menu ? 'bw-install-llvm-mos-menu' : 'bw-install-llvm-mos'}
@@ -15958,7 +15978,8 @@ ${document.code}` : document.code;
                                 </button>
                             ) : null}
                         {this.state.codeSessionRunning || this._retroBasicRun || this._libraryBuild?.stopOnCodeStop ||
-                            this._basicCompileRequest?.runOnBoard || this._llvmRequest ? (
+                            this._basicCompileRequest?.runOnBoard || this._llvmRequest ||
+                            (this.state.lang === 'c' && this._codeBuild?.stopOnCodeStop) ? (
                             <button data-code-action="stop" type="button" onClick={this._onExplicitStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
