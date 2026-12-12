@@ -6578,9 +6578,14 @@ class PseudocodeImporter extends React.Component {
 
     exportCrispBasicSdl (...args) { return importerAction(this, 'exportCrispBasicSdl', args); }
 
-    runCrispBasicSdl (code) {
+    runCrispBasicSdl (code, {arcade = false} = {}) {
+        if (arcade && (this.state.running || this.state.busy || this.state.basicResetting || !code.trim() ||
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code))) return;
         try {
-            if (this.compiledElectronActive()) {
+            if (arcade && (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function')) {
+                throw new Error('The SDL Arcade controls need a cross-origin isolated preview.');
+            }
+            if (!arcade && this.compiledElectronActive()) {
                 const selected = this._starterWasm;
                 const {application, filename, entry} = selected;
                 const slot = this.state.basicLearner || '1';
@@ -6612,8 +6617,9 @@ class PseudocodeImporter extends React.Component {
             }
             const run = {active: true};
             const current = () => !this._unmounted && this._crispSdlRun === run;
-            const intro = this.activeFullIntro();
+            const intro = arcade ? null : this.activeFullIntro();
             run.session = mountCrispBasicSdl(intro ? intro.sdl(code) : code, this.props.projectTitle || 'CrispBASIC', {
+                arcade,
                 onStatus: message => { if (current()) this.setState({status: message}); },
                 onFinish: message => {
                     run.active = false;
@@ -8678,7 +8684,8 @@ class PseudocodeImporter extends React.Component {
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const quickRunProfile = language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
+        const quickRunProfile = quickProfile === 'crispbasic-sdl' ? undefined :
+            language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label ||
@@ -9133,8 +9140,8 @@ class PseudocodeImporter extends React.Component {
             `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
             `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
         ) : standalone?.id === 'crispbasic-sdl' ? local(
-            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Hosts without isolation show a VDU preview.',
-            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. Ohne Isolation gibt es eine VDU-Vorschau.'
+            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Run SDL in app with Arcade controls opens a 4:3 Controller screen and a D-pad. Hosts without isolation show a VDU preview.',
+            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. SDL in der App mit Arcade-Tasten zeigt einen 4:3-Bildschirm und ein Steuerkreuz. Ohne Isolation gibt es eine VDU-Vorschau.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -10249,6 +10256,14 @@ class PseudocodeImporter extends React.Component {
                                             this.L.runBasic}
                             </button>
                         ) : null}
+                        {basicRunProfile?.id === 'crispbasic-sdl' && !this.compiledElectronActive() &&
+                            <button type="button" data-code-action="run" data-testid={menu ?
+                                'bw-basic-run-sdl-arcade-menu' : 'bw-basic-run-sdl-arcade'}
+                                onClick={() => this.runCrispBasicSdl(this.activeCode(), {arcade: true})}
+                                disabled={basicRunDisabled || !globalThis.crossOriginIsolated}
+                                style={actionBtn}>
+                                {german ? 'SDL in der App mit Arcade-Tasten' : 'Run SDL in app with Arcade controls'}
+                            </button>}
                         {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
                             <button type="button" data-code-action="download" data-testid="bw-export-sdl-pen"
                                 style={actionBtn} onClick={() => this.exportCrispBasicSdl(true)}>

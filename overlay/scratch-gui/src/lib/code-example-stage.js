@@ -396,6 +396,23 @@ export const codeExampleStage = [
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),
+    entry({id: 'arcade-pixel', title: {en: 'Move a pixel with the Arcade controls', de: 'Pixel mit den Arcade-Tasten bewegen'}},
+        'basic', numbered(`VDU 23,22,160;120;8,8,16,128
+REM Use Run SDL in app with Arcade controls.
+REM BBC graphics coordinates are twice the pixel coordinates.
+X%=80:Y%=60:C%=1
+REPEAT
+  CLG
+  GCOL 0,C%
+  RECTANGLE FILL 2*X%,2*Y%,6,6
+  K%=GET
+  IF K%=136 THEN X%=(X%+156) MOD 160
+  IF K%=137 THEN X%=(X%+4) MOD 160
+  IF K%=138 THEN Y%=(Y%+116) MOD 120
+  IF K%=139 THEN Y%=(Y%+4) MOD 120
+  IF K%=32 THEN C%=2
+  IF K%=122 OR K%=90 THEN C%=4
+UNTIL FALSE`), null, 'stage', {profile: 'crispbasic-sdl', runProfile: 'bw-basic-run-sdl-arcade'}),
     entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
         numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
         'cpc6128', 'simulator', {id: 'basic-cpcbasic-draw-a-box', profile: 'cpcbasic'}),
