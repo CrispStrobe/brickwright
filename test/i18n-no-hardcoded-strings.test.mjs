@@ -101,6 +101,7 @@ test('no component hardcodes a title, aria-label or placeholder', () => {
  * titles, which are content rather than UI.
  */
 const PROPER_NOUN_FILES = [
+    'lib/basic-6502-profiles.js',        // CPU and machine names only: NMOS 6502, Acorn Electron
     'lib/device-labels.js',              // STC12, Arduino Uno — product names
     'lib/bw-matrix/capabilities.js',     // Python, BASIC — language names
     'lib/bw-fpga/gate-builder.js',       // AND, XOR — schematic names, every language
