@@ -425,3 +425,12 @@ PC/XT, 386 AT and micro:bit V2.
 The browser proofs cover these routes in `verify-code-basic-profiles.mjs`,
 `verify-mikeos-basic.mjs`, and `verify-code-microbit-basic.mjs`. The micro:bit
 verifier requires its optional firmware mode to claim an actual firmware run.
+
+The VPS production build tested the application changes from `764565a31`
+alongside CPCBasic PR #2689 and the Controller cleanup from `c065ce389`.
+All three 8086 profiles passed through Code Run and the green flag. The
+80386 verifier accepted keyboard input from the direct Code profile, reran
+edited source from the Machines lesson, and restored the last valid listing
+from an exported floppy with its media download blocked. The micro:bit
+verifier downloaded C99 and confirmed the explicit Scratch-stage fallback
+renders in Controller. The build had no micro:bit firmware compiler service.

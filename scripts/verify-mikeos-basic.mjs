@@ -43,11 +43,12 @@ try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     if (media === '--hosted') {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await selectCodeLanguage(page, '📺 BAS');
         const machine = page.getByTestId('bw-device-select');
         if (await machine.locator('option[value="i80386"]').isDisabled()) await machine.selectOption('__all_machines__');
         await machine.selectOption('i80386');
-        await selectCodeLanguage(page, '📺 BAS');
-        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'mikeos-basic');
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'i80386' &&
+            document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'mikeos-basic');
         await typeIntoEditor(page, mikeosBasicSample);
         await page.getByTestId('bw-basic-run').click();
         await waitText('Tiles across?');
