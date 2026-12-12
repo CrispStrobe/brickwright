@@ -4719,7 +4719,8 @@ class PseudocodeImporter extends React.Component {
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
         const model = runtime?.circuitModel;
-        if (!model || !board || (kind && !board.getParts?.().some(part => part.kind === kind))) return null;
+        if (!model || !board || (kind && !board.getParts?.().some(part => part.kind === kind ||
+            (part.kind === 'mcu' && String(part.params?.device).toLowerCase() === kind)))) return null;
         const parts = board.parts;
         const nets = board.getNets?.();
         const isCurrent = () => runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
@@ -5169,8 +5170,8 @@ class PseudocodeImporter extends React.Component {
     activeVisualSketchCircuit () {
         const example = this._lastCatalogExample;
         const device = this.currentDevice();
-        if (!example?.sketchBoardOutput || !example.machines.includes(device)) return null;
-        const board = sketchBoardCircuit(device)?.parts[0];
+        if (!example?.sketchBoardOutput || (example.machine !== device && !example.machines?.includes(device))) return null;
+        const board = sketchBoardCircuit(device, example.outputLed, example.inputButton)?.parts[0];
         return board && this.captureWiredCodeCircuit(board.kind);
     }
 

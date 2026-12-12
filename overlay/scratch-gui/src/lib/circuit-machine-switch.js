@@ -99,11 +99,22 @@ export function bareMachineCircuit (machine, current = null) {
 }
 
 export function sketchBoardCircuit (machine, outputLed, inputButton) {
-    if (!machine?.startsWith('arduino-')) return null;
-    const circuit = bareMachineCircuit(machine);
+    const bareChip = machine === 'atmega168p' && outputLed;
+    if (!machine?.startsWith('arduino-') && !bareChip) return null;
+    const circuit = bareChip ? {vcc: 5, parts: [{id: 'board', kind: machine, x: 220, y: 170}], wires: []} :
+        bareMachineCircuit(machine);
     if (!circuit) return null;
     // Omit an explicit terminal list so Circuit uses the board model's pads.
     delete circuit.parts[0].terminals;
+    if (bareChip) {
+        circuit.parts.push({id: 'power', kind: 'vcc', x: 130, y: 120}, {id: 'ground', kind: 'gnd', x: 130, y: 230});
+        for (const pin of ['vcc', 'avcc']) {
+            circuit.wires.push({from: 'power', fromTerminal: 'vcc', to: 'board', toTerminal: pin});
+        }
+        for (const pin of ['gnd', 'gnd2']) {
+            circuit.wires.push({from: 'ground', fromTerminal: 'gnd', to: 'board', toTerminal: pin});
+        }
+    }
     if (inputButton) {
         circuit.parts.push({id: 'input-button', kind: 'button', x: 510, y: 240, params: {}});
         circuit.wires.push(
