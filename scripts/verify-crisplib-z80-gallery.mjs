@@ -6,19 +6,23 @@ import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const names = {pascal: 'ACK Pascal', 'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol'};
 const args = process.argv.slice(3);
-const motor = args.includes('--l293d');
-const snapshots = args.includes('--snapshots');
-assert.ok(!(motor && snapshots), 'Choose one Z80 lesson');
-const targets = args.filter(arg => arg !== '--l293d' && arg !== '--snapshots');
-const scenario = motor ? 'l293d' : snapshots ? 'sensor-snapshots' : 'spi-sensors';
-const label = motor ? 'L293D motor control' : snapshots ? 'I²C sensor snapshots' : 'SPI and I²C';
+const modes = {
+    '--l293d': ['l293d', 'L293D motor control'],
+    '--snapshots': ['sensor-snapshots', 'I²C sensor snapshots'],
+    '--i2c-peripherals': ['i2c-peripherals', 'I²C peripherals']
+};
+const selected = args.filter(arg => Object.hasOwn(modes, arg));
+assert.ok(selected.length <= 1, 'Choose one Z80 lesson');
+const targets = args.filter(arg => !Object.hasOwn(modes, arg));
+const [scenario, label] = modes[selected[0]] ?? ['spi-sensors', 'SPI and I²C'];
+const serialResult = {'sensor-snapshots': 'SENSOR', 'i2c-peripherals': 'I2C'}[scenario];
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});
     page.setDefaultTimeout(45000);
     await page.addInitScript(showSerial => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         if (showSerial) localStorage.setItem('bw-right-pane-hidden', '0');
-    }, snapshots);
+    }, Boolean(serialResult));
     await page.goto(process.argv[2] || 'http://127.0.0.1:8617/', {waitUntil: 'domcontentloaded'});
     for (const language of targets.length ? targets : Object.keys(names)) {
         assert.ok(names[language], `Unknown consumer ${language}`);
@@ -38,24 +42,32 @@ try {
                 media.wiredZ80Board === window.__board && window.__bwMachineBoard?.board === window.__board &&
                 window.__benchTarget?.state() === 'halted';
         }, language);
-        if (motor) {
+        if (scenario === 'l293d') {
             await verifyCircuitGalleryMotorPhases(page, ['latch.q2', 'latch.q1', 'latch.q0']);
         } else {
             await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
-            if (snapshots) {
+            if (serialResult) {
                 const compact = page.getByTestId('bw-right-pane-view');
                 const expanded = page.locator('[data-right-pane] button[title="Controller"]');
                 await compact.or(expanded).filter({visible: true}).first().waitFor();
                 if (await compact.isVisible()) await compact.selectOption({label: 'Controller'});
                 else await expanded.click();
                 const controller = page.locator('[data-bw-stage-dock="controller"]');
-                const serial = controller.getByTestId('bw-serial-console').filter({hasText: /SENSOR[ -]OK/}).first();
+                const serial = controller.getByTestId('bw-serial-console').filter({hasText: new RegExp(`${serialResult}[ -]OK`)}).first();
                 await serial.waitFor({state: 'visible', timeout: 180000});
-                await page.waitForFunction(() => {
+                await page.waitForFunction(snapshots => {
                     const board = window.__board;
-                    return board?.getDeviceState('gas')?._respIdx === 6 &&
-                        ['buffer.1a0', 'buffer.1a1'].every(pin => board.readPin(pin) === 1);
-                });
+                    if (!board || !['buffer.1a0', 'buffer.1a1'].every(pin => board.readPin(pin) === 1)) return false;
+                    if (snapshots) return board.getDeviceState('gas')?._respIdx === 6;
+                    const lcd = board.getDeviceState('lcd');
+                    const rows = lcd?.text?.map(row => row.trimEnd());
+                    return lcd?.displayOn && rows?.join('|') === 'CRISP|  OK' &&
+                        board.getDeviceState('expander')?.port === 0xfb &&
+                        board.getDeviceState('rtc')?.sec === 12 &&
+                        board.getDeviceState('dac')?.dacCode === 3072 &&
+                        board.getDeviceState('eeprom')?.mem[255] === 195 &&
+                        board.getDeviceState('protected')?.mem[255] === 255;
+                }, scenario === 'sensor-snapshots');
             } else await page.waitForFunction(() => {
                 const board = window.__board;
                 const display = board?.getDeviceState('oled');
@@ -66,9 +78,9 @@ try {
         }
         await page.getByRole('radio', {name: 'Build mode', exact: true}).click();
         await page.waitForFunction(() => window.__benchTarget?.state() === 'halted');
-        console.log(`${names[language]} ran the wired Z80 gallery example and ${motor ?
-            'ran forward, coasted, reversed, braked and coasted again' : snapshots ?
-                'reported SENSOR OK on the serial console' : 'drew both displays'}.`);
+        console.log(`${names[language]} ran the wired Z80 gallery example and ${scenario === 'l293d' ?
+            'ran forward, coasted, reversed, braked and coasted again' : serialResult ?
+                `reported ${serialResult} OK on the serial console` : 'drew both displays'}.`);
     }
 } finally {
     await browser.close();

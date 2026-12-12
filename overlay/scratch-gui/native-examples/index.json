@@ -775,6 +775,91 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-z80-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib Z80 I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-peripherals/circuit.json",
+      "rom": "crisplib-z80-i2c-peripherals/ack-basic.com",
+      "intro": "crisplib-z80-i2c-peripherals/intro.md",
+      "introDE": "crisplib-z80-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 I²C peripherals · CrispBASIC",
+      "de": "CrispLib Z80 I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-peripherals/circuit.json",
+      "rom": "crisplib-z80-i2c-peripherals/crispbasic.com",
+      "intro": "crisplib-z80-i2c-peripherals/intro.md",
+      "introDE": "crisplib-z80-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib Z80 I²C peripherals · CrispLogo",
+      "de": "CrispLib Z80 I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-peripherals/circuit.json",
+      "rom": "crisplib-z80-i2c-peripherals/logo.com",
+      "intro": "crisplib-z80-i2c-peripherals/intro.md",
+      "introDE": "crisplib-z80-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib Z80 I²C peripherals · Cowgol",
+      "de": "CrispLib Z80 I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-peripherals/circuit.json",
+      "rom": "crisplib-z80-i2c-peripherals/cowgol.com",
+      "intro": "crisplib-z80-i2c-peripherals/intro.md",
+      "introDE": "crisplib-z80-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib Z80 I²C peripherals · ACK Pascal",
+      "de": "CrispLib Z80 I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-i2c-peripherals/circuit.json",
+      "rom": "crisplib-z80-i2c-peripherals/pascal.com",
+      "intro": "crisplib-z80-i2c-peripherals/intro.md",
+      "introDE": "crisplib-z80-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-z80-sensor-snapshots-ack-basic",
     "title": {
       "en": "CrispLib Z80 I²C sensor snapshots · ACK EM BASIC",
