@@ -1918,7 +1918,7 @@ ${pseudo}`;
 
     async prepareBlinkCircuit (machine, isCurrent, checkCircuit, signal) {
         const beforeInstall = checkCircuit || this.captureBlinkCircuitDrawing();
-        const response = await fetch(new URL(machine.circuit, document.baseURI), {signal});
+        const response = await fetch(new URL(`examples/${machine.circuit}`, document.baseURI), {signal});
         if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
         const data = await response.json();
         if (!isCurrent()) return null;
