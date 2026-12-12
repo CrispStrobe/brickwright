@@ -134,13 +134,15 @@ async function replay(scenario) {
             if (wired.has(pin)) sample();
         };
     } else adapter.attachBoard(circuitPins);
+    if (microbit) {
+        assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
+        labwired.target.run();
+    }
     const deadlineMs = stm32 || avr || microbit ? 1000 : 60000;
     try {
         for (let ms = 0; ms < deadlineMs; ms += 5) {
-            if (microbit) {
-                // A short diagnostic quantum bounds the round trip of pin feedback.
-                for (let ns = 0; ns < 5_000_000; ns += 500) adapter.advanceNs(500);
-            } else adapter.advanceNs(5_000_000);
+            if (microbit) labwired.target.runFor(5_000_000);
+            else adapter.advanceNs(5_000_000);
             if (/SENSOR[ -](OK|ERROR)[^\n]*\n|SENSOR[ -]FAULT\s+-[789](?=\s|$)|\x04/.test(output))
                 break;
         }

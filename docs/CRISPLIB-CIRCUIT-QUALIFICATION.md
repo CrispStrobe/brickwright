@@ -934,6 +934,47 @@ done
 node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL --snapshots
 ```
 
+### Native micro:bit V2 I²C sensor snapshots
+
+The five **CrispLib micro:bit V2 I²C sensor snapshots** cards wire TCS34725,
+INA219, MPU6050, VEML7700, and SGP30 on P0/SCL and P1/SDA. Both bus lines
+have 4.7 kΩ pull-ups to the 3.3 V rail. The 64 MHz nRF52833 uses TIMER1
+at 1 MHz and reports through the Controller UART console.
+
+All five languages passed two cold boots and four sensor fault cases
+each. The VEML7700 clock periods were 13.5–14.5 µs and the SGP30 read
+started 25.015 ms after the acquisition command. The wired replay
+verified the device frames, register values, NACK and cache cleanup,
+and idle input levels. Chromium proved the artwork, loaded image and
+wired board, and `SENSOR OK` on all five cards. The existing micro:bit
+button/LED and motor wired regressions also passed.
+
+The candidate used bw-board `7368add`, bw-circuit-ui `ced511b`, and the
+LabWired TIMER correction at `8a05187`. The locally built WebAssembly
+SHA-256 was `072f36023a633fe9a42e8721f82269424d005f9dbec73d0186fae55da23f6902`.
+Release publication requires the official engine artifact and bw-board
+evidence. [LabWired artifact publication](https://github.com/CrispStrobe/bw-board/actions/runs/49010766612) ·
+[bw-board release evidence](https://github.com/CrispStrobe/bw-board/actions/runs/49010766480)
+
+[Wired bench](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-sensor-snapshots/circuit.json) ·
+[CrispLib device APIs, sources, and AVR-independent build recipe](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-sensor-snapshots.md)
+
+| Consumer | Packaged Intel HEX SHA-256 |
+| --- | --- |
+| ACK EM BASIC | `fc7387185e65306070d0fb5c5305ba54d5ab7bcb782a3d37623de67ca26ac0f7` |
+| CrispBASIC | `ee46cc06ceab5cbb46fcadc02de13b265f8ec6b8c8abbaa352ae1edc173bbc82` |
+| CrispLogo | `2c913673614d3e7527681ce525f7c6da4a7d382fda191b32fecb8d9873c54a51` |
+| Cowgol | `8988b8e05d0347ec1e0e00038cd117d9a546aee3c0408a549ec73c6579a99e4c` |
+| ACK Pascal | `53ff9ebc5edcc2f9042b45dc5e16a9c59d86858cf2bc953fd8ba600c82e24815` |
+
+```sh
+for language in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-sensor-snapshots.mjs microbit-v2 \
+    "overlay/scratch-gui/native-examples/crisplib-microbit-v2-sensor-snapshots/$language.hex"
+done
+node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL --snapshots
+```
+
 ## Circuit gallery chip selection
 
 The Circuit gallery contains 31 CrispLib lesson cards with 151 editable
