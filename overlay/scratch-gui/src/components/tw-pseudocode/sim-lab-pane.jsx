@@ -1246,7 +1246,11 @@ class SimLabPane extends React.Component {
 
     pickPort (id, port) {
         if (!this.editor) return;
-        this.editor.apply({type: 'setPort', id, port: port || null});
+        const placed = this.editor.model.parts.find(part => part.id === id);
+        if (!placed) return;
+        const previous = placed.port;
+        const address = port && previous && typeof previous === 'object' ? {...previous, port} : port || null;
+        this.editor.apply({type: 'setPort', id, port: address});
         this.setState(s => ({portPicker: null, editorTick: s.editorTick + 1}));
     }
 
@@ -3500,7 +3504,8 @@ class SimLabPane extends React.Component {
             <SimLabProperties T={this.etext} lib={this.lib} editor={this.editor} view={this.editView} selectionIds={this.state.selection}
                 palette={this.palette} colourName={code => this.colourName(code)} placeColor={this.state.placeColor ?? this.lib.DEFAULT_COLOR}
                 pick={this.state.pick} editGroup={this.state.editGroup} partName={part => this.partName(part)} tick={this.state.editorTick}
-                onColour={code => this.pickColour(code)} onTick={() => this.setState(s => ({editorTick: s.editorTick + 1}))}
+                onColour={code => this.pickColour(code)} onPort={(id, port) => this.pickPort(id, port)}
+                onTick={() => this.setState(s => ({editorTick: s.editorTick + 1}))}
                 onClose={docked ? null : () => this.setState({propsOpen: false})} button={button} field={field} docked={docked} />
         );
     }
@@ -3580,6 +3585,7 @@ class SimLabPane extends React.Component {
         if (!picker || !this.editor) return null;
         const placed = this.editor.model.parts.find(p => p.id === picker.id);
         if (!placed) return null;
+        const selected = placed.port?.port ?? placed.port ?? '';
         const title = fillText(this.itext.portPick, {part: this.partName(placed.part)});
         const small = {...button, padding: '2px 7px', marginRight: 0};
         return (
@@ -3589,10 +3595,10 @@ class SimLabPane extends React.Component {
                     gap: 3, maxWidth: 320, fontSize: 12, background: '#fff', border: '1px solid #94a3b8', borderRadius: 6, padding: 5,
                     boxShadow: '0 4px 12px rgba(15, 23, 42, 0.2)'}}>
                 <span style={{fontWeight: 600, marginRight: 4}}>{title}</span>
-                {['', 'A', 'B', 'C', 'D', 'E', 'F'].map(port => (
+                {['', ...this.editor.portChoices(picker.id)].map(port => (
                     <button key={port || 'none'} type="button" data-testid={`bw-sim-lab-port-pick-${port || 'none'}`}
-                        aria-pressed={(placed.port || '') === port}
-                        style={{...small, fontWeight: (placed.port || '') === port ? 700 : 400, background: (placed.port || '') === port ? '#dbeafe' : '#fff'}}
+                        aria-pressed={selected === port}
+                        style={{...small, fontWeight: selected === port ? 700 : 400, background: selected === port ? '#dbeafe' : '#fff'}}
                         onClick={() => this.pickPort(picker.id, port)}>
                         {port || this.itext.portNone}
                     </button>
@@ -4050,10 +4056,10 @@ class SimLabPane extends React.Component {
                 )}
                 {portable && (
                     <label style={{...chip, padding: 0}}>{T.port}{': '}
-                        <select data-testid="bw-sim-lab-port" value={sel.port || ''} style={field}
-                            onChange={e => { editor.apply({type: 'setPort', id: sel.id, port: e.target.value || null}); this.setState(s => ({editorTick: s.editorTick + 1})); }}>
+                        <select data-testid="bw-sim-lab-port" value={sel.port?.port ?? sel.port ?? ''} style={field}
+                            onChange={e => this.pickPort(sel.id, e.target.value)}>
                             <option value="">{T.none}</option>
-                            {['A', 'B', 'C', 'D', 'E', 'F'].map(p => <option key={p} value={p}>{p}</option>)}
+                            {editor.portChoices(sel.id).map(p => <option key={p} value={p}>{p}</option>)}
                         </select>
                     </label>
                 )}

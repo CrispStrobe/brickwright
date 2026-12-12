@@ -40,17 +40,18 @@ test('a beam whose +20 x spot is blocked by another beam lands at -20 x', () => 
 
 test('duplicating the hub finds the first free offset (computed via solidOverlaps)', () => {
     const hub = ROBOT.parts.find(p => p.id === 'hub');
+    const offsets = [...OFFSETS, [0, -160, 0]];
     // Compute expected by checking solidOverlaps ourselves in the test
     let expected = null;
-    for (const off of OFFSETS) {
-        const copy = {...hub, position: [hub.position[0] + off[0], hub.position[1] + off[1], hub.position[2] + off[2]]};
+    for (const off of offsets) {
+        const copy = {...hub, id: Symbol(), position: [hub.position[0] + off[0], hub.position[1] + off[1], hub.position[2] + off[2]]};
         if (solidOverlaps(ROBOT, CATALOG, copy).length === 0) {
             expected = off;
             break;
         }
     }
     assert.ok(expected, 'should have at least one free offset for hub (up should be free)');
-    const offset = freeOffset({model: ROBOT, catalog: CATALOG, parts: [hub], offsets: OFFSETS});
+    const offset = freeOffset({model: ROBOT, catalog: CATALOG, parts: [hub], offsets});
     assert.deepEqual(offset, expected);
 });
 

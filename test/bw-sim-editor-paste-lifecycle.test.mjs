@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CAMERA_PREFERENCES_EVENT} from '../overlay/scratch-gui/src/lib/bw-camera-preferences.js';
 
-import {createEditor, portsForCopies} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-state.js';
-import {partsFromClipboard} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-parity.js';
-import {IDENTITY, placeCopies} from '../overlay/scratch-gui/src/lib/bw-sim/editor/transform-math.js';
+import {createEditor} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-state.js';
+import {clipboardAssembly, clipboardText, partsFromClipboard} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-parity.js';
+import {IDENTITY} from '../overlay/scratch-gui/src/lib/bw-sim/editor/transform-math.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-sim/editor/editor-view3d.js', import.meta.url), 'utf8');
 // Run the shipped async paste closure and disposal's entry, without a renderer.
@@ -32,10 +32,11 @@ const fixture = ({local = false, denied = false} = {}) => {
     const removedWindowListeners = new Map();
     const updateCameraGestures = () => {};
     const onNativeCameraInput = () => {};
-    const api = new Function('navigator', 'clipboard', 'systemHasCopy', 'pasteText', 'onUp', 'window', 'canvas',
+    const api = new Function('navigator', 'clipboard', 'pasteText', 'onUp', 'window', 'canvas',
         'releaseSpace', 'lostCapture', 'CAMERA_PREFERENCES_EVENT', 'updateCameraGestures', 'onNativeCameraInput', 'cancelTouch',
-        `let spaceHeld = true, wheelOrbit = null, gesture = {touch: false, pointerId: 7}; ${lifetime} ${paste} ${cancelPointer} ${dispose}}; return {paste, dispose, spaceHeld: () => spaceHeld};`)(
-        navigator, local ? [{}] : [], false, text => { events.push(['paste', text]); return true; },
+        `let spaceHeld = true, wheelOrbit = null, gesture = {touch: false, pointerId: 7}; ${lifetime} ${paste} ${cancelPointer} ${dispose}};
+        return {paste, dispose, replaceClipboard: entry => { clipboard = entry; }, spaceHeld: () => spaceHeld};`)(
+        navigator, local ? {written: false} : null, text => { events.push(['paste', text]); return true; },
         event => cancelled.push(event), {removeEventListener: (name, listener) => removedWindowListeners.set(name, listener)},
         {removeEventListener() {}}, () => {}, () => {}, CAMERA_PREFERENCES_EVENT, updateCameraGestures, onNativeCameraInput, () => false);
     return {...api, events, resolve, reject, cancelled, removedWindowListeners, updateCameraGestures, onNativeCameraInput};
@@ -81,6 +82,15 @@ test('an open view keeps local and denied-clipboard fallbacks', async () => {
     }
 });
 
+test('a clipboard read that finishes after a new copy uses the new in-app assembly', async () => {
+    const scene = fixture();
+    const pending = scene.paste();
+    scene.replaceClipboard({written: false});
+    scene.resolve('older external LDraw');
+    assert.equal(await pending, true);
+    assert.deepEqual(scene.events, ['read', ['paste', null]]);
+});
+
 test('disposal cancels an active pointer and releases space before clipboard completion', () => {
     const f = fixture(); f.dispose();
     assert.equal(f.spaceHeld(), false);
@@ -90,7 +100,7 @@ test('disposal cancels an active pointer and releases space before clipboard com
 });
 
 const commands = source.slice(source.indexOf('    const PASTE_OFFSETS ='), source.indexOf('    const paste = async () => {'));
-const scene = ({offset = [20, 0, 0], refuse = false} = {}) => {
+const scene = ({offset = [20, 0, 0], refuse = false, written = true} = {}) => {
     const catalog = new Map([['beam.dat', {part: 'beam.dat', category: 'beam'}]]);
     const parts = [
         {id: 'a', part: 'beam.dat', position: [0, 0, 0], rotation: IDENTITY, load: true, slides: ['h1'], pen: true},
@@ -99,12 +109,12 @@ const scene = ({offset = [20, 0, 0], refuse = false} = {}) => {
     const editor = createEditor({model: {version: 1, parts, groups: [{id: 'g1', name: 'Linkage', parts: ['a', 'b']}]}, catalog});
     const messages = [];
     let selected = [];
-    const scope = Function('editor', 'catalog', 'clipboard', 'freeOffset', 'portsForCopies', 'placeCopies', 'run', 'status',
-        'setSelection', 'needSelection', 'selectedParts', 'partsFromClipboard',
-        `const catalogMap = catalog;${commands} systemHasCopy = true; return {pasteText, duplicate};`)(
-        editor, catalog, parts, () => offset, portsForCopies, placeCopies,
+    const scope = Function('editor', 'catalog', 'clipboard', 'freeOffset', 'run', 'status',
+        'setSelection', 'needSelection', 'selectedParts', 'partsFromClipboard', 'clipboardAssembly', 'clipboardText',
+        `const catalogMap = catalog, selection = ['a', 'b'];${commands} return {pasteText, duplicate, copy};`)(
+        editor, catalog, {assembly: editor.model, text: 'local text', written}, () => offset,
         command => !refuse && Boolean(editor.apply(command)), message => messages.push(message),
-        ids => { selected = ids; }, () => true, () => editor.model.parts.slice(0, 2), partsFromClipboard);
+        ids => { selected = ids; }, () => true, () => editor.model.parts.slice(0, 2), partsFromClipboard, clipboardAssembly, clipboardText);
     return {...scope, editor, messages, selected: () => selected};
 };
 
@@ -127,7 +137,22 @@ test('the Build paste command retains the copied part’s behavior in real place
     assert.equal(pen.load, true);
     assert.deepEqual(pen.slides, ['h1']);
     assert.equal(motor.rotorAngle, 18);
+    assert.deepEqual(f.editor.model.groups[1].parts, [pen.id, motor.id]);
     assert.equal(f.editor.undoDepth, 1);
+});
+
+test('native clipboard text replaces an in-app copy even when clipboard writes were denied', () => {
+    const f = scene({written: false});
+    assert.equal(f.pasteText('1 4 100 0 0 1 0 0 0 1 0 0 0 1 beam.dat', {native: true}), true);
+    assert.deepEqual(f.editor.model.parts.slice(2).map(p => [p.color, p.position]), [[4, [120, 0, 0]]]);
+});
+
+test('native unrelated or empty clipboard text cannot paste an older in-app assembly', () => {
+    for (const text of ['some unrelated text', '']) {
+        const f = scene();
+        assert.equal(f.pasteText(text, {native: true}), false);
+        assert.equal(f.editor.model.parts.length, 2);
+    }
 });
 
 test('a refused paste or a paste with no room reports failure to its caller', () => {
