@@ -64,6 +64,22 @@ const fixture = (options = {}) => {
         get terminated () { return terminated; }, get released () { return released; }};
 };
 
+test('character polling is opt-in and does not send keys during line input or after Stop', async () => {
+    const standard = fixture();
+    const cpc = fixture({keyboard: true});
+    await drain();
+    assert.equal(standard.session.sendKey('A'), false);
+    assert.equal(cpc.session.sendKey('Enter'), false);
+    assert.equal(cpc.session.sendKey('K'), true);
+    assert.deepEqual(cpc.sent.at(-1), {type: 'key', key: 'K', runId: cpc.session.id});
+    cpc.emit({type: 'input', requestId: 1, prompt: 'Name'});
+    assert.equal(cpc.session.sendKey('L'), false);
+    cpc.session.stop();
+    standard.session.stop();
+    assert.equal(cpc.session.sendKey('M'), false);
+    assert.equal(cpc.sent.filter(message => message.type === 'key').length, 1);
+});
+
 test('live output batches, ignores other runs, and flushes before final cleanup', async () => {
     const f = fixture();
     await drain();
