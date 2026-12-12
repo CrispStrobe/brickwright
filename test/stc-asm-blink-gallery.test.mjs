@@ -11,7 +11,7 @@ import {driveAndRead, loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const {Circuit} = await loadCircuitModel(root);
-const examples = new URL('../overlay/scratch-gui/examples/', import.meta.url);
+const assets = new URL('../overlay/scratch-gui/', import.meta.url);
 
 for (const device of STC_ASM_TARGETS) {
     test(`${device} offers a wired Blink 0 on the selected chip`, () => {
@@ -22,7 +22,7 @@ for (const device of STC_ASM_TARGETS) {
         assert.match(starter.source, /^; BW-BLINK0: 8051\n/);
         assert.match(starter.source, /cpl\s+P1\.0/);
         assert.match(starter.source, device.startsWith('stc89') ? /mov\s+r5, #4\b/ : /mov\s+r5, #48\b/);
-        const schematic = JSON.parse(readFileSync(new URL(target.circuit, examples)));
+        const schematic = JSON.parse(readFileSync(new URL(target.circuit, assets)));
         const circuit = Circuit.fromJSON(schematic);
         assert.equal(circuit.netlistError, null);
         const response = driveAndRead(circuit, 'P1.0', [target.led]);

@@ -211,10 +211,8 @@ async function listDest () {
     return result;
 }
 
-// The Blink 0 machine chooser ships this additional bench in Brickwright.
-const localExamples = new Set(['01-blink/circuit.stc15w408as.json']);
 const destFiles = await listDest();
-const orphans = destFiles.filter(f => !files.has(f) && !localExamples.has(f));
+const orphans = destFiles.filter(f => !files.has(f));
 if (orphans.length && check) {
     for (const f of orphans) console.log(`  ORPHAN ${f}`);
 }

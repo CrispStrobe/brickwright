@@ -20,22 +20,22 @@ export const blinkStarter = '; Blink 0\n; Choose a machine when you run this exa
 // at the address the starter writes, and some way to see its output.
 export const blinkMachines = [
     {id: 'stc60', family: '8051', device: 'stc12c5a60s2', label: 'STC12C5A60S2 · P1.0',
-        circuit: '01-blink/circuit.stc12c5a60s2.json', led: 'LED_led1'},
+        circuit: 'examples/01-blink/circuit.stc12c5a60s2.json', led: 'LED_led1'},
     {id: 'stc16', family: '8051', device: 'stc12c5a16s2', label: 'STC12C5A16S2 · P1.0',
-        circuit: '01-blink/circuit.stc12c5a60s2.json', led: 'LED_led1'},
+        circuit: 'examples/01-blink/circuit.stc12c5a60s2.json', led: 'LED_led1'},
     {id: 'stc15f2k60s2', family: '8051', device: 'stc15f2k60s2', label: 'STC15F2K60S2 · P1.0',
-        circuit: '01-blink/circuit.stc15f2k60s2.json', led: 'LED_led1'},
+        circuit: 'examples/01-blink/circuit.stc15f2k60s2.json', led: 'LED_led1'},
     {id: 'stc15w408as', family: '8051', device: 'stc15w408as', label: 'STC15W408AS · P1.0',
-        circuit: '01-blink/circuit.stc15w408as.json', led: 'LED_led1'},
+        circuit: 'static/code-examples/asm-blink/stc15w408as.json', led: 'LED_led1'},
     {id: 'stc89c52rc', family: '8051', device: 'stc89c52rc', label: 'STC89C52RC · P1.0',
-        circuit: '01-blink/circuit.stc89c52rc.json', led: 'LED_led1'},
+        circuit: 'examples/01-blink/circuit.stc89c52rc.json', led: 'LED_led1'},
     {id: 'stc89c52', family: '8051', device: 'stc89c52', label: 'STC89C52 · P1.0',
-        circuit: '01-blink/circuit.stc89c52rc.json', led: 'LED_led1'},
+        circuit: 'examples/01-blink/circuit.stc89c52rc.json', led: 'LED_led1'},
     {id: '6502-wired', family: '6502', device: 'eater6502', label: machineLabel('en', '6502-wired'),
-        circuit: 'eater6502-blink/circuit.json', led: 'led0'},
+        circuit: 'examples/eater6502-blink/circuit.json', led: 'led0'},
     {id: '6502-virtual', family: '6502', device: 'eater6502', label: machineLabel('en', '6502-virtual')},
     {id: 'z80-wired', family: 'z80', device: 'z80', label: machineLabel('en', 'z80-wired'),
-        circuit: 'z80-pd-bench/circuit.json', led: 'led0'}
+        circuit: 'examples/z80-pd-bench/circuit.json', led: 'led0'}
 ];
 
 const families = {

@@ -666,7 +666,7 @@ class CircuitTab extends React.Component {
         // board must show THAT wiring and seating, not the authored default
         // and never the runner's inferred fallback.
         this._benchHandler = async event => {
-            const {benchPath, exampleId, device, signal, isCurrent, galleryRequest, data: providedData, onResult} =
+            const {benchPath, exampleId, device, signal, isCurrent, galleryRequest, openInstruments, data: providedData, onResult} =
                 event.detail || {};
             if (!benchPath) return;
             event.preventDefault?.();
@@ -703,7 +703,8 @@ class CircuitTab extends React.Component {
                     window.dispatchEvent(new CustomEvent('bw-board-ready'));
                 }
                 this._markReactUpdate('host:circuit-data');
-                const circuitData = {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)};
+                const circuitData = {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device),
+                    openInstruments: openInstruments === true};
                 this.setState(() => current() ? {circuitData,
                     machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia),
                     loadingExample: null, examplesError: null} : null, () =>
@@ -2937,9 +2938,10 @@ class CircuitTab extends React.Component {
             // Switching to the Designer is the point of clicking an example —
             // leaving the user on the gallery with an invisible change would be
             // the same silence this panel strip exists to avoid.
-            const circuitData = kim1Tape ? {vcc: data.vcc, parts: [kim1Part], wires: [], fileOnly: true}
+            const benchData = kim1Tape ? {vcc: data.vcc, parts: [kim1Part], wires: [], fileOnly: true}
                 : wiredBoot ? {...data, fileOnly: true, bootWiredExample: true}
                     : hasProgram ? data : {...data, fileOnly: true};
+            const circuitData = {...benchData, openInstruments: ex.openInstruments === true};
             // A lazy trainer panel can miss the source event. Persist the
             // listing before retiring the old machine and selecting the new one.
             ownsDraft = () => true;
