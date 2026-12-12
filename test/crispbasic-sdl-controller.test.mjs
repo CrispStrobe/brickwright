@@ -6,6 +6,8 @@ import {mountCrispBasicSdl} from '../overlay/scratch-gui/src/lib/crispbasic-sdl-
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 
+import {mountArcadeControls} from '../overlay/scratch-gui/static/crispbasic-sdl/arcade-controller.mjs';
+
 const assets = new URL('../overlay/scratch-gui/static/crispbasic-sdl/', import.meta.url);
 
 test('the SDL graphics example is a Scratch Stage profile with its own BASIC source', () => {
@@ -100,4 +102,38 @@ test('Stop releases a Controller display before the viewer is ready', t => {
     session.dispose();
     assert.equal(closed, 1);
     assert.deepEqual(finished, ['SDL stopped.']);
+});
+
+
+test('Arcade controls enqueue BBCSDL keys and release handlers when the display stops', async () => {
+    class Element extends EventTarget {
+        children = [];
+        append (child) { this.children.push(child); }
+        setAttribute (name, value) { this[name] = value; }
+        remove () { this.removed = true; }
+    }
+    const body = new Element();
+    const document = {body, createElement: () => new Element()};
+    const keys = [];
+    const runtime = {
+        status: 'running',
+        writeInput: async key => { keys.push(key.charCodeAt(0)); }
+    };
+    const controls = mountArcadeControls(document, () => runtime);
+    const [group] = body.children;
+    assert.equal(group['aria-label'], 'Arcade controls');
+    const buttons = group.children.flatMap(cluster => cluster.children);
+    assert.deepEqual(buttons.map(button => button['aria-label']), ['Up', 'Left', 'Down', 'Right', 'A', 'B']);
+    buttons[0].dispatchEvent(new Event('click'));
+    assert.equal(keys.length, 0);
+    controls.setEnabled(true);
+    for (const button of buttons) {
+        button.dispatchEvent(new Event('click'));
+        await Promise.resolve();
+    }
+    assert.deepEqual(keys, [139, 136, 138, 137, 32, 122]);
+    controls.dispose();
+    assert.equal(group.removed, true);
+    for (const button of buttons) button.dispatchEvent(new Event('click'));
+    assert.equal(keys.length, 6);
 });

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {makeStandaloneSdl} from './program.mjs';
+import {mountArcadeControls} from './arcade-controller.mjs';
 
 const status = document.querySelector('[role="status"]');
 const COMPACT_STYLE = '<style>body{margin:0!important;padding:0!important;max-width:none!important;display:flex;' +
@@ -18,6 +19,7 @@ function startSession (id) {
     let lastPing = Date.now();
     let frame;
     let compiled;
+    let controls;
     let active = true;
     let received = false;
     let lastStatus;
@@ -31,6 +33,7 @@ function startSession (id) {
         const wasActive = active;
         active = false;
         clearInterval(timer);
+        controls?.dispose();
         // Keep the channel open with the final frame so Code can dispose it on replacement.
         if (type !== 'finished') {
             compiled?.dispose();
@@ -46,6 +49,7 @@ function startSession (id) {
     };
     const timer = setInterval(() => {
         const api = frame?.contentWindow?.crispbasicSDL;
+        controls?.setEnabled(api?.status === 'running');
         if (Date.now() - lastPing > 10000) {
             shutdown('closed', 'Brickwright disconnected.');
         } else if (api && api.status !== lastStatus) {
@@ -100,13 +104,16 @@ function startSession (id) {
             // Inside the Controller screen face the page is chrome-light: the
             // canvas dominates, the explanations and notices stay in the
             // downloadable page.
-            frame.srcdoc = page.replace('</head>', `${COMPACT_STYLE}</head>`);
+            const arcade = data.arcade === true;
+            const arcadeStyle = arcade ? '<style>canvas{image-rendering:pixelated;aspect-ratio:4/3}</style>' : '';
+            frame.srcdoc = page.replace('</head>', `${COMPACT_STYLE}${arcadeStyle}</head>`);
             frame.onload = () => {
                 if (!active) return;
                 status.hidden = true;
                 report('status', 'Press Start in Controller Widgets.');
             };
             document.body.append(frame);
+            if (arcade) controls = mountArcadeControls(document, () => frame?.contentWindow?.crispbasicSDL);
         } catch (error) {
             shutdown('error', error.message);
         }

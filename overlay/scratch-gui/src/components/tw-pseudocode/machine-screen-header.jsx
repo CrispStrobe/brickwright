@@ -16,13 +16,14 @@ const glyph = {background: 'transparent', color: '#cbd5e1', border: 0, padding: 
 const srOnly = {position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden',
     clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0};
 
-export default function MachineScreenHeader({title, help, isFullScreen, onToggleFullScreen, onExportFiles, exportFileName, onExportImage, exportImageLabel, onImportFile, importFileLabel, onReset, exportBusy, locale = browserLocale()}) {
+export default function MachineScreenHeader({title, help, isFullScreen, onToggleFullScreen, onExportFiles, exportFileName, onExportImage, exportImageLabel, onImportFile, importFileLabel, onReset, exportBusy, locale = browserLocale(), children}) {
     const [helpOpen, setHelpOpen] = React.useState(false);
     return (
         <header style={{position: 'relative', display: 'flex', alignItems: 'center', gap: 6,
             padding: '3px 8px', background: '#111827', color: '#cbd5e1', fontSize: 12, flexShrink: 0}}>
             <span style={{flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap'}}>{title}</span>
+            {children}
             {onImportFile && (
                 <button type="button" style={button} disabled={exportBusy} onClick={onImportFile}>
                     {importFileLabel}

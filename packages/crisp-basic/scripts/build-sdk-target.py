@@ -59,6 +59,8 @@ def project_files(source, board, debug_lines=False):
     return {
         "src/program.c": source.read_bytes(),
         "src/host.cpp": (RUNTIME / "host.cpp").read_bytes(),
+        **({"src/microbit-led-matrix.cpp": (RUNTIME / "microbit-led-matrix.cpp").read_bytes()}
+           if board['id'] == 'microbit-v2' else {}),
         "capture.py": (RUNTIME / "capture.py").read_bytes(),
         "include/profile.h": profile.encode(),
         "platformio.ini": config.encode(),

@@ -171,12 +171,18 @@ const KNOWN_UNWIRED = {
     'verify-code-calliope-basic.mjs': 'manual/local: Calliope mini 1.x BASIC Run, UART echo, P3, machine switch and firmware target rejection. '
         + 'Requires a LabWired editor build configured with the Calliope compiler and its ARM GNU toolchain. '
         + 'Run `node scripts/verify-code-calliope-basic.mjs <served-editor-url> <compiler-url>`.',
+    'verify-code-firmware-vdu.mjs': 'manual/local: native firmware graphics, serial and Stop through Controller. '
+        + 'Requires both ARM BASIC endpoints, LabWired and Chromium. Run with a served preview URL, '
+        + 'adding `--sdl` for a cross-origin isolated preview.',
     'verify-code-pybadge-basic.mjs': 'manual/local: BASIC source and PyBadge simulator with the configured compiler. '
         + 'Requires assembled editor, Chromium, LabWired assets and the PyBadge compiler. '
         + 'Run `node scripts/verify-code-pybadge-basic.mjs <served-editor-url> <compiler-url>`.',
     'verify-crispbasic-pybadge-firmware.mjs': 'manual/local: PyBadge SDK firmware and simulated board behavior. '
         + 'Requires the pinned production LabWired assets and the PyBadge SDK toolchain. '
         + 'Run `node scripts/verify-crispbasic-pybadge-firmware.mjs <output-directory>`.',
+    'verify-crispbasic-pybadge-tft.mjs': 'manual/local: PyBadge BASIC drives the simulated SPI display and keeps UART alive. '
+        + 'Requires the pinned production LabWired assets and the PyBadge SDK toolchain. '
+        + 'Run `node scripts/verify-crispbasic-pybadge-tft.mjs`.',
     'verify-code-machine-choices.mjs': "manual/local: on-demand CP1/CARDIAC tabs and the live hosted RISC-V GCC compile/run route. "
         + "Requires served editor, Chromium and a reachable hosted compiler; this is not an offline compiler fixture. "
         + "Evidence: introduced by dc7042973689084e5e43571ac5fe272234512fec; hosted response and UART assertions remain in the script. "

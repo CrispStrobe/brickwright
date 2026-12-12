@@ -1,11 +1,20 @@
 import React from 'react';
 import MachineScreenHeader from './machine-screen-header.jsx';
+import MicrobitMatrix from './microbit-matrix.jsx';
 import useMachineExport from './use-machine-export.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 
 const LinuxTerminal = React.lazy(() =>
     import(/* webpackChunkName: "bw-xterm" */ './linux-terminal.jsx')
 );
+
+const FirmwareVduDisplay = React.lazy(() =>
+    import(/* webpackChunkName: "bw-firmware-vdu" */ './firmware-vdu-display.jsx')
+);
+const graphicsT = makeT({
+    en: {open: 'Show firmware graphics', close: 'Hide firmware graphics'},
+    de: {open: 'Firmware-Grafik zeigen', close: 'Firmware-Grafik ausblenden'}
+});
 
 const pinsT = makeT({
     en: {group: 'PyBadge GPIO', hold: 'Hold to pull D5 low', button: 'D5 button'},
@@ -80,6 +89,9 @@ export default function MachineTerminal({session, title = session.title, isFullS
     const [transcript, setTranscript] = React.useState(null);
     const text = transcript?.session === session ? transcript.text : '';
     const [line, setLine] = React.useState('');
+    const [graphicsSession, setGraphicsSession] = React.useState(null);
+    const graphicsOpen = graphicsSession === session;
+    const graphicsLabel = graphicsT(locale, graphicsOpen ? 'close' : 'open');
     const output = React.useRef(null);
     const fileInput = React.useRef(null);
     const {runExport, exportBusy, exportError} = useMachineExport(session);
@@ -95,7 +107,10 @@ export default function MachineTerminal({session, title = session.title, isFullS
             unsubscribe();
         };
     }, [session]);
-    React.useLayoutEffect(() => { setLine(''); }, [session]);
+    React.useLayoutEffect(() => {
+        setLine('');
+        setGraphicsSession(null);
+    }, [session]);
     React.useLayoutEffect(() => {
         if (output.current) output.current.scrollTop = output.current.scrollHeight;
     }, [session, text]);
@@ -110,7 +125,17 @@ export default function MachineTerminal({session, title = session.title, isFullS
                 exportFileName={session.exportFileName}
                 onExportFiles={session.exportFiles && (() => runExport(session.exportFiles))}
                 exportImageLabel={session.exportImageLabel}
-                onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy} />
+                onExportImage={session.exportImage && (() => runExport(session.exportImage))} exportBusy={exportBusy}>
+                {session.vdu && <button type="button" aria-pressed={graphicsOpen}
+                    data-testid="bw-firmware-vdu-toggle" onClick={() => setGraphicsSession(graphicsOpen ? null : session)}
+                    aria-label={graphicsLabel} title={graphicsLabel}
+                    style={{background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer'}}>▣</button>}
+            </MachineScreenHeader>
+            {session.vdu && graphicsOpen && <React.Suspense fallback={null}>
+                <FirmwareVduDisplay source={session.vdu} locale={locale} />
+            </React.Suspense>}
+            {session.microbitMatrix && <MicrobitMatrix readFrame={session.microbitMatrix}
+                setButton={session.microbitButton} locale={locale} />}
             {session.gpio && (session.gpio.kind === 'pybadge' ? <PybadgePins gpio={session.gpio} /> :
                 <NrfPins gpio={session.gpio} locale={locale} />)}
             {session.importFile && (

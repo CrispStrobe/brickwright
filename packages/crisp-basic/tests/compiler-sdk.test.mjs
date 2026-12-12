@@ -71,6 +71,27 @@ test('SDK project export includes original compiled C, host adapter, exact SDK p
     } finally { await rm(dir, {recursive: true, force: true}); }
 });
 
+test('micro:bit matrix intrinsics are native to V2 and travel with the SDK project', async () => {
+    const source = 'PROCmatrixPlot(4,0,15)\nPROCmatrixClear\nEND\n';
+    const generated = compileSource(source, {target: 'microbit-v2'}).c;
+    assert.ok(generated);
+    assert.match(generated, /#define CB_SDK_MICROBIT_MATRIX 1/);
+    assert.match(generated, /cb_matrix_plot\([^;]+\);/);
+    assert.match(generated, /crispbasic_microbit_matrix_clear\(\);/);
+    assert.throws(() => compileSource(source, {target: 'stm32'}));
+    assert.throws(() => compileSource('PROCmatrixPlot(0,0)\n', {target: 'microbit-v2'}));
+
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-microbit-matrix-'));
+    try {
+        const sourcePath = path.join(dir, 'program.c'), output = path.join(dir, 'firmware.zip');
+        await writeFile(sourcePath, generated);
+        await buildCompiledC({sourcePath, target: 'microbit-v2', output, emitProject: true});
+        const check = spawnSync('python3', ['-m', 'zipfile', '-l', output], {encoding: 'utf8'});
+        assert.equal(check.status, 0, check.stderr);
+        assert.match(check.stdout, /src[/]microbit-led-matrix[.]cpp/);
+    } finally { await rm(dir, {recursive: true, force: true}); }
+});
+
 test('SDK missing toolchain is an explicit failure and preserves an existing output', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-sdk-failure-'));
     try {

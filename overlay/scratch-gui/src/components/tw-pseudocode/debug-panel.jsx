@@ -1685,7 +1685,7 @@ class DebugPanel extends React.Component {
         const selected = String(this.state.labwiredChip || '');
         if (!keyboardSet && !(selected.startsWith('board:') ||
             selected === 'firmware:esp32-4848s040-merged-flash' ||
-            selected === 'software:samd51-no-asf-simulation')) return;
+            selected === 'software:samd51-no-asf-simulation' || selected === PYBADGE_UART_SIM)) return;
         if (typeof runner.video !== 'function' || typeof window === 'undefined' ||
             typeof window.bwMirrorMachineVideo !== 'function') return;
         const first = runner.video();
@@ -1698,8 +1698,9 @@ class DebugPanel extends React.Component {
             ...(keyboardSet ? {face: 'pc'} : {}),
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-            ...(selected === 'board:microbit-v2' || runner.calliopeGpio ? {focusController: false} : {}), widget: {
-            name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : 'LabWired display', type: 'simplevga', source: 'video',
+            ...(selected === PYBADGE_UART_SIM ? {transient: true} : {}),
+            ...(selected === 'board:microbit-v2' || selected === PYBADGE_UART_SIM || runner.calliopeGpio ? {focusController: false} : {}), widget: {
+            name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : selected === PYBADGE_UART_SIM ? 'PyBadge TFT' : 'LabWired display', type: 'simplevga', source: 'video',
             config: {width: (first && first.width) || (selected.includes('esp32-4848s040') ? 480 : 128),
                 height: (first && first.height) || (selected.includes('esp32-4848s040') ? 480 :
                     selected.startsWith('software:') ? 160 : 64)}
@@ -1735,7 +1736,8 @@ class DebugPanel extends React.Component {
         const captureFilesystem = runner.captureXv6Filesystem;
         const writable = typeof runner.sendSerial === 'function';
         const pc = ['i8086', 'i80286', 'i80386'].includes(this.state.kind);
-        if (!raw && !ui.serialOutput?.length && (!writable || (pc && !runner.i8086MediaIo?.serial))) return;
+        if (!raw && !runner.firmwareVdu && !ui.serialOutput?.length &&
+            (!writable || (pc && !runner.i8086MediaIo?.serial))) return;
         const sink = new Set();
         const gpio = runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio;
         const gpioSink = new Set();
@@ -1756,6 +1758,7 @@ class DebugPanel extends React.Component {
         };
         const session = {
             raw,
+            vdu: runner.firmwareVdu,
             focusOnOpen: focusRequested,
             title: raw ? `Terminal ${raw.cols}×${raw.rows}`
                 : runner.terminalName || runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
@@ -1781,6 +1784,12 @@ class DebugPanel extends React.Component {
                     if (phase !== 'closed') updatePins();
                 }})
             }}),
+            ...(runner.microbitGpio && typeof runner.video === 'function' && {
+                microbitMatrix: () => phase === 'closed' ? null : runner.video(),
+                ...(gpio.setButton && {microbitButton: (button, pressed) => {
+                    if (phase !== 'closed' && (!pressed || phase === 'running')) gpio.setButton(button, pressed);
+                }})
+            }),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
             subscribe: listener => {
