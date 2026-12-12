@@ -10619,13 +10619,13 @@ ${document.code}` : document.code;
             stopOnCodeStop: true};
         const current = () => this._libraryBuild === build && !build.signal.aborted && editorCurrent();
         this._libraryBuild = build;
-        this.setState({busy: true, status: ''});
+        this.setState({busy: true, status: '', basicDiagnostic: null});
         try {
             const archive = await exportCrispBasicCircuit({source, profileId: id, signal: build.signal,
                 authoredCircuit: authoredCircuit?.parts?.length ? authoredCircuit : undefined});
             if (current()) await this.saveBlob(archive.bytes, archive.name, 'application/zip');
         } catch (error) {
-            if (current()) this.setState({status: error.message});
+            if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
         } finally {
             this.finishLibraryBuild(build, current);
         }
@@ -10653,7 +10653,7 @@ ${document.code}` : document.code;
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
         const current = () => this._libraryBuild === build && !build.signal.aborted && matchesSource();
         this._libraryBuild = build;
-        this.setState({busy: true, status: ''});
+        this.setState({busy: true, status: '', basicDiagnostic: null});
         try {
             if (!board || model?.netlistError) throw new Error(model?.netlistError || 'Open the original wired circuit first.');
             const loadSdk = async () => {
@@ -10690,7 +10690,7 @@ ${document.code}` : document.code;
                         ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
             }
         } catch (error) {
-            if (current()) this.setState({status: error.message});
+            if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
         } finally {
             this.finishLibraryBuild(build, current);
         }
