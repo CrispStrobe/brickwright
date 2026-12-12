@@ -420,6 +420,56 @@ const cases = {
         await page.getByText('C options', {exact: true}).click();
         await page.getByTestId('bw-c-profile').locator('option[value=__all_profiles__]').waitFor({state: 'attached'});
         await closeCodeActions(page);
+    },
+    async 'device-only-gallery' (page) {
+        await chooseMachine(page, 'atmega168p');
+        const quick = await examples(page, 'micro:bit First Lesson');
+        assert.equal(await quick.getByTestId('bw-catalog-item').count(), 0);
+        await page.keyboard.press('Escape');
+        const robots = await examples(page, 'Obstacle Avoidance');
+        assert.equal(await robots.getByTestId('bw-catalog-item').count(), 0);
+        await page.keyboard.press('Escape');
+        await chooseMachine(page, 'microbit');
+        await load(page, 'micro:bit First Lesson');
+        await code(page).getByText(/show pattern/).first().waitFor();
+    },
+    async 'calliope-touch' (page) {
+        await chooseMachine(page, 'calliopemini');
+        await selectCodeLanguage(page, '🐍 Py');
+        await load(page, 'Light a pixel by touching P0');
+        await page.getByTestId('bw-code-primary-run').click();
+        const sim = page.locator('iframe[src*="microbit-sim"]').first();
+        const frame = sim.contentFrame();
+        const center = frame.locator('#LEDsOn > *').nth(12);
+        const assertCenter = async lit => {
+            await center.waitFor({state: 'attached'});
+            const iframe = await sim.elementHandle();
+            const child = await iframe.contentFrame();
+            await child.waitForFunction(expected => {
+                const pixel = document.querySelectorAll('#LEDsOn > *')[12];
+                if (!pixel) return false;
+                const style = getComputedStyle(pixel);
+                return (style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0.05) === expected;
+            }, lit);
+        };
+        const touch = value => sim.evaluate((element, level) =>
+            element.contentWindow.postMessage({kind: 'set_value', id: 'pin0', value: level}, '*'), value);
+        await assertCenter(false);
+        await touch(1);
+        await assertCenter(true);
+        await touch(0);
+        await assertCenter(false);
+    },
+    async 'eater-via-mask' (page) {
+        await chooseMachine(page, 'eater6502');
+        await selectCodeLanguage(page, '🔧 C');
+        await load(page, 'Drive a 6502 VIA port from C');
+        await circuit(page).waitFor();
+        await page.getByTestId('bw-run-direct-c').filter({visible: true}).first().click();
+        await page.waitForFunction(() => {
+            const board = window.__circuit?.board;
+            return board?.getLeds().filter(id => board.ledBrightnessNow(id) > 0.02).sort().join() === 'led1,led3,led5';
+        });
     }
 };
 let failures = 0;
