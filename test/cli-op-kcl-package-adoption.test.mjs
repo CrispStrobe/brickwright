@@ -1,3 +1,4 @@
+import {findings} from '../scripts/pin-packages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
@@ -6,24 +7,14 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const cuiPin = 'ced511b721f079edc2336d127be18885265d681c';
-const boardPin = 'bc3681964458d9653661708383f084ba69412a71';
 const cli = path.join(root, 'node_modules/bw-circuit-ui/bin/bwc.mjs');
 const env = {...process.env}; delete env.BW_BOARD;
 const run = (file, prefix = []) => spawnSync(process.execPath,
     [...prefix, cli, 'op', file, '--kcl', '--json'],
     {cwd: root, env, encoding: 'utf8', timeout: 30000});
 
-test('static KCL adoption binds exact CUI pin and keeps the reviewed Board unchanged', () => {
-    const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json')));
-    assert.equal(pins['bw-circuit-ui'], cuiPin);
-    assert.equal(pins['bw-board'], boardPin);
-    const pkg = JSON.parse(readFileSync(path.join(root, 'package.json')));
-    const lock = JSON.parse(readFileSync(path.join(root, 'package-lock.json')));
-    for (const [name, sha] of [['bw-board', boardPin], ['bw-circuit-ui', cuiPin]]) {
-        assert.equal(pkg.devDependencies[name], `github:CrispStrobe/${name}#${sha}`);
-        assert.ok(lock.packages[`node_modules/${name}`].resolved.endsWith(`#${sha}`));
-    }
+test('static KCL adoption uses the reviewed engine and UI pins', () => {
+    assert.deepEqual(findings(), [], 'The dependency lock follows the reviewed package pins');
     assert.equal(JSON.parse(readFileSync(path.join(root, 'node_modules/bw-circuit-ui/package.json'))).name,
         'bw-circuit-ui');
 });

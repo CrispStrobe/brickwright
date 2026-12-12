@@ -1,3 +1,4 @@
+import {findings} from '../scripts/pin-packages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
@@ -8,8 +9,6 @@ import {pathToFileURL} from 'node:url';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 
 const root=path.resolve(import.meta.dirname,'..');
-const boardPin='bc3681964458d9653661708383f084ba69412a71';
-const packageSpec=`github:CrispStrobe/bw-board#${boardPin}`;
 const fixture=JSON.parse(readFileSync(path.join(root,'test/fixtures/adp7118-fixed-regulator.json'),'utf8'));
 const terminals=['vout_1','vout_2','sense_adj','gnd','en','ss','vin_7','vin_8'];
 const near=(a,b,tolerance,label)=>assert.ok(Math.abs(a-b)<=tolerance,`${label}: ${a} versus ${b}`);
@@ -97,13 +96,7 @@ async function installedCircuit(R,C){
 }
 
 test('limiter adoption selects the exact pinned installed package rather than a board override',()=>{
-    const pins=JSON.parse(readFileSync(path.join(root,'vendor-pins.json'),'utf8'));
-    assert.equal(pins['bw-board'],boardPin);
-    assert.equal(pins['bw-circuit-ui'],'ced511b721f079edc2336d127be18885265d681c');
-    const pkg=JSON.parse(readFileSync(path.join(root,'package.json'),'utf8'));
-    assert.equal(pkg.devDependencies['bw-board'],packageSpec);
-    const lock=JSON.parse(readFileSync(path.join(root,'package-lock.json'),'utf8'));
-    assert.ok(lock.packages['node_modules/bw-board'].resolved.endsWith(`#${boardPin}`));
+    assert.deepEqual(findings(), [], 'The dependency lock follows the reviewed package pins');
 });
 
 // bw-board ROUND 3 (a685b22): the default profile (interactive-v2) scales its

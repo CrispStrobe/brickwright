@@ -1,3 +1,4 @@
+import {findings} from '../scripts/pin-packages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,9 +18,7 @@ const outputVoltage = (circuit, channel) => {
 };
 
 test('the pinned packages expose a truthful LM324 face and four live channels', async () => {
-    const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], 'bc3681964458d9653661708383f084ba69412a71');
-    assert.equal(pins['bw-circuit-ui'], 'ced511b721f079edc2336d127be18885265d681c');
+    assert.deepEqual(findings(), [], 'The dependency lock follows the reviewed package pins');
 
     const sidecar = JSON.parse(readFileSync(
         path.join(root, 'node_modules/bw-circuit-ui/src/parts-data/lm324.json'), 'utf8'));
