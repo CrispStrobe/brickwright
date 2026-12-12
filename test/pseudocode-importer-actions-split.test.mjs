@@ -151,3 +151,45 @@ test('a retro frame failure clears the Controller or inline screen and reports t
         assert.equal(releases, mountController ? 1 : 0);
     }
 });
+
+test('compiled board BASIC exports C without replacing the authored BASIC draft', async () => {
+    for (const [device, profile, standard] of [['pico', 'bbc-c99', 'C99'], ['stc89c52rc', 'bbc-c89', 'C89']]) {
+        const downloads = [];
+        const {compileCrispBasic} = runInNewContext(`({${regions.get('compileCrispBasic')}})`, {
+            AbortController,
+            basicCompilerTarget: target => target,
+            prepareCompiledBasic: async ({source, device: target}) => {
+                assert.equal(source, 'PRINT 42');
+                assert.equal(target, device);
+                return {c: 'int main(void) { return 0; }', target, standard};
+            },
+            CRISPBASIC_SPECTRUM_TARGET: 'zx-spectrum-rom'
+        });
+        const document = {lang: 'basic', revision: 1};
+        const editor = {
+            props: {},
+            state: {lang: 'basic', codeDocument: document},
+            L: {basicC99Compiling: 'Compiling', basicC99Ready: 'C ready'},
+            selectedBasicProfile: () => ({id: profile, compiled: true}),
+            activeCode: () => 'PRINT 42',
+            basicGenerationPlaceholder: () => false,
+            codeDevice: () => device,
+            codeProblemContext () {},
+            codeDocumentSnapshot: () => document,
+            beginCodeProblems () {},
+            setState (update, done) {
+                Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
+                done?.();
+            },
+            saveBlob (text, name, mime, {isCurrent}) {
+                assert.equal(isCurrent(), true);
+                downloads.push({text, name, mime});
+            }
+        };
+        await compileCrispBasic.call(editor, {download: true});
+        assert.deepEqual(downloads, [{text: 'int main(void) { return 0; }', name: `${device}-basic.c`, mime: 'text/x-c'}]);
+        assert.equal(editor.state.codeDocument, document);
+        assert.equal(editor.state.lang, 'basic');
+        assert.equal(editor.state.status, 'C ready');
+    }
+});

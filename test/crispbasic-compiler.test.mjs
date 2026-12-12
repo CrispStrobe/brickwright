@@ -11,7 +11,7 @@ import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-doc
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const source = readPseudocodeImporterSource();
-const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {',
+const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false, download = false} = {}) {',
     'cancelBasicCompilation () {', 'syncCodeRunRoute () {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');
 const c = '/* CrispBASIC C99 target: arduino-uno */\nint main(void) { return 0; }\n';

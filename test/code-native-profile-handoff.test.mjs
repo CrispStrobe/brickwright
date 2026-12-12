@@ -55,7 +55,7 @@ const methods = [
     'closeCrispBasicScreen () {',
     'closeBbcZ80Screen () {',
     'directBasicKey (event) {',
-    'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
+    'async compileCrispBasic ({runOnBoard = false, chooseTarget = false, download = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace(/import\(\/\* webpackChunkName: "bw-board" \*\/ 'bw-board\/(bbc-z80|basic-machine)-runner\.js'\)/g,
         (_match, runner) => `loadRetroBasicModule('${runner}')`)

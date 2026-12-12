@@ -16,21 +16,27 @@ import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
+import {createDebugTarget} from 'bw-board/debug-target-factory.js';
+import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js';
 
 const [path, device, option] = process.argv.slice(2);
 const z80 = device === 'z80';
+const microbit = device === 'microbit-v2';
 const avr = device === 'uno' || device === 'nano';
 const g030 = device === 'stm32g030';
-assert.ok(path && (device === 'stm32f030' || g030 || avr || z80) && (!option || option === '--faults'),
-    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80 [--faults]');
-const program = avr ? parseIntelHex(await readFile(path, 'utf8')) : await readFile(path);
-assert.ok(program.length > 8 && program.length <= (z80 ? 0xfeff : (avr || g030 ? 32 : 16) * 1024));
-const platform = z80 ? 'z80' : avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
+assert.ok(path && (device === 'stm32f030' || g030 || avr || z80 || microbit) && (!option || option === '--faults'),
+    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80|microbit-v2 [--faults]');
+const firmware = await readFile(path);
+const program = avr ? parseIntelHex(firmware.toString('utf8')) :
+    microbit ? labwiredFirmwareImage({bytes: firmware}, 'microbit_v2').image : firmware;
+const maxProgramSize = z80 ? 0xfeff : (microbit ? 512 : avr || g030 ? 32 : 16) * 1024;
+assert.ok(program.length > 8 && program.length <= maxProgramSize);
+const platform = microbit ? 'microbit-v2' : z80 ? 'z80' : avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
 const fixture = JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${platform}-i2c-peripherals/${avr ? device : 'circuit'}.json`,
     import.meta.url), 'utf8'));
 const createAdapter = g030 ? createStm32G0Adapter : createStm32F0Adapter;
-const pins = z80 ? ['buffer.1a1', 'buffer.1a0'] : avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
+const pins = microbit ? ['p0', 'p1'] : z80 ? ['buffer.1a1', 'buffer.1a0'] : avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
 const drivers = z80 ? ['latch.Q4', 'latch.Q5'] : pins;
 let z80Config;
 if (z80) {
@@ -39,7 +45,10 @@ if (z80) {
     assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
     z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
 }
-const controller = avr ? 'avr' : 'stm32';
+const controller = microbit ? 'mcu' : avr ? 'avr' : 'stm32';
+const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
+const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
+if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
@@ -50,7 +59,7 @@ function fixtureWithFault(pin) {
         // and both supply domains without the unused peripheral load.
         if (!z80) {
             const required = new Set(['VCC', 'GND', 'supply3v3', 'stm32', 'level', 'expander',
-            'avr', 'sclPullup', 'sdaPullup', 'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
+            'avr', 'mcu', 'sclPullup', 'sdaPullup', 'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
             data.parts = data.parts.filter(part => required.has(part.id));
             data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
         }
@@ -65,12 +74,16 @@ function fixtureWithFault(pin) {
     return data;
 }
 
-function replay(pin, release = false) {
+async function replay(pin, release = false) {
     const {board, netlistError} = Circuit.fromJSON(fixtureWithFault(pin));
     assert.equal(netlistError, null);
-    const adapter = avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program}) :
+    const labwired = microbit ? await createDebugTarget('labwired', {
+        wasm, board, firmware: program, firmwareAddress: 0, chipKind: 'microbit_v2', clockHz: 64_000_000
+    }) : null;
+    if (labwired) assert.deepEqual(labwired.refusals, []);
+    const adapter = labwired?.adapter ?? (avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program}) :
         z80 ? createZ80Adapter({config: z80Config, cpm: {com: new Uint8Array(program)}}) :
-            createAdapter({program: new Uint8Array(program)});
+            createAdapter({program: new Uint8Array(program)}));
     const trace = [];
     let output = '';
     let released = false;
@@ -80,7 +93,8 @@ function replay(pin, release = false) {
     const complete = /I2C[ -](OK|HELD|ERROR)[^\r\n]*\r?\n/;
     adapter.onSerial(byte => {
         output += String.fromCharCode(byte);
-        if (byte === 10 && complete.test(output)) terminalAtUs ??= Number(adapter.timeNs()) / 1000;
+        if (byte === 10 && complete.test(output))
+            terminalAtUs ??= Number(microbit ? board.getTime() : adapter.timeNs()) / 1000;
     });
     board.setPower(true);
     if (pin) board.setControl('hold', 1);
@@ -91,19 +105,22 @@ function replay(pin, release = false) {
             trace.push({scl, sda, time: Number(board.getTime()) / 1000});
     }
     sample();
-    adapter.attachBoard({
+    const advanceBoard = board.advanceTo.bind(board);
+    const deviceDeadline = board.dueDeviceDeadline.bind(board);
+    const setBoardPin = board.setPin;
+    const circuitPins = {
         advanceTo(t) {
             // The first bus attempt must time out before the hold goes away.
             if (release && !released && heldUntil(t)) {
-                board.advanceTo(beganAt + 3_000_000n);
+                advanceBoard(beganAt + 3_000_000n);
                 board.setControl('hold', 0);
                 sample();
                 released = true;
             }
-            board.advanceTo(t);
+            advanceBoard(t);
         },
         dueDeviceDeadline(t) {
-            return (release && !released && heldUntil(t)) || board.dueDeviceDeadline(t);
+            return (release && !released && heldUntil(t)) || deviceDeadline(t);
         },
         readPin(pin) { return pins.includes(pin) ? board.readPin(pin) : 0; },
         setPin(pin, mode, high) {
@@ -114,15 +131,32 @@ function replay(pin, release = false) {
             board.setPin(pin, mode, high);
             sample();
         }
-    });
-    const deadlineMs = z80 ? 5000 : pin ? 20 : avr ? 1200 : 500;
-    for (let ms = 0; ms < deadlineMs; ms += 2) {
-        adapter.advanceNs(2_000_000);
-        if (terminalAtUs !== undefined) break;
-        // A CP/M startup error can halt before it reaches the first latch write.
-        if (z80 && adapter.machine.cpu.halted) break;
-        // The preflight completes before the 40 ms LCD power-up delay.
-        if (release && clockFrames(trace, true).some(frame => frame.values[0] === 0x43)) break;
+    };
+    if (labwired) {
+        assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
+        board.advanceTo = circuitPins.advanceTo;
+        board.dueDeviceDeadline = circuitPins.dueDeviceDeadline;
+        board.setPin = (pin, mode, high) => {
+            if (pins.includes(pin))
+                assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C wire high');
+            setBoardPin.call(board, pin, mode, high);
+            if (pins.includes(pin)) sample();
+        };
+        labwired.target.run();
+    } else adapter.attachBoard(circuitPins);
+    const deadlineMs = z80 ? 5000 : pin ? 20 : avr || microbit ? 1200 : 500;
+    try {
+        for (let ms = 0; ms < deadlineMs; ms += 2) {
+            if (labwired) labwired.target.runFor(2_000_000);
+            else adapter.advanceNs(2_000_000);
+            if (terminalAtUs !== undefined) break;
+            // A CP/M startup error can halt before it reaches the first latch write.
+            if (z80 && adapter.machine.cpu.halted) break;
+            // The preflight completes before the 40 ms LCD power-up delay.
+            if (release && clockFrames(trace, true).some(frame => frame.values[0] === 0x43)) break;
+        }
+    } finally {
+        if (labwired) adapter.sim.free();
     }
     if (z80) {
         assert.notEqual(beganAt, undefined, 'Firmware did not initialize the latch');
@@ -206,7 +240,11 @@ function replay(pin, release = false) {
     return {frames: frames.length, repeatedStarts: repeated.length, dacVolts};
 }
 
-const coldBoots = option ? [] : [replay(), replay()];
-const held = pins.map(pin => replay(pin));
-const recovered = pins.map(pin => replay(pin, true));
+const coldBoots = option ? [] : [await replay(), await replay()];
+const held = [];
+const recovered = [];
+for (const pin of pins) {
+    held.push(await replay(pin));
+    recovered.push(await replay(pin, true));
+}
 console.log(JSON.stringify({coldBoots, held, recovered}, null, 2));

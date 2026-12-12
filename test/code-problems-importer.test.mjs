@@ -10,7 +10,7 @@ import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const importer = readPseudocodeImporterSource();
-const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {',
+const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false, download = false} = {}) {',
     'cancelBasicCompilation () {', 'syncCodeRunRoute () {', 'activeCode () {',
     'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(importer, signature)).join('\n');

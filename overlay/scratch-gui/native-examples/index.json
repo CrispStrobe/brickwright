@@ -3080,6 +3080,111 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-microbit-v2-i2c-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 5 V I²C peripherals · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 5-V-I²C-Peripherie · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-i2c-peripherals/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 5 V I²C peripherals · CrispBASIC",
+      "de": "CrispLib micro:bit V2 5-V-I²C-Peripherie · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-i2c-peripherals/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-peripherals-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 5 V I²C peripherals · CrispLogo",
+      "de": "CrispLib micro:bit V2 5-V-I²C-Peripherie · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-i2c-peripherals/logo.hex",
+      "intro": "crisplib-microbit-v2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 5 V I²C peripherals · Cowgol",
+      "de": "CrispLib micro:bit V2 5-V-I²C-Peripherie · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-i2c-peripherals/cowgol.hex",
+      "intro": "crisplib-microbit-v2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-i2c-peripherals-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 5 V I²C peripherals · ACK Pascal",
+      "de": "CrispLib micro:bit V2 5-V-I²C-Peripherie · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "rom": "crisplib-microbit-v2-i2c-peripherals/pascal.hex",
+      "intro": "crisplib-microbit-v2-i2c-peripherals/intro.md",
+      "introDE": "crisplib-microbit-v2-i2c-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-microbit-v2-sensor-snapshots-ack-basic",
     "title": {
       "en": "CrispLib micro:bit V2 I²C sensor snapshots · ACK EM BASIC",

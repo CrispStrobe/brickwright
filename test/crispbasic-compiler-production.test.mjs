@@ -13,7 +13,7 @@ import test from 'node:test';
 import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
 import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
-import {openCodeActions, selectCodeLanguage} from '../scripts/lib-code-actions.mjs';
+import {openCodeActions} from '../scripts/lib-code-actions.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const source = readFileSync(join(root, 'scripts/verify-crispbasic-production.mjs'), 'utf8');
@@ -57,7 +57,11 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 ok: () => true, body: async () => name === corruptModule ? Buffer.concat([bytes, Buffer.from('\n')]) : bytes};
             for (const callback of responses) callback(response);
         }
-        lang = 'c'; status = 'C99 source is ready. The original BASIC is retained.';
+        status = 'C99 source is ready. The original BASIC is retained.';
+        assert.equal(typeof pendingDownload, 'function');
+        pendingDownload({suggestedFilename: () => 'arduino-uno-basic.c', saveAs: filename => writeFile(filename, generated)});
+        pendingDownload = null;
+        events.push('download:.c');
     };
     const page = {
         locator(selector) {
@@ -82,7 +86,8 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
             };
             if (id === 'bw-basic-profile') return {
                 async selectOption(value) { events.push(`profile:${value}`); profile = value; },
-                async inputValue() { return profile; }
+                async inputValue() { return profile; },
+                async isVisible() { return lang === 'basic'; }
             };
             if (id === 'bw-code-actions-trigger') return {
                 async count() { return 1; },
@@ -107,17 +112,6 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 }
             };
             if (id === 'bw-crispbasic-diagnostic') return {async count() { return 0; }};
-            if (id === 'bw-lang-row') return {
-                async waitFor() {},
-                getByRole(role, options) {
-                    assert.equal(role, 'button');
-                    assert.deepEqual(options, {name: '📺 BAS', exact: true});
-                    return {
-                        async isVisible() { return true; },
-                        async click() { assert.equal(lang, 'c'); events.push('tab:BASIC'); lang = 'basic'; }
-                    };
-                }
-            };
             throw new Error(`unexpected control ${id}`);
         },
         getByText(text, options) {
@@ -126,10 +120,10 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 if (text === 'File') { fileMenu = true; return; }
                 assert.equal(text, 'Save code as…'); assert.equal(fileMenu, true); fileMenu = false;
                 assert.equal(typeof pendingDownload, 'function');
-                const extension = lang === 'c' ? '.c' : '.bas';
-                events.push(`save:${extension}`);
-                pendingDownload({suggestedFilename: () => `program${extension}`,
-                    saveAs: filename => writeFile(filename, lang === 'c' ? generated : retainedOverride ?? authored)});
+                assert.equal(lang, 'basic');
+                events.push('save:.bas');
+                pendingDownload({suggestedFilename: () => 'program.bas',
+                    saveAs: filename => writeFile(filename, retainedOverride ?? authored)});
                 pendingDownload = null;
             }};
         },
@@ -157,7 +151,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
         assert.equal(_page, page); assert.match(status, expected, 'the public Compile BASIC click must complete first');
     };
     const bindings = {assert, createHash, readFile, resolve, pathToFileURL, root, build, artifacts, origin,
-        codeTab, editSource, openCodeActions, selectCodeLanguage, waitForCodeStatus};
+        codeTab, editSource, openCodeActions, waitForCodeStatus};
     const run = new Function(...Object.keys(bindings), `${script}\nreturn compileBasicInEditor;`)(...Object.values(bindings));
     return {run: () => run(page, evidence, record), events, omittedModules, record, manifest};
 }
@@ -174,7 +168,7 @@ test('the public compiler proof checks all loaded locked bytes, complete C downl
     const f = await fixture(t);
     await f.run();
     assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'edit:BASIC', 'menu:open',
-        'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
+        'click:Compile BASIC', 'download:.c', 'save:.bas']);
     assert.equal(f.record.compiler.commit, f.manifest.source.commit);
     assert.deepEqual(f.record.compiler.modules.map(entry => entry.path).sort(),
         Object.keys(f.manifest.files).filter(isCompilerAsset).sort());

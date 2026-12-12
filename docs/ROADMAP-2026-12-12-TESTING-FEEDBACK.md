@@ -70,6 +70,11 @@ Done when: switching machine (or closing the machine's run) removes a screen
 face the mirror created; the red X removes a face the user placed, in play and
 edit mode; a regression test covers both.
 
+Controller screen faces release a physical key through the input route that
+received its press. Entering edit mode, switching the input owner, or handing
+focus to the Code input form releases held inputs. A Chromium component check
+covers Shift, joystick toggling, and mode and session changes.
+
 **B4 — The Code profile selector must not offer a route that cannot run.**
 The profile list is static; only profiles that need a source target are hidden.
 A board therefore offers "BBC BASIC (compiled C99)" with no Run button because
@@ -78,6 +83,11 @@ Done when: every profile declares its run route, the selector offers it only
 when that route is available in this build (endpoint set, toolchain allowed,
 target supported), and a table test walks machines × languages asserting
 "offered implies runnable".
+
+The C99 and C89 board BASIC profiles now use the same firmware availability
+check in Code, its toolbar, and the language and compiler matrices. When a
+firmware compiler is absent or disallowed, these profiles are marked as
+source export and keep the C download available.
 
 **B5 — Machine × language audit.**
 Walking the matrix found: Intel 8086 (DOS bench) runs with no output and no
