@@ -162,7 +162,7 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d']) {
+    for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots']) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);

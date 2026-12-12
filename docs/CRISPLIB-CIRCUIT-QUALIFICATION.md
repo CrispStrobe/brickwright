@@ -994,6 +994,38 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/
 
 [Wiring, build commands, and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-sensors.md)
 
+## Z80/CP/M I²C sensor snapshots
+
+Open **Circuit → Examples** and search for **CrispLib Z80 I²C sensor
+snapshots**. Select a language, switch to **Sim mode**, and open the
+Controller’s serial console. Each native CP/M program prints `SENSOR OK`
+after verifying readings from the TCS34725, INA219, MPU6050, VEML7700, and
+SGP30 on the displayed circuit.
+
+The wired replay loads each image on the 7.3728 MHz Z80, reads the bus
+through the `$41` buffer, and checks the `$40` latch. All five programs
+passed two cold boots, a wrong color-sensor ID, a missing ready flag, and
+two independently corrupted SGP30 CRCs. The VEML7700 clock periods were
+27.3–46.4 µs. The SGP30 command-to-read interval was 25.631 ms.
+
+| CP/M program | SHA-256 |
+| --- | --- |
+| [ack-basic](../overlay/scratch-gui/native-examples/crisplib-z80-sensor-snapshots/ack-basic.com) | `75e8ffb312a973ae522877fab46654c2ec9041052d7dbd2fe1bbc367b8dc096f` |
+| [crispbasic](../overlay/scratch-gui/native-examples/crisplib-z80-sensor-snapshots/crispbasic.com) | `59a47dfe75f3fcf6f8369cde466b3d3a14382ea550ca4537eef55759e3634692` |
+| [logo](../overlay/scratch-gui/native-examples/crisplib-z80-sensor-snapshots/logo.com) | `9a3e043448473139e0e36ea92ecbb40a8f12171fce30080549f7718994e24218` |
+| [cowgol](../overlay/scratch-gui/native-examples/crisplib-z80-sensor-snapshots/cowgol.com) | `b9e5f9e9b40de300d09ac458d9f27dd1dda3843254b339c696932d0f5c213e2f` |
+| [pascal](../overlay/scratch-gui/native-examples/crisplib-z80-sensor-snapshots/pascal.com) | `4870c388c86a26df8f5d6ffd2462518d85ed11bc0ea59a505429b79eb3264a4b` |
+
+```sh
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-sensor-snapshots.mjs z80 \
+    "overlay/scratch-gui/native-examples/crisplib-z80-sensor-snapshots/$consumer.com"
+done
+node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/ --snapshots
+```
+
+[Sensor wiring, named APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-sensor-snapshots.md)
+
 ## STM32F030 native SPI and I²C
 
 Five Cortex-M0 flash images run against the same
