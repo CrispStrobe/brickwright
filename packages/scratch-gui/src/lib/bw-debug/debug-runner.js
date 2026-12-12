@@ -2491,7 +2491,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         const stc = projectStc(null);
-        const device = String(stc?.device || '').toLowerCase();
+        const wiredBoard = userFirmware?.wiredBoard;
+        const device = String((wiredBoard && userFirmware.device) || stc?.device || '').toLowerCase();
         const isAvr = ['arduino-uno', 'arduino-nano', 'atmega328p'].includes(device);
         const chipKind = isAvr ? 'arduino_uno'
             : device === 'stm32f030' ? 'stm32f030'
@@ -2509,9 +2510,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         const clockHz = built.f_cpu || built.clockHz || chip.clockHz;
 
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl(isAvr ? 5.0 : 3.3);
-        board.setNetlist(netlist.parts, netlist.nets);
+        if (wiredBoard) {
+            const error = wiredCircuitError(wiredBoard, device, userFirmware.wiredCircuitCurrent);
+            if (error) throw error;
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl(isAvr ? 5.0 : 3.3);
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         if (!publishRunBoard()) return null;
 
@@ -2538,7 +2545,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         let lwTarget, lwAdapter, refusals;
         try {
             ({ target: lwTarget, adapter: lwAdapter, refusals } = await createDebugTarget('labwired', {
-                wasm, board, firmware: program, firmwareAddress: built.firmwareAddress,
+                wasm, board: wiredBoard ? boardAtClockOrigin(board) : board,
+                firmware: program, firmwareAddress: built.firmwareAddress,
                 // An nRF .hex's UICR words, loaded beside the image: the MBR
                 // reads them at reset (labwired-firmware.js).
                 extraSegments: built.extraSegments,
@@ -2576,7 +2584,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             ...(refusals || []).map(r => `${r.subject}: ${r.reason}`)
         ];
 
-        return finishLabwiredAttach(lwTarget, lwAdapter, program.length, stc.pins || [], createDebugSession);
+        return finishLabwiredAttach(lwTarget, lwAdapter, program.length, stc?.pins || [], createDebugSession);
     }
 
 
@@ -4956,7 +4964,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     bytes: bytes.length, f_cpu: null, format: isElf ? 'elf' : 'uf2' };
             }
             // Otherwise the project's own device on its bench.
-            const device = String(projectStc(null)?.device || '').toLowerCase();
+            const device = String((fw.wiredBoard && fw.device) || projectStc(null)?.device || '').toLowerCase();
             const chipKind = device === 'microbit' || device === 'microbit-v2' ? 'microbit_v2'
                 : ['pybadge', 'pybadge-lc', 'samd51', 'arcade'].includes(device) ? 'pybadge'
                     : device === 'stm32f030' ? 'stm32f030'

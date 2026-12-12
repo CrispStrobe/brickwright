@@ -2467,6 +2467,76 @@
       "artwork": "9331ba573ea9a6dc942cfe014cd71a84db64c2cd8bb57722e49932cfa2464c06.svg",
       "bytes": 16165
     },
+    "crisplib-microbit-v2-button-led-ack-basic": {
+      "source": "crisplib-microbit-v2-button-led/circuit.json",
+      "input": "719cea0a4500ab304cf098c966fa83d707fa544e2dae9b18de649990c9c030cc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
+      "bytes": 3899
+    },
+    "crisplib-microbit-v2-button-led-cowgol": {
+      "source": "crisplib-microbit-v2-button-led/circuit.json",
+      "input": "719cea0a4500ab304cf098c966fa83d707fa544e2dae9b18de649990c9c030cc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
+      "bytes": 3899
+    },
+    "crisplib-microbit-v2-button-led-crispbasic": {
+      "source": "crisplib-microbit-v2-button-led/circuit.json",
+      "input": "719cea0a4500ab304cf098c966fa83d707fa544e2dae9b18de649990c9c030cc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
+      "bytes": 3899
+    },
+    "crisplib-microbit-v2-button-led-logo": {
+      "source": "crisplib-microbit-v2-button-led/circuit.json",
+      "input": "719cea0a4500ab304cf098c966fa83d707fa544e2dae9b18de649990c9c030cc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
+      "bytes": 3899
+    },
+    "crisplib-microbit-v2-button-led-pascal": {
+      "source": "crisplib-microbit-v2-button-led/circuit.json",
+      "input": "719cea0a4500ab304cf098c966fa83d707fa544e2dae9b18de649990c9c030cc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
+      "bytes": 3899
+    },
+    "crisplib-microbit-v2-l293d-ack-basic": {
+      "source": "crisplib-microbit-v2-l293d/circuit.json",
+      "input": "8db04ac610b321337aafe50bb7b6c33c2fd5cf2e7379542274eb789242f6c2c5",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "dab5bb3336c4ce849f49474e0d680c3d89146fa338f6cf92a512e03247d90376.svg",
+      "bytes": 7829
+    },
+    "crisplib-microbit-v2-l293d-cowgol": {
+      "source": "crisplib-microbit-v2-l293d/circuit.json",
+      "input": "8db04ac610b321337aafe50bb7b6c33c2fd5cf2e7379542274eb789242f6c2c5",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "dab5bb3336c4ce849f49474e0d680c3d89146fa338f6cf92a512e03247d90376.svg",
+      "bytes": 7829
+    },
+    "crisplib-microbit-v2-l293d-crispbasic": {
+      "source": "crisplib-microbit-v2-l293d/circuit.json",
+      "input": "8db04ac610b321337aafe50bb7b6c33c2fd5cf2e7379542274eb789242f6c2c5",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "dab5bb3336c4ce849f49474e0d680c3d89146fa338f6cf92a512e03247d90376.svg",
+      "bytes": 7829
+    },
+    "crisplib-microbit-v2-l293d-logo": {
+      "source": "crisplib-microbit-v2-l293d/circuit.json",
+      "input": "8db04ac610b321337aafe50bb7b6c33c2fd5cf2e7379542274eb789242f6c2c5",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "dab5bb3336c4ce849f49474e0d680c3d89146fa338f6cf92a512e03247d90376.svg",
+      "bytes": 7829
+    },
+    "crisplib-microbit-v2-l293d-pascal": {
+      "source": "crisplib-microbit-v2-l293d/circuit.json",
+      "input": "8db04ac610b321337aafe50bb7b6c33c2fd5cf2e7379542274eb789242f6c2c5",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "dab5bb3336c4ce849f49474e0d680c3d89146fa338f6cf92a512e03247d90376.svg",
+      "bytes": 7829
+    },
     "crisplib-motor": {
       "source": "static/code-examples/crisplib-motor-bench.json",
       "input": "eb6716dd1f5828645ab7b85db465e07bd4a6bb6e2129bc57bd80260987c4c60d",

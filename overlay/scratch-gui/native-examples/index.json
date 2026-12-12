@@ -2198,5 +2198,205 @@
       "intro": "crisplib-stc89-l293d/intro.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 Taster und LED · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · CrispBASIC",
+      "de": "CrispLib micro:bit V2 Taster und LED · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · CrispLogo",
+      "de": "CrispLib micro:bit V2 Taster und LED · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/logo.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · Cowgol",
+      "de": "CrispLib micro:bit V2 Taster und LED · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/cowgol.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-button-led-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 button and LED · ACK Pascal",
+      "de": "CrispLib micro:bit V2 Taster und LED · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 2,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-button-led/circuit.json",
+      "rom": "crisplib-microbit-v2-button-led/pascal.hex",
+      "intro": "crisplib-microbit-v2-button-led/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · CrispBASIC",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · CrispLogo",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/logo.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · Cowgol",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/cowgol.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-l293d-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 L293D motor control · ACK Pascal",
+      "de": "CrispLib micro:bit V2 L293D-Motorsteuerung · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-l293d/circuit.json",
+      "rom": "crisplib-microbit-v2-l293d/pascal.hex",
+      "intro": "crisplib-microbit-v2-l293d/intro.md"
+    },
+    "kind": "circuit"
   }
 ]

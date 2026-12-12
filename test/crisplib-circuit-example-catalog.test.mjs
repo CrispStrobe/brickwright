@@ -97,6 +97,38 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
     }
 });
 
+test('the micro:bit V2 gallery packages five native images on each wired breakout', async () => {
+    const {labwiredFirmwareImage} = await import('../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js');
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    for (const part of ['button-led', 'l293d']) {
+        const prefix = `crisplib-microbit-v2-${part}`;
+        const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
+        const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+        assert.equal(entries.length, languages.size);
+        for (const row of entries) {
+            assert.ok(languages.delete(row.id.slice(prefix.length + 1)));
+            assert.equal(row.firmwareChip, 'nrf52833');
+            const example = circuitGalleryExample(row);
+            assert.deepEqual(example.targets, ['microbit']);
+            assert.equal(example.files.circuit, `${prefix}/circuit.json`);
+            const circuit = JSON.parse(await readFile(new URL(example.files.circuit, root), 'utf8'));
+            assert.equal(circuit.parts.find(item => item.id === 'mcu').kind, 'microbit_breakout');
+            const text = await readFile(new URL(example.files.rom, root), 'utf8');
+            const {image, address} = labwiredFirmwareImage({text}, 'microbit_v2');
+            const vector = new DataView(image.buffer, image.byteOffset, image.byteLength);
+            assert.equal(address, 0);
+            assert.equal(vector.getUint32(0, true), 0x20020000);
+            const reset = vector.getUint32(4, true);
+            assert.ok((reset & 1) && reset < image.length);
+            assert.equal(artwork.circuits[row.id].source, example.files.circuit);
+            await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+        }
+    }
+});
+
 test('the Circuit gallery packages five Z80 COM images and artwork for each wired bench', async () => {
     const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
