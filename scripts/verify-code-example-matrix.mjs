@@ -91,6 +91,8 @@ const rows = shards[shardIndex - 1].rows.sort((a, b) => routeKey(a).localeCompar
 const library = await import(join(GUI, 'src/lib/code-example-library.js'));
 const {asmExamplesFor} = await import(join(GUI, 'src/lib/bw-asm/examples.js'));
 const sources = new Map(library.examplesForCode.map(example => [example.id, example.source]));
+const robotGalleryExamples = new Map(library.examplesForCode.filter(example => example.origin === 'robots')
+    .map(example => [example.id, example]));
 const sourceFor = async (example, {language, machine}) => {
     if (typeof sources.get(example.id) === 'string') return sources.get(example.id);
     const asm = asmExamplesFor(machine).find(item => item.id === example.id);
@@ -535,7 +537,10 @@ async function loadExample (page, row, example) {
 
 const editorText = (page, wide) => page.evaluate(wide => {
     const content = document.querySelector('[data-testid=bw-code-editor] .cm-content');
-    const view = content?.cmView?.view || content?.cmView?.rootView?.view;
+    // CodeMirror renders only the viewport. Read the editor document even
+    // when the identifying lines are below the fold. The pinned view uses
+    // the same tile root in EditorView.findFromDOM.
+    const view = content?.cmTile?.root?.view || content?.cmView?.view || content?.cmView?.rootView?.view;
     const doc = view?.state?.doc?.toString?.();
     const areas = [...document.querySelectorAll('[data-testid=bw-code-editor] textarea, [data-kim1-source], [data-testid*=source] textarea')]
         .map(node => node.value || node.textContent || '').join('\n');
@@ -658,6 +663,38 @@ async function simulatorLeds (page) {
     return out;
 }
 
+async function exerciseMicrobitTilt (page) {
+    const widget = page.getByTestId('bw-controller-microbit-widget');
+    const toggle = widget.getByTestId('bw-microbit-sensors-toggle');
+    await toggle.waitFor();
+    if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+    const axis = widget.getByTestId('bw-microbit-sensor-accelerometerX');
+    const frame = await (await widget.getByTestId('bw-microbit-iframe').elementHandle()).contentFrame();
+    const expectPixel = index => frame.waitForFunction(expected => {
+        const pixels = Array.from(document.querySelectorAll('#LEDsOn > *'));
+        if (pixels.length !== 25) return false;
+        return pixels.every((pixel, index) => {
+            const style = getComputedStyle(pixel);
+            const lit = style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0.05;
+            return lit === (index === expected);
+        });
+    }, index, {timeout: 10000}).catch(async cause => {
+        throw new Error(`Tilt at ${await axis.inputValue()}: expected pixel ${index}, saw ${JSON.stringify(await simulatorLeds(page))}`, {cause});
+    });
+    const reset = widget.getByTestId('bw-microbit-sensors-reset');
+    await expectPixel(-1);
+    try {
+        // The simulator SVG orders the LEDs by column, then row.
+        await axis.press('End');
+        await expectPixel(22);
+        await axis.press('Home');
+        await expectPixel(2);
+    } finally {
+        await reset.click();
+    }
+    await expectPixel(-1);
+}
+
 const avrButtonIds = new Set(['avr-input-follow', 'avr-button-latch']);
 
 async function wireAvrButton (page, machine) {
@@ -743,8 +780,18 @@ async function exerciseArduinoRelease (page) {
         } finally {
             board.setControl('input-button', 0);
         }
-        const released = await sample(400, led);
-        return {before, held, released, after: led()};
+        // A simulated millisecond can take longer than wall time when
+        // Chromium is busy. Observe the complete high-to-low pulse.
+        let released = false;
+        const until = performance.now() + 2500;
+        let after;
+        do {
+            after = led();
+            released ||= after;
+            if (released && !after) break;
+            await new Promise(resolve => setTimeout(resolve, 12));
+        } while (performance.now() < until);
+        return {before, held, released, after};
     });
 }
 
@@ -769,6 +816,76 @@ async function glShots (page, {framesOnly = false} = {}) {
     return out;
 }
 
+async function stopRobotAndReturnToCode (page) {
+    const pause = page.getByTestId('bw-sim-lab-pause');
+    if (await pause.isVisible() && await pause.isEnabled()) await pause.click();
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+}
+
+async function runRobotGalleryExample (page, result, example) {
+    await page.getByRole('tab', {name: 'Robots', exact: true, selected: true}).waitFor();
+    await page.waitForFunction(id => {
+        const pane = window.__bwSimLab?._pane;
+        return pane?.state.shipped === id && pane.state.status === 'ready' &&
+            !pane.state.programLoading && pane.hasRobotProgram();
+    }, example.id, {timeout: 30000});
+
+    const initial = await page.evaluate(() => {
+        const {api} = window.__bwSimLab._pane;
+        return Object.fromEntries(api.motors().map(motor => [motor.id, api.encoder(motor.id)?.angleDeg ?? 0]));
+    });
+    result.runAction = 'robot-lab';
+    try {
+        await page.getByTestId('bw-sim-lab-run').click();
+        const motion = await page.waitForFunction(before => {
+            const pane = window.__bwSimLab?._pane;
+            if (!pane?.clock?.installed) return null;
+            for (const [id, initial] of Object.entries(before)) {
+                const angle = pane.api.encoder(id)?.angleDeg;
+                if (Number.isFinite(angle) && Math.abs(angle - initial) > 5) return {id, initial, angle};
+            }
+            return null;
+        }, initial, {timeout: 15000}).then(handle => handle.jsonValue()).catch(() => null);
+        if (!motion) {
+            result.reason = 'empty-output';
+            result.detail = 'Robot Lab opened the requested program but no motor moved during the observation window';
+            return result;
+        }
+        result.status = 'pass';
+        result.evidence = ['motor encoder'];
+        result.motion = motion;
+        return result;
+    } finally {
+        await stopRobotAndReturnToCode(page);
+    }
+}
+
+const rcxPulseExamples = {
+    'rcx-starter-pulse': {port: 'A', direction: 1},
+    'rcx-starter-reverse': {port: 'C', direction: -1}
+};
+
+async function runRcxPulse (page, runButton, result, {port, direction}) {
+    try {
+        await runButton.click();
+        const drive = await page.waitForFunction(({port, direction}) => {
+            const hub = window.__bwSimLab?._pane?.rcxHub();
+            const output = hub?.readDrives().find(drive => drive.port === port);
+            return hub?.status === 'running' && output && Math.sign(output.duty) === direction ? output : null;
+        }, {port, direction}, {timeout: 20000});
+        result.rcxDrive = await drive.jsonValue();
+        await page.waitForFunction(port => {
+            const hub = window.__bwSimLab?._pane?.rcxHub();
+            return hub?.readDrives().find(drive => drive.port === port)?.duty === 0;
+        }, port, {timeout: 5000});
+        result.status = 'pass';
+        result.evidence = ['RCX motor drive returned to zero'];
+        return result;
+    } finally {
+        await stopRobotAndReturnToCode(page);
+    }
+}
+
 // ---------------------------------------------------------------- one case
 async function runCase (page, row, example, previousText) {
     const started = Date.now();
@@ -787,6 +904,12 @@ async function runCase (page, row, example, previousText) {
     if (!loaded) return {...result, reason: 'not-offered', detail: 'no picker or library entry has this id for the route'};
     result.loadedVia = loaded.via;
     if (loaded.via !== 'quick') result.notes.push(`quick picker did not offer ${example.id} for the selected route`);
+    const robot = robotGalleryExamples.get(example.id);
+    if (robot?.machine === row.machine && robot.language === row.language) {
+        await runRobotGalleryExample(page, result, example);
+        result.ms = Date.now() - started;
+        return result;
+    }
     await page.getByTestId('bw-code-examples-picker').waitFor({state: 'hidden', timeout: 30000}).catch(() => {});
     await page.locator('dialog[open]').filter({has: page.getByTestId('bw-catalog-search')}).waitFor({state: 'hidden', timeout: 30000}).catch(() => {});
     const held = await waitForSource(page, lines, previousText, Boolean(TRAINERS[row.language]));
@@ -846,6 +969,12 @@ async function runCase (page, row, example, previousText) {
     if (await runButton.isDisabled()) {
         return {...result, reason: 'never-started', detail: `Run (${result.runAction}) is disabled after loading`};
     }
+    const rcxPulse = row.profile === 'robot-lab-rcx' && rcxPulseExamples[example.id];
+    if (rcxPulse) {
+        await runRcxPulse(page, runButton, result, rcxPulse);
+        result.ms = Date.now() - started;
+        return result;
+    }
     const avrButton = row.language === 'asm' && avrButtonIds.has(example.id);
     const releasePulse = row.language === 'c' && row.machine.startsWith('arduino-') &&
         example.id === 'ino-gpio-release-pulse';
@@ -871,6 +1000,12 @@ async function runCase (page, row, example, previousText) {
     let frameChanged = null, lastFrameSample = 0;
     let sdlStarted = false, sdlBlank = null, lastPanelSample = 0, lastRegisterSample = 0, firstRegisters = null;
     let stimulated = false, serialSent = false;
+    if (row.machine === 'microbit' && example.id === 'microbit-pseudocode-tilt') {
+        await exerciseMicrobitTilt(page);
+        frameChanged = 'microbit-tilt';
+        stimulated = true;
+        result.notes.push('stimulus: tilted both ways then verified the display cleared at neutral');
+    }
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
         if (stopBench) {
