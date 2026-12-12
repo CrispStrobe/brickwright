@@ -3,7 +3,8 @@
 // 512-byte static SRAM budgets. The pin numbers follow the AVR GPIO mapping.
 const lesson = (id, en, de, source, kind = 'simulator') => ({
     id: `basic-atmega168p-c99-${id}`, title: {en, de}, source: source.trim() + '\n',
-    language: 'basic', machine: 'atmega168p', profile: 'source:atmega168p', kind
+    language: 'basic', machine: 'atmega168p', profile: 'source:atmega168p', kind,
+    ...(kind === 'circuit' && {sketchBoardOutput: true, outputLed: 'd13'})
 });
 
 export default [
@@ -13,8 +14,8 @@ PRINT "UART 9600"
 END
 `),
     lesson('integer', 'Add two integer counts', 'Zwei ganzzahlige Zählwerte addieren', `
-N% = 40
-PRINT N% + 2
+REM Add the two integer literals directly to fit in the 16 KiB image.
+PRINT 40 + 2
 END
 `),
     lesson('fraction', 'Print a fractional voltage', 'Eine Spannung mit Nachkommastellen ausgeben', `

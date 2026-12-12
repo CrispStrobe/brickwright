@@ -27,20 +27,36 @@ async function firmwarePort () {
     const uart = adapter.rp2040.uart[0];
     const incoming = [];
     const outgoing = [];
+    let reading = false;
     adapter.onSerial(byte => outgoing.push(byte));
     return {
         async open ({baudRate}) {
             assert.equal(baudRate, 115200);
-            this.writable = new WritableStream({write: bytes => { incoming.push(...bytes); }});
-            this.readable = new ReadableStream({async pull (controller) {
-                while (!outgoing.length) {
-                    await tick();
-                    if (controller.desiredSize !== 1) return;
-                    if (uart.rxFIFO.empty) for (const byte of incoming.splice(0, 16)) uart.feedByte(byte);
-                    adapter.advanceNs(250000);
-                }
-                controller.enqueue(Uint8Array.from(outgoing.splice(0)));
+            reading = true;
+            this.writable = new WritableStream({async write (bytes) {
+                assert.ok(bytes.length <= 16, 'UART write must fit the hardware FIFO');
+                incoming.push(...bytes);
+                // Resolve only when the simulated FIFO accepts this write.
+                while (reading && incoming.length) await tick();
             }});
+            this.readable = new ReadableStream({async pull (controller) {
+                try {
+                    while (!outgoing.length) {
+                        if (!reading) return;
+                        const yieldAt = performance.now() + 2;
+                        do {
+                            if (uart.rxFIFO.empty) for (const byte of incoming.splice(0, 16)) uart.feedByte(byte);
+                            adapter.advanceNs(75000);
+                            assert.equal(adapter.takeResetRequest(), null, 'PicoBB reset during UART replay');
+                        } while (!outgoing.length && performance.now() < yieldAt);
+                        if (!outgoing.length) await tick();
+                    }
+                    controller.enqueue(Uint8Array.from(outgoing.splice(0)));
+                } catch (error) {
+                    reading = false;
+                    throw error;
+                }
+            }, cancel () { reading = false; }});
         },
         async close () { this.closed = true; }
     };
@@ -51,7 +67,7 @@ const emulated = {skip: !process.env.PICOBB_UF2, timeout: 150000};
 test('the Web Serial companion exchanges raw UART bytes with the pinned PicoBB firmware', emulated, async t => {
     const port = await firmwarePort();
     const notes = [];
-    const run = new PicoUart({port, signal: t.signal, profile, onSound: note => notes.push(note),
+    const run = new PicoUart({port, signal: t.signal, profile, pace: tick, onSound: note => notes.push(note),
         update: terminal => {
             if (terminal.output.includes('PLAY') && !terminal.interacted) assert.ok(run.feedKey(139));
         }});
@@ -63,7 +79,11 @@ test('the Web Serial companion exchanges raw UART bytes with the pinned PicoBB f
     assert.deepEqual(notes.map(n => [n.pitch, n.amplitude, n.duration]), [[53, -12, 4]]);
 });
 
-test('one RP2040 boot runs edited INTRO, PIANO and a return to the visited menu', emulated, async t => {
+// Sending all three full listings is CPU-bound on busy hosts. Keep the
+// per-command acknowledgement deadline in PicoUart and bound each prompt
+// below, so the overall deadline allows slow progress without hiding stalls.
+test('one RP2040 boot runs edited INTRO, PIANO and a return to the visited menu',
+    {...emulated, timeout: 240000}, async t => {
     const port = await firmwarePort();
     const load = async (id, language) => picoListing({id, language},
         await readFile(new URL('static/electron-wasm/' + id + '-' + language + '.bas', gui), 'utf8'));
@@ -73,17 +93,29 @@ test('one RP2040 boot runs edited INTRO, PIANO and a return to the visited menu'
         ['piano', 'P I A N O', 'a'], ['piano', 'Note C4   Pitch 53', 'q'], ['intro', 'visited', 'q\r']
     ];
     const pitches = [];
-    const run = new PicoUart({port, signal: t.signal, profile: {...profile, library: 'crispbasic'}, load,
+    const visited = [];
+    let promptStarted;
+    const run = new PicoUart({port, signal: t.signal, profile: {...profile, library: 'crispbasic'}, load, pace: tick,
         onSound: note => { if (note.action === 'note') pitches.push(note.pitch); },
         update: terminal => {
             if (!actions.length) return;
             const [id, label, keys] = actions[0];
+            if (terminal.phase !== 'running' || terminal.finished) {
+                promptStarted = undefined;
+                return;
+            }
+            promptStarted ??= performance.now();
             if (terminal.activity.id === id && terminal.output.includes(label)) {
                 for (const ch of keys) assert.ok(run.feedKey(ch.charCodeAt(0)));
+                visited.push(id + ': ' + label);
                 actions.shift();
+                promptStarted = undefined;
+            } else if (performance.now() - promptStarted > 15000) {
+                assert.fail(`Expected "${label}" in ${id}, saw ${terminal.activity.id}: ${JSON.stringify(terminal.output.slice(-200))}`);
             }
         }});
     await run.run(intro);
+    t.diagnostic(visited.join(' → '));
     assert.equal(port.closed, true);
     assert.deepEqual(actions, []);
     assert.ok(run.terminal.commands.some(line => line.includes('UART WORKSHOP')));
@@ -189,6 +221,25 @@ test('a split RUN echo gates keys and binary notes retain signed arguments and e
     assert.equal(port.closes, 1);
 });
 
+test('cursor keys enter the bounded UART queue as complete escape sequences', async () => {
+    const {port, run} = fixture();
+    const done = run.run(program);
+    port.send(banner);
+    await until(() => run.terminal.phase === 'running');
+    for (let count = 0; count < 126; count++) assert.equal(run.feedKey(65), true);
+    assert.equal(run.feedKey(139), false);
+    assert.equal(run.feedKey(66), true);
+    assert.equal(run.feedKey(67), true);
+    assert.equal(run.feedKey(68), false);
+    await until(() => port.keys.length === 128);
+    assert.deepEqual(port.keys, [...Array(126).fill(65), 66, 67]);
+    assert.equal(run.feedKey(139), true);
+    await until(() => port.keys.length === 131);
+    assert.deepEqual(port.keys.slice(-3), [27, 91, 65]);
+    port.finish(frame(32));
+    await done;
+});
+
 test('INTRO reuses one physical session and the edited menu, and verifies each fresh NEW', async () => {
     const intro = program.replace('en piano', 'en intro').replace('"PLAY"', '"EDIT"') +
         '\n20 DEF PROCcontrollerSwitch\n21 ENDPROC';
@@ -223,6 +274,20 @@ test('a foreign prompt never receives NEW and a wrong echo stops before the firs
         assert.deepEqual(port.commands, badEcho ? ['NEW'] : []);
         assert.equal(port.closes, 1);
     }
+});
+
+test('empty serial reads do not extend a partial record deadline', async () => {
+    const {run} = fixture();
+    run.prepare(program);
+    const terminal = run.terminal;
+    terminal.phase = 'running';
+    terminal.serial(255);
+    terminal.deadline = 42;
+    const reads = [{value: new Uint8Array(0)}, {done: true}];
+    run.reader = {async read () { return reads.shift(); }};
+    await assert.rejects(run.receive(), /disconnected/);
+    assert.equal(terminal.deadline, 42);
+    assert.equal(terminal.frameLength, 1);
 });
 
 test('Stop, EOF, incomplete frames and file requests discard queued keys and silence the terminal', async () => {

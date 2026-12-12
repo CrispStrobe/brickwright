@@ -10,7 +10,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // belongs to this session, so clear RAM with NEW and check its echo again.
 export class PicoUart {
     constructor ({port, profile, signal, load, update, audio = false, onSound,
-        bootTimeout = 45000, recordTimeout = 2000}) {
+        bootTimeout = 45000, recordTimeout = 2000, pace = () => wait(4)}) {
         this.port = port;
         this.options = {profile, audio, onSound};
         this.signal = signal;
@@ -18,6 +18,7 @@ export class PicoUart {
         this.update = update;
         this.bootTimeout = bootTimeout;
         this.recordTimeout = recordTimeout;
+        this.pace = pace;
     }
 
     feedKey (byte) {
@@ -46,6 +47,7 @@ export class PicoUart {
             if (this.closed) return;
             if (done) throw Error('The Pico serial adapter disconnected.');
             if (!(value instanceof Uint8Array)) throw Error('Expected raw PicoBB UART bytes');
+            if (!value.length) continue;
             const terminal = this.terminal;
             for (const byte of value) terminal.serial(byte);
             if (terminal.output.length > outputLimit) throw Error('PicoBB output exceeded 8 MiB');
@@ -99,7 +101,7 @@ export class PicoUart {
                 t.pending = t.pending.slice(chunk.length);
                 await this.writer.write(chunk);
             }
-            await wait(4);
+            await this.pace();
         }
     }
 

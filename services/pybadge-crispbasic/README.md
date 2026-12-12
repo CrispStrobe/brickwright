@@ -138,3 +138,30 @@ node scripts/verify-code-esp8266-basic.mjs http://127.0.0.1:4197/ http://127.0.0
 BW_TEST_ESP8266_COMPILER=http://127.0.0.1:8788/compile/esp8266-simulator \
     BW_TEST_EDITOR_ORIGIN=http://127.0.0.1:4197 node --test test/esp8266-basic-gallery.test.mjs
 ```
+
+## Qualify AVR and ESP8266 together in a loopback preview
+
+Use the AVR and Xtensa archives and SHA-256 values in
+[toolchain-gated-tests.yml](../../.github/workflows/toolchain-gated-tests.yml).
+Record the archive hashes only after checking them. AVR GCC must report eight
+bytes for both `double` and `long double` with `-mdouble=64 -mlong-double=64`.
+The ESP8266 service requires the clean firmware and tools from the exact
+`ESP8266_OPEN_RUNTIME` revision.
+
+Set `BW_ENABLE_AVR_BASIC=1` and `BW_ENABLE_ESP8266_BASIC=1` on the same
+loopback compiler process. Set `BW_PYBADGE_EDITOR_ORIGINS` to the preview's
+exact origin, including its port. Point `AVR_CC`, `AVR_OBJCOPY`,
+`AVR_OBJDUMP`, `AVR_SIZE`, `XTENSA_CC` and `BW_ESP8266_RUNTIME` at the
+verified installation. Pass the compiler's `/compile/avr` and
+`/compile/esp8266-simulator` URLs to the editor build in
+`BW_CRISPBASIC_AVR_BOARD_ENDPOINT` and `BW_CRISPBASIC_ESP8266_ENDPOINT`.
+When testing from another machine, forward the compiler's port over the same
+SSH connection as the editor preview. The compiler serves one request at a
+time, so run the browser verifiers sequentially.
+
+Use the AVR and ESP8266 Code verifiers above to check edited-program execution,
+Green Flag, Stop, output, and input. Run the Code example matrix for the three
+`bw-basic-avr-board-run` rows and `esp8266:basic:bw-basic-esp8266-run` to
+check all 48 picker entries. Preserve the compiler configuration and verifier
+output with the build evidence. Release builds still require their own
+configured HTTPS compiler and origin allowlist.

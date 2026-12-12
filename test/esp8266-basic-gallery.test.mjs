@@ -42,7 +42,9 @@ test('all twelve BASIC lessons run on the pinned ESP8266 with the expected UART 
         for (const {id, source} of lessons) {
             const suffix = id.slice('basic-esp8266-'.length);
             const response = await fetch(endpoint, {method: 'POST', headers: {
-                origin: process.env.BW_TEST_EDITOR_ORIGIN || 'http://127.0.0.1:4198', 'content-type': 'application/json'
+                origin: process.env.BW_TEST_EDITOR_ORIGIN || 'http://127.0.0.1:4198',
+                // Simulation below can occupy Node past the server's idle socket timeout.
+                connection: 'close', 'content-type': 'application/json'
             }, body: JSON.stringify({source, contract: 1}), signal: AbortSignal.timeout(30_000)});
             const result = await response.json();
             assert.ok(response.ok, `${id}: ${result.error}`);

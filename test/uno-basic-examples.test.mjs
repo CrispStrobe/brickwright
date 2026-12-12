@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import test from 'node:test';
 
 import {basicCompilerTarget, prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
@@ -12,6 +12,8 @@ import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/s
 import * as compiler from '../packages/crisp-basic/src/compiler/index.mjs';
 import {buildCompiledC} from '../packages/crisp-basic/src/compiler-targets.mjs';
 import {packageSourceRoot} from './helpers/package-source.mjs';
+import {sketchBoardCircuit} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
+import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 
 const examples = examplesForCode.filter(example => example.id.startsWith('basic-uno-c99-'));
 const target = 'arduino-uno';
@@ -165,6 +167,7 @@ test('ATmega168P has twelve unique lessons scoped to its own BASIC profile', asy
 test('all ATmega168P BASIC examples execute within the target flash and SRAM budgets',
     {skip: avrAvailable ? false : 'binary64 AVR GCC toolchain unavailable'}, async t => {
         const {BoardImpl, createDebugTarget} = await import(pathToFileURL(join(packageSourceRoot('bw-board'), 'index.js')).href);
+        const {Circuit} = await loadCircuitModel(fileURLToPath(new URL('..', import.meta.url)));
         const work = await workspace(t);
         const expectedSerial = {
             ready: ['ATMEGA168P READY', 'UART 9600'],
@@ -187,8 +190,9 @@ test('all ATmega168P BASIC examples execute within the target flash and SRAM bud
             const {resources} = await buildCompiledC({sourcePath, target: 'atmega168p', output, cc: avrCC});
             assert.ok(resources.flashBytes <= 16_384 && resources.staticRamBytes <= 512, id);
 
-            const board = new BoardImpl();
-            board.setNetlist([], []);
+            const drawing = lesson.sketchBoardOutput && sketchBoardCircuit('atmega168p', lesson.outputLed);
+            const board = drawing ? Circuit.fromJSON(drawing).board : new BoardImpl();
+            if (!drawing) board.setNetlist([], []);
             board.setPower(true);
             const {adapter} = await createDebugTarget('avr8js', {
                 board, chip: 'atmega168p', hex: await readFile(output, 'utf8'), clockHz: 16_000_000
@@ -203,10 +207,14 @@ test('all ATmega168P BASIC examples execute within the target flash and SRAM bud
             if (lesson.kind === 'circuit') {
                 assert.ok(adapter.cpu.data[adapter.chip.ports.B.DDR] & 0x20, id);
                 assert.equal(pb5(), true, id);
+                assert.ok(board.ledBrightnessNow('output-led') > 0.02, id);
             }
             if (id === 'delay') assert.equal(serial.trim(), 'BEGIN');
             adapter.advanceNs(280_000_000);
-            if (lesson.kind === 'circuit') assert.equal(pb5(), id === 'output-high', id);
+            if (lesson.kind === 'circuit') {
+                assert.equal(pb5(), id === 'output-high', id);
+                assert.equal(board.ledBrightnessNow('output-led') > 0.02, id === 'output-high', id);
+            }
             assert.deepEqual(serial.split(/\r?\n/).map(line => line.trim()).filter(Boolean), expectedSerial[id] || [], id);
         }
     });
