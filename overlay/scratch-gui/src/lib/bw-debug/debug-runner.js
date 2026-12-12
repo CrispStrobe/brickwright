@@ -2652,7 +2652,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (map) sourceBuilt = {...built, ...map};
             else engineNotes.push('STM32 source locations unavailable for this image.');
         }
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, sourceBuilt);
+        // A full simulated frame on the Blue Pill can hold the UI thread after
+        // main returns to the firmware's idle loop. Yield between short slices
+        // so Code, Stop and the debugger controls remain responsive.
+        const sessionOptions = labwiredChip === 'stm32f103' ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false,
+            sessionOptions, sourceBuilt);
     }
 
     async function attachEsp32S3MergedFlash (built, wasm, createDebugTarget, createDebugSession) {
