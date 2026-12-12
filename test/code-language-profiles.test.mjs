@@ -328,7 +328,7 @@ test('NodeMCU BASIC exposes the configured open-runtime route and retains its ow
     }
 });
 
-test('each configured BASIC board route identifies its editor profile and twelve lessons', async () => {
+test('each configured BASIC board route identifies its editor profile and at least twelve lessons', async () => {
     const {examplesForCode, matchesCodeExampleScope} = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
     const boards = {
         kim1: ['source:kim1', 'bw-basic-run-kim1'],
@@ -349,6 +349,9 @@ test('each configured BASIC board route identifies its editor profile and twelve
         const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
             machine, language: 'basic', basicProfile: route.editorProfile
         }));
-        assert.equal(new Set(examples.map(example => example.title.en)).size, 12, machine);
+        assert.ok(new Set(examples.map(example => example.title.en)).size >= 12, machine);
+        if (machine === 'microbit') assert.ok(examples.some(example => example.id === 'basic-microbit-v2-matrix-scan'));
+        if (machine === 'pybadge') assert.ok(examples.some(example => example.id === 'basic-pybadge-tft-line-rectangle' &&
+            example.runProfile === 'bw-basic-run-pybadge-tft'));
     }
 });
