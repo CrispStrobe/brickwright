@@ -24,7 +24,7 @@ import {CAD_STORAGE_KEY, getLiveCadText, getCadProjectGeneration} from '../overl
 import {createWorkspace, getLiveWorkspace, setLiveWorkspace,
     getWorkspaceGeneration} from '../overlay/scratch-gui/src/lib/logikus/workspace.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
-import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryBindings} from './helpers/circuit-gallery-bindings.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tabPath = 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx';
@@ -387,9 +387,9 @@ function galleryReplacement (t, {cpu = 'resistor', wired = true, readCircuit, ha
     const fetch = async path => path.endsWith('rom.bin')
         ? {ok: romOk, status: romOk ? 200 : 404, arrayBuffer: async () => Uint8Array.of(0x42).buffer}
         : readCircuit ? readCircuit() : {ok: true, json: async () => circuit};
-    const loadExample = new Function('fetch', 'circuitGalleryExample', 'normalizeDeviceId', 'window', 'CustomEvent',
+    const loadExample = new Function('fetch', ...Object.keys(circuitGalleryBindings), 'window', 'CustomEvent',
         `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(
-        fetch, circuitGalleryExample, normalizeDeviceId, f.browser, CustomEvent);
+        fetch, ...Object.values(circuitGalleryBindings), f.browser, CustomEvent);
     const files = {circuit: 'new/circuit.json', ...(hasRom ? {rom: 'new/rom.bin'} : {})};
     return Object.assign(f, {runner, panel, old,
         open: () => loadExample.call(f.host, {id: 'new', title: 'New board', files})});
@@ -528,8 +528,8 @@ for (const opened of ['project', 'circuit file']) test(`an accepted ${opened} re
         assert.match(path, /circuit\.json$/);
         return {ok: true, json: async () => galleryCircuit};
     };
-    const loadExample = new Function('fetch', 'circuitGalleryExample', 'normalizeDeviceId',
-        `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(fetch, circuitGalleryExample, normalizeDeviceId);
+    const loadExample = new Function('fetch', ...Object.keys(circuitGalleryBindings),
+        `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(fetch, ...Object.values(circuitGalleryBindings));
     const start = source.indexOf('    async applyControllerLayout (');
     const end = source.indexOf('    /** Program-only starters', start);
     const applyLayout = new Function('fetch', 'clearControllerPanel', 'installControllerLayout',
@@ -541,8 +541,11 @@ for (const opened of ['project', 'circuit file']) test(`an accepted ${opened} re
     f.host.publishExampleTitle = example => { f.host.title = example.title; };
     const pending = loadExample.call(f.host, {id: 'test-gallery', title: 'Old gallery selection',
         files: {circuit: 'circuit.json', controller: 'controller.json'}});
-    await requested.promise;
     try {
+        await Promise.race([
+            requested.promise,
+            pending.then(result => assert.fail(`Gallery load settled before fetching the Controller: ${JSON.stringify(result)}`))
+        ]);
         if (opened === 'project') {
             await f.load();
             acceptedScout(f);
