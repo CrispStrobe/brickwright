@@ -38,10 +38,16 @@ export async function createCrispBasicCircuitSession ({runtime, eventTarget = gl
     }
     const model = runtime.circuitModel;
     if (model?.netlistError) throw new Error(`The Circuit was rejected: ${String(model.netlistError).split('\n')[0]}`);
+    const microbitSetup = expectedController?.device === 'microbit' ?
+        'Open a circuit with one micro:bit or micro:bit breakout in the Circuit tab before running BASIC.' : null;
     if (!board || !Array.isArray(board.parts) || !board.parts.length || typeof board.getNets !== 'function') {
-        throw new Error('Open a wired circuit with one supported controller in the Circuit tab, then connect BASIC');
+        throw new Error(microbitSetup ||
+            'Open a wired circuit with one supported controller in the Circuit tab, then connect BASIC');
     }
     if (model?.board && model.board !== board) throw new Error('The Circuit is changing; wait for it to finish loading');
+    if (microbitSetup && !board.parts.some(part => expectedController.controllerKinds.includes(part.kind))) {
+        throw new Error(microbitSetup);
+    }
     if (expectedController) {
         const {controller} = resolveCrispBasicPinMap(board);
         const part = board.parts.find(item => item.id === controller.id);

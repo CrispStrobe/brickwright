@@ -20,11 +20,12 @@ const installHandler = new Function('setTimeout', circuitSource.slice(handlerSta
 
 function makeBoard ({kind = 'arduino_uno', terminal = 'd13', params = {}} = {}) {
     const board = new BoardImpl();
+    const ground = kind === 'microbit_breakout' ? 'gnd_l' : 'gnd';
     board.setNetlist([
-        {id: 'cpu', kind, terminals: [terminal, 'gnd'], params},
+        {id: 'cpu', kind, terminals: [terminal, ground], params},
         {id: 'ground', kind: 'gnd', terminals: ['gnd'], params: {}}
     ], [{id: 'drive', terminals: [{part: 'cpu', terminal}]},
-        {id: 'gnd', terminals: [{part: 'cpu', terminal: 'gnd'}, {part: 'ground', terminal: 'gnd'}]}]);
+        {id: 'gnd', terminals: [{part: 'cpu', terminal: ground}, {part: 'ground', terminal: 'gnd'}]}]);
     return board;
 }
 
@@ -89,6 +90,35 @@ test('a different wired controller never acquires the selected BASIC profile clo
     assert.deepEqual(f.requests, []);
     assert.equal(f.board.powered, false);
     assert.equal(f.runtime.bwCrispBasicSimulation, undefined);
+});
+
+test('wired micro:bit BASIC names the compatible circuit without reserving the wrong board', async () => {
+    const expectedController = basicProfileFor('microbit', CRISPBASIC_CIRCUIT_PROFILE);
+    const setup = /Open a circuit with one micro:bit or micro:bit breakout in the Circuit tab/;
+    const empty = fixture({board: null});
+    await assert.rejects(empty.start({expectedController}).promise, setup);
+    assert.deepEqual(empty.requests, []);
+
+    const uno = fixture();
+    await assert.rejects(uno.start({expectedController}).promise, setup);
+    assert.deepEqual(uno.requests, []);
+
+    for (const [kind, terminal, pin] of [['microbit', 'p0', 0], ['microbit_breakout', 'p8', 8]]) {
+        const microbit = fixture({board: makeBoard({kind, terminal})});
+        const started = microbit.start({expectedController});
+        const lease = await started.promise;
+        try {
+            assert.equal(microbit.requests.length, 1, kind);
+            const host = lease.createHost({signal: started.controller.signal}, SimulationError);
+            host.pinMode(pin, 'output');
+            host.digitalWrite(pin, 1);
+            assert.ok(microbit.board.readAnalog(terminal) > 3, kind);
+        } finally {
+            lease.dispose();
+        }
+        assert.equal(microbit.runtime.bwCrispBasicSimulation, undefined, kind);
+        assert.equal(microbit.releases.length, 1, kind);
+    }
 });
 
 test('STC89 BASIC accepts an unlabelled legacy MCU and checks explicitly identified chips', async () => {
