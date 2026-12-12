@@ -35,6 +35,7 @@
  */
 
 import {createPybadgeGpio} from './pybadge-gpio.js';
+import {createFirmwareVdu} from './firmware-vdu.js';
 import {CALLIOPE_BASIC_TARGET, readCalliopeOutputs} from './calliope-basic-firmware.js';
 import {readMicrobitP0Output} from './microbit-basic-firmware.js';
 import {PYBADGE_UART_SIM} from './pybadge-compile.js';
@@ -2875,9 +2876,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
         sessionOptions = {}, sourceBuilt = null) {
         if (lwAdapter && lwAdapter.onSerial) {
+            const vdu = userFirmware?.firmwareVdu === true ? createFirmwareVdu() : null;
+            if (vdu) runner.firmwareVdu = vdu;
             let lineBuf = '';
             serialLines = [];
             lwAdapter.onSerial((byte) => {
+                vdu?.append(byte);
                 const ch = String.fromCharCode(byte);
                 if (ch === '\n') {
                     serialLines.push(lineBuf);
@@ -5492,6 +5496,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // Hold the preparation marker until the cancelled attempt unwinds.
             circuitPreparation?.abort();
             runner.gPascalSerial?.reset();
+            runner.firmwareVdu?.reset();
             if (mediaLaunch) {
                 cpmAutoRun = null;
                 finishMediaLaunch(true);
@@ -5778,6 +5783,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 serialTail = '';
             }
             runner.gPascalSerial?.reset();
+            runner.firmwareVdu?.reset();
             target.reset();
             trace.record(target, 'reset', {variables: runner.variables()});
             emit();
@@ -6798,6 +6804,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             i8086ExecutionResult = null;
             destroyed = true;
             runner.gPascalSerial?.reset();
+            runner.firmwareVdu?.reset();
             disposeTerminal?.();
             disposeTerminal = null;
             terminalFrame = null;

@@ -7244,7 +7244,7 @@ class PseudocodeImporter extends React.Component {
             const bytes = await buildPybadgeBasic(source, build.signal);
             if (!build.finish()) return;
             const detail = {format: 'firmware', target: 'pybadge', kind: 'labwired', labwiredChip: PYBADGE_UART_SIM,
-                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true}};
+                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true, firmwareVdu: true}};
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             this.deliverAssembly(detail, null, '');
@@ -7335,7 +7335,7 @@ class PseudocodeImporter extends React.Component {
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
                     labwiredChip: MICROBIT_V2_LABWIRED_BOARD,
-                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true, ...sourceDebug}},
+                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true, firmwareVdu: true, ...sourceDebug}},
                 null, '');
             }
             if (build.finish()) this.setState({busy: false, status: ''});

@@ -1735,7 +1735,8 @@ class DebugPanel extends React.Component {
         const captureFilesystem = runner.captureXv6Filesystem;
         const writable = typeof runner.sendSerial === 'function';
         const pc = ['i8086', 'i80286', 'i80386'].includes(this.state.kind);
-        if (!raw && !ui.serialOutput?.length && (!writable || (pc && !runner.i8086MediaIo?.serial))) return;
+        if (!raw && !runner.firmwareVdu && !ui.serialOutput?.length &&
+            (!writable || (pc && !runner.i8086MediaIo?.serial))) return;
         const sink = new Set();
         const gpio = runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio;
         const gpioSink = new Set();
@@ -1756,6 +1757,7 @@ class DebugPanel extends React.Component {
         };
         const session = {
             raw,
+            vdu: runner.firmwareVdu,
             focusOnOpen: focusRequested,
             title: raw ? `Terminal ${raw.cols}×${raw.rows}`
                 : runner.terminalName || runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
