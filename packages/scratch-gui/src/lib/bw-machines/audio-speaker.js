@@ -50,11 +50,12 @@ export function createMachineAudioSpeaker(opts = {}) {
     };
 
     let ctx = null;
-    const voices = [];   // per index: {osc, gain}
+    const voices = new Map();   // per index: {osc, gain}
     let running = false;
     let disposed = false;
     let resuming = false;
     let handle = null;
+    let generation = 0;
 
     function ensureCtx() {
         if (!ctx) ctx = makeCtx();
@@ -68,7 +69,7 @@ export function createMachineAudioSpeaker(opts = {}) {
     }
 
     function ensureVoice(i, c) {
-        if (voices[i]) return voices[i];
+        if (voices.has(i)) return voices.get(i);
         if (!c) return null;
         const osc = c.createOscillator();
         osc.type = 'square';                 // beeper / PC speaker are square waves
@@ -76,27 +77,30 @@ export function createMachineAudioSpeaker(opts = {}) {
         g.gain.value = 0;
         osc.connect(g); g.connect(c.destination);
         try { osc.start(); } catch { /* already started */ }
-        voices[i] = {osc, gain: g};
-        return voices[i];
+        const voice = {osc, gain: g};
+        voices.set(i, voice);
+        return voice;
     }
 
     function tick() {
         if (disposed || typeof audioFn !== 'function') return;
+        const activeGeneration = generation;
         let arr;
         // A runner can disappear/reset while its audio report is read. Treat
         // that frame as silence rather than leaving the last PC speaker tone on.
         try { arr = audioFn(); } catch { arr = []; }
+        if (activeGeneration !== generation) return;
         if (!Array.isArray(arr)) arr = arr ? [arr] : [];
         // Silence voices the machine no longer reports.
-        for (let i = arr.length; i < voices.length; i++) {
-            if (voices[i]) voices[i].gain.gain.value = 0;
+        for (const [i, voice] of voices) {
+            if (i >= arr.length) voice.gain.gain.value = 0;
         }
         const context = arr.length ? ensureCtx() : ctx;
         for (let i = 0; i < arr.length; i++) {
             const v = arr[i] || {};
             const frequency = Number(v.hz);
             const on = v.on && Number.isFinite(frequency) && frequency > 0;
-            const voice = ensureVoice(i, context);
+            const voice = on ? ensureVoice(i, context) : voices.get(i);
             if (!voice) continue;
             if (on) {
                 voice.osc.frequency.value = frequency;
@@ -107,39 +111,43 @@ export function createMachineAudioSpeaker(opts = {}) {
         }
     }
 
-    function loop() {
-        if (!running) return;
+    function loop(activeGeneration) {
+        if (activeGeneration !== generation) return;
+        handle = null;
         tick();
-        handle = schedule(loop);
+        if (activeGeneration === generation) handle = schedule(() => loop(activeGeneration));
     }
 
     function stop() {
         running = false;
+        generation++;
         if (handle != null) { cancel(handle); handle = null; }
-        for (const voice of voices) voice.gain.gain.value = 0;
+        for (const voice of voices.values()) voice.gain.gain.value = 0;
     }
 
     return {
         get running() { return running; },
-        get voiceCount() { return voices.length; },
+        get voiceCount() { return voices.size; },
         tick,
         start() {
             if (disposed || running) return;
+            const activeGeneration = generation;
             ensureCtx();
+            if (activeGeneration !== generation) return;
             running = true;
-            handle = schedule(loop);
+            handle = schedule(() => loop(activeGeneration));
         },
         stop,
         dispose() {
             if (disposed) return;
             disposed = true;
             stop();
-            for (const {osc, gain: voiceGain} of voices) {
+            for (const {osc, gain: voiceGain} of voices.values()) {
                 try { osc.stop(); } catch { /* the oscillator may already be stopped */ }
                 osc.disconnect();
                 voiceGain.disconnect();
             }
-            voices.length = 0;
+            voices.clear();
             if (!opts.ctx && typeof ctx?.close === 'function') {
                 try { Promise.resolve(ctx.close()).catch(() => {}); }
                 catch { /* the audio context may already be closed */ }

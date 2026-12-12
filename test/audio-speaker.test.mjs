@@ -12,11 +12,75 @@ import {
 function manualScheduler() {
     let pending = null;
     return {
+        get scheduled() { return pending !== null; },
         schedule: cb => { pending = cb; return 1; },
         cancel: () => { pending = null; },
         flush: () => { const cb = pending; pending = null; if (cb) cb(); }
     };
 }
+
+test('silent voice slots allocate nothing until they play', () => {
+    const ctx = fakeAudioContext();
+    const sched = manualScheduler();
+    let voices = [{hz: 440, on: false}, {hz: 880, on: false}];
+    const speaker = createMachineAudioSpeaker({audioFn: () => voices, ctx,
+        schedule: sched.schedule, cancel: sched.cancel});
+    speaker.start();
+    sched.flush();
+    assert.equal(speaker.voiceCount, 0);
+    voices = [{hz: 440, on: false}, {hz: 880, on: true}];
+    sched.flush();
+    assert.equal(speaker.voiceCount, 1);
+    assert.equal(ctx.oscillators[0].frequency.value, 880);
+    speaker.stop();
+    assert.equal(ctx.gains[0].gain.value, 0);
+    speaker.dispose();
+    assert.equal(ctx.oscillators[0].disconnected, true);
+});
+
+for (const action of ['stop', 'dispose']) {
+    test(`a machine that calls ${action} during an audio poll cannot play or requeue a frame`, () => {
+        const ctx = fakeAudioContext();
+        const sched = manualScheduler();
+        let shuttingDown = false;
+        const speaker = createMachineAudioSpeaker({
+            audioFn () {
+                if (shuttingDown) speaker[action]();
+                return [{hz: 440, on: true}];
+            },
+            ctx, schedule: sched.schedule, cancel: sched.cancel
+        });
+        speaker.start();
+        sched.flush();
+        assert.ok(ctx.gains[0].gain.value > 0);
+        shuttingDown = true;
+        sched.flush();
+        assert.equal(ctx.gains[0].gain.value, 0);
+        assert.equal(ctx.oscillators.length, 1);
+        assert.equal(sched.scheduled, false);
+        speaker.dispose();
+    });
+}
+
+test('a late callback from a stopped session cannot poll a restarted speaker', () => {
+    const ctx = fakeAudioContext();
+    const callbacks = [];
+    let reads = 0;
+    const speaker = createMachineAudioSpeaker({
+        audioFn () { reads++; return [{hz: 440, on: true}]; },
+        ctx, schedule: cb => callbacks.push(cb), cancel () {}
+    });
+    speaker.start();
+    speaker.stop();
+    speaker.start();
+    callbacks.shift()();
+    assert.equal(reads, 0);
+    assert.equal(callbacks.length, 1);
+    callbacks.shift()();
+    assert.equal(reads, 1);
+    assert.equal(callbacks.length, 1);
+    speaker.dispose();
+});
 
 /** A fake AudioContext that records the oscillators/gains it creates. */
 function fakeAudioContext() {
