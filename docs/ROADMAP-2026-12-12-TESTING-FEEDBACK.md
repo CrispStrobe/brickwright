@@ -122,6 +122,19 @@ every lesson choosing the expected profile and filename. The cap is now 120 s
 with the reason recorded beside it.
 Done when: the test passes in CI on a loaded runner. ✔ timeout raised.
 
+**B10 — The CPC gate still checks the pre-screen-face widgets.**
+`scripts/verify-code-cpcbasic.mjs` waits for `bw-cpcbasic-display` (the Code
+tab's canvas) and for `[data-retro-screen]` canvases inside
+`bw-controller-wasm-canvas`. Since #2647 CPCBasic and CPC/C64 BASIC draw into
+the Controller's screen face (`bw-screen-face-cpc` / `bw-screen-face-canvas`),
+so the gate fails on a packaged build at the first wait. A headless run on
+2026-08-12 confirmed it: the Code-tab canvas never appears while a Controller
+exists.
+Done when: the gate reads whichever canvas the build produces (face first, Code
+tab as fallback), it passes headless against `packages/scratch-gui/build`, and
+the C64 half of it respects the build's machine-media policy (an offline build
+refuses C64 media, and the gate must say so rather than time out).
+
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
 **C1 — Optional avr-gcc 13 with 64-bit doubles.**
