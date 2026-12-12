@@ -120,7 +120,7 @@ async function fingerprintSources() {
         for (const entry of await readdir(path.join(root, relative), {withFileTypes: true})) {
             const name = relative + '/' + entry.name;
             if (entry.isDirectory()) await walk(name);
-            else if (entry.isFile() && /\.(mjs|json)$/.test(name)) paths.push(name);
+            else if (entry.isFile() && /\.(m?js|json)$/.test(name)) paths.push(name);
         }
     }
     await walk('src');
@@ -162,6 +162,10 @@ if (options.reuse) {
     assert.equal(manifest.schemaVersion, 1);
     assert.deepEqual(manifest.fixtures.map(entry => entry.id), expectedFixtures.map(entry => entry.id));
 } else {
+    const guestTests = spawnSync(process.execPath, ['--test', 'tests/assembler-wasm.test.mjs', 'tests/assembler-call.test.mjs'],
+        {cwd: root, stdio: 'inherit'});
+    if (guestTests.error) throw guestTests.error;
+    assert.equal(guestTests.status, 0, 'compiled 6502 execution');
     const built = [];
     for (const fixture of expectedFixtures) {
         const sourceFile = fixture.id + '.bas', cFile = fixture.id + '.c', file = fixture.id + '.wasm';

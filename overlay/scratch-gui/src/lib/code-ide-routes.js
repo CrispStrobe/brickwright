@@ -4,6 +4,7 @@
 // turns a compiler-package entry into a runnable machine profile.
 import {codeLanguageRoutes, codeProfileLanguages, codeProfileMachines, directCProfile}
     from './bw-matrix/code-languages.js';
+import {basic6502Cpu} from './basic-6502-profiles.js';
 import {cell} from './bw-matrix/capabilities.js';
 import {asmRouteFor, asmTargetForDevice} from './bw-asm/assemble-route.js';
 import {stcRunFor} from './bw-asm/stc-image.js';
@@ -78,6 +79,10 @@ function routeDetails (language, device, route, options) {
             output: spec.format === 'c' ? sourceOutput('C') : targetOutput(spec.filename.split('.').pop())};
     }
     if (language === 'basic') {
+        const cpu = basic6502Cpu(route.id);
+        if (cpu) return {...details, output: sourceOutput(route.label),
+            execution: text(route.id, `BASIC and ${cpu.label} in a local worker`,
+                `BASIC und ${cpu.label} in einem lokalen Worker`)};
         if (route.id === 'crispbasic' || route.id === 'crispbasic-circuit') return {...details, output: sourceOutput('BBC BASIC'),
             execution: execution.basic, sourceDebug: 'unavailable'};
         if (route.id === 'crispbasic-cpm') return {...details, compiler: compiler.basicCpm, output: targetOutput('com')};

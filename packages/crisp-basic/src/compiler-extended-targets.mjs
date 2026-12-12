@@ -7,6 +7,7 @@ import path from 'node:path';
 import {isEmscriptenCommand, resolveNativeTool, resolveToolCommand} from './toolchain-command.mjs';
 
 import {listExtendedCompilerTargets, resolveExtendedCompilerTarget} from './compiler-target-catalog.mjs';
+import {guestImportArity} from './assembler/guest.mjs';
 import {inspectCompiledWasmDeclarations} from './compiled-wasm.mjs';
 export {listExtendedCompilerTargets, resolveExtendedCompilerTarget};
 
@@ -102,9 +103,10 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
     const imports = WebAssembly.Module.imports(module);
     for (const item of imports) {
         const allowed = item.kind === 'function' &&
-            ((item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
+            (guestImportArity(item) !== undefined ||
+             (item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
              (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)) ||
-             (target === 'wasm32-wasi' && item.module === 'crispbasic_debug' && ['write', 'read_command'].includes(item.name)) ||
+             (item.module === 'crispbasic_debug' && ['write', 'read_command', 'probe'].includes(item.name)) ||
              (['crispbasic_graphics', 'crispbasic_file'].includes(item.module) && item.name === 'request'));
         if (!allowed) throw new Error(`Unsupported WebAssembly import ${item.module}.${item.name}`);
     }
@@ -164,7 +166,7 @@ function verifyIntelHex(bytes, BuildError) {
 export async function buildExtendedCompiledC({sourcePath, target: targetName, output, cc, buildDirectory,
     timeoutMs = 120000, signal, objcopy = process.env.AVR_OBJCOPY || 'avr-objcopy', size = process.env.AVR_SIZE || 'avr-size',
     wasiSdkPath = process.env.WASI_SDK_PATH, wasiSysroot = process.env.WASI_SYSROOT, wasmLd = process.env.WASM_LD,
-    memoryBytes = 16 * 1024 * 1024, stackBytes = 65536, debugLines = false} = {},
+    memoryBytes = 16 * 1024 * 1024, stackBytes: requestedStack, debugLines = false} = {},
     {CompilerBuildError: BuildError = ExtendedBuildError} = {}) {
     const target = resolveExtendedCompilerTarget(targetName);
     if (!target) throw new TypeError(`Unknown extended compiler target ${JSON.stringify(targetName)}`);
@@ -175,9 +177,11 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
     if (!(await stat(source)).isFile()) throw new TypeError('Generated C source must be a regular file');
     const destinations = wasm ? [destination] : [destination, companion(destination)];
     await protectSource(source, destinations);
-    if (wasm && (!Number.isSafeInteger(memoryBytes) || memoryBytes < 262144 || memoryBytes > 2147483648 || memoryBytes % 65536 ||
-        !Number.isSafeInteger(stackBytes) || stackBytes < 1024 || stackBytes % 16 || stackBytes >= memoryBytes))
-        throw new TypeError('WASM memory must be 256 KiB..2 GiB in 64 KiB pages; stack must be a smaller positive multiple of 16, at least 1024 bytes');
+    if (wasm && requestedStack !== undefined && (!Number.isSafeInteger(requestedStack) ||
+        requestedStack < 1024 || requestedStack % 16 || requestedStack >= memoryBytes))
+        throw new TypeError('WASM stack must be a positive multiple of 16, at least 1024 bytes and smaller than memory');
+    if (wasm && (!Number.isSafeInteger(memoryBytes) || memoryBytes < 262144 || memoryBytes > 2147483648 || memoryBytes % 65536))
+        throw new TypeError('WASM memory must be 256 KiB..2 GiB in 64 KiB pages');
     await mkdir(path.dirname(destination), {recursive: true});
     const stagingRoot = buildDirectory ? path.resolve(buildDirectory) : path.dirname(destination);
     await mkdir(stagingRoot, {recursive: true});
@@ -216,19 +220,29 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
         } else {
             const compiler = cc || process.env.WASI_CC || (wasiSdkPath && path.join(wasiSdkPath, 'bin', 'clang')) || process.env.EMCC || 'emcc';
             const emscripten = isEmscriptenCommand(compiler);
+            // Nested string expressions in interactive programs such as TURTLE
+            // can exhaust 64 KiB. Reserve space inside the existing memory budget.
+            const generated = await readFile(stagedSource, 'utf8');
+            const graphics = /^#define CB_GRAPHICS_HOST 1\r?$/m.test(generated);
+            const stackBytes = requestedStack ?? (graphics && memoryBytes >= 16 * 1024 * 1024 ? 1024 * 1024 : 65536);
             const flags = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections'];
+            const traps = /^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(generated);
             if (emscripten) {
                 flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
                     `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');
                 // Standalone Wasm commands have no JavaScript wrappers for setjmp/longjmp.
-                if (/^#define CB_HAS_ERROR_TRAPPING 1\r?$/m.test(await readFile(stagedSource, 'utf8'))) {
+                if (traps) {
                     flags.push('-fwasm-exceptions', '-sSUPPORT_LONGJMP=wasm');
                 }
             } else flags.push('--target=wasm32-wasi',
                 ...((wasiSysroot || wasiSdkPath) ? [`--sysroot=${path.resolve(wasiSysroot || path.join(wasiSdkPath, 'share', 'wasi-sysroot'))}`] : []),
                 ...(wasmLd ? [`-fuse-ld=${await linkerPath(wasmLd, BuildError)}`] : []),
                 '-Wl,--allow-undefined', '-Wl,--export-memory', `-Wl,--initial-memory=${memoryBytes}`, `-Wl,--max-memory=${memoryBytes}`, `-Wl,-z,stack-size=${stackBytes}`);
-            await run(compiler, [...flags, 'program.c', '-lm', '-o', 'program.wasm']);
+            // WASI SDK implements setjmp via WebAssembly exceptions in libsetjmp.
+            // Ordinary programs must not acquire an exception or library dependency.
+            if (traps && !emscripten) flags.push('-mllvm', '-wasm-enable-sjlj', '-mexception-handling');
+            await run(compiler, [...flags, 'program.c', '-lm', ...(traps && !emscripten ? ['-lsetjmp'] : []),
+                '-o', 'program.wasm']);
             try { abi = verifyCompiledWasm(await readFile(path.join(work, 'program.wasm')), target.id, memoryBytes); }
             catch (error) { throw new BuildError('invalid-artifact', error.message); }
             resources = {linearMemoryBytes: memoryBytes, stackBytes, memoryGrowth: false, numericFormat: 'binary64'};

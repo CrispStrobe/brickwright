@@ -13,7 +13,7 @@ import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, isAceKimFaceVisible, addChip8Face, isChip8Face, isChip8FaceVisible, addCardiacFace, addCp1Face, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isCp1Face, isKim1Face, isKim1FaceBound, isKim1FaceVisible, isKim1VideoFace, isMicrotronicFace, isMicrotronicFaceBound, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace, addScreenFace, CODE_SCREEN_FACE, isScreenFace, isScreenFaceVisible, screenFaceLabel, screenFaceSession, SCREEN_FACES, SCREEN_WIDGET_HEIGHT,
+import {addAceKimFace, isAceKimFace, isAceKimFaceVisible, addChip8Face, isChip8Face, isChip8FaceVisible, addCardiacFace, addCp1Face, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isCp1Face, isKim1Face, isKim1FaceBound, isKim1FaceVisible, isKim1VideoFace, isMicrotronicFace, isMicrotronicFaceBound, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace, addMicrobitSimFace, isMicrobitSimFace, addScreenFace, CODE_SCREEN_FACE, isScreenFace, isScreenFaceVisible, screenFaceLabel, screenFaceSession, SCREEN_FACES, SCREEN_WIDGET_HEIGHT,
     machineScreenAspect, machineScreenFaceLabel} from '../../lib/controller-machine-faces.js';
 import ScreenFace from './screen-face.jsx';
 import CodeScreenFace from './code-screen-face.jsx';
@@ -652,7 +652,7 @@ const isWidgetControl = target => target.closest(
 );
 
 function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayout, children, fitCanvas, fullScreen, immersive,
-    face = false }) {
+    face = false, hidden }) {
     const L = widget.layout || {};
     // A face fills its box. A mirrored machine screen is a `simplevga` widget
     // shown as a screen face (`face`): it must not be measured at its natural
@@ -742,6 +742,7 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
     return (
         <div
             ref={ref}
+            hidden={hidden}
             data-testid={'bw-ctl-widget-' + widget.name}
             tabIndex={mode === 'edit' ? 0 : undefined}
             aria-label={mode === 'edit' ? widget.name : undefined}
@@ -1605,7 +1606,7 @@ class ControllerPanelView extends React.Component {
         this._observedRuntime = runtime;
         this._ownsBinding = this.props.manageBoardBinding !== false;
         panel.addListener(this._onPanelEvent);
-        this._ensureSerialWidget();
+        this._ensureSessionWidgets();
         const inputs = createWidgetButtonInputs(panel);
         this._buttonInputs = inputs;
         this._onProgramStop = () => {
@@ -1657,8 +1658,9 @@ class ControllerPanelView extends React.Component {
         if (prevProps.isFullScreen && !this.props.isFullScreen && this.state.machineSurface === 'serial-fullscreen') {
             this.setState({machineSurface: 'widgets'});
         }
-        if (prevProps.machineTerminal !== this.props.machineTerminal) {
-            this._ensureSerialWidget();
+        if (prevProps.machineTerminal !== this.props.machineTerminal ||
+            Boolean(prevProps.microbitWidget) !== Boolean(this.props.microbitWidget)) {
+            this._ensureSessionWidgets();
             if (this.props.machineTerminal?.focusOnOpen) this.setState({machineSurface: 'widgets'});
         }
         if (prevProps.board !== this.props.board) {
@@ -1676,8 +1678,11 @@ class ControllerPanelView extends React.Component {
         return this.props.panel;
     }
 
-    _ensureSerialWidget() {
-        if (this.props.machineTerminal && addSerialFace(this._getPanel())) this._persist();
+    _ensureSessionWidgets() {
+        const panel = this._getPanel();
+        const face = this.props.microbitWidget && addMicrobitSimFace(panel);
+        const serial = this.props.machineTerminal && addSerialFace(panel);
+        if (face || serial) this._persist();
     }
 
     _exposeOnRuntime(panel) {
@@ -2027,7 +2032,7 @@ class ControllerPanelView extends React.Component {
         const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine, chip8Session, screenSession} = this.props;
         const {simulatorWidget, microbitWidget, machineTerminal} = this.props;
         const hasSimulator = Boolean(simulatorWidget || microbitWidget);
-        const serialSession = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? machineTerminal : null;
+        const serialSession = !cp1WidgetSlot && !cardiacWidgetSlot && !simulatorWidget ? machineTerminal : null;
         const microtronicParts = (this.props.board?.parts || []).filter(part => part.kind === 'busch-microtronic');
         // A Code-tab program screen and a running CPC/C64 each bind to their screen face.
         const codeScreen = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? this.props.codeDisplay : null;
@@ -2036,11 +2041,13 @@ class ControllerPanelView extends React.Component {
         const kimBoard = this.props.vm?.runtime?.circuitBoard;
         const kimParts = (kimBoard?.getParts?.() || []).filter(part => part.kind === 'kim-1');
         const kimStates = new Map(kimParts.map(part => [part.id, kimBoard.getDeviceState?.(part.id)]));
-        const widgets = panel.getWidgets().filter(widget => (mode === 'edit' || cardiacWidgetSlot || !isCardiacFace(widget)) &&
+        const widgets = panel.getWidgets().filter(widget => (cardiacWidgetSlot || !isCardiacFace(widget)) &&
             (serialSession || !isSerialFace(widget)) &&
-            (cp1WidgetSlot || mode === 'edit' || !isCp1Face(widget)) &&
-            (mode === 'edit' || !isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)) &&
-            isKim1FaceVisible(widget, mode, kimStates) && isAceKimFaceVisible(widget, mode, aceKimMachine) && isChip8FaceVisible(widget, mode, chip8Session) &&
+            (microbitWidget || !isMicrobitSimFace(widget)) &&
+            (cp1WidgetSlot || !isCp1Face(widget)) &&
+            (!isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)) &&
+            isKim1FaceVisible(widget, 'play', kimStates) && isAceKimFaceVisible(widget, 'play', aceKimMachine) &&
+            isChip8FaceVisible(widget, 'play', chip8Session) &&
             isScreenFaceVisible(widget, mode, screenSessions));
         const cp1Widget = cp1WidgetSlot && widgets.find(isCp1Face);
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
@@ -2050,6 +2057,11 @@ class ControllerPanelView extends React.Component {
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
         const logikusWidgets = logikusWidgetBindings(panel);
         const machineChoices = [
+            microbitWidget && {
+                label: 'micro:bit / Calliope',
+                disabled: widgets.some(isMicrobitSimFace),
+                run: () => this._addMachineWidget(addMicrobitSimFace)
+            },
             serialSession && {
                 label: german ? 'Serielle Konsole' : 'Serial console',
                 disabled: widgets.some(isSerialFace),
@@ -2326,22 +2338,18 @@ class ControllerPanelView extends React.Component {
                             {t('noWidgets')}
                         </div>
                     )}
-                    {this.props.microbitWidget && <section data-testid="bw-controller-microbit-widget"
-                        aria-label="micro:bit / Calliope"
-                        style={{height: '100%', minHeight: 360, border: '1px solid #c5d5d8', borderRadius: 8, overflow: 'hidden'}}>
-                        {this.props.microbitWidget}
-                    </section>}
                     {simulatorWidget && <div data-testid="bw-controller-simulator-widget" style={{height: '100%'}}>
                         {simulatorWidget}
                     </div>}
                     <div hidden={Boolean(simulatorWidget)}>
-                        {widgets.filter(widget => (!serialFullScreen || isSerialFace(widget)) &&
+                        {widgets.filter(widget => (!serialFullScreen || isSerialFace(widget) || isMicrobitSimFace(widget)) &&
                             (!chip8FullScreen || widget === immersiveWidget)).map(w => (
                             <PositionedWidget
                                 key={w.name}
                                 widget={w}
                                 face={w === screen}
-                                fullScreen={serialFullScreen}
+                                fullScreen={serialFullScreen && isSerialFace(w)}
+                                hidden={serialFullScreen && isMicrobitSimFace(w)}
                                 immersive={Boolean(chip8FullScreen)}
                                 fitCanvas={Boolean(chip8FullScreen) ||
                                     (widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
@@ -2376,7 +2384,8 @@ class ControllerPanelView extends React.Component {
                                             mouseIn={this.props.machineConsole.mouseIn} />
                                     </section>
                                 ) : isSerialFace(w) ? (
-                                    <div style={{height: '100%', overflow: 'hidden', borderRadius: 8, position: 'relative',
+                                    <div data-testid={serialSession.simulator ? 'bw-microbit-serial' : undefined}
+                                        style={{height: '100%', overflow: 'hidden', borderRadius: 8, position: 'relative',
                                         border: '1px solid #c5d5d8', background: '#0b1016'}}>
                                         <div style={{height: '100%', pointerEvents: mode === 'edit' ? 'none' : undefined}}
                                             inert={mode === 'edit' ? '' : undefined}>
@@ -2444,6 +2453,11 @@ class ControllerPanelView extends React.Component {
                                                     <AceKimFace machine={aceKimMachine} disabled={mode === 'edit'} />
                                                 </React.Suspense>
                                             </div> :
+                                            isMicrobitSimFace(w) ?
+                                            <section data-testid="bw-controller-microbit-widget"
+                                                style={{flex: 1, minHeight: 0, overflow: 'auto'}}>
+                                                {microbitWidget}
+                                            </section> :
                                             w === cp1Widget ?
                                             <div ref={mode === 'play' ? cp1WidgetSlot : null} data-cp1-widget-slot
                                                 style={{flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'thin'}} /> :

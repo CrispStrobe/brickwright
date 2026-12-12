@@ -293,3 +293,37 @@ test('CLI graphics opt-in rejects incompatible targets and discovery before read
     }
     assert.deepEqual(await readdir(dir), ['program.bas']);
 });
+
+test('compile --assembler is explicit and limited to the compiled WASM profiles', async t => {
+    const dir = await workspace(t, 'DIM c% 3\nP%=c%\n[OPT 2:LDA #42:RTS]\nPRINT USR(c%) AND 255\nEND\n');
+    const compile = (...options) => run(['program.bas', '--emit-c', '--json', ...options], dir);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        assert.notEqual(compile('--target', target).status, 0);
+        const r = compile('--assembler', 'nmos6502', '--target', target);
+        assert.equal(r.status, 0, r.stderr || r.stdout);
+        assert.equal(JSON.parse(r.stdout).metadata.assembler, 'nmos6502');
+        assert.match(await readFile(join(dir, 'program.c'), 'utf8'), /crispbasic_6502/);
+        const cmos = compile('--assembler', 'w65c02', '--target', target);
+        assert.equal(cmos.status, 0, cmos.stderr || cmos.stdout);
+        assert.equal(JSON.parse(cmos.stdout).metadata.assemblerABI, 2);
+        assert.match(await readFile(join(dir, 'program.c'), 'utf8'), /crispbasic_w65c02_v2/);
+    }
+    assert.notEqual(compile('--assembler', 'nmos6502').status, 0);
+    assert.notEqual(compile('--assembler', 'w65c02').status, 0);
+    assert.notEqual(compile('--assembler', 'unknown', '--target', 'wasm32-wasi').status, 0);
+    assert.notEqual(run(['--list-targets', '--assembler', 'nmos6502'], dir).status, 0);
+});
+
+test('compile --assembler z80 emits only the versioned Z80 import namespace on WASM', async t => {
+    const dir = await workspace(t, 'DIM c% 7\nP%=c%\n[OPT 2:LD HL,42:EXX:RET]\nPRINT USR(c%)\nEND\n');
+    const compile = target => run(['program.bas', '--assembler', 'z80', '--emit-c', '--json', '--target', target], dir);
+    assert.notEqual(compile('native').status, 0);
+    for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const result = compile(target);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.equal(JSON.parse(result.stdout).metadata.assemblerABI, 3);
+        const c = await readFile(join(dir, 'program.c'), 'utf8');
+        assert.match(c, /crispbasic_z80_v3/);
+        assert.doesNotMatch(c, /crispbasic_(6502|w65c02)/);
+    }
+});

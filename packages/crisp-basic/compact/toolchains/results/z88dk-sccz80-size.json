@@ -1,0 +1,67 @@
+{
+ "name": "z88dk-sccz80-size",
+ "label": "z88dk 2.5 sccz80, -O3",
+ "cpu": "z80",
+ "order": 5,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 4783,
+   "fpio": 2355,
+   "fmath": 1868,
+   "fconsts": 210,
+   "strs": 2302,
+   "expr": 2980,
+   "stmt": 2709,
+   "prog": 336,
+   "token": 3580,
+   "repl": 1159,
+   "out": 157,
+   "machine": 1458,
+   "hal_cpc": 168
+  },
+  "total": 25450
+ },
+ "machine": "cpc",
+ "suite": {
+  "pass": 13,
+  "total": 24,
+  "failed": [
+   "float-format",
+   "for-step",
+   "nested-for",
+   "if-then-else",
+   "arrays",
+   "string-gc",
+   "string-gc-big",
+   "fib-recursion-gosub",
+   "primes",
+   "sieve",
+   "for-skip"
+  ]
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 1.8,
+   "COS": 8,
+   "SQR": 0.8,
+   "EXP": 0.8,
+   "LOG": 8.7
+  },
+  "identicalToHost": 292,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 42732,
+  "BM2": 30660236,
+  "BM3": 130250748,
+  "BM4": 135580424,
+  "BM5": 141684424,
+  "BM6": 170802824,
+  "BM7": 185170824,
+  "BM8": 59301116
+ },
+ "cpuHz": 4000000
+}

@@ -30,6 +30,22 @@ Adapted kernelCAD source (MIT):
   `src/kernel/import/dxfBinary.ts`, `dxfSplineFit.ts`, `dxfHatch.ts` and `dxfInsert.ts` at
   7c53fcde2 (same licence and copyright header; each file states what was modified);
   tests/sketch-dxf-entities.test.ts adapts cases from that revision's `importDxf.test.ts`
+- packages/core/src/kcad-compatible-sections.ts: the polar rule that matches loft sections of
+  different point counts, ported from CrispStrobe/crispcad-kernel-lab
+  `src/modeling/backends/smlib/compatibleSections.ts` at c61e505eb (same licence and copyright
+  header; import paths and local types changed)
+- library/kcad-catalog/: the 2,402 catalog models of CrispStrobe/crispcad-kernel-lab at 13c378e8d
+  (`catalog/kits/*/*.kcad.ts`, each declaring CC0-1.0 in meta()) as type-stripped scripts, and
+  their preview renders (`catalog/previews/`, images of those CC0 models) downscaled into WebP
+  sprites; see docs/MODEL-LIBRARY.md, "Kernel lab catalog". CC0 needs no notice; the source
+  revision and each file's SHA-256 are recorded for provenance
+- packages/geometry/src/mesh-formats.ts: the PLY reader (header, ASCII and binary records,
+  skipped elements, per-face texcoord lists from upstream 85699216c) and the 3MF package reader
+  (root relationship, Production-extension part paths, components, units, row-to-column transform
+  conversion) adapted from CrispStrobe/crispcad-kernel-lab `src/kernel/backends/occt/importPly.ts`,
+  `import3mf.ts` and `import3mfPackage.ts` at f7451981b (MIT header retained; modified to return
+  coloured triangle soups for mesh bodies instead of OCCT solids, as the file states); the OBJ
+  reader and writer in that file are original
 Unless a line above names another revision, these are copied from w1ne/kernelCAD-web commit
 964fa6cfe94ecf16c2c44b94770846ae23665d82 with their SPDX/copyright headers retained; each file states what was modified
 (import paths, local types and, for spurGear.ts, a local error renderer). They do
@@ -1608,6 +1624,9 @@ The same assets are also retained in the editor package.
 Original CrispCAD code: BSD-3-Clause, see LICENSE. `src/lower-cad-script.ts` and
 `src/lower-document.ts` are original CrispCAD code (the CAD Script lowering moved here
 from `experiments/exact-kernel` on 2026-11-25).
+`src/iges/` and `src/iges-import.ts` (the IGES reader, 2026-12-10) are original CrispCAD code
+written clean-room from the public IGES 5.3 specification; no other IGES implementation was read
+or copied, and they add no dependency (see docs/IGES-IMPORT.md).
 
 Runtime dependencies:
 - `@brickwright/cad-core` 0.1.0 (this repository, BSD-3-Clause).

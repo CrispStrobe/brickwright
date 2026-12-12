@@ -249,7 +249,10 @@ for (const device of ['arduino-uno', 'pico']) {
         const pending = f.editor.runBasic(); await f.entered.promise;
         assert.equal(f.created, 1);
         assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
-        assert.deepEqual(f.runnerOptions.circuit, {...emptyCircuit(f.editor.props.vm.runtime), cad: true});
+        // The run is bound to the selected board's controller (c7e16ae1f).
+        assert.deepEqual(f.runnerOptions.circuit, {...emptyCircuit(f.editor.props.vm.runtime), cad: true,
+            expectedController: f.editor.selectedBasicProfile()});
+        assert.equal(f.runnerOptions.circuit.expectedController.device, device);
         f.completion.resolve(done); await pending;
         assert.equal(f.editor.state.codeDocument, document);
         assert.equal(f.editor.state.codeDocument.target, device);

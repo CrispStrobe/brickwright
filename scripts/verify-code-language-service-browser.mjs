@@ -238,6 +238,39 @@ try {
     check('completion, definition and outline work offline using already loaded packaged assets');
     await context.setOffline(false);
 
+    // A single lazy chunk owns both the mixed grammar and the provider.
+    // Go offline after the grammar arrives, before the first service request.
+    const inline = '[.entry LD #42:RTS]\nCALL entry';
+    await mount({lang: 'basic', profile: 'bbc', runtime: null, source: inline, controlled: true});
+    assert.ok(!requests.some(request => request.includes('bw-code-language-bbc6502')));
+    const mixedAsset = page.waitForResponse(response => response.url().endsWith('/bw-code-language-bbc6502.js'));
+    await page.evaluate(() => window.ideLanguageBrowser.update({languageServiceContext: {
+        language: 'basic', profile: 'bbc6502', runtime: 'bbc6502'
+    }}));
+    await (await mixedAsset).finished();
+    const mixedStart = requests.length;
+    await context.setOffline(true);
+    await select(inline.indexOf('LD') + 2);
+    await complete();
+    await page.locator('.cm-completionLabel').filter({hasText: /^LDA$/}).click();
+    await expectText(inline.replace('LD', 'LDA'));
+    await page.getByTestId('bw-code-symbol-info').click();
+    await help.waitFor();
+    assert.match(await help.innerText(), /LDA #n.*&A9.*2 cycles/);
+    await page.locator('.cm-content').focus();
+    await page.keyboard.press('Control+z');
+    await expectText(inline);
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('F12');
+    await page.waitForFunction(() => window.ideLanguageBrowser.snapshot().selected === '.entry');
+    await page.evaluate(() => window.ideLanguageBrowser.update({languageServiceContext: {
+        language: 'basic', profile: 'bbc', runtime: null
+    }}));
+    assert.equal(await page.getByTestId('bw-code-language-tools').count(), 0);
+    assert.equal(requests.length, mixedStart, '6502 help must already be available with the grammar');
+    check('only the mixed BASIC profile loads the shared 6502 chunk, then completes, times and navigates offline');
+    await context.setOffline(false);
+
     await page.setViewportSize({width: 380, height: 700});
     await mount({source: symbols, locale: 'de'});
     await page.getByTestId('bw-code-outline-toggle').focus();

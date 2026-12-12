@@ -3,7 +3,7 @@
 import {sha256Text} from './binding-digest.js';
 import {MEASUREMENT_KINDS} from './schema.js';
 
-import {experimentsFromRuns, experimentsToRuns, measurementRunsFromCsv, recordingModelIdentity,
+import {experimentsFromRuns, experimentsToRuns, measurementRunsFromCsv, recordingDefinitionIdentity, recordingModelIdentity,
     recordingWindow, RECORDING_LIMIT, RECORDING_SAMPLE_LIMIT, RECORDING_INTERVAL_MS, RECORDING_DURATION_MS, RECORDING_TRACE_LIMIT} from './experiments.js';
 export {RECORDING_LIMIT, RECORDING_SAMPLE_LIMIT, RECORDING_INTERVAL_MS, RECORDING_DURATION_MS, RECORDING_TRACE_LIMIT};
 
@@ -14,11 +14,15 @@ const canonicalDefinition = d => ({
     joint: text(d.joint), rope: text(d.rope), binding: text(d.binding)
 });
 const selectedDefinitions = (definitions, selected) => {
-    const ids = [...new Set(selected)].slice(0, RECORDING_TRACE_LIMIT);
     const byId = new Map(definitions.map(d => [d.id, d]));
-    return ids.map(id => byId.get(id)).filter(d => d && d.visible !== false).map(canonicalDefinition);
+    return [...new Set(selected)].map(id => byId.get(id)).filter(d => d && d.visible !== false)
+        .slice(0, RECORDING_TRACE_LIMIT).map(canonicalDefinition);
 };
-const definitionIdentity = definitions => JSON.stringify(definitions.map(({label, ...identity}) => identity));
+const nextRunId = runs => {
+    let number = 1;
+    while (runs.some(run => run.id === `run-${number}`)) number++;
+    return `run-${number}`;
+};
 const clone = value => JSON.parse(JSON.stringify(value));
 const sampleValue = row => row?.available === true && Number.isFinite(row.value) ? row.value : null;
 const reason = row => sampleValue(row) !== null ? '' : text(row?.reason) || 'unavailable';
@@ -49,9 +53,7 @@ export const createMeasurementRecorder = () => {
         state.active = null;
         state.stoppedReason = why || 'stopped';
         if (active.samples.length) {
-            let nextRun = 1;
-            while (state.runs.some(run => run.id === `run-${nextRun}`)) nextRun++;
-            state.runs.push({id: `run-${nextRun}`, origin: 'simulation', ...(active.window ? {window: active.window} : {}), modelSha256: active.modelSha256,
+            state.runs.push({id: nextRunId(state.runs), origin: 'simulation', ...(active.window ? {window: active.window} : {}), modelSha256: active.modelSha256,
                 ...(active.canonicalModelSha256 ? {canonicalModelSha256: active.canonicalModelSha256, rawModelSha256: active.rawModelSha256} : {}),
                 identity: active.identity, definitions: active.definitions,
                 samples: active.samples});
@@ -74,7 +76,15 @@ export const createMeasurementRecorder = () => {
             if (state.active) throw new Error('Stop recording before importing history');
             const runs = measurementRunsFromCsv(input, context);
             if (state.runs.length + runs.length > RECORDING_LIMIT) throw new Error('Clear recordings before importing more than two runs');
-            const combined = [...state.runs, ...runs];
+            const combined = [...state.runs];
+            for (const run of runs) {
+                const previous = combined.find(entry => entry.id === run.id);
+                if (previous?.origin === 'csv' && previous.modelSha256 === run.modelSha256 &&
+                    JSON.stringify([previous.definitions, previous.samples]) === JSON.stringify([run.definitions, run.samples])) {
+                    throw new Error('CSV has duplicate run ids with identical observations');
+                }
+                combined.push(previous ? {...run, id: nextRunId(combined)} : run);
+            }
             // Validate the complete replacement before changing any retained sample.
             const packet = experimentsFromRuns(combined, context);
             state.runs = experimentsToRuns(packet, context); state.stoppedReason = '';
@@ -85,13 +95,15 @@ export const createMeasurementRecorder = () => {
             if (selectionKey !== modelKey) { selectionKey = modelKey; selectionHash = sha256Text(modelKey); }
             return state.runs.find(run => recordingModelIdentity(run) === (canonicalModelSha256 || selectionHash))?.definitions.map(d => d.id) || [];
         },
-        start ({session, modelKey, definitions, selected, sampleTime, canonicalModelSha256, rawModelSha256, window: requestedWindow}) {
-            if (state.active || state.runs.length >= RECORDING_LIMIT || typeof modelKey !== 'string' || !modelKey || !Number.isFinite(sampleTime) || sampleTime < 0) return snapshot();
+        start ({session, modelKey, definitions, selected, rows, sampleTime, replaying = false,
+            canonicalModelSha256, rawModelSha256, window: requestedWindow}) {
+            if (!session || replaying || state.active || state.runs.length >= RECORDING_LIMIT ||
+                typeof modelKey !== 'string' || !modelKey || !Number.isFinite(sampleTime) || sampleTime < 0) return snapshot();
             const window = recordingWindow(requestedWindow);
             if (window && window.startTimeMs < sampleTime) throw new Error('Recording window must start at or after current simulated time');
             const defs = selectedDefinitions(definitions, selected);
             if (!defs.length) {state.stoppedReason = 'select-measurements'; return snapshot();}
-            const identity = definitionIdentity(defs);
+            const identity = recordingDefinitionIdentity(defs);
             if (canonicalModelSha256 !== undefined && !/^[a-f0-9]{64}$/.test(canonicalModelSha256)) throw new Error('Invalid canonical model SHA256');
             if (rawModelSha256 !== undefined && rawModelSha256 !== sha256Text(modelKey)) throw new Error('Raw model SHA256 does not match current model text');
             const originalRawSha = rawModelSha256 || sha256Text(modelKey);
@@ -100,7 +112,8 @@ export const createMeasurementRecorder = () => {
                 state.stoppedReason = 'different-model-or-measurements'; return snapshot();
             }
             state.active = {session, modelKey, modelSha256, canonicalModelSha256, rawModelSha256: originalRawSha, identity,
-                definitions: defs, samples: [], ...(window ? {window} : {}), startTime: window?.startTimeMs ?? sampleTime, lastObservedTime: sampleTime, lastRows: undefined};
+                definitions: defs, samples: [], ...(window ? {window} : {}), startTime: window?.startTimeMs ?? sampleTime,
+                lastObservedTime: sampleTime, lastRows: window?.startTimeMs > sampleTime && Array.isArray(rows) ? rows : undefined};
             state.stoppedReason = '';
             return snapshot();
         },
@@ -113,7 +126,7 @@ export const createMeasurementRecorder = () => {
             const active = state.active;
             if (!active) return snapshot();
             const defs = selectedDefinitions(definitions, selected);
-            const identity = definitionIdentity(defs);
+            const identity = recordingDefinitionIdentity(defs);
             if (session !== active.session) return stop('session-reset');
             if (typeof modelKey !== 'string' || modelKey !== active.modelKey) return stop('model-changed');
             if (identity !== active.identity) return stop('definitions-changed');
@@ -121,7 +134,10 @@ export const createMeasurementRecorder = () => {
             if (!Number.isFinite(sampleTime) || sampleTime < active.lastObservedTime) return stop('time-reset');
             active.lastObservedTime = sampleTime;
             const elapsed = sampleTime - active.startTime;
-            if (active.window && elapsed < 0) return snapshot();
+            if (active.window && elapsed < 0) {
+                if (Array.isArray(rows)) active.lastRows = rows;
+                return snapshot();
+            }
             if (active.window && elapsed >= active.window.durationMs) return stop(active.samples.length ? 'window-complete' : 'window-missed');
             if (elapsed < 0) return stop('time-reset');
             if (elapsed >= RECORDING_DURATION_MS) return stop('time-limit');

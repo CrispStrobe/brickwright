@@ -166,7 +166,7 @@ export default class SimLabMeasurementRecorder extends React.Component {
                 ['sample-limit', 'time-limit'].includes(snapshot.stoppedReason) ? T.limitReached :
                 snapshot.stoppedReason === 'window-complete' ? T.windowComplete :
                 snapshot.stoppedReason === 'window-missed' ? T.windowMissed :
-                snapshot.stoppedReason && snapshot.stoppedReason !== 'stopped' ? T.changed : '';
+                snapshot.stoppedReason === 'stopped' ? T.stopped : snapshot.stoppedReason ? T.changed : '';
         return <section aria-label={T.title} data-testid="bw-sim-measurement-recorder" style={{borderTop: '1px solid #cbd5e1', marginTop: 8, paddingTop: 6}}>
             <strong>{T.title}</strong>
             <p>{T.bound}</p>

@@ -1123,7 +1123,9 @@ jobs:
           def bounded_inventory():
               # Only an inventory request; never boot, create, install or launch a device.
               import selectors
+              import errno
               import signal
+              import sys
               need(callable(getattr(os, 'waitid', None)) and
                    all(hasattr(os, name) for name in ('P_PID', 'WEXITED', 'WNOHANG', 'WNOWAIT', 'CLD_EXITED')) and
                    signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL)
@@ -1165,6 +1167,12 @@ jobs:
                       os.killpg(process.pid, signal.SIGKILL)
                   except ProcessLookupError:
                       pass
+                  except PermissionError as error:
+                      # Darwin answers EPERM, not ESRCH, when the only member left is
+                      # our exited, unreaped leader (zombieOnlyGroupNegativeObserved);
+                      # the wait below reaps it. Anywhere else EPERM is a real refusal.
+                      if sys.platform != 'darwin' or error.errno != errno.EPERM:
+                          raise
                   process.wait(timeout=2)
                   selector.close()
                   process.stdout.close()
@@ -1219,7 +1227,9 @@ jobs:
 
               Caller owns this fresh Popen session and must always reap it afterward. No
               concurrent reaper may steal the leader. EPERM is admitted only for two exact
-              singleton group observations around a stable nonreaping terminal child.
+              singleton group observations around a stable nonreaping terminal child. An
+              exited leader's group with other members is still signaled: the unreaped
+              leader pins the group ID, but such a group never admits EPERM.
               """
               import ctypes
               import errno
@@ -1252,11 +1262,18 @@ jobs:
                        fields[4] in (os.CLD_EXITED,os.CLD_KILLED,os.CLD_DUMPED))
                   # si_uid is retained information, never child ownership authority.
                   return fields
-              def singleton():
+              def group():
                   check();buffer=(ctypes.c_int32*2)();ctypes.set_errno(0)
                   count=query(process.pid,ctypes.byref(buffer),ctypes.sizeof(buffer))
-                  record('group',count,ctypes.get_errno(),bytes(buffer));check()
-                  need(type(count) is int and count==1 and ctypes.get_errno()==0 and buffer[0]==process.pid)
+                  error=ctypes.get_errno();record('group',count,error,bytes(buffer));check()
+                  # Two slots truncate: a larger group answers 2, newest first, often without
+                  # the leader. Only a singleton listing exactly our leader is exact.
+                  need(type(count) is int and count in (1,2) and error==0 and min(buffer[:count])>1)
+                  lone=type(count) is int and count==1 and ctypes.get_errno()==0 and buffer[0]==process.pid
+                  need(lone or count==2)
+                  return lone
+              def singleton():
+                  need(group())
               try:
                   need(sys.platform=='darwin' and platform.machine()=='arm64' and
                        ctypes.sizeof(ctypes.c_void_p)==8 and sys.byteorder=='little')
@@ -1264,12 +1281,12 @@ jobs:
                   need(callable(now) and type(deadline) in (int,float) and math.isfinite(deadline))
                   check();need(deadline-last<=2)
                   need(signal.getsignal(signal.SIGCHLD)==signal.SIG_DFL)
-                  before=wait_original()
+                  before=wait_original();lone=False
                   if before is not None:
                       library=ctypes.CDLL('/usr/lib/libproc.dylib',use_errno=True)
                       query=library.proc_listpgrppids
                       query.argtypes=[ctypes.c_int,ctypes.c_void_p,ctypes.c_int];query.restype=ctypes.c_int
-                      singleton()
+                      lone=group()
                   check()
                   signal_error=None
                   try:
@@ -1279,7 +1296,7 @@ jobs:
                       record('group-signal',-1,error.errno,b'');signal_error=error
                   check()
                   if signal_error is not None:
-                      need(isinstance(signal_error,PermissionError) and signal_error.errno==errno.EPERM and before is not None)
+                      need(isinstance(signal_error,PermissionError) and signal_error.errno==errno.EPERM and before is not None and lone)
                       singleton();need(wait_original()==before)
                   check()
                   return tuple(records)
@@ -1595,7 +1612,9 @@ jobs:
                       # leader. Descendants that leave the group/services are not contained.
                       try:
                           if sys.platform == 'darwin':
-                              originals = darwin_owned_command_cleanup(process, deadline=time.monotonic()+2)
+                              # One clock for the cleanup deadline and its checks.
+                              clock = time.monotonic
+                              originals = darwin_owned_command_cleanup(process, deadline=clock()+2, now=clock)
                               for row in originals:
                                   retain('darwin-cleanup',row)
                               if cleanup_originals is not None:

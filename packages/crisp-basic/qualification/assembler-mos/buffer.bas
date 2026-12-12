@@ -1,0 +1,17 @@
+DIM code% 640
+P%=code%
+FOR key%=65 TO 96
+[OPT 2
+LDA #138:LDX #0:LDY #key%:CLC:JSR &FFF4
+]
+NEXT
+FOR count%=1 TO 32
+[OPT 2
+LDA #129:LDX #0:LDY #0:CLC:JSR &FFF4
+]
+NEXT
+[OPT 2
+RTS
+]
+CALL code%
+END

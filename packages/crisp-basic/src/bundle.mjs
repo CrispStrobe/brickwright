@@ -104,15 +104,18 @@ export async function bundle(source, {
         const moduleFile = resolve(modulePath ?? join(root, '.build/wasm/crispbasic.mjs'));
         const wasmFile = resolve(wasmPath ?? join(dirname(moduleFile), 'crispbasic.wasm'));
         if ([moduleFile, wasmFile].includes(destination)) throw new Error('Bundle output must differ from runtime inputs');
-        const [moduleBytes, wasmBytes, workerBytes, protocolBytes, manifest] = await Promise.all([
+        const [moduleBytes, wasmBytes, workerBytes, protocolBytes, soundBytes, manifest] = await Promise.all([
             readAsset(moduleFile, 'npm run build:wasm'), readAsset(wasmFile, 'npm run build:wasm'),
             readFile(join(root, 'src/wasm-worker.mjs')), readFile(join(root, 'src/simulation-protocol.mjs')),
+            readFile(join(root, 'src/bbc-sound.mjs')),
             optionalManifest(join(dirname(moduleFile), 'build.json'))
         ]);
         if (wasmBytes.length < 8 || !wasmBytes.subarray(0, 8).equals(Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]))) {
             throw new Error('The web runtime is not a WebAssembly v1 module');
         }
-        if (!workerBytes.toString('utf8').includes("'./simulation-protocol.mjs'")) throw new Error('WASM worker import contract changed; update the offline bundler');
+        if (!workerBytes.toString('utf8').includes("'./simulation-protocol.mjs'") ||
+            !workerBytes.toString('utf8').includes("'./bbc-sound.mjs'") ||
+            /^\s*import\s/m.test(soundBytes.toString('utf8'))) throw new Error('WASM worker import contract changed; update the offline bundler');
         if (manifest && (manifest.moduleSha256 !== sha256(moduleBytes) || manifest.wasmSha256 !== sha256(wasmBytes))) {
             throw new Error('WASM runtime does not match its build receipt; rebuild it before bundling');
         }
@@ -121,6 +124,8 @@ export async function bundle(source, {
         metadata = {...base, backend: 'bbcsdl-wasm', capabilities: {
             ...WASM_CAPABILITIES, platforms: ['browser-worker'],
             execution: {...WASM_CAPABILITIES.execution, timeout: false},
+            // SOUND is timed and accepted, but this page has no audio player.
+            output: {...WASM_CAPABILITIES.output, sound: false},
             simulation: {available: false, enabled: false, basicBridge: false}
         },
             upstreamCommit: manifest?.upstreamCommit ?? null,
@@ -128,7 +133,8 @@ export async function bundle(source, {
             limits: {maxInputBytes: 1024 * 1024, maxOutputBytes: 16 * 1024 * 1024},
             evidence: 'Packaging retains the selected runtime. Full SDL graphics, sound, filesystem and OS facilities are not supplied by this restricted host.'};
         const assets = {metadata, program: program.toString('base64'), module: moduleBytes.toString('base64'),
-            wasm: wasmBytes.toString('base64'), worker: workerBytes.toString('base64'), protocol: protocolBytes.toString('base64')};
+            wasm: wasmBytes.toString('base64'), worker: workerBytes.toString('base64'), protocol: protocolBytes.toString('base64'),
+            sound: soundBytes.toString('base64')};
         bytes = Buffer.from(renderBundlePage(assets, title), 'utf8');
     } else {
         const config = nativeTarget(target);

@@ -25,7 +25,8 @@ try {
             await picker.selectOption(machine);
             await picker.locator(`option[value="${machine}"]:checked`).waitFor({state: 'attached'});
             if (language === '🔧 C') {
-                assert.equal(await page.getByTestId('bw-c-profile').inputValue(), 'bw-run-c-spectrum');
+                assert.equal(await page.getByTestId('bw-c-profile').count(), 0);
+                await page.getByTestId('bw-run-c-spectrum').waitFor();
             }
             await page.waitForFunction(() => typeof window.bwMirrorMachineVideo === 'function');
             await page.evaluate(() => {

@@ -175,10 +175,17 @@ test('Circuit Sim starts wired blocks and supports a second run after stop', () 
     simulate();
     vm.stopAll();
     simulate();
+    // 9009fdab3: the Code tab may claim the run first (bw-run-active-code).
     assert.deepEqual(actions, [
-        'vm-start', 'bw-green-flag', 'vm-flag', 'vm-stop',
-        'vm-start', 'bw-green-flag', 'vm-flag'
+        'bw-run-active-code', 'vm-start', 'bw-green-flag', 'vm-flag', 'vm-stop',
+        'bw-run-active-code', 'vm-start', 'bw-green-flag', 'vm-flag'
     ]);
+
+    // A claimed run (the event is cancelled) starts nothing here.
+    actions.length = 0;
+    const claimed = {dispatchEvent: event => { actions.push(event.type); return false; }};
+    run.call(circuit, claimed, CustomEvent);
+    assert.deepEqual(actions, ['bw-run-active-code']);
 
     for (const state of [
         {circuitData: {fileOnly: true}},
@@ -188,7 +195,7 @@ test('Circuit Sim starts wired blocks and supports a second run after stop', () 
     ]) {
         actions.length = 0;
         run.call({...circuit, state: {...circuit.state, ...state}}, window, CustomEvent);
-        assert.deepEqual(actions, ['simulation-only']);
+        assert.deepEqual(actions, ['bw-run-active-code', 'simulation-only']);
     }
 });
 

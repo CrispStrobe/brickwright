@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {clickGreenFlag} from './lib/right-pane-view.mjs';
 import examples from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const url = process.argv[2];
@@ -98,8 +99,40 @@ try {
         await display.waitFor();
         assert.doesNotMatch(await output.innerText(), /Error:|time limit/i, example.id);
     }
+    console.log(`CPCBasic ran without remote requests, drew before INPUT, retained its draft, and ran all ${cpcExamples.length} catalog examples.`);
+    const retroWidget = page.locator('[data-bw-stage-dock="controller"]').getByTestId('bw-controller-wasm-canvas');
+    for (const retroProfile of ['c64-basic', 'crispbasic-cpc']) {
+        await device.selectOption('');
+        await profile.selectOption(retroProfile);
+        await typeIntoEditor(page, '10 PRINT "RETRO DISPLAY"');
+        const pane = page.locator('[data-right-pane-toggle][aria-pressed="true"]');
+        if (await pane.isVisible()) await pane.click();
+        await run.click();
+        const canvas = retroWidget.locator(`[data-retro-screen="${retroProfile}"]`);
+        await canvas.waitFor();
+        await page.waitForFunction(id => {
+            const screen = document.querySelector(`[data-retro-screen="${id}"]`);
+            return screen?.getContext('2d').getImageData(0, 0, screen.width, screen.height).data.some(Boolean);
+        }, retroProfile);
+        const stop = page.locator('[class*="stop-all_stop-all"]:visible').first();
+        const activeSource = await editor.innerText();
+        await canvas.focus();
+        await page.keyboard.type('PRINT 42');
+        await page.keyboard.press('Enter');
+        assert.equal(await editor.innerText(), activeSource);
+        await page.keyboard.press('Tab');
+        assert.equal(await canvas.evaluate(screen => document.activeElement === screen), false);
+        await stop.click();
+        await run.waitFor();
+        await canvas.waitFor();
+        await clickGreenFlag(page);
+        await canvas.waitFor();
+        await stop.click();
+        await device.selectOption('microbit');
+        await canvas.waitFor({state: 'detached'});
+        console.log(`${retroProfile} opened in Controller from Code Run and the green flag, retained its screen on Stop, and cleared on machine switch.`);
+    }
     assert.deepEqual(errors, []);
-    console.log(`CPCBasic ran without remote requests, drew before INPUT on the Amstrad CPC 6128, retained its draft, stopped and reran, and switched back from micro:bit through Other machines. All ${cpcExamples.length} catalog examples ran from the picker.`);
 } finally {
     await browser.close();
 }

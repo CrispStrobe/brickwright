@@ -1,0 +1,102 @@
+diff -u src/expr.c opt/src/expr.c
+--- src/expr.c	2026-12-09 11:27:17.213383211 +0100
++++ opt/src/expr.c	2026-12-09 12:09:06.190585239 +0100
+@@ -7,16 +7,21 @@
+ 
+ void expect(u8 c) { if (*tp != c) error(E_SYNTAX); tp++; }
+ 
++/* opt: table lookup instead of a switch */
++static const u8 prec_ascii[] = {   /* '*' .. '^' */
++    6, 5, 0, 5, 0, 6,                                  /* * + , - . / */
++    0,0,0,0,0,0,0,0,0,0, 0, 0,                         /* 0-9 : ; */
++    4, 4, 4,                                           /* < = > */
++    0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0, /* ? @ A-Z [ \ ] */
++    8                                                  /* ^ */
++};
+ static u8 prec(u8 t)
+ {
+-    switch (t) {
+-    case K_OR: return 1;
+-    case K_AND: return 2;
+-    case '=': case '<': case '>': case K_LE: case K_GE: case K_NE: return 4;
+-    case '+': case '-': return 5;
+-    case '*': case '/': case K_MOD: return 6;
+-    case '^': return 8;
+-    }
++    if (t >= '*' && t <= '^') return prec_ascii[t - '*'];
++    if (t == K_OR) return 1;
++    if (t == K_AND) return 2;
++    if (t == K_MOD) return 6;
++    if (t >= K_LE && t <= K_NE) return 4;
+     return 0;
+ }
+ 
+diff -u src/fp.c opt/src/fp.c
+--- src/fp.c	2026-12-09 11:52:47.269596554 +0100
++++ opt/src/fp.c	2026-12-09 12:09:19.542907324 +0100
+@@ -187,8 +187,22 @@
+ }
+ 
+ #endif
++/* opt: 16-bit work, locals only (no u32 globals) */
++static void from_u16(u8 *p, u16 v, u8 neg)
++{
++    u8 e = 128 + 16;
++    if (!v) { f_zero(p); return; }
++    while (!(v & 0xFF00)) { v <<= 8; e -= 8; }
++    while (!(v & 0x8000)) { v <<= 1; e--; }
++    p[0] = 0; p[1] = 0;
++    p[2] = (u8)v;
++    p[3] = (u8)(((u8)(v >> 8) & 0x7F) | neg);
++    p[4] = e;
++}
++
+ void f_from_u32(u8 *p, u32 v, u8 neg)
+ {
++    if (!(v >> 16)) { from_u16(p, (u16)v, neg ? 0x80 : 0); return; }
+     fa_m = v; fa_e = 128 + 32; fa_s = neg ? 0x80 : 0;
+     f_norma();
+     f_packa(p);
+@@ -196,24 +210,28 @@
+ 
+ void f_from_s16(u8 *p, s16 v)
+ {
+-    if (v < 0) f_from_u32(p, (u32)(u16)(-v), 1);
+-    else f_from_u32(p, (u32)v, 0);
++    if (v < 0) from_u16(p, (u16)(-v), 0x80);
++    else from_u16(p, (u16)v, 0);
+ }
+ 
+ s16 f_to_s16(const u8 *p)
+ {
+-    u8 n;
+-    u32 m;
+-    if (!p[4] || p[4] < 128) return 0;
+-    if (p[4] > 128 + 16) error(E_OVERFLOW);
+-    f_unpa(p);
+-    n = (u8)(128 + 32 - fa_e);
+-    m = fa_m;
+-    while (n > 8) { m >>= 8; n -= 8; }
+-    while (n > 1) { m >>= 1; n--; }
+-    m = (m >> 1) + (m & 1);   /* round half away from zero */
+-    if (m > 32767 + (fa_s ? 1 : 0)) error(E_OVERFLOW);
+-    return fa_s ? -(s16)m : (s16)m;
++    u8 n, e = p[4];
++    u16 m;
++    if (e < 128) return 0;
++    if (e > 128 + 16) error(E_OVERFLOW);
++    m = *(const u16 *)(p + 2) | 0x8000;   /* top 16 mantissa bits */
++    n = (u8)(128 + 16 - e);               /* fraction bits within them: 0..16 */
++    if (!n) {                             /* |x| >= 32768: only -32768 fits */
++        if (m == 0x8000 && (p[3] & 0x80) && !(p[1] & 0x80)) return (s16)-32767 - 1;
++        error(E_OVERFLOW);
++    }
++    n--;
++    if (n >= 8) { m >>= 8; n -= 8; }
++    while (n) { m >>= 1; n--; }
++    m = (m >> 1) + (m & 1);               /* round half away from zero */
++    if (m > 32767 + ((p[3] & 0x80) ? 1 : 0)) error(E_OVERFLOW);
++    return (p[3] & 0x80) ? -(s16)m : (s16)m;
+ }
+ 
+ /* exact non-negative integer below 2^32 ? */

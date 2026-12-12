@@ -147,3 +147,6 @@ export function placeClear (panel, widget) {
     if (!others.some(other => overlaps(widget, other))) return widget;
     return panel.setWidgetLayout(widget.name, {y: Math.max(...others.map(widgetBottom)) + 16});
 }
+
+export const isMicrobitSimFace = widget => widget.type === 'machine' && widget.config.face === 'microbit-sim';
+export const addMicrobitSimFace = panel => addMachineFace(panel, 'microbit-sim', 'micro:bit / Calliope', undefined, 456);

@@ -105,10 +105,10 @@ try {
     await tinyExamples.getByRole('button', {name: 'Blink an LED on PB0', exact: true}).click();
     await tiny.locator('.cm-content').getByText(/void setup/).first().waitFor();
     await tiny.getByTestId('bw-run-arduino-sketch').click();
-    const tinyDebug = tiny.locator('[data-debug-panel]:visible').first();
-    await tinyDebug.locator('[data-firmware-chip]').waitFor();
-    await tiny.waitForFunction(() => ['running', 'paused'].includes(
-        document.querySelector('[data-debug-panel]')?.dataset.debugPhase));
+    // A visual sketch example runs live on its Circuit board (9009fdab3); the
+    // debugger dock stays off and the board owns the run.
+    await tiny.waitForFunction(() => Boolean(window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard));
+    await tiny.getByText('LIVE — emulator driving pins', {exact: false}).first().waitFor();
     await tiny.close();
     console.log(`ATtiny85 C exposes ${tinyCount} scoped examples and runs Blink an LED on PB0 from a fresh workspace.`);
 

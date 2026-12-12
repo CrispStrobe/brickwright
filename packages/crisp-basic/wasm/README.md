@@ -171,8 +171,40 @@ dynamic `EVAL`; injected raw internal tokens are rejected before its tokenizer.
 `TIME`/`TIME=` and `WAIT` use monotonic centiseconds; `TIME$` and `ON TIME` are
 unavailable. The simulation library's explicit millisecond clock does not alter
 those semantics. Graphics statements can emit VDU bytes, but screen queries,
-sound, mouse input, host events and physical hardware operations remain
-unavailable. There is no native-backend bridge. The GUI's explicit **Connect
+mouse input, keyboard/joystick `ADVAL`, host events and physical hardware
+operations remain unavailable. There is no native-backend bridge.
+
+## Sound
+
+`SOUND`, `SOUND OFF`, `ENVELOPE` and `ADVAL(-5..-8)` follow BBC BASIC for SDL.
+Channels 0..3 (0 is noise), channel words `&HSFC` (hold, sync, flush; hold
+values 2..15 are ignored), amplitude -15..0 or envelope 1..16, pitch in quarter
+semitones with 53 = middle C (0 is silence) and duration in twentieths (255 =
+until flushed). Each channel queues four notes including the one playing; a
+fifth `SOUND` suspends the interpreter until a slot frees, synchronised notes
+start together once `S+1` channels hold a note with the same `S`, and
+`ADVAL(-5..-8)` reports free queue bytes (16 empty, 0 full).
+
+The queue model ([`src/bbc-sound.mjs`](../src/bbc-sound.mjs)) runs in the worker
+on a 20 Hz note clock, so a headless run (Node, tests, no audio device) blocks
+and times notes exactly like an audible one. Each note whose start is
+determined is reported once as a `{type: 'sound', sound}` session event:
+`{action: 'note', channel, amplitude, pitch, duration, hold, sync, at,
+envelope?}`, `{action: 'flush', channel, at}` or `{action: 'off', at}`, with `at`
+in milliseconds since the run started. Envelope notes carry the 13 ENVELOPE
+bytes current when the note was queued.
+
+`createWasmSession({sound})` selects playback. The default `'auto'` renders
+through Web Audio when the page has an `AudioContext` (one shared context, made
+on the first note) and is silent elsewhere; `false` disables playback; a player
+object with `handle(record)` (or a factory returning one) replaces it.
+[`createWebAudioSoundPlayer`](../src/web-audio-sound.mjs) steps envelopes at
+100 Hz as BBCSDL does, with square-wave tones and periodic/white noise on
+channel 0. Cancellation, errors and timeouts silence a run; disposal lets
+finite notes ring out. Playback never affects program timing, and a failing
+player is dropped without stopping BASIC. Embedders that stage individual
+files must ship `src/bbc-sound.mjs` and `src/web-audio-sound.mjs` alongside
+`src/wasm-worker.mjs` and `src/wasm-session.mjs`. The GUI's explicit **Connect
 Circuit** option uses the separate [board adapter](../BOARD-SIMULATION.md).
 
 The worker's WASM memory boundary isolates the embedding host. It does not

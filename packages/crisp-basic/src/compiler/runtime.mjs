@@ -3019,11 +3019,12 @@ static void cb_file_ptr_set(int64_t channel, cb_value pos_val) {
 }
 `;
 
-export function debugRuntime(target) {
-    const wasi = target === 'wasm32-wasi';
+export function debugRuntime(target, assembler) {
+    const wasm = target === 'wasm32-wasi' || target === 'wasm32-brickwright';
+    const probe = wasm && assembler === 'nmos6502';
     return String.raw`
 /* CrispBASIC source-level debug hook runtime (protocol v1, BSD-3-Clause). */
-${wasi ? String.raw`__attribute__((import_module("crispbasic_debug"), import_name("write")))
+${wasm ? String.raw`__attribute__((import_module("crispbasic_debug"), import_name("write")))
 extern void cb_dbg_write_str(const char *bytes, size_t length);
 __attribute__((import_module("crispbasic_debug"), import_name("read_command")))
 extern int32_t cb_dbg_read_command_bytes(char *buffer, size_t capacity);` : String.raw`#ifdef _WIN32
@@ -3031,6 +3032,8 @@ extern int32_t cb_dbg_read_command_bytes(char *buffer, size_t capacity);` : Stri
 #endif
 #include <unistd.h>
 #include <poll.h>`}
+${probe ? `__attribute__((import_module("crispbasic_debug"), import_name("probe")))
+extern int32_t cb_dbg_probe(uint32_t line);` : ''}
 #include <errno.h>
 typedef struct { const char *name; cb_var *var; } cb_debug_entry;
 typedef struct { const char *name; const cb_array *array; } cb_debug_array_entry;
@@ -3040,7 +3043,7 @@ static const cb_debug_struct_entry *cb_dbg_structs;
 #endif
 static const cb_debug_entry *cb_dbg_vars = NULL;
 static const cb_debug_array_entry *cb_dbg_arrays = NULL;
-${wasi ? '' : 'static int cb_dbg_evt_fd = -1, cb_dbg_cmd_fd = -1, cb_dbg_active = 0;'}
+${wasm ? '' : 'static int cb_dbg_evt_fd = -1, cb_dbg_cmd_fd = -1, cb_dbg_active = 0;'}
 static int cb_dbg_mode = 1; /* 0=continue, 1=step(entry), 2=next, 3=stepOut */
 static int cb_dbg_target_depth = 0;
 static int cb_debug_depth = 0;
@@ -3058,7 +3061,7 @@ static void cb_dbg_fail(const char *message) {
     fprintf(stderr, "Compiled debug protocol: %s\n", message);
     cb_dbg_finish(1);
 }
-${wasi ? '' : String.raw`static int cb_dbg_parse_fd(const char *name) {
+${wasm ? '' : String.raw`static int cb_dbg_parse_fd(const char *name) {
     const char *raw = getenv(name);
     char *end = NULL;
     long fd;
@@ -3221,7 +3224,7 @@ static void cb_dbg_emit_cell(const char *event, const cb_var *cell) {
     } else cb_dbg_write_cstr("null");
     cb_dbg_write_cstr("}\n");
 }
-${wasi ? String.raw`static int cb_dbg_read_line(char *buf, size_t cap) {
+${wasm ? String.raw`static int cb_dbg_read_line(char *buf, size_t cap) {
     /* The host copies one command without its LF and adds a NUL. Match the
      * native wire bound, which counts the trailing LF within the 2047 bytes. */
     int32_t count = cb_dbg_read_command_bytes(buf, cap);
@@ -3352,7 +3355,7 @@ static int cb_dbg_read_command(cb_dbg_selection *selection) {
     if (!command) cb_dbg_fail("invalid command");
     return command;
 }
-${wasi ? '' : String.raw`static int cb_dbg_poll_pause(void) {
+${wasm ? '' : String.raw`static int cb_dbg_poll_pause(void) {
     struct pollfd fd = {cb_dbg_cmd_fd, POLLIN, 0};
     int ready, command;
     do { ready = poll(&fd, 1, 0); } while (ready < 0 && errno == EINTR);
@@ -3366,7 +3369,7 @@ ${wasi ? '' : String.raw`static int cb_dbg_poll_pause(void) {
 static void cb_debug_init(const cb_debug_entry *vars, const cb_debug_array_entry *arrays) {
     cb_dbg_vars = vars;
     cb_dbg_arrays = arrays;
-${wasi ? '' : String.raw`    cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT_FD");
+${wasm ? '' : String.raw`    cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT_FD");
     cb_dbg_cmd_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_CMD_FD");
     if (((getenv("CRISPBASIC_DBG_EVT_FD") && *getenv("CRISPBASIC_DBG_EVT_FD")) ||
          (getenv("CRISPBASIC_DBG_CMD_FD") && *getenv("CRISPBASIC_DBG_CMD_FD"))) &&
@@ -3377,14 +3380,17 @@ ${wasi ? '' : String.raw`    cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT
     cb_debug_depth = 0;
     cb_dbg_entered = 0;
 }
-static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_depth) {
+${probe ? `/* Keep all three mixed imports even in a one-statement or REM-only
+ * program. External linkage with used prevents Clang from specializing
+ * this hook to entry only or dropping it during Wasm section GC. */
+__attribute__((used))` : 'static'} void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_depth) {
     int hit_bp = 0;
     size_t i;
     const char *reason = NULL;
     /* Each generated frame owns its stable depth. A caught BASIC error can
      * longjmp past any number of ordinary return hooks. */
     cb_debug_depth = frame_depth;
-${wasi ? '' : '    if (!cb_dbg_active) return;'}
+${wasm ? '' : '    if (!cb_dbg_active) return;'}
     for (i = 0; i < cb_dbg_bp_count; i++)
         if (cb_dbg_bps[i] == (cb_dbg_bp_basic ? (unsigned long)basic_line : line)) { hit_bp = 1; break; }
     if (!cb_dbg_entered) { reason = "entry"; cb_dbg_entered = 1; }
@@ -3392,7 +3398,8 @@ ${wasi ? '' : '    if (!cb_dbg_active) return;'}
     else if (cb_dbg_mode == 2 && cb_debug_depth <= cb_dbg_target_depth) reason = "step";
     else if (cb_dbg_mode == 3 && cb_debug_depth < cb_dbg_target_depth) reason = "step";
     else if (hit_bp) reason = "breakpoint";
-${wasi ? '' : '    else if (cb_dbg_poll_pause()) reason = "pause";'}
+${probe ? '    else if (cb_dbg_probe(line)) reason = "pause";' : ''}
+${wasm ? '' : '    else if (cb_dbg_poll_pause()) reason = "pause";'}
     if (!reason) return;
     fflush(stdout);
     {

@@ -104,7 +104,9 @@ host events and system variables cannot bypass a superficial source filter.
 EVAL validates its untokenized text before invoking the original lexer; this
 prevents constructed strings from smuggling the interpreter's fast-variable
 and function tokens across the boundary. Files, OSCLI, assembly, unsupported
-graphics queries, mouse and sound also have rejecting host implementations.
+graphics queries and mouse also have rejecting host implementations. SOUND
+and ENVELOPE cross as scalars to the worker's BBC queue model; see
+[wasm/README.md](wasm/README.md#sound).
 
 The JavaScript parent owns deadlines, cancellation, input/output limits and
 worker termination. Asyncify handles stack-preserving input/WAIT suspension
@@ -288,8 +290,10 @@ The public entry points are `@crispstrobe/crispbasic/compiled-native/debug` and
 `@crispstrobe/crispbasic/debug/protocol`; see the exact
 [protocol and capability boundary](docs/debug-protocol.md).
 
-The WASI transport delivers source stops and scalar snapshots through two
-typed imports. A worker waits for each debugger reply while the UI thread
+Both compiled WebAssembly transports deliver source stops and scalar
+snapshots through two typed imports. The NMOS debug profile also checks
+a physical line through a [statement probe](docs/debug-protocol.md#mixed-electron-statements-and-6502-calls)
+so the Electron panel can change BASIC controls during a guest call. A worker waits for each debugger reply while the UI thread
 stays available. The host can terminate the worker during a stop or a running
 loop and start a fresh instance. [WASI transport and callback API](docs/debug-protocol.md#compiled-wasi-debugger)
 

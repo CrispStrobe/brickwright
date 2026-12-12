@@ -1,4 +1,5 @@
 import {C64_DEVICE, cell, CPC6128_DEVICE, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {basic6502Cpu} from '../basic-6502-profiles.js';
 import {makeT} from '../bw-i18n.js';
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
@@ -63,6 +64,96 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
+    {id: 'bbc6502', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbc6502'),
+        starter: `DIM code% 31
+base%=7
+FOR n%=base% TO base%+2 STEP 2
+FOR pass%=0 TO 2 STEP 2
+P%=code%
+[OPT pass%
+.entry
+LDA #0
+CPX #0
+BEQ done
+.again
+CLC
+ADC #n%
+DEX
+BNE again
+.done
+STA code%+31
+RTS
+]
+NEXT
+X%=6
+PRINT USR(entry) AND 255
+X%=10
+CALL entry
+PRINT code%?31
+X%=0
+PRINT USR(entry) AND 255
+NEXT
+END
+`},
+    {id: 'electron6502', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('electron6502'),
+        starter: `10 REM One byte lights eight pixels
+20 MODE 0
+30 VDU 31,5,2
+40 DIM code% 31
+50 P%=code%
+60 [OPT 2
+70 LDA #134
+80 JSR &FFF4
+90 STX &70
+100 STY &71
+110 LDA #&FF
+120 STA &3000
+130 LDA #&81
+140 STA &3001
+150 STA &3002
+160 RTS
+170 ]
+180 CALL code%
+190 PRINT "Cursor ";?&70;" ";?&71
+200 PRINT "Byte ";?&3000
+210 END
+`},
+    {id: 'bbcw65c02', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbcw65c02'),
+        starter: `DIM c% 63
+FOR pass%=0 TO 2 STEP 2
+P%=c%
+[OPT pass%
+.entry
+STZ &70
+SMB3 &70
+BBS3 &70,ok
+LDA #0
+BRA finish
+.ok LDA #41
+INC A
+.finish STA c%+63
+RTS
+]
+NEXT
+PRINT USR(entry) AND 255
+PRINT c%?63
+END
+`},
+    {id: 'bbcz80asm', dialect: 'bbc', standalone: true, inApp: true, inlineCpu: basic6502Cpu('bbcz80asm'),
+        starter: `10 REM Z80. Return the low word in alternate HL.
+20 DIM code% 31
+30 n%=6
+40 FOR pass%=0 TO 2 STEP 2
+50 P%=code%
+60 [OPT pass%
+70 LD B,n%:LD HL,0:LD DE,7
+80 .again ADD HL,DE:DJNZ again
+90 EXX:LD HL,0:RET
+100 ]
+110 NEXT
+120 PRINT USR(code%)
+130 END
+`},
     {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     ...crispBasicConsoleTargets.map(ackTarget => ({id: `crispbasic-${ackTarget}`, dialect: 'bbc',
         standalone: true, inApp: true, ackTarget})),
@@ -189,6 +280,9 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 const basicLabels = {
     [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
+    bbc6502: 'BBC BASIC + NMOS 6502', bbcw65c02: 'BBC BASIC + W65C02',
+    electron6502: 'Acorn Electron · BBC BASIC + 6502',
+    bbcz80asm: 'BBC BASIC + Z80 (portable)',
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
