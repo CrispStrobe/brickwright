@@ -1585,8 +1585,11 @@ for url in bad:
 observed['nativeGetCallsForRefusedUrls'] = len(calls)
 print(json.dumps(observed,sort_keys=True))
 `;
+    // Four modules are imported and nine URLs go through each guard: 32 s on a
+    // loaded runner, so a 30 s cap made this a build-gate flake. The probe
+    // touches no network; it is only CPU-bound.
     const observed = JSON.parse(execFileSync('/usr/bin/python3', ['-I', '-B', '-c', probe, ROOT],
-        {encoding: 'utf8', timeout: 30_000, maxBuffer: 65_536}));
+        {encoding: 'utf8', timeout: 180_000, maxBuffer: 65_536}));
     for (const role of ['nativeProducer', 'nativeReader', 'guiProducer', 'guiReader']) {
         assert.deepEqual(observed[role].selected, [true, true, true], `${role}: selected full-commit URLs`);
         assert.deepEqual(observed[role].refused, Array(9).fill(true), `${role}: mutable or unsafe URL`);
