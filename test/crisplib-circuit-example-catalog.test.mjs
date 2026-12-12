@@ -11,6 +11,19 @@ import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {circuitExamplesWithArtwork} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
+import {crispBasicBenchSource} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
+import {withCrispBasicCircuitLibraries} from '../overlay/scratch-gui/src/lib/crisplib-basic-library.js';
+
+test('named CrispBASIC display and servo Stop examples keep the last output visible', () => {
+    for (const bench of ['ssd1306', 'servo']) {
+        const source = crispBasicBenchSource(bench, false, true);
+        assert.match(source, /REM USE CRISPLIB/);
+        assert.match(source, /INPUT "Press Enter to finish, or click Stop"/);
+        assert.doesNotMatch(source, /(?:FOR|NEXT) repeatCount%/);
+        assert.match(withCrispBasicCircuitLibraries(source), /DEF FN/);
+    }
+});
+
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
     assert.equal(rows.length, 151);
