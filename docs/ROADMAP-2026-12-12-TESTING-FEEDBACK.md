@@ -1,0 +1,181 @@
+# Roadmap: 2026-12-12 — testing feedback, profile matrix, AVR binary64
+
+Written from the integration branch `integrate/all-dec11` (head b68c39b12), which
+carries main plus every open Brickwright PR, drafts included: #2665, #2647
+(with #2641, #2638), #2648 (with #2646), #2653, #2655, #2668, #2670, #2667,
+#2642, #2636 and the LLVM stack #2649 → #2678.
+
+Task IDs are stable; add to the end, never renumber. Every task states a
+definition of done that someone else can check by running something.
+
+## A. Ship the integration
+
+**A1 — Land integrate/all-dec11 on main.**
+Open the PR (one PR, not fourteen), run the focused suites locally first, then
+request the full CI on the PR (`ci:full`) and merge with a merge commit.
+Done when: main has the merge, main's CI is green, and each contained PR is
+closed with a comment naming the merge commit.
+
+**A2 — Unblock the Vercel production deploy.**
+The deploy refuses to publish because no commit in the last 60 on main has a
+validated CI run; it is not a code defect.
+Done when: a main push run publishes and `brickwright-version.json` names the
+new commit.
+
+**A3 — Close the remaining draft PRs against the integration.**
+#2643 (importer split) is regenerated with
+`scripts/lib/pseudocode-importer-source.mjs` rather than hand-merged; bw-board
+#868, Pascuals-BASIC #7 and ack #265 (aarch64, red on DOS Occam) are adopted
+when their own CI is green or their defect is fixed.
+Done when: no open PR is older than the integration head without a stated
+blocker.
+
+**A4 — Free the internal disk.**
+After the app is verified, move or delete the duplicated `node_modules` and
+`build/` trees of the integration worktree; keep ≥15 GB free.
+Done when: `df -h /` shows ≥15 GB available and the app still launches.
+
+## B. Controller and Code defects reported while testing
+
+All nine were reproduced or located against the integration build; three are
+regressions of #2647/#2648, one is a missing service (D), the rest are older
+than the integration.
+
+**B1 — A program screen must outlive the program.** (#2647 regression)
+A CPCBasic or CPC/C64 run mounts its Controller screen and releases it in the
+same `finally` that ends the run, so a short program (MODE 1 / MOVE / DRAW /
+END) is cleared before it is seen.
+Done when: the screen keeps the last frame after the run ends and is released
+only by the next run, Stop, or dispose; `verify-code-cpcbasic.mjs` asserts the
+frame is still visible one second after `done`.
+
+**B2 — CPCBasic must take keyboard input on the screen face.**
+The CPCBasic worker currently throws on any key (`Direct CPC keyboard and
+joystick access is unavailable in this profile`), so `INPUT`/`INKEY$` can only
+be answered from the Code tab.
+Done when: the worker accepts key events from the face, `INPUT A$` typed on the
+Controller runs to completion, and the Code-tab input line stays as a fallback.
+
+**B3 — A machine screen must not survive a machine switch.**
+After removing the ZX screen, a CPC 6128 screen face remained and could not be
+removed: the face is re-added by the run path and its red X reaches the widget
+editor instead of the remove handler.
+Done when: switching machine (or closing the machine's run) removes a screen
+face the mirror created; the red X removes a face the user placed, in play and
+edit mode; a regression test covers both.
+
+**B4 — The Code profile selector must not offer a route that cannot run.**
+The profile list is static; only profiles that need a source target are hidden.
+A board therefore offers "BBC BASIC (compiled C99)" with no Run button because
+no deployed service can build it (see C1).
+Done when: every profile declares its run route, the selector offers it only
+when that route is available in this build (endpoint set, toolchain allowed,
+target supported), and a table test walks machines × languages asserting
+"offered implies runnable".
+
+**B5 — Machine × language audit.**
+Walking the matrix found: Intel 8086 (DOS bench) runs with no output and no
+input in the Controller; Intel 80386 (AT bench) shows "1 has no examples";
+micro:bit BASIC asks for a wired circuit with a single supported controller.
+Done when: each pair either has a Controller screen and input path, or is not
+offered, and the audit is a checked-in table (`docs/generated/…`) whose test
+walks every pair.
+
+**B6 — Z80 assembly for the Amstrad CPC 6128.**
+The CPC has CPCBasic, CrispBASIC CPC and Compact CPC, but no assembler route
+although bw-board carries a 696-encoding Z80 assembler (#864).
+Done when: the CPC device offers a Z80 ASM profile that assembles to a CPC
+binary, boots it on the 6128 in Code, and the example gallery has one listing
+that runs unchanged.
+
+**B7 — micro:bit BASIC profile wording.**
+The profile asks the user to open a wired circuit with one supported
+controller, because a board's portable CrispBASIC resolves to its
+circuit-host profile (4529c25e8). For a micro:bit BASIC run that is the wrong
+model.
+Done when: the micro:bit offers its in-app interpreter without requiring a
+circuit, or the message names exactly which circuit it needs.
+
+## C. Compiler routes for Arduino BASIC (stc-compiler)
+
+**C1 — Optional avr-gcc 13 with 64-bit doubles.**
+avr-gcc 5.4.0, which stc-compiler vendors in `avr/`, predates `-mdouble=64`, so
+BBC BASIC's C99 output cannot be built for AVR anywhere today. Microchip's
+download is blocked to scripts, so build the toolchain in a Docker stage the
+way Cowgol already is.
+Steps: a bullseye stage building binutils 2.41 + avr-gcc 13 + avr-libc 2.1 into
+`avr64/`; a request option (`double: 64`, already sent as `-mdouble=64`) that
+selects it; the existing `avr/` untouched.
+Done when: an actual BBC BASIC C99 listing with graphics compiles for
+`atmega328p` and `arduino-mega`, the HEX runs in Brickwright's avr8js and
+prints the expected output, and the build is reproducible (`avr64/.provenance`
+records versions and hashes).
+
+**C2 — Enable the compiled-BASIC AVR route once C1 exists.**
+Set `BW_CRISPBASIC_AVR_ENDPOINT` (builds) and `BW_CRISPBASIC_AVR_BOARD_ENDPOINT`
+(on-board runs) for desktop, Pages and Vercel.
+Done when: the Run button appears for the AVR boards that fit the image, and
+B4's matrix test turns the pair from "not offered" to "offered and runs".
+
+**C3 — State the flash budget.**
+32 KB on the Uno with printf-float and 64-bit maths is tight; the Mega 2560 is
+comfortable.
+Done when: the gallery says which AVR boards a compiled listing fits, and the
+profile refuses with a named reason instead of a linker error.
+
+## D. Corpus differential (sb3-creator + Brickwright)
+
+**D1 — Tones are unrecordable, so stop failing on them.** (done in
+`scripts/oracle-differential.mjs` on the integration branch)
+A TONE pin reaches the device recorder as raw edges; the referee's tone list can
+never agree.
+Done when: such a program is skipped with a stated reason, like PWM. ✔ done.
+
+**D2 — Window edges must not turn WHEN into WHAT.** (done, same file)
+The device runs late, so its n-th edge on a pin can fall past the horizon; the
+comparison now keeps the device's first n level changes per pin and ignores its
+t=0 reset level.
+Done when: 05-counter and 09-relay-clicker agree. ✔ done.
+
+**D3 — 74HC595 clock phase.** (open)
+The emitter pulses clock low→high per bit; the referee (vendored
+`trace-oracle.js` from sb3-creator) records high→low, so the shift-out differs
+by one edge at the window end. One side is wrong and it is not the recorder.
+Done when: the fix is made in sb3-creator's `traceOracle.js`, the vendored copy
+is re-synced, and 08-led-chaser-595 agrees on nano and pico.
+
+## E. Sibling repositories
+
+**E1 — bw-circuit-ui #220.** KIM-1 Circuits has been red on master since the
+bw-board pin moved: the workflow checked out a hard-coded commit. Done when
+merged and the workflow is green on master.
+
+**E2 — bw-board #868.** i80386 SingleStepTests remainder (draft).
+Done when its own CI is green and the pin is moved with it.
+
+**E3 — ack #265.** aarch64 single-step (draft), red on `msdos386 dos-protocol`
+in the DOS Occam step, not reproducible off DOSBox-X.
+Done when the author's fix lands or the shared libc stdio change is bisected.
+
+**E4 — Pascuals-BASIC #7.** More C64 entry points (draft, explicitly
+"not fully verified"). Done when its rounds run against the c64-basic and
+asm6502 corpora with no regressions.
+
+## F. Housekeeping
+
+**F1 — Repaired git object store.** The shared Brickwright object store
+(lite-work/.git) names a missing object in its commit graph; a plain
+`git fetch --refetch` in the main clone fixes it.
+Done when `git fsck --connectivity-only` is clean in the main clone.
+
+**F2 — Stale local processes.** A `node --test` from 2026-12-09 and three
+Chrome renderers each above 90 % CPU are still running; they also trip the
+GUI build's load gate.
+Done when the machine idles under one CPU's worth of load per core before a
+build.
+
+## Recorded reports
+
+The nine raw reports from the testing session are kept verbatim in
+`/Volumes/PortableSSD/mac-offload/build/bw-ui-bugs.md` (machine-local, not
+committed), each mapped to B1–B7, C1–C3 or D1–D3 above.

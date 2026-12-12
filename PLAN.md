@@ -1,5 +1,12 @@
 # Brickwright improvement plan
 
+## Open work — [testing feedback and profile matrix, 2026-12-12](docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md)
+
+That roadmap carries the open tasks with definitions of done: the nine Controller
+and Code defects from a testing session (A1–A4 ship the integration, B1–B7 the
+defects, C1–C3 the optional AVR binary64 compiler route, D1–D3 the corpus
+differential, E the sibling repositories, F housekeeping).
+
 ## Electron in Code — 11 December 2026
 
 - [x] **ASM-11c** shares the [Electron debugger](docs/BBC-BASIC-6502.md#choose-how-to-run-electron) across the offline interpreter and two optional compiled Wasm targets. A single gallery feeds all three. Rewind and restore reproduce the paused CPU and live operand edits.
