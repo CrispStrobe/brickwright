@@ -299,7 +299,7 @@ test('an already queued completion cannot clear a request started before React a
 // Integrate the actual component run methods with the actual session service.
 // Only the worker transport and clock are fake here; Python/JS is not evaluated.
 const runSignatures = [
-    'async run () {', 'stopCodeRun () {', '_onExplicitStopCodeRun = () => {', 'disposeCodeRun () {',
+    'async run () {', 'stopCodeRun () {', '_onExplicitStopCodeRun = () => {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {',
     'pythonProfiles (target = this.currentDevice()) {',
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
     'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {', 'syncMicrobitSensorSource () {',

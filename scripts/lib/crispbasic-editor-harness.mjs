@@ -22,7 +22,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
         ['    academyOwnsDocument (state = this.state) {', '    async openAcademyRequest (request) {'],
         ['    codeDevice () {', '    // Publish the device of the successfully loaded project'],
         ['    selectedPicoBasicMachine () {', '    picoBasicHardwareText (key) {'],
-        ['    disposeCodeRun () {', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
+        ['    disposeCodeRun (', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
         ['    closePicoBasicHardware = error => {', '    async sendPicoBasicToHardware (profile) {'],
         ['    invalidateArcadeReport () {', '    beginArcadeReport () {'],
         ['    ideEditorIdentity () {', '    captureCodeIdeEditor = '],
