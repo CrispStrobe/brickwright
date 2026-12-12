@@ -17,7 +17,7 @@
 // an unchanged part is the SAME object before and after, which is what lets the
 // build view's spatial index (spatial-index.js) and per-part caches skip it.
 
-import {HUB_PORTS, isPortPart, portRefOf, validatePlacedModel, partMotorJoint} from '../contracts.js';
+import {HUB_PORTS, isPortPart, portRefOf, validatePlacedModel, partMotorJoint, partHubProfile} from '../contracts.js';
 import {alignMoves, distributeMoves, gridMoves, mirrorPivot, mirrorPoses} from './editor-parity.js';
 import {isProperRotation} from './transform-math.js';
 
@@ -138,6 +138,9 @@ const keptGroups = groups => {
 };
 
 export const portsForCopies = (model, catalog, parts) => {
+    // V2 ports identify physical sockets. Only a copied hub can keep its own
+    // wiring. Other copies start unplugged and the simulator can auto-wire them.
+    if (model.version === 2) return parts.map(() => undefined);
     const catalogMap = catalog instanceof Map ? catalog : new Map(Object.entries(catalog || {}));
     // Build used ports set from current model
     const used = new Set();
@@ -158,7 +161,7 @@ export const portsForCopies = (model, catalog, parts) => {
         const meta = catalogMap.get(part.part);
         const isMotor = Boolean(partMotorJoint(meta));
         const isSensor = !!(meta && meta.category === 'sensor');
-        if (!isMotor && !isSensor) {
+        if ((!isMotor && !isSensor) || (part.port && typeof part.port !== 'string')) {
             assigned.set(part.id, undefined);
             continue;
         }
@@ -249,7 +252,8 @@ export const createEditor = ({model, catalog}) => {
      * A new model: `parts` (frozen parts, unchanged ones shared) and the current groups and steps unless
      * given. A rubber band or a rope goes with the parts it is round: one round a part that is gone goes too.
      */
-    const derive = (parts, groups = current.groups || null, belts = current.belts || null, ropes = current.ropes || null, hoses = current.hoses || null) => {
+    const derive = (parts, groups = current.groups || null, belts = current.belts || null, ropes = current.ropes || null,
+        hoses = current.hoses || null, metadata = {}) => {
         // A deletion invalidates references. Keep untouched metadata shared for moves and additions.
         const removed = parts.length < current.parts.length;
         const ids = removed ? new Set(parts.map(p => p.id)) : null;
@@ -259,7 +263,8 @@ export const createEditor = ({model, catalog}) => {
         const carried = {...current,
             drawings: ids && current.drawings ? Object.freeze(current.drawings.filter(d => ids.has(d.surface) && ids.has(d.pen))) : current.drawings,
             internalEdgeRemovalPairs: ids && current.internalEdgeRemovalPairs ?
-                Object.freeze(current.internalEdgeRemovalPairs.filter(pair => pair.every(id => ids.has(id)))) : current.internalEdgeRemovalPairs};
+                Object.freeze(current.internalEdgeRemovalPairs.filter(pair => pair.every(id => ids.has(id)))) : current.internalEdgeRemovalPairs,
+            ...metadata};
         const connected = ids && current.version === 2 ? parts.map(part => {
             const hub = portRefOf(part)?.hub;
             if (!hub || ids.has(hub)) return part;
@@ -289,13 +294,31 @@ export const createEditor = ({model, catalog}) => {
         if (port === undefined || port === null) return;
         const meta = catalogMap.get(part);
         if (!isPortPart(meta) && meta?.category !== 'sensor') throw new Error(`port on non-motor/sensor part '${part}'`);
-        if (!HUB_PORTS.includes(port)) throw new Error(`bad port '${port}'`);
+        if (current.version === 2) {
+            if (!portRefOf({port})?.port.trim() || Array.isArray(port)) throw new Error('bad port address');
+        } else if (!HUB_PORTS.includes(port)) throw new Error(`bad port '${port}'`);
     };
     const copyAt = (orig, offset, port) => {
         const position = orig.position.map((value, i) => value + offset[i]);
         const placement = {...orig, position, port};
         if (!port) delete placement.port;
         return placement;
+    };
+    const copyLinks = (links, ids, endpoints, remap, prefix) => {
+        if (!links?.some(link => endpoints(link).every(id => ids.has(id)))) return links;
+        const result = links.slice();
+        const used = new Set(links.map(link => link.id));
+        let next = 1;
+        for (const link of links) {
+            if (!endpoints(link).every(id => ids.has(id))) continue;
+            const copy = remap(link);
+            if (prefix) {
+                while (used.has(`${prefix}${next}`)) next++;
+                copy.id = `${prefix}${next++}`;
+            }
+            result.push(copy);
+        }
+        return result;
     };
     const groupName = name => {
         if (typeof name !== 'string' || /[\r\n\u2028\u2029]/.test(name) || !name.trim()) throw new Error('bad name');
@@ -310,6 +333,15 @@ export const createEditor = ({model, catalog}) => {
         get redoDepth() { return redoStack.length; },
         /** Step names for the History list: past oldest first, future next redo first. */
         get historyLabels() { return {past: undoLabels.slice(), future: redoLabels.slice().reverse()}; },
+        portChoices(id) {
+            const ref = portRefOf(current.parts[indexOf(id)]);
+            const hub = ref?.hub ? current.parts[indexOf(ref.hub)] : current.parts.find(({part}) => {
+                const meta = catalogMap.get(part);
+                return meta?.category === 'hub' || partHubProfile(meta);
+            });
+            const ports = catalogMap.get(hub?.part)?.hub?.ports || HUB_PORTS;
+            return ref && !ports.includes(ref.port) ? [...ports, ref.port] : ports.slice();
+        },
         subscribe(fn) {
             subs.add(fn);
             return () => subs.delete(fn);
@@ -491,6 +523,18 @@ export const createEditor = ({model, catalog}) => {
                     parts = appended(parts, copyAt(orig, off, port));
                     origToCloneId.set(pid, parts[parts.length - 1].id);
                 });
+                const copiedId = id => origToCloneId.get(id);
+                if (current.version === 2) {
+                    const firstHub = current.parts.find(({part}) => {
+                        const meta = catalogMap.get(part);
+                        return meta?.category === 'hub' || partHubProfile(meta);
+                    })?.id;
+                    partsToCopy.forEach((part, i) => {
+                        const ref = portRefOf(part);
+                        const hub = ref && copiedId(ref.hub ?? firstHub);
+                        if (hub) parts = withPart(parts, current.parts.length + i, {port: {hub, port: ref.port}});
+                    });
+                }
                 // Clones keep their group structure: a cloned group (two or more members copied) becomes a new group.
                 let groups = current.groups || null;
                 if (current.groups) {
@@ -500,7 +544,20 @@ export const createEditor = ({model, catalog}) => {
                         if (clonedParts.length >= 2) groups.push({id: nextGroupId({groups}), name: og.name, parts: clonedParts});
                     }
                 }
-                next = derive(parts, groups);
+                const around = link => link.around;
+                const remapAround = link => ({...link, around: link.around.map(copiedId)});
+                const belts = copyLinks(current.belts, origToCloneId, around, remapAround, 'b');
+                const ropes = copyLinks(current.ropes, origToCloneId, around, remapAround, 'r');
+                const hoses = copyLinks(current.hoses, origToCloneId, h => [h.a.part, h.b.part],
+                    h => ({a: {...h.a, part: copiedId(h.a.part)}, b: {...h.b, part: copiedId(h.b.part)}}), 'h');
+                const drawings = copyLinks(current.drawings, origToCloneId, d => [d.surface, d.pen],
+                    d => ({...d, surface: copiedId(d.surface), pen: copiedId(d.pen)}));
+                const internalEdgeRemovalPairs = copyLinks(current.internalEdgeRemovalPairs, origToCloneId,
+                    pair => pair, pair => pair.map(copiedId));
+                next = derive(parts, groups, belts, ropes, hoses, {
+                    drawings: drawings && deepFreeze(drawings),
+                    internalEdgeRemovalPairs: internalEdgeRemovalPairs && deepFreeze(internalEdgeRemovalPairs)
+                });
             } else if (cmd.type === 'recolor') {
                 const {id, color} = cmd;
                 const idx = indexOf(id);
