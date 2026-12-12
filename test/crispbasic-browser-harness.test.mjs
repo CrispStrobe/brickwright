@@ -73,6 +73,19 @@ test('the browser server delivers actual ACK validator imports at their resolved
     }
 });
 
+test('the editor server provides the exact expanded workshop modules before the gallery mounts', async t => {
+    const origin = await browserServer(t);
+    const base = '/packages/crisp-basic/examples/assembler/';
+    for (const id of ['expanded', 'expanded-source', 'driver', 'terrain', 'wave']) {
+        const path = base + 'electron-' + id + '.mjs';
+        const response = await fetch(new URL(path, origin));
+        assert.equal(response.status, 200, path);
+        assert.match(response.headers.get('content-type'), /javascript/);
+        assert.equal(await response.text(), readFileSync(new URL('..' + path, import.meta.url), 'utf8'));
+    }
+    assert.equal((await fetch(new URL('/packages/crisp-basic/package.json', origin))).status, 404);
+});
+
 test('the browser server preserves prefixed packages and refuses unrelated static assets or traversal', async t => {
     const origin = await browserServer(t);
     for (const [pathname, file] of [

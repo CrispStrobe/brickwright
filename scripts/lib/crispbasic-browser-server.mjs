@@ -19,7 +19,12 @@ export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, 
     // Serve that exact packaged module at the URL obtained by browser resolution.
     staticModules.set('/packages/crisp-basic/src/compiler/compact-platforms.mjs',
         resolve(compilerAssets, 'src/compiler/compact-platforms.mjs'));
-    for (const path of ['scripts/electron-starter-locale.mjs', 'examples/electron-starter/web/tour.mjs']) {
+    // The gallery imports the expanded workshops before the editor mounts.
+    // Serve only that module graph, using the same URLs as in the editor.
+    for (const path of ['scripts/electron-starter-locale.mjs', 'examples/electron-starter/web/tour.mjs',
+        'examples/assembler/electron-expanded.mjs', 'examples/assembler/electron-expanded-source.mjs',
+        'examples/assembler/electron-driver.mjs', 'examples/assembler/electron-terrain.mjs',
+        'examples/assembler/electron-wave.mjs']) {
         staticModules.set('/packages/crisp-basic/' + path, resolve(gui, '../../../packages/crisp-basic', path));
     }
     const directories = new Map([
