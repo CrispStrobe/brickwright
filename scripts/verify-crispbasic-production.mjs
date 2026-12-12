@@ -625,7 +625,15 @@ END
             window.bwProofClearVdu = canvas => text.delete(canvas);
         });
         const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
-        const readVdu = () => canvas.evaluate(node => window.bwProofReadVdu(node));
+        const readVdu = async () => {
+            // Completion precedes the Controller's next paint, especially
+            // when the first example loads the lazy VDU renderer.
+            await page.waitForFunction(() => {
+                const node = document.querySelector('[data-testid="bw-vdu-terminal"] canvas');
+                return node && window.bwProofReadVdu(node).text.endsWith('2');
+            });
+            return canvas.evaluate(node => window.bwProofReadVdu(node));
+        };
         await openCodeFile(page, 'roundtrip.bas', original);
         const portable = page.getByTestId('bw-basic-portable-library');
         assert.equal(await portable.isChecked(), false, 'a newly opened BASIC listing starts in its authored mode');

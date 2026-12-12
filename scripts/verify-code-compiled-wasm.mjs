@@ -185,6 +185,9 @@ try {
         return [[30, 30], [85, 24], [240, 180]].map(([x, y]) => Array.from(context.getImageData(x, y, 1, 1).data));
     });
     assert.deepEqual(cowgolPixels, [[255, 0, 0, 255], [0, 0, 255, 255], [0, 255, 0, 255]]);
+    // The operation status and the frame-coalesced display paint separately.
+    await page.waitForFunction(() => /20\r?\nCowgol canvas ready/.test(
+        document.querySelector('[data-testid="bw-controller-wasm-console"]')?.textContent || ''));
     assert.match(await output.textContent(), /20\r?\nCowgol canvas ready/);
     await load('test/fixtures/cowgol-brickwright/canvas-circuit.wasm');
     await awaitStatus('This Cowgol file requires a Circuit or timing callback. Choose a canvas-only Wasm application.');
