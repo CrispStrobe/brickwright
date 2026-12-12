@@ -258,8 +258,8 @@ Keep the local toolchain as the build route for this milestone.
 
 - [ ] From Code Editor, export edited source and the actual authored schematic with the selected board and provider identity. Preserve the editable draft, wiring, target and native run profile across project save and reopen. Carry enough build identity to associate the returned artifact with that source and circuit revision.
 - [ ] Load the result through ordinary editor controls. Validate the board profile, format, address range or slot, and build identity as applicable to the profile. A malformed, mismatched, or stale result yields a specific diagnostic and preserves the active program and circuit. Cancel and Stop leave the board in the expected idle state.
-- [ ] Check artifact loading against all 16 existing export profiles. In assembled offline Chromium, edit and rebuild an L293D motor program, an HD44780 LCD program and a TCS34725 sensor program, then load each returned image through the editor. Confirm the changed drive timing or direction at the bridge, the edited text on the LCD, and the edited sensor program's result against a measured simulated input.
-- [ ] A second edit and rebuild runs the new image on the same board. Headless replay confirms the resulting pin or bus behavior, and the UI agrees after Stop and project reopen.
+- [x] Check artifact loading against all 16 existing export profiles. In assembled offline Chromium, edit and rebuild an L293D motor program, an HD44780 LCD program and a TCS34725 sensor program, then load each returned image through the editor. Confirm the changed drive timing or direction at the bridge, the edited text on the LCD, and the edited sensor program's result against a measured simulated input.
+- [x] A second edit and rebuild runs the new image on the same board. Headless replay confirms the resulting pin or bus behavior, and the UI agrees after Stop and project reopen.
 
 [Existing export and native replay evidence](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#editable-crispbasic-firmware-projects)
 
@@ -282,6 +282,11 @@ and its exact board route have passed their supplier replay.
 resolve conflicts in the open CrispLib PRs. Publish supplier changes before
 adopting their revisions in Brickwright. Defer workflow-triggering
 publication until the CrispASR CI hold clears.
+
+The local round-trip build used bw-board `1732efc66d`, bw-circuit-ui
+`723da73243`, and the CrispBASIC CLI `13dd4f8c`. Publish the supplier
+changes before updating the app pins and lockfiles. The STM32 20×4
+replay needs the Circuit UI package with the LCD2004 face.
 
 **Definition of done**
 

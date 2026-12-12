@@ -103,8 +103,26 @@ and confirmed 256 counts through the named API. Its ten I²C frames also
 contained 50,000 clear counts and the other original fixture values.
 The gallery catalog passed all seven tests.
 
-The full editor import, Stop, project save and reopen checks remain open
-in [Circuit delivery tasks](../PLAN.md#circuit-delivery-tasks).
+In offline Chromium, the Code Editor exported, rebuilt and loaded both
+Uno motor edits on the same board. Importing the first result after editing
+the program again showed a source mismatch and left the loaded firmware
+in place. After saving and reopening the project, the second result also ran against the restored wiring. The
+STM32F030 LCD and TCS34725 programs used the same route. The LCD test
+checked all four visible rows and the sensor test checked the native
+program's successful red-channel result and released bus.
+
+The production replay used local bw-board `1732efc66d`, bw-circuit-ui
+`723da73243`, and the CrispBASIC CLI `13dd4f8c`. The current published
+Circuit UI pin lacks the 20×4 display face.
+
+Run the production browser probe against a loopback-only Brickwright
+build with the target source and local CrispBASIC executable.
+
+```sh
+node scripts/verify-crisplib-basic-editor-roundtrip.mjs APP_URL UNO_L293D.bas CRISPBASIC_CLI uno
+node scripts/verify-crisplib-basic-editor-roundtrip.mjs APP_URL STM32_LCD20.bas CRISPBASIC_CLI lcd
+node scripts/verify-crisplib-basic-editor-roundtrip.mjs APP_URL STM32_TCS34725.bas CRISPBASIC_CLI color
+```
 
 ## Initial wired Circuit qualification
 
