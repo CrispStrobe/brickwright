@@ -42,17 +42,23 @@ regressions of #2647/#2648, one is a missing service (D), the rest are older
 than the integration.
 
 **B1 — A program screen must outlive the program.** (#2647 regression)
-A CPCBasic or CPC/C64 run mounts its Controller screen and releases it in the
+A CPCBasic or CPC/C64 run mounted its Controller screen and released it in the
 same `finally` that ends the run, so a short program (MODE 1 / MOVE / DRAW /
-END) is cleared before it is seen.
+END) was cleared before it was seen. Main now keeps the screen when a frame was
+published and closes it only when nothing was drawn (`!frames.latest` in the
+CPCBasic route, `closeRetroScreen` on stop); confirm on a packaged build that a
+one-second program stays.
 Done when: the screen keeps the last frame after the run ends and is released
 only by the next run, Stop, or dispose; `verify-code-cpcbasic.mjs` asserts the
 frame is still visible one second after `done`.
 
 **B2 — CPCBasic must take keyboard input on the screen face.**
-The CPCBasic worker currently throws on any key (`Direct CPC keyboard and
-joystick access is unavailable in this profile`), so `INPUT`/`INKEY$` can only
-be answered from the Code tab.
+Still open on main: the CPCBasic route mounts the CPC screen face with a frame
+channel but no `keyboard:` handlers, and the worker throws on any key (`Direct
+CPC keyboard and joystick access is unavailable in this profile`), so `INPUT` /
+`INKEY$` can only be answered from the Code tab. The B2 lane is claimed in main
+by "Claim CPCBasic Controller input" (fbcb502f), so this needs coordinating
+rather than a second implementation.
 Done when: the worker accepts key events from the face, `INPUT A$` typed on the
 Controller runs to completion, and the Code-tab input line stays as a fallback.
 
@@ -97,12 +103,24 @@ Done when: the micro:bit offers its in-app interpreter without requiring a
 circuit, or the message names exactly which circuit it needs.
 
 **B8 — The packaged app must idle cool.**
-The ad-hoc-signed Mac app, opened once and left alone, held 152 % CPU for nine
-hours in a smoke test on 2026-12-12, on a machine that was otherwise busy but
-not running a program.
-Done when: a packaged app left on the start screen idles under 5 % CPU for
-ten minutes (`top -l 600 -pid <pid>`), and the same is true with the Code tab
-open and no program running.
+An app instance opened on 2026-12-11 held 152 % CPU for nine hours. The build
+from main cbba81fe3 (2026-12-12) does not reproduce it: left on the start
+screen it settles at 2.4 % CPU / 92 MB from the external SSD and ~5 % / 107 MB
+from `/Applications` on first load. So the report narrows to "a run left
+spinning", most likely a program whose worker kept ticking after its panel was
+gone.
+Done when: a run stopped, closed or replaced by a machine switch leaves no
+worker ticking (`top -l 120 -pid <pid>` after Stop), and the start screen
+stays under 5 % for ten minutes with the Code tab open.
+
+**B9 — The four Electron workshop shortcut test needs a realistic budget.**
+(closed 2026-12-12) `the four workshop shortcuts draw translated headings in the
+Code preview` drives eight full lesson selections — gallery mount, listing run,
+heading wait — and takes 47 s on an idle machine, so its 60 s cap failed under
+build load (seen locally and in CI). Not a routing defect: a debug run showed
+every lesson choosing the expected profile and filename. The cap is now 120 s
+with the reason recorded beside it.
+Done when: the test passes in CI on a loaded runner. ✔ timeout raised.
 
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
@@ -154,9 +172,19 @@ is re-synced, and 08-led-chaser-595 agrees on nano and pico.
 
 ## E. Sibling repositories
 
-**E1 — bw-circuit-ui #220.** KIM-1 Circuits has been red on master since the
-bw-board pin moved: the workflow checked out a hard-coded commit. Done when
-merged and the workflow is green on master.
+**E1 — bw-circuit-ui KIM-1 Circuits is still red.** The pin half was fixed in
+#220 (merged): the workflow now checks out the commit `package.json` pins, and
+that step passes. It now fails later, in `scripts/verify-kim1.mjs`, which times
+out waiting for `[data-kim1-panel]`.
+Reproduced locally on 2026-12-12 (vite on :3158, the shared Chromium, Node 26):
+the palette button places a part (`data-part-id="kim-1_9"`, `data-art-loaded`
+true) but no `[data-kim1-panel]` appears, even after selecting the part. The
+palette entry knows `kind: 'kim-1'` and `CircuitDesigner` renders the panel from
+`kim1s = parts.filter(p => p.kind === KIM1_KIND)` inside the instruments column,
+so the placed part is not reaching the `parts` prop that column reads — a state
+wiring bug in the designer, not a pin or asset problem.
+Done when: placing a KIM-1 from the palette shows its panel, the gate is green
+on master, and a regression test covers "place from palette → panel visible".
 
 **E2 — bw-board #868.** i80386 SingleStepTests remainder (draft).
 Done when its own CI is green and the pin is moved with it.

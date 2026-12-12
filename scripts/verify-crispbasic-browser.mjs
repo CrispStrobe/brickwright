@@ -903,7 +903,9 @@ test('denied storage marks temporary results and retains them between lessons', 
     assert.match(await page.getByTestId('bw-electron-results').textContent(), /Hints 1/);
 });
 
-test('the four workshop shortcuts draw translated headings in the Code preview', {timeout: 60000}, async t => {
+// Eight lesson selections, each mounting the gallery, running the listing and
+// waiting for its heading: 47 s on an idle machine, over 60 s under load.
+test('the four workshop shortcuts draw translated headings in the Code preview', {timeout: 120000}, async t => {
     const {page} = await pageFor(t);
     page.on('dialog', dialog => dialog.accept());
     await page.evaluate(observeStarterHeadings);

@@ -56,10 +56,13 @@ jobs:
           npm ci --prefix .driver --ignore-scripts --no-audit --no-fund
           mkdir -p node_modules
           mv .driver/node_modules/playwright-core node_modules/
+      - name: Read the validated vendor pins
+        id: vendor_pins
+        run: node scripts/ci-vendor-pins.mjs >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: CrispStrobe/bw-board
-          ref: ${{ steps.pins.outputs.board }}
+          ref: ${{ steps.vendor_pins.outputs.bw-board }}
           persist-credentials: false
           path: node_modules/bw-board
           sparse-checkout: src
