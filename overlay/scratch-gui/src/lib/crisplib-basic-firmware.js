@@ -162,8 +162,8 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
     if (!bytes.length || result.imageHash !== await digest(bytes))
         throw new Error('The firmware image is empty or its checksum does not match.');
     if (profile.extension === 'hex') {
-        const text = new TextDecoder().decode(bytes).trim();
-        if (!/^:00000001FF$/im.test(text.split(/\r?\n/).at(-1)) || !/^:[\da-f]{10,}$/im.test(text))
+        const text = new TextDecoder().decode(bytes);
+        if (!/^:00000001FF$/i.test(text.trimEnd().split(/\r?\n/).at(-1)))
             throw new Error('Expected complete Intel HEX firmware.');
         const {parseIntelHex} = await import('bw-board/intel-hex.js');
         parseIntelHex(text, 32256);
