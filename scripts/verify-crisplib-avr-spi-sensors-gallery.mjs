@@ -46,20 +46,37 @@ try {
                     board?.getParts().some(part => part.id === 'avr' && part.kind === `arduino_${profile}`);
             }, {language, profile});
             await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
-            await page.waitForFunction(isI2c => {
-                const board = window.__board;
-                if (isI2c) {
-                    const lcd = board?.getDeviceState('lcd');
-                    return lcd?.displayOn && lcd.text.map(row => row.trimEnd()).join('|') === 'CRISP|  OK' &&
-                        board.getDeviceState('expander').port === 251 && board.getDeviceState('rtc').sec === 12 &&
-                        board.getDeviceState('dac').dacCode === 3072 && board.getDeviceState('eeprom').mem[255] === 195 &&
-                        board.getDeviceState('protected').mem[255] === 255;
-                }
-                const matrix = board?.getDeviceState('matrix');
-                const oled = board?.getDeviceState('oled');
-                return matrix?.digits?.join(',') === '129,66,36,24,24,36,66,129' && !matrix.shutdown &&
-                    oled?.displayOn && oled.fb[1023] === 165 && board.readPin('d9') === 1 && board.readPin('d10') === 1;
-            }, i2c);
+            try {
+                await page.waitForFunction(isI2c => {
+                    const board = window.__board;
+                    if (isI2c) {
+                        const lcd = board?.getDeviceState('lcd');
+                        return lcd?.displayOn && lcd.text.map(row => row.trimEnd()).join('|') === 'CRISP|  OK' &&
+                            board.getDeviceState('expander').port === 251 && board.getDeviceState('rtc').sec === 12 &&
+                            board.getDeviceState('dac').dacCode === 3072 && board.getDeviceState('eeprom').mem[255] === 195 &&
+                            board.getDeviceState('protected').mem[255] === 255;
+                    }
+                    const matrix = board?.getDeviceState('matrix');
+                    const oled = board?.getDeviceState('oled');
+                    return matrix?.digits?.join(',') === '129,66,36,24,24,36,66,129' && !matrix.shutdown &&
+                        oled?.displayOn && oled.fb[1023] === 165 && board.readPin('d9') === 1 && board.readPin('d10') === 1;
+                }, i2c, {timeout: i2c ? 120_000 : 60_000});
+            } catch (error) {
+                if (!i2c) throw error;
+                const state = await page.evaluate(() => {
+                    const board = window.__board;
+                    return {
+                        elapsedMs: Number(board?.getTime()) / 1e6,
+                        lcd: board?.getDeviceState('lcd')?.text,
+                        port: board?.getDeviceState('expander')?.port,
+                        second: board?.getDeviceState('rtc')?.sec,
+                        dac: board?.getDeviceState('dac')?.dacCode,
+                        eeprom: board?.getDeviceState('eeprom')?.mem[255],
+                        protectedByte: board?.getDeviceState('protected')?.mem[255]
+                    };
+                });
+                throw new Error(`${name} on Arduino ${profile} did not finish: ${JSON.stringify(state)}`, {cause: error});
+            }
             await page.getByRole('radio', {name: 'Build mode', exact: true}).click();
             console.log(`${name} passed on Arduino ${profile}.`);
         }
