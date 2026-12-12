@@ -12,6 +12,10 @@ import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
 import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
+import {createZ80Adapter} from 'bw-board/z80-adapter.js';
+import {CPM64K} from 'bw-board/z80-machine.js';
+import {extractZ80Machine} from 'bw-board/z80-extract.js';
+import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
@@ -20,12 +24,13 @@ import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/lab
 const [profile, path, ...requested] = process.argv.slice(2);
 const config = {eater: EATER6502, gpascal: GPASCAL}[profile];
 const microbit = profile === 'microbit-v2';
+const z80 = profile === 'z80';
 const avr = profile === 'uno' || profile === 'nano';
 const g030 = profile === 'stm32g030';
 const stm32 = profile === 'stm32f030' || g030;
 const cases = ['cold-boot-1', 'cold-boot-2', 'wrong-id', 'not-ready', 'crc-first', 'crc-second'];
-assert.ok((config || stm32 || avr || microbit) && path && requested.every(name => cases.includes(name) || (stm32 && name === 'color-quickstart')),
-    'Usage: node scripts/verify-crisplib-sensor-snapshots.mjs eater|gpascal|stm32f030|stm32g030|uno|nano|microbit-v2 FIRMWARE [SCENARIO ...]');
+assert.ok((config || stm32 || avr || microbit || z80) && path && requested.every(name => cases.includes(name) || (stm32 && name === 'color-quickstart')),
+    'Usage: node scripts/verify-crisplib-sensor-snapshots.mjs eater|gpascal|stm32f030|stm32g030|uno|nano|microbit-v2|z80 FIRMWARE [SCENARIO ...]');
 const firmware = await readFile(path);
 const rom = microbit ? labwiredFirmwareImage({bytes: firmware}, 'microbit_v2').image :
     avr ? parseIntelHex(firmware.toString('utf8')) : firmware;
@@ -36,13 +41,16 @@ if (avr) {
 } else if (stm32) {
     assert.ok(rom.length > 8 && rom.length <= (g030 ? 32 : 16) * 1024);
     assert.equal(rom.readUInt32LE(0), g030 ? 0x20002000 : 0x20001000);
+} else if (z80) {
+    assert.ok(rom.length > 8 && rom.length < 0xff00);
 } else {
     assert.equal(rom.length, 32768);
 }
 const fixturePath = microbit ? 'native-examples/crisplib-microbit-v2-sensor-snapshots/circuit.json' :
     avr ? `native-examples/crisplib-avr-sensor-snapshots/${profile}.json` : stm32
     ? `native-examples/crisplib-${g030 ? 'stm32g030' : 'stm32'}-sensor-snapshots/circuit.json`
-    : 'static/code-examples/crisplib-via-sensor-snapshots-bench.json';
+    : z80 ? 'native-examples/crisplib-z80-sensor-snapshots/circuit.json'
+        : 'static/code-examples/crisplib-via-sensor-snapshots-bench.json';
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const quickstart = requested.includes('color-quickstart') ? JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${g030 ? 'stm32g030' : 'stm32'}-tcs34725/circuit.json`,
@@ -54,8 +62,17 @@ const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.
 const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
 
-const [sclPin, sdaPin] = microbit ? ['p0', 'p1'] : avr ? ['A5', 'A4'] : stm32 ? ['PA0', 'PA1'] : ['via1.PB6', 'via1.PB7'];
+let z80Config;
+if (z80) {
+    const extracted = extractMachine(fixture, {extractZ80Machine});
+    assert.ok(extracted.ok, extracted.reasons.join('; '));
+    assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
+    z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
+}
+const [sclPin, sdaPin] = microbit ? ['p0', 'p1'] : avr ? ['A5', 'A4'] : stm32 ? ['PA0', 'PA1'] :
+    z80 ? ['buffer.1a1', 'buffer.1a0'] : ['via1.PB6', 'via1.PB7'];
 const wired = new Set([sclPin, sdaPin]);
+const drivers = z80 ? new Set(['latch.Q4', 'latch.Q5']) : wired;
 
 async function replay(scenario) {
     const model = Circuit.fromJSON(structuredClone(scenario === 'color-quickstart' ? quickstart : fixture));
@@ -67,7 +84,9 @@ async function replay(scenario) {
     }) : null;
     if (labwired) assert.deepEqual(labwired.refusals, []);
     const adapter = labwired?.adapter ?? (avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: rom}) :
-        stm32 ? createStm32({program: rom}) : createM6502Adapter({config, rom}));
+        stm32 ? createStm32({program: rom}) :
+            z80 ? createZ80Adapter({config: z80Config, cpm: {com: new Uint8Array(rom)}}) :
+                createM6502Adapter({config, rom}));
     const trace = [];
     let output = '';
     let injected = false;
@@ -115,8 +134,8 @@ async function replay(scenario) {
         dueDeviceDeadline(t) { return board.dueDeviceDeadline(t); },
         readPin(pin) { return wired.has(pin) ? board.readPin(pin) : 1; },
         setPin(pin, mode, high) {
-            if (!wired.has(pin)) return;
-            assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C wire high');
+            if (!drivers.has(pin)) return;
+            if (!z80) assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C wire high');
             board.setPin(pin, mode, high);
             sample();
         }
@@ -138,7 +157,7 @@ async function replay(scenario) {
         assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
         labwired.target.run();
     }
-    const deadlineMs = stm32 || avr || microbit ? 1000 : 60000;
+    const deadlineMs = stm32 || avr || microbit ? 1000 : z80 ? 5000 : 60000;
     try {
         for (let ms = 0; ms < deadlineMs; ms += 5) {
             if (microbit) labwired.target.runFor(5_000_000);
@@ -157,6 +176,9 @@ async function replay(scenario) {
         const pads = board.getPinStates().filter(({pin}) => wired.has(pin));
         assert.equal(pads.length, 2);
         assert.ok(pads.every(({mode}) => mode === 'input'), JSON.stringify(pads));
+    } else if (z80) {
+        for (const pin of drivers)
+            assert.equal(board.readPin(pin), 0, output);
     } else {
         assert.equal(adapter.machine.chips.via1.ddrb & 0xc0, 0, output);
     }

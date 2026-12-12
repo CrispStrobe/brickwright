@@ -7679,10 +7679,10 @@ class PseudocodeImporter extends React.Component {
             const connectCircuit = Boolean(selection.circuitHost || this.state.basicConnectCircuit);
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: connectCircuit});
-            // A circuit host runs with its circuit; the others draw into the
-            // Controller's program screen face (Circuit as the user chose).
-            return selection.circuitHost ? this.runCrispBasic(code, null, true) :
-                this.runCrispBasic(code, null, this.state.basicConnectCircuit, {screen: true});
+            // Keep the circuit's existing presentation when acquiring its clock.
+            // Opening Controller here can replace the board during startup.
+            return connectCircuit ? this.runCrispBasic(code, null, true) :
+                this.runCrispBasic(code, null, false, {screen: true});
         }
         let runSource = code;
         if (profile === 'bbc') {

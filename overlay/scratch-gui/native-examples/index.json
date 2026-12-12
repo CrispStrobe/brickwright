@@ -775,6 +775,91 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-z80-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 I²C sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib Z80 I²C-Sensormessungen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-sensor-snapshots/circuit.json",
+      "rom": "crisplib-z80-sensor-snapshots/ack-basic.com",
+      "intro": "crisplib-z80-sensor-snapshots/intro.md",
+      "introDE": "crisplib-z80-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 I²C sensor snapshots · CrispBASIC",
+      "de": "CrispLib Z80 I²C-Sensormessungen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-sensor-snapshots/circuit.json",
+      "rom": "crisplib-z80-sensor-snapshots/crispbasic.com",
+      "intro": "crisplib-z80-sensor-snapshots/intro.md",
+      "introDE": "crisplib-z80-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib Z80 I²C sensor snapshots · CrispLogo",
+      "de": "CrispLib Z80 I²C-Sensormessungen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-sensor-snapshots/circuit.json",
+      "rom": "crisplib-z80-sensor-snapshots/logo.com",
+      "intro": "crisplib-z80-sensor-snapshots/intro.md",
+      "introDE": "crisplib-z80-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib Z80 I²C sensor snapshots · Cowgol",
+      "de": "CrispLib Z80 I²C-Sensormessungen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-sensor-snapshots/circuit.json",
+      "rom": "crisplib-z80-sensor-snapshots/cowgol.com",
+      "intro": "crisplib-z80-sensor-snapshots/intro.md",
+      "introDE": "crisplib-z80-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib Z80 I²C sensor snapshots · ACK Pascal",
+      "de": "CrispLib Z80 I²C-Sensormessungen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-sensor-snapshots/circuit.json",
+      "rom": "crisplib-z80-sensor-snapshots/pascal.com",
+      "intro": "crisplib-z80-sensor-snapshots/intro.md",
+      "introDE": "crisplib-z80-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-z80-spi-sensors-ack-basic",
     "title": {
       "en": "CrispLib Z80 SPI and I²C · ACK EM BASIC",
