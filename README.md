@@ -30,6 +30,7 @@ stores, what its Run control starts, and where to look for output.
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
 | Create costumes, animate pixel art, or edit sounds | [Artwork and sound workflows](docs/ARTWORK-WORKFLOWS.md) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
+| Compile C or C++20 offline | [Install Clang](docs/COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang) · [Run C++20](docs/COMPILER-WORKFLOWS.md#run-c20-on-the-wasi-console) |
 | Compile and run with ACK, Cowgol, CrispBASIC, or compiled Logo | [Compiler workflows](docs/COMPILER-WORKFLOWS.md) |
 | Use a board face or build an interactive widget panel | [Controller workflows](docs/CONTROLLER-WORKFLOWS.md) |
 | Boot a computer, load a ROM, or open a compiled program | [Working with emulated machines](docs/MACHINES.md) |
@@ -39,6 +40,31 @@ stores, what its Run control starts, and where to look for output.
 | Edit CAD geometry, preview a mechanism, or drive it from a circuit | [CAD workflows](docs/CAD-WORKFLOWS.md) |
 | Connect a real board or LEGO controller | [Hardware workflows](docs/HARDWARE-WORKFLOWS.md) |
 | Run a classroom exercise or try Academy Python | [Lesson workflows](docs/LESSON-WORKFLOWS.md) |
+
+## Try Clang in the browser
+
+Open **Code → C** with no board selected. Choose **Clang · WebAssembly**,
+enter `int main(void) { return 6 * 7; }` and press **Run**. Install the optional
+[Clang v0.4.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
+when prompted, then run again to see `main() returned 42`.
+The browser verifies the download and keeps it for offline use. Manage it
+in **Settings → Toolchains → C compilers**.
+
+For [Clang language tools](docs/CODE-IDE.md#c-with-crispllvm), press
+**Ctrl+Space** for completion or **Ctrl+Shift+Space** inside a call for
+signature help. [Hover and go-to-definition](docs/CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+require a newer adapter than the one in v0.4.0.
+
+Use the WASI console for `printf` or switch to the C++20 libc++ profile
+for `<vector>`, `<string>` and `<algorithm>`. The same pack can compile C for
+the Arduino Uno and run a source debugger for [RV32](docs/COMPILER-WORKFLOWS.md#debug-c-on-the-rv32-console)
+and [STM32F103](docs/CODE-IDE.md#c-with-crispllvm). On the Uno, Arduino
+sketches remain the default. Select Clang explicitly for the C console.
+
+For the **Eater W65C02**, install [LLVM-MOS](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+separately. The [0.1.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.0)
+builds a 32 KiB ROM for the simulator. You can
+remove either package without affecting the other.
 
 ## Use the terminal
 
@@ -70,6 +96,7 @@ qualification records.
 | [sb3-creator](https://github.com/CrispStrobe/sb3-creator) | Conversion between blocks and text representations |
 | [ACK](https://github.com/CrispStrobe/ack) | Native and EM artifacts from several languages |
 | [Cowgol](https://github.com/CrispStrobe/cowgol) | A small-system language with native, C, and EM workflows |
+| [CrispLLVM](https://github.com/CrispStrobe/CrispLLVM) | Optional browser-hosted Clang and LLD, runtimes and language services |
 | [CrispBASIC](https://github.com/CrispStrobe/crispbasic) | BBC BASIC interpretation and independent compilation |
 
 ## Licensing

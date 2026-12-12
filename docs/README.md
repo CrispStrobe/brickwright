@@ -8,6 +8,11 @@
 | Save, share, or restore a project | [Project files and autosave](PROJECT-FILES.md) |
 | Edit costumes, backdrops, pixel animations, or sounds | [Artwork and sound workflows](ARTWORK-WORKFLOWS.md) |
 | Use the terminal | [CLI commands and compiler workflows](CLI.md) |
+| Use the optional Clang pack offline | [First C program](COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang), [C++20 profiles](COMPILER-WORKFLOWS.md#run-c20-on-the-wasi-console), [source debugging](CODE-IDE.md#c-with-crispllvm) |
+| Run a C program on the Eater W65C02 | [Install LLVM-MOS and send a result over serial](COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) |
+| Check C or C++20 without running it | [Syntax checks, completion and signature help](CODE-IDE.md#c-with-crispllvm) use the installed v0.4.0 pack. |
+| Inspect a C or C++ symbol on a development build | [Hover, F12 and navigation history](CODE-IDE.md#clang-symbol-navigation-on-development-builds) require adapter 0.8.0 or later. |
+| Check a compiler target or add a new one | [LLVM qualification roadmap](LLVM-WASM-ROADMAP.md) |
 | Build and run with ACK, Cowgol, or CrispBASIC | [Compiler walkthroughs](COMPILER-WORKFLOWS.md) |
 | Build, test, or contribute | [Development](DEVELOPMENT.md), [vendor and overlay rules](VENDORING-REGIME.md) |
 | Reproduce a failing test or check a CI shard | [Testing workflows](TESTING-WORKFLOWS.md) |

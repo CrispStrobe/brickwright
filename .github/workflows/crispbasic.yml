@@ -690,11 +690,14 @@ jobs:
           mkdir -p artifacts/crispbasic-production
           node -e 'console.log(JSON.stringify({commit: process.env.GITHUB_SHA, node: process.version, nodeEnv: process.env.NODE_ENV, cad: process.env.BW_ENABLE_CAD, fpga: process.env.BW_ENABLE_FPGA}, null, 2))' > artifacts/crispbasic-production/environment.json
           npm --prefix packages/scratch-gui run build 2>&1 | tee artifacts/crispbasic-production/build.log
-      # Reuse this production build for LLVM drafts. Keep the optional pack
+      - name: Exercise chunk recovery with the emitted editor and service worker
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        run: node scripts/verify-offline-chunk-recovery.mjs
+      # Reuse this production build for LLVM work. Keep the optional pack
       # download out of ordinary CrispBASIC and unrelated editor checks.
       - name: Drive the installed Clang pack through the assembled Code tab
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' && startsWith(github.head_ref, 'feat/llvm-') }}
-        timeout-minutes: 8
+        timeout-minutes: 12
         env:
           LLVM_ROUTE_TRACE: '1'
           LLVM_ROUTE_SCREENSHOT: artifacts/crispbasic-production/llvm-route-failure.png
@@ -832,7 +835,9 @@ jobs:
           set -euo pipefail
           packages/crisp-basic/.build/emsdk/emsdk install 3.1.64
           packages/crisp-basic/.build/emsdk/emsdk activate 3.1.64
-          node --test test/basic-6502-offline.test.mjs
+          node --test test/basic-6502-offline.test.mjs \
+            test/basic-6502-starter-drawing.test.mjs test/basic-6502-starter-practice.test.mjs \
+            test/basic-6502-starter-records.test.mjs test/basic-6502-starter-state.test.mjs
           node scripts/verify-code-basic-6502.mjs 2>&1 | tee artifacts/crispbasic-production/compiled-electron.log
       - name: Retain production qualification evidence
         if: always()

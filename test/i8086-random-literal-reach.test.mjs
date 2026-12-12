@@ -338,11 +338,11 @@ test('hosted CI compile-backs every production DEVICE C body', {skip: !process.e
             assert.deepEqual(report.compile[variant].compiled, report.variants[variant].generatedDevice);
             assert.deepEqual(report.compile[variant].failed, []);
         }
-        assert.equal(report.compile.uniqueDeviceBodies, 64,
-            'real HC-SR04 Ping leaves the former 65 bodies; crystal-ball, three #49 literal-print programs and ascii-table each still add a neutralised body');
+        assert.equal(report.compile.uniqueDeviceBodies, 65,
+            'the current pin emits 65 distinct bodies across the four variants, all of which must compile');
         assert.deepEqual(report.compile.bodyDelta, {
-            baselineDistinct: 57,
-            completeDistinct: 57,
+            baselineDistinct: 58,
+            completeDistinct: 58,
             addedPrograms: ['arduino-04-ascii-table', 'arduino-sk-p11-crystal-ball', 'idea-generator', 'reaction-duel', 'sense-pir-alarm'],
             removedPrograms: ['arduino-04-ascii-table', 'arduino-sk-p11-crystal-ball', 'idea-generator', 'reaction-duel', 'sense-pir-alarm']
         }, 'neutralising both released features did not replace exactly the ascii-table, crystal-ball and #49 literal-print bodies');

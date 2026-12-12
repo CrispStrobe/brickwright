@@ -336,7 +336,84 @@ END`),
 100 PRINT value
 110 CALL code%,value
 120 PRINT value
-130 END`)
+130 END`),
+    lesson('carry', 'Add two bytes with carry', 'Zwei Bytes mit Übertrag addieren',
+        'Add 250 and 50. The carry becomes the high byte of the result.',
+        'Addiere 250 und 50. Der Übertrag wird zum oberen Byte des Ergebnisses.',
+        routine(`LD A,250
+ADD A,50
+LD (code%+62),A
+LD A,0
+ADC A,0
+LD (code%+63),A
+RET`, 'CALL code%\nPRINT code%?62+256*code%?63')),
+    lesson('lookup', 'Look up a square in assembly', 'Eine Quadratzahl in Assembler nachschlagen',
+        'Change index% to a value from 0 to 5 to select a square.',
+        'Wähle mit index% von 0 bis 5 eine Quadratzahl aus.',
+        routine(`LD HL,squares
+LD DE,index%
+ADD HL,DE
+LD A,(HL)
+LD (code%+63),A
+RET
+.squares EQUB 0:EQUB 1:EQUB 4:EQUB 9:EQUB 16:EQUB 25`, 'CALL code%\nPRINT code%?63', 'index%=5\n')),
+    lesson('copy-bytes', 'Copy a table with LDIR', 'Eine Tabelle mit LDIR kopieren',
+        'HL points to the source, DE to the destination and BC holds the byte count.',
+        'HL zeigt auf die Quelle, DE auf das Ziel und BC enthält die Byteanzahl.',
+        routine(`LD HL,data
+LD DE,code%+60
+LD BC,4
+LDIR
+RET
+.data EQUB 7:EQUB 11:EQUB 13:EQUB 17`, 'CALL code%\nFOR i%=60 TO 63\nPRINT code%?i%\nNEXT')),
+    lesson('population-count', 'Count bits with SRL', 'Bits mit SRL zählen',
+        'SRL passes one bit through carry on each turn. Try replacing &B6 with &FF.',
+        'SRL schiebt pro Durchlauf ein Bit ins Übertragsflag. Ersetze &B6 durch &FF.',
+        routine(`LD A,&B6
+LD B,8
+LD C,0
+.again SRL A
+JR NC,skip
+INC C
+.skip DJNZ again
+LD A,C
+LD (code%+63),A
+RET`, 'CALL code%\nPRINT code%?63')),
+    lesson('maximum', 'Find the largest table entry', 'Den größten Tabelleneintrag finden',
+        'CP compares each entry with the maximum held in A without changing A.',
+        'CP vergleicht jeden Eintrag mit dem Maximum in A, ohne A zu ändern.',
+        routine(`LD HL,values
+LD B,5
+XOR A
+.again CP (HL)
+JR NC,keep
+LD A,(HL)
+.keep INC HL
+DJNZ again
+LD (code%+63),A
+RET
+.values EQUB 12:EQUB 85:EQUB 19:EQUB 201:EQUB 42`, 'CALL code%\nPRINT code%?63')),
+    lesson('absolute-difference', 'Branch on the borrow flag', 'Mit dem Übertragsflag verzweigen',
+        'Swap left% and right%. NEG converts the borrowed result to its magnitude.',
+        'Vertausche left% und right%. NEG wandelt die Differenz in ihren Betrag um.',
+        routine(`LD A,left%
+SUB right%
+JR NC,store
+NEG
+.store LD (code%+63),A
+RET`, 'CALL code%\nPRINT code%?63', 'left%=19\nright%=61\n')),
+    lesson('hex-digits', 'Split a byte into hex digits', 'Ein Byte in Hex-Ziffern zerlegen',
+        'The mask keeps the lower nibble. Rotate the saved byte to extract the upper nibble.',
+        'Die Maske behält das untere Nibble. Rotiere das gespeicherte Byte für das obere Nibble.',
+        routine(`LD A,&AB
+LD B,A
+AND &0F
+LD (code%+63),A
+LD A,B
+RRCA:RRCA:RRCA:RRCA
+AND &0F
+LD (code%+62),A
+RET`, 'CALL code%\nPRINT code%?62\nPRINT code%?63'))
 ];
 
 export const electronLessons = [

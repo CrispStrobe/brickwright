@@ -2,7 +2,7 @@
 
 - Owner: Claude (bw-machine-faces session)
 - Status: PR open (feat/controller-machine-faces); contains #2638 and lands after it
-- Worktree: /Users/christianstrobele/code/local/bw-machine-faces
+- Worktree: original isolated checkout, removed after publication.
 - Scope: one Controller "screen face" widget for every program/machine screen: the CPC 6128 and C64
   (retro-chips), in-app CrispBASIC, CrispBASIC · SDL (Controller), compiled Wasm and P5 console output.
 - Excludes: code-languages.js profile rows and capabilities.js DEVICES (fix/retro-machines-under-devices),

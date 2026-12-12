@@ -198,6 +198,20 @@ test('the Arduino sketch bench preserves the built-in LED and wires a second LED
     assert.equal(sketchBoardCircuit('attiny85'), null);
 });
 
+test('Arduino sketch input benches pull D2 to ground only while the button is pressed', () => {
+    for (const machine of ['arduino-uno', 'arduino-nano', 'arduino-mega']) {
+        const circuit = Circuit.fromJSON(sketchBoardCircuit(machine, undefined, 'd2'));
+        assert.equal(circuit.netlistError, null, machine);
+        const {board} = circuit;
+        circuit.setPower(true);
+        board.setPin('d2', 'input-pullup', true);
+        for (const [pressed, expected] of [[0, 1], [1, 0], [0, 1]]) {
+            board.setControl('input-button', pressed);
+            assert.equal(board.readPin('d2'), expected, `${machine}: button=${pressed}`);
+        }
+    }
+});
+
 test('the shipped Mega blink bench drives the wired LED from the declared D13 header', () => {
     for (const file of ['circuit.json', 'circuit-flat.json']) {
         const fixture = new URL(`../overlay/scratch-gui/examples/mega01-blink/${file}`, import.meta.url);

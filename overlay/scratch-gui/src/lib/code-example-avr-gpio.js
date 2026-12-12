@@ -81,9 +81,11 @@ const rows = [
   delay(300);`, '  pinMode(3, OUTPUT);']
 ];
 
-export const avrGpioExamples = rows.map(([id, label, labelDe, body, setup = '']) => ({
-    id: 'ino-gpio-' + id, label, labelDe, serial: false,
-    source: `// Observe LED_BUILTIN on the board in Circuit.${setup.includes('INPUT_PULLUP') ? '\n// Connect a momentary switch from digital pin 2 to GND.' : ''}
+export const avrGpioExamples = rows.map(([id, label, labelDe, body, setup = '']) => {
+    const inputButton = setup.includes('INPUT_PULLUP') ? 'd2' : undefined;
+    return {
+        id: 'ino-gpio-' + id, label, labelDe, serial: false, inputButton,
+        source: `// Observe LED_BUILTIN on the board in Circuit.${inputButton ? '\n// Use a momentary switch from digital pin 2 to GND.' : ''}
 
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
@@ -92,4 +94,5 @@ ${setup ? setup + '\n' : ''}}
 void loop() {${body}
 }
 `
-}));
+    };
+});

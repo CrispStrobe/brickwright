@@ -16,7 +16,7 @@
  */
 import assert from 'node:assert/strict';
 import {openCodeDebugger} from './lib-code-actions.mjs';
-import {readControllerSerial} from './lib/right-pane-view.mjs';
+import {readControllerSerial, waitForFirmwareDebugger} from './lib/right-pane-view.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -63,6 +63,7 @@ async function sourceIdentity () {
         'packages/scratch-gui/package.json', 'packages/scratch-gui/package-lock.json',
         'scripts/sync-labwired-wasm.mjs', 'scripts/sync-esp32s3-roms.mjs', 'scripts/integrate.mjs',
         'scripts/verify-esp32s040-firmware-browser.mjs', 'scripts/lib/circuit-actions.mjs', 'scripts/lib/firmware-browser-build.mjs',
+        'scripts/lib/right-pane-view.mjs',
         'overlay/scratch-gui/webpack.config.js', 'packages/scratch-gui/webpack.config.js',
         'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
         'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx',
@@ -210,8 +211,7 @@ async function chooseFile (name, bytes) {
 
 async function run () {
     await panel.locator('[data-debug-run]').click();
-    await page.waitForFunction(() => ['running', 'error'].includes(
-        document.querySelector('[data-debug-panel]')?.dataset.debugPhase), null, {timeout});
+    await waitForFirmwareDebugger(page, {timeout});
 }
 
 async function stop ({held = false} = {}) {

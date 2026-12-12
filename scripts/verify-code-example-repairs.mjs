@@ -28,6 +28,32 @@ const load = async (page, title) => {
     await picker.waitFor({state: 'hidden'});
 };
 const circuit = page => page.locator('[data-bw-circuit-stage-slot]:visible');
+async function checkHeaderWires (page, partId, terminals) {
+    const canvas = circuit(page).locator('[data-canvas-svg]');
+    await canvas.locator(`[data-terminal-dot="${partId}:${terminals[0]}"] circle`).first().waitFor();
+    const ends = await canvas.evaluate((svg, {id, pins}) => {
+        const endpoint = (wire, side) => typeof wire[side] === 'string' ?
+            {part: wire[side], terminal: wire[`${side}Terminal`]} : wire[side];
+        return pins.map(pin => {
+            const dot = svg.querySelector(`[data-terminal-dot="${id}:${pin}"] circle`);
+            const errors = [];
+            for (const wire of window.__circuit.wires) {
+                for (const side of ['from', 'to']) {
+                    const end = endpoint(wire, side);
+                    if (end?.part !== id || end.terminal.toLowerCase() !== pin) continue;
+                    const path = svg.querySelector(`[data-wire="${wire.id}"] path`);
+                    const point = path?.getPointAtLength(side === 'from' ? 0 : path.getTotalLength());
+                    errors.push(dot && point ? Math.hypot(point.x - dot.cx.baseVal.value, point.y - dot.cy.baseVal.value) : null);
+                }
+            }
+            return {pin, errors};
+        });
+    }, {id: partId, pins: terminals});
+    for (const {pin, errors} of ends) {
+        assert.ok(errors.length && errors.every(distance => distance !== null && distance < 1),
+            `${partId}.${pin} wire end(s) miss the rendered header: ${JSON.stringify(errors)}`);
+    }
+}
 const selectRun = async (page, id) => {
     const choices = page.getByTestId('bw-code-primary-run-options');
     if (await choices.inputValue() !== id) await choices.selectOption(id);
@@ -116,17 +142,7 @@ const cases = {
         await chooseMachine(page, 'arduino-mega');
         await load(page, 'Blink an LED (Arduino Mega)');
         await code(page).getByText(/PIN led1 = D13 OUTPUT/).waitFor();
-        const canvas = circuit(page).locator('[data-canvas-svg]');
-        const header = canvas.locator('[data-terminal-dot="mega1:d13"] circle').first();
-        await header.waitFor();
-        const joint = await header.evaluate(dot => {
-            const wire = window.__circuit.wires.find(item => item.from.part === 'mega1' &&
-                item.from.terminal === 'd13' && item.to.part === 'led1');
-            const path = dot.closest('svg').querySelector(`[data-wire="${wire?.id}"] path`);
-            const start = path?.getPointAtLength(0);
-            return start && Math.hypot(start.x - dot.cx.baseVal.value, start.y - dot.cy.baseVal.value);
-        });
-        assert.ok(joint !== null && joint < 1, `D13 wire starts ${joint} units from the header`);
+        await checkHeaderWires(page, 'mega1', ['d13']);
         await page.getByTestId('bw-code-primary-run').click();
         const face = circuit(page).locator('wokwi-arduino-mega');
         const levels = await face.evaluate(boardFace => new Promise(resolve => {
@@ -146,6 +162,30 @@ const cases = {
             sample();
         }));
         assert.deepEqual(levels, {on: true, offAfterOn: true, onboard: true});
+    },
+    async 'mega-headers' (page) {
+        await chooseMachine(page, 'arduino-mega');
+        for (const [id, title, pins] of [
+            ['mega01-blink', 'Blink an LED (Arduino Mega)', ['d13']],
+            ['mega02-adc-print', '16-channel ADC print (Arduino Mega)', ['a9']],
+            ['mega03-port-current', '8-LED port walker (Arduino Mega)', Array.from({length: 8}, (_, i) => `d${22 + i}`)]
+        ]) {
+            await load(page, title);
+            await checkHeaderWires(page, 'mega1', pins);
+            await page.evaluate(async exampleId => {
+                const response = await fetch(`examples/${exampleId}/circuit-flat.json`);
+                if (!response.ok) throw new Error(`Flat circuit could not load: ${response.status}`);
+                const data = await response.json();
+                await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error('Flat circuit did not mount')), 10000);
+                    window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
+                        data, onLoaded: () => {clearTimeout(timer); resolve();},
+                        onError: error => {clearTimeout(timer); reject(error);}
+                    }}));
+                });
+            }, id);
+            await checkHeaderWires(page, 'mega1', pins);
+        }
     },
     async reaction (page) {
         await chooseMachine(page, 'arduino-uno');
@@ -380,6 +420,56 @@ const cases = {
         await page.getByText('C options', {exact: true}).click();
         await page.getByTestId('bw-c-profile').locator('option[value=__all_profiles__]').waitFor({state: 'attached'});
         await closeCodeActions(page);
+    },
+    async 'device-only-gallery' (page) {
+        await chooseMachine(page, 'atmega168p');
+        const quick = await examples(page, 'micro:bit First Lesson');
+        assert.equal(await quick.getByTestId('bw-catalog-item').count(), 0);
+        await page.keyboard.press('Escape');
+        const robots = await examples(page, 'Obstacle Avoidance');
+        assert.equal(await robots.getByTestId('bw-catalog-item').count(), 0);
+        await page.keyboard.press('Escape');
+        await chooseMachine(page, 'microbit');
+        await load(page, 'micro:bit First Lesson');
+        await code(page).getByText(/show pattern/).first().waitFor();
+    },
+    async 'calliope-touch' (page) {
+        await chooseMachine(page, 'calliopemini');
+        await selectCodeLanguage(page, '🐍 Py');
+        await load(page, 'Light a pixel by touching P0');
+        await page.getByTestId('bw-code-run').click();
+        const sim = page.locator('iframe[src*="microbit-sim"]').first();
+        const frame = sim.contentFrame();
+        const center = frame.locator('#LEDsOn > *').nth(12);
+        const assertCenter = async lit => {
+            await center.waitFor({state: 'attached'});
+            const iframe = await sim.elementHandle();
+            const child = await iframe.contentFrame();
+            await child.waitForFunction(expected => {
+                const pixel = document.querySelectorAll('#LEDsOn > *')[12];
+                if (!pixel) return false;
+                const style = getComputedStyle(pixel);
+                return (style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0.05) === expected;
+            }, lit);
+        };
+        const touch = value => sim.evaluate((element, level) =>
+            element.contentWindow.postMessage({kind: 'set_value', id: 'pin0', value: level}, '*'), value);
+        await assertCenter(false);
+        await touch(1);
+        await assertCenter(true);
+        await touch(0);
+        await assertCenter(false);
+    },
+    async 'eater-via-mask' (page) {
+        await chooseMachine(page, 'eater6502');
+        await selectCodeLanguage(page, '🔧 C');
+        await load(page, 'Drive a 6502 VIA port from C');
+        await circuit(page).waitFor();
+        await page.getByTestId('bw-run-direct-c').filter({visible: true}).first().click();
+        await page.waitForFunction(() => {
+            const board = window.__circuit?.board;
+            return board?.getLeds().filter(id => board.ledBrightnessNow(id) > 0.02).sort().join() === 'led1,led3,led5';
+        });
     }
 };
 let failures = 0;

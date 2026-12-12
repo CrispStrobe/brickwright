@@ -1,28 +1,54 @@
 # LLVM in WebAssembly: executable roadmap
 
-Updated: 2026-12-10. Status: supplier work started in
-[CrispStrobe/CrispLLVM](https://github.com/CrispStrobe/CrispLLVM); no compiler
-package or target is qualified yet. Task IDs describe acceptance work, not
-implemented features. Supplier status (LLVM-00–03 and the supplier halves of
-later tasks) lives only in [CrispLLVM `PLAN.md`](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md).
+## Current scope
+
+Brickwright pins [CrispLLVM v0.4.0](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
+with adapter 0.7.0. See the [compiler walkthroughs](COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
+for the offline C, WASI C++20, and RV32 workflows, and the
+[Code guide](CODE-IDE.md#c-with-crispllvm) for STM32 debugging.
+The [separate LLVM-MOS 0.1.0 Eater package](COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) uses a dedicated
+IndexedDB installation. [Its reference comparison](https://github.com/CrispStrobe/CrispLLVM/actions/runs/48935429115)
+covers six native ROMs on each of three browser engines. The [Z80 reference](https://github.com/CrispStrobe/CrispLLVM/pull/17)
+covers native Linux builds and CP/M command loading.
+
+### Reproduce the production checks
+
+- The [general editor run](https://github.com/CrispStrobe/brickwright/actions/runs/48938270641/job/150520445375)
+  exercised the optional Clang profiles and the existing Arduino gallery.
+- The [combined editor run](https://github.com/CrispStrobe/brickwright/actions/runs/48939993821/job/150525189088)
+  installed both compilers from their published mirrors. Eater printed
+  `M42`, `M48` after an edit and `M54` after reloading. The editor removed
+  LLVM-MOS in Settings, then ran WASI, libc++ and STM32 with the original
+  general installation. Repeat with `node scripts/verify-llvm-route.mjs --built`
+  from a production checkout with Playwright and the GUI assets in place.
+- The [offline Worker run](https://github.com/CrispStrobe/brickwright/actions/runs/48939993913)
+  disabled the network and stopped its server before reloading. It verified
+  both stacks, serial output, an IRQ handler breakpoint, a single step and
+  the final halt. Run `node scripts/verify-llvm-mos-consumer.mjs eater/pack`
+  with the [verified archive](https://github.com/CrispStrobe/CrispLLVM/blob/48205f55395781db45ad6d8fa37dd7f240ba590b/README.md#eater-w65c02-with-llvm-mos-010)
+  extracted into `eater/`.
+
+[Symbol navigation](CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+requires adapter 0.8.0 or later and a Worker advertising the requested
+operations. The released v0.4.0 journey checks that those controls stay
+hidden. Completion, signature help and syntax checks work with v0.4.0.
+
+The numbered tasks below describe acceptance criteria. Follow the
+[supplier plan](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md)
+for individual backend and release status.
 
 ## Decision and document ownership
 
-**One small new repository, [`CrispStrobe/CrispLLVM`](https://github.com/CrispStrobe/CrispLLVM)**,
-was created on 2026-12-10 for LLVM-00. It owns reproducible compiler builds, the worker API, target/runtime
-packages and release evidence. Initially consume upstream sources at immutable
-revisions; creating a compiler fork is not a prerequisite.
-
-This document is the programme and cross-repository acceptance roadmap. Keep
-short links in Brickwright's root plans. On creating CrispLLVM, put the active
-supplier queue in its `PLAN.md`, link back here and retain these task IDs; do not
-maintain two editable copies of supplier status. Completed supplier work moves
-to its `HISTORY.md`. Brickwright retains application integration and qualification.
-The suggested forks below remain proposals; none has been created.
+[`CrispStrobe/CrispLLVM`](https://github.com/CrispStrobe/CrispLLVM) owns
+reproducible compiler builds, the Worker API, runtime packages and release
+evidence. Its [plan](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md)
+tracks active supplier tasks and its [history](https://github.com/CrispStrobe/CrispLLVM/blob/main/HISTORY.md)
+records completed work. This document defines the shared acceptance criteria.
+Brickwright owns the application integration and its browser checks.
 
 | Repository | Responsibility |
 | --- | --- |
-| **CrispLLVM — new** | Source/toolchain pins, small patches, native build tools, WASM-hosted Clang/LLD, generic worker interface, target packages, manifests, tests and releases. Keep compiler sources in a build cache, not vendored into this repository. |
+| **CrispLLVM** | Source/toolchain pins, small patches, native build tools, WASM-hosted Clang/LLD, generic worker interface, target packages, manifests, tests and releases. Keep compiler sources in a build cache, not vendored into this repository. |
 | **Brickwright — existing** | Package installation, Code routes, diagnostics, project persistence and actual editor-to-runner journeys. Consume immutable supplier artifacts. |
 | **CrispLib — existing** | Existing C89 API, bindings and known-answer vectors; qualify selected compiler/ABI combinations upstream. |
 | **crispbasic / CrispLogo — existing** | Generated-C semantics, runtime requirements and source maps. Fix exporter assumptions in their owning repositories. |
@@ -37,10 +63,10 @@ ACK, Cowgol and the existing compact compilers remain available. Native 8086,
 
 | Source | Initial action | Create an owned fork only when |
 | --- | --- | --- |
-| [llvm/llvm-project](https://github.com/llvm/llvm-project) | Pin a numbered release and full commit. Build only Clang, LLD and the selected backends/tools. | A tested compiler/host fix needs continuing source development or an upstream PR. Proposed name: `CrispStrobe/llvm-project`. |
+| [llvm/llvm-project](https://github.com/llvm/llvm-project) | The [general compiler lock](https://github.com/CrispStrobe/CrispLLVM/blob/v0.4.0/lock/inputs.json) pins LLVM 23.1.7 by commit and archive digest. | A tested compiler/host fix needs continuing source development or an upstream PR. Proposed name: `CrispStrobe/llvm-project`. |
 | [BertalanD/browsercc](https://github.com/BertalanD/browsercc) | Use the public MIT build/wrapper code as a reference; attribute any reused files. | We choose to maintain that wrapper itself. A separate fork is unnecessary for our small adapter. |
-| [llvm-mos/llvm-mos](https://github.com/llvm-mos/llvm-mos) and [llvm-mos-sdk](https://github.com/llvm-mos/llvm-mos-sdk) | Pin a compatible compiler/SDK pair when LLVM-09 starts; select one platform's runtime. | A WASM-host, backend or reusable SDK port requires maintained changes. Candidate names: `llvm-mos` and `llvm-mos-sdk`. |
-| [llvm-z80/llvm-z80](https://github.com/llvm-z80/llvm-z80) | Pin a release for the integrated Z80 ELF route at LLVM-10. | A demonstrated codegen, runtime or WASM-host fix needs a maintained branch. Candidate name: `llvm-z80`. |
+| [llvm-mos/llvm-mos](https://github.com/llvm-mos/llvm-mos) and [llvm-mos-sdk](https://github.com/llvm-mos/llvm-mos-sdk) | The [MOS lock](https://github.com/CrispStrobe/CrispLLVM/blob/mos-v0.1.0/packs/mos/inputs.json) pins the compiler and SDK inputs for the Eater W65C02. | A WASM-host, backend or reusable SDK port requires maintained changes. Candidate names: `llvm-mos` and `llvm-mos-sdk`. |
+| [llvm-z80/llvm-z80](https://github.com/llvm-z80/llvm-z80) | The [native reference](https://github.com/CrispStrobe/CrispLLVM/blob/48205f55395781db45ad6d8fa37dd7f240ba590b/packs/z80/README.md) pins 23.1.6-r1 for the Z80 ELF route. | A demonstrated codegen, runtime or WASM-host fix needs a maintained branch. Candidate name: `llvm-z80`. |
 | [espressif/llvm-project](https://github.com/espressif/llvm-project) | Pin an Espressif release for the optional Xtensa pack at LLVM-11. | The selected chip requires maintained compiler/linker changes. Use an owned vendor branch, or `llvm-project-xtensa` if GitHub's fork-network relationships permit it. |
 
 Each family has its own source pin and build. Combining upstream, MOS, Z80 and
@@ -58,7 +84,7 @@ its bundled [vasm license](https://github.com/binji/wasm-clang/blob/master/LICEN
 has noncommercial restrictions. Do not import either repository wholesale.
 Wasmer/WASIX and an additional WASI compiler-host adapter are later options.
 
-## Architecture to implement first
+## Compiler architecture
 
 Use a **single-threaded Emscripten-hosted compiler in a dedicated Worker**.
 Compile and link through explicit in-memory stages; a browser has no ordinary
@@ -75,8 +101,8 @@ Keep these identities separate in manifests and UI:
 | --- | --- | --- |
 | Build host | Pinned native Linux toolchain/container | Builds matching native TableGen generators and the WASM compiler. Native reference tools are build/test dependencies. |
 | Compiler host | Browser Worker; `wasm32-unknown-emscripten` | Where Clang/LLD themselves execute. No pthreads or SharedArrayBuffer requirement in the baseline. |
-| Generated-program target | Freestanding `wasm32-unknown-unknown` | A small module with an exported function and explicitly declared imports, executed by a separate runner. This is not yet a WASI console. |
-| Later machine target | Named CPU, ABI, runtime and image format | ARM/RISC-V/AVR machine code can be emitted by the same kind of WASM-hosted compiler. Each combination needs its own proof. |
+| Generated-program target | Freestanding `wasm32-unknown-unknown` | A small module with an exported function and explicitly declared imports, executed by a separate runner. The WASI console uses a separate runtime profile. |
+| Machine target | Named CPU, ABI, runtime and image format | ARM/RISC-V/AVR machine code can be emitted by the same kind of WASM-hosted compiler. Each combination needs its own proof. |
 
 Clang source support, LLVM code generation, linking, board execution, physical
 flashing and source debugging are separate capabilities. A target manifest
@@ -87,11 +113,11 @@ do not assume LLVM backends are browser-loadable plugins.
 
 ## Delivery order
 
-The first useful release is **LLVM-00 → LLVM-01 → LLVM-02 → LLVM-03 → LLVM-04**:
-source-built compiler, bounded worker, offline package, real Brickwright route.
-Then prove a native output target with LLVM-05. ARM and AVR, generated-C
-consumers and the optional MOS/Z80/Xtensa packs can follow independently.
-LLVM-12–14 extend language/runtime and IDE capabilities separately.
+**LLVM-00 → LLVM-01 → LLVM-02 → LLVM-03 → LLVM-04** covers the source
+build, Worker, offline package and first Brickwright route. LLVM-05 extends
+that chain to native output on RV32. The ARM, AVR, generated-C, MOS, Z80
+and Xtensa profiles have independent checks. LLVM-12–14 cover runtime
+support, language services and debugging.
 
 Status of each task is tracked by its owner: CrispLLVM `PLAN.md` for supplier
 work, this repository's plans for LLVM-04 and the Brickwright halves of later
@@ -278,10 +304,11 @@ or LLVM IR generator is implicit here.
 
 ### LLVM-09 — Add the optional MOS pack
 
-**P1 expansion · CrispLLVM + Brickwright · depends on LLVM-05.** Build a separate
-WASM-hosted LLVM-MOS pack with a compatible, pinned SDK. Start with the existing
-Ben Eater 6502 machine. Build SDK libraries with the matching native compiler;
-especially keep LLVM bitcode/LTO archives compatible with the browser compiler.
+**P1 expansion · CrispLLVM + Brickwright · depends on LLVM-05.** The
+[separate browser pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.0)
+targets the existing Eater W65C02 simulator. The SDK libraries use the matching
+native compiler to keep their bitcode and LTO archives compatible with the
+browser compiler.
 
 **Done when:** browser-compiled C links and cold-boots on that machine with
 correct arithmetic, data initialization, calls and one observable output.
@@ -344,10 +371,11 @@ function does not establish a complete hosted C++ environment.
 
 ### LLVM-13 — Add C/C++ language intelligence separately
 
-**P2 · CrispLLVM if a supplier is needed; Brickwright IDE-03 · depends on LLVM-04.**
-Choose a bounded Clang adapter or separately measured clangd pack only after
-identifying the needed completion/hover/navigation operations. Reuse the
-[existing language-service API](CODE-IDE-ROADMAP.md#ide-03--completion-and-navigation).
+**P2 · CrispLLVM + Brickwright IDE-03 · depends on LLVM-04.**
+The [Clang provider](../overlay/scratch-gui/src/lib/code-language-services/crispllvm-c.js)
+uses the installed compiler through the [existing language-service API](CODE-IDE-ROADMAP.md#ide-03--completion-and-navigation).
+After a general release includes symbol queries, repeat the editor checks
+with that release pinned and installed offline.
 
 **Done when:** the selected provider uses the actual target macros, include
 paths and runtime headers; completion and definition navigation agree with a
@@ -404,19 +432,19 @@ frontend development require separately scoped projects.
   uses a moving Emsdk version. Neither this reference nor the current release
   number establishes a qualified CrispLLVM build.
 - **Size:** [LiveCodes' reported approximately 28.8 MB compressed / 85 MB expanded](https://github.com/live-codes/clang-wasm/blob/54562a144338663c9cf8019eb7e29b9e949a3010/README.md)
-  describes its particular WASM-producing package, not our proposed multi-target
-  toolchain. Initial heap settings are not peak-memory measurements. LLVM-03's
-  budgets are design targets that must be measured.
+  describes its WASM-producing package. [CrispLLVM v0.4.0](https://github.com/CrispStrobe/CrispLLVM/blob/48205f55395781db45ad6d8fa37dd7f240ba590b/README.md#v040)
+  has 286 members totaling 99.2 MiB installed and 28.3 MiB compressed at
+  Brotli quality 9, excluding the manifest. Measure peak memory separately.
 - **Build and embedding details:** use [LLVM's CMake cross-build controls](https://llvm.org/docs/CMake.html),
   [Clang's toolchain model](https://clang.llvm.org/docs/Toolchain.html) and the
   [LLD reuse contract](https://github.com/llvm/llvm-project/blob/main/lld/include/lld/Common/Driver.h).
   A successful native build is only the first reference, not browser acceptance.
 
-## First implementation handoff
+## Repeat the application checks
 
-Start LLVM-00 and LLVM-01 in the new supplier repository. The first reviewable
-deliverable is a pinned source build plus the real two-file `42 → 48` browser
-fixture, including one compiler error and one linker error. Proceed to the
-worker/package gates and then the first Brickwright route. If this build or its
-resource use fails, record the exact blocker and a bounded repair before adding
-more architectures or creating more repositories.
+Run `node scripts/generate-runtime-package-inventory.mjs --check` and
+`node --test test/llvm-wasm-*.test.mjs` after installing root dependencies.
+The [consumer workflow](../.github/workflows/llvm-consumer.yml) compares
+the release with the Pages mirror and tests the installed Worker in Chromium.
+The [production job](../.github/workflows/crispbasic.yml) also stages LabWired
+and runs `node scripts/verify-llvm-route.mjs --built` on LLVM branches.

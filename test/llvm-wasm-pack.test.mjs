@@ -143,7 +143,7 @@ test('install pins cache name and manifest; compilers come from the installation
 });
 
 // Just enough IndexedDB for openInstallation(): databases(), open() and get().
-const fakeIndexedDb = databases => {
+const fakeIndexedDb = (databases, storeCount = 1) => {
     const later = fn => setTimeout(fn, 0);
     const request = produce => {
         const req = {};
@@ -154,11 +154,12 @@ const fakeIndexedDb = databases => {
     return {
         created,
         databases: async () => Object.keys(databases).map(name => ({name})),
+        deleteDatabase: name => request(() => delete databases[name]),
         open: name => {
             if (!databases[name]) created.push(name);
             const entries = databases[name] || new Map();
             return request(() => ({
-                objectStoreNames: {contains: store => store === 'entries' && Boolean(databases[name])},
+                objectStoreNames: {length: storeCount, contains: store => store === 'entries' && Boolean(databases[name])},
                 transaction: () => ({objectStore: () => ({get: key => request(() => entries.get(key))})}),
                 close () { this.closed = true; }
             }));
@@ -181,4 +182,68 @@ test('openInstallation reads the CrispLLVM IndexedDB layout and never creates a 
     opened.close();
     assert.deepEqual(idb.created, []);
     assert.equal(await openInstallation('bw-llvm-wasm-v1', undefined), null);
+});
+
+const localDb = (cacheName, files = {}, changed = {}) => new Map([
+    ['active', {generation: 'g1', record: {cacheName, storage: 'indexeddb', manifestSha256: sha(manifestBytes), ...changed}}],
+    ...Object.entries(files).map(([path, data]) => ['g1:' + path, data])
+]);
+const generalName = 'bw-llvm-wasm-v1';
+const mosName = 'bw-llvm-mos-eater-v1';
+const mos = record({id: 'crispllvm-mos-eater', cacheName: mosName, storage: 'indexeddb'});
+
+test('remove stale and damaged installations offline while preserving the other pack and unrelated data', async () => {
+    const attempts = [];
+    const fetchImpl = async () => { attempts.push('fetch'); throw new Error('unexpected download'); };
+    const importModule = async () => { attempts.push('import'); throw new Error('unexpected import'); };
+    for (const [victim, files] of [
+        [mos, {'manifest.json': enc.encode('old release')}],
+        [mos, {'manifest.json': manifestBytes, 'crispllvm-adapter.js': enc.encode('changed adapter')}],
+        [record(), {'manifest.json': manifestBytes}],
+        [record(), {}]
+    ]) {
+        const databases = {
+            [mosName]: localDb(mosName), [generalName]: localDb(generalName),
+            unrelated: new Map([['keep', 42]])
+        };
+        databases[victim.cacheName] = localDb(victim.cacheName, files, {manifestSha256: '0'.repeat(64)});
+        const expected = structuredClone(databases);
+        delete expected[victim.cacheName];
+        const idb = fakeIndexedDb(databases);
+        const options = {idb, record: victim, from: 'network', fetchImpl, importModule};
+        assert.equal(await removeLlvmPack(options), true);
+        assert.deepEqual(databases, expected);
+        assert.equal(await removeLlvmPack(options), false);
+        assert.deepEqual(idb.created, []);
+    }
+    assert.deepEqual(attempts, []);
+});
+
+test('never delete an unlisted, cross-wired or unrecognized compiler database', async () => {
+    const databases = {[mosName]: localDb(mosName), unrelated: localDb('unrelated')};
+    const idb = fakeIndexedDb(databases);
+    const before = structuredClone(databases);
+    for (const changed of [{cacheName: generalName}, {cacheName: 'unrelated'}, {id: 'sdcc-wasm'}, {id: LLVM_PACKAGE_ID}]) {
+        await assert.rejects(removeLlvmPack({record: {...mos, ...changed}, idb}), error => error.code === 'bad-record');
+    }
+    await assert.rejects(removeLlvmPack({record: mos, idb: fakeIndexedDb(databases, 2)}),
+        error => error.code === 'bad-storage');
+    assert.deepEqual(databases, before);
+    for (const invalid of [{cacheName: generalName}, {storage: 'cache'}]) {
+        databases[mosName] = localDb(mosName, {}, invalid);
+        await assert.rejects(removeLlvmPack({record: mos, idb}), error => error.code === 'bad-storage');
+        assert.ok(databases[mosName]);
+    }
+});
+
+test('an open database or storage failure produces a named removal error', async () => {
+    for (const reason of ['blocked', 'error']) {
+        const idb = fakeIndexedDb({[mosName]: localDb(mosName)});
+        idb.deleteDatabase = () => {
+            const request = {error: new Error('disk error')};
+            queueMicrotask(() => request['on' + reason]());
+            return request;
+        };
+        await assert.rejects(removeLlvmPack({record: mos, idb}), reason === 'blocked' ? /Close other/ : /disk error/);
+    }
 });

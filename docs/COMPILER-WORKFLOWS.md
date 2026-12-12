@@ -152,6 +152,45 @@ standard library and no `printf`. Clang's errors appear in **Problems** on
 their line. **Stop** ends a `main()` that does not return. A saved project
 reopens on this profile and records the pack version it was built with.
 
+## Run C on the Eater W65C02
+
+1. Open **Code → C** and choose the Ben Eater 6502 machine. Select
+   **LLVM-MOS · Eater W65C02**.
+2. Choose **Install LLVM-MOS** from the download menu, or open
+   **Settings → Toolchains → C compilers**. This downloads the separate
+   [Eater package](https://github.com/CrispStrobe/CrispLLVM/releases/tag/mos-v0.1.0).
+   Allow about 68 MiB for its files in browser storage.
+3. Enter this program, press **Run** and open the Controller terminal.
+   Expect `42`. Change the 7 to 8 and run again to see `48`.
+
+```c
+extern void __chrout(char);
+
+int main(void) {
+    int n = 6 * 7;
+    __chrout('0' + n / 10);
+    __chrout('0' + n % 10);
+    __chrout(10);
+    return n;
+}
+```
+
+The installed Worker uses freestanding C with 16-bit integers and pointers.
+It links a 32 KiB ROM for the W65C02 at `$8000`. The Eater simulator reads
+the reset vector and sends characters through the W65C51 at `$5000`.
+The compiler always uses the Eater map, including when a different circuit
+is open in the Designer. Press **Stop** during compilation to discard a
+pending ROM. The debugger can step machine instructions after boot.
+
+The Code editor submits one
+file at `-Os`. The [supplier API](https://github.com/CrispStrobe/CrispLLVM/blob/mos-v0.1.0/packs/mos/README.md#project-contract-and-limits)
+also accepts C projects with headers and up to 16 translation units.
+
+This profile targets the W65C02 only. The NMOS 6502, BBC Micro, Electron
+and other machines have different hardware or instruction sets. Removing
+LLVM-MOS in Toolchains leaves the general Clang pack installed. You can
+remove either package offline even when the cached adapter is damaged.
+
 ## Run C++20 on the WASI console
 
 In **Code**, choose **C** with no board selected. The profile picker offers

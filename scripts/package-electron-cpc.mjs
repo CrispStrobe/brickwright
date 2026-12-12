@@ -4,7 +4,7 @@
 // adapted BASIC editions. The generated HTML stays outside version control.
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
-import {join, resolve} from 'node:path';
+import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {starterEditions} from './probe-electron-profiles.mjs';
@@ -57,7 +57,7 @@ export async function cpcPage (root = process.env.CPC_RUNTIME_ROOT) {
         notices: [
             'Brickwright • https://github.com/CrispStrobe/brickwright\n' + license,
             'CrispBASIC CPC and Electron Starter • https://github.com/CrispStrobe/crispbasic\n' + crispLicense,
-            ...notices.map((notice, i) => assets[i + 3].split('/').at(-1) + '\n' + notice.toString('utf8'))
+            ...notices.map((notice, i) => basename(assets[i + 3]) + '\n' + notice.toString('utf8'))
         ].join('\n\n')
     };
     // BASIC string literals, artwork and attribution must never delimit a script.
