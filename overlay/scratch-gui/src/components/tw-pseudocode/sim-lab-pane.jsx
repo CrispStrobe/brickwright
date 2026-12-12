@@ -1489,6 +1489,8 @@ class SimLabPane extends React.Component {
     startClock () {
         const vm = this.props.vm;
         if (!this.session || this.session.lockstep || !vm || !vm.runtime || this.clockInert) return;
+        // The VM can step and pause before the pane gets an animation frame.
+        this.record(true);
         if (!this.clock) this.clock = new this.lib.SimLabClock({paceNominal: true});
         this.clock.timeScale = this.timeScale || 1;
         this.clock.install(vm.runtime, this.session);
@@ -2077,6 +2079,7 @@ class SimLabPane extends React.Component {
         const program = this.firmware?.program;
         if (!program) return;
         const {shippedRequest} = this;
+        if (this.session) this.record(true);
         this.setState({status: 'running', info: '', message: ''});
         try {
             await program.start();
@@ -2195,6 +2198,7 @@ class SimLabPane extends React.Component {
 
     /** Sample the recent run at simulated-time cadence, keeping the final paused pose too. */
     record (active) {
+        if (this.session.failed) return;
         const t = this.session.time;
         if (!Number.isFinite(t) || t < 0 || (!active && !this.replay)) return;
         const reset = this.replay?.session !== this.session || t < this.replay.t;
@@ -2348,20 +2352,22 @@ class SimLabPane extends React.Component {
         if (this.state.mode !== 'simulate' || this.state.status === 'running' || this.state.status === 'stopping' ||
             n < 2 || !frames || frames.length < 2) return null;
         const at = frames[this.state.replayAt] ? this.state.replayAt : frames.length - 1;
-        const back = (frames[frames.length - 1].t - frames[at].t) / 1000;
+        const back = frames[frames.length - 1].t - frames[at].t;
         const T = this.text;
+        const timeLabel = at >= frames.length - 1 ? T.replayNow :
+            back < 100 ? `−${Math.max(1, Math.round(back))} ms` : `−${(back / 1000).toFixed(1)} s`;
         return (
             <div data-testid="bw-sim-lab-replay" style={{position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 5, display: 'flex', alignItems: 'center', gap: 8,
                 background: 'rgba(255, 255, 255, 0.94)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '4px 10px', fontSize: 12}}>
                 <span style={{fontWeight: 600}} title={T.replayHelp}>{T.replay}</span>
                 <input type="range" data-testid="bw-sim-lab-replay-slider" aria-label={T.replay} title={T.replayHelp}
-                    min={0} max={frames.length - 1} step={1} value={at} style={{flex: '1 1 auto'}}
+                    min={0} max={frames.length - 1} step={1} value={at} aria-valuetext={timeLabel} style={{flex: '1 1 auto'}}
                     onChange={e => {
                         const i = Number(e.target.value);
                         this.setState({replayAt: i >= frames.length - 1 ? null : i});
                     }} />
                 <span data-testid="bw-sim-lab-replay-time" style={{fontVariantNumeric: 'tabular-nums', minWidth: 52, textAlign: 'right'}}>
-                    {at >= frames.length - 1 ? T.replayNow : `−${back.toFixed(1)} s`}
+                    {timeLabel}
                 </span>
             </div>
         );
