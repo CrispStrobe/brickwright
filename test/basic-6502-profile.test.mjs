@@ -302,7 +302,10 @@ const z80 = basicProfileFor(null, 'bbcz80asm');
 const z80Examples = examplesForCode.filter(item => item.profile === z80.id);
 const z80Results = {
     multiply: ['42', 18, 190], table: ['6 12 18 24 30 36 42 48', 36, 290],
-    indexed: ['34', 5, 86], stack: ['52 18', 5, 61], real: ['10.5 21', 6, 80]
+    indexed: ['34', 5, 86], stack: ['52 18', 5, 61], real: ['10.5 21', 6, 80],
+    carry: ['300', 7, 64], lookup: ['25', 6, 61], 'copy-bytes': ['7 11 13 17', 8, 119],
+    'population-count': ['5', 35, 302], maximum: ['201', 28, 235],
+    'absolute-difference': ['42', 6, 52], 'hex-digits': ['10 11', 12, 81]
 };
 
 test('portable Z80 is independent of the Z80 machine and its CP/M routes', () => {

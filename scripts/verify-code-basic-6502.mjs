@@ -184,7 +184,9 @@ async function gallery (page) {
     await page.getByRole('region', {name: 'Z80 debugger', exact: true}).waitFor();
     await button(page, 'registers').waitFor({state: 'detached'});
     await runGallery(page, 'bbcz80asm', z80Lessons, {
-        multiply: [42], table: z80TableResult, indexed: [34], stack: [52, 18], real: [10.5, 21]
+        multiply: [42], table: z80TableResult, indexed: [34], stack: [52, 18], real: [10.5, 21],
+        carry: [300], lookup: [25], 'copy-bytes': [7, 11, 13, 17], 'population-count': [5],
+        maximum: [201], 'absolute-difference': [42], 'hex-digits': [10, 11]
     });
     await select(page, 'electron6502');
     await runGallery(page, 'electron6502', electronLessons, {
