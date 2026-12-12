@@ -2794,12 +2794,14 @@ class CircuitTab extends React.Component {
                 cpu.kind === 'z80' ? 'z80' : 'i8086');
             const stm32Kind = {stm32f030: 'stm32f0', stm32g030: 'stm32g0'}[ex.authored];
             const picoImage = ex.authored === 'pico' && ex.files?.rom?.endsWith('.uf2');
+            const stc89Image = ex.authored === 'stc89c52rc' && ex.files?.rom?.endsWith('.ihx');
             const firmwareDevice = avrImage ? (pick || ex.authored) : picoImage ? 'pi_pico' : ex.authored;
-            const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : ex.files?.rom?.endsWith('.bin') && stm32Kind;
+            const firmwareKind = avrImage ? 'avr8js' : picoImage ? 'rp2040js' : stc89Image ? 'emulator' :
+                ex.files?.rom?.endsWith('.bin') && stm32Kind;
             const wiredFirmware = firmwareKind && data.parts.some(part =>
                 normalizeDeviceId(part.kind === 'mcu' ? part.params?.device : part.kind) ===
                     normalizeDeviceId(firmwareDevice));
-            if (avrImage && !wiredFirmware) throw new Error(`The ${firmwareDevice} circuit has no matching AVR board.`);
+            if ((avrImage || stc89Image) && !wiredFirmware) throw new Error(`The circuit has no matching ${firmwareDevice} board.`);
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
             const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
@@ -2899,7 +2901,8 @@ class CircuitTab extends React.Component {
                     const bytes = new Uint8Array(await response.arrayBuffer());
                     if (!isCurrent()) return cancelled;
                     directMedia = {format: 'firmware', kind: firmwareKind, keepCircuitView: true, startPaused,
-                        firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes}};
+                        firmware: {name: romPath.split('/').pop(), device: firmwareDevice, bytes,
+                            ...(stc89Image && {fCpu: 22118400})}};
                 } else if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
                     const rres = await fetch(`examples/${romPath}`, {signal: opts?.signal});
                     if (!rres.ok) throw new Error(`HTTP ${rres.status}`);

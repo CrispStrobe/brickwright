@@ -1,0 +1,136 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "params": {},
+      "terminals": [
+        "vcc"
+      ],
+      "x": 80,
+      "y": 75
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "params": {},
+      "terminals": [
+        "gnd"
+      ],
+      "x": 80,
+      "y": 350
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "params": {
+        "device": "stc89c52rc"
+      },
+      "terminals": [
+        "P1.4",
+        "P1.5",
+        "P1.6"
+      ],
+      "x": 250,
+      "y": 180
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "params": {},
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "x": 480,
+      "y": 180
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      },
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "x": 700,
+      "y": 180
+    }
+  ],
+  "wires": [
+    {
+      "from": "VCC",
+      "fromTerminal": "vcc",
+      "to": "bridge",
+      "toTerminal": "vcc"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "gnd"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "en2"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "in3"
+    },
+    {
+      "from": "GND",
+      "fromTerminal": "gnd",
+      "to": "bridge",
+      "toTerminal": "in4"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "P1.6",
+      "to": "bridge",
+      "toTerminal": "en1"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "P1.4",
+      "to": "bridge",
+      "toTerminal": "in1"
+    },
+    {
+      "from": "MCU",
+      "fromTerminal": "P1.5",
+      "to": "bridge",
+      "toTerminal": "in2"
+    },
+    {
+      "from": "bridge",
+      "fromTerminal": "out1",
+      "to": "motor",
+      "toTerminal": "a"
+    },
+    {
+      "from": "bridge",
+      "fromTerminal": "out2",
+      "to": "motor",
+      "toTerminal": "b"
+    }
+  ]
+}

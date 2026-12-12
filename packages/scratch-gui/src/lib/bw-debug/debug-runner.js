@@ -1893,9 +1893,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // while the emulator dutifully toggled a phantom LED. The inference
         // remains only as the fallback for a project that never opened the
         // Circuit tab's designer.
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl();
-        board.setNetlist(netlist.parts, netlist.nets);
+        const wiredBoard = userFirmware?.wiredBoard;
+        if (wiredBoard) {
+            const error = wiredCircuitError(wiredBoard, '8051', userFirmware.wiredCircuitCurrent);
+            if (error) throw error;
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl();
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         // Publish the RUN board: the Widgets panel binds to whatever board
         // the GUI resolves, and during a run the DESIGNER's board is the
@@ -1904,7 +1911,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // reached a board nobody was executing against (owner report,
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
         if (!publishRunBoard()) return null;
-        adapter.attachBoard(board);
+        adapter.attachBoard(wiredBoard ? boardAtClockOrigin(board) : board);
 
         // Serial, both ways, as on the AVR (task B11). The 8051 path had
         // neither: a `print` reached no serial monitor, and an `ask ... and

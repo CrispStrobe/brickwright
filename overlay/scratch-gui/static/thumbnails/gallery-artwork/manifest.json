@@ -2600,6 +2600,20 @@
       "artwork": "31b1feac6dd93d3a9266c05be33de26c5c4cbe75d47c18b6220151d4a2ac173a.svg",
       "bytes": 13384
     },
+    "crisplib-stc89-button-led-pascal": {
+      "source": "crisplib-stc89-button-led/circuit.json",
+      "input": "a1ebd66157bc89f6f7792c39d3ce561bfdee08ab2f8cf6faa0a0ff0c3b594c4f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "5a3f11238f86c8911877834eb53e5c48e5550c1d0fa905ed616a2fd7132bfb17.svg",
+      "bytes": 4582
+    },
+    "crisplib-stc89-l293d-pascal": {
+      "source": "crisplib-stc89-l293d/circuit.json",
+      "input": "47810ce704599a5d3da6dca2aac551897ffb72988c4a25bc070095c1307822d4",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "30fdd71c94a86815ac2d7b8331a5eedbe0b7fc7e5bb40dbe58e1ae99a9036017.svg",
+      "bytes": 6476
+    },
     "crisplib-stm32-gpio-motor-ack-basic": {
       "source": "crisplib-stm32-gpio-motor/circuit.json",
       "input": "8a463356b4a8f659d30595672e5e06cb20821fd04b3720166f4dc532463e79ab",
