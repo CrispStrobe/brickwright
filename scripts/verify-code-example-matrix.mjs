@@ -535,7 +535,10 @@ async function loadExample (page, row, example) {
 
 const editorText = (page, wide) => page.evaluate(wide => {
     const content = document.querySelector('[data-testid=bw-code-editor] .cm-content');
-    const view = content?.cmView?.view || content?.cmView?.rootView?.view;
+    // CodeMirror renders only the viewport. Read the editor document even
+    // when the identifying lines are below the fold. The pinned view uses
+    // the same tile root in EditorView.findFromDOM.
+    const view = content?.cmTile?.root?.view || content?.cmView?.view || content?.cmView?.rootView?.view;
     const doc = view?.state?.doc?.toString?.();
     const areas = [...document.querySelectorAll('[data-testid=bw-code-editor] textarea, [data-kim1-source], [data-testid*=source] textarea')]
         .map(node => node.value || node.textContent || '').join('\n');
@@ -743,8 +746,18 @@ async function exerciseArduinoRelease (page) {
         } finally {
             board.setControl('input-button', 0);
         }
-        const released = await sample(400, led);
-        return {before, held, released, after: led()};
+        // A simulated millisecond can take longer than wall time when
+        // Chromium is busy. Observe the complete high-to-low pulse.
+        let released = false;
+        const until = performance.now() + 2500;
+        let after;
+        do {
+            after = led();
+            released ||= after;
+            if (released && !after) break;
+            await new Promise(resolve => setTimeout(resolve, 12));
+        } while (performance.now() < until);
+        return {before, held, released, after};
     });
 }
 
