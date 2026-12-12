@@ -587,9 +587,13 @@ cfgs.forEach(c => {
     // there it would only cost the write. Keyed on this file so an alias or a
     // loader change invalidates it.
     if (!process.env.CI) {
+        const vendorPins = path.resolve(__dirname, '../../vendor-pins.json');
         c.cache = {
             type: 'filesystem',
-            buildDependencies: {config: [__filename]}
+            // npm archives can reuse file timestamps and package versions
+            // across Git revisions. The pin identifies the installed sources.
+            buildDependencies: {config: [__filename, ...(existsSync(vendorPins) ? [vendorPins] : [])]},
+            version: existsSync(vendorPins) ? readFileSync(vendorPins, 'utf8') : ''
         };
         // webpack treats node_modules as immutable by default (snapshot.managedPaths):
         // a package is assumed unchanged unless its version changes, and its files

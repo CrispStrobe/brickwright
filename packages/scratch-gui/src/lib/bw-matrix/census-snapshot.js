@@ -31,13 +31,13 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "i80386-win16-qemu",
         "kind": "oracle",
-        "present": false,
+        "present": true,
         "ciAvailable": false
     },
     {
         "id": "386-es-cache-qemu",
         "kind": "oracle",
-        "present": false,
+        "present": true,
         "ciAvailable": false
     },
     {
@@ -91,7 +91,7 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "lcapy",
         "kind": "oracle",
-        "present": true,
+        "present": false,
         "ciAvailable": false
     },
     {
@@ -121,7 +121,7 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "stc-examples",
         "kind": "fixture",
-        "present": true,
+        "present": false,
         "ciAvailable": false
     },
     {
@@ -163,7 +163,7 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "elks-image",
         "kind": "fixture",
-        "present": false,
+        "present": true,
         "ciAvailable": false
     },
     {
@@ -175,7 +175,7 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "retro-corpus-8086",
         "kind": "fixture",
-        "present": false,
+        "present": true,
         "ciAvailable": false
     },
     {
@@ -193,7 +193,7 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "ucsim-stc12-trace",
         "kind": "oracle",
-        "present": false,
+        "present": true,
         "ciAvailable": false
     },
     {
@@ -217,7 +217,7 @@ export const CENSUS_ROWS = Object.freeze([
     {
         "id": "nasm",
         "kind": "oracle",
-        "present": false,
+        "present": true,
         "ciAvailable": true
     },
     {
