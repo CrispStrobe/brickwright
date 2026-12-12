@@ -96,6 +96,14 @@ model.
 Done when: the micro:bit offers its in-app interpreter without requiring a
 circuit, or the message names exactly which circuit it needs.
 
+**B8 — The packaged app must idle cool.**
+The ad-hoc-signed Mac app, opened once and left alone, held 152 % CPU for nine
+hours in a smoke test on 2026-12-12, on a machine that was otherwise busy but
+not running a program.
+Done when: a packaged app left on the start screen idles under 5 % CPU for
+ten minutes (`top -l 600 -pid <pid>`), and the same is true with the Code tab
+open and no program running.
+
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
 **C1 — Optional avr-gcc 13 with 64-bit doubles.**
