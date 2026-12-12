@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {parse as parseModule} from '@babel/parser';
 
 import {
@@ -80,5 +81,33 @@ test('the debug runner loads other CPU families\' source machines only with thei
         assert.ok(!new RegExp(`^import [^;]*'\\./${family}-source-machine\\.js';`, 'm').test(runner),
             `${family}-source-machine.js is a static import of the debug runner`);
         assert.match(runner, new RegExp(`await import\\('\\./${family}-source-machine\\.js'\\)|import\\('\\./${family}-source-machine\\.js'\\)`));
+    }
+});
+
+test('stopping an owned retro run aborts boot, stops the session and clears the running status', () => {
+    const component = parse(importer).program.body.find(node => node.id?.name === 'PseudocodeImporter');
+    const method = component.body.body.find(node => node.key?.name === 'stopRetroMachine');
+    const {stopRetroMachine} = runInNewContext(`({${importer.slice(method.start, method.end)}})`);
+    for (const booting of [true, false]) {
+        const controller = new AbortController();
+        const request = {};
+        let framesClosed = 0;
+        let stops = 0;
+        const editor = {
+            _retroSession: {controller, request, session: booting ? null : {stop: () => { stops++; }}},
+            _codeRunRequest: request,
+            state: {running: true, codeSessionRunning: true, codeRunLabel: 'CPC',
+                status: booting ? 'Starting the machine…' : 'Running. Click the screen to type.',
+                cpcFrame: booting ? null : {}},
+            closeRetroScreen: () => { framesClosed++; },
+            setState(next) { Object.assign(this.state, next); }
+        };
+        stopRetroMachine.call(editor);
+        assert.equal(editor._retroSession, null);
+        assert.equal(editor._codeRunRequest, null);
+        assert.deepEqual(editor.state, {running: false, codeSessionRunning: false, codeRunLabel: '', status: '', cpcFrame: null});
+        assert.equal(controller.signal.aborted, true);
+        assert.equal(framesClosed, 1);
+        assert.equal(stops, booting ? 0 : 1);
     }
 });

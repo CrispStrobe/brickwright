@@ -1034,6 +1034,38 @@ node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/
 
 [Wiring, build commands, and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-sensors.md)
 
+## Z80/CP/M 5 V I²C peripherals
+
+Open **Circuit → Examples** and search for **CrispLib Z80 I²C
+peripherals**. Choose a language and start **Sim mode**. The first LCD
+row reads `CRISP` and the second reads `OK` at column 2. The GPIO
+expander LED lights, and the Controller serial console reports
+`I2C OK` after the program checks the clock, DAC and both EEPROMs.
+
+The replay checks two cold boots and four held or released bus-line cases
+per consumer. Each cold boot produced 119 bus transfers and four repeated
+STARTs, with 3.746 V at the DAC output. The writable EEPROM stores 195 at
+address 255 and the protected one keeps 255. At idle, both 5 V bus
+lines are high and both low-side sinks are off.
+
+| CP/M program | SHA-256 |
+| --- | --- |
+| [ack-basic](../overlay/scratch-gui/native-examples/crisplib-z80-i2c-peripherals/ack-basic.com) | `674dd43df5e25bbba85cad9e9d4cd16ee09a4181b1657d8b7bd7131375eb697b` |
+| [crispbasic](../overlay/scratch-gui/native-examples/crisplib-z80-i2c-peripherals/crispbasic.com) | `87be75ffbd88f519aaf376cd306127dc647746f222fb1d47137fc7e419d435ba` |
+| [logo](../overlay/scratch-gui/native-examples/crisplib-z80-i2c-peripherals/logo.com) | `277025588bb74c0add5b5d5fdf554656fbdec7731614a278e7a432b68c8c1a80` |
+| [cowgol](../overlay/scratch-gui/native-examples/crisplib-z80-i2c-peripherals/cowgol.com) | `19a78d45a0b44cecc25f2193189a745339b9f593b6874ab82ad8d56a9aa745fb` |
+| [pascal](../overlay/scratch-gui/native-examples/crisplib-z80-i2c-peripherals/pascal.com) | `bd8c7982a6c1c53ed742d4042a6bd7fed539ac26da29da9696251718ac172a53` |
+
+```sh
+for language in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-stm32-i2c-peripherals.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-z80-i2c-peripherals/$language.com" z80
+done
+node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/ --i2c-peripherals
+```
+
+[Z80 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-i2c-peripherals.md)
+
 ## Z80/CP/M I²C sensor snapshots
 
 Open **Circuit → Examples** and search for **CrispLib Z80 I²C sensor

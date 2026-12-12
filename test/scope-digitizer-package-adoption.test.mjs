@@ -1,3 +1,4 @@
+import {findings} from '../scripts/pin-packages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync} from 'node:fs';
@@ -14,9 +15,7 @@ const run = args => spawnSync(process.execPath, [cli, ...args],
     {cwd: root, env, encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024});
 
 test('installed ideal ADC helper has the selected supplier and exact threshold/zero authority', async () => {
-    const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], 'bc3681964458d9653661708383f084ba69412a71');
-    assert.equal(pins['bw-circuit-ui'], 'ced511b721f079edc2336d127be18885265d681c');
+    assert.deepEqual(findings(), [], 'The dependency lock follows the reviewed package pins');
     const {createScopeDigitizer} = await import(path.join(root,
         'node_modules/bw-circuit-ui/src/model/scope-digitizer.js'));
     const model = createScopeDigitizer({bits: 2, lowVolts: 0, highVolts: 3});

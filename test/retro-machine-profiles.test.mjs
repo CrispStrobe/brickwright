@@ -75,9 +75,10 @@ for (const [device, own, foreign, first] of [[CPC6128_DEVICE, CPC, C64, 'cpcbasi
         }
     });
 
-    test(`${device} offers BASIC only: no Blocks, C or assembly bench`, () => {
+    test(`${device} offers only its machine-specific languages`, () => {
         assert.ok(RETRO_BASIC_MACHINES.includes(device));
-        assert.deepEqual(codeProfileLanguages.map(({id}) => id).filter(id => codeLanguageAvailable(id, device)), ['basic']);
+        const languages = codeProfileLanguages.map(({id}) => id).filter(id => codeLanguageAvailable(id, device));
+        assert.deepEqual(languages.sort(), device === CPC6128_DEVICE ? ['asm', 'basic'] : ['basic']);
     });
 }
 

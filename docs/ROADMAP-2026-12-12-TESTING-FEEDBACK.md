@@ -92,8 +92,9 @@ The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
 on the open CPC 6128 firmware and streams the display to Controller. The Code
 examples picker includes **Print on the CPC screen**.
-The candidate passed the emulator tests and an offline Chromium worker probe.
-The packaged Code-to-Controller interaction still needs a browser check.
+The emulator tests and the production browser check passed. The starter
+runs offline from Assemble & Run and the green flag. Stop releases the
+Controller screen for each run.
 
 **B7 — micro:bit BASIC profile wording.**
 The wired CrispBASIC profile asks for a circuit containing one micro:bit or

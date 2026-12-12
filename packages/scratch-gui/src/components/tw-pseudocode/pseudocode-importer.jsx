@@ -5884,7 +5884,7 @@ class PseudocodeImporter extends React.Component {
         run.controller?.abort();
         if (this._codeRunRequest === run.request) {
             this._codeRunRequest = null;
-            if (!this._unmounted) this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
+            if (!this._unmounted) this.setState({running: false, codeSessionRunning: false, codeRunLabel: '', status: ''});
         }
         session?.stop();
     }
