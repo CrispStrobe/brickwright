@@ -661,6 +661,7 @@ test('activate surfaces widgets and names the video-sink widget', async () => {
 function manualScheduler() {
     let pending = null;
     return {
+        get scheduled() { return pending !== null; },
         schedule: cb => { pending = cb; return 1; },
         cancel: () => { pending = null; },
         flush: () => { const cb = pending; pending = null; if (cb) cb(); }
@@ -1063,9 +1064,7 @@ test('the steerer drains a real keyboard widget FIFO into keyIn', () => {
     assert.deepEqual(sent, expected, 'every queued key became its scancodes');
     assert.equal(steer.keysSent, expected.length);
 
-    // FIFO now empty → a further drain sends nothing.
-    sched.flush();
-    assert.equal(steer.keysSent, expected.length);
+    assert.equal(sched.scheduled, false, 'a drained FIFO leaves no frame scheduled');
     panel.renameWidget('kbd', 'Renamed keyboard');
     panel.pushKeyboardKey('Renamed keyboard', 97);
     sched.flush();
@@ -1134,16 +1133,41 @@ test('activation batch: a stale scheduled callback cannot drain a restarted keyb
         schedule: cb => callbacks.push(cb), cancel () {}});
     try {
         steer.start();
+        panel.pushKeyboardKey('keys', 98);
         steer.stop();
         steer.start();
-        panel.pushKeyboardKey('keys', 98);
         callbacks.shift()();
         assert.deepEqual(sent, []);
         assert.equal(callbacks.length, 1);
         callbacks.shift()();
         assert.deepEqual(sent, [0x30, 0xb0]);
-        assert.equal(callbacks.length, 1);
+        assert.equal(callbacks.length, 0);
     } finally { steer.stop(); }
+});
+
+test('an idle guest keyboard wakes only when its attached widget receives input', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('keys', 'keyboard');
+    panel.addWidget('other', 'keyboard');
+    const sched = manualScheduler();
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn: code => sent.push(code),
+        schedule: sched.schedule, cancel: sched.cancel});
+
+    steer.start();
+    try {
+        assert.equal(sched.scheduled, false, 'an empty keyboard schedules nothing on start');
+        panel.pushKeyboardKey('other', 99);
+        assert.equal(sched.scheduled, false);
+        for (const code of [97, 98]) panel.pushKeyboardKey('keys', code);
+        assert.equal(sched.scheduled, true);
+        sched.flush();
+        assert.deepEqual(sent, [0x1e, 0x9e, 0x30, 0xb0]);
+        assert.equal(sched.scheduled, false);
+    } finally { steer.stop(); }
+
+    panel.pushKeyboardKey('keys', 100);
+    assert.equal(sched.scheduled, false);
 });
 
 test('activation batch: a keypad press during scan delivery cannot duplicate or reorder scans', () => {
@@ -1185,15 +1209,25 @@ test('activation batch: the XT ROM echoes Controller keys to actual CGA memory',
 
     const panel = new ControllerPanel();
     panel.addWidget('keys', 'keyboard');
-    for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey('keys', key);
-    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn (scan) {
-        const accepted = machine.keyIn(scan);
-        // Give the guest IRQ handler time to acknowledge the hardware latch.
-        for (let i = 0; i < 400; i++) machine.step();
-        return accepted;
-    }});
-    assert.equal(steer.tick(), 4);
-    assert.equal(String.fromCharCode(machine._read(0xb8000), machine._read(0xb8002)), 'hi');
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({
+        panel, widgetName: 'keys', schedule: sched.schedule, cancel: sched.cancel,
+        keyIn (scan) {
+            const accepted = machine.keyIn(scan);
+            // Give the guest IRQ handler time to acknowledge the hardware latch.
+            for (let i = 0; i < 400; i++) machine.step();
+            return accepted;
+        }
+    });
+    steer.start();
+    try {
+        assert.equal(sched.scheduled, false);
+        for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey('keys', key);
+        sched.flush();
+        assert.equal(steer.keysSent, 4);
+        assert.equal(String.fromCharCode(machine._read(0xb8000), machine._read(0xb8002)), 'hi');
+        assert.equal(sched.scheduled, false);
+    } finally { steer.stop(); }
 });
 
 test('a busy guest keyboard retains the rest of a shifted key and the following input', () => {
@@ -1202,19 +1236,31 @@ test('a busy guest keyboard retains the rest of a shifted key and the following 
     for (const char of 'Ab') panel.pushKeyboardKey('kbd', char.charCodeAt(0));
     const sent = [];
     let space = 1;
-    const steer = createKeyboardSteer({panel, widgetName: 'kbd', keyIn(code) {
-        if (!space) return false;
-        space--;
-        sent.push(code);
-        return true;
-    }});
-    assert.equal(steer.tick(), 1);
-    assert.deepEqual(sent, [0x2a]);
-    assert.ok(panel.hasKeyboardInput('kbd'));
-    space = 5;
-    assert.equal(steer.tick(), 5);
-    assert.deepEqual(sent, [0x2a, 0x1e, 0x9e, 0xaa, 0x30, 0xb0]);
-    assert.equal(steer.keysSent, 6);
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({
+        panel, widgetName: 'kbd', schedule: sched.schedule, cancel: sched.cancel,
+        keyIn (code) {
+            if (!space) return false;
+            space--;
+            sent.push(code);
+            return true;
+        }
+    });
+    steer.start();
+    try {
+        sched.flush();
+        assert.deepEqual(sent, [0x2a]);
+        assert.ok(panel.hasKeyboardInput('kbd'));
+        assert.equal(sched.scheduled, true);
+        sched.flush();
+        assert.deepEqual(sent, [0x2a]);
+        assert.equal(sched.scheduled, true);
+        space = 5;
+        sched.flush();
+        assert.deepEqual(sent, [0x2a, 0x1e, 0x9e, 0xaa, 0x30, 0xb0]);
+        assert.equal(steer.keysSent, 6);
+        assert.equal(sched.scheduled, false);
+    } finally { steer.stop(); }
 });
 
 test('a busy guest keypad retries blocked scans in order', () => {

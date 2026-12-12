@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {clickGreenFlag} from './lib/right-pane-view.mjs';
+import {openCodeAfterProjectLoad} from './lib-code-actions.mjs';
 import examples from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const url = process.argv[2];
@@ -17,7 +18,7 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url, {waitUntil: 'domcontentloaded'});
-    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await openCodeAfterProjectLoad(page);
     const row = page.getByTestId('bw-lang-row');
     const basic = row.locator('[data-code-language-tab="basic"]');
     if (await basic.isVisible()) await basic.click();
@@ -57,8 +58,12 @@ try {
         const ctx = canvas.getContext('2d');
         return ctx.getImageData(100, 299, 1, 1).data.toString() !== ctx.getImageData(0, 299, 1, 1).data.toString();
     }));
-    await input.fill('21');
-    await input.press('Enter');
+    const controllerCanvas = page.locator(faceDisplay('cpc'));
+    await controllerCanvas.waitFor();
+    await controllerCanvas.click();
+    for (const key of ['2', '2', 'Backspace', '1']) await page.keyboard.press(key);
+    assert.equal(await input.inputValue(), '21');
+    await page.keyboard.press('Enter');
     await output.filter({hasText: /42/}).waitFor();
     assert.equal(await page.locator(`${faceDisplay('cpc')}:visible, ${inlineDisplay}:visible`).count(), 1);
     assert.equal(await device.inputValue(), 'cpc6128');
@@ -72,6 +77,12 @@ try {
     await input.waitFor();
     await page.getByTestId('bw-code-input').getByRole('button', {name: 'Stop', exact: true}).click();
     await input.waitFor({state: 'detached'});
+    await run.waitFor();
+    await typeIntoEditor(page, '10 INPUT "CODE INPUT";n\n20 PRINT n*2');
+    await run.click();
+    await input.fill('23');
+    await input.press('Enter');
+    await output.filter({hasText: /46/}).waitFor();
     await run.waitFor();
     await typeIntoEditor(page, '10 PRINT "STOP AND RERUN OK"');
     await run.click();

@@ -928,14 +928,6 @@ const GUIComponent = props => {
         };
         const onStart = e => start(e && e.detail);
         const onStop = () => stop();
-        const onTrainerSelected = ({detail}) => {
-            if (!['cp1', 'cardiac', 'kim1'].includes(detail?.kind)) return;
-            setMachineTerminal(null);
-            setCodeDisplay(null);
-            stop();
-            stopKbd();
-            stopAudio();
-        };
         const onMachineChange = () => {
             setMachineTerminal(null);
             setCodeDisplay(null);
@@ -947,6 +939,9 @@ const GUIComponent = props => {
             stop();
             stopKbd();
             stopAudio();
+        };
+        const onTrainerSelected = ({detail}) => {
+            if (['cp1', 'cardiac', 'kim1'].includes(detail?.kind)) onMachineChange();
         };
         window.addEventListener(MACHINE_CHANGE_EVENT, onMachineChange);
         window.addEventListener('bw-machine-extracted', onTrainerSelected);

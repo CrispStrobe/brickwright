@@ -16,18 +16,19 @@ export function FrameCanvas ({frames, label, onPointerDown}) {
     const canvas = React.useRef(null);
     const [aspect, setAspect] = React.useState(null);
     React.useEffect(() => {
-        if (!frames) return undefined;
+        const node = canvas.current;
+        const context = node?.getContext('2d');
+        if (!frames || !context) return undefined;
+        context.clearRect(0, 0, node.width, node.height);
+        setAspect(null);
         let image = null;
         let shownAspect = null;
         const painter = coalesceFrames(frame => {
-            const node = canvas.current;
-            if (!node) return;
             if (node.width !== frame.width || node.height !== frame.height) {
                 node.width = frame.width;
                 node.height = frame.height;
                 image = null;
             }
-            const context = node.getContext('2d');
             if (!image) image = context.createImageData(frame.width, frame.height);
             image.data.set(frame.pixels);
             context.putImageData(image, 0, 0);
