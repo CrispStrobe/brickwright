@@ -290,16 +290,26 @@ test('the program screen face shows the VDU, sends keys and offers a line only w
     act(() => renderer.unmount());
 });
 
-test('switching machine ends the previous machine program screen', () => {
-    // A screen face binds a session by id and hides when unbound (play mode),
-    // so clearing the session on a machine change is what removes a ZX, PC or
-    // CPC screen the previous machine left in the Controller.
-    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx',
-        import.meta.url), 'utf8');
-    const handler = gui.match(/const onMachineChange = \(\) => \{([\s\S]*?)\n        \};/)?.[1];
-    assert.ok(handler, 'read the production machine-change handler');
-    assert.match(handler, /setScreenSession\(null\)/,
-        'a machine change must unbind the previous machine program screen');
-    assert.match(handler, /setMachineTerminal\(null\)/);
-    assert.match(handler, /setCodeDisplay\(null\)/);
+
+test('switching or attaching a trainer detaches the previous Controller surfaces and input', () => {
+    const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
+    const start = gui.indexOf('        const onMachineChange = () => {');
+    const end = gui.indexOf('        window.addEventListener(MACHINE_CHANGE_EVENT, onMachineChange);', start);
+    assert.ok(start >= 0 && end > start);
+    const calls = [];
+    const detach = name => value => calls.push([name, value]);
+    const setup = new Function('setMachineTerminal', 'setCodeDisplay', 'setScreenSession', 'stop', 'stopKbd', 'stopAudio',
+        `${gui.slice(start, end)} return {onMachineChange, onTrainerSelected};`);
+    const {onMachineChange, onTrainerSelected} = setup(
+        ...['serial', 'display', 'screen', 'video pump', 'keyboard', 'audio'].map(detach));
+    const expected = [['serial', null], ['display', null], ['screen', null], ['video pump', undefined],
+        ['keyboard', undefined], ['audio', undefined]];
+    onMachineChange();
+    assert.deepEqual(calls.splice(0), expected);
+    for (const kind of ['cp1', 'cardiac', 'kim1']) {
+        onTrainerSelected({detail: {kind}});
+        assert.deepEqual(calls.splice(0), expected, kind);
+    }
+    onTrainerSelected({detail: {kind: 'i8086'}});
+    assert.deepEqual(calls, [], 'an unrelated extraction does not detach Controller');
 });
