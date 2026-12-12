@@ -10646,9 +10646,10 @@ ${document.code}` : document.code;
         const snapshot = JSON.stringify(circuit);
         const route = this._codeRunRoute;
         const controller = new AbortController();
-        const matchesSource = () => !this._unmounted && this.props.vm === vm && this.state.lang === 'basic' &&
-            this._codeRunRoute === route && this.activeCode() === source && runtime?.circuitBoard === board &&
+        const matchesCircuit = () => this.props.vm === vm && runtime?.circuitBoard === board &&
             runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === snapshot;
+        const matchesSource = () => !this._unmounted && matchesCircuit() && this.state.lang === 'basic' &&
+            this._codeRunRoute === route && this.activeCode() === source;
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
         const current = () => this._libraryBuild === build && !build.signal.aborted && matchesSource();
         this._libraryBuild = build;
@@ -10673,7 +10674,7 @@ ${document.code}` : document.code;
                 if (retro && !config) throw new Error('The circuit does not provide the memory and I/O map required by this firmware.');
                 const detail = {
                     name, bytes, keepCircuitView: true, startPaused: true, codeRoute: route,
-                    wiredCircuitCurrent: matchesSource,
+                    wiredCircuitCurrent: matchesCircuit,
                     ...(z80 ? {kind: 'z80', slotId: 'com', wiredZ80Board: board, machineConfigZ80: config} :
                         retro ? {kind: 'eater6502', slotId: 'rom', wired6502Board: board, machineConfig6502: config} :
                             {kind: 'rp2040js', slotId: 'flash', wiredRp2040Board: board})
@@ -10685,7 +10686,8 @@ ${document.code}` : document.code;
                 const avr = profile.group === 'atmega328p';
                 this.deliverAssembly({format: avr ? 'avr-sketch' : 'firmware', keepCircuitView: true, startPaused: true,
                     kind: avr ? 'avr8js' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
-                    firmware: {name, device, wiredBoard: board, ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
+                    firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
+                        ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
             }
         } catch (error) {
             if (current()) this.setState({status: error.message});

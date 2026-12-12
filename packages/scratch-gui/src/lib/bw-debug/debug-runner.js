@@ -2053,7 +2053,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // Board — same one-board-one-truth rule as emu8051.
         const wiredBoard = userFirmware?.wiredBoard;
         if (wiredBoard) {
-            const error = wiredCircuitError(wiredBoard, 'AVR');
+            const error = wiredCircuitError(wiredBoard, 'AVR', userFirmware.wiredCircuitCurrent);
             if (error) throw error;
             board = wiredBoard;
         } else {
@@ -2958,7 +2958,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             board: initialBoard, program, symbols: built.symbols,
         });
         if (wiredBoard) {
-            if (!attachWiredBoard(result, wiredBoard, 'STM32')) return null;
+            if (!attachWiredBoard(result, wiredBoard, 'STM32', userFirmware.wiredCircuitCurrent)) return null;
         } else {
             board = initialBoard;
         }
@@ -3359,18 +3359,19 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return adapter;
     }
 
-    function wiredCircuitError(wiredBoard, cpu) {
+    function wiredCircuitError(wiredBoard, cpu, isCurrent) {
         if (!wiredBoard) return null;
-        const changed = vm?.runtime?.circuitBoard !== wiredBoard || bootMedia?.wiredCircuitCurrent?.() === false ||
+        const changed = vm?.runtime?.circuitBoard !== wiredBoard || isCurrent?.() === false ||
+            bootMedia?.wiredCircuitCurrent?.() === false ||
             (cpu === '8086' && bootMedia?.wired8086CircuitCurrent?.() === false);
         return changed ? new Error(`The ${cpu} circuit changed before boot.`) : null;
     }
 
     // Factories reset adapters while loading the debug target. Keep that
     // reset off the physical board until the current request can claim it.
-    function attachWiredBoard(result, wiredBoard, cpu) {
+    function attachWiredBoard(result, wiredBoard, cpu, isCurrent) {
         const active = checkMediaLaunch();
-        const error = active && wiredCircuitError(wiredBoard, cpu);
+        const error = active && wiredCircuitError(wiredBoard, cpu, isCurrent);
         if (!active || error) {
             result.target?.destroy?.();
             if (error) throw error;
