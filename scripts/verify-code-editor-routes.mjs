@@ -203,7 +203,8 @@ try {
         }
     }
     await page.getByTestId('bw-basic-run').click();
-    await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+    await page.locator('[data-bw-stage-dock="controller"]').getByTestId('bw-controller-wasm-console')
+        .getByText('Hallo', {exact: false}).waitFor();
     assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
 
     await actions.click();
