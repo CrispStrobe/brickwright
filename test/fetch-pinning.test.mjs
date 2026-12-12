@@ -388,6 +388,12 @@ const CENSUS = [
         why: 'Historical source-package reproduction instructions, never executed by the app or its build. The next command checks out the full reference commit df32b7ff33595406ce7356d249ec61baec1fecf6 before using any sources; SHA_CONSTANTS checks that checkout remains a full SHA.'
     },
     {
+        file: '.github/workflows/crispbasic.yml', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d6f09f79a6c73a2fcdf7f53b75624aa01f096baf/projects/picobb-rp2040/bbcbasic_console_pico_filesystem.uf2',
+        class: 'content-hash',
+        why: 'The PicoBB qualification workflow fetches this UF2 from a full Media Lab commit and verifies the SHA-256 pinned in picobb.lock.json before using it.'
+    },
+    {
         file: 'overlay/scratch-gui/src/lib/bw-lang/opense-tokenizer.js', kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/47a3c1b39dc62170c144922eebc092089930fdf4/zmakebas-1.8.6/',
         class: 'content-hash',

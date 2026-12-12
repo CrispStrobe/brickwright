@@ -30,7 +30,10 @@ const compile = lesson => prepareCompiledBasic({source: lesson.source, device: '
 test('KIM-1 offers the BASIC source exporter alongside the trainer and scopes twelve lessons to it', async () => {
     assert.deepEqual(codeLanguageRoutes('basic', 'kim1', {remoteToolchains: false}), [{
         id: profile, label: 'CrispBASIC · Expanded KIM-1 (C89 source)', kind: 'export', runnable: false, available: true
-    }, {id: KIM1_BASIC_RUN_ACTION, label: 'Run CrispBASIC on expanded KIM-1', kind: 'simulator', available: false}]);
+    }, {
+        id: KIM1_BASIC_RUN_ACTION, label: 'Run CrispBASIC on expanded KIM-1', kind: 'simulator', available: false,
+        editorProfile: profile, runAction: KIM1_BASIC_RUN_ACTION
+    }]);
     assert.ok(codeLanguageRoutes('kim1', 'kim1').some(route => route.available));
     assert.equal(lessons.length, 12);
     assert.equal(new Set(lessons.map(lesson => lesson.source)).size, 12);
