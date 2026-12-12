@@ -4,19 +4,40 @@ import {chromium} from 'playwright';
 import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
 const [url, ...options] = process.argv.slice(2);
-assert.ok(url, 'Usage: node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL [--i2c] [CONSUMER ...]');
+assert.ok(url, 'Usage: node scripts/verify-crisplib-avr-spi-sensors-gallery.mjs APP_URL [--i2c|--snapshots] [CONSUMER ...]');
 const i2c = options.includes('--i2c');
-const requested = options.filter(option => option !== '--i2c');
-const scenario = i2c ? 'i2c-peripherals' : 'spi-sensors';
-const title = i2c ? 'I²C peripherals' : 'SPI and I²C peripherals';
+const snapshots = options.includes('--snapshots');
+assert.ok(!(i2c && snapshots), 'Choose one AVR I²C example family');
+const requested = options.filter(option => option !== '--i2c' && option !== '--snapshots');
+const scenario = snapshots ? 'sensor-snapshots' : i2c ? 'i2c-peripherals' : 'spi-sensors';
+const title = snapshots ? 'I²C sensor snapshots' : i2c ? 'I²C peripherals' : 'SPI and I²C peripherals';
 const consumers = {'ack-basic': 'ACK EM BASIC', crispbasic: 'CrispBASIC', logo: 'CrispLogo', cowgol: 'Cowgol',
     'ack-pascal': 'ACK Pascal'};
+async function checkSensorConsole(page) {
+    const compact = page.getByTestId('bw-right-pane-view');
+    const expanded = page.locator('[data-right-pane] button[title="Controller"]');
+    await compact.or(expanded).filter({visible: true}).first().waitFor();
+    if (await compact.isVisible()) await compact.selectOption({label: 'Controller'});
+    else await expanded.click();
+    const controller = page.locator('[data-bw-stage-dock="controller"]');
+    await controller.getByTestId('bw-serial-console').filter({hasText: /SENSOR[ -]OK/})
+        .first().waitFor({state: 'visible', timeout: 180_000});
+    await page.waitForFunction(() => {
+        const board = window.__board;
+        return board?.getDeviceState('gas')?._respIdx === 6 &&
+            ['A5', 'A4'].every(pin => board.readPin(pin) === 1);
+    });
+}
+
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1440, height: 980}, serviceWorkers: 'block'});
     page.setDefaultTimeout(60_000);
     await page.route(/.*/, r => new URL(r.request().url()).origin === new URL(url).origin ? r.continue() : r.abort());
-    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.addInitScript(showSerial => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        if (showSerial) localStorage.setItem('bw-right-pane-hidden', '0');
+    }, snapshots);
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     for (const language of requested.length ? requested : Object.keys(consumers)) {
         assert.ok(consumers[language], `Unknown consumer ${language}`);
@@ -46,6 +67,12 @@ try {
                     board?.getParts().some(part => part.id === 'avr' && part.kind === `arduino_${profile}`);
             }, {language, profile});
             await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+            if (snapshots) {
+                await checkSensorConsole(page);
+                await page.getByRole('radio', {name: 'Build mode', exact: true}).click();
+                console.log(`${name} passed on Arduino ${profile}.`);
+                continue;
+            }
             try {
                 await page.waitForFunction(isI2c => {
                     const board = window.__board;

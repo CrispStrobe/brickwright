@@ -390,6 +390,136 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-avr-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib AVR I²C sensor snapshots · CrispBASIC",
+      "de": "CrispLib AVR I²C-Sensormessungen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sensor-snapshots/uno.json",
+      "arduino-nano": "crisplib-avr-sensor-snapshots/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-sensor-snapshots/uno.json",
+      "rom": "crisplib-avr-sensor-snapshots/crispbasic.hex",
+      "intro": "crisplib-avr-sensor-snapshots/intro.md",
+      "introDE": "crisplib-avr-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib AVR I²C sensor snapshots · CrispLogo",
+      "de": "CrispLib AVR I²C-Sensormessungen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sensor-snapshots/uno.json",
+      "arduino-nano": "crisplib-avr-sensor-snapshots/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-sensor-snapshots/uno.json",
+      "rom": "crisplib-avr-sensor-snapshots/logo.hex",
+      "intro": "crisplib-avr-sensor-snapshots/intro.md",
+      "introDE": "crisplib-avr-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib AVR I²C sensor snapshots · Cowgol",
+      "de": "CrispLib AVR I²C-Sensormessungen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sensor-snapshots/uno.json",
+      "arduino-nano": "crisplib-avr-sensor-snapshots/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-sensor-snapshots/uno.json",
+      "rom": "crisplib-avr-sensor-snapshots/cowgol.hex",
+      "intro": "crisplib-avr-sensor-snapshots/intro.md",
+      "introDE": "crisplib-avr-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib AVR I²C sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib AVR I²C-Sensormessungen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sensor-snapshots/uno.json",
+      "arduino-nano": "crisplib-avr-sensor-snapshots/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-sensor-snapshots/uno.json",
+      "rom": "crisplib-avr-sensor-snapshots/ack-basic.hex",
+      "intro": "crisplib-avr-sensor-snapshots/intro.md",
+      "introDE": "crisplib-avr-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-sensor-snapshots-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR I²C sensor snapshots · ACK Pascal",
+      "de": "CrispLib AVR I²C-Sensormessungen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sensor-snapshots/uno.json",
+      "arduino-nano": "crisplib-avr-sensor-snapshots/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-sensor-snapshots/uno.json",
+      "rom": "crisplib-avr-sensor-snapshots/ack-pascal.hex",
+      "intro": "crisplib-avr-sensor-snapshots/intro.md",
+      "introDE": "crisplib-avr-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-via-l293d-crispbasic",
     "title": {
       "en": "CrispLib 65C02 L293D motor control · CrispBASIC",
