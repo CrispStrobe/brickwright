@@ -67,19 +67,25 @@ try {
     await selectCodeLanguage(cpc, '📺 BAS');
     await selectMachine(cpc, 'cpc6128');
     await cpc.getByTestId('bw-basic-profile').selectOption('cpcbasic');
-    await typeIntoEditor(cpc, '10 MODE 1\n20 PLOT 100,100,2\n30 PRINT "CPC DONE"\n40 END');
+    await typeIntoEditor(cpc, '10 MODE 1\n20 PLOT 100,100,2\n30 LINE INPUT "NAME";n$\n40 PRINT "["+n$+"]"\n50 END');
     const cpcRun = cpc.locator('[data-code-split-action]')
         .filter({has: cpc.getByTestId('bw-code-primary-run-options')}).getByRole('button');
     await cpcRun.click();
-    await cpc.getByTestId('bw-basic-output').filter({hasText: 'CPC DONE'}).waitFor();
-    await cpcRun.and(cpc.locator(':enabled')).waitFor();
     const cpcFace = cpc.getByTestId('bw-screen-face-cpc');
+    await cpc.getByTestId('bw-code-input').waitFor();
+    await cpcFace.getByTestId('bw-screen-face-screen').click();
+    await cpc.keyboard.type('Ada, Gracx');
+    await cpc.keyboard.press('Backspace');
+    await cpc.keyboard.type('e');
+    await cpc.keyboard.press('Enter');
+    await cpc.getByTestId('bw-basic-output').filter({hasText: '[Ada, Grace]'}).waitFor();
+    await cpcRun.and(cpc.locator(':enabled')).waitFor();
     await cpcFace.getByTestId('bw-screen-face-canvas').waitFor();
     assert.equal(await cpc.getByTestId('bw-cpcbasic-display').count(), 0);
     await selectMachine(cpc, 'microbit');
     await cpcFace.waitFor({state: 'detached'});
     await cpc.close();
-    console.log('CPCBasic retains its Controller screen after END and clears it on a machine switch.');
+    console.log('CPCBasic accepts LINE INPUT in Controller, retains the final frame, and clears it on a machine switch.');
 
     const basic = await open();
     await selectCodeLanguage(basic, '🔩 ASM');

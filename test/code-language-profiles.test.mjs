@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
+    basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, basicProfileName, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {CODE_DOCUMENT_LANGUAGES, createCodeDocument, readCodeDocument, resolveCodeTarget} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -232,6 +232,20 @@ test('STM32 has no Cowgol execution profile', () => {
         assert.equal(codeLanguageAvailable('cowgol', target), false, target);
         assert.deepEqual(codeLanguageRoutes('cowgol', target), []);
     }
+});
+
+test('80386 BASIC has a guest profile and unavailable micro:bit and AVR runs advertise source', () => {
+    const mikeos = basicProfileFor('i80386');
+    assert.equal(mikeos.id, 'mikeos-basic');
+    assert.equal(mikeos.guestLibrary, mikeos.id);
+    assert.ok(basicProfileChoices('i80386').includes(mikeos));
+    const guest = remoteImages => codeLanguageRoutes('basic', 'i80386', {remoteImages})
+        .find(route => route.id === 'mikeos-basic');
+    assert.equal(guest(true).kind, 'guest');
+    assert.ok(guest(true).available);
+    assert.equal(guest(false).available, false);
+    assert.match(basicProfileName('source:microbit-v2', {device: 'microbit', remoteToolchains: false}), /C99 source/);
+    assert.match(basicProfileName('bbc-c99', {device: 'arduino-uno', remoteToolchains: false}), /C99 source/);
 });
 
 test('compiled BASIC appears in the registry when the local C99 build is available', () => {

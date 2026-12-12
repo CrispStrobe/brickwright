@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
@@ -26,8 +27,14 @@ try {
             localStorage.setItem('bw-starter-v1-complete', '1');
             localStorage.setItem('bw-right-pane-hidden', '0');
         });
-        const output = controller ? page.locator('[data-bw-stage-dock="controller"]').getByTestId('bw-serial-console')
-            : page.getByTestId('bw-basic-output');
+        const dock = page.locator('[data-bw-stage-dock="controller"]');
+        const output = controller ? dock.getByTestId('bw-serial-console') :
+            profile === 'i8086-ubasic' ? dock.getByTestId('bw-controller-wasm-console') : page.getByTestId('bw-basic-output');
+        if (profile === 'bbc') await captureControllerVdu(page);
+        const see = value => {
+            const inline = output.getByText(new RegExp(`\\b${value}\\b`)).waitFor({timeout: 45000});
+            return profile === 'bbc' ? Promise.any([inline, waitForControllerVdu(page, value, 45000)]) : inline;
+        };
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -45,11 +52,11 @@ try {
             const run = page.getByTestId('bw-basic-run');
             if (!await run.isVisible()) await page.getByTestId('bw-code-actions-trigger').click();
             await run.click();
-            await output.getByText(/\b111\b/).waitFor({timeout: 45000});
+            await see('111');
 
             await typeIntoEditor(page, '10 PRINT 67*2\n20 END\n');
             await page.getByTitle('Go', {exact: true}).click();
-            await output.getByText(/\b134\b/).waitFor({timeout: 45000});
+            await see('134');
             if (profile === 'i8086-dos') {
                 const text = await output.innerText();
                 assert.match(text, /MS-DOS version 2\.00/);

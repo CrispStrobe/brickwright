@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
 import {clickGreenFlag} from './lib/right-pane-view.mjs';
 import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
@@ -34,6 +35,7 @@ try {
             window.__firmwareLaunches += 1;
         });
     });
+    await captureControllerVdu(page);
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await selectCodeLanguage(page, '📺 BAS');
@@ -132,7 +134,7 @@ try {
         [() => clickGreenFlag(page), 'BASIC HOST TWO']]) {
         await typeIntoEditor(page, `PRINT "${message}"\nEND\n`);
         await run();
-        await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
+        await waitForControllerVdu(page, message);
         assert.equal(await machine.inputValue(), '');
         assert.equal(await page.getByTestId('bw-microbit-p0-output').count(), 0);
     }

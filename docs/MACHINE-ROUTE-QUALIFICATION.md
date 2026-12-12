@@ -408,3 +408,29 @@ canvas, input release on unmount, widget persistence, and cancelled downloads.
 Run the optional hosted `chip8-pulse-panel-browser` route to exercise the full
 app. It downloads the pinned WASM and ROM, checks the rendered frames and both
 inputs, and verifies full screen, widget removal and re-addition, and reset.
+
+## BASIC Code profile audit, December 12
+
+The first audit covers the Code selector and the Controller connection for the
+PC/XT, 386 AT and micro:bit V2.
+
+| Machine and profile | Run and output | Input and availability |
+| --- | --- | --- |
+| 8086 native BASIC and MS-DOS 2.0 | Code Run and the green flag execute edited source and print to Controller | Real MS-DOS accepted an interactive shell command after the program |
+| 8086 uBASIC | DOS service bench executes the edited listing and publishes the final output to Controller | This route runs a batch listing to completion |
+| 80386 MikeOS BASIC | The Code profile uses the same floppy builder as the Machines lesson | Numbers typed into Controller go to the running guest |
+| micro:bit V2 BASIC | C99 source export remains available without the firmware compiler. Simulated firmware runs require the configured compiler and LabWired | Check the selected machine and output in Controller when firmware runs |
+| Scratch-stage BASIC after changing from micro:bit | The in-app interpreter opens its Controller VDU | The browser proof observes text painted to the real canvas |
+
+The browser proofs cover these routes in `verify-code-basic-profiles.mjs`,
+`verify-mikeos-basic.mjs`, and `verify-code-microbit-basic.mjs`. The micro:bit
+verifier requires its optional firmware mode to claim an actual firmware run.
+
+The VPS production build tested the application changes from `764565a31`
+alongside CPCBasic PR #2689 and the Controller cleanup from `c065ce389`.
+All three 8086 profiles passed through Code Run and the green flag. The
+80386 verifier accepted keyboard input from the direct Code profile, reran
+edited source from the Machines lesson, and restored the last valid listing
+from an exported floppy with its media download blocked. The micro:bit
+verifier downloaded C99 and confirmed the explicit Scratch-stage fallback
+renders in Controller. The build had no micro:bit firmware compiler service.
