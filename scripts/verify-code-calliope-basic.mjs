@@ -9,14 +9,15 @@ import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION, CALLIOPE_BASIC_TARGET
 const [url, compiler] = process.argv.slice(2);
 assert.ok(url && compiler, 'Pass the assembled Brickwright URL and Calliope compiler endpoint.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 try {
-    const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(30_000);
     page.on('dialog', dialog => dialog.accept());
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-diagnostic-capture', '1');
         localStorage.setItem('bw-right-pane-hidden', '0');
         const seen = new WeakSet();
         window.__calliopeFirmwareLaunches = 0;
@@ -103,6 +104,11 @@ try {
     assert.equal(await page.evaluate(() => window.__calliopeFirmwareLaunches), 2);
     assert.deepEqual(errors, []);
     console.log('Calliope BASIC passed profile selection, twelve lessons, UART echo, Stop, green flag P3 output, machine switch, and wrong-target rejection.');
+} catch (error) {
+    const trace = await page.evaluate(() => JSON.parse(sessionStorage.getItem('bw-diagnostic-session-v1') || '[]')
+        .filter(row => ['code', 'controls', 'examples', 'debug'].includes(row.area)).slice(-20)).catch(() => []);
+    console.error('Recent Code and Run diagnostics:', JSON.stringify(trace, null, 2));
+    throw error;
 } finally {
     await browser.close();
 }
