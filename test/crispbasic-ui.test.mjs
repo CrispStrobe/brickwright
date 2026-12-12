@@ -854,13 +854,6 @@ test('the VDU terminal keeps partial decoder state across output chunks', () => 
     assert.equal(t.operations.filter(op => op[0] === 'fillText').length, 1);
 });
 
-test('a printer-only VDU byte neither paints nor warns on the screen', () => {
-    const t = terminal('A\x01');
-    t.update('A\x01XB');
-    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText').map(op => op[1]), ['A', 'B']);
-    assert.deepEqual(t.component.state.unsupported, []);
-});
-
 test('a new run redraws an identical byte stream and resets decoder and cursors', () => {
     const t = terminal('A\x19\x04');
     t.update('A\x19\x04', 2);
@@ -976,6 +969,16 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
     t.update('', 2);
     assert.deepEqual(t.component.state.unsupported, []);
     assert.deepEqual([t.component._cx, t.component._cy], [0, 0]);
+});
+
+test('VDU 1 consumes a printer byte across chunks without painting or interpreting it', () => {
+    const start = 'A' + vdu(1);
+    const t = terminal(start);
+    // CLS, a printable byte and a second VDU 1 are all printer data.
+    t.update(start + vdu(12, 1, 76, 1, 1) + 'B');
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText').map(op => op[1]), ['A', 'B']);
+    assert.deepEqual([t.component._cx, t.component._cy], [2, 0]);
+    assert.deepEqual(t.component.state.unsupported, []);
 });
 
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {

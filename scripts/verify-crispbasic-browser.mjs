@@ -240,7 +240,8 @@ test('Compile BASIC exposes a separate Problem without replacing the authored li
 
 test('real VDU output paints the mounted renderer and survives an identical second run', {timeout: 15000}, async t => {
     const {page} = await pageFor(t);
-    const source = 'MODE 0\nGCOL 0,1\nMOVE 0,0\nDRAW 640,512\nEND\n';
+    // MODE 2 has all 16 logical colours on the compact canvas. MODE 0 is monochrome.
+    const source = 'MODE 2\nGCOL 0,1\nMOVE 0,0\nDRAW 640,512\nEND\n';
     const first = await runSource(page, source);
     assert.equal(first.diagnostic, null);
     const pixel = () => page.locator('[data-testid="bw-vdu-terminal"] canvas').evaluate(canvas =>
@@ -288,13 +289,26 @@ test('Electron graphics and the last text row reach the full size canvas, then r
     assert.deepEqual(await canvas.evaluate(c => [c.width, c.height]), [320, 256]);
 });
 
+test('MODE 0 uses white for colour 1 and a second EOR restores the black pixel', {timeout: 15000}, async t => {
+    const {page} = await pageFor(t);
+    const source = 'MODE 0\nGCOL 3,1\nPLOT 69,640,512\n';
+    const pixel = () => page.getByTestId('bw-vdu-terminal').locator('canvas').evaluate(canvas =>
+        [...canvas.getContext('2d').getImageData(160, 127, 1, 1).data]);
+    for (const [extra, value] of [['', 255], ['PLOT 69,640,512\n', 0]]) {
+        const result = await runSource(page, source + extra + 'END\n');
+        assert.equal(result.diagnostic, null);
+        assert.equal(await page.getByTestId('bw-vdu-unsupported').count(), 0);
+        assert.deepEqual(await pixel(), [value, value, value, 255]);
+    }
+});
+
 test('unsupported canvas commands produce visible diagnostics and reset with a new run', {timeout: 15000}, async t => {
     const {page} = await pageFor(t);
     // PLOT 153 now paints a filled circle. Arc PLOT 161 is still unsupported.
-    const result = await runSource(page, 'MODE 0\nPLOT 161,64,64\nGCOL 3,1\nDRAW 100,100\nEND\n');
+    const result = await runSource(page, 'MODE 0\nPLOT 161,64,64\nGCOL 5,1\nDRAW 100,100\nEND\n');
     assert.equal(result.diagnostic, null, 'the interpreter and renderer have separate capabilities');
     const notice = page.locator('[data-testid="bw-vdu-unsupported"]');
-    assert.match(await notice.textContent(), /PLOT 161$/);
+    assert.match(await notice.textContent(), /PLOT 161.*GCOL 5/);
     await runSource(page, 'MODE 0\nPRINT "clear"\nEND\n');
     assert.equal(await notice.count(), 0);
 });
@@ -605,10 +619,13 @@ for (const language of ['en', 'de']) {
                     return pixels.some(pixel => pixel !== pixels[0]);
                 }, null, {timeout: 5000});
                 assert.equal(await canvas.count(), 1);
-                assert.deepEqual(await page.getByTestId('bw-vdu-unsupported').allTextContents(), []);
+                const unsupported = page.getByTestId('bw-vdu-unsupported');
+                const warnings = await unsupported.allTextContents();
                 await press('q');
                 if (id === 'turtle') await press('\r');
                 await page.waitForFunction(() => !crispBasicEditor.state.running, null, {timeout: 5000});
+                assert.deepEqual(warnings, []);
+                assert.deepEqual(await unsupported.allTextContents(), []);
                 const outcome = await page.evaluate(() => ({
                     diagnostic: crispBasicEditor.state.basicDiagnostic,
                     completed: crispBasicEditor.state.status === crispBasicEditor.L.basicCrispCompleted(0)
