@@ -68,6 +68,14 @@ try {
         }
 
         if (is168p) {
+            await page.getByTestId('bw-code-examples-trigger').click();
+            await examples.getByRole('button', {name: 'Add two integer counts', exact: true}).click();
+            await run.click();
+            await serial.filter({hasText: '42'}).waitFor();
+            await page.getByRole('img', {name: 'Stop', exact: true}).click();
+            await serial.waitFor({state: 'detached'});
+            console.log('ATmega168P ran the arithmetic gallery example and printed 42.');
+
             for (const [source, diagnosticPattern] of [
                 ['FOR N%=1 TO 3\nPRINT N%\nNEXT N%\nPRINT 4.25\nEND', /16384 bytes of flash.*[1-9]\d* bytes/],
                 // Keep flash below its limit while reserving more than the chip's
