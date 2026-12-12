@@ -143,6 +143,7 @@ try {
         // Initialize only once so the later reload really tests persistence.
         if (!sessionStorage.getItem('bw-i8086-browser-initialized')) {
             localStorage.clear();
+            localStorage.setItem('bw-right-pane-hidden', '0');
             sessionStorage.clear();
             sessionStorage.setItem('bw-i8086-browser-initialized', '1');
         }
@@ -210,11 +211,9 @@ try {
     record('the ASM button reports the local route and boots the 8086 bench', true);
 
     await page.getByRole('tab', {name: /Circuit/}).click();
+    await selectRightPaneView(page, 'Controller');
 
-    // The Controller's machine surface shows the CGA screen with the DOS
-    // console beside it; the surface picker offers only Screen and Widgets.
-    const surface = page.getByRole('combobox', {name: 'Controller surface'});
-    await surface.selectOption('screen');
+    // The Controller shows the CGA screen and DOS serial console together.
     await page.waitForFunction(() => /Type something\. ESC quits\./.test(
         document.querySelector('[data-testid="bw-serial-console"]')?.textContent || ''),
     null, {timeout: 30000});
@@ -259,7 +258,7 @@ try {
 
     await page.getByTestId('bw-asm-assemble').click();
     await page.getByRole('tab', {name: /Circuit/}).click();
-    await surface.selectOption('widgets');
+    await selectRightPaneView(page, 'Controller');
     const gpio = page.getByTestId('bw-ctl-bargraph-PC GPIO');
     await gpio.waitFor();
     const initialPortA = Number((await gpio.innerText()).trim());
@@ -288,7 +287,6 @@ try {
         await page.locator('[data-testid^="bw-switch-"][data-testid$="-a-0"]:visible').isDisabled());
     await debuggerPC0.click();
     await selectRightPaneView(page, 'Controller');
-    await surface.selectOption('widgets');
     await pc0.waitFor();
     record('Controller reads the PC0 switch opened in Debugger',
         await pc0.getAttribute('aria-pressed') === 'false');

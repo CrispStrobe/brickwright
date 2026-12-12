@@ -97,7 +97,7 @@ const waitFor = async (read, ok, timeoutMs, stepMs = 400) => {
     return value;
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 
 try {
     const page = await browser.newPage({viewport: {width: 1600, height: 1000}});
@@ -269,8 +269,6 @@ try {
         };
         await setPane('controller', 'Controller');
         const widgets = page.locator('[data-bw-stage-dock="controller"]');
-        // The surface picker offers Screen or Widgets; the serial terminal is a widget.
-        await widgets.getByRole('combobox', {name: 'Controller surface'}).selectOption('widgets');
         const serial = await waitFor(() => widgets.getByTestId('bw-serial-console')
             .innerText().catch(() => ''), t => t.replace(/\r/g, '').split('\n').includes(greeting), 60000);
         check('the compiled V2 guest prints the complete ordered line in the Controller terminal',

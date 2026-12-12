@@ -2993,5 +2993,110 @@
       "intro": "crisplib-microbit-v2-l293d/intro.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-sensor-snapshots-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 I²C sensor snapshots · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 I²C-Sensormessungen · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-microbit-v2-sensor-snapshots/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-microbit-v2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-sensor-snapshots-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 I²C sensor snapshots · CrispBASIC",
+      "de": "CrispLib micro:bit V2 I²C-Sensormessungen · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-microbit-v2-sensor-snapshots/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-microbit-v2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-sensor-snapshots-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 I²C sensor snapshots · CrispLogo",
+      "de": "CrispLib micro:bit V2 I²C-Sensormessungen · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-microbit-v2-sensor-snapshots/logo.hex",
+      "intro": "crisplib-microbit-v2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-microbit-v2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-sensor-snapshots-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 I²C sensor snapshots · Cowgol",
+      "de": "CrispLib micro:bit V2 I²C-Sensormessungen · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-microbit-v2-sensor-snapshots/cowgol.hex",
+      "intro": "crisplib-microbit-v2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-microbit-v2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-microbit-v2-sensor-snapshots-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 I²C sensor snapshots · ACK Pascal",
+      "de": "CrispLib micro:bit V2 I²C-Sensormessungen · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ],
+    "files": {
+      "circuit": "crisplib-microbit-v2-sensor-snapshots/circuit.json",
+      "rom": "crisplib-microbit-v2-sensor-snapshots/pascal.hex",
+      "intro": "crisplib-microbit-v2-sensor-snapshots/intro.md",
+      "introDE": "crisplib-microbit-v2-sensor-snapshots/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]
