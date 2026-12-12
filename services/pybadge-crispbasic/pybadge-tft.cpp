@@ -58,7 +58,8 @@ void initialise() {
     spi.CTRLA.reg = SERCOM_SPI_CTRLA_MODE(3) | SERCOM_SPI_CTRLA_DOPO(2);
     spi.CTRLB.reg = SERCOM_SPI_CTRLB_RXEN;
     while (spi.SYNCBUSY.bit.CTRLB) {}
-    spi.BAUD.reg = 11;
+    // Faster SPI keeps the simulator-only first frame responsive.
+    spi.BAUD.reg = 2;
     spi.CTRLA.bit.ENABLE = 1;
     while (spi.SYNCBUSY.bit.ENABLE) {}
 
@@ -85,8 +86,9 @@ void initialise() {
     command(0x2d, lookup, sizeof lookup);
     command(0x29); // Display on
     digitalWrite(backlightPin, HIGH);
-    // The simulated ST7735 starts with black display memory after reset.
-    // Avoid sending a full frame before the application can draw or print.
+    // Controller RAM is unknown at reset. Publish a complete frame before
+    // drawing over it so the video decoder can present defined pixels.
+    fill(0, 0, width - 1, height - 1, 0);
 }
 
 int clamp(int value, int upper) {
