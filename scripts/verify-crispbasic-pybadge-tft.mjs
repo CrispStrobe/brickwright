@@ -23,9 +23,9 @@ const work = await mkdtemp(join(tmpdir(), 'bw-pybadge-tft-'));
 const lesson = examples.find(candidate => candidate.id === 'basic-pybadge-tft-line-rectangle');
 assert.ok(lesson, 'the TFT example is in the PyBadge BASIC catalog');
 try {
-    const firmware = await buildPybadgeFirmware({source: lesson.source, work});
+    const firmware = await buildPybadgeFirmware({source: lesson.source, work, tft: true});
     const {adapter, target} = await createDebugTarget('labwired', {wasm, firmware, softwareProfile: {
-        ...pybadgeSdkSoftwareProfile(profile), name: 'pybadge-tft-proof', kind: profile.kind,
+        ...pybadgeSdkSoftwareProfile(profile, {tft: true}), name: 'pybadge-tft-proof', kind: profile.kind,
         physicalCapture: profile.physical_capture, blobs: inputs, clockHz: 120_000_000,
         displays: [{id: 'controller_memory'}]
     }});

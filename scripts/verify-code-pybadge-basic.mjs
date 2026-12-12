@@ -134,7 +134,7 @@ try {
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker')
         .getByText('Draw a line and rectangle on the PyBadge TFT', {exact: true}).click();
-    await run(page.getByTestId('bw-basic-run-pybadge'), 'TFT READY', 120_000);
+    await run(page.getByTestId('bw-basic-run-pybadge-tft'), 'TFT READY', 120_000);
     const tft = page.getByTestId('bw-ctl-widget-PyBadge TFT');
     await tft.waitFor({state: 'visible'});
     await page.waitForFunction(() => {

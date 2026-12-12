@@ -62,7 +62,8 @@ import {
     esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION
 } from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../../lib/bw-debug/avr-basic-firmware.js';
-import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION, PYBADGE_UART_SIM}
+import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION,
+    PYBADGE_TFT_RUN_ACTION, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
@@ -7234,7 +7235,7 @@ class PseudocodeImporter extends React.Component {
 
     runCompiledBoardBasic (...args) { return importerAction(this, 'runCompiledBoardBasic', args); }
 
-    async runPybadgeBasic () {
+    async runPybadgeBasic ({tft = false} = {}) {
         const source = this.activeCode();
         if (!pybadgeBasicRunAvailable(this.codeDevice()) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
@@ -7247,10 +7248,11 @@ class PseudocodeImporter extends React.Component {
         try {
             if (!await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
             if (!build.current()) { build.finish(); return; }
-            const bytes = await buildPybadgeBasic(source, build.signal);
+            const bytes = await buildPybadgeBasic(source, build.signal, {tft});
             if (!build.finish()) return;
             const detail = {format: 'firmware', target: 'pybadge', kind: 'labwired', labwiredChip: PYBADGE_UART_SIM,
-                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true, firmwareVdu: true}};
+                firmware: {name: 'pybadge-basic.elf', bytes, device: 'pybadge', focusController: true,
+                    firmwareVdu: true, pybadgeTft: tft}};
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             this.deliverAssembly(detail, null, '');
@@ -7608,7 +7610,9 @@ class PseudocodeImporter extends React.Component {
         }
         if (!this.state.running && !this.state.busy) this.closeCrispBasicScreen();
         if (selection?.id === KIM1_BASIC_PROFILE) return this.runKim1Basic();
-        if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
+        if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic({
+            tft: this.codeActionPreference('run:basic:pybadge') === PYBADGE_TFT_RUN_ACTION
+        });
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
         if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
         if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
@@ -10297,8 +10301,13 @@ class PseudocodeImporter extends React.Component {
                                 style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
                         {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run" data-testid={PYBADGE_BASIC_RUN_ACTION}
-                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
-                                {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runPybadgeBasic()}>
+                                {german ? '▶ PyBadge · Seriell' : '▶ PyBadge · Serial'}
+                            </button>}
+                        {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run" data-testid={PYBADGE_TFT_RUN_ACTION}
+                                style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runPybadgeBasic({tft: true})}>
+                                {german ? '▶ PyBadge · TFT und seriell' : '▶ PyBadge · TFT and serial'}
                             </button>}
                         {basicRunProfile?.id === CALLIOPE_BASIC_PROFILE && calliopeBasicRunAvailable(codeDevice) &&
                             <button type="button" data-code-action="run"

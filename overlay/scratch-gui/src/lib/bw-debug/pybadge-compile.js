@@ -3,6 +3,7 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const PYBADGE_BASIC_PROFILE = 'source:pybadge';
 export const PYBADGE_BASIC_RUN_ACTION = 'bw-basic-run-pybadge';
+export const PYBADGE_TFT_RUN_ACTION = 'bw-basic-run-pybadge-tft';
 export const PYBADGE_UART_SIM = 'software:pybadge-crispbasic-uart';
 let endpoint = null;
 try { endpoint = process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null; } catch { /* Unbundled browser. */ }
@@ -10,7 +11,7 @@ try { endpoint = process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null; } catch { /
 export const pybadgeBasicRunAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
     device === 'pybadge' && Boolean(endpoint) && toolchains;
 
-export async function buildPybadgeBasic (source, signal) {
+export async function buildPybadgeBasic (source, signal, {tft = false} = {}) {
     const controller = new AbortController();
     const stop = () => controller.abort(signal.reason);
     if (signal.aborted) stop();
@@ -19,7 +20,7 @@ export async function buildPybadgeBasic (source, signal) {
     let response, result;
     try {
         response = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({contract: 1, source}), signal: controller.signal});
+            body: JSON.stringify({contract: 1, source, ...(tft && {tft: true})}), signal: controller.signal});
         result = await response.json();
     } finally {
         clearTimeout(timer);

@@ -8,8 +8,8 @@ const editor = 'http://127.0.0.1:4197';
 
 test('PyBadge compiler accepts only the configured editor and BASIC contract', async t => {
     const received = [];
-    const server = createPybadgeCompilerServer({origins: [editor], build: async ({source}) => {
-        received.push(source);
+    const server = createPybadgeCompilerServer({origins: [editor], build: async ({source, tft = false}) => {
+        received.push({source, tft});
         if (source === 'error') throw Object.assign(new Error('Invalid BASIC'), {line: 1, column: 3});
         return Buffer.from('firmware');
     }}).listen(0, '127.0.0.1');
@@ -27,9 +27,13 @@ test('PyBadge compiler accepts only the configured editor and BASIC contract', a
     assert.equal((await submit({contract: 1, source: 'X'.repeat(65_536)})).status, 413);
     const good = await submit({contract: 1, source: 'PRINT 42'});
     assert.deepEqual(await good.json(), {contract: 1, elf: Buffer.from('firmware').toString('base64')});
+    assert.equal((await submit({contract: 1, source: 'MODE 1', tft: true})).status, 200);
+    assert.equal((await submit({contract: 1, source: 'MODE 1', tft: false})).status, 400);
     const refused = await submit({contract: 1, source: 'error'});
     assert.deepEqual(await refused.json(), {error: 'Invalid BASIC', line: 1, column: 3});
-    assert.deepEqual(received, ['PRINT 42', 'error']);
+    assert.deepEqual(received, [
+        {source: 'PRINT 42', tft: false}, {source: 'MODE 1', tft: true}, {source: 'error', tft: false}
+    ]);
 });
 
 test('an editor disconnect aborts its build and frees the compiler for a later request', async t => {

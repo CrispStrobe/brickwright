@@ -62,16 +62,17 @@ export function pybadgeSdkChipYaml (profile) {
 }
 
 /** PyBadge BASIC uses the SERCOM5 byte console and the board's GPIO and timers. */
-export function pybadgeSdkSoftwareProfile (profile) {
+export function pybadgeSdkSoftwareProfile (profile, {tft = false} = {}) {
     const chip = pybadgeSdkChipYaml(profile);
     const pads = /(^- id: sercom5\n(?:^ {2}[^ \n][^\n]*\n|^ {4}[^\n]*\n)*?)^ {2}config:\n(?:^ {4}[^\n]*\n)+/gm;
     need(chip.match(pads)?.length === 1, 'the pinned SAMD profile must declare the SERCOM5 pad map once');
-    const buttons = /^  - id: buttons\n[\s\S]*$/gm;
-    need(profile.system_yaml.match(buttons)?.length === 1, 'the pinned SAMD profile must declare its buttons once');
+    const detachable = tft ? /^  - id: buttons\n[\s\S]*$/gm : /^external_devices:\n[\s\S]*$/gm;
+    need(profile.system_yaml.match(detachable)?.length === 1,
+        'the pinned SAMD profile must declare the selected peripheral section once');
     return {
         chipYaml: chip.replace(pads, '$1'),
-        // BASIC keeps its direct GPIO controls and attaches the SERCOM4 display.
-        systemYaml: profile.system_yaml.replace(buttons, ''),
+        // Keep the GPIO controls on both runs. Attach SERCOM4 only for the TFT route.
+        systemYaml: profile.system_yaml.replace(detachable, ''),
     };
 }
 

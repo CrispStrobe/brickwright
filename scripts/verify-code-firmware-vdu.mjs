@@ -9,7 +9,7 @@ assert.ok(url, 'Pass a configured Brickwright preview URL.');
 const boards = options.filter(option => option !== '--sdl');
 const sdl = options.includes('--sdl');
 const targets = {microbit: ['source:microbit-v2', 'bw-basic-run-microbit'],
-    pybadge: ['source:pybadge', 'bw-basic-run-pybadge']};
+    pybadge: ['source:pybadge', 'bw-basic-run-pybadge-tft']};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const source = `MODE 1
 VDU 19,1,16,255,0,0
@@ -72,6 +72,7 @@ try {
             await page.waitForFunction(value =>
                 document.querySelector('[data-testid="bw-basic-profile"]')?.value === value, profile);
             await typeIntoEditor(page, source);
+            if (board === 'pybadge') await page.getByTestId('bw-code-primary-run-options').selectOption(action);
             await page.getByTestId(action).click();
             const terminal = page.getByTestId('bw-machine-terminal');
             await terminal.getByTestId('bw-serial-console').filter({hasText: 'FIRMWARE VDU READY'}).waitFor({timeout: 150_000});

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-const lesson = (id, en, de, source) => ({
+import {PYBADGE_TFT_RUN_ACTION} from './bw-debug/pybadge-compile.js';
+
+const lesson = (id, en, de, source, runProfile) => ({
     id: `basic-pybadge-${id}`, title: {en, de}, source: source.trim() + '\n',
-    language: 'basic', machine: 'pybadge', profile: 'source:pybadge'
+    language: 'basic', machine: 'pybadge', profile: 'source:pybadge',
+    ...(runProfile && {runProfile})
 });
 
 export default [
@@ -107,7 +110,7 @@ GCOL 0,2
 RECTANGLE FILL 100,400,200,100
 PRINT "TFT READY"
 END
-`),
+`, PYBADGE_TFT_RUN_ACTION),
     lesson('bar', 'Draw a text bar chart over USB serial', 'Ein Textbalkendiagramm über USB-Serial ausgeben', `
 FOR ROW% = 1 TO 4
     FOR COLUMN% = 1 TO ROW% * 2

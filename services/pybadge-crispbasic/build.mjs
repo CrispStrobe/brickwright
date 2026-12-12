@@ -48,7 +48,7 @@ function runCompilerProcess (command, args, label, signal, env = undefined) {
     });
 }
 
-export async function buildPybadgeFirmware ({source, work, name = 'program', uart = true, platformio = process.env.PLATFORMIO || 'pio', signal}) {
+export async function buildPybadgeFirmware ({source, work, name = 'program', uart = true, tft = false, platformio = process.env.PLATFORMIO || 'pio', signal}) {
     const sourcePath = join(work, `${name}.c`);
     const compiled = compileSource(source, {target: 'pybadge', filename: `${name}.bas`}).c;
     await writeFile(sourcePath, compiled);
@@ -82,9 +82,12 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
         // The simulator supplies a polled byte console through SERCOM5. Keep
         // RX interrupts disabled so an idle terminal need not be polled by
         // the engine every CPU cycle.
-        const simulatedHost = 'extern "C" void bw_pybadge_tft_vdu(unsigned char);\n' + host.replace(usbWait, '')
+        const tftDeclaration = tft ? 'extern "C" void bw_pybadge_tft_vdu(unsigned char);\n' : '';
+        const tftOutput = tft ? ' bw_pybadge_tft_vdu(byte);' : '';
+        const simulatedHost = tftDeclaration + host.replace(usbWait, '')
             .replace('Serial.begin(115200);', 'Serial1.begin(115200);\n    SERCOM5->USART.INTENCLR.reg = 0xff;')
-            .replace('Serial.write(byte);', 'while (!SERCOM5->USART.INTFLAG.bit.DRE) {} SERCOM5->USART.DATA.reg = byte; bw_pybadge_tft_vdu(byte);')
+            .replace('Serial.write(byte);',
+                'while (!SERCOM5->USART.INTFLAG.bit.DRE) {} SERCOM5->USART.DATA.reg = byte;' + tftOutput)
             .replace(serialRead, '    while (!SERCOM5->USART.INTFLAG.bit.RXC) __WFI();\n    return SERCOM5->USART.DATA.reg;')
             .replaceAll('    Serial.flush();\n', '')
             .replace('void loop(void) { delay(1); }', 'void loop(void) { __WFI(); }')
@@ -94,7 +97,7 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
 }`);
         await writeFile(hostPath, simulatedHost);
         await copyFile(sdkFixture, join(project, 'src/simulation-startup.cpp'));
-        await copyFile(tftDriver, join(project, 'src/pybadge-tft.cpp'));
+        if (tft) await copyFile(tftDriver, join(project, 'src/pybadge-tft.cpp'));
     }
     await runCompilerProcess(platformio, ['run', '--project-dir', project, '-j', '2'], 'PyBadge SDK build', signal);
     const elf = await readFile(join(project, '.pio/build/crispbasic/firmware.elf'));
