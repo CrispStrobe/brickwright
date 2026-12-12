@@ -8688,7 +8688,7 @@ class PseudocodeImporter extends React.Component {
         const tags = full ? catalogSurfaceFilters || [] : [];
         const quickBasic = !full && language === 'basic' ? this.selectedBasicProfile() : null;
         const quickProfile = quickBasic?.id;
-        const quickRunProfile = quickProfile === 'crispbasic-sdl' ? undefined :
+        const quickRunProfile = quickProfile === 'crispbasic-sdl' || quickProfile === PYBADGE_BASIC_PROFILE ? undefined :
             language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};

@@ -9,7 +9,7 @@ assert.ok(url, 'Pass a configured Brickwright preview URL.');
 const boards = options.filter(option => option !== '--sdl');
 const sdl = options.includes('--sdl');
 const targets = {microbit: ['source:microbit-v2', 'bw-basic-run-microbit'],
-    pybadge: ['source:pybadge', 'bw-basic-run-pybadge-tft']};
+    pybadge: ['source:pybadge', 'bw-basic-run-pybadge']};
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const source = `MODE 1
 VDU 19,1,16,255,0,0

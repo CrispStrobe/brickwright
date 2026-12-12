@@ -2801,7 +2801,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             wasm, firmware: built.image, softwareProfile: {
                 name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
                 ...assembly,
-                blobs: inputs, clockHz: 120_000_000, displays: [{id: 'controller_memory'}]
+                blobs: inputs, clockHz: 120_000_000,
+                displays: tft || !pybadgeUart ? [{id: 'controller_memory'}] : []
             }
         });
         board = null;

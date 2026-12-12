@@ -75,11 +75,13 @@ try {
     const serial = page.locator('[data-bw-stage-dock=controller]').getByTestId('bw-serial-console');
     const debuggerPanel = page.locator('[data-debug-panel]');
     const firmware = debuggerPanel.locator('[data-firmware-chip]');
+    const tftRun = page.getByTestId('bw-basic-run-pybadge-tft');
     const run = async (control, text, timeout) => {
         const [response] = await Promise.all([
             page.waitForResponse(reply => compile(reply.request()), {timeout: 320_000}), control.click()
         ]);
         if (!response.ok()) assert.fail(await response.text());
+        assert.equal(response.request().postDataJSON().tft === true, control === tftRun);
         const source = response.request().postDataJSON().source;
         const {elf} = await response.json();
         const binding = createHash('sha256').update(source).digest('hex');
@@ -134,7 +136,7 @@ try {
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker')
         .getByText('Draw a line and rectangle on the PyBadge TFT', {exact: true}).click();
-    await run(page.getByTestId('bw-basic-run-pybadge-tft'), 'TFT READY', 120_000);
+    await run(tftRun, 'TFT READY', 120_000);
     const tft = page.getByTestId('bw-ctl-widget-PyBadge TFT');
     await tft.waitFor({state: 'visible'});
     await page.waitForFunction(() => {
@@ -145,6 +147,11 @@ try {
         return pixel(0, 159) === '255,0,255' && pixel(127, 159) === '255,0,255' &&
             pixel(20, 86) === '0,255,0';
     }, undefined, {timeout: 30_000});
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker')
+        .getByText('Send a greeting over USB serial', {exact: true}).click();
+    await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
+    await tft.waitFor({state: 'detached'});
     await machine.selectOption('riscv32');
     await tft.waitFor({state: 'detached'});
     await serial.waitFor({state: 'detached'});

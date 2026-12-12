@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {PYBADGE_TFT_RUN_ACTION} from './bw-debug/pybadge-compile.js';
+import {PYBADGE_BASIC_RUN_ACTION, PYBADGE_TFT_RUN_ACTION} from './bw-debug/pybadge-compile.js';
 
-const lesson = (id, en, de, source, runProfile) => ({
+const lesson = (id, en, de, source, runProfile = PYBADGE_BASIC_RUN_ACTION) => ({
     id: `basic-pybadge-${id}`, title: {en, de}, source: source.trim() + '\n',
     language: 'basic', machine: 'pybadge', profile: 'source:pybadge',
-    ...(runProfile && {runProfile})
+    runProfile
 });
 
 export default [
