@@ -2607,6 +2607,41 @@
       "artwork": "c31dc21eca86eaa77857f012593d67afbfd54988b08b300d5d7b067cce8dfc61.svg",
       "bytes": 3899
     },
+    "crisplib-microbit-v2-i2c-peripherals-ack-basic": {
+      "source": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "input": "f0de15f0e559d6aaa16377ea9fbd7c8b52b5c5e0d3bf647288b9ad6f21e20f1f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "03883a66ff1a47bae7486526cc261477191218883e9e5b3d61539a2250df86aa.svg",
+      "bytes": 44045
+    },
+    "crisplib-microbit-v2-i2c-peripherals-cowgol": {
+      "source": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "input": "f0de15f0e559d6aaa16377ea9fbd7c8b52b5c5e0d3bf647288b9ad6f21e20f1f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "03883a66ff1a47bae7486526cc261477191218883e9e5b3d61539a2250df86aa.svg",
+      "bytes": 44045
+    },
+    "crisplib-microbit-v2-i2c-peripherals-crispbasic": {
+      "source": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "input": "f0de15f0e559d6aaa16377ea9fbd7c8b52b5c5e0d3bf647288b9ad6f21e20f1f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "03883a66ff1a47bae7486526cc261477191218883e9e5b3d61539a2250df86aa.svg",
+      "bytes": 44045
+    },
+    "crisplib-microbit-v2-i2c-peripherals-logo": {
+      "source": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "input": "f0de15f0e559d6aaa16377ea9fbd7c8b52b5c5e0d3bf647288b9ad6f21e20f1f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "03883a66ff1a47bae7486526cc261477191218883e9e5b3d61539a2250df86aa.svg",
+      "bytes": 44045
+    },
+    "crisplib-microbit-v2-i2c-peripherals-pascal": {
+      "source": "crisplib-microbit-v2-i2c-peripherals/circuit.json",
+      "input": "f0de15f0e559d6aaa16377ea9fbd7c8b52b5c5e0d3bf647288b9ad6f21e20f1f",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "03883a66ff1a47bae7486526cc261477191218883e9e5b3d61539a2250df86aa.svg",
+      "bytes": 44045
+    },
     "crisplib-microbit-v2-l293d-ack-basic": {
       "source": "crisplib-microbit-v2-l293d/circuit.json",
       "input": "8db04ac610b321337aafe50bb7b6c33c2fd5cf2e7379542274eb789242f6c2c5",
