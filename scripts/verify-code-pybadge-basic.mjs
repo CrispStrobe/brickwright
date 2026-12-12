@@ -152,6 +152,8 @@ try {
         .getByText('Send a greeting over USB serial', {exact: true}).click();
     await run(page.getByTestId('bw-basic-run-pybadge'), 'HELLO, PYBADGE!');
     await tft.waitFor({state: 'detached'});
+    assert.equal(requests.length, 5, 'each PyBadge run compiled the selected firmware mode');
+    const boardBuilds = requests.length;
     await machine.selectOption('riscv32');
     await tft.waitFor({state: 'detached'});
     await serial.waitFor({state: 'detached'});
@@ -163,7 +165,7 @@ try {
     await typeIntoEditor(page, 'FOR I = 1 TO 5\nPRINT I\nNEXT I\nEND');
     await page.getByTestId('bw-basic-run').click();
     await waitForControllerVdu(page, '         1         2         3         4         5');
-    assert.equal(requests.length, 4, 'in-app execution uses the bundled interpreter');
+    assert.equal(requests.length, boardBuilds, 'in-app execution uses the bundled interpreter');
     assert.equal(pickers, 0);
     console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, TFT, Stop, and target change.');
 } finally {
