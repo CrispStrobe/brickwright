@@ -91,6 +91,24 @@ test('a different wired controller never acquires the selected BASIC profile clo
     assert.equal(f.runtime.bwCrispBasicSimulation, undefined);
 });
 
+test('wired micro:bit BASIC names the compatible circuit without reserving the wrong board', async () => {
+    const expectedController = basicProfileFor('microbit', CRISPBASIC_CIRCUIT_PROFILE);
+    const setup = /Open a circuit with one micro:bit or micro:bit breakout in the Circuit tab/;
+    const empty = fixture({board: null});
+    await assert.rejects(empty.start({expectedController}).promise, setup);
+    assert.deepEqual(empty.requests, []);
+
+    const uno = fixture();
+    await assert.rejects(uno.start({expectedController}).promise, setup);
+    assert.deepEqual(uno.requests, []);
+
+    const microbit = fixture({board: makeBoard({kind: 'microbit', terminal: 'p0'})});
+    const lease = await microbit.start({expectedController}).promise;
+    assert.equal(microbit.requests.length, 1);
+    lease.dispose();
+    assert.equal(microbit.runtime.bwCrispBasicSimulation, undefined);
+});
+
 test('STC89 BASIC accepts an unlabelled legacy MCU and checks explicitly identified chips', async () => {
     const expectedController = basicProfileFor('stc89c52rc', CRISPBASIC_CIRCUIT_PROFILE);
     for (const device of ['STC89C52RC', undefined]) {
