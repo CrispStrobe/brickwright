@@ -62,7 +62,7 @@ import {
     esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION
 } from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../../lib/bw-debug/avr-basic-firmware.js';
-import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
+import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
@@ -4719,7 +4719,8 @@ class PseudocodeImporter extends React.Component {
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
         const model = runtime?.circuitModel;
-        if (!model || !board || (kind && !board.getParts?.().some(part => part.kind === kind))) return null;
+        if (!model || !board || (kind && !board.getParts?.().some(part => part.kind === kind ||
+            (part.kind === 'mcu' && String(part.params?.device).toLowerCase() === kind)))) return null;
         const parts = board.parts;
         const nets = board.getNets?.();
         const isCurrent = () => runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
@@ -5169,8 +5170,8 @@ class PseudocodeImporter extends React.Component {
     activeVisualSketchCircuit () {
         const example = this._lastCatalogExample;
         const device = this.currentDevice();
-        if (!example?.sketchBoardOutput || !example.machines.includes(device)) return null;
-        const board = sketchBoardCircuit(device)?.parts[0];
+        if (!example?.sketchBoardOutput || (example.machine !== device && !example.machines?.includes(device))) return null;
+        const board = sketchBoardCircuit(device, example.outputLed, example.inputButton)?.parts[0];
         return board && this.captureWiredCodeCircuit(board.kind);
     }
 
@@ -6640,6 +6641,7 @@ class PseudocodeImporter extends React.Component {
         const run = this._crispBasicRun;
         if (!run) return;
         run.cancelled = true;
+        this._crispBasicScreen?.update({keyboard: null, inputMethod: null});
         if (run.runner) {
             run.runner.cancel();
             this.setState({basicInputMethod: null, status: this.L.basicCrispStopping});
@@ -10279,7 +10281,7 @@ class PseudocodeImporter extends React.Component {
                             <button type="button" data-code-action="stop" data-testid="bw-basic-stop-pybadge"
                                 style={actionBtn} onClick={() => this.stopCodeRun()}>■ {this.L.stop}</button>}
                         {basicRunProfile?.id === PYBADGE_BASIC_PROFILE && pybadgeBasicRunAvailable(codeDevice) &&
-                            <button type="button" data-code-action="run" data-testid="bw-basic-run-pybadge"
+                            <button type="button" data-code-action="run" data-testid={PYBADGE_BASIC_RUN_ACTION}
                                 style={actionBtn} disabled={basicRunDisabled} onClick={() => this.runBasic()}>
                                 {german ? '▶ CrispBASIC im PyBadge-Simulator ausführen' : '▶ Run CrispBASIC in the PyBadge simulator'}
                             </button>}
@@ -10920,7 +10922,11 @@ class PseudocodeImporter extends React.Component {
             (this.state.lang === 'c' ? 'bw-run-c-riscv' : `bw-${this.state.lang}-run-riscv`) : null;
         const defaultC = !codeDevice && this.state.lang === 'c' && !this.state.libraryProgram &&
             !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
-        const defaultRun = [defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
+        // A circuit may coexist with a board-specific BASIC editor. Keep the
+        // profile's Run action ahead of optional explicit Circuit actions.
+        const defaultBoardBasic = basicRunProfile && codeLanguageRoutes('basic', codeDevice, profileEnvironment)
+            .find(route => route.editorProfile === basicRunProfile.id && route.available !== false)?.runAction;
+        const defaultRun = [defaultBoardBasic, defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
             .find(id => primary.run.some(option => option.id === id));
         if (defaultRun) primary.run.sort((left, right) => Number(right.id === defaultRun) - Number(left.id === defaultRun));
         const runChoiceKey = 'run:' + (machine || this.state.lang) + ':' + (codeDevice || '');

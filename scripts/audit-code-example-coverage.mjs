@@ -9,7 +9,6 @@ import {codeExampleMachines, examplesForCode, groupCodeExamples, matchesCodeExam
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
-import {KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CRISPBASIC_CPM_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {toolsForTarget} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {COWGOL_WASM_PINS} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pins.js';
@@ -26,7 +25,7 @@ function examplesForRoute (language, machine, route) {
         language: ackBasic ? 'ack-basic' : language, machine: machine || 'stage',
         ...(language === 'basic' && !ackBasic && {
             basicProfile: !machine && route.id === CRISPBASIC_CPM_PROFILE ? 'crispbasic' :
-                route.id === KIM1_BASIC_RUN_ACTION ? KIM1_BASIC_PROFILE : route.id
+                (route.editorProfile || route.id)
         }),
         ...(route.riscvCompiler && {riscvCompiler: route.riscvCompiler})
     };
@@ -91,6 +90,8 @@ for (const {id: language} of codeProfileLanguages) {
                 // compiler endpoint) is listed so the matrix records it as unavailable.
                 rows.push({machine: machine || 'stage', language, profile: variant.riscvCompiler || variant.id,
                     count, missing: Math.max(12 - count, 0), ...(route.available === false && {available: false}),
+                    ...(variant.editorProfile && {editorProfile: variant.editorProfile}),
+                    ...(variant.runAction && {runAction: variant.runAction}),
                     ...(process.argv.includes('--cases') && {
                         examples: groups.flatMap(group => group.variants.map(example => ({
                             id: example.id, title: group.title, runProfile: example.runProfile || null,

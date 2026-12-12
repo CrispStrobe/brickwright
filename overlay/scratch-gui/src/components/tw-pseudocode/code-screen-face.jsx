@@ -35,7 +35,7 @@ export function useDisplayStore (store) {
     return value;
 }
 
-function LineInput ({onSend, german}) {
+function LineInput ({onSend, onEndInput, german}) {
     const [text, setText] = React.useState('');
     const input = React.useRef(null);
     React.useEffect(() => { input.current?.focus({preventScroll: true}); }, []);
@@ -50,6 +50,11 @@ function LineInput ({onSend, german}) {
                 color: '#e5e7eb', border: '1px solid #374151', borderRadius: 4, padding: '2px 6px'}} />
         <button type="submit" style={{background: '#1f2937', color: '#e5e7eb', border: '1px solid #374151',
             borderRadius: 4, font: '600 11px system-ui, sans-serif'}}>↵</button>
+        {onEndInput && <button type="button" onClick={onEndInput} data-testid="bw-screen-face-end-input"
+            style={{background: '#1f2937', color: '#cbd5e1', border: '1px solid #374151',
+                borderRadius: 4, font: '600 11px system-ui, sans-serif'}}>
+            {german ? 'Eingabe beenden' : 'End input'}
+        </button>}
     </form>;
 }
 
@@ -69,9 +74,10 @@ export default function CodeScreenFace ({display, title, locale, mode, isFullScr
     const help = keyboard ? (german ? 'Klicke auf den Bildschirm und tippe: INKEY$, GET und INPUT lesen diese Tasten.' :
         'Click the screen and type: INKEY$, GET and INPUT read these keys.') : null;
     return <ScreenFace title={value.title || title} locale={locale} mode={mode} help={help}
-        onKey={lineInput ? undefined : onKey} autoFocus={Boolean(keyboard)}
+        onKey={lineInput ? undefined : onKey} autoFocus={Boolean(keyboard && !lineInput)}
         isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen}
-        footer={lineInput ? <LineInput german={german} onSend={line => keyboard.sendLine(line)} /> : null}>
+        footer={lineInput ? <LineInput german={german} onEndInput={keyboard.endInput}
+            onSend={line => keyboard.sendLine(line)} /> : null}>
         {value.note && !value.url && !value.vdu && !value.canvas && !value.console &&
             <p role="status" data-testid="bw-screen-face-note" style={{margin: 0, padding: 16, maxWidth: '32rem',
                 color: '#cbd5e1', font: '13px system-ui, sans-serif', textAlign: 'center'}}>{value.note}</p>}

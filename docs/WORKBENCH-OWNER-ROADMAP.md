@@ -283,6 +283,14 @@ the same variables from its build environment. Set the complete compile
 route for each service. Record the distribution's configured Run, output and
 Stop proof against the production endpoint before marking a release qualified.
 
+The catalog audit records the BASIC editor profile alongside each board compiler's
+Run action. The eight configurable board routes each have twelve authored
+lessons. For a localhost preview, the compiler's origin allowlist must include
+the editor's exact URL origin, including its port. The KIM-1 and Calliope
+services support loopback-only ports and can be reached through SSH port
+forwarding when the browser runs on another host. Keep preview compiler URLs
+out of release build variables.
+
 The desktop and mobile release bundles build the in-app WASM interpreter
 with the SDK from CrispBASIC's toolchain lock. Their shared web build verifies
 the emitted interpreter and compiler files before Android, iOS, or desktop

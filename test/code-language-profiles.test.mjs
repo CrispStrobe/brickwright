@@ -288,3 +288,28 @@ test('NodeMCU BASIC exposes the configured open-runtime route and retains its ow
         assert.ok(!routes.some(route => route.kind === 'browser'));
     }
 });
+
+test('each configured BASIC board route identifies its editor profile and twelve lessons', async () => {
+    const {examplesForCode, matchesCodeExampleScope} = await import('../overlay/scratch-gui/src/lib/code-example-library.js');
+    const boards = {
+        kim1: ['source:kim1', 'bw-basic-run-kim1'],
+        'arduino-nano': ['source:arduino-nano', 'bw-basic-avr-board-run'],
+        'arduino-mega': ['source:arduino-mega', 'bw-basic-avr-board-run'],
+        atmega168p: ['source:atmega168p', 'bw-basic-avr-board-run'],
+        esp8266: ['source:esp8266', 'bw-basic-esp8266-run'],
+        microbit: ['source:microbit-v2', 'bw-basic-run-microbit'],
+        calliopemini: ['source:calliope-mini-v1', 'bw-basic-run-calliope'],
+        pybadge: ['source:pybadge', 'bw-basic-run-pybadge']
+    };
+    for (const [machine, [editorProfile, runAction]] of Object.entries(boards)) {
+        const routes = codeLanguageRoutes('basic', machine, {remoteToolchains: false});
+        const route = routes.find(row => row.kind === 'simulator' && row.editorProfile);
+        assert.equal(route?.editorProfile, editorProfile, machine);
+        assert.equal(route.runAction, runAction, machine);
+        assert.equal(route.available, false);
+        const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile: route.editorProfile
+        }));
+        assert.equal(new Set(examples.map(example => example.title.en)).size, 12, machine);
+    }
+});

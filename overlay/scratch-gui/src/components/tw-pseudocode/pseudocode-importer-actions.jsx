@@ -5305,10 +5305,16 @@ ${document.code}` : document.code;
             };
             display = globalThis.window?.bwMountCodeDisplay?.({vdu: true, output: '', inputMethod: null,
                 title: this.basicProfileLabel('crispbasic'),
-                keyboard: {sendKey: send, sendLine: line => send(`${line}\n`)}}) || null;
+                keyboard: {
+                    sendKey: send,
+                    sendLine: line => send(`${line}\n`),
+                    endInput: () => { if (this._crispBasicRun === run) this.endCrispBasicInput(); }
+                }}) || null;
             this._crispBasicScreen = display;
         }
-        const useCircuit = (!display || onScreen) && connectCircuit;
+        const externalDisplay = Boolean(display && !onScreen);
+        const useCircuit = !externalDisplay && connectCircuit;
+        const standalone = !useCircuit && !externalDisplay;
         const circuitRuntime = useCircuit ? this.props.vm?.runtime : null;
         const board = circuitRuntime?.circuitBoard ?? null;
         const profile = circuitRuntime && this.selectedBasicProfile();
@@ -5352,7 +5358,7 @@ ${document.code}` : document.code;
             const lesson = this._starterLesson;
             let printer;
             let executable = code;
-            if (lesson && !display && !useCircuit && lesson.source === code &&
+            if (lesson && standalone && lesson.source === code &&
                 lesson.filename === run.filename && this.electronLessonActive()) {
                 const {id, api} = lesson;
                 const slot = this.state.basicLearner || '1';
@@ -5386,9 +5392,8 @@ ${document.code}` : document.code;
                     ...(event.inputMethod ? {basicDirectKeys: event.inputMethod === 'key'} : {})
                 } : null);
             }});
-            // Leave board leases and controller sessions on the shorter limit.
-            const limits = useCircuit || display ? {timeoutMs: 60000} :
-                {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024};
+            // Board leases and externally supplied displays use the shorter limit.
+            const limits = standalone ? {timeoutMs: 600000, maxOutputBytes: 8 * 1024 * 1024} : {timeoutMs: 60000};
             const intro = !useCircuit && this.activeFullIntro();
             if (intro) {
                 let first = true;
@@ -5416,13 +5421,14 @@ ${document.code}` : document.code;
             catch (error) { if (!failure && !result?.error) failure = error; }
             if (owns()) {
                 this._crispBasicRun = null;
+                if (onScreen && !run.cancelled) display?.update({keyboard: null, inputMethod: null});
                 const error = failure || (result && result.error);
                 let status = this.L.basicCrispError;
                 if (!failure && result) {
                     if (result.status === 'completed') status = this.L.basicCrispCompleted(result.exitCode);
                     else if (result.status === 'cancelled') status = this.L.basicCrispStopped;
-                    else if (result.status === 'timeout') status = useCircuit || display ?
-                        this.L.basicCrispTimeout : this.L.basicActivityTimeout;
+                    else if (result.status === 'timeout') status = standalone ?
+                        this.L.basicActivityTimeout : this.L.basicCrispTimeout;
                     else if (result.status === 'output-limit') status = this.L.basicCrispOutputLimit;
                     else if (result.status === 'simulation-limit') status = this.L.basicCrispSimulationLimit;
                 }
@@ -5659,6 +5665,7 @@ ${document.code}` : document.code;
     async resetCrispBasic () {
         if (this._crispBasicReset || this._unmounted) return;
         const reset = this._crispBasicReset = {};
+        this.closeCrispBasicScreen();
         this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = this._crispBasicRun;
         this._crispBasicRun = null;
@@ -5905,6 +5912,7 @@ ${document.code}` : document.code;
         const isEsp8266 = esp8266BasicRunAvailable(device);
         if ((!isEsp8266 && !avrBasicRunAvailable(device)) || !source.trim() || this.state.basicGenerationFailed ||
             this.basicGenerationPlaceholder(source)) return;
+        const circuit = isEsp8266 ? null : this.activeVisualSketchCircuit();
         const build = this.beginCodeBuild(() => this.activeCode(), {allowLanguageSwitch: true});
         if (!build) return;
         this._codeBuild.stopOnCodeStop = true;
@@ -5914,6 +5922,7 @@ ${document.code}` : document.code;
         try {
             const built = isEsp8266 ? await buildEsp8266BasicFirmware(source, build.signal) :
                 await buildAvrBasicFirmware(source, device, build.signal, {lines: true});
+            if (build.current()) circuit?.check();
             if (!build.finish()) return;
             // avr-gcc's line sites give the Code debugger breakpoints and source steps on avr8js.
             const {lines, ...detail} = built;
@@ -5927,8 +5936,15 @@ ${document.code}` : document.code;
                     console.warn('No source map for this AVR image:', error.message);
                 }
             }
-            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
-                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            if (circuit) {
+                detail.keepCircuitView = true;
+                detail.firmware = {...detail.firmware, focusController: false,
+                    wiredBoard: circuit.board, wiredCircuitCurrent: circuit.isCurrent};
+                setCircuitView({fullWidth: true, dock: 'off'});
+            } else {
+                showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                    window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            }
             this.deliverAssembly(detail, null, '');
         } catch (error) {
             if (!build.finish()) return;
