@@ -6641,6 +6641,7 @@ class PseudocodeImporter extends React.Component {
         const run = this._crispBasicRun;
         if (!run) return;
         run.cancelled = true;
+        this._crispBasicScreen?.update({keyboard: null, inputMethod: null});
         if (run.runner) {
             run.runner.cancel();
             this.setState({basicInputMethod: null, status: this.L.basicCrispStopping});

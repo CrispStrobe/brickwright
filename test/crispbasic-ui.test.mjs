@@ -134,6 +134,119 @@ test('BBC Run sends the exact edited source and filename to the interactive WASM
     assert.equal(f.calls.at(-1)[0], 'dispose');
 });
 
+function controllerScreen (t, editor) {
+    const previousWindow = globalThis.window;
+    const screen = {value: null, closed: false};
+    globalThis.window = Object.assign(new EventTarget(), {
+        bwMountCodeDisplay (initial) {
+            screen.value = {...initial};
+            return {
+                update (patch) { Object.assign(screen.value, patch); },
+                close () { screen.closed = true; }
+            };
+        }
+    });
+    t.after(() => {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    editor.basicProfileLabel = String;
+    return screen;
+}
+
+test('the Controller route preserves trusted learner progress and standalone runtime limits', async t => {
+    const f = fixture();
+    const screen = controllerScreen(t, f.editor);
+    const source = 'REM LEARN LOAD\nREM LEARN SAVE\n';
+    const previous = [3, 0, 0, 0, 0, 0, 0, 0];
+    const recorded = [4, ...previous.slice(1)];
+    const writes = [];
+    const record = (printer, values) => {
+        const bytes = new DataView(new ArrayBuffer(values.length * 4));
+        values.forEach((value, i) => bytes.setUint32(i * 4, value, true));
+        for (const byte of [211, 76, ...new Uint8Array(bytes.buffer)]) printer(byte);
+    };
+    f.editor.state.buffers.basic = source;
+    f.editor.state.basicLearner = '2';
+    f.editor.state.basicEdition = {lesson: {id: 'greeter', api: learning, source, filename: 'lesson.bas'}};
+    f.editor._starterBook = {
+        read (id, slot) {
+            assert.deepEqual([id, slot], ['greeter', '2']);
+            return previous;
+        },
+        write (...args) { writes.push(args); }
+    };
+    f.editor.electronLessonActive = () => true;
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    const [, listing, limits] = f.calls[0];
+    assert.match(listing, /learn%\(0\)=3/);
+    assert.deepEqual(limits, {filename: 'lesson.bas', interactive: true, timeoutMs: 600000, maxOutputBytes: 8388608});
+    const {printer} = f.runnerOptions;
+    record(printer, recorded);
+    assert.deepEqual(writes, [['greeter', '2', recorded]]);
+    assert.deepEqual(f.editor.state.basicResults, recorded);
+
+    f.emit(view('Name?', 'line'));
+    screen.value.keyboard.sendLine('Ada');
+    assert.deepEqual(f.calls.at(-1), ['input', 'Ada\n']);
+    const keyboard = screen.value.keyboard;
+    keyboard.endInput();
+    assert.deepEqual(f.calls.at(-1), ['end-input']);
+    f.emit(view('Hello Ada'));
+    f.completion.resolve(done);
+    await pending;
+    assert.equal(screen.value.output, 'Hello Ada');
+    assert.equal(screen.value.keyboard, null);
+    assert.equal(screen.value.inputMethod, null);
+    assert.equal(screen.closed, false);
+    keyboard.endInput();
+    assert.deepEqual(f.calls.at(-1), ['dispose'], 'a finished Controller cannot send to a disposed stream');
+    record(printer, [5, ...previous.slice(1)]);
+    assert.equal(writes.length, 1, 'a completed run cannot write a later progress record');
+    await f.editor.resetCrispBasic();
+    assert.equal(screen.closed, true);
+    assert.equal(f.editor.state.basicOnScreen, false);
+});
+
+test('Controller Stop immediately releases input and retains the last output', async t => {
+    const f = fixture();
+    const screen = controllerScreen(t, f.editor);
+    const pending = f.editor.runBasic();
+    await f.entered.promise;
+    f.emit(view('Waiting', 'key'));
+    const keyboard = screen.value.keyboard;
+    keyboard.sendKey('a');
+    assert.deepEqual(f.calls.at(-1), ['input', 'a']);
+    f.editor.stopCrispBasic();
+    keyboard.sendKey('b');
+    assert.deepEqual(f.calls.at(-1), ['cancel']);
+    assert.equal(screen.value.keyboard, null);
+    assert.equal(screen.value.inputMethod, null);
+    await pending;
+    assert.equal(screen.value.output, 'Waiting');
+    assert.equal(screen.closed, false);
+});
+
+test('Circuit and externally owned displays retain short limits and cannot record lesson progress', async () => {
+    for (const route of ['circuit', 'external']) {
+        const f = fixture();
+        const source = 'REM LEARN LOAD\nREM LEARN SAVE\n';
+        f.editor.state.basicEdition = {lesson: {id: 'greeter', api: learning, source, filename: 'lesson.bas'}};
+        f.editor.electronLessonActive = () => true;
+        const patches = [];
+        const display = route === 'external' ? {update: patch => patches.push(patch)} : null;
+        const pending = f.editor.runCrispBasic(source, display, route === 'circuit');
+        await f.entered.promise;
+        assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
+        assert.equal(f.runnerOptions.printer, undefined);
+        f.emit(view('Output'));
+        f.completion.resolve(done);
+        await pending;
+        if (display) assert.deepEqual(patches, [{output: 'Output'}], 'the caller still owns its display controls');
+    }
+});
+
 test('Connect Circuit passes the actual runtime only when explicitly enabled', async () => {
     const f = fixture(); f.editor.state.basicConnectCircuit = true;
     const pending = f.editor.runBasic(); await f.entered.promise;
