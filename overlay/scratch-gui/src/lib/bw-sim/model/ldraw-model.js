@@ -19,10 +19,24 @@
 // matrix}], drawn as the file has it, never simulated or edited, and written back as it was read.
 // Only a matrix that flattens (determinant ~0) or is not finite is `bad-matrix`.
 
-import {validateInternalEdgeRemovalPairs, det3} from '../contracts.js';
+import {validateInternalEdgeRemovalPairs, det3, HUB_PORTS} from '../contracts.js';
 
-/** Port ids a `0 !BW PORT` line may name: hub output letters, and the numbered inputs of the RCX (1–3) and NXT/EV3 (1–4). */
-const HUB_PORTS = new Set(['A', 'B', 'C', 'D', 'E', 'F', '1', '2', '3', '4']);
+const PORT_LINE = /^0\s+!BW\s+PORT(?:\s|$)/i;
+const MODEL_VERSION_LINE = /^\s*0\s+!BW\s+MODEL_VERSION(?:\s|$)/i;
+const parsePort = (raw, version) => {
+    if (HUB_PORTS.includes(raw)) return raw;
+    if (version !== 2 || !raw) return null;
+    if (!raw.startsWith('{') && !raw.startsWith('"')) return raw.trim() ? raw : null;
+    try {
+        const value = JSON.parse(raw);
+        if (typeof value === 'string') return value.trim() ? value : null;
+        if (typeof value?.port !== 'string' || !value.port.trim()) return null;
+        if (value.hub === undefined) return {port: value.port};
+        return typeof value.hub === 'string' && value.hub.trim() ? {hub: value.hub, port: value.port} : null;
+    } catch {
+        return null;
+    }
+};
 
 /** Deepest sub-model nesting opened (main model = 0). */
 export const MAX_DEPTH = 32;
@@ -280,8 +294,26 @@ export const parseModel = (text, {catalog} = {}) => {
         return null;
     };
 
+    const versionLines = mainLines.filter(l => MODEL_VERSION_LINE.test(l.text));
+    const declaredVersion = versionLines[0]?.text.replace(MODEL_VERSION_LINE, '').trim();
+    const version = declaredVersion === '2' ? 2 : 1;
+    if (versionLines.length > 1 || (versionLines.length && !['1', '2'].includes(declaredVersion))) {
+        refusals.push({line: versionLines[0].lineNo, severity: 'error', code: 'bad-model-version',
+            message: 'MODEL_VERSION needs exactly one 1 or 2 setting in the main model'});
+    }
+    const readPort = (line, lineNo) => {
+        const raw = line.replace(PORT_LINE, '').trim();
+        const port = parsePort(raw, version);
+        if (port === null) refusals.push({line: lineNo, code: 'bad-port', message: `Bad port '${raw}' at line ${lineNo}`});
+        return port;
+    };
+    const rejectMissingHub = (part, line) => {
+        refusals.push({line, code: 'bad-port', message: `Port on '${part.id}' refers to missing hub '${part.port.hub}'`, parts: [part.id]});
+        delete part.port;
+    };
     // State for main model
-    let pendingPort = null; // string or null
+    let pendingPort = null;
+    const mainWires = [];
     let pendingRotor = null;
     let pendingSlides = [];
     let pendingLoad = false; // intentional free payload, placed by contact rather than a connector
@@ -350,6 +382,8 @@ export const parseModel = (text, {catalog} = {}) => {
         let localPendingPen = false;
         let localPendingPort = null;
         let localPendingId = null;
+        const localIds = version === 2 ? new Map() : null;
+        const localWires = [];
         for (let i = 0; i < sec.lines.length; i++) {
             if (overflow) return result;
             if (++work > WORK_LIMIT) {
@@ -373,15 +407,8 @@ export const parseModel = (text, {catalog} = {}) => {
             }
             if (/^0\s+!BW\s+LOAD\s*$/i.test(trimmed)) { localPendingLoad = true; continue; }
             if (/^0\s+!BW\s+PEN\s*$/i.test(trimmed)) { localPendingPen = true; continue; }
-            if (/^0\s+!BW\s+PORT(?:\s|$)/i.test(trimmed)) {
-                const m = trimmed.match(/^0\s+!BW\s+PORT\s+(.+?)\s*$/i);
-                const val = m ? m[1].trim() : '';
-                if (!HUB_PORTS.has(val)) {
-                    refusals.push({line: lineNo, code: 'bad-port', message: `Bad port '${val}' at line ${lineNo}`});
-                    localPendingPort = null;
-                } else {
-                    localPendingPort = val;
-                }
+            if (PORT_LINE.test(trimmed)) {
+                localPendingPort = readPort(trimmed, lineNo);
                 continue;
             }
             if (/^0\s+!BW\s+ID(?:\s|$)/i.test(trimmed)) {
@@ -466,7 +493,11 @@ export const parseModel = (text, {catalog} = {}) => {
                 }
                 seenIds.add(id);
                 const part = {id, part: parsed.file, color, position: placed.position, rotation: placed.rotation};
-                if (pendingPortHere) part.port = pendingPortHere;
+                if (pendingIdHere && localIds && !localIds.has(pendingIdHere)) localIds.set(pendingIdHere, id);
+                if (pendingPortHere) {
+                    part.port = pendingPortHere;
+                    if (part.port.hub) localWires.push({part, lineNo});
+                }
                 if (pendingSlidesHere.length) part.slides = pendingSlidesHere;
                 if (pendingLoadHere) part.load = true;
                 if (pendingPenHere) part.pen = true;
@@ -491,6 +522,11 @@ export const parseModel = (text, {catalog} = {}) => {
                 localPendingLoad = false;
                 localPendingPen = false;
             }
+        }
+        for (const {part, lineNo} of localWires) {
+            const hub = localIds.get(part.port.hub);
+            if (hub) part.port = {...part.port, hub};
+            else rejectMissingHub(part, lineNo);
         }
         return result;
     };
@@ -536,15 +572,8 @@ export const parseModel = (text, {catalog} = {}) => {
             continue;
         }
         // Check for !BW PORT
-        if (/^0\s+!BW\s+PORT(?:\s|$)/i.test(trimmed)) {
-            const m = trimmed.match(/^0\s+!BW\s+PORT\s+(.+?)\s*$/i);
-            const val = m ? m[1].trim() : '';
-            if (!HUB_PORTS.has(val)) {
-                refusals.push({line: lineNo, code: 'bad-port', message: `Bad port '${val}' at line ${lineNo}`});
-                pendingPort = null;
-            } else {
-                pendingPort = val;
-            }
+        if (PORT_LINE.test(trimmed)) {
+            pendingPort = readPort(trimmed, lineNo);
             continue;
         }
         if (/^0\s+!BW\s+ID(?:\s|$)/i.test(trimmed)) {
@@ -681,7 +710,10 @@ export const parseModel = (text, {catalog} = {}) => {
             }
             seenIds.add(id);
             const part = {id, part: parsed.file, color: parsed.color, position: parsed.position, rotation: parsed.rotation};
-            if (pendingPort) part.port = pendingPort;
+            if (pendingPort) {
+                part.port = pendingPort;
+                if (part.port.hub) mainWires.push({part, lineNo});
+            }
             if (pendingPen) part.pen = true;
             if (pendingSlides.length) part.slides = [...pendingSlides];
             if (pendingLoad) part.load = true;
@@ -726,7 +758,8 @@ export const parseModel = (text, {catalog} = {}) => {
         };
     }
 
-    const model = {version: 1, parts};
+    for (const {part, lineNo} of mainWires) if (!seenIds.has(part.port.hub)) rejectMissingHub(part, lineNo);
+    const model = {version, parts};
     // One model-wide setting in the main section. Embedded parts/submodels do
     // not override the receiving model's compatibility choice.
     const directionLines = mainLines.filter(l => /^\s*0\s+!BW\s+MOTOR_DIRECTION(?:\s|$)/i.test(l.text));
@@ -861,6 +894,7 @@ export const serializeModel = (model, {name = 'model.ldr', title = 'Brickwright 
     lines.push(`0 ${title}`);
     lines.push(`0 Name: ${name}`);
     lines.push(`0 Author: ${author}`);
+    if (model.version === 2) lines.push('0 !BW MODEL_VERSION 2');
     if (model.motorDirection !== undefined) lines.push(`0 !BW MOTOR_DIRECTION ${model.motorDirection}`);
     if (model.rotor !== undefined) lines.push(`0 !BW ROTOR_INERTIA ${model.rotor}`);
     for (const [source, surface] of model.internalEdgeRemovalPairs || []) lines.push(`0 !BW INTERNAL_EDGE_PAIR ${source} ${surface}`);
@@ -904,7 +938,10 @@ export const serializeModel = (model, {name = 'model.ldr', title = 'Brickwright 
         lines.push(`0 !BW ID ${p.id}`);
         const gid = partGroupMap.get(p.id);
         if (gid) lines.push(`0 !BW IN ${gid}`);
-        if (p.port) lines.push(`0 !BW PORT ${p.port}`);
+        if (p.port) {
+            const port = model.version === 2 && !HUB_PORTS.includes(p.port) ? JSON.stringify(p.port) : p.port;
+            lines.push(`0 !BW PORT ${port}`);
+        }
         if (p.pen) lines.push('0 !BW PEN');
         if (p.slides?.length) lines.push(`0 !BW SLIDE ${p.slides.join(' ')}`);
         if (p.load) lines.push('0 !BW LOAD');

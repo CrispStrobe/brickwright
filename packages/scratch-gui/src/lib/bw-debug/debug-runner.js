@@ -1337,7 +1337,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
         }
-        if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
+        if (targetKind === 'riscv32' && sess?.halted && sess.why?.cause === 'exited') {
+            phase = 'exited';
+        } else if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
         const sourceState = sourceDebug ? sourceDebug.snapshot(phase === 'paused') : null;
         return {
             phase,
@@ -1891,9 +1893,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // while the emulator dutifully toggled a phantom LED. The inference
         // remains only as the fallback for a project that never opened the
         // Circuit tab's designer.
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl();
-        board.setNetlist(netlist.parts, netlist.nets);
+        const wiredBoard = userFirmware?.wiredBoard;
+        if (wiredBoard) {
+            const error = wiredCircuitError(wiredBoard, '8051', userFirmware.wiredCircuitCurrent);
+            if (error) throw error;
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl();
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         // Publish the RUN board: the Widgets panel binds to whatever board
         // the GUI resolves, and during a run the DESIGNER's board is the
@@ -1902,7 +1911,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // reached a board nobody was executing against (owner report,
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
         if (!publishRunBoard()) return null;
-        adapter.attachBoard(board);
+        adapter.attachBoard(wiredBoard ? boardAtClockOrigin(board) : board);
 
         // Serial, both ways, as on the AVR (task B11). The 8051 path had
         // neither: a `print` reached no serial monitor, and an `ask ... and
@@ -2049,9 +2058,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const clockHz = built.f_cpu || built.clockHz || 16_000_000;
 
         // Board — same one-board-one-truth rule as emu8051.
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl();
-        board.setNetlist(netlist.parts, netlist.nets);
+        const wiredBoard = userFirmware?.wiredBoard;
+        if (wiredBoard) {
+            const error = wiredCircuitError(wiredBoard, 'AVR', userFirmware.wiredCircuitCurrent);
+            if (error) throw error;
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl();
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         // Publish the RUN board: the Widgets panel binds to whatever board
         // the GUI resolves, and during a run the DESIGNER's board is the
@@ -2066,7 +2082,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // symbols are present — creates the boundary-D debug target with
         // yield breakpoints and block-level position reporting.
         const {target: avrTarget, adapter: avrAdapter} = await createDebugTarget(avrKind, {
-            board, hex: built.hex, symbols: built.symbols, clockHz,
+            board: wiredBoard ? boardAtClockOrigin(board) : board,
+            hex: built.hex, symbols: built.symbols, clockHz,
             chip: (built.device || stc.device)?.toLowerCase() === 'atmega168p' ? 'atmega168p' : undefined,
         });
 
@@ -2299,9 +2316,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const declared = projectStc(null);
         const stc = {...(declared || {}), pins: (declared && declared.pins) || []};
         const clockHz = 125_000_000;
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl(3.3);
-        board.setNetlist(netlist.parts, netlist.nets);
+        const wiredBoard = bootMedia.wiredRp2040Board;
+        const wireError = wiredCircuitError(wiredBoard, 'RP2040');
+        if (wireError) throw wireError;
+        if (wiredBoard) {
+            board = wiredBoard;
+        } else {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            board = new BoardImpl(3.3);
+            board.setNetlist(netlist.parts, netlist.nets);
+        }
         board.setPower(true);
         if (!publishRunBoard()) return null;
 
@@ -2309,7 +2333,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // restores THIS entry (bootFromFlash sets entryPC = FLASH_BASE), so the
         // panel's Reset re-boots the image rather than jumping into SRAM.
         const adapter = createRp2040jsAdapter({ clockHz, vcc: 3.3 });
-        adapter.attachBoard(board);
+        adapter.attachBoard(wiredBoard ? boardAtClockOrigin(board) : board);
         adapter.bootFromFlash(flash);
         const project = vm?.runtime?.getTargetForStage?.();
         const flashStorage = mountPicoFlashStorage(project, adapter.rp2040.flash, flash.length,
@@ -2580,6 +2604,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             throw new Error(`the ${chip.name} runs your own firmware: load an .elf or .uf2 with Firmware… first ` +
                 '(a block project compiles for its own device, not for this chip)');
         }
+        // DOS also loads this runner. Resolve the optional STM32 mapper before allocating a simulator.
+        const wantsSourceMap = labwiredChip === 'stm32f103' && built.stm32Debug && built.format === 'elf';
+        const sourceDebug = wantsSourceMap ? await import(
+            /* webpackChunkName: "bw-debug-stm32-llvm-source" */ './stm32-llvm-source.js').catch(() => null) : null;
+        if (!checkMediaLaunch()) return null;
         const { target: lwTarget, adapter: lwAdapter } = await createDebugTarget('labwired', {
             wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
         });
@@ -2604,7 +2633,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                   'memory and the serial console.'
         ];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, built);
+        let sourceBuilt = built;
+        if (wantsSourceMap) {
+            // Bind before creating the session so a pending gutter breakpoint
+            // is armed before reset. Keep machine debugging if DWARF is absent.
+            let map;
+            try {
+                map = sourceDebug?.stm32SourceMap(lwAdapter.sim, built.image, built.stm32Debug);
+            } catch { /* malformed DWARF */ }
+            if (map) sourceBuilt = {...built, ...map};
+            else engineNotes.push('STM32 source locations unavailable for this image.');
+        }
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, sourceBuilt);
     }
 
     async function attachEsp32S3MergedFlash (built, wasm, createDebugTarget, createDebugSession) {
@@ -2925,20 +2965,31 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const declared = projectStc(null);
         const stc = {...(declared || {}), pins: (declared && declared.pins) || []};
 
-        const netlist = await resolveNetlist(vm, stc, inferNetlist);
-        board = new BoardImpl(3.3);
-        board.setNetlist(netlist.parts, netlist.nets);
-        board.setPower(true);
-        // Publish the RUN board — same one-board-one-truth rule as the
-        // Pico path above (widget panel binds to the executing board).
-        if (!publishRunBoard()) return null;
-
+        const wiredBoard = userFirmware?.wiredBoard;
         const program = built.image instanceof Uint8Array ? built.image : null;
         if (!program) throw new Error(`the ${targetKind} build produced no flash image`);
 
-        const { target: f0Target, adapter: f0Adapter } = await createDebugTarget(targetKind, {
-            board, program, symbols: built.symbols,
+        // A gallery image belongs to the designer's authored circuit.
+        // Factory reset stays on a disposable board until we own that circuit.
+        const initialBoard = new BoardImpl(3.3);
+        if (!wiredBoard) {
+            const netlist = await resolveNetlist(vm, stc, inferNetlist);
+            initialBoard.setNetlist(netlist.parts, netlist.nets);
+            initialBoard.setPower(true);
+        }
+        const result = await createDebugTarget(targetKind, {
+            board: initialBoard, program, symbols: built.symbols,
         });
+        if (wiredBoard) {
+            if (!attachWiredBoard(result, wiredBoard, 'STM32', userFirmware.wiredCircuitCurrent)) return null;
+        } else {
+            board = initialBoard;
+        }
+        const {target: f0Target, adapter: f0Adapter} = result;
+        if (!publishRunBoard()) {
+            f0Target.destroy?.();
+            return null;
+        }
 
         if (f0Adapter && f0Adapter.onSerial) {
             let lineBuf = '';
@@ -3331,18 +3382,19 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return adapter;
     }
 
-    function wiredCircuitError(wiredBoard, cpu) {
+    function wiredCircuitError(wiredBoard, cpu, isCurrent) {
         if (!wiredBoard) return null;
-        const changed = vm?.runtime?.circuitBoard !== wiredBoard || bootMedia?.wiredCircuitCurrent?.() === false ||
+        const changed = vm?.runtime?.circuitBoard !== wiredBoard || isCurrent?.() === false ||
+            bootMedia?.wiredCircuitCurrent?.() === false ||
             (cpu === '8086' && bootMedia?.wired8086CircuitCurrent?.() === false);
         return changed ? new Error(`The ${cpu} circuit changed before boot.`) : null;
     }
 
     // Factories reset adapters while loading the debug target. Keep that
     // reset off the physical board until the current request can claim it.
-    function attachWiredBoard(result, wiredBoard, cpu) {
+    function attachWiredBoard(result, wiredBoard, cpu, isCurrent) {
         const active = checkMediaLaunch();
-        const error = active && wiredCircuitError(wiredBoard, cpu);
+        const error = active && wiredCircuitError(wiredBoard, cpu, isCurrent);
         if (!active || error) {
             result.target?.destroy?.();
             if (error) throw error;
@@ -3842,12 +3894,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             label = prog.label;
         }
         setStatus('attaching', S('boot.riscv', {label}));
-        // Only a hosted GCC build's source map needs the RISC-V source machine.
+        // Load the source machine only for mapped images.
         const riscvSource = bootMedia?.riscvImage && bootMedia.riscvDebugInfo
             ? await import('./riscv-source-machine.js') : null;
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
-        // Code's hosted GCC build carries a source map for exactly this image.
+        // GCC and Clang both bind the map to this exact console image.
         if (riscvSource) {
             const {createRiscvSourceMachine, riscvImageText} = riscvSource;
             installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
@@ -4899,6 +4951,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // text its line map was built from, so the map can be checked.
                 return { hex: null, image: bytes, symbols: null, c: null,
                     debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    stm32Debug: fw.stm32Debug || null,
                     debugImageText: typeof fw.debugImageText === 'string' ? fw.debugImageText : null,
                     bytes: bytes.length, f_cpu: null, format: isElf ? 'elf' : 'uf2' };
             }
@@ -5256,7 +5309,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // start, and a stopped session can be started again later.
                 const error = wiredCircuitError(bootMedia?.wired6502Board, '65C02') ||
                     wiredCircuitError(bootMedia?.wiredZ80Board, 'Z80') ||
-                    wiredCircuitError(bootMedia?.wired8086Board, '8086');
+                    wiredCircuitError(bootMedia?.wired8086Board, '8086') ||
+                    wiredCircuitError(bootMedia?.wiredRp2040Board, 'RP2040') ||
+                    wiredCircuitError(userFirmware?.wiredBoard, targetKind === 'avr8js' ? 'AVR' : 'STM32');
                 if (error) throw error;
                 // Claim the board before start() can reset it or notify observers.
                 if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
@@ -6557,6 +6612,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * from authored C: {function, variables} or null.
          */
         locals() {
+            if (target?.kind === 'riscv32') {
+                if (!sourceDebug?.info?.readLocals || sourceDebug.busy || target.state() !== 'halted' ||
+                    !sourceDebug.location()?.exact) return null;
+                return sourceDebug.info.readLocals(target);
+            }
             if (!target || !localTable.length ||
                 (typeof target.state === 'function' && target.state() === 'running')) return null;
             const regs = target.regs();

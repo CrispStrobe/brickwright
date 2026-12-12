@@ -18,7 +18,7 @@ import {sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest} fr
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const editorSource = readPseudocodeImporterSource();
-const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'captureWiredCodeCircuit (kind) {',
+const methods = ['directCExecutionTarget () {', 'async runDirectC ({pseudocode = false} = {}) {', 'captureWiredCodeCircuit (kind) {',
     "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',

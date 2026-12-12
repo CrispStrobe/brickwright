@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "format": "brickwright-crisplib-circuit",
+  "files": [
+    {
+      "path": "ACK-Copyright.txt",
+      "bytes": 1649,
+      "sha256": "9cd72a06dabcb75ce3a80d255ba37c507d43fa781e84780467e5c0b7d57eab02"
+    },
+    {
+      "path": "CrispLib-LICENSE.txt",
+      "bytes": 1078,
+      "sha256": "bddd7c54c915cd4bf69a13658cc866ae8c913178ce2d807acb53fa1538835e14"
+    },
+    {
+      "path": "basic-firmware.json",
+      "bytes": 213158,
+      "sha256": "406fdaff244accb516cfea463e3cc505dfaeb962dda1014b9e2323a7c7aaa104"
+    },
+    {
+      "path": "compiler-runtime.mjs",
+      "bytes": 120,
+      "sha256": "8b9cba64f727063c3511cac5511745a02a0f53a24e467914059d6259c03a2c1f"
+    },
+    {
+      "path": "compiler-worker.mjs",
+      "bytes": 1299,
+      "sha256": "5a485d93e8334405847c0ec34750d638679305f7716ba3ecbefe8ba12b1fe315"
+    },
+    {
+      "path": "compiler.mjs",
+      "bytes": 24584,
+      "sha256": "38bbeea78b634f35c377eb57c5ad886ac99aba1d50ca65d5de4a39344fce8e77"
+    },
+    {
+      "path": "logo/build.json",
+      "bytes": 1030,
+      "sha256": "560d70ac95a91377a07a8909f9953c5a371f1a3ba097226a789386e1601f7788"
+    },
+    {
+      "path": "logo/compile-logo.mjs",
+      "bytes": 3382,
+      "sha256": "2b67a19b92ce91296ae90b9f663376addb5291e414957960faa79f357a13eaca"
+    },
+    {
+      "path": "logo/compiler-worker.mjs",
+      "bytes": 1269,
+      "sha256": "99b8720ebd8dcbb693090d66699f3b6ae4d91e5dfcdb3f6356bfb452c18cd848"
+    },
+    {
+      "path": "logo/licenses/compiler-rt-Apache-LLVM.txt",
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    {
+      "path": "logo/licenses/emscripten-AUTHORS.txt",
+      "bytes": 29004,
+      "sha256": "8585fa1b981f576f52806833481323007ccac5c00f31a873215e31c0f42820f0"
+    },
+    {
+      "path": "logo/licenses/emscripten-MIT-NCSA.txt",
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    {
+      "path": "logo/licenses/emscripten-runtime-notices.txt",
+      "bytes": 3053,
+      "sha256": "baa6e9f64c97b6c82b7acb4f0ce5c7b5ef5acc604b74f4bde315ff6e3d757d59"
+    },
+    {
+      "path": "logo/licenses/musl-MIT.txt",
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "path": "logo/licenses/musl-extra-notices.txt",
+      "bytes": 1552,
+      "sha256": "459535eaca798b770b7173fd7b521f88e087e9ac68f906dbcb78c9a17d98cc32"
+    },
+    {
+      "path": "logo/licenses/musl-math-notices.txt",
+      "bytes": 89973,
+      "sha256": "9beab8831a8c3e2dd7126b254ceb59c88d21f6b0d7e8784dceab4f57c42eb99e"
+    },
+    {
+      "path": "logo/licenses/pcg-MIT.txt",
+      "bytes": 1093,
+      "sha256": "67cce7e631a9068dad37306bd8fbf51753c918bcbd3acaf312b8ecc4707a3dae"
+    },
+    {
+      "path": "logo/licenses/pico-logo-MIT.txt",
+      "bytes": 1072,
+      "sha256": "56797e8f6e7dc62df3b6478ec470142b00fe3e20ace88c51f7ecbef77845a28e"
+    },
+    {
+      "path": "logo/logoc.mjs",
+      "bytes": 62172,
+      "sha256": "e21f2191b14a9e5dc4ca41407c1f74de5eeeb316b6b33098201a5f20a36e7382"
+    },
+    {
+      "path": "logo/logoc.wasm",
+      "bytes": 503978,
+      "sha256": "ff0ea13882d68c5f9913e3e3781c657458e67ec1530d8a12dcfbaa21b7b3208f"
+    },
+    {
+      "path": "provider.json",
+      "bytes": 97673,
+      "sha256": "12e42e441de7d4ff8b0190fdd9a9219d57d24b5acb0ca9ad91d91706d6666df9"
+    },
+    {
+      "path": "stage-em-circuit.mjs",
+      "bytes": 85194,
+      "sha256": "c98a3e1f5b83d7f5c8901d5994b677cfc6be4183109b669ad34b3b67ceb54d79"
+    },
+    {
+      "path": "stage-em-circuit.wasm",
+      "bytes": 348797,
+      "sha256": "c703574b325d543198a31b27e11d6d1ee291b9cd3b1da3d2ade7adbb1c60fa5e"
+    },
+    {
+      "path": "worker.mjs",
+      "bytes": 4220,
+      "sha256": "3a0f001ad4af0ca11efa5ce1534f6af032c115d6eb87e80c4c062f0301e49473"
+    }
+  ],
+  "sources": {
+    "crisplib": {
+      "revision": "cb7870c02634915db50ed33982c2b2b41c3ac688",
+      "license": "MIT"
+    },
+    "ackInterpreter": {
+      "revision": "6d870f70eba2d9734c4cf01fda10819cfeb9d833",
+      "toolchain": "Emscripten 4.0.23"
+    },
+    "ackCompilerPackage": {
+      "revision": "23e920745b21230ddbe432dd23f657b57e748837",
+      "path": "../ack-wasm-cpm/manifest.json"
+    },
+    "crisplogoCompiler": {
+      "revision": "3ce85fae1feb00a73d9cd7b5ba60c7b4f567babd",
+      "path": "logo/build.json",
+      "cmakeOption": "LOGO_ENABLE_CIRCUIT=ON"
+    },
+    "crispbasic": {
+      "revision": "ff47fbfbfc2ade52f6f54fc16087266f1843e494",
+      "simulationAbi": 4,
+      "toolchain": "Emscripten 3.1.64"
+    },
+    "bwBoard": {
+      "revision": "c35b7c38fc94890159d8485ae2ea7f6a54258164"
+    }
+  }
+}

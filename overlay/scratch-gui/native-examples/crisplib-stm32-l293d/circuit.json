@@ -1,0 +1,297 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 25,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 25,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 280,
+      "y": 210,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa2",
+        "pa4",
+        "pa5",
+        "pa6",
+        "pa7",
+        "vcc2",
+        "pa3",
+        "pa9"
+      ],
+      "params": {}
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "x": 660,
+      "y": 200,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "params": {}
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "x": 865,
+      "y": 200,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      }
+    },
+    {
+      "id": "motorSupply",
+      "kind": "battery",
+      "x": 500,
+      "y": 35,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      }
+    },
+    {
+      "id": "enablePull",
+      "kind": "resistor",
+      "x": 455,
+      "y": 275,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in4"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa6"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en1"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa4"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in1"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa5"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "bridge",
+        "terminal": "out1"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "bridge",
+        "terminal": "out2"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "motorSupply-neg-GND-gnd",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "pico-gp9-enablePull-a",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa6"
+      },
+      "to": {
+        "part": "enablePull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "enablePull-b-GND-gnd",
+      "from": {
+        "part": "enablePull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "stm32-vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vcc2"
+      },
+      "color": "red"
+    }
+  ]
+}

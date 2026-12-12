@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -52,9 +53,9 @@ function inEditor (assertions, initialProps = {}) {
             const request = await import(pathToFileURL(${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib/latest-language-request.js'))}));
             const languageModules = new Map();
             const loadLanguageModule = name => {
-                if (languageModules.has(name)) return languageModules.get(name);
-                const filename = require('node:path').resolve(
-                    ${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib'))}, name);
+                const path = require('node:path');
+                const filename = path.resolve(${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib'))}, name);
+                if (languageModules.has(filename)) return languageModules.get(filename);
                 const code = gui('@babel/core').transformSync(readFileSync(filename, 'utf8'), {
                     filename, babelrc: false, configFile: false,
                     plugins: [gui.resolve('@babel/plugin-transform-dynamic-import'),
@@ -62,9 +63,10 @@ function inEditor (assertions, initialProps = {}) {
                 }).code;
                 const module = {exports: {}};
                 new Function('require', 'module', 'exports', code)(
-                    dependency => dependency.startsWith('./') ? loadLanguageModule(dependency) : gui(dependency),
+                    dependency => dependency.startsWith('.') ?
+                        loadLanguageModule(path.resolve(path.dirname(filename), dependency)) : gui(dependency),
                     module, module.exports);
-                languageModules.set(name, module.exports);
+                languageModules.set(filename, module.exports);
                 return module.exports;
             };
             const languages = loadLanguageModule('./codemirror-languages.js');
@@ -651,4 +653,195 @@ test('automatic completion survives controlled parent revisions and Enter uses t
         assert.equal(changes.at(-1), 'console.log');
         assert.deepEqual(editorErrors, [], 'controlled callbacks cannot cause reentrant editor exceptions');
     `, {...javascriptServiceProps, value: 'console.l'});
+});
+
+test('same-language profile switches install and remove the mixed 6502 grammar and provider together', () => {
+    inEditor(`
+        const {CompletionContext} = gui('@codemirror/autocomplete');
+        const {language} = gui('@codemirror/language');
+        const {undo, undoDepth} = gui('@codemirror/commands');
+        const view = instance._view, service = instance._editorServices;
+        const grammar = () => view.state.facet(language)?.name;
+        const ordinary = grammar();
+        const context = {language: 'basic', runtime: 'bbc6502', profile: 'bbc6502'};
+        const cursor = props.value.indexOf('LD') + 2;
+        view.dispatch({selection: {anchor: cursor}});
+        assert.equal(instance.runCommand('complete'), false);
+        update({languageServiceContext: context});
+        await until(() => grammar() === 'bbc6502');
+        const completion = () => service.completeSource(new CompletionContext(view.state, cursor, true, view));
+        const result = await completion();
+        assert.ok(result);
+        const option = result.options.find(row => row.label === 'LDA');
+        option.apply(view, option, result.from, result.to);
+        assert.equal(view.state.doc.toString(), props.value.replace('LD', 'LDA'));
+        assert.equal(undoDepth(view.state), 1);
+        undo(view);
+        assert.equal(view.state.doc.toString(), props.value);
+        view.dispatch({selection: {anchor: props.value.length}});
+        assert.equal(await service.requestAtCursor('definition'), true);
+        const selection = view.state.selection.main;
+        assert.equal(view.state.sliceDoc(selection.from, selection.to), '.entry');
+        view.dispatch({selection: {anchor: cursor}});
+        const pending = await completion();
+        update({languageServiceContext: {...context, profile: 'basic'}});
+        assert.equal(grammar(), ordinary);
+        assert.equal(instance.runCommand('complete'), false);
+        pending.options[0].apply(view, pending.options[0], pending.from, pending.to);
+        assert.equal(view.state.doc.toString(), props.value);
+        assert.equal(view.state.selection.main.head, cursor);
+        assert.equal(undoDepth(view.state), 0);
+        update({languageServiceContext: context});
+        update({languageServiceContext: null});
+        await settle();
+        assert.equal(grammar(), ordinary, 'a late 6502 import cannot take over a different BASIC profile');
+    `, {value: '[.entry LD #42:RTS]\nCALL entry', lang: 'basic', highlightedLine: null});
+});
+
+test('switching processor on unchanged source invalidates a pending W65C02 completion', () => {
+    inEditor(`
+        const {CompletionContext} = gui('@codemirror/autocomplete');
+        const {language} = gui('@codemirror/language');
+        const view = instance._view, service = instance._editorServices;
+        const switchCpu = async profile => {
+            update({languageServiceContext: {language: 'basic', runtime: profile, profile}});
+            await until(() => view.state.facet(language)?.name === profile);
+        };
+        const cursor = props.value.indexOf('ST') + 2;
+        view.dispatch({selection: {anchor: cursor}});
+        const complete = () => service.completeSource(new CompletionContext(view.state, cursor, true, view));
+        await switchCpu('bbcw65c02');
+        const pending = await complete();
+        const stz = pending.options.find(option => option.label === 'STZ');
+        assert.ok(stz);
+        await switchCpu('bbc6502');
+        assert.ok(!(await complete()).options.some(option => option.label === 'STZ'));
+        stz.apply(view, stz, pending.from, pending.to);
+        assert.equal(view.state.doc.toString(), props.value);
+        await switchCpu('bbcw65c02');
+        const current = await complete();
+        const replacement = current.options.find(option => option.label === 'STZ');
+        replacement.apply(view, replacement, current.from, current.to);
+        assert.equal(view.state.doc.toString(), props.value.replace('ST ', 'STZ '));
+    `, {value: '[.entry ST &70:RTS]\nCALL entry', lang: 'basic', highlightedLine: null});
+});
+
+test('Clang F12, local inspection, back and forward preserve CodeMirror undo and reject late navigation', () => {
+    inEditor(`
+        const {undoDepth} = gui('@codemirror/commands');
+        const view = instance._view, service = instance._editorServices;
+        const element = id => app.querySelector('[data-testid="bw-code-' + id + '"]');
+        assert.equal(element('definition'), null, 'released adapter still has signature help only');
+        assert.equal(element('inspect'), null);
+        const context = {...props.languageServiceContext, llvmManifest: 'a'.repeat(64), llvmNavigation: true};
+        update({languageServiceContext: context});
+        await until(() => element('inspect'));
+        const body = '/* ' + 'x'.repeat(64) + ' */ int scale(int n){return n*7;}';
+        const file = new File([body], 'calc.c');
+        const token = body.indexOf('scale');
+        const here = {from: 4, to: 9, name: 'scale', kind: 'FunctionDecl'};
+        const there = {...here, file: 'calc.c', from: token, to: token + 5};
+        let resolve;
+        let definition = () => here;
+        service.session._loadProvider = async () => ({capabilities: ['definition', 'hover'],
+            definition: context => definition(context),
+            hover: () => ({from: 4, to: 9, signature: 'scale · int (int)', text: 'FunctionDecl · calc.h:1'})});
+        const tooltip = await service.hover(view, 9, -1);
+        assert.match(tooltip.create().dom.textContent, /calc.h:1/);
+        view.dispatch({selection: {anchor: 6}});
+        assert.equal(tooltip.create().dom.textContent, '', 'a delayed tooltip cannot cross a selection change');
+        await service.requestAtCursor('hover');
+        await until(() => element('language-help'));
+        assert.match(element('language-help').textContent, /int \\(int\\)/);
+        assert.equal(await service.requestAtCursor('definition'), true);
+        assert.equal(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to), 'scale');
+        assert.ok(instance.runCommand('definition-back'));
+        assert.equal(view.state.selection.main.head, 6);
+        assert.ok(await service.inspect([file]));
+        assert.ok(!instance.runCommand('definition-forward'), 'changing inspected sources clears history');
+        definition = context => { assert.equal(context.inspectionFiles['calc.c'], body); return there; };
+        assert.equal(await service.requestAtCursor('definition'), true);
+        await until(() => element('definition-preview'));
+        assert.equal(element('definition-preview').querySelector('mark').textContent, 'scale');
+        assert.equal(view.state.doc.toString(), props.value);
+        assert.ok(instance.runCommand('definition-back'));
+        await until(() => !element('definition-preview'));
+        assert.equal(view.state.selection.main.head, 6);
+        assert.ok(instance.runCommand('definition-forward'));
+        await until(() => element('definition-preview'));
+        assert.equal(undoDepth(view.state), 0);
+        assert.ok(instance.runCommand('definition-back'));
+        definition = () => new Promise(done => { resolve = done; });
+        const pending = service.requestAtCursor('definition');
+        await until(() => resolve);
+        view.dispatch({selection: {anchor: 7}});
+        view.dispatch({selection: {anchor: 6}});
+        resolve(there);
+        assert.equal(await pending, false, 'moving the cursor away and back invalidates the reply');
+        view.dispatch({changes: {from: 0, insert: ' '}});
+        await settle();
+        assert.equal(service.context().inspectionFiles, undefined);
+        assert.equal(instance.runCommand('definition-forward'), false);
+        const loading = service.inspect([file]);
+        update({languageServiceContext: {...context, profile: 'wasm32-wasi-console'}});
+        assert.equal(await loading, false);
+        assert.equal(service.context().inspectionFiles, undefined);
+        assert.equal(element('definition-preview'), null);
+    `, {lang: 'c', value: 'int scale(int);', sourceIdentity: 'c:1', highlightedLine: null,
+        languageServiceContext: {language: 'c', runtime: 'crispllvm', profile: 'wasm32-freestanding', llvmSignature: true}});
+});
+
+test('editor assertion failures remain visible while a scenario captures console.error', () => {
+    assert.throws(() => inEditor(`
+        console.error = () => {};
+        assert.equal('actual', 'expected', 'editor failure reporting control');
+    `), /editor failure reporting control/);
+});
+
+test('controlled source callbacks preserve current diagnostics, pause markers and undo', () => {
+    inEditor(`
+        const editorErrors = [];
+        console.error = (...parts) => editorErrors.push(parts.map(String).join(' '));
+        const {diagnosticCount, forEachDiagnostic} = gui('@codemirror/lint');
+        const {undo, undoDepth} = gui('@codemirror/commands');
+        const {EditorState, StateEffect} = gui('@codemirror/state');
+        const {EditorView} = gui('@codemirror/view');
+        const view = instance._view;
+        const edits = [];
+        view.dispatch({effects: StateEffect.appendConfig.of(EditorView.updateListener.of(value => {
+            if (value.docChanged) edits.push(value);
+        }))});
+        const old = {sourceIdentity: props.sourceIdentity, language: 'basic',
+            message: 'Old result', from: 4, to: 7};
+        const fresh = {sourceIdentity: 'edited:1', language: 'basic',
+            message: 'Current result', from: 5, to: 8};
+        update({diagnostics: [old], breakpoints: [2], onBreakpointsChange () {}});
+        update({onChange: value => {
+            changes.push(value);
+            update({value, sourceIdentity: 'edited:1', diagnostics: [fresh], readOnly: true});
+            // A second parent render must retain the first source transition.
+            update({highlightedLine: 3});
+        }});
+        view.dispatch({changes: {from: 0, insert: 'X'}, userEvent: 'input.type'});
+        assert.equal(edits.length, 1, 'controlled callbacks do not cause another source edit');
+        assert.equal(diagnosticCount(edits[0].state), 0, 'old diagnostics clear in the editing transaction');
+        assert.equal(instance.revealDiagnostic(old), false, 'old navigation retires immediately');
+        await settle();
+        assert.deepEqual(editorErrors, [], 'controlled callbacks cannot raise editor exceptions');
+        assert.equal(view.state.doc.toString(), 'Xone\\ntwo\\nthree');
+        assert.deepEqual(changes, ['Xone\\ntwo\\nthree']);
+        assert.equal(undoDepth(view.state), 1);
+        assert.deepEqual(instance.getBreakpoints(), [2]);
+        assert.deepEqual(highlighted(), ['three'], 'the new controlled pause location is applied');
+        assert.equal(view.state.facet(EditorState.readOnly), true);
+        const actual = [];
+        forEachDiagnostic(view.state, (row, from, to) => actual.push({message: row.message, from, to}));
+        assert.deepEqual(actual, [{message: 'Current result', from: 5, to: 8}]);
+        assert.equal(instance.revealDiagnostic(fresh), true);
+        update({readOnly: false, onChange: value => changes.push(value)});
+        assert.equal(undo(view), true);
+        assert.equal(view.state.doc.toString(), 'one\\ntwo\\nthree');
+        assert.equal(diagnosticCount(view.state), 0);
+        assert.deepEqual(highlighted(), []);
+    `);
 });

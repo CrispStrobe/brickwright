@@ -5,6 +5,8 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
+import {BbcAcornZ80Runner} from '../overlay/scratch-gui/src/lib/bbc-acorn-z80-runner.js';
+import {LiveBbcZ80Runner} from '../overlay/scratch-gui/src/lib/bw-basic/live-bbc-z80.js';
 import {BasicMachineRunner} from 'bw-board/basic-machine-runner.js';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
@@ -36,7 +38,7 @@ const methods = [
     'async runSpectrumBasic ({download = false} = {}) {',
     'async runMicrobitBasic ({download = false} = {}) {',
     'stopCodeRun () {',
-    'disposeCodeRun () {',
+    'disposeCodeRun ({retainBbcScreen = false} = {}) {',
     'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
     'preparePdp11DiskRequest () {',
@@ -49,10 +51,18 @@ const methods = [
     'async runGuestBasic (source, profile) {',
     'async selectBasicProfile (id) {',
     'async runBasic () {',
+    // The program screen faces a BASIC run opens and closes (#2641/#2647).
+    'closeCrispBasicScreen () {',
+    'closeBbcZ80Screen () {',
+    'directBasicKey (event) {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace(/import\(\/\* webpackChunkName: "bw-board" \*\/ 'bw-board\/(bbc-z80|basic-machine)-runner\.js'\)/g,
         (_match, runner) => `loadRetroBasicModule('${runner}')`)
+    // The Z80 bench's BBC BASIC runs BBCZ80's Acorn build over a MOS shim.
+    .replace(`import(/* webpackChunkName: "bw-bbc-acorn" */ '../../lib/bbc-acorn-z80-runner.js')`,
+        "loadRetroBasicModule('bbc-acorn-z80')")
+    .replace(`import(/* webpackChunkName: "bw-board" */ '../../lib/bw-basic/live-bbc-z80.js')`, "loadRetroBasicModule('live-bbc-z80')")
     .replace("import('../../lib/bw-lang/cowgol-compile.js')", 'loadCowgolCompiler()')
     .replace("import('../../lib/bw-lang/em-ide-adapter.js')", 'loadEmIdeAdapter()')
     .replace("import('../../lib/bw-lang/sqlite-in-app.js')", 'loadSqlite()');
@@ -963,7 +973,7 @@ function retroFixture (device, {module, fetch, pulseError} = {}) {
     const editor = editorFor(device, 'basic', '10 PRINT 42\n20 END', {
         fetch: fetch ?? (async url => ({ok: true, arrayBuffer: async () =>
             Uint8Array.from(readFileSync(new URL(`../packages/scratch-gui/${url}`, import.meta.url))).buffer})),
-        loadRetroBasicModule: module ?? (async () => ({BbcZ80Runner, BasicMachineRunner:
+        loadRetroBasicModule: module ?? (async () => ({BbcZ80Runner, BbcAcornZ80Runner, LiveBbcZ80Runner, BasicMachineRunner:
             pulseError ? class { start () { return this; } pump () { throw pulseError; } } : BasicMachineRunner})),
         requestAnimationFrame: callback => { frames.set(++frameId, callback); return frameId; },
         cancelAnimationFrame: id => frames.delete(id),
@@ -985,6 +995,79 @@ for (const device of ['z80', 'eater6502']) {
     });
 }
 
+test('Z80 Direct keys reach the running interpreter only and VDU omits the CP/M source echo', async () => {
+    const {editor, frames, next} = retroFixture('z80');
+    const key = (key, modifiers = {}) => {
+        let captured = false;
+        editor.directBasicKey({key, ...modifiers, preventDefault () { captured = true; }, stopPropagation () {}});
+        return captured;
+    };
+    const advance = until => {
+        for (let i = 0; i < 100 && frames.size && !until(); i++) next();
+        assert.ok(until(), editor.state.output);
+    };
+    editor.state.buffers.basic = '10 REM loader must stay hidden\n20 VDU 22,1\n30 PRINT GET\n40 END';
+    await editor.runBasic();
+    assert.equal(key('Z'), false);
+    advance(() => editor.state.basicDirectKeys);
+    assert.equal(key('s', {ctrlKey: true}), false);
+    assert.equal(key('Tab', {shiftKey: true}), false);
+    assert.equal(key('x', {nativeEvent: {isComposing: true}}), false);
+    assert.equal(key('A'), true);
+    advance(() => !editor.state.running);
+    assert.match(editor.state.basicRawOutput, /^\x16\x01\s*65\s*$/);
+    assert.equal(editor.state.basicDirectKeys, false);
+    assert.equal(key('B'), false);
+    assert.equal(frames.size, 0);
+
+    for (const action of ['stop', 'edit', 'device']) {
+        editor.state.buffers.basic = '10 INPUT A$\n20 PRINT A$';
+        await editor.runBasic();
+        advance(() => editor.state.basicDirectKeys);
+        const stale = [...frames.values()][0];
+        if (action === 'stop') editor.stopCodeRun();
+        if (action === 'edit') editor.setState({buffers: {basic: '10 END'}});
+        if (action === 'device') editor.setState({libraryTarget: 'eater6502'});
+        assert.equal(editor.state.running, false);
+        assert.equal(editor.state.basicDirectKeys, false);
+        assert.equal(key('B'), false);
+        assert.equal(frames.size, 0);
+        stale();
+        assert.equal(frames.size, 0);
+    }
+});
+
+test('Stop during an INTRO transition revokes the load and retains the edited launcher', async () => {
+    const requested = deferred();
+    const response = deferred();
+    const source = '1 REM BW-LIVE\n2 REM BW-INTRO de\n3 U%=2:Z%=&454C53:C%=246:CALL 5,S%,T%,U%,V%,W%,X%,Y%,Z%:END';
+    const fetch = async (path, {signal}) => {
+        if (path === 'static/roms/bbcbasic.com') {
+            return {ok: true, arrayBuffer: async () => Uint8Array.from(readFileSync(
+                new URL('../overlay/scratch-gui/static/roms/bbcbasic.com', import.meta.url))).buffer};
+        }
+        requested.resolve({path, signal});
+        return response.promise;
+    };
+    const {editor, frames, next} = retroFixture('z80', {fetch});
+    editor.state.buffers.basic = source;
+    await editor.runBasic();
+    for (let i = 0; i < 100 && frames.size; i++) next();
+    assert.equal(frames.size, 0);
+    assert.equal(editor.state.running, true);
+    const {path, signal} = await requested.promise;
+    assert.equal(path, 'static/crispbasic/electron-z80/de-piano.bas');
+    editor.stopCodeRun();
+    assert.ok(signal.aborted);
+    response.resolve({ok: true, text: async () => '1 REM BW-LIVE\n2 PROCmain\n3 END'});
+    await nextTurn();
+    assert.equal(frames.size, 0);
+    assert.equal(editor.activeCode(), source);
+    assert.equal(editor.state.running, false);
+    assert.equal(editor.state.basicDirectKeys, false);
+    assert.equal(editor._z80Sound, null);
+});
+
 test('Stop during the legacy BASIC module import prevents an obsolete ROM download', async () => {
     const chunk = deferred();
     const {editor} = retroFixture('z80', {
@@ -993,7 +1076,7 @@ test('Stop during the legacy BASIC module import prevents an obsolete ROM downlo
     });
     const run = editor.runBasic();
     editor.stopCodeRun();
-    chunk.resolve({BbcZ80Runner});
+    chunk.resolve({BbcZ80Runner, BbcAcornZ80Runner, LiveBbcZ80Runner});
     await run;
     assert.equal(editor.state.running, false);
 });

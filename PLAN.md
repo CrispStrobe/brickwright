@@ -1,5 +1,205 @@
 # Brickwright improvement plan
 
+## Open work — [testing feedback and profile matrix, 2026-12-12](docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md)
+
+That roadmap carries the open tasks with definitions of done: the nine Controller
+and Code defects from a testing session (A1–A4 ship the integration, B1–B8 the
+defects, C1–C3 the optional AVR binary64 compiler route, D1–D3 the corpus
+differential, E the sibling repositories, F housekeeping).
+
+## Optional Clang compiler in Code
+
+[Compiler walkthroughs](docs/COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
+cover the pinned CrispLLVM v0.4.0 package. The [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md)
+defines the separate acceptance checks for browser compilers, board simulators,
+language services and debugging. The [Eater W65C02](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+uses a separate LLVM-MOS 0.1.0 pack. The v0.4.0 release includes signature
+help. [Hover and definition lookup](docs/CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+require the development adapter 0.8.0 or a later compatible version.
+
+## Electron in Code — 11 December 2026
+
+- [x] **ASM-11c** shares the [Electron debugger](docs/BBC-BASIC-6502.md#choose-how-to-run-electron) across the offline interpreter and two optional compiled Wasm targets. A single gallery feeds all three. Rewind and restore reproduce the paused CPU and live operand edits.
+- [x] **ASM-11e** carries language, visits, clock, cassette and book tours, and both DODGEMS records between activities. The execution copy retains physical source lines.
+- [x] **Debug compiled BASIC and 6502 together.** Both Wasm targets support F9 source breakpoints, F10 statement steps, F11 CPU steps, scalar and indexed array reads, operand edits and rewind across USR. [Walk through PIANO](docs/BBC-BASIC-6502.md#trace-a-piano-note-in-compiled-basic).
+- [x] **ASM-11e learner records.** [Starter progress](docs/BBC-BASIC-6502.md#save-completed-starter-work) carries PIANO, TURTLE, SKETCH, PATTERNS, KEYBOARD and eleven more activity records. Save a separate project copy or transfer a versioned JSON file. Restore does not execute a listing.
+- [x] **Qualify transfers locally.** All 152 listing and target combinations passed both ordinary and debug builds. Chromium completed all 19 Expanded activities across both targets and recovered their shared project offline.
+- [x] **Preserve the offline editor during project restore.** A missing optional chunk can no longer trigger cache deletion on a worker-controlled page without evidence of a new build. Chromium verified a second offline reload after the origin closed.
+- [x] **Trace [MARSLANDER](docs/BBC-BASIC-6502.md#change-gravity-in-marslander) in the editor.** Follow the English and German listings from a BASIC breakpoint to a 6502 operand edit. Keep the instruction highlighted through checkpoint replay, watch the velocity store and compare both results in BASIC. The production CI build now runs the compiled exercise against the pinned loopback service.
+- [ ] **Qualify the hosted editor.** Verify the deployed compiler accepts mixed debug requests, cancellation and project replay from the isolated editor. Keep the [original Electron RAM and timing work](docs/CODE-IDE-ROADMAP.md#ide-08--runtime-expansion) separate.
+
+## Simulated CPC 6128 and C64 with open ROMs — checkpoint 2026-12-11
+
+The CPC 6128 and the C64 run in the browser on our chips fork. They use open ROMs: the Open CPC
+firmware with its slot-7 extension ROM, and Pascual's BASIC/KERNAL. Both pass every testable
+conformance entry against the original ROMs. CrispBASIC CPC and CrispBASIC Compact run on top.
+
+**Start here:** [docs/RETRO-MACHINES.md](docs/RETRO-MACHINES.md). It lists the state of every
+repository involved, the rules, the test commands and tasks T-B1 to T-H2 with definitions of
+done. First is **T-B1**: land #2647 (with #2641 and #2638) on main. Then **T-B2**: rebase or
+close #2639.
+
+## Checkpoint 2026-12-11: wiring gate, Code example matrix and suite repair (#2637)
+
+Start here if you are picking up `integrate/dec9-wiring-gate` (PR #2637). This section is
+the whole handoff; the history behind it is in `lanes/2026-12-09-wiring-gate.md` and
+`docs/CODE-ROUTE-REGRESSION-PLAN.md` ("Functional matrix run, 2026-12-10").
+
+### Where it stands
+
+- #2637 carries: the declared-terminal gate; the Codex lanes (trainer browser mode,
+  CrispBASIC intake, green merge gate, Code toolbar 42ca7a807, visual sketches on the
+  Circuit 9009fdab3); every fix from the functional matrix run (SmallerC/8086 delivery,
+  AVR/ARM/STC debugger open, KIM-1 selection ownership, CrispBASIC profile resolution,
+  micro:bit/Calliope); and the repair of every unit-test failure found in a full local run.
+- #2609 and then #2637 have both merged into main (#2637 as 10b14e92c, 2026-12-11).
+  Main has no required status checks, so `gh pr merge --auto` merged #2637 at once,
+  before CI on its final head. That head (cb3d756ed) merged main in; its CI is main's
+  push CI on 10b14e92c.
+- Pins: bw-board a4e8d567, bw-circuit-ui afc665ee (from the #2609 base), sb3-creator
+  f7c50205 = sb3-creator main after merging its stack #300 -> #302 -> #301 (identical tree
+  to the green fa7ec87f; the 47 stale ESP8266 MCU seats are gone).
+- CI at fe9bc54c1: everything green except the CrispBASIC workflow's production job,
+  step "Drive the Code editor routes with the qualified WASM payload". Its first five
+  scripts now pass (three were brought in line with 42ca7a807/9009fdab3 and pass locally,
+  `verify-code-machine-profile-regressions.mjs` end to end). The eight scripts after it in
+  that step have never run on this branch, because the step stops at the first failure.
+- Local full suite (`npm test` with the CI env vars below): green except the documented
+  expected failures (`docs/ARCADE-888-OPEN-FAILURES.md`, LM741 v1 start-up window) and
+  three host requirements listed under task 6.
+
+Run the suite like CI: `BW_ARRAY_MENU_FAILURE_ROOT=$PWD/test-results`, and
+`BW_ARRAY_NUMBER_VALUE_SOURCE`, `BW_ARRAY_NAMED_JSON_SOURCE`, `BW_ARRAY_PRIOR_BINDING_SOURCE`
+each `=$PWD/test-results/arrays-number-value-input/arrays.js`, then
+`node --test --import ./scripts/lib/register-gui-scope.mjs test/*.test.mjs`. Do not commit
+while it runs: the atlas-six acceptance records HEAD at start and fails if it moves.
+
+### Tasks
+
+1. **Get main green after #2637.**
+   Watch every workflow on main at 10b14e92c (and later). In the CrispBASIC production job, For each failing script in the step (in order:
+   `verify-code-machine-and-serial-widget`, `-wired-examples`, `-example-repairs`,
+   `-wired-run`, `-pseudocode-roms`, `-arduboy-python`, `-spectrum-examples`,
+   `-stage-c-examples`), reproduce against a local production build: `npm run integrate`
+   (build:gui:force does NOT integrate), `npm run build:gui:force`,
+   `npm run package:crispbasic`, then serve `packages/scratch-gui/build` and run
+   `node scripts/<name>.mjs http://127.0.0.1:<port>/`. Decide per failure whether the
+   product regressed or the script predates a deliberate change (42ca7a807 and 9009fdab3
+   landed with [skip ci], so several scripts were never updated); fix the right side and
+   say which in the commit.
+   *Done when:* every workflow on main is success or skipped. If auto-merge on green is
+   wanted in future, the owner has to add required status checks to main's branch
+   protection first; without them, auto-merge merges immediately.
+
+2. **Finish the two open matrix cases.**
+   Mega CrispBASIC `ssd1306-stop` (no fresh output after Stop) and `servo-stop` (hosted
+   simulation request limit). Reproduce with
+   `node scripts/verify-code-example-matrix.mjs <url> --ids <id> --trace`.
+   *Done when:* both pass in the matrix, or each has a written product decision in
+   `docs/CODE-ROUTE-REGRESSION-PLAN.md`.
+
+3. **Teach the matrix to wire a button.**
+   The two AVR wired-button lessons report `needs-input`. Add a stimulus that presses
+   the circuit button (the harness already drives micro:bit A/B/P0 and serial lines).
+   *Done when:* AVR assembly is 14 of 14 in the matrix.
+
+4. **Run the full matrix, sharded.**
+   5,561 cases take about 13 hours on one machine. Run with `--shard i/n` against a
+   served production build with `static/crispbasic/`.
+   *Done when:* the per-row results are recorded in `docs/CODE-ROUTE-REGRESSION-PLAN.md`
+   and every new failure is a checklist item there.
+
+5. **Fix the ESP8266 seat bug at its root, upstream.**
+   bw-circuit-ui's seat generator uses `FOOTPRINTS[part.kind]`, so an `mcu` with
+   `device: 'esp8266'` got an 8051 seat. sb3-creator now drops unhonoured seats
+   (`dropUnhonouredSeats`). The generator should ask `breadboardFootprintForPart` instead.
+   *Done when:* a bw-circuit-ui PR makes the seater and `breadboardFootprintForPart`
+   agree, with a test for a device-parameterised MCU, and sb3-creator's
+   `unseat-unhonoured` pass becomes a no-op on regeneration.
+
+6. **Host requirements on macOS (optional; CI is unaffected).**
+   - `i80386-freedos-interaction-fixture` needs GNU binutils `as`/`ld` on PATH; it fails by
+     name by design.
+   - `tauri-embedded-asset-audit` needs `$CARGO_HOME/bin/cargo` (here: rust from Homebrew;
+     `ln -s /opt/homebrew/bin/cargo ~/.cargo/bin/cargo` satisfies it; ask the owner first).
+   - Six `i80386-hdd-gui-actual` tests run the original reader, which needs Linux `O_PATH`
+     and Python 3.12. They cannot be platform-gated in place: their file is sealed and
+     `i80386-conf-control-projection` rebuilds its historical bytes.
+   *Done when:* the owner has chosen to install the tools or to leave these as Linux-only.
+
+7. **Speaker drawn as buzzer.**
+   `test/seated-part-matches-declared-name.test.mjs` records exact counts (tone-melody
+   14, sk-p07-keyboard 12, melody-lists 12, tone-multiple 42, ...). The fix is upstream:
+   sb3-creator's seating rule must seat a `speaker` with its series resistor.
+   *Done when:* sb3-creator regenerates those benches, the counts drop to zero and the
+   entries are deleted.
+
+8. **Owner-supplied media.**
+   PDP-11 V7 (48 cases), G-Pascal (12), CPC 6128 BASIC (12) and pico-usb (4) stay
+   unavailable until the owner provides media or hardware.
+   *Done when:* each is qualified with the owner's media, or recorded as permanently
+   unavailable.
+
+9. **Open owner question.**
+   A steam-train hiss flicker was reported and has not been investigated.
+   *Done when:* reproduced and fixed, or closed with the owner.
+
+## Shared Examples library and Electron projects · 11 December 2026
+
+[Integration PR #2668](https://github.com/CrispStrobe/brickwright/pull/2668)
+combines the two runtime branches for the [gallery roadmap in #2667](https://github.com/CrispStrobe/brickwright/pull/2667).
+Keep the original stacks and review the combined head before merging.
+
+| Work | Implemented in the integration branch | Still open |
+| --- | --- | --- |
+| EGallery-01 | 19 cards and 372 choices. The 266 modern choices include 38 CPC editions. Of the 106 BASIC II choices, 16 use optional 6502 routines. Both full-resolution interpreters launch editable INTRO with all 18 companions. | Repeat the edited launcher, language switch and all returns when the supplier changes. |
+| EGallery-02 | Shared selection transaction, draft and SB3 identity, capability checks, learner isolation | Repeat the full browser and hardware matrix whenever the pinned runtimes change. |
+| EGallery-03 | [In-app BASIC II](docs/ELECTRON-ROM-RUNNER.md) with private ROMs, keyboard, Stop and seven data tapes. UEF export remains available without ROMs. | Check physical timing, sustained play, additional ROM revisions and hardware key scans. |
+| EGallery-04 | Removed the separate selector. Packaged browser checks cover EN, DE and narrow screens. | Require green hosted checks for the current head before landing. |
+
+See [profiles and limits](docs/ELECTRON-PROFILES.md) and
+[transferring learner work](docs/ELECTRON-TRANSFER.md). Keep the gallery
+independent of each runtime. A new collection supplies labels, variant
+IDs, compatibility and a loader. File exchange belongs to the activity.
+
+### Electron ports and longer sessions · 11 December 2026
+
+| Work | Local result | Next check |
+| --- | --- | --- |
+| [CPC 6128](docs/ELECTRON-CPC.md) | All 38 standalone actions, both 18-visit firmware tours and three edited INTRO returns per language in Chromium passed locally. The browser checks cover PIANO sound and mute. | Require hosted checks on the latest head and repeat the tests after firmware changes. |
+| [CPC layout and speed](docs/ELECTRON-CPC-LAYOUT.md) | Reviewed 38 action screens, both TURTLE GRID views and 32 teaching screens. Fixed Home/Pos1 instructions, typing feedback, charts and both PIANO staves. Checked 1,678 fixed row placements. All six longer sessions passed. SKETCH reached 512 marks in both languages. KEYBOARD saves 1,221/1,224 bytes. Weirs takes about 48% fewer emulation slices. | Check other help and editor states and adjacent GRID stamps. Monitor German SOLVER's 471-byte sampled minimum gap. |
+| [CPC CLOCK](docs/ELECTRON-CPC-LAYOUT.md#clock-and-the-midnight-exercise) | Both languages showed 27 consecutive seconds across midnight. The restored dial matched all 16,384 display bytes of a fresh draw at 00:00:11. | Initial face construction still takes about eight emulated seconds. Check large digits separately. |
+| [CPC learner work](docs/ELECTRON-TRANSFER.md) | All seven full tapes passed EN CPC → DE CPC → compact Wasm → live Z80 and both simulated PicoBB profiles. KEYBOARD rolls 730 days in JSON and exports the latest 28. The browser checks downloading a continued score. | Repeat the full exchanges in the BASIC II listings with private ROMs. Edited listings, guided visits and the offline page remain session-only. |
+| [PicoBB terminal](docs/ELECTRON-PICO-UART.md) | Optional Web Serial action uses the computer for graphics, keys and sound. The pinned firmware in rp2040js ran edited INTRO → PIANO → visited INTRO. | On a physical board check both languages, key latency, redraws, note spacing and disconnect recovery. Keep learner files disabled on this route. |
+| [BIORHYTHMS](docs/ELECTRON-WAVE-6502.md) | Opt-in standalone, visit and guided tour. The earlier 6502 wide plot used about 37% fewer frames. All four accelerated listings save 252 bytes. The NMOS plotter passed 8,172 calls and 223,728 points. | Strongest default candidate. Recheck date correction, help, calendar limits and both language tours with the pinned ROMs before switching. |
+| [MARSLANDER and DODGEMS](docs/ELECTRON-MOTION-6502.md#gallery-choices) | Opt-in standalone, visit and guided tour plus DODGEMS project tape. The synthetic NMOS drive tests exercise 148 loads and 46 learner transfers, including all seven formats. All 88 existing source hashes are unchanged. | Repeat the four 37-load tours and the long sessions with local firmware. Keep MARSLANDER optional given its 321-byte minimum sampled gap. Check DODGEMS cached comparisons and data compatibility on physical media. |
+| [Historical comparisons](docs/ELECTRON-HISTORICAL.md) | 109 archived trials cover all 19 entries and 403 checkpoints. Matched 15 displays across reports. Reproduced the 2,952-day exercise on both CPC editions. | Resolve open scoring, controls, timing and teaching questions with new observations. Keep the historical material separate from the new activities. |
+
+## Code route regressions and coverage
+
+[Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.
+
+## Main green and production deploy — handoff 2026-12-11
+
+Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
+the programme stands and scopes the remaining work as tasks T1–T11 with a
+definition of done. In short: #2609, #2664 and bw-board #866 are landed. The
+only deploy blocker is the LM741 gate in `browser (light2)`, fixed by the
+bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
+new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
+device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
+owner decision on required status checks (T11).
+
+## Electron Starter — one Code Examples Gallery (approved 2026-12-11)
+
+[EGallery-01–04 roadmap](docs/ELECTRON-GALLERY-ROADMAP.md): catalogue and
+edition variants, shared selection/routing and learner-state ownership,
+original Electron BASIC II and cassette integration, removal of the
+separate Electron dropdown and packaged-IDE qualification. All editions
+must use Code → BAS → Examples Gallery; preserve the full-featured/high-
+resolution sources and add machine-specific variants without downgrading
+them. Implementation remains open; use exact-head green CI for merging.
+
 ## Shared Code IDE across languages and targets — 2026-12-01
 
 Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),
@@ -19,7 +219,10 @@ replies cannot silently transfer control or stale inspection into another run.
 The next work is scoped in the [Code IDE roadmap](docs/CODE-IDE-ROADMAP.md)
 (IDE-01–IDE-08), updated 9 December 2026. The first language-mode, Problems and
 JavaScript console language-service slices are implemented in integration PR
-#2609. Extend the qualified language/provider coverage and reuse the current
+#2609. The [Python/Skulpt provider](lanes/2026-12-09-code-ide-python.md) is
+implemented and locally qualified in stacked [PR #2636](https://github.com/CrispStrobe/brickwright/pull/2636),
+respecting #2609's push freeze. Extend qualified
+language/provider coverage and reuse the current
 debugger and execution owners as the workspace and inspection APIs expand.
 Existing LP2–LP4 board work, application WASM and LP5 device-WASM work
 retain their separate runtime, ABI, memory and host qualification gates.
@@ -68,9 +271,9 @@ Remaining gaps, in the order they will be taken
 
 Current CrispBASIC BBCSDL interpreter capabilities do not supply authored-source
 pause, step, breakpoints, frames or variables. The distinct
-[compiled native/WASI debug protocol](packages/crisp-basic/docs/debug-protocol.md)
-already provides supplier hooks; integrating them into Code remains a separate
-IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
+[compiled debugger](packages/crisp-basic/docs/debug-protocol.md)
+has reached the Electron profile on both Wasm targets. Integrating it into
+other Code profiles remains a separate IDE-08 task. The first IDE slice does not close those supplier/consumer gates or
 any unmeasured hardware/mobile qualification.
 
 ## Code profile and example execution qualification
@@ -96,6 +299,76 @@ media in the corresponding profile's qualification record.
 ## Circuit peripherals for CrispLib consumers
 
 Use the [CrispLib peripheral roadmap](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#circuit-peripherals-for-the-five-language-consumers) for the part inventory, driver order and provider acceptance. Brickwright owns authored circuit selection and persistence, runtime admission, clock/pin ownership, Controller and instrument readouts, and offline package adoption. The Circuit canvas uses bw-circuit-ui for part placement and terminal mapping and bw-board for the circuit and device state. Keep the driver's view of wires identical across the editor, instrument and runner.
+
+### Native named CrispBASIC calls
+
+The compact compiler can link the generated CrispLib signatures against
+the selected native provider. The Circuit gallery has compiled motor,
+LCD, OLED, and sensor examples for the qualified board profiles.
+Code Editor → … → Export CrispLib firmware project downloads the edited
+source, provider, board recipe, reference circuit, and the active schematic
+when a circuit is open. Build with the selected local toolchain and Node.js.
+In the original Code Editor project, choose **Load rebuilt CrispLib
+firmware…** and select `build/crispbasic-result.json`. The loader checks
+the current source, schematic, SDK and firmware before passing the image to
+the board's native firmware loader. Export again after changing the source
+or wiring. All 16 profiles have prior native build and replay evidence.
+In-app firmware builds still need a compiler and linker with the selected
+provider and board toolchain.
+[Simulator qualification](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#editable-crispbasic-firmware-projects)
+
+### Circuit delivery tasks
+
+Start with the firmware round trip and the device coverage pages. Adopt
+the new native profiles as their supplier builds qualify. [CrispLib device documentation and native provider tasks](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#circuit-delivery-tasks)
+
+#### Load rebuilt firmware back onto the authored circuit
+
+**Scope.** Extend the existing CrispBASIC firmware project export so a
+locally rebuilt image can return to the same Brickwright project and
+wired board. Reuse the current board adapters and native image loaders.
+Keep the local toolchain as the build route for this milestone.
+
+**Definition of done**
+
+- [ ] From Code Editor, export edited source and the actual authored schematic with the selected board and provider identity. Preserve the editable draft, wiring, target and native run profile across project save and reopen. Carry enough build identity to associate the returned artifact with that source and circuit revision.
+- [ ] Load the result through ordinary editor controls. Validate the board profile, format, address range or slot, and build identity as applicable to the profile. A malformed, mismatched, or stale result yields a specific diagnostic and preserves the active program and circuit. Cancel and Stop leave the board in the expected idle state.
+- [x] Check artifact loading against all 16 existing export profiles. In assembled offline Chromium, edit and rebuild an L293D motor program, an HD44780 LCD program and a TCS34725 sensor program, then load each returned image through the editor. Confirm the changed drive timing or direction at the bridge, the edited text on the LCD, and the edited sensor program's result against a measured simulated input.
+- [x] A second edit and rebuild runs the new image on the same board. Headless replay confirms the resulting pin or bus behavior, and the UI agrees after Stop and project reopen.
+
+[Existing export and native replay evidence](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#editable-crispbasic-firmware-projects)
+
+#### Adopt qualified native AVR, micro:bit and STC89 firmware in Circuit Examples
+
+**Scope.** Adopt AVR first, then take the qualified micro:bit and STC89
+image sets independently. Reuse the wired fixtures and generated
+schematic previews. Add a board and language choice only when the image
+and its exact board route have passed their supplier replay.
+
+**Definition of done**
+
+- [x] Launch ACK EM BASIC and ACK Pascal L293D firmware from the Uno and classic Nano picker and rerun the three existing native consumers on both boards. [Production Chromium and headless replays](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-atmega328p-l293d-motor-control)
+- [x] Open the STC89 ACK Pascal GPIO and L293D lessons in Chromium. Verify each schematic and image, press the wired button, measure the LED state and motor phases, and confirm the motor enable drops on leaving Sim mode. [STC89 browser replay](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-stc89c52rc-gpio-and-motor-control)
+- [ ] Qualify the remaining STC89 languages and the micro:bit firmware. Use the same gallery controls to check the schematic, CPU, wired input, motor phases, reset and reopening.
+- [ ] The installed package records board, compiler, CrispLib and image revisions. The gallery and per-device documentation advertise the same completed cells, and the wider five-language work remains tracked until its remaining native cells pass.
+
+#### Publish the qualified Circuit work to GitHub main
+
+**Scope.** Reconcile pending Circuit work with the current main branches and
+resolve conflicts in the open CrispLib PRs. Publish supplier changes before
+adopting their revisions in Brickwright. Defer workflow-triggering
+publication until the CrispASR CI hold clears.
+
+The local round-trip build used bw-board `1732efc66d`, bw-circuit-ui
+`723da73243`, and the CrispBASIC CLI `13dd4f8c`. Publish the supplier
+changes before updating the app pins and lockfiles. The STM32 20×4
+replay needs the Circuit UI package with the LCD2004 face.
+
+**Definition of done**
+
+- [ ] Review the relevant open PRs and reconcile them with current main. Preserve concurrent changes, remove superseded duplicate work from the review set, and rerun qualification on the actual merge candidates.
+- [ ] Merge the qualified changes to GitHub remote main in dependency order. Verify Brickwright's app, compiler, provider, and firmware pins resolve to the published commits and that the package inventory agrees with those versions.
+- [ ] Open the public CrispLib README on main and follow every Circuit peripheral link. Check that the device APIs, coverage, examples, and build guide match the published sources. From a clean checkout of the published Brickwright revision, verify the packaged gallery and redo the offline firmware round trip and the five-language hosted regressions. Record the merged revisions and results.
 
 ### Baseline and integration order
 

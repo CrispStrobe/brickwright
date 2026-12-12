@@ -9,6 +9,7 @@ the editors as native code against the pinned BBCSDL SDL host.
 | --- | --- |
 | Interpreter-backed SDLIDE | Linux x64 recorded 13 directory and 16 relocated-package checks, including open, edit, exact save, Run, return, quit and uninstrumented reopen/run. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) |
 | Compiled SDLIDE and TouchIDE on Linux x64 | Both editors edited, saved and ran the fixture headlessly. The saves matched the expected 233 bytes and TouchIDE created the 107-byte starter file. [Linux replay](../validation/ide-runtime-qualification-20261205/linux-combined-replay.json) |
+| Compiled SDLIDE and TouchIDE on Linux ARM64 | The relocated archive and both launchers passed headless checks. Both editors saved, reopened, edited again, ran and exited. TouchIDE also created a new file. [Linux ARM64 results](https://github.com/CrispStrobe/crispbasic/actions/runs/48937098662) |
 | Compiled SDLIDE and TouchIDE on macOS arm64 | Both editors build as ad-hoc signed Finder previews with the opt-in reference fonts. Local headless checks cover edit, save and Run in both editors, SDLIDE breakpoints and stepping, readable menus in light and dark mode, the PRINT tooltip and TouchIDE file operations. [Build and verification](../validation/ide-e2e-20261204/README.md#finder-previews-on-macos) |
 | Compiled SDLIDE and TouchIDE on Windows x64 and ARM64 | Relocated portable executables pass SDLIDE chooser, save, Run, light and dark menu rendering, PRINT tooltip, breakpoint and stepping checks, plus TouchIDE tap-to-Run and new-file creation. The same runs exercise standalone compiled graphics, timer progress and Escape during renderer reply publication. The six SDLIDE menu medians with the hidden native Windows SDL driver ranged from 9–14 ms on x64 and 8–10 ms on ARM64. [x64 CI](https://github.com/CrispStrobe/crispbasic/actions/runs/47857077336) · [ARM64 CI](https://github.com/CrispStrobe/crispbasic/actions/runs/47857084595) |
 | Web | The SDL web host has its own runtime and packaging tests. Full compiled SDLIDE and TouchIDE execution in a browser is still open. |
@@ -30,6 +31,21 @@ BBCSDL commit `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`. It is an audit invento
 of those two source files, **not an IDE distribution manifest**. Brickwright's
 Code editor is a separate consumer; its build and packaging belong to
 [Brickwright](../BRICKWRIGHT.md).
+
+## 0.1.0-dev.11 Linux ARM64 candidate
+
+The [ARM64 run](https://github.com/CrispStrobe/crispbasic/actions/runs/48937098662)
+verified commit `3731d1eaf146c52803a83ef43c84b3da24c58f9e` with the dummy
+display. Both editors wrote the same 233-byte file. A fresh process in
+each editor opened those bytes and saved the same 246-byte second edit.
+All four runs produced the pinned child screenshot and exited normally.
+SDLIDE accepted input after 0.96–0.97 s. Its two Run menu samples took
+75 ms and 79 ms. TouchIDE accepted input after 0.35–0.36 s. These
+measurements cover the headless renderer on the hosted runner.
+Each SDLIDE menu sample made ten renderer memory reads (operation 51,
+21–23 ms combined), eight SYS requests (operation 22, 16–17 ms combined),
+and one event poll (operation 24, under 2 ms). Profile the memory and SYS
+calls against the interpreter when repeating the menu check on a desktop.
 
 ## 0.1.0-dev.10 package verification
 

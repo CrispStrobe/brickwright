@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {codeExampleBasicProfile, codeExampleLanguages, codeExampleMachines, codeExampleSurfaces,
     examplesForCode, groupCodeExamples, matchesCodeExampleScope, matchesCodeExampleSearch, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -211,6 +212,20 @@ test('machine scopes honor normalized ids, verified benches and explicit retarge
     assert.ok(matchesCodeExampleScope(variant, {machine: ' ARDUINO_UNO '}));
     assert.ok(!matchesCodeExampleScope(variant, {machine: 'arduino-nano'}));
     assert.ok(!matchesCodeExampleScope(variant, {machine: 'ATTINY85'}));
+});
+
+test('board-only catalog programs do not advertise retargets without a matching bench', () => {
+    const catalog = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/examples/index.json', import.meta.url), 'utf8'));
+    for (const [id, authored] of [['mb05-lesson', 'microbit'], ['spike01-obstacle-avoid', 'spike']]) {
+        const recipe = catalog.find(entry => entry.id === id);
+        assert.ok(recipe);
+        assert.deepEqual(codeExampleMachines(recipe), [authored]);
+        assert.equal(matchesCodeExampleScope(recipe, {machine: 'atmega168p', language: 'pseudocode'}), false);
+        assert.equal(resolveCodeExampleTarget(recipe, 'attiny85'), null);
+    }
+    const portable = {authored: 'microbit', devices: ['microbit', 'calliopemini', 'arduino-uno'],
+        files: {program: 'demo.bw'}, benches: {'arduino-uno': 'uno.json'}};
+    assert.deepEqual(codeExampleMachines(portable), ['microbit', 'calliopemini', 'arduino-uno']);
 });
 
 test('an explicit machine choice cannot silently select another target, while unscoped loads prefer the authored machine', () => {

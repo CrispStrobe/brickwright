@@ -61,14 +61,16 @@ programs using BASIC error trapping select native Wasm exceptions and
 inside the standalone module, without JavaScript `invoke_*` imports.
 Nontrapping builds retain their existing flags and import contract.
 
+WASI SDK 25 also runs the trapping programs with LLVM's Wasm SJLJ
+lowering, WebAssembly exception handling and `libsetjmp`. The builder
+selects these only for generated programs that use trapping. A standalone
+clang installation needs the corresponding WASI headers and libraries.
+
 `npm run verify:compiled-wasm` and `npm run test:compiled-wasm:browser` require
-the local/global handler program on both targets alongside all 28 earlier
-applications. The existing direct/worker, five-host artifact-reuse and
-Chromium/Firefox/WebKit gates execute the resulting 30-application matrix.
-The separate direct clang/WASI qualification retains its 28 nontrapping
-applications; this change does not add a clang setjmp/longjmp implementation.
-Current-candidate hosted qualification with pinned Emscripten 3.1.64 remains
-required; local execution with another toolchain version is separate evidence.
+local and global handlers on both targets. The [application verification
+matrix](COMPILED-WASM.md) includes direct and worker execution. The
+smaller nontrapping set remains available separately. A local WASI SDK
+build and the pinned Emscripten jobs qualify their respective toolchains.
 
 ## Source debugging
 
@@ -1094,9 +1096,14 @@ The hosted compiler implements a subset of [run-time EVAL](validation/ide-eval-2
 [raw memory](validation/ide-memory-20261204/README.md), [SYS calls](validation/ide-sys-20261204/README.md),
 [OS commands](validation/ide-oscmd-20261204/README.md) and [CHAIN/RUN](validation/ide-chain-20261204/README.md).
 Each linked contract identifies the required target, options and supported operations.
-Inline assembler requires the native memory profile and accepts only `OPT`
-and `NOP` in a single physical record. Other instructions, operands and
-multi-record assembly receive source-positioned diagnostics.
+The native memory profile accepts inline `OPT` and `NOP` in a single
+physical record. For multi-record assembly, select `--assembler nmos6502`,
+`--assembler w65c02` or `--assembler z80` on either compiled WASM target.
+The [guest profile](examples/assembler/README.md) connects DIM, P%, O%,
+CALL, USR and [6502](examples/assembler/CALL.md) or
+[Z80 argument tables](examples/assembler/Z80.md#calling-convention) to a private 64 KiB
+address space. Its [editable source interpreter](examples/assembler/INTERPRETER.md)
+uses the same parser and CPU with a smaller BASIC subset.
 The compiler also checks unreachable statements in the main program.
 
 File I/O is refused by default on every compiler target with the
@@ -1994,3 +2001,22 @@ and numbers outside 0 through 255 return −1. Strings raise a type error.
 Add the CrispLib root and its `include` directory to the C include path and
 link `c/core/bcd_decode.c`. For restricted interpreter packages, set
 `CRISPLIB_BCD_DECODE_ROOT` to the same supplier checkout at build time.
+
+### CrispLib Circuit firmware
+
+Pass `--allow-crisplib-circuit --crisplib-circuit-api PATH --emit-c` with
+the portable-integer profile to compile named peripheral calls such as
+`FNCircuitMotorForward(motor%)`. Set `PATH` to CrispLib's
+`bindings/circuit/basic-native.json`. From JavaScript, pass the parsed
+manifest as `circuitApi` and set `allowCrispLibCircuit: true`.
+
+Compile the emitted C against the matching CrispLib SDK and link
+`c/core/circuit_api.c` with the board provider. For LCD and OLED text,
+also link `c/core/circuit_text.c`. The compact profile accepts text
+literals for those calls. Each character must fit in one byte. Numeric
+arguments outside the signed 16-bit range return −1 before calling the
+provider. The existing `FNclcircuit` reporter continues to work with
+`--allow-crisplib-circuit`.
+
+See the [CrispLib Circuit API](https://github.com/CrispStrobe/CrispLib/tree/main/docs/circuit-api)
+for device references and board-specific build recipes.

@@ -202,9 +202,9 @@ test('the tab decides the route through this module, and in one place', () => {
     // The catalog follows the Code target. An unbound Blink starter asks for
     // a machine, and execution honors that choice ahead of the usual fallback.
     // The device defaults to the Code target; callers may ask for another machine's catalog.
-    assert.match(src, /_asmExamples \(device = this\.codeDevice\(\)\) \{[\s\S]*?const examples = asmExamplesFor\(device\);/);
+    assert.match(src, /_asmExamples \(device = this\.codeDevice\(\)\) \{\s*return asmPickerExamples\(device, /);
     assert.match(src, /if \(family === 'any'\) \{\s+this\.chooseBlinkMachine\(family, original, example\);/);
-    assert.match(src, /if \(request\.example\) this\.applyAsmExample\(request\.example, blinkSource\(machine\.family\), machine\);/);
+    assert.match(src, /if \(request\.example\) this\.applyAsmExample\(request\.example, blinkSource\(machine\.family, machine\.device\), machine\);/);
     assert.equal(src.split('_asmDevice ()').length - 1, 1, '_asmDevice is defined more than once');
     assert.match(src, /const device = machine\?\.device \|\| this\._asmDevice\(\);/);
 });

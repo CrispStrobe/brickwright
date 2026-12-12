@@ -10,10 +10,9 @@
  * stub, so they see the class as the browser runs it.
  */
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
+import {parse as parseModule} from '@babel/parser';
 
 const root = new URL('../../', import.meta.url);
-const guiRequire = createRequire(new URL('packages/scratch-gui/package.json', root));
 
 export const PSEUDOCODE_DIR = new URL('overlay/scratch-gui/src/components/tw-pseudocode/', root);
 export const IMPORTER_FILE = 'pseudocode-importer.jsx';
@@ -24,7 +23,7 @@ export const IMPORTER_ACTIONS_OBJECT = 'pseudocodeImporterActions';
 export const importerActionStub = name =>
     `    ${name} (...args) { return importerAction(this, '${name}', args); }`;
 
-const parse = text => guiRequire('@babel/parser').parse(text, {sourceType: 'module', plugins: ['jsx']});
+const parse = text => parseModule(text, {sourceType: 'module', plugins: ['jsx']});
 
 /**
  * Each moved method's text, keyed by name: its leading comments and the method,

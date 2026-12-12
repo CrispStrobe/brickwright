@@ -1,5 +1,35 @@
 # Brickwright roadmap
 
+## LLVM/WASM compiler programme
+
+See the [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md) for target-specific checks
+and [CrispLLVM](https://github.com/CrispStrobe/CrispLLVM) for supplier builds.
+The optional v0.4.0 pack covers freestanding WebAssembly, WASI, RV32,
+STM32F103 and ATmega328P. The separate [LLVM-MOS 0.1.0 pack](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+targets the Eater W65C02. The [Z80 reference](https://github.com/CrispStrobe/CrispLLVM/blob/48205f55395781db45ad6d8fa37dd7f240ba590b/packs/z80/README.md)
+runs on Linux and covers both the Z80 bench and CP/M 2.2. Z80 and Xtensa
+still need separate browser packages.
+
+## Code example matrix and wiring gate checkpoint — 2026-12-11
+
+Every Code example route is now checked by a functional browser matrix
+(`scripts/verify-code-example-matrix.mjs`): 218 of 277 route rows passed
+completely in the first stratified run, and every product failure it found
+has been fixed on #2637. The remaining work (two Mega CrispBASIC cases,
+wired-button stimulus, the full sharded run, the upstream ESP8266 seat
+fix) is scoped with definitions of done in PLAN.md, "Checkpoint 2026-12-11".
+
+## Main green and production deploy — handoff 2026-12-11
+
+Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
+the programme stands and scopes the remaining work as tasks T1–T11 with a
+definition of done. In short: #2609, #2664 and bw-board #866 are landed. The
+only deploy blocker is the LM741 gate in `browser (light2)`, fixed by the
+bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
+new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
+device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
+owner decision on required status checks (T11).
+
 ## ZX Spectrum Controller keyboard — 2026-12-06
 
 The keyboard maps supported host punctuation to Spectrum Symbol Shift
@@ -227,8 +257,10 @@ on its qualification.
 | LP5 | Evaluate portable WASM when a workload justifies it | Compatible device interpreter/AOT runtime, imported API and memory budget, full license inventory and independently qualified execution; no universal MCU claim |
 
 LP1 starts with a shared SDCC package inventory driving download membership
-and the known-payload build guard. Hash-verified installs and cache migration
-remain follow-up gates, followed by optional AVR/ARM GCC or Clang packages.
+and the known-payload build guard. Track SDCC install verification and
+cache migration separately. The optional Clang pack already verifies its
+manifest and members for the ATmega328P and STM32F103 simulator routes.
+AVR/ARM GCC packages remain separate work.
 A compiler running as WASM may emit native AVR/ARM/8051 firmware; the chip does
 not need a WASM runtime for that path.
 

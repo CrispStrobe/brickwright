@@ -89,7 +89,7 @@ test('opening a portable .bw restores its browser runtime before BASIC conversio
     assert.equal(f.editor.activeCode(), marked);
     assert.equal(f.editor.state.buffers.basic, '');
     assert.equal(f.editor.codeDevice(), 'arduino-uno');
-    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic');
+    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic-circuit', 'an Uno runs portable BASIC as its circuit host');
     assert.equal(f.editor.state.basicEngine, 'crispbasic', 'an unrelated older engine preference cannot replace the source contract');
     assert.equal(f.editor.state.basicPortableLibrary, true);
     assert.equal(f.libraryCalls, 0, 'opening restores metadata without generating or changing the VM');
@@ -116,7 +116,7 @@ test('opening a portable .bw restores its browser runtime before BASIC conversio
     assert.equal(reopen.editor.activeCode(), f.editor.activeCode());
     assert.equal(reopen.editor.state.basicEngine, 'crispbasic');
     assert.equal(reopen.editor.state.basicPortableLibrary, true);
-    assert.equal(reopen.editor.selectedBasicProfile().id, 'crispbasic');
+    assert.equal(reopen.editor.selectedBasicProfile().id, 'crispbasic-circuit');
     assert.equal(reopen.editor.state.codeDocument.code, marked);
 });
 
@@ -141,7 +141,7 @@ test('ordinary source defaults to CrispBASIC and honors saved explicit BASIC pro
     const ordinary = marked.replace(/^# @crispbasic-portable 1\n/m, '');
     f.open(ordinary);
     assert.equal(f.editor.state.basicProfile, 'crispbasic');
-    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic');
+    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic-circuit', 'an Uno connected to its Circuit runs CrispBASIC as the circuit host');
     assert.equal(f.editor.state.basicPortableLibrary, false);
     assert.equal(f.editor.state.basicEngine, 'crispbasic');
     for (const target of ['arduino-uno', 'z80']) {

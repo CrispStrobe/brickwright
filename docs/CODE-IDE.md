@@ -51,10 +51,11 @@ a toolchain or start a program.
 ## Language tools: first IDE-03 provider
 
 Select **JavaScript**, the **in-app** target and either the classic or owned
-console profile. The source editor adds completion, symbol information,
-parameter help, an outline and local definition navigation. The first provider
-is scoped to the console; selecting a board, simulator driver or guest
-interpreter with the same language label does not advertise its APIs.
+console profile, or **Python**, the **in-app** target and **Skulpt** profile.
+The source editor adds completion, symbol information, parameter help, an
+outline and local definition navigation. Providers follow the actual selected
+runtime; a board or guest interpreter with the same language label does not
+inherit console APIs. JavaScript simulator prompt replay remains separate.
 
 | Action | Control |
 | --- | --- |
@@ -64,7 +65,9 @@ interpreter with the same language label does not advertise its APIs.
 | Go to a local definition | F12 / Definition. The selected name is revealed without moving the debugger's execution marker. |
 | Open the document outline | Ctrl/Cmd+Shift+O / Outline. Activate a symbol with the mouse or keyboard. |
 
-The provider uses the already packaged JavaScript parser and a local API
+### JavaScript console
+
+The JavaScript provider uses the already packaged parser and a local API
 catalogue. It offers supported lexical declarations, functions and parameters;
 `console.log/error/warn/info/debug`, asynchronous `input`, replayed `prompt`
 and selected `Math` members. The owned console profile also offers
@@ -82,6 +85,38 @@ outer definition. Class constructs remain opaque; static import/export, direct
 nodes, depth 160 and 4,096 bindings; exceeding a limit withholds the analysis.
 Exceptionally large or deep documents retain ordinary editing.
 
+### Python / Skulpt console
+
+The [Python provider](../overlay/scratch-gui/src/lib/code-language-services/python.js)
+uses the packaged Python parser for module and function bindings, parameters,
+assignments, loop/with/exception targets and local import names. Function
+bindings shadow enclosing names and built-ins throughout their scope;
+defaults and annotations use the enclosing scope. Imported aliases navigate
+to the local import binding, without resolving the imported module or its
+members. Repeated assignments retain the first lexical location and withhold
+an earlier callable signature.
+
+A small catalogue describes built-ins verified against the packaged Skulpt
+worker, including `print`, asynchronous console `input`, `len`, `range`,
+numeric and collection functions. Parameter help accounts for nested calls,
+keyword arguments and the one-argument versus multi-argument `range` forms.
+Displayed local signatures retain keyword-only separators. An earlier unknown
+`*args` expansion withholds positional help when the active formal parameter
+cannot be established; explicit keyword arguments can still map by name. The existing
+parser recognizes legacy Python 2 `print` syntax; a length-preserving parser
+input adaptation makes Python 3 `print` calls and bindings ordinary names.
+The authored source, displayed text and navigation offsets are unchanged.
+
+This provider does not infer object types, imported module members or runtime
+values. Class bodies, comprehensions, lambdas and redirected scopes remain
+opaque; dynamic namespace operations and unsupported binding forms can
+withhold analysis. Its resource limits match the JavaScript provider above.
+Lexical assistance does not validate the full Skulpt language subset, certify
+execution or provide MicroPython/board APIs. These limits and the current
+qualification are recorded in the [Python lane](../lanes/2026-12-09-code-ide-python.md).
+
+### Shared source ownership and loading
+
 The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js)
 binds each operation to source identity, a monotonic edit revision, runtime,
 profile, environment and visibility. Results use validated UTF-16 offsets.
@@ -94,13 +129,107 @@ Navigation preserves source, undo, Problems and execution markers. Completion
 is one ordinary undoable edit and follows the existing revision invalidation
 rules; neither action replaces the execution owner.
 
-Providers declare their supported operations and load on demand. The first
-provider uses packaged assets and needs no external language server. Its
+Providers declare their supported operations and load independently on demand.
+Both use packaged assets and need no external language server. Their
 loaded assets work offline; availability on a fresh offline launch still
 depends on the application's packaging and cache. The reproducible component
 check is `node scripts/verify-code-language-service-browser.mjs`. It tests the
 shipping editor, parser and provider; assembled-app, deployment and device
 qualification remain separate.
+
+## Inline 6502 and Z80 in BBC BASIC
+
+Under **Scratch stage → BAS**, choose **BBC BASIC + NMOS 6502**,
+**BBC BASIC + W65C02** or **BBC BASIC + Z80 (portable)**. The [walkthroughs](BBC-BASIC-6502.md) show how
+to trace a multiplication, bit branch or register exchange, inspect a RAM write and resume
+the same BASIC caller. Each profile adds a BASIC breakpoint gutter, label navigation, mnemonic
+completion and an instruction listing. **F9** selects physical BASIC lines,
+**F11** can enter `USR` or `CALL`, and **F10** advances to the next BASIC
+operation. **F5** runs or continues and **Shift+F5** stops the worker.
+
+Both 6502 profiles share keyboard input and a text screen with BASIC.
+In [Read a name with OSWORD](BBC-BASIC-6502.md#read-a-name-with-osword),
+watch `&0710` to see the input bytes appear in RAM before BASIC prints
+the greeting. Each CPU also has a five-byte real lesson. Compare the
+exponent at `&0700` on the 6502 with `&0704` on the Z80.
+
+## C with CrispLLVM
+
+On the C tab, select the in-app target and a Clang profile. Install the
+optional [v0.4.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
+in **Settings → Toolchains → C compilers**. The pack contains 286 members plus its manifest.
+An older installation needs an explicit update. A saved WebAssembly document
+can retain its old pack identity until you choose to adopt the new one.
+
+**Check syntax** works on the freestanding WebAssembly, WASI and STM32F103 C
+profiles. It checks the editor against the selected target's headers and
+compiler flags. For example, an unresolved external function can pass this
+check and fail at link time. Select an error or warning in **Problems** to go
+to its source. Clang counts UTF-8 bytes, so the editor converts locations to
+UTF-16 offsets before navigating. Type a prefix and press Ctrl+Space to request
+completion. **Ctrl+Shift+Space** shows the function signature inside a call.
+See [C++20](COMPILER-WORKFLOWS.md#run-c20-on-the-wasi-console) for the WASI
+profiles and [RV32 debugging](COMPILER-WORKFLOWS.md#debug-c-on-the-rv32-console)
+for local variable inspection. These commands use the installed pack. They leave the program
+stopped and discard replies for an earlier source revision or profile.
+
+To debug, select **Clang · STM32F103**, set a gutter breakpoint on the line
+that calls `square`, and press Run.
+
+```c
+#include <bw_console.h>
+static int square(int x) {
+    return x * x;
+}
+int main(void) {
+    int total = 0;
+    for (int i = 1; i <= 4; ++i) {
+        total += square(i);
+    }
+    bw_put_i32(total);
+    return total;
+}
+```
+
+This route uses `-O0 -g`. LabWired loads the ELF and reads statement
+addresses for `/src/editor.c` from its DWARF information. The Code debugger
+can bind a breakpoint to several addresses on one line. Continue should
+visit the call four times. A line step can enter the body of `square`.
+When a PC cannot be mapped to an authored statement, machine debugging
+remains available without a source highlight. The Code pane does not yet
+present the simulator's frame variables on this route.
+
+[Consumer qualification](../.github/workflows/llvm-consumer.yml) exercises
+the browser modules against the pinned release. The separate assembled-editor
+journey runs with `node scripts/verify-llvm-route.mjs --built` after a GUI
+build and needs network access for the explicit pack installation.
+
+### Clang symbol navigation on development builds
+
+The v0.4.0 pin uses adapter 0.7.0 and keeps these controls hidden. A build
+pinned to adapter 0.8.0 or later checks the installed Worker's capabilities
+before sending a request. The saved project's pack identity must match.
+
+Hover over a name or select **Symbol info** for its type and declaration.
+**F12** or **Definition** selects a unique definition. Use **Back** and
+**Forward** (Alt+Left and Alt+Right) to retrace up to 32 jumps. These commands
+leave source, undo history and debugger markers intact.
+
+**Inspect files** lets you select local UTF-8 sources and headers together.
+For example, if your editor includes `"calc.h"` and calls `scale(6)`, select
+`calc.h` and `calc.c` to inspect the implementation. A cross-file jump focuses
+the matching token in a read-only pane. Press Escape to return. These snapshots
+are temporary inputs for symbol queries only. The next edit, document change
+or profile switch clears them. Run, syntax checks and project saves continue
+to use the single active buffer.
+
+Choose files from a flat directory with distinct names and object stems.
+The main unit reserves the stem `editor`. C++ source siblings require a C++
+profile. Including the active buffer, the limits are 8 units, 64 files,
+1 MiB per file and 4 MiB of input. An ambiguous or missing body, invalid
+source or Clang analysis above 4 MiB yields no jump. A compiler release with
+these operations will also run the [browser comparison](../scripts/lib/llvm-navigation.mjs)
+against a two-unit compile and execution after installation and reload.
 
 ## Shared architecture
 
@@ -108,7 +237,7 @@ qualification remain separate.
 | --- | --- |
 | Authored program | [Code source document](../overlay/scratch-gui/src/lib/code-source-document.js) retains authored text, language, revision, runtime and target. Generated projections retain their source identity; switching editor languages does not authorize running a different program. |
 | Editor interactions | [CodeMirror](../overlay/scratch-gui/src/lib/codemirror-editor.jsx) owns selection, search, replacement, line navigation and execution-line presentation. [Editor state helpers](../overlay/scratch-gui/src/lib/code-editor-state.js) validate positions; invalid or stale locations clear rather than moving to another line. |
-| Language intelligence | The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js) owns snapshot and request validity. The [JavaScript console provider](../overlay/scratch-gui/src/lib/code-language-services/javascript.js) supplies bounded lexical symbols and packaged API metadata. It has no execution or debugger ownership. |
+| Language intelligence | The [language-service session](../overlay/scratch-gui/src/lib/code-language-service.js) owns snapshot and request validity. The [JavaScript](../overlay/scratch-gui/src/lib/code-language-services/javascript.js) and [Python/Skulpt](../overlay/scratch-gui/src/lib/code-language-services/python.js) providers supply bounded lexical symbols and packaged API metadata. They have no execution or debugger ownership. |
 | IDE controls | [Code IDE toolbar](../overlay/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx) presents commands, status, inspection and target details. The existing Run actions remain responsible for selecting and launching their routes. |
 | Shared debug state | [IDE session](../overlay/scratch-gui/src/lib/code-ide-session.js) provides one replaceable adapter per VM. Snapshots expose live phase, controls, supported step kinds, route and source identity. Generation checks reject commands and late inspection results from replaced sessions. |
 | Execution and teardown | The [DebugPanel adapter](../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js) delegates to the existing runner, including its scheduled `step(kind)` and panel-owned Stop. The [micro:bit pane](../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx) publishes its own runtime through the same contract. Host console workers retain their [execution-session owner](../overlay/scratch-gui/src/lib/code-execution-session.js). |
@@ -502,7 +631,9 @@ Every route must distinguish these three dimensions:
 | Route | Compiler or interpreter location | Result and execution boundary |
 | --- | --- | --- |
 | CrispBASIC interpreter | WASM runtime in the app | Runs BASIC source on the host. This does not produce board firmware or enable source debugging. |
-| CrispBASIC source generation | JavaScript compiler in the app | Emits target-specific C89/C99. In particular, `wasm32-wasi` and `wasm32-brickwright` currently produce C99 source here; a later target toolchain must build the application WASM module. |
+| CrispBASIC source generation | JavaScript compiler in the app | Emits target-specific C89/C99. The [compiled Clang profile](../overlay/scratch-gui/src/lib/llvm-wasm/llvm-basic.js) builds the generated `wasm32-wasi` C99 with the optional pack and runs it in the WASI console. The `wasm32-brickwright` exporter produces source only. |
+| [CrispLLVM v0.4.0](#c-with-crispllvm) | Optional Clang and LLD in a browser Worker | Freestanding Wasm and WASI applications run in the browser. RV32, STM32F103 and ATmega328P images run on the selected simulator. |
+| [LLVM-MOS 0.1.0](COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) | Separate optional browser Worker package | Compiles freestanding C to a 32 KiB ROM for the Eater W65C02 simulator. |
 | ACK | Packaged WASM compiler, or the selected configured route | Produces the native target artifact, such as a CP/M `.COM`. A compiler running as WASM does not make its output WASM. A packaged target/language pair does not establish an integrated machine. |
 | Cowgol | Actual locally supported WASM pipeline or configured compiler service | Produces the selected native artifact or C source. Local CP/M, optional DOS/Eater tools and hosted targets have different availability gates. |
 | Direct STC C | Selected compiler service or opted-in SDCC WASM | Produces Intel HEX for the selected STC part. Its execution owner resolves compiler choice; the route view must not promise a hosted build. |
@@ -541,7 +672,7 @@ machine-specific acceptance.
 | AVR | Uno, Nano, Mega, bare ATmega328P/168P and ATtiny require their own clock, memory, startup and transport profiles. Arduboy remains a distinct console. An Uno compiler route does not establish Mega or ATtiny support. |
 | Pico / RP2040 | Preserve MicroPython and the separate Pico BASIC firmware profiles. Distinguish SRAM images from persistent flash startup/boot2/UF2 and power-cycle evidence. Pico SDK-generated C cannot use the older SRAM-only C route. |
 | micro:bit and Calliope | Keep nRF52833/micro:bit V2, Calliope firmware and their MicroPython/PXT modes distinct. Use exact firmware and source identity; qualify simulator and physical transports separately. |
-| STM32 | F030/G030 are distinct from the F103 Blue Pill SDK profile. The BASIC `stm32f103` alias selects F103 source generation only; it does not add an F103 emulator or admit F030/G030 to that compiler profile. |
+| STM32 | The Clang STM32F103 profile runs and debugs C in LabWired. The BASIC `stm32f103` alias selects F103 source generation only. F030/G030 have separate hardware and compiler requirements. |
 | ESP8266 and ESP32 | Keep ESP8266, ESP32, ESP32-C3 and ESP32-S3 board/ISA/SDK profiles separate. The logical ESP32-S040 host is not evidence for every native ESP32 firmware path. |
 | SAMD / MakeCode | PyBadge/SAMD51, Circuit Playground Express/SAMD21, Arcade, PXT and CircuitPython have distinct runtime, firmware and loader contracts. A translated game console is different from MCU instruction emulation. |
 | RISC-V | Preserve the RV32 console's actual image handoff and Cowgol's validated ELF output. ESP32-C3 is a separate RISC-V board profile. |

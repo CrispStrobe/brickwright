@@ -16,6 +16,7 @@ const methods = [
     'runForthOnDosInterp (code) {',
     'runTclOnDosInterp (code) {',
     'async runPseudocodeOn8086 () {',
+    'deliverAssembly (detail, blink, status, runningStatus = null) {',
     'async exportI8086 (kind) {',
     '_programName () {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -33,6 +34,8 @@ function fixture (lang, code, bindings = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
+        // deliverAssembly opens the debugger for an 8086 image.
+        stcRunFor: () => null, showDebuggerOnStage: ({dispatch}) => dispatch('bw-debug-dock', 'top'),
         ...bindings
     });
     const editor = new Editor();
@@ -40,7 +43,7 @@ function fixture (lang, code, bindings = {}) {
     editor.L = {feRunning: 'Running fe', forthRunning: 'Running Forth', tclRunning: 'Running Tcl',
         feFailed: String, forthFailed: String, tclFailed: String,
         run8086Building: 'Building 8086', run8086Refused: String, run8086Failed: String,
-        run8086Built: size => `Built ${size}`, asmWarnings: () => '', export8086ComDone: size => `Saved COM ${size}`,
+        run8086Built: size => `Built ${size}`, run8086Running: size => `Running ${size}`, asmWarnings: () => '', export8086ComDone: size => `Saved COM ${size}`,
         export8086ImgDone: size => `Saved floppy ${size}`};
     editor.state = {lang, libraryTarget: 'i8086', buffers: {[lang]: code},
         driverMode: 'shim', asyncMode: false, eventsMode: false};
@@ -161,7 +164,13 @@ test('Pseudocode 8086 hands off a current COM and exports both formats', async (
     assert.equal(detail.codeRoute, editor._codeRunRoute);
     assert.equal(detail.slotId, 'com');
     assert.equal(window.__bwPendingMedia.detail, detail);
+    assert.ok(events.some(event => event.type === 'bw-settings-change' && event.detail.key === 'bw-debug-dock'),
+        'the debugger that runs the image is opened');
     assert.match(editor.state.buffers.asm, /ORG 100h/);
+    // The debugger starts the machine: "booting…" becomes "running".
+    assert.match(editor.state.status, /^Built /);
+    detail.bootCompletion.resolve();
+    assert.equal(editor.state.status, `Running ${detail.rom.length}`);
     await editor.exportI8086('com');
     await editor.exportI8086('img');
     assert.deepEqual(downloads.map(download => download.name), ['dos-demo.com', 'dos-demo.img']);

@@ -261,6 +261,19 @@ export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
     // no server); 'server' = the hosted service — full C via native gcc+picolibc
     // (`hostedTarget` 'riscv32-gcc'), or shecc hosted ('riscv32'). `preferHosted`
     // stays as an alias for 'server'.
+    // 'llvm' = the installed CrispLLVM pack's Clang/LLD (full C, no server).
+    if (route === 'llvm') {
+        const {compileRiscvWithLlvm} = await import(
+            /* webpackChunkName: "llvm-rv32" */ '../llvm-wasm/llvm-rv32.js');
+        try {
+            const r = await compileRiscvWithLlvm(source, {signal, debug: lines});
+            return {...riscvImageResult('local-llvm', r.image, r.log), llvm: r};
+        } catch (e) {
+            if (e?.name === 'AbortError') throw e;
+            throw Object.assign(new AsmRouteError(e.message, {route: 'local-llvm', target: 'riscv32',
+                reason: e.reason === 'source' || e.reason === 'image' ? 'source' : 'transport'}), {llvmResult: e.result || null});
+        }
+    }
     const wantServer = preferHosted || route === 'server';
     if (!wantServer) {
         try {
@@ -692,6 +705,9 @@ export async function compileC8086 (cSource, seams = {}) {
         bytes: image.bytes || image,
         format: image.format || 'com',
         target: 'i8086', route: 'local', org: image.org ?? 0x100,
+        // LEAVE, PUSH imm and three-operand IMUL (above): on an 8086 core they
+        // decode as other instructions and the program runs into its data.
+        variant: '80186',
         asm,
         symbols: image.symbols,
         warnings: [...(out.warnings || []), ...(image.warnings || [])],
@@ -761,6 +777,7 @@ export async function requestCBuild ({source, device}, seams = {}) {
         bytes: built.bytes, target, route: 'local', format,
         slotId: format, profile: 'dos',
         org: built.org ?? null,
+        variant: built.variant,
         asm: built.asm,
         warnings: (built.warnings || []).map(w => (typeof w === 'string' ?
             w : `${w.line ? `L${w.line}: ` : ''}${w.message}`)),

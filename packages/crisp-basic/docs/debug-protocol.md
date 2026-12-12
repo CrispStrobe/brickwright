@@ -1,7 +1,7 @@
 # CrispBASIC Source-Level Debug Protocol (v1)
 
 This opt-in, clean-room (`BSD-3-Clause`) protocol supports compiled native C99
-programs on POSIX hosts and compiled WASI applications. For a native session, compile with `compileSource(source, {target: 'native',
+programs on POSIX hosts and compiled WASI and Brickwright WebAssembly applications. For a native session, compile with `compileSource(source, {target: 'native',
 debug: true})`, build the emitted C, then launch it using
 `createCompiledDebugSession(executable)`. The package exports the controller
 from `@crispstrobe/crispbasic/compiled-native/debug` and the validators/encoder
@@ -17,6 +17,9 @@ can be combined with debugging.
 
 ## Compiled WASI debugger
 
+Both `wasm32-wasi` and `wasm32-brickwright` support this callback.
+A module importing Brickwright simulation functions still requires
+an explicit simulation host or a worker simulation descriptor.
 Build a console program with the WASI SDK or Emscripten. The CLI and
 `compileSource(source, {target: 'wasm32-wasi', debug: true})` use the same
 statement hooks as the native compiler.
@@ -80,13 +83,31 @@ accepts synchronous callbacks. The console debugger supports scalar inspection
 and breakpoint updates. Live pause, aggregate inspection and combined
 interactive graphics are available through other debug hosts.
 
-The instrumented module uses two function imports in `crispbasic_debug`.
+The console transport uses two function imports in `crispbasic_debug`.
 `write(ptr, len)` delivers ASCII JSON fragments, with LF terminating an event
 of at most 1 MiB. `read_command(ptr, capacity)` fills the guest buffer with
 one NUL-terminated command and returns its length excluding the terminator.
 Both pointers and lengths are wasm32 integers. The import signatures are
 `(i32, i32) -> void` and `(i32, i32) -> i32`, respectively.
 Program stdout and stderr retain their ordinary byte streams.
+
+### Mixed Electron statements and 6502 calls
+
+Compiling with both `debug: true` and `assembler: 'nmos6502'` adds
+`crispbasic_debug.probe(line: i32) -> i32`. The hook polls the physical
+source line inside the worker. This lets a user change breakpoints or
+request a BASIC step from a paused CPU instruction. A nonzero reply
+requests the existing pause event. With the ordinary `onDebug` callback
+the probe returns zero and normal command handling continues.
+
+Use [the session adapter](../examples/assembler/ELECTRON-COMPILED.md#step-from-basic-into-usr)
+for an editor. Internally the runner uses `mixedDebug: true` with
+`onElectronStop` and handles the debug events inside the worker. This mode
+owns the debugger command stream and excludes a second `onDebug` callback.
+A BASIC stop collects scalars, array names, bounds and bounded previews
+before publishing one frame with the screen and RAM. Indexed reads keep
+the same WebAssembly stack suspended. The worker needs cross-origin
+isolation in a browser.
 
 ## Command-line debugger
 
@@ -436,4 +457,4 @@ and managed file-cache flushing. The dedicated ASan/UBSan test remains a
 required compiler test on POSIX hosts; ordinary probes do not replace sanitizer
 qualification. The native pipe controller requires POSIX. Run `npm run test:compiled-wasm:debug`
 with Emscripten or a WASI SDK and Playwright’s Chromium, Firefox and WebKit
-to exercise the compiled WASI worker from a real BASIC source file.
+to exercise both compiled workers from real BASIC listings.

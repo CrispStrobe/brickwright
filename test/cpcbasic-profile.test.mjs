@@ -20,17 +20,19 @@ test('the pinned CPCBasic files and license match their recorded SHA-256', async
     }
 });
 
-test('CPCBasic appears in the in-app execution matrix and in other machines’ profile choices', () => {
+test('CPCBasic belongs to the Amstrad CPC 6128 and is an other-machine choice everywhere else', () => {
     const findProfile = device => basicProfileChoices(device).find(profile => profile.id === 'cpcbasic');
-    assert.equal(basicProfileCompatible(findProfile(null), null), true);
+    assert.equal(findProfile(null).device, 'cpc6128');
+    assert.equal(basicProfileCompatible(findProfile(null), null), false);
     assert.deepEqual(standaloneBasicDrafts({basic: 'PRINT "BBC"', cpcbasic: '10 PRINT "CPC"'}),
         {cpcbasic: '10 PRINT "CPC"'});
     const options = {remoteImages: false, remoteToolchains: false};
-    assert.ok(codeLanguageRoutes('basic', null, options).some(route => route.id === 'cpcbasic' && route.available));
+    assert.ok(!codeLanguageRoutes('basic', null, options).some(route => route.id === 'cpcbasic'));
+    assert.ok(codeLanguageRoutes('basic', 'cpc6128', options).some(route => route.id === 'cpcbasic' && route.available));
     for (const {id} of codeProfileMachines.filter(machine => machine.id)) {
         assert.ok(findProfile(id), id);
-        assert.equal(basicProfileCompatible(findProfile(id), id), false, id);
-        assert.ok(!codeLanguageRoutes('basic', id, options).some(route => route.id === 'cpcbasic'), id);
+        assert.equal(basicProfileCompatible(findProfile(id), id), id === 'cpc6128', id);
+        assert.equal(codeLanguageRoutes('basic', id, options).some(route => route.id === 'cpcbasic'), id === 'cpc6128', id);
     }
 });
 
@@ -110,7 +112,7 @@ test('the CPCBasic catalog contains exactly the qualified examples', () => {
 for (const [id, expected] of Object.entries(catalogCases)) {
     test(`CPCBasic example ${id} executes`, {timeout: 7000}, async () => {
         const example = examples.find(item => item.id === 'basic-cpcbasic-' + id);
-        assert.equal(example.machine, null);
+        assert.equal(example.machine, 'cpc6128');
         const messages = await runBasic(example.source, expected.answers);
         assert.equal(messages.at(-1).type, 'done', messages.at(-1).text);
         if (expected.output) {

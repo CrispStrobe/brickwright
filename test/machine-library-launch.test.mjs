@@ -912,7 +912,7 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
 test('Code runs the GW-BASIC profile and discards an obsolete floppy download', async () => {
     const source = readPseudocodeImporterSource();
     const methods = ['async selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
-        'async runBasic () {', 'async runGuestBasic (source, profile) {']
+        'async runBasic () {', 'async runGuestBasic (source, profile) {', 'closeCrispBasicScreen () {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const calls = [];
     const config = {};

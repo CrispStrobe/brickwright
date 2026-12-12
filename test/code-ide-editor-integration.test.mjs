@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {basic6502Cpu} from '../overlay/scratch-gui/src/lib/basic-6502-profiles.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../overlay/scratch-gui/src/lib/code-ide-routes.js';
 import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -38,7 +39,7 @@ const Toolbar = () => null, EditTools = () => null, IdeStyle = () => null;
 const createEditorClass = new Function('React', 'codeIdeOwnsRoute', 'codeIdeSessionFor', 'codeIdeRouteSummary',
     'CodeIdeDebugControls', 'CodeIdeEditTools', 'CodeIdeStyle', 'pickLocale', 'ACK_SOURCE_LANGUAGES', 'runCodeActionFromFlag', 'recordDiagnostic',
     'showCircuitDebugger', 'remoteToolchainsAllowed', 'remoteMachineImagesAllowed', 'RISCV_CC_ENDPOINT',
-    'window', 'navigator', 'CustomEvent', 'DEVICE_BY_ID', `${generated}\nreturn Editor;`);
+    'window', 'navigator', 'CustomEvent', 'DEVICE_BY_ID', 'basic6502Cpu', `${generated}\nreturn Editor;`);
 
 const deferred = () => {
     let resolve;
@@ -53,7 +54,7 @@ function fixture ({vm = {runtime: {bwCodeRunRoute: {}}}, state = {}, policy = {r
     class DetailEvent extends Event {constructor (name, options) {super(name); this.detail = options.detail;}}
     const Editor = createEditorClass(React, codeIdeOwnsRoute, codeIdeSessionFor, codeIdeRouteSummary,
         Toolbar, EditTools, IdeStyle, locale => /^de/i.test(locale || '') ? 'de' : 'en', ACK_SOURCE_LANGUAGES, runCodeActionFromFlag, () => {}, () => calls.push('open-debugger'),
-        () => policy.remote, () => policy.images, 'https://compiler.example/compile', window, {}, DetailEvent, {});
+        () => policy.remote, () => policy.images, 'https://compiler.example/compile', window, {}, DetailEvent, {}, basic6502Cpu);
     const editor = new Editor();
     editor.props = {vm, locale: 'en', isVisible: true};
     editor.state = {lang: 'basic', basicProfile: 'bbc', pythonRunProfile: null, buffers: {basic: 'PRINT 1'},
@@ -295,6 +296,22 @@ test('pending inspection cannot publish after authored source is edited and reve
     } finally { completion.resolve(null); f.close(); }
 });
 
+test('all inline BASIC processors route F5, F10, F11 and Shift+F5 to their own debugger', () => {
+    for (const basicProfile of ['bbc6502', 'bbcw65c02', 'bbcz80asm']) {
+        const f = fixture({state: {basicProfile}});
+        const {editor, calls} = f;
+        try {
+            editor.commandBasic6502 = command => calls.push(command);
+            editor.stopBasic6502 = () => calls.push('stop');
+            for (const event of [key('F5'), key('F10'), key('F11'), key('F5', {shiftKey: true})]) {
+                editor.onCodeIdeKeyDown(event);
+                assert.equal(event.prevents, 1);
+            }
+            assert.deepEqual(calls, ['continue', 'basic', 'step', 'stop']);
+        } finally { f.close(); }
+    }
+});
+
 test('keyboard commands respect editor focus, modifiers, capability and the committed Run route', async () => {
     const f = fixture(), {editor} = f;
     try {
@@ -498,7 +515,7 @@ test('the Code top bar steps its overflow tier by what actually overflows', asyn
         ${codeEditorMethod(source, 'fitCodeBar () {')} }`)(FakeResizeObserver);
     // The scrolling part of the bar needs 900 px at tier 0, 780 at tier 1, 640 at tier 2;
     // the bar is 40 px wider than its scroller (the fixed trailing actions sit outside it).
-    const needs = [900, 780, 640];
+    const needs = [900, 780, 640, 780];
     let width = 1400;
     const host = Object.assign(new Host(), {state: {codeBarTier: 0}, renders: 0,
         setState (patch) { this.renders++; Object.assign(this.state, patch); }});
@@ -517,7 +534,8 @@ test('the Code top bar steps its overflow tier by what actually overflows', asyn
         width = next;
         for (let i = 0; i < 4; i++) observers[0].callback([]);
     };
-    for (const [next, tier] of [[1400, 0], [940, 0], [938, 1], [820, 1], [818, 2], [400, 2], [820, 1], [940, 0]]) {
+    for (const [next, tier] of [[1400, 0], [940, 0], [938, 1], [820, 1], [818, 2], [400, 2],
+        [132, 2], [120, 3], [131, 3], [132, 2], [820, 1], [940, 0]]) {
         settle(next);
         assert.equal(host.state.codeBarTier, tier, `${next}px`);
     }

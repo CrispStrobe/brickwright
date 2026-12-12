@@ -24,6 +24,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {packageSourceRoot} from './helpers/package-source.mjs';
+import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixtures = JSON.parse(readFileSync(
@@ -84,3 +85,42 @@ test('mega02-adc-print prints a reading every second -- it printed NOTHING befor
         `${lines.length} lines in 3 s: ${JSON.stringify(serial().slice(0, 60))}`);
     assert.ok(lines.every(l => /^\d+$/.test(l)), `each line is an ADC reading: ${JSON.stringify(lines)}`);
 });
+
+for (const filename of ['circuit.json', 'circuit-flat.json']) {
+    const loadBench = async id => {
+        const {Circuit} = await loadCircuitModel(REPO);
+        const data = JSON.parse(readFileSync(path.join(REPO, 'overlay/scratch-gui/examples', id, filename), 'utf8'));
+        const circuit = Circuit.fromJSON(data);
+        assert.equal(circuit.netlistError, null, `${id}/${filename}`);
+        circuit.setPower(true);
+        return circuit;
+    };
+
+    test(`Mega external LEDs follow every authored output after loading ${filename}`, async () => {
+        for (const [id, pins] of [['mega01-blink', ['d13']],
+            ['mega03-port-current', Array.from({length: 8}, (_, bit) => `d${22 + bit}`)]]) {
+            const circuit = await loadBench(id);
+            for (const pin of pins) circuit.setPin(pin, 'pushpull', false);
+            for (const [index, pin] of pins.entries()) {
+                circuit.setPin(pin, 'pushpull', true);
+                circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+                assert.deepEqual(circuit.board.getLeds().filter(led => circuit.board.ledBrightnessNow(led) > 0.02),
+                    [`led${index + 1}`], `${id}: ${pin}`);
+                circuit.setPin(pin, 'pushpull', false);
+                circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+                assert.ok(circuit.board.getLeds().every(led => circuit.board.ledBrightnessNow(led) <= 0.02),
+                    `${id}: ${pin} off`);
+            }
+        }
+    });
+
+    test(`Mega A9 follows the potentiometer after loading ${filename}`, async () => {
+        const circuit = await loadBench('mega02-adc-print');
+        for (const position of [0.2, 0.5, 0.8]) {
+            circuit.board.setControl('pot1', position);
+            circuit.advanceTo(circuit.board.timeNs + 50_000_000n);
+            const volts = circuit.board.readAnalog('a9');
+            assert.ok(Math.abs(volts - position * 5) < 0.05, `A9 at ${position}: ${volts} V`);
+        }
+    });
+}

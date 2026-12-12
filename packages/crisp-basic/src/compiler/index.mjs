@@ -15,6 +15,9 @@ import {isCompactTarget} from './compact-platforms.mjs';
 import {parseIndirectCall, parseRoutineReference, isIndirectNode, collectRoutines, routineAddressExpression, indirectCall,
     routineTable, routineRuntime} from './routines.mjs';
 import {evalPrelude, evalRuntime, readsEvalAccumulator} from './eval.mjs';
+import {prepareAssembly, parseAssemblyItem, guestStatement, parseGuestMemory, parseGuestCall, guestInvocation, guestCall, guestRead, guestStore} from './assembly.mjs';
+import {guestRuntime} from './guest-runtime.mjs';
+import {guestVersions} from '../assembler/format.mjs';
 import {hostRoutineRuntime} from './host-routines.mjs';
 import {LIBRARY_LINE_BASE, libraryUnitOf, linkLibraries, selectSegments, LinkRetry, installKey, libraryFileName} from './linkage.mjs';
 
@@ -278,6 +281,11 @@ function tokenize(prepared, {dataExpression = false, lowercase = false} = {}) {
     for (let recordIndex = 0; recordIndex < prepared.lines.length; recordIndex++) {
         const record = prepared.lines[recordIndex];
         const {text, line, basicLine} = record;
+        if (record.assemblyTokens) {
+            if (pendingContinuation) throw new CompileError('Continuation into assembler', pendingContinuation, prepared.filename);
+            result.push(...record.assemblyTokens, {kind: 'eol', value: '\n', line, basicLine, column: text.length + 1});
+            continue;
+        }
         let i = 0;
         const add = (kind, value, column) => {
             result.push({kind, value, line, basicLine, column: column + 1});
@@ -676,11 +684,12 @@ function expressionTypes(node, functionTypes = null) {
     // EVAL's result type is the evaluated text's, known only at run time.
     if (node.kind === 'eval') return NUMBER_RESULT | STRING_RESULT;
     if (node.kind === 'string' || node.kind === 'report-string' || node.kind === 'time-string' || (node.kind === 'file-query' && node.op === 'GET$')) return STRING_RESULT;
-    if (['number', 'constant', 'err-code', 'err-line', 'crc16-byte', 'circuit-call', 'calendar-days', 'ceildiv-call', 'gcd-call', 'bcd_decode-call', 'isqrt-call', 'popcount16-call', 'search-scalar', 'sort-scalar', 'crc8-byte', 'q8-mul', 'base64-call', 'base64_encode-call', 'hex_encode-call', 'ini-call', 'json-call', 'hex-pair', 'prng-next',
+    if (['number', 'constant', 'err-code', 'err-line', 'crc16-byte', 'circuit-call', 'circuit-named', 'calendar-days', 'ceildiv-call', 'gcd-call', 'bcd_decode-call', 'isqrt-call', 'popcount16-call', 'search-scalar', 'sort-scalar', 'crc8-byte', 'q8-mul', 'base64-call', 'base64_encode-call', 'hex_encode-call', 'ini-call', 'json-call', 'hex-pair', 'prng-next',
         'graphics-width', 'file-open', 'file-query', 'memory-value',
         'sys-address', 'sys-variable', 'vdu-pointer', 'vdu-address', 'struct-size', 'struct-value', 'struct-offset', 'struct-member-address'].includes(node.kind)) return NUMBER_RESULT;
     if (node.kind === 'array-query' || node.kind === 'struct-array-query') return NUMBER_RESULT;
-    if (node.kind === 'raw-peek') return node.type >= 128 ? STRING_RESULT : NUMBER_RESULT;
+    if (node.kind === 'guest-call') return NUMBER_RESULT;
+    if (node.kind === 'raw-peek' || node.kind === 'guest-peek') return node.type >= 128 ? STRING_RESULT : NUMBER_RESULT;
     if (node.kind === 'raw-address' || node.kind === 'raw-ptr') return NUMBER_RESULT;
     if (node.kind === 'routine-address' || node.kind === 'indirect-call') return NUMBER_RESULT;
     if (node.kind === 'array-reduce')
@@ -765,7 +774,7 @@ function endsInlineStatement(statement, terminalKinds) {
 }
 
 class Parser {
-    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibCircuit = false, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
+    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibCircuit = false, circuitApi = null, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
         allowCrispLibPrng = false, allowCrispLibHex = false, allowCrispLibJson = false, allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibBase64Encode = false, allowCrispLibHexEncode = false, allowCrispLibQ8 = false, allowCrispLibCRC8 = false,
         rejectDataStructures = false, memoryRefusal = defaultMemoryRefusal, sysRefusal = defaultSysRefusal, nativeHost = false,
         chainRefusal = defaultChainRefusal, link = null, lowercase = false} = {}) {
@@ -786,6 +795,7 @@ class Parser {
         // BASIC line -> description for later records of ELSE-tail and WHEN
         // joins. Entering one directly makes the reference join forward.
         this.continuedEntryGuards = new Map(this.tokens.flatMap(t => t.continuedEntryGuards ?? []));
+        this.guest = !!prepared.assemblyLabels;
         this.dataExpression = dataExpression;
         this.hasUnclosedDataArray = false;
         this.recover = dataExpression ? null : recoverySink;
@@ -794,6 +804,7 @@ class Parser {
         this.allowFileIO = allowFileIO;
         this.allowCrispLibCRC16 = allowCrispLibCRC16;
         this.allowCrispLibCircuit = allowCrispLibCircuit;
+        this.circuitApi = circuitApi;
         this.allowCrispLibSearch = allowCrispLibSearch;
         this.allowCrispLibCalendar = allowCrispLibCalendar;
         this.allowCrispLibCeildiv = allowCrispLibCeildiv;
@@ -1630,7 +1641,9 @@ class Parser {
             this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
         if (!this.dataExpression && t.kind === 'keyword' && t.value === 'PTR' && this.tokens[this.i + 1]?.value === '(')
             return parsePtr(this);
-        if (!this.dataExpression && t.kind === 'operator' && rawUnaryOperators.has(t.value)) return parseRawUnary(this);
+        if (this.guest && this.take('USR')) return {kind: 'guest-call', target: this.primary(), t};
+        if (!this.dataExpression && t.kind === 'operator' && rawUnaryOperators.has(t.value))
+            return this.guest ? parseGuestMemory(this) : parseRawUnary(this);
         if (!this.dataExpression && t.kind === 'operator' && t.value === '^' && this.tokens[this.i + 1]?.kind === 'sysvar' &&
             Object.hasOwn(VDU_STRUCTURES, this.tokens[this.i + 1].value)) {
             // ^@vdu.l.x%: the member's renderer address.
@@ -1977,6 +1990,17 @@ class Parser {
             this.hasCrispLibSearch = true;
             return {kind: 'search-scalar', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
         }
+        if (t.kind === 'name' && !this.dataExpression && this.circuitApi?.has(t.value)) {
+            const signature = this.circuitApi.get(t.value);
+            this.i++;
+            const args = this.take('(') ? this.list(')', () => this.expression()) : [];
+            if (args.length !== signature.length)
+                this.error(`${t.value} expects ${signature.length} argument(s)`, t, 'arity');
+            if (signature.endsWith('s') && args.at(-1).kind !== 'string')
+                this.error(`${t.value} requires a text literal in the compact profile`, args.at(-1).t, 'type');
+            this.hasCrispLibNamedCircuit = true;
+            return {kind: 'circuit-named', name: t.value, signature, args, endLine: this.tokens[this.i - 1].line, t};
+        }
         if (t.kind === 'name' && t.value === 'FNclcircuit' && this.allowCrispLibCircuit && !this.dataExpression) {
             this.i++;
             this.expect('(');
@@ -2029,7 +2053,9 @@ class Parser {
             const args = hasArgs ? this.list(')', () => isCall ? this.callArgument() : this.expression()) : [];
             if (isCall)
                 return {kind: 'call', name: t.value, paren: hasArgs, args, endLine: this.tokens[this.i - 1].line, t};
-            return parseRawInfix(this, {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t});
+            const variable = {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t};
+            if (this.guest && (this.is('?') || this.is('!'))) return parseGuestMemory(this, variable);
+            return parseRawInfix(this, variable);
         }
         // Numeric DATA is interpreted only when READ executes. Keep a
         // malformed primary in the expression so earlier reads/arithmetic
@@ -2602,6 +2628,10 @@ class Parser {
     }
     parseStatement() {
         const t = this.token;
+        if (t.kind === 'guest-asm') return parseAssemblyItem(this);
+        if (this.guest && this.take('CALL')) return parseGuestCall(this, t);
+        if (this.guest && t.kind === 'operator' && rawUnaryOperators.has(t.value))
+            return parseRawStore(this, parseGuestMemory(this), t);
         if (this.is('SPC') || this.is('TAB'))
             this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
         if (t.continued && !(t.continuedBlockIf || t.continuedInlineIf || t.continuedEndprocChain || t.continuedElseTail || t.continuedSys || t.kind === 'name' ||
@@ -3161,7 +3191,11 @@ class Parser {
                 }
                 const v = this.variable();
                 if (!v.indices && !this.endStatement() && !this.is(',')) {
-                    variables.push(parseRawDim(this, v));
+                    if (this.guest) {
+                        if (v.kind !== 'variable' || /[$&]$/.test(v.name) || this.is('LOCAL'))
+                            this.error('Guest DIM needs a numeric scalar and a size', v.t, 'asm-dim');
+                        variables.push({kind: 'guest-dim', variable: v, size: this.expression(), t: v.t});
+                    } else variables.push(parseRawDim(this, v));
                     continue;
                 }
                 if (!v.indices)
@@ -3466,6 +3500,8 @@ class Parser {
         if (this.token.kind === 'name' || this.is('TIME')) {
             const variable = this.variable(true, true, true);
             if (variable.kind === 'variable') {
+                if (this.guest && (this.is('?') || this.is('!')))
+                    return parseRawStore(this, parseGuestMemory(this, variable), t);
                 const infix = parseRawInfix(this, variable);
                 if (infix !== variable) return parseRawStore(this, infix, t);
             }
@@ -4110,7 +4146,13 @@ class Generator {
                 return this.temp('cb_integer_value(0)');
             case 'fn-entry':
                 return this.temp(`cb_integer_value(cb_fn_entry(${this.expression(e.index)}))`);
+            case 'guest-call':
+                return this.temp('cb_integer_value(' + guestCall(this, e) + ')');
+            case 'guest-peek':
+                return guestRead(this, e);
             case 'variable':
+                if (this.assemblyOperand && e.indices === null && this.prepared.assemblyLabels.has(e.name))
+                    return this.temp('cb_guest_symbol(&' + this.name(e) + ')');
                 // DATA's un-tokenized names use the ordinary read path. An
                 // unknown name must fail before subscript evaluation without
                 // creating the null symbol produced by a declaration/write.
@@ -5448,6 +5490,12 @@ class Generator {
                 this.emit(`cb_call(${target}, ${items.length ? parameters : 'NULL'}, ${items.length}u, cb_as_int32(cb_raw_current(&${this.name({name: 'C%', indices: null})})));`);
                 break;
             }
+            case 'guest-asm':
+                guestStatement(this, s);
+                break;
+            case 'guest-call':
+                guestInvocation(this, s);
+                break;
             case 'assembler': {
                 const pc = this.name({name: 'P%', indices: null}), high = this.name({name: 'Q%', indices: null});
                 for (const item of s.items) {
@@ -5586,6 +5634,12 @@ class Generator {
                             this.emit(`cb_struct_release(${built});`);
                         }
                         if (pending) this.emit(`${owner}.kind = 0; cb_pending_top = ${pending}.prev;`);
+                        continue;
+                    }
+                    if (v.kind === 'guest-dim') {
+                        const p = this.pointer(v.variable);
+                        this.emit('cb_set(' + p + ', cb_integer_value(cb_guest_alloc(cb_guest_int(' +
+                            this.expression(v.size) + '))));');
                         continue;
                     }
                     if (v.kind === 'raw-dim') {
@@ -5759,7 +5813,8 @@ class Generator {
                 break;
             }
             case 'raw-store':
-                rawStore(this, s);
+                if (s.target.kind === 'guest-peek') guestStore(this, s);
+                else rawStore(this, s);
                 break;
             case 'install': {
                 const path = this.expression(s.path);
@@ -6402,16 +6457,35 @@ class Generator {
             }
             debugSetup += 'cb_debug_init(cb_debug_vars, cb_debug_arrays); ';
         }
+        // A MOS guest and BASIC share the same host streams. Never let libc
+        // read ahead past an INPUT or buffer PRINT behind a direct OSWRCH.
+        const ioSetup = this.parser.guest && this.prepared.assembler !== 'z80'
+            ? 'setvbuf(stdin, NULL, _IONBF, 0); setvbuf(stdout, NULL, _IONBF, 0); ' : '';
         return [
             ...declarations,
             ...prototypes,
             ...this.lines,
             this.parser.hasHostValues
-                ? `int main(int argc, char **argv) { cb_os_argc = argc; cb_os_argv = argv; cb_platform_init(); ${this.parser.readsUserDirectory ? 'cb_host_startup(); ' : ''}${debugSetup}cb_program(); return 0; }`
-                : `int main(void) { cb_platform_init(); ${debugSetup}cb_program(); return 0; }`,
+                ? `int main(int argc, char **argv) { cb_os_argc = argc; cb_os_argv = argv; ${ioSetup}cb_platform_init(); ${this.parser.readsUserDirectory ? 'cb_host_startup(); ' : ''}${debugSetup}cb_program(); return 0; }`
+                : `int main(void) { ${ioSetup}cb_platform_init(); ${debugSetup}cb_program(); return 0; }`,
             ''
         ].join('\n');
     }
+}
+
+function circuitApiSignatures(api, enabled) {
+    if (api === null) return null;
+    if (!enabled) throw new TypeError('circuitApi requires allowCrispLibCircuit');
+    if (api.schemaVersion !== 1 || typeof api.functions !== 'object' ||
+        api.functions === null || Array.isArray(api.functions))
+        throw new TypeError('Invalid CrispLib Circuit API manifest');
+    const functions = new Map(Object.entries(api.functions));
+    for (const [name, signature] of functions) {
+        if (!/^FNCircuit[A-Z][A-Za-z0-9]*$/.test(name) ||
+            typeof signature !== 'string' || !/^i{0,6}s?$/.test(signature))
+            throw new TypeError(`Invalid CrispLib Circuit API signature for ${name}`);
+    }
+    return functions;
 }
 
 /** Parse once for CrispBASIC's independent target code generators.
@@ -6419,11 +6493,13 @@ class Generator {
  * an object keyed by '@lib$/<file>' (INSTALL @lib$ + "<name>") or '<file>'
  * (INSTALL "<name>"), after the reference's ".bbc" extension rule, whose
  * values are {filename, source, sha256} with the SHA-256 of the file bytes
- * the source was decoded from. */
-export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibCircuit = false, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
+ * the source was decoded from.
+ * With `allowCrispLibCircuit`, `circuitApi` accepts the SDK's versioned
+ * manifest for integer calls and counted text literals in compact output. */
+export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibCircuit = false, circuitApi = null, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
     allowCrispLibPrng = false, allowCrispLibHex = false, allowCrispLibJson = false, allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibBase64Encode = false, allowCrispLibHexEncode = false, allowCrispLibQ8 = false, allowCrispLibCRC8 = false,
     memoryRefusal = defaultMemoryRefusal, sysRefusal = defaultSysRefusal, chainRefusal = defaultChainRefusal, nativeHost = false,
-    libraries = null} = {}) {
+    libraries = null, assembler = null} = {}) {
     if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
     if (typeof allowCrispLibCircuit !== 'boolean') throw new TypeError('allowCrispLibCircuit must be a boolean');
     if (typeof allowCrispLibCRC16 !== 'boolean') throw new TypeError('allowCrispLibCRC16 must be a boolean');
@@ -6445,9 +6521,15 @@ export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO 
     if (typeof allowCrispLibBcdDecode !== 'boolean') throw new TypeError('allowCrispLibBcdDecode must be a boolean');
     if (typeof allowCrispLibPopcount16 !== 'boolean') throw new TypeError('allowCrispLibPopcount16 must be a boolean');
     const prepared = prepareSource(source, {filename});
+    if (assembler !== null) {
+        if (!['nmos6502', 'w65c02', 'z80'].includes(assembler)) throw new TypeError('Unknown assembler profile');
+        if (libraries !== null) throw new TypeError('Guest assembly does not support linked libraries');
+        prepareAssembly(prepared, tokenize, CompileError, assembler);
+    }
     const link = linkLibraries(prepared, libraries, tokenize);
     linkContext = link;
-    const parserOptions = {allowFileIO, allowCrispLibCRC16, allowCrispLibCircuit, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
+    const parserOptions = {allowFileIO, allowCrispLibCRC16, allowCrispLibCircuit,
+        circuitApi: circuitApiSignatures(circuitApi, allowCrispLibCircuit), allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
         allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibBase64Encode, allowCrispLibHexEncode, allowCrispLibQ8, allowCrispLibCRC8, memoryRefusal, sysRefusal, chainRefusal, nativeHost, link};
     const forced = new Set();
     for (;;) {
@@ -6457,6 +6539,7 @@ export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO 
             const reserved = discovery.definitions.find(def =>
                 (allowCrispLibCRC16 && def.name === 'FNclcrc16') ||
                 (allowCrispLibCircuit && def.name === 'FNclcircuit') ||
+                parserOptions.circuitApi?.has(def.name) ||
                 (allowCrispLibPrng && def.name === 'FNclprngnext') ||
                 (allowCrispLibCRC8 && def.name === 'FNclcrc8') ||
                 (allowCrispLibCalendar && ['FNcldaysinmonth', 'FNcldatevalid'].includes(def.name)) ||
@@ -6501,6 +6584,17 @@ export function compileSource(source, options = {}) {
         linkContext = null;
     }
 }
+// The refusal names the construct, why the route cannot run it and where it
+// does run, instead of a bare "file:line:col: interactive graphics" message.
+function graphicsRefusal(token, target) {
+    const word = typeof token?.value === 'string' && /^[A-Za-z*]/.test(token.value) ? token.value.toUpperCase().replace(/\($/, '') : 'this statement';
+    const what = /^(INKEY|GET)/.test(word) ? 'reads the keyboard while the program runs' :
+        /^(SOUND|ENVELOPE)/.test(word) ? 'plays sound' : 'uses the graphics screen or window';
+    const route = target === 'native' ? 'the native C99 target without allowNativeGraphics' : `the ${target} target`;
+    return `${word} ${what}; interactive graphics require a WASM application or an opted-in native C99 application ` +
+        `and a graphics host, and ${route} compiles to a text console. Compile for wasm32-wasi or wasm32-brickwright, ` +
+        'opt in with allowNativeGraphics on native, or run the source in the BBCSDL interpreter (crispbasic bundle)';
+}
 function compileLinkedSource(
     source,
     {
@@ -6511,6 +6605,7 @@ function compileLinkedSource(
         allowNativeGraphics = false,
         allowCrispLibCRC16 = false,
         allowCrispLibCircuit = false,
+        circuitApi = null,
         allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false,
         allowCrispLibSort = false,
         allowCrispLibPrng = false,
@@ -6518,35 +6613,38 @@ function compileLinkedSource(
         allowCrispLibJson = false,
         allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibBase64Encode = false, allowCrispLibHexEncode = false, allowCrispLibQ8 = false, allowCrispLibCRC8 = false,
         debug = false,
+        assembler = null,
         libraries = null
     } = {}
 ) {
     // The standard WASI and Brickwright hosts intentionally have no filesystem
     // ABI. Cross-target emission is not filesystem execution qualification.
-    const wasmFileTarget = target === 'wasm32-wasi' || target === 'wasm32-brickwright';
-    const hostedFileTarget = target === 'native' || wasmFileTarget;
+    const wasmTarget = target === 'wasm32-wasi' || target === 'wasm32-brickwright';
+    if (assembler !== null && (!['nmos6502', 'w65c02', 'z80'].includes(assembler) || !wasmTarget || numericProfile !== 'binary64'))
+        throw new TypeError('Guest assembly requires nmos6502, w65c02 or z80 and a compiled WASM binary64 target');
+    const hostedTarget = target === 'native' || wasmTarget;
     if (typeof allowFileIO !== 'boolean') throw new TypeError('allowFileIO must be a boolean');
-    const enableFileIO = allowFileIO && hostedFileTarget && numericProfile !== 'portable-integer';
+    const enableFileIO = allowFileIO && hostedTarget && numericProfile !== 'portable-integer';
     if (typeof allowNativeGraphics !== 'boolean') throw new TypeError('allowNativeGraphics must be a boolean');
     if (allowNativeGraphics && (target !== 'native' || numericProfile === 'portable-integer'))
         throw new TypeError('allowNativeGraphics requires the native target with a C99 numeric profile');
     if (typeof debug !== 'boolean') throw new TypeError('debug must be a boolean');
-    if (debug && (!['native', 'wasm32-wasi'].includes(target) || numericProfile === 'portable-integer'))
-        throw new TypeError('debug requires the native or wasm32-wasi target with a C99 numeric profile');
+    if (debug && (!hostedTarget || numericProfile === 'portable-integer'))
+        throw new TypeError('debug requires native, wasm32-wasi or wasm32-brickwright with a C99 numeric profile');
     if (debug && allowNativeGraphics)
         throw new TypeError('debug and native graphics require separate pipe hosts and cannot be combined');
     if (typeof allowCrispLibCircuit !== 'boolean') throw new TypeError('allowCrispLibCircuit must be a boolean');
+    if (circuitApi !== null && !allowCrispLibCircuit) throw new TypeError('circuitApi requires allowCrispLibCircuit');
     if (allowCrispLibCircuit && numericProfile !== 'portable-integer')
         throw new TypeError('allowCrispLibCircuit requires the portable-integer numeric profile');
     const enableNativeGraphics = allowNativeGraphics;
     if (numericProfile === 'portable-integer') {
-        const parsed = parseCompilerSource(source, {filename, allowFileIO: false, allowCrispLibCRC16, allowCrispLibCircuit, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
+        const parsed = parseCompilerSource(source, {filename, allowFileIO: false, allowCrispLibCRC16, allowCrispLibCircuit, circuitApi, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
             allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibBase64Encode, allowCrispLibHexEncode, allowCrispLibQ8, allowCrispLibCRC8,
             memoryRefusal: memoryRefusalFor(target, numericProfile),
             sysRefusal: sysRefusalFor(target, numericProfile, false), chainRefusal: chainRefusalFor(target, false)});
         if (parsed.parser.graphicsToken)
-            parsed.parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
-                parsed.parser.graphicsToken, 'unsupported-graphics-target');
+            parsed.parser.error(graphicsRefusal(parsed.parser.graphicsToken, target), parsed.parser.graphicsToken, 'unsupported-graphics-target');
         return generateCompactC({...parsed, target, numericProfile});
     }
     if (isCompactTarget(target)) throw new TypeError(`${target} requires the explicitly bounded portable-integer numeric profile`);
@@ -6558,7 +6656,7 @@ function compileLinkedSource(
         allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibBase64Encode, allowCrispLibHexEncode, allowCrispLibQ8, allowCrispLibCRC8,
         memoryRefusal: memoryRefusalFor(target, numericProfile), nativeHost: target === 'native',
         sysRefusal: sysRefusalFor(target, numericProfile, enableNativeGraphics),
-        chainRefusal: chainRefusalFor(target, enableNativeGraphics), libraries});
+        chainRefusal: chainRefusalFor(target, enableNativeGraphics), libraries, assembler});
     const platform = compilerPlatform(target, {graphicsEvents: Boolean(enableNativeGraphics && parser.graphicsToken && parser.hasEvents)});
     if (debug && parser.hasLibraries)
         parser.error('debug sessions do not cover linked libraries', main.find(statement => statement.kind === 'install')?.t ?? parser.tokens[0],
@@ -6568,11 +6666,10 @@ function compileLinkedSource(
     if (wideNumericMember) parser.error(wideRefusal, wideNumericMember, 'target-precision');
     if (parser.timeStringToken && target !== 'native')
         parser.error('TIME$ requires a hosted native target with a wall clock', parser.timeStringToken, 'unsupported-syntax');
-    if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
-        parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
-            parser.graphicsToken, 'unsupported-graphics-target');
-    if (debug && target === 'wasm32-wasi' && parser.graphicsToken)
-        parser.error('the WASI debugger does not support interactive graphics', parser.graphicsToken, 'unsupported-graphics-target');
+    if (parser.graphicsToken && !wasmTarget && !enableNativeGraphics)
+        parser.error(graphicsRefusal(parser.graphicsToken, target), parser.graphicsToken, 'unsupported-graphics-target');
+    if (debug && wasmTarget && parser.graphicsToken && assembler !== 'nmos6502')
+        parser.error('debugging interactive graphics requires the nmos6502 assembler and a live Electron host', parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile, {debug}),
         body = generator.build(main);
     // MinGW can default to UCRT stdio even with -std=c99. The profiles that
@@ -6598,7 +6695,7 @@ function compileLinkedSource(
         '#endif', '#endif', ''
     ].join('\n') : '';
     const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}${mingwErrorTrapping}${parser.memoryToken ? memoryProfilePrelude : parser.hasOSCommands && target === 'native' ? osPrelude : ''}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}${parser.timeStringToken ? '#include <time.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions || parser.hasArrayRepoint ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasEvents ? '#define CB_HAS_EVENTS 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}${parser.hasOSCommands && target === 'native' ? '#define CB_OS_NATIVE 1\n' : ''}${parser.hasFileIO && wasmFileTarget ? '#define CB_WASM_FILE_IO 1\n' : ''}${parser.hasOSCommands && enableFileIO && target === 'native' ? '#define CB_OS_FS_LOCAL 1\n' : ''}${parser.memoryToken ? '#define CB_HAS_MEMORY_PROFILE 1\n' : ''}${parser.rawMemoryToken ? '#define CB_HAS_RAW_MEMORY 1\n' : ''}${parser.rawMemoryToken && parser.hasSys ? '#define CB_HAS_REMOTE_MEMORY 1\n' : ''}${parser.hasSys ? '#define CB_HAS_SYS 1\n' : ''}${parser.hasLibraries ? `#define CB_HAS_LIBRARIES 1\n#define CB_LIBRARY_COUNT ${link.units.length}\n` : ''}${parser.hasRoutines && parser.rawMemoryToken ? routineTable(generator) : ''}${parser.timeStringToken ? '#define CB_HAS_TIME_STRING 1\n' : ''}${parser.hasEval ? '#define CB_HAS_EVAL 1\n' : ''}${parser.hasLowercase ? '#define CB_HAS_LOWERCASE 1\n' : ''}${parser.hasSystemStrings ? '#define CB_HAS_SYSSTR 1\n' : ''}${parser.hasChain ? '#define CB_HAS_CHAIN 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions || parser.hasArrayRepoint || parser.hasGuestArrayArguments ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasEvents ? '#define CB_HAS_EVENTS 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}${generator.hasStagedStructCalls ? '#define CB_STAGED_STRUCT_CALLS 1\n' : ''}${parser.hasFileIO ? '#define CB_HAS_FILE_IO 1\n' : ''}${parser.hasOSCommands && target === 'native' ? '#define CB_OS_NATIVE 1\n' : ''}${parser.hasFileIO && wasmTarget ? '#define CB_WASM_FILE_IO 1\n' : ''}${parser.hasOSCommands && enableFileIO && target === 'native' ? '#define CB_OS_FS_LOCAL 1\n' : ''}${parser.memoryToken ? '#define CB_HAS_MEMORY_PROFILE 1\n' : ''}${parser.rawMemoryToken ? '#define CB_HAS_RAW_MEMORY 1\n' : ''}${parser.rawMemoryToken && parser.hasSys ? '#define CB_HAS_REMOTE_MEMORY 1\n' : ''}${parser.hasSys ? '#define CB_HAS_SYS 1\n' : ''}${parser.hasLibraries ? `#define CB_HAS_LIBRARIES 1\n#define CB_LIBRARY_COUNT ${link.units.length}\n` : ''}${parser.hasRoutines && parser.rawMemoryToken ? routineTable(generator) : ''}${parser.timeStringToken ? '#define CB_HAS_TIME_STRING 1\n' : ''}${parser.hasEval ? '#define CB_HAS_EVAL 1\n' : ''}${parser.hasLowercase ? '#define CB_HAS_LOWERCASE 1\n' : ''}${parser.hasSystemStrings ? '#define CB_HAS_SYSSTR 1\n' : ''}${parser.hasChain ? '#define CB_HAS_CHAIN 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
@@ -6642,12 +6739,13 @@ typedef long double cb_real;
             (parser.rawMemoryToken ? '\n' + rawMemoryRuntime.replace(/\blong double\b/g, 'cb_real') : '') +
             (parser.hasRoutines && parser.rawMemoryToken ? '\n' + routineRuntime : '') +
             (parser.hasHostRoutines ? '\n' + hostRoutineRuntime : '') +
+            (parser.guest ? '\n' + guestRuntime(assembler) : '') +
             (parser.hasVduVariables && parser.hasStructs ? '\n' + vduStructureRuntime : '') +
             (parser.hasOSCommands ? '\n' + osRuntime : '') +
             (parser.hasHostValues ? '\n' + hostValueRuntime + (parser.readsUserDirectory ? hostStartupRuntime : '') : '') +
             (parser.hasSystemStrings ? '\n' + systemStringRuntime : '') +
             (parser.hasChain ? '\n' + chainRuntime : '') +
-            (debug ? '\n' + debugRuntime(target).replace(/\blong double\b/g, 'cb_real') : '') +
+            (debug ? '\n' + debugRuntime(target, assembler).replace(/\blong double\b/g, 'cb_real') : '') +
             '\n' +
             body.replace(/\blong double\b/g, 'cb_real'),
         sourceMap: prepared.sourceMap,
@@ -6661,6 +6759,7 @@ typedef long double cb_real;
             numericProfile,
             ...(parser.graphicsToken ? {graphicsHostABI: 1, ...(enableNativeGraphics ? {graphicsTransport: 'native-pipe'} : {})} : {}),
             ...(debug ? {debugProtocol: 1} : {}),
+            ...(parser.guest ? {assembler, assemblerABI: guestVersions[assembler]} : {}),
             ...(parser.memoryToken ? {memoryProfile: 1} : {}),
             ...(parser.hasSys ? {sysProvider: 'native-sdl', graphicsRevision: 5} : {}),
             ...(parser.rawMemoryToken ? {rawMemory: true} : {}),

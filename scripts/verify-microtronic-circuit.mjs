@@ -169,8 +169,11 @@ try {
     await typeIntoEditor(page, '00: 1A0\n01: FE0\n02: F00', {within: code});
     await codeAction('run');
     await waitForProgram(firstId, {output: 10, pc: 2, running: false});
-    assert.equal(await panel.locator('[data-microtronic-bit="OUT2"]').getAttribute('data-high'), 'true');
-    assert.equal(await panel.locator('[data-microtronic-bit="OUT4"]').getAttribute('data-high'), 'true');
+    // The front panel redraws on bw-board-ready and a 100 ms interval, so the LEDs follow the
+    // engine's output a frame later: wait for them rather than read once (heavy, run 48525393734).
+    for (const bit of ['OUT2', 'OUT4']) {
+        await panel.locator(`[data-microtronic-bit="${bit}"][data-high="true"]`).waitFor({timeout: 5000});
+    }
     pass('Run applies the visible program draft and executes it on the installed engine');
 
     const accepted = (await snapshot(firstId)).source;

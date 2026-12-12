@@ -160,7 +160,8 @@
         "package:crispbasic:compiler:check": "node scripts/package-crispbasic-compiler.mjs --check",
         "package:crisplogo:compiler": "node scripts/package-crisplogo-compiler.mjs",
         "package:crisplogo:compiler:check": "node scripts/package-crisplogo-compiler.mjs --check",
-        "test:crispbasic-integration": "node --test test/crispbasic-*.test.mjs test/crispbasic-integration/*.test.mjs",
+        "test:crispbasic-integration": "node --test test/crispbasic-*.test.mjs test/crispbasic-integration/*.test.mjs test/live-bbc-z80.test.mjs test/electron-z80*.test.mjs test/electron-compilers.test.mjs test/electron-profiles.test.mjs test/electron-memory.test.mjs",
+        "test:electron-controller": "node scripts/verify-electron-wasm.mjs",
         "package:crisplib-circuit:check": "node scripts/package-crisplib-circuit.mjs --check",
         "test:crisplib-circuit": "node --test scripts/verify-crisplib-circuit.mjs",
         "package:crispbasic:check": "node scripts/package-crispbasic.mjs --check",
@@ -170,10 +171,11 @@
         "node": ">=22"
     },
     "devDependencies": {
+        "@babel/parser": "7.26.2",
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
-        "bw-board": "github:CrispStrobe/bw-board#d3143a8a27cbf2606a4c65054c5c3a529ac72321",
-        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#0e837dd71c574e7d76a78bc7a1f39d8c1ad6e2b1",
+        "bw-board": "github:CrispStrobe/bw-board#c35b7c38fc94890159d8485ae2ea7f6a54258164",
+        "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#fa1266fa7252c68579da97429b517d8bb35880b2",
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",
         "playwright": "^1.62.1",

@@ -9,6 +9,13 @@ const fixture = () => {
         rows: [{id: 'a', available: value !== null, value}], time, ...extra}).get('a');
     return {history, session, definitions, add};
 };
+test('a clock rewind clears the plot even if it still has the previous row buffer', () => {
+    const {add} = fixture();
+    const buffer = [{id: 'a', available: true, value: 9}];
+    add(1000, 9, {rows: buffer});
+    assert.deepEqual(add(0, 9, {rows: buffer}), []);
+    assert.deepEqual(add(0, 4), [{time: 0, value: 4}]);
+});
 test('128-point cap and finite simulated-time window use exact irregular observation times', () => {
     const {add} = fixture(); let points;
     for (let i = 0; i < 200; i++) points = add(i * 101, i / 2);

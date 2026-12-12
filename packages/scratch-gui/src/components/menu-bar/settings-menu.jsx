@@ -293,8 +293,8 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                     </MenuItem>
                     <MenuItem onClick={() => { emit('bw-open-toolchain-manager'); onRequestClose(); }}>
                         <FormattedMessage
-                            defaultMessage="C compiler for 8051 boards…"
-                            description="Settings item opening the SDCC toolchain download manager"
+                            defaultMessage="Toolchains…"
+                            description="Settings item opening the optional compiler download manager"
                             id="gui.menuBar.toolchainManager"
                         />
                     </MenuItem>

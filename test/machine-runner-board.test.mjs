@@ -34,10 +34,17 @@ test('boardAtClockOrigin hands the target the designer board itself, only its cl
     const fresh = {timeNs: 0n, advanceTo () {}};
     assert.equal(boardAtClockOrigin(fresh), fresh, 'a board at time zero is passed as it is');
     const advanced = [];
-    const lived = {timeNs: 500n, parts: ['led'], advanceTo (t) { advanced.push(t); }, pin () { return this; }};
+    const lived = {
+        timeNs: 500n, parts: ['led'],
+        advanceTo (t) { advanced.push(t); },
+        dueDeviceDeadline (t) { return t >= 520n; },
+        pin () { return this; }
+    };
     const view = boardAtClockOrigin(lived);
     assert.equal(view.parts, lived.parts, 'the same parts, not a copy');
     assert.equal(view.pin(), lived, 'its methods act on the designer board');
+    assert.equal(view.dueDeviceDeadline(19n), false);
+    assert.equal(view.dueDeviceDeadline(20n), true);
     view.advanceTo(20n);
     assert.deepEqual(advanced, [520n], 'CPU time is moved to the circuit clock');
 });

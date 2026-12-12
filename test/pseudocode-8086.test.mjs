@@ -733,7 +733,8 @@ test('the built image is dispatched as a .COM, not as a ROM', () => {
     // executes nothing looks exactly like one that failed to start — the
     // sentence i8086-dos-bench.js opens with. slotId/profile carry that.
     const body = scopeAfter(importer, 'async runPseudocodeOn8086 ()');
-    assert.match(body, /bw-asm-rom-ready/,
+    // deliverAssembly dispatches bw-asm-rom-ready (asserted in c-route-8086).
+    assert.match(body, /this\.deliverAssembly\(detail, null, status, this\.L\.run8086Running\(/,
         'the handler never hands the image to the bench');
     assert.match(body, /slotId: out\.slotId/);
     assert.match(body, /profile: out\.profile/);

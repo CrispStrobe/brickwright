@@ -4,15 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
+import {parse as parseModule} from '@babel/parser';
 
 import {
     importerActionRegions, importerActionStub, readImporterSources, readPseudocodeImporterSource
 } from '../scripts/lib/pseudocode-importer-source.mjs';
 import {forbiddenDosModuleReason} from '../scripts/lib/webpack-ownership.mjs';
 
-const guiRequire = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
-const parse = text => guiRequire('@babel/parser').parse(text, {sourceType: 'module', plugins: ['jsx']});
+const parse = text => parseModule(text, {sourceType: 'module', plugins: ['jsx']});
 const {importer, actions} = readImporterSources();
 const regions = importerActionRegions(actions);
 const stubNames = [...importer.matchAll(/^ {4}([A-Za-z_$][\w$]*) \(\.\.\.args\) \{ return importerAction\(this, '([^']+)', args\); \}$/gm)]

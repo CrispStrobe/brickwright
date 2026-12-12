@@ -1,0 +1,21 @@
+10 REM One byte lights eight pixels
+20 MODE 0
+30 VDU 31,5,2
+40 DIM code% 31
+50 P%=code%
+60 [OPT 2
+70 LDA #134
+80 JSR &FFF4
+90 STX &70
+100 STY &71
+110 LDA #&FF
+120 STA &3000
+130 LDA #&81
+140 STA &3001
+150 STA &3002
+160 RTS
+170 ]
+180 CALL code%
+190 PRINT "Cursor ";?&70;" ";?&71
+200 PRINT "Byte ";?&3000
+210 END

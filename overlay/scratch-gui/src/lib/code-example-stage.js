@@ -4,6 +4,8 @@ import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
 import {CRISPBASIC_CIRCUIT_PROFILE} from './bw-matrix/code-languages.js';
+import starterLessons from './code-example-electron.js';
+import basic6502Lessons, {electronLessons, w65c02Lessons, z80Lessons} from './code-example-basic-6502.js';
 import {basicCompactLessons, basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {CRISPBASIC_CPM_PROFILE, crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
@@ -109,11 +111,11 @@ const piccoloBasic = source => source.replace(/"[^"]*"|[A-Z]+/g, token =>
 const numbered = source => source.split('\n').map((line, index) => `${(index + 1) * 10} ${line}`).join('\n');
 const stageScript = body => 'WHEN flag clicked:\n' + indent(body);
 const sprite = body => 'SPRITE Artist:\n' + indent(stageScript(body));
-const entry = ({id, title, description, circuitId}, language, source, machine = null, kind = 'stage', extra = {}) => ({
+const entry = ({id, title, description, circuitId, assemblyInput}, language, source, machine = null, kind = 'stage', extra = {}) => ({
     // Keep existing Circuit lesson IDs used by saved links and test fixtures.
     id: [language, machine, extra.profile === CRISPBASIC_CIRCUIT_PROFILE ? 'crispbasic' : extra.profile, id]
         .filter(Boolean).join('-'),
-    title, ...(description ? {description} : {}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
+    title, ...(description ? {description} : {}), ...(assemblyInput && {assemblyInput}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
 });
 
 const cpcBasicLessons = [
@@ -368,14 +370,21 @@ export const codeExampleStage = [
         {profile: 'bbc-c89'})),
     ...basicCompactLessons('CP/M').map(lesson => entry(lesson, 'basic', lesson.basic, 'z80', 'simulator',
         {profile: CRISPBASIC_CPM_PROFILE})),
+    ...basic6502Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbc6502'})),
+    ...[...electronLessons, ...starterLessons].map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {
+        profile: 'electron6502', ...(lesson.previousSource && {previousSource: lesson.previousSource})
+    })),
+    ...w65c02Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbcw65c02'})),
+    ...z80Lessons.map(lesson => entry(lesson, 'basic', lesson.source, null, 'stage', {profile: 'bbcz80asm'})),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),
     entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
         numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
-        null, 'stage', {profile: 'cpcbasic'}),
+        'cpc6128', 'simulator', {id: 'basic-cpcbasic-draw-a-box', profile: 'cpcbasic'}),
+    // CPCBasic runs on the Amstrad CPC 6128 machine, not on the Scratch stage.
     ...cpcBasicLessons.map(example => entry(example, 'basic', numbered(example.source + '\nEND'),
-        null, 'stage', {profile: 'cpcbasic'})),
+        'cpc6128', 'simulator', {id: `basic-cpcbasic-${example.id}`, profile: 'cpcbasic'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
         {profile: CRISPBASIC_CIRCUIT_PROFILE, connectCircuit: true})),

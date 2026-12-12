@@ -5,6 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import * as galleryApi from '../overlay/scratch-gui/src/lib/code-example-electron.js';
+import * as wasmApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-wasm.js';
+import * as cpcWorkApi from '../overlay/scratch-gui/src/lib/bw-basic/electron-cpc-work.js';
+import * as dialogApi from '../overlay/scratch-gui/src/lib/native-dialog.js';
+import * as workApi from '../overlay/scratch-gui/src/lib/bw-basic/z80-work.js';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -87,6 +92,32 @@ test('the browser server preserves prefixed packages and refuses unrelated stati
     assert.equal((await fetch(new URL('/test-gui/lib/%2e%2e%2f%2e%2e%2fpackage.json', origin))).status, 403);
 });
 
+test('the browser server delivers the Electron assembly gallery and its relative imports', async t => {
+    const origin = await browserServer(t);
+    const galleryUrl = new URL('/test-gui/lib/code-example-electron.js', origin);
+    const galleryPath = new URL('../overlay/scratch-gui/src/lib/code-example-electron.js', import.meta.url);
+    const gallery = await fetch(galleryUrl);
+    assert.equal(gallery.status, 200);
+    const [entry] = [...(await gallery.text()).matchAll(/from ['"]([^'"]*\/electron-expanded\.mjs)['"]/g)]
+        .map(match => match[1]);
+    assert.ok(entry, 'the production gallery must import its expanded workshops');
+    const visited = new Set();
+    async function verify(url, path) {
+        if (visited.has(url.href)) return;
+        visited.add(url.href);
+        const response = await fetch(url);
+        assert.equal(response.status, 200, `Electron gallery import ${url.pathname} must load`);
+        assert.equal(response.headers.get('content-type'), 'text/javascript');
+        const source = await response.text();
+        assert.equal(source, readFileSync(path, 'utf8'));
+        for (const [, specifier] of source.matchAll(/^import .* from ['"](\.\/[^'"]+)['"]/gm)) {
+            await verify(new URL(specifier, url), new URL(specifier, path));
+        }
+    }
+    await verify(new URL(entry, galleryUrl), new URL(entry, galleryPath));
+    assert.ok(visited.size > 1, 'exercise the workshops and their source modules');
+});
+
 function shell (source = generated, compiler = compilerApi, {batched = false} = {}) {
     // Rendering and actual workers remain covered by verify-crispbasic-browser.
     // Only React's synchronous state boundary is supplied here; the constructor,
@@ -114,6 +145,11 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
         }
     }}};
     const namespaces = new Map([
+        ['/test-gui/lib/code-example-electron.js', galleryApi],
+        ['/test-gui/lib/bw-basic/electron-wasm.js', wasmApi],
+        ['/test-gui/lib/bw-basic/electron-cpc-work.js', cpcWorkApi],
+        ['/test-gui/lib/native-dialog.js', dialogApi],
+        ['/test-gui/lib/bw-basic/z80-work.js', workApi],
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-problems.js', problemsApi],
@@ -144,7 +180,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
                 }
             } else {
                 assert.ok(['react', 'react-dom/client', '/adapter.js', '/terminal.js',
-                    '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
+                    '/test-gui/components/tw-pseudocode/electron-files.js', '/test/toolbar/sim-lab-toolbar.js'].includes(specifier),
                     `unhandled browser module ${specifier}`);
             }
             return '';
@@ -176,7 +212,7 @@ function initialRenderBindings (editor, source = generated) {
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
     return new Function('retroCodeTarget', 'crispBasicSourceTargets', 'isRetroProfile', source.slice(body, end) +
-        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu};')
+        '\nreturn {guestBasic, basicInBrowser, basicSourceLabel, showBasicVdu, cpcFrame, inlineCpu};')
         .call(editor, profileApi.retroCodeTarget, compilerApi.crispBasicSourceTargets, retroApi.isRetroProfile);
 }
 
@@ -207,6 +243,29 @@ test('unmount aborts both source-owned library operations in the generated BASIC
         if (window === undefined) delete globalThis.window;
         else globalThis.window = window;
     }
+});
+
+test('the browser render derives CPC output and inline CPU from the current standalone BASIC profile', () => {
+    const editor = shell();
+    const frame = {};
+    // CPCBasic lives under the simulated CPC 6128 since #2638/#2647.
+    Object.assign(editor.state, {libraryTarget: 'cpc6128', basicProfile: 'cpcbasic', cpcFrame: frame});
+    assert.equal(initialRenderBindings(editor).cpcFrame, frame);
+    assert.equal(initialRenderBindings(editor).inlineCpu, undefined);
+    const profiles = profileApi.basicProfilesFor(null).filter(profile => profile.inlineCpu);
+    assert.ok(profiles.length >= 2, 'switch between at least two inline CPU profiles');
+    editor.state.libraryTarget = null;
+    for (const profile of profiles) {
+        editor.state.basicProfile = profile.id;
+        const {cpcFrame, inlineCpu} = initialRenderBindings(editor);
+        assert.equal(cpcFrame, false);
+        assert.equal(inlineCpu, profile.inlineCpu);
+    }
+    editor.state.libraryProgram = {};
+    assert.equal(initialRenderBindings(editor).inlineCpu, false);
+    const binding = '        const standaloneProfile = this.standaloneBasicProfile();';
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
+        /CrispBASIC editor harness boundary changed: const standaloneProfile =/);
 });
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
@@ -258,6 +317,15 @@ test('the browser render can select the BASIC source download label for micro:bi
     assert.equal(initialRenderBindings(editor).basicSourceLabel, 'micro:bit V2');
     editor.state.lang = 'pseudocode';
     assert.equal(initialRenderBindings(editor).basicSourceLabel, null);
+});
+
+test('text output uses the production CPC frame predicate and ignores stale frames in BBC mode', () => {
+    const editor = shell();
+    editor.state.cpcFrame = {width: 320, height: 200};
+    editor.standaloneBasicProfile = () => ({id: 'cpcbasic'});
+    assert.equal(initialRenderBindings(editor).cpcFrame, editor.state.cpcFrame);
+    editor.standaloneBasicProfile = () => ({id: 'bbc'});
+    assert.equal(initialRenderBindings(editor).cpcFrame, false);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {

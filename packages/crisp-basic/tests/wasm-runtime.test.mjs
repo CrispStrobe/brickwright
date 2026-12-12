@@ -309,3 +309,30 @@ test('an event observer failure terminates the worker and releases the session',
     assert.match(result.error.message, /observer failed/);
     assert.equal(session.state, 'idle');
 });
+
+test('timed INKEY paints the whole prompt before a single live key request and re-arms after input', async t => {
+    const prompts = [];
+    let output = '';
+    const session = sessionFor(t, {onEvent(event) {
+        if (event.type === 'output') output += Buffer.from(event.bytes).toString('latin1');
+        if (event.type === 'input') {
+            prompts.push([event.method, output]);
+            if (prompts.length <= 2) setTimeout(() => session.writeInput(prompts.length === 1 ? 'A' : 'Q'), 80);
+        }
+    }});
+    const result = await session.run(`REPEAT
+PRINT "Grüße>";
+REPEAT
+key$=INKEY$(1)
+UNTIL key$<>""
+PRINT key$;
+UNTIL key$="Q"
+END
+`, {interactive: true});
+    assert.equal(result.status, 'completed');
+    assert.deepEqual(prompts, [['key', 'Grüße>'], ['key', 'Grüße>AGrüße>']]);
+    assert.equal(result.text, 'Grüße>AGrüße>Q');
+    await session.run('key%=INKEY(0)\nEND\n', {interactive: true});
+    await session.run('key%=INKEY(1)\nEND\n', {input: 'x', interactive: true});
+    assert.equal(prompts.length, 2);
+});

@@ -7,12 +7,17 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
-import {basicLines, c64ListingBytes, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, storeCpcRoms,
+import {basicLines, c64ListingBytes, CPC_FILE_BLOCK, CPC_HOST_BLOCK, cpcFileBlock, cpcHostBlock, serveFileBlock, c64TypedLine, chipsKeyCode, compactC64Bytes, createRetroSession, JOYSTICK, storeCpcRoms,
     storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
+import retroBasicExamples, {retroBasicLessons} from '../overlay/scratch-gui/src/lib/code-example-retro-basic.js';
 
 const statics = new URL('../overlay/scratch-gui/static/', import.meta.url);
 const bytes = async path => new Uint8Array(await readFile(new URL(path, statics)));
+const cpcManifest = async () => JSON.parse(await readFile(new URL('cpc-open/manifest.json', statics), 'utf8'));
+// The firmware's extension ROM (upper slot 7) and its file doorbell, as the loaders set them.
+const cpcExtras = async () => ({fileBlock: cpcFileBlock(await cpcManifest()),
+    ext: {slot: 7, bytes: await bytes('cpc-open/cpc-ext.rom')}});
 
 test('the shipped chips core and open C64 ROMs match their manifests', async () => {
     for (const dir of ['chips', 'c64-open', 'cpc-open']) {
@@ -66,8 +71,14 @@ test('C64 listings: {CLR}-style placeholders and graphics keys become PETSCII', 
     const long = `10 POKE 53280,0 : POKE 53281,0 : PRINT "HELLO" : FOR I = 1 TO 10 : NEXT I : GOSUB 100 : RETURN`;
     const typed = c64TypedLine(long);
     assert.ok(typed.length <= 80 && typed.includes(0xCF) && typed.includes(0x3F), String.fromCharCode(...typed));
-    // ": DATA" is typed as ":DATA" (Pascual's BASIC's READ misses the other)
-    assert.equal(String.fromCharCode(...c64TypedLine('10 READ A: DATA 1')), '10 READ A:DATA 1');
+    // ": DATA" is typed as written (Pascual's BASIC fork reads DATA after ": " since 2026-12-09)
+    assert.equal(String.fromCharCode(...c64TypedLine('10 READ A: DATA 1')), '10 READ A: DATA 1');
+    // decimal codes, {OFF}, plural SPACES, Gazette full stops and C= spellings, petcat names
+    assert.deepEqual(c64ListingBytes('1 ? "{147}{RVS}X{OFF}{3 SPACES}{LT. RED}{CMDR A}{rvon}{rvof}{2 SHIFT-SPACES}"').slice(5, -1),
+        [147, 18, 0x58, 146, 32, 32, 32, 150, 0xB0, 18, 146, 160, 160]);
+    assert.deepEqual(c64ListingBytes('1 ? "{5}{$93}{999}"').slice(5, -1), [5, 0x93, ...'{999}'].map(c =>
+        typeof c === 'number' ? c : c.charCodeAt(0)));
+    assert.deepEqual(compactC64Bytes('1 ? "{147}{OFF}"').slice(5, -1), [147, 146]);
     assert.throws(() => basicLines(`10 PRINT "${'x'.repeat(80)}"`, 'c64'), /80 characters/);
     // CrispBASIC Compact (lower/upper case set): control codes only, letters as petsciiMixed
     assert.deepEqual(compactC64Bytes('1 ? "{CLR}{RED}aB{SHIFT-Q}"'), [0x31, 0x20, 0x3F, 0x20, 0x22, 147, 28, 0x41, 0xC2,
@@ -135,7 +146,8 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}]};
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, (await cpcExtras()).ext],
+        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock: (await cpcExtras()).fileBlock};
     let ticks = null;
     const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core, audio: false,
         source: '5 DIM C% 9:P%=C%:[OPT 0:LD A,7:LD (&9000),A:RET:]:CALL C%:PRINT "ASM";?&9000\n10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 X=COS(RAD(0)):MOVE 0,0:DRAW 639,100',
@@ -167,7 +179,9 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
 test('CrispBASIC CPC saves and loads programs through the session file host', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
-    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null};
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, (await cpcExtras()).ext],
+        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock: (await cpcExtras()).fileBlock};
     const map = new Map();
     const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
     let ticks = null;
@@ -192,11 +206,77 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
     session.stop();
 });
 
+
+test('every open-ROM BASIC gallery example displays its expected result on the shipped core', async t => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const [kernal, basic, chars, cpcOs, cpcBasic, cpcMos] = await Promise.all([
+        bytes('c64-open/kernal.bin'), bytes('c64-open/basic.bin'), bytes('c64-open/chargen.bin'),
+        bytes('cpc-open/cpc-firmware.rom'), bytes('cpc-open/crispbasic-cpc.rom'), bytes('cpc-open/crispbasic-cpc-asm.rom')
+    ]);
+    // CrispBASIC CPC requires its BBC MOS/assembler ROM in upper slot 1 (as loadOpenCpcRoms ships it).
+    const {ext, fileBlock} = await cpcExtras();
+    const [prg, compactCpcBasic, compactCpcSlot1, compactCpcSlot2] = await Promise.all([
+        bytes('c64-open/compact-c64.prg'), bytes('cpc-open/compact-cpc-slot0.rom'),
+        bytes('cpc-open/compact-cpc-slot1.rom'), bytes('cpc-open/compact-cpc-slot2.rom')
+    ]);
+    const c64Roms = {kernal, basic, chars};
+    const cpcRoms = {os: cpcOs, amsdos: null, fileBlock};
+    const profiles = [
+        ['c64-basic', true, c64Roms],
+        ['compact-c64', true, {...c64Roms, prg}],
+        ['crispbasic-cpc', false, {...cpcRoms, basic: cpcBasic, upper: [{slot: 1, bytes: cpcMos}, ext]}],
+        ['compact-cpc', false, {...cpcRoms, basic: compactCpcBasic,
+            upper: [{slot: 1, bytes: compactCpcSlot1}, {slot: 2, bytes: compactCpcSlot2}, ext]}]
+    ];
+    const charset = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = runInNewContext(`${charset}\n;cpcBasicCharset`);
+    const characters = new Map(glyphs.slice(32, 127).map((glyph, index) =>
+        [glyph.join(','), String.fromCharCode(32 + index)]).reverse());
+    const c64Character = byte => byte >= 1 && byte <= 26 ? String.fromCharCode(byte + 64) :
+        ((byte >= 32 && byte < 64) || (byte >= 65 && byte <= 90)) ? String.fromCharCode(byte) : '?';
+    const readScreen = (session, c64) => Array.from({length: 25}, (_, row) =>
+        Array.from({length: 40}, (_, column) => {
+            if (c64) return c64Character(session.peek(0x0400 + row * 40 + column));
+            const glyph = Array.from({length: 8}, (_, line) => {
+                const address = 0xc000 + line * 0x800 + row * 80 + column * 2;
+                return (session.screen(address) & 0xf0) | (session.screen(address + 1) >> 4);
+            });
+            return characters.get(glyph.join(',')) || '?';
+        }).join('').trimEnd()).join('\n');
+    for (const [profile, c64, roms] of profiles) {
+        assert.equal(retroBasicExamples.filter(example => example.profile === profile).length, retroBasicLessons.length);
+        for (const {id, source, expected} of retroBasicLessons) {
+            await t.test(`${profile} ${id}`, async () => {
+                const recipe = retroBasicExamples.find(example => example.id === `basic-${profile}-${id}`);
+                assert.equal(recipe.source, source);
+                let tick;
+                const session = await createRetroSession({profile, source: recipe.source, core, audio: false,
+                    roms,
+                    schedule: fn => { tick = fn; return 1; }, unschedule: () => {}});
+                try {
+                    for (let frame = 0; frame < 100; frame++) tick();
+                    const text = readScreen(session, c64);
+                    const values = [...text.matchAll(/^OUT=\s*([A-Z]+|-?\d+) *$/gm)].map(match => match[1]);
+                    assert.deepEqual(values, expected, text);
+                } finally {
+                    session.stop();
+                }
+            });
+        }
+    }
+    const imported = retroBasicExamples.filter(example => example.profile === 'cpc6128-basic');
+    assert.equal(imported.length, retroBasicLessons.length);
+    for (const example of imported) assert.ok(basicLines(example.source, 'cpc6128').length);
+});
+
 test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
     const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
-        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')}]};
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}, (await cpcExtras()).ext],
+        fileBlock: (await cpcExtras()).fileBlock};
     let ticks = null;
     const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
         source: '10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 PLOT 0,0:DRAW 639,100',
@@ -234,3 +314,162 @@ test('CrispBASIC Compact runs a typed program on the open C64 ROMs', async () =>
     session.stop();
 });
 
+
+test('the C64 joystick reaches both CIA ports and RESTORE raises the NMI', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin')};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'c64-basic', roms, core, audio: false,
+        source: '5 POKE 828,238:POKE 829,191:POKE 830,2:POKE 831,64:POKE 703,0:POKE 792,60:POKE 793,3\n' +
+            '10 POKE 700,PEEK(56320) AND 31:POKE 701,PEEK(56321) AND 31:GOTO 10',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 30; i++) ticks();
+    assert.deepEqual(session.joystickPorts, [2, 1]);
+    assert.deepEqual([session.peek(700), session.peek(701)], [31, 31], 'no stick pressed');
+    session.joystick(2, JOYSTICK.up | JOYSTICK.fire);
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(700), 31 & ~(JOYSTICK.up | JOYSTICK.fire), 'port 2 reads at 56320');
+    assert.equal(session.peek(701), 31, 'port 1 untouched');
+    session.joystick(2, 0);
+    session.joystick(1, JOYSTICK.left);
+    for (let i = 0; i < 10; i++) ticks();
+    assert.deepEqual([session.peek(700), session.peek(701)], [31, 31 & ~JOYSTICK.left], 'port 1 reads at 56321');
+    session.joystick(1, 0);
+    // RESTORE raises the NMI: the KERNAL jumps through $0318, here to INC 703 : RTI at 828
+    assert.equal(session.peek(703), 0);
+    session.keyDown('Restore');
+    session.keyUp('Restore');
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(703), 1, 'one NMI per RESTORE press');
+    session.keyDown('PageUp');      // the browser keyboard's RESTORE
+    session.keyUp('PageUp');
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(703), 2);
+    assert.equal(chipsKeyCode('PageUp', 'c64'), 0xFF);
+    assert.equal(chipsKeyCode('PageUp', 'cpc6128'), null);
+    session.stop();
+});
+
+test('the CPC joystick reaches JOY(0) in CrispBASIC Compact', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}, (await cpcExtras()).ext],
+        fileBlock: (await cpcExtras()).fileBlock};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'compact-cpc', roms, core, audio: false,
+        // MEMORY first: Compact's MEMORY guard refuses POKEs into its own workspace ("Memory full")
+        source: '5 MEMORY &8FFF\n10 POKE &9000,JOY(0):GOTO 10',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 40; i++) ticks();
+    assert.deepEqual(session.joystickPorts, [1]);
+    assert.equal(session.peek(0x9000), 0);
+    session.joystick(1, JOYSTICK.right | JOYSTICK.fire);
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(0x9000), JOYSTICK.right | JOYSTICK.fire);
+    session.joystick(2, JOYSTICK.up);       // the CPC has one port here: ignored
+    for (let i = 0; i < 10; i++) ticks();
+    assert.equal(session.peek(0x9000), JOYSTICK.right | JOYSTICK.fire);
+    session.stop();
+});
+
+test('Pascual\'s BASIC reads DATA after ": " (the typing workaround is gone)', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin')};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'c64-basic', roms, core, audio: false,
+        source: '10 READ A: DATA 42\n20 POKE 700,A',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 30; i++) ticks();
+    assert.equal(session.peek(700), 42);
+    session.stop();
+});
+
+test('the CPC file doorbell address follows the vendored ROM\'s RAM map', () => {
+    assert.equal(cpcHostBlock({'crispbasic-cpc.rom': {host_block: '0xB790'}}), 0xB790);
+    assert.equal(cpcHostBlock({'crispbasic-cpc.rom': {host_block: '0xAE90'}}), 0xAE90);
+    assert.equal(cpcHostBlock(null), CPC_HOST_BLOCK);
+    assert.equal(CPC_HOST_BLOCK, 0xAE90, 'the 6128 memory map (HIMEM &AB7F)');
+});
+
+test('the file doorbell serves LOAD, SAVE, CAT, READ and WRITE as the firmware\'s reference host does', () => {
+    const mem = new Uint8Array(0x10000);
+    const rd = a => mem[a & 0xFFFF];
+    const wr = (a, v) => { mem[a & 0xFFFF] = v & 255; };
+    const map = new Map();
+    const files = {get: n => map.get(n) ?? null, set: (n, d) => map.set(n, d), names: () => [...map.keys()].sort()};
+    const B = CPC_FILE_BLOCK;
+    const request = (op, name, addr, len, off = 0, flags = 0) => {
+        [...`"${name}"`, '\r'].forEach((c, i) => wr(0x9000 + i, c.charCodeAt(0)));
+        wr(B, op); wr(B + 1, 0xFE);
+        wr(B + 2, 0x00); wr(B + 3, 0x90);
+        wr(B + 4, addr & 255); wr(B + 5, addr >> 8); wr(B + 6, len & 255); wr(B + 7, len >> 8);
+        wr(B + 10, off & 255); wr(B + 11, off >> 8); wr(B + 14, flags);
+        const status = serveFileBlock(B, rd, wr, files);
+        assert.equal(rd(B + 1), status);
+        return {status, result: rd(B + 8) | rd(B + 9) << 8, size: rd(B + 12) | rd(B + 13) << 8};
+    };
+    assert.equal(request(1, 'missing', 0x4000, 100).status, 1, 'a missing file is status 1 (AMSDOS "not found")');
+    assert.equal(request(4, 'missing', 0x4000, 100).status, 1);
+    mem.set([1, 2, 3, 4, 5, 6], 0x5000);
+    assert.equal(request(2, 'data.bin', 0x5000, 6).status, 0);
+    assert.deepEqual([...map.get('DATA.BIN')], [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(request(1, 'data.bin', 0x6000, 6), {status: 0, result: 6, size: 0});
+    assert.deepEqual([...mem.subarray(0x6000, 0x6006)], [1, 2, 3, 4, 5, 6]);
+    assert.equal(request(1, 'data.bin', 0x6000, 5).status, 2, 'too long for the buffer');
+    assert.deepEqual(request(4, 'data.bin', 0x7000, 4, 4), {status: 0, result: 2, size: 6}, 'READ at an offset');
+    assert.deepEqual([...mem.subarray(0x7000, 0x7002)], [5, 6]);
+    mem.set([9, 9], 0x5100);
+    assert.deepEqual(request(5, 'data.bin', 0x5100, 2, 5), {status: 0, result: 2, size: 6});
+    assert.deepEqual([...map.get('DATA.BIN')], [1, 2, 3, 4, 5, 9, 9], 'WRITE at an offset extends the file');
+    assert.equal(request(5, 'data.bin', 0x5100, 2, 0, 1).status, 0);
+    assert.deepEqual([...map.get('DATA.BIN')], [9, 9], 'flag bit 0 starts from an empty file');
+    assert.equal(request(3, '', 0x8000, 64).status, 0);
+    assert.equal(String.fromCharCode(...mem.subarray(0x8000, 0x8008)), 'DATA.BIN');
+    assert.equal(mem[0x8008], 13);
+    assert.equal(request(9, 'x', 0, 0).status, 3, 'an unknown op fails');
+    assert.equal(CPC_FILE_BLOCK, 0xB580);
+    assert.equal(cpcFileBlock({'cpc-firmware.rom': {file_block: '0xB580'}}), 0xB580);
+});
+
+test('CrispBASIC Compact CPC saves and loads a program through the firmware\'s file doorbell', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const extras = await cpcExtras();
+    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/compact-cpc-slot0.rom'),
+        amsdos: null, upper: [{slot: 1, bytes: await bytes('cpc-open/compact-cpc-slot1.rom')},
+            {slot: 2, bytes: await bytes('cpc-open/compact-cpc-slot2.rom')}, extras.ext], fileBlock: extras.fileBlock};
+    const map = new Map();
+    const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'compact-cpc', roms, core, files, audio: false,
+        source: '10 PRINT "ROUND TRIP"',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    const typeLine = line => { for (const key of [...line, 'Enter']) { session.keyDown(key); session.keyUp(key); } };
+    for (let i = 0; i < 40; i++) ticks();
+    typeLine('SAVE "TRIP"');
+    for (let i = 0; i < 200; i++) ticks();
+    const saved = [...map.keys()].find(name => name.startsWith('TRIP'));
+    assert.ok(saved, `SAVE reached the host: ${[...map.keys()]}`);
+    assert.match(new TextDecoder().decode(map.get(saved)), /10 PRINT "ROUND TRIP"/);
+    for (const line of ['NEW', 'LOAD "TRIP"', 'LIST']) {
+        typeLine(line);
+        for (let i = 0; i < 150; i++) ticks();
+    }
+    const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`, {});
+    const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
+    const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
+        const a = 0xC000 + line * 0x800 + row * 80 + col * 2;
+        return (session.screen(a) & 0xF0) | (session.screen(a + 1) >> 4);
+    }).join(',')) ?? '?').join('').trimEnd()).join('\n');
+    assert.equal(text.match(/10 PRINT "ROUND TRIP"/g)?.length >= 2, true, `typed, then listed after LOAD:\n${text}`);
+    typeLine('LOAD "NOPE"');
+    for (let i = 0; i < 150; i++) ticks();
+    session.stop();
+});

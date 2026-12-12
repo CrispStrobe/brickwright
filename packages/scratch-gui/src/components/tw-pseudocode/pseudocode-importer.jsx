@@ -5,16 +5,26 @@ import {recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../../lib/distribution-policy.js';
 import {createPortal} from 'react-dom';
 import {showDebuggerOnStage} from '../../lib/bw-debug/show-debugger-on-stage.js';
+
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
 import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
 import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext} from '../../lib/code-problems.js';
-import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
-import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
+import {LLVM_ROUTE_ID, LLVM_PROFILES, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
+    llvmBuildSummary, runLlvmExport, llvmLibrarySupported, llvmSignatureAvailable, llvmNavigationAvailable} from '../../lib/llvm-wasm/llvm-route.js';
+import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
+    from '../../lib/llvm-wasm/llvm-pack.js';
+import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
+import {compileMosWithLlvm, mosEaterDetail, mosPackRecord} from '../../lib/llvm-wasm/llvm-mos.js';
+
+import {exportBasicForWasi, basicRuntimeError, BASIC_C_FILENAME} from '../../lib/llvm-wasm/llvm-basic.js';
+import {compileStm32WithLlvm, stm32LabwiredDetail} from '../../lib/llvm-wasm/llvm-stm32.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
     from '../../lib/code-debug-info.js';
+import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -23,6 +33,7 @@ import {makeCodeTargetOf} from '../../lib/bw-boards/model.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {CARDIAC_WORKSPACE_KEY} from '../../lib/cardiac-project.js';
+
 import {exampleControllerNames, installControllerLayout, retireExampleController, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
@@ -30,23 +41,26 @@ import {setProjectTitle} from '../../reducers/project-title';
 import {closeAlertWithId, showStandardAlert} from '../../reducers/alerts';
 import {DEVICE_CHIP_LABELS} from '../../lib/device-labels.js';
 import {normalizeDeviceId} from '../../lib/example-bench.js';
+import brickRobot from './brick-robot.svg';
 import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.js';
-// Static, not lazy: `_asmExamples()` is read during render, so it has to be
-// synchronous — and the module is a few KB of strings, not a chunk worth
-// splitting.
-import {asmExamplesFor} from '../../lib/bw-asm/examples.js';
 import {isSpectrumAssemblyTarget, SPECTRUM_C_PROFILE} from '../../lib/bw-asm/spectrum-assembly.js';
 import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k-terminal.js';
 import {kim1BasicRunAvailable, KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION} from '../../lib/bw-machines/kim1-basic.js';
-import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkSource, blinkStarter}
-    from '../../lib/bw-asm/blink-machines.js';
-import {isArduboySketch} from '../../lib/bw-debug/arduino-sketch.js';
-import {compiledBasicTarget, crispBasicAvrAvailable, crispBasicSourceTargets, crispBasicStcAvailable,
+// Static, not lazy: `_asmExamples()` is read during render, so it has to be
+// synchronous — and the examples are a few KB of strings, not a chunk worth
+// splitting.
+import {
+    asmPickerExamples, blinkChoices, blinkMachineLabel, blinkFamily, blinkSource
+} from '../../lib/bw-asm/blink-machines.js';
+import {isArduboySketch, sketchBoardFor} from '../../lib/bw-debug/arduino-sketch.js';
+import {
+    compiledBasicTarget, crispBasicAvrAvailable, crispBasicSourceTargets, crispBasicStcAvailable,
     crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE, crispBasicEmAvailable, crispBasicEmTargets,
-    crispBasicConsoleRoute, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile}
-    from '../../lib/crispbasic-compiler.js';
-import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION}
-    from '../../lib/bw-debug/esp8266-basic-firmware.js';
+    crispBasicConsoleRoute, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv, crispBasicSpectrumProfile
+} from '../../lib/crispbasic-compiler.js';
+import {
+    esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION
+} from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable} from '../../lib/bw-debug/avr-basic-firmware.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
@@ -56,6 +70,9 @@ import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAva
     MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
+import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
+    from '../../lib/crisplib-basic-firmware.js';
+
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled} from '../../lib/bw-asm/editor-profiles.js';
 import {stcRunFor} from '../../lib/bw-asm/stc-image.js';
 import {STC_FIRMWARE_EXAMPLES, STC_FIRMWARE_ASSET_ROOT} from '../../lib/bw-asm/stc-firmware-examples.js';
@@ -63,41 +80,61 @@ import {asmRouteFor, asmTargetForDevice, ASM_DIALECTS, RISCV_CC_ENDPOINT} from '
 import {
     summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
-import {basicProfileFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable,
-    hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts, gwBasicProfile,
-    basicProfileName, basicProfileAvailable, codeProfileLanguages, codeProfileMachines,
+import {basic6502Cpu} from '../../lib/basic-6502-profiles.js';
+import {liveActivities} from '../../lib/bw-basic/live-electron-activities.js';
+import CodeExampleVariants from './code-example-variants.jsx';
+import ElectronFiles from './electron-files.jsx';
+import {cpcLearners} from '../../lib/bw-basic/electron-cpc-work.js';
+import {openLearnerBook, recordsActivity} from '../../lib/bw-basic/z80-work.js';
+import {
+    basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible,
+    codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts,
+    gwBasicProfile, basicProfileName, basicProfileAvailable, codeProfileLanguages, codeProfileMachines,
     codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor, directCProfile,
     javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage,
-    isSpectrumDevice}
-    from '../../lib/bw-matrix/code-languages.js';
-import {lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice}
-    from '../../lib/machine-pseudocode.js';
-import {libraryMedia} from '../../lib/bw-machines/library-media.js';
+    isSpectrumDevice
+} from '../../lib/bw-matrix/code-languages.js';
+import {
+    lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice
+} from '../../lib/machine-pseudocode.js';
+
+import {libraryMedia, loadPicoBasicFirmware} from '../../lib/bw-machines/library-media.js';
 import {GPASCAL_ACTION} from '../../lib/bw-machines/gpascal.js';
+
 import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
-import {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmLabel, logoEmProfile, logoEmTargetFor, logoEmTargets}
-    from '../../lib/logo-compact-compiler.js';
+import {
+    LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmLabel, logoEmProfile, logoEmTargetFor, logoEmTargets
+} from '../../lib/logo-compact-compiler.js';
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
-import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor,
+
+import {sketchBoardCircuit} from '../../lib/circuit-machine-switch.js';
+import {
+    ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor,
     ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel,
-    ackActionPrefix, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable}
-    from '../../lib/bw-lang/ack.js';
+    ackActionPrefix, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable
+} from '../../lib/bw-lang/ack.js';
+
 import {PDP11_DEVICE, PDP11_LICENSE} from '../../lib/bw-lang/ack-pdp11.js';
+import {ACK_8052_DEVICE} from '../../lib/bw-lang/ack-8052.js';
+
 import {
     cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, cowgolRunProfileFor,
     cowgolExampleRunProfile, cowgolCompilerLabel, cowgolApplicationAvailable, isCowgolEmTarget,
     cowgolEmExportRoute, cowgolEm22BootRoutes,
     COWGOL_APPLICATION_TARGETS, COWGOL_IN_APP_TARGETS, COWGOL_DOS_PROFILE
 } from '../../lib/bw-lang/cowgol-compile.js';
+
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
 import CodeLanguageMatrix from './code-language-matrix.jsx';
 import downloadBlob from '../../lib/download-blob.js';
 import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resource-menu.js';
+
 import {validateCrispBasicPseudocode} from '../../lib/sb3-creator-crispbasic-mode.js';
+
 import {pythonCodeProfiles, pythonCodeProfileAlternatives, selectedPythonCodeProfile,
     usesMicrobitPythonSimulator} from '../../lib/python-code-profiles.js';
 import {CODE_AUTOSAVE_KEY as BW_AUTOSAVE_KEY} from '../../lib/hard-reload.js';
@@ -147,16 +184,28 @@ import {lowerableLines} from '../../lib/bw-fpga/pseudocode-expr.js';
 import {getFpgaEnabled} from '../../lib/bw-fpga-preferences.js';
 import {isSpike3Program} from '../../lib/spike3-python-run.js';
 import {isSpikeExtensionLoaded, snapshotSpikePorts} from '../../lib/spike-port-snapshot.js';
+
 // Every yes/no question is awaited: `window.confirm` cannot block in the desktop/iOS app.
 import {confirmAsync} from '../../lib/native-dialog.js';
+
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
+import {createElectronSession} from '../../lib/bw-basic/electron-wasm-session.js';
+import picoSources from '../../lib/bw-basic/electron-pico.json';
+import {picoEdition, picoListing} from '../../lib/bw-basic/electron-pico.js';
+import {loadElectronSource, loadElectronWasm, readAsset} from '../../lib/bw-basic/electron-wasm.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
-import {forgetCpcRoms, isRetroProfile, RETRO_PROFILES, retroErrorMessage, storeCpcRoms, storedCpcRoms}
-    from '../../lib/retro-chips.js';
-import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_RUNS,
-    CRISPBASIC_WASM_TARGETS}
-    from '../../lib/crispbasic-wasm-build.js';
+import {
+    forgetCpcRoms, isRetroProfile, RETRO_PROFILES, retroErrorMessage, storeCpcRoms, storedCpcRoms
+} from '../../lib/retro-chips.js';
+import {createFrameChannel} from '../../lib/screen-session.js';
+
+import {prepareStarter, validStarterState, validStarterFile, starterFile} from '../../lib/basic-electron-starter-state.js';
+import {buildCrispBasicWasm, forgetCrispBasicCheckpoint, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
+    CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
+
 import {PASCUAL_EXPORT_ACTION, pascualTranslatorPath} from '../../lib/bw-lang/pascual-export.js';
+
 import {announceMachineChange} from '../../lib/project-stop.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
@@ -165,13 +214,15 @@ import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academ
     from '../../lib/academy-assessment.mjs';
 import {loadAcademyProgress, saveAcademyProgress, appendAcademyAttempt} from '../../lib/academy-progress.mjs';
 import {academyDisplaySource} from '../../lib/academy-export.mjs';
-import {createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
+
+import {
+    createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument, codeDocumentConversionRefusal,
     codeTargetFromSource, resolveCodeTarget, OWNED_CONSOLE_EXECUTION, PASCAL_P5_ACTION, pascalEditorText,
     applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile,
     selectPascalEngine, pascalRouteRefusal, retainPascalExampleDrafts, DOS_SOURCE_LANGUAGES,
-    isDosSourceLanguage}
-    from '../../lib/code-source-document.js';
+    isDosSourceLanguage, selectLlvmBuild, clearLlvmBuild
+} from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';
 
@@ -355,6 +406,31 @@ const L10N = {
         basicCrispReset: 'Reset', basicCrispResetDone: 'CrispBASIC reset.',
         basicCrispCompleted: code => code ? `Completed (exit ${code}).` : 'Completed.',
         basicCrispTimeout: 'CrispBASIC reached the 60-second run limit.',
+        basicActivityTimeout: 'CrispBASIC reached the 10-minute run limit.',
+        basicKeys: 'Direct keys · click here and type',
+        basicWasmStarterError: 'Could not verify the compiled edition. Try the regular BASIC example.',
+        basicZ80Budget: 'Z80 instruction limit reached. Check for an endless loop.',
+        basicZ80OutputLimit: 'Z80 output reached 8 MiB. Run again to start a new session.',
+        basicKeysFull: 'Keyboard buffer full. Wait a moment and try again.',
+        basicLearner: 'Learner',
+        basicProgressPaused: 'Progress paused for edits or Circuit',
+        basicProgressHere: 'Scores and settings stay in this browser.',
+        basicProgressTemporary: 'Storage unavailable. Temporary progress only.',
+        basicClearScores: 'Clear results',
+        basicClearWork: 'Clear saved work',
+        basicVisitors: 'Remember GREETER names and replies in this browser',
+        basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
+            `Clear all saved activities for learner ${slot}, including shared in-app progress and saved visitors?` :
+            `Clear ${name} work and results for learner ${slot}, including any shared progress or visitors?`,
+        basicWorkCount: (id, n) => ({intro: n === 1 ? '1 activity saved' : `${n} activities saved`, piano: `${n}/96 notes`, sketch: `${n}/512 marks`,
+            turtle: `${n} strokes`, gomoku: `${n}/6 solved`, greeter: `${n}/8 visitors`,
+            marslander: `${n} flights`, bugzap: `${n} attempts`, dodgems: `Best ${n}`, patterns: `${n}/160 groups`,
+            solver: `${n} steps`})[id],
+        basicConfirmClear: (name, slot) => `Clear ${name} results for learner ${slot}?`,
+        basicProgress: (id, v) => !v ? 'New' : id === 'keyboard' ? `Hits ${v[1]} · Misses ${v[2]}` :
+            id === 'rivergame' ? `Solved ${v[0]} · Hints ${v[6]}` : `Visits ${v[0]} · ${v[4]}/${v[5]} correct`,
+        basicExampleError: 'Unable to open the packaged Electron listing.',
+        basicKeysHelp: 'Use letters, arrows, Space and Enter. Esc or Shift+Tab releases the keyboard.',
         basicCrispOutputLimit: 'CrispBASIC reached the output limit.',
         basicCrispSimulationLimit: 'CrispBASIC reached a circuit simulation limit.',
         basicConnectCircuit: 'Connect Circuit',
@@ -369,7 +445,7 @@ const L10N = {
         basicInputLine: 'Program input', basicInputKey: 'One character (empty for Enter)',
         basicInputSend: 'Send', basicInputEnd: 'End input',
         basicInputKeyError: 'Enter one Latin-1 character, or leave the field empty for Enter.',
-        basicCrispScope: 'Text, input and basic VDU drawing. Connect Circuit enables digital pins and simulated time on the current circuit; Connect CAD motors also drives its connected mechanical joints. Physical hardware, files, graphics queries, sound and source debugging are unavailable. Runs stop after 60 seconds.',
+        basicCrispScope: 'Text, VDU drawing, timed keys and Web Audio. Run up to 10 minutes in the app or 60 seconds with Circuit or Controller. Connect Circuit enables simulated pins and time. Connect CAD motors drives the linked joints. Physical hardware, files, graphics queries and source debugging are unavailable.',
         basic8086Building: 'Compiling BASIC for the 8086 in this browser…',
         basicRealDosBuilding: 'Compiling BASIC and preparing a real MS-DOS 2.0 boot disk…',
         basicRealDosFailed: (m) => `Could not prepare the MS-DOS boot disk: ${m}`,
@@ -456,7 +532,7 @@ const L10N = {
         stWarn: w => `Loaded with warnings — ${w}`,
         foreverLoop: 'This project has a forever (game) loop, so it runs in the blocks — press the green flag to play it. For a text run, try an algorithmic example (quiz, operators, 2048, …).',
         cNote: 'C for the STC12 / 8051. Paste your own firmware and press ⇦ To blocks, or compile it to a .hex with stc-compiler.vercel.app. One 8051 gap to know: tone (set <buzzer> to N hz) has no STC12 driver yet — it compiles to a SILENT no-op on the 8051 (and on the Pico), with no error; only the Arduino/AVR build makes sound. On the 8086 the C compiles and runs locally (SmallerC + the in-browser assembler); drive the 8255’s pins with the port-I/O primitives bw_outb(port, value) and bw_inb(port) — cdecl, 16-bit args, caller cleans — the same ones the generated C uses. Keep scalar variables and parameters unsigned (word-wide), not unsigned char: reading a byte value makes SmallerC emit MOVZX, an 80386 instruction the 8086 assembler refuses.',
-        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. VDU rendering supports text and basic drawing; full graphics compatibility, graphics queries, files, sound and source debugging are unavailable in CrispBASIC. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
+        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. Use Direct keys for GET and timed INKEY. SOUND and ENVELOPE use Web Audio. MODE 1 and 9 show 32 text rows. Graphics support is partial. Graphics queries, files and source debugging remain unavailable. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
         asmNote: 'Write assembly or view the compiled listing. Source mode: write per-device assembly and assemble+run — the 6502/Z80/8086 benches boot the image directly. TWO ASSEMBLERS, and which one runs is always in the status line: 8086 assembly is built IN THIS BROWSER (no network, MASM syntax), while 8051/6502/Z80/AVR go to the hosted toolchain. Listing mode: generated read-only evidence, linked locally for bundled 8051 targets and explicitly hosted for unsupported targets. To blocks: 8086 assembly that ▶ Run on 8086 produced reads back; anything else is refused by name, with a count.',
         asmLifted: n => `${n} assembly statement(s) read back into the dialect`,
         asmLiftRefused: (why, n) => `Not read back: ${why}${n ? ` (${n} statement(s) before it were)` : ''}`,
@@ -485,6 +561,7 @@ const L10N = {
         asmDialectUsed: d => ` — ${d.toUpperCase()} syntax`,
         asmAssembling: r => `Assembling ${r}…`,
         asmBuiltBench: (n, r, m) => `Assembled ${n} bytes ${r} — booting the ${m} bench…`,
+        asmBenchRunning: (n, r, m) => `Assembled ${n} bytes ${r} — running on the ${m} bench. Registers and memory are in the debugger.`,
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
         arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
@@ -565,6 +642,7 @@ const L10N = {
         runC8086Title: 'Compile this C with SmallerC in this browser, assemble it here too, and run it on the DOS bench — no network, no toolchain.',
         runC8086Building: 'Compiling C for the 8086 in this browser…',
         runC8086Built: (n, r) => `Built ${n} bytes ${r} — booting the 8086 DOS bench…`,
+        run8086Running: n => `Built ${n} bytes — running on the 8086 DOS bench. Its output is in the DOS console.`,
         runC8086Refused: (r, m) => `The C compiler ${r} refused this program: ${m}`,
         runC8086Failed: (r, m) => `The 8086 C route (${r}) could not run: ${m}`,
         runC8086Empty: 'Write some C first.',
@@ -784,6 +862,31 @@ const L10N = {
         basicCrispReset: 'Zurücksetzen', basicCrispResetDone: 'CrispBASIC zurückgesetzt.',
         basicCrispCompleted: code => code ? `Beendet (Exit ${code}).` : 'Beendet.',
         basicCrispTimeout: 'CrispBASIC hat die Laufzeitgrenze von 60 Sekunden erreicht.',
+        basicActivityTimeout: 'CrispBASIC hat die Laufzeitgrenze von 10 Minuten erreicht.',
+        basicKeys: 'Direkte Tasten · hier klicken und tippen',
+        basicWasmStarterError: 'Die kompilierte Version konnte nicht geprüft werden. Versuche das normale BASIC-Beispiel.',
+        basicZ80Budget: 'Z80-Befehlsgrenze erreicht. Prüfe das Programm auf Endlosschleifen.',
+        basicZ80OutputLimit: 'Die Z80-Ausgabe hat 8 MiB erreicht. Starte das Programm erneut.',
+        basicKeysFull: 'Tastaturpuffer voll. Warte kurz und versuche es erneut.',
+        basicLearner: 'Person',
+        basicProgressPaused: 'Bei Änderungen oder Schaltung pausiert',
+        basicProgressHere: 'Ergebnisse und Einstellungen bleiben in diesem Browser.',
+        basicProgressTemporary: 'Speichern gesperrt. Ergebnisse nur vorübergehend verfügbar.',
+        basicClearScores: 'Ergebnisse löschen',
+        basicClearWork: 'Gespeichertes löschen',
+        basicVisitors: 'GREETER-Namen und Antworten in diesem Browser speichern',
+        basicClearWorkPrompt: (name, slot) => name === 'INTRO' ?
+            `Alle gespeicherten Aktivitäten für Person ${slot} einschließlich geteilter Lernstände und Gäste löschen?` :
+            `${name} für Person ${slot} einschließlich gespeicherter Arbeit, geteilter Lernstände und Gäste löschen?`,
+        basicWorkCount: (id, n) => ({intro: n === 1 ? '1 Aktivität gespeichert' : `${n} Aktivitäten gespeichert`, piano: `${n}/96 Töne`, sketch: `${n}/512 Züge`,
+            turtle: `${n} Striche`, gomoku: `${n}/6 gelöst`, greeter: `${n}/8 Gäste`,
+            marslander: `${n} Flüge`, bugzap: `${n} Versuche`, dodgems: `Rekord ${n}`, patterns: `${n}/160 Gruppen`,
+            solver: `${n} Schritte`})[id],
+        basicConfirmClear: (name, slot) => `Ergebnisse für ${name} von Person ${slot} löschen?`,
+        basicProgress: (id, v) => !v ? 'Neu' : id === 'keyboard' ? `${v[1]} Treffer · ${v[2]} Fehler` :
+            id === 'rivergame' ? `Gelöst ${v[0]} · Tipps ${v[6]}` : `Besuche ${v[0]} · ${v[4]}/${v[5]} richtig`,
+        basicExampleError: 'Das mitgelieferte Electron-Beispiel konnte nicht geöffnet werden.',
+        basicKeysHelp: 'Buchstaben, Pfeiltasten, Leertaste und Eingabetaste verwenden. Esc oder Umschalt+Tab gibt die Tastatur frei.',
         basicCrispOutputLimit: 'CrispBASIC hat die Ausgabegrenze erreicht.',
         basicCrispSimulationLimit: 'CrispBASIC hat eine Grenze der Schaltungssimulation erreicht.',
         basicConnectCircuit: 'Schaltung verbinden',
@@ -798,7 +901,7 @@ const L10N = {
         basicInputLine: 'Programmeingabe', basicInputKey: 'Ein Zeichen (leer für Eingabetaste)',
         basicInputSend: 'Senden', basicInputEnd: 'Eingabe beenden',
         basicInputKeyError: 'Ein Latin-1-Zeichen eingeben oder das Feld für die Eingabetaste leer lassen.',
-        basicCrispScope: 'Text, Eingabe und einfache VDU-Zeichnungen. Schaltung verbinden aktiviert digitale Pins und simulierte Zeit; CAD-Motoren verbinden treibt zusätzlich die verbundenen mechanischen Gelenke an. Physische Hardware, Dateien, Grafikabfragen, Ton und Quelltext-Debugging sind nicht verfügbar. Läufe enden nach 60 Sekunden.',
+        basicCrispScope: 'Text, VDU-Grafik, Tasteneingabe mit Zeitlimit und Web Audio. Laufzeit bis zu 10 Minuten in der App oder 60 Sekunden mit Schaltung oder Controller. „Schaltung verbinden“ aktiviert simulierte Pins und Zeit. „CAD-Motoren verbinden“ bewegt verknüpfte Gelenke. Physische Hardware, Dateien, Grafikabfragen und Quelltext-Debugging sind nicht verfügbar.',
         basic8086Building: 'Übersetze BASIC für den 8086 in diesem Browser…',
         basicRealDosBuilding: 'Übersetze BASIC und bereite eine echte MS-DOS-2.0-Bootdiskette vor…',
         basicRealDosFailed: (m) => `Die MS-DOS-Bootdiskette konnte nicht vorbereitet werden: ${m}`,
@@ -885,7 +988,7 @@ const L10N = {
         stWarn: w => `Mit Warnungen geladen — ${w}`,
         foreverLoop: 'Dieses Projekt hat eine Endlosschleife (Spiel), es läuft daher in den Blöcken — klicke die grüne Flagge zum Spielen. Für einen Text-Lauf nimm ein algorithmisches Beispiel (Quiz, Operatoren, 2048, …).',
         cNote: 'C für den STC12 / 8051. Eigene Firmware einfügen und „⇦ Zu Blöcken” drücken, oder auf stc-compiler.vercel.app zu .hex kompilieren. Eine 8051-Lücke: tone (set <buzzer> to N hz) hat noch keinen STC12-Treiber — es kompiliert auf dem 8051 (und dem Pico) zu einem STILLEN No-op, ohne Fehler; nur der Arduino/AVR-Build erzeugt Ton. Auf dem 8086 wird das C lokal kompiliert und ausgeführt (SmallerC + der In-Browser-Assembler); die Pins des 8255 werden mit den Port-I/O-Primitiven bw_outb(port, value) und bw_inb(port) angesteuert — cdecl, 16-Bit-Argumente, der Aufrufer räumt auf — dieselben, die das erzeugte C nutzt. Skalare Variablen und Parameter unsigned (wortbreit) halten, nicht unsigned char: das Lesen eines Byte-Werts lässt SmallerC MOVZX erzeugen, eine 80386-Instruktion, die der 8086-Assembler ablehnt.',
-        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Die VDU-Anzeige unterstützt Text und einfache Zeichnungen. Vollständige Grafikkompatibilität, Grafikabfragen, Dateien, Ton und Quelltext-Debugging sind in CrispBASIC nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
+        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Für GET und INKEY mit Zeitlimit „Direkte Tasten“ nutzen. SOUND und ENVELOPE verwenden Web Audio. MODE 1 und 9 zeigen 32 Textzeilen. Die Grafikunterstützung ist teilweise umgesetzt. Grafikabfragen, Dateien und Quelltext-Debugging sind weiterhin nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
         asmNote: 'Assembler schreiben oder kompiliertes Listing ansehen. Source-Modus: gerätespezifischen Assembler schreiben und assemblieren+ausführen — die 6502-/Z80-/8086-Werkbänke booten das Image direkt. ZWEI ASSEMBLER, und welcher lief, steht immer in der Statuszeile: 8086-Assembler wird IN DIESEM BROWSER gebaut (ohne Netz, MASM-Syntax), 8051/6502/Z80/AVR gehen an den gehosteten Dienst. Listing-Modus: erzeugter, schreibgeschützter Beleg, für gebündelte 8051-Ziele lokal gelinkt und für nicht unterstützte Ziele ausdrücklich gehostet. Zu Blöcken: 8086-Assembler, den ▶ Auf 8086 ausführen erzeugt hat, wird zurückgelesen; alles andere wird namentlich und gezählt abgelehnt.',
         asmLifted: n => `${n} Assembler-Anweisung(en) in den Dialekt zurückgelesen`,
         asmLiftRefused: (why, n) => `Nicht zurückgelesen: ${why}${n ? ` (${n} Anweisung(en) davor schon)` : ''}`,
@@ -909,6 +1012,7 @@ const L10N = {
         asmDialectUsed: d => ` — ${d.toUpperCase()}-Syntax`,
         asmAssembling: r => `Assembliere ${r}…`,
         asmBuiltBench: (n, r, m) => `${n} Bytes assembliert ${r} — starte die ${m}-Werkbank…`,
+        asmBenchRunning: (n, r, m) => `${n} Bytes assembliert ${r} — läuft auf der ${m}-Werkbank. Register und Speicher zeigt der Debugger.`,
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
         arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
@@ -983,6 +1087,7 @@ const L10N = {
         runC8086Title: 'Dieses C mit SmallerC in diesem Browser übersetzen, hier auch assemblieren und auf der DOS-Werkbank ausführen — ohne Netz, ohne Toolchain.',
         runC8086Building: 'Übersetze C für den 8086 in diesem Browser…',
         runC8086Built: (n, r) => `${n} Bytes ${r} erzeugt — starte die 8086-DOS-Werkbank…`,
+        run8086Running: n => `${n} Bytes erzeugt — läuft auf der 8086-DOS-Werkbank. Die Ausgabe steht in der DOS-Konsole.`,
         runC8086Refused: (r, m) => `Der C-Compiler ${r} hat dieses Programm abgelehnt: ${m}`,
         runC8086Failed: (r, m) => `Die 8086-C-Route (${r}) lief nicht: ${m}`,
         runC8086Empty: 'Schreibe zuerst C.',
@@ -1234,7 +1339,7 @@ const CODE_FILES = {
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
-const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg'].join(',');
+const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg', '.cpp', '.cc'].join(',');
 
 // The pseudocode buffer used to be the only thing kept across reloads, and it
 // was kept wrong: the editor's onChange (setActiveCode) CLEARS every buffer
@@ -1527,6 +1632,9 @@ const MicrotronicSurface = React.lazy(() => import(/* webpackChunkName: "bw-micr
 const Kim1Surface = React.lazy(() => import(/* webpackChunkName: "bw-kim1-surface" */ './kim1-surface.jsx'));
 
 // ── VDU terminal for BBC BASIC graphics (lazy-loaded) ──────────────
+const Basic6502Debugger = React.lazy(() =>
+    import(/* webpackChunkName: "bw-basic-6502-debugger" */ './basic-6502-debugger.jsx')
+);
 const VduTerminal = React.lazy(() =>
     import(/* webpackChunkName: "bw-vdu-terminal" */ './vdu-terminal.jsx')
 );
@@ -1610,7 +1718,7 @@ class PseudocodeImporter extends React.Component {
             basicFilename: 'editor.bas', basicOutputRunId: 0,
             basicWarnings: [], basicGenerationFailed: false,
             basicInputMethod: null, basicInputValue: '', basicInputError: '', basicDiagnostic: null,
-            crispBasicActive: false, basicResetting: false,
+            crispBasicActive: false, basicResetting: false, basicDirectKeys: false,
             uploads: [], status: '', conversionReport: null, busy: false, showInfo: false, showMatrix: false,
             codeNotices: [], codeNoticeId: 0,
             showArt: false, output: null, running: false, picoSimRunning: false,
@@ -1861,7 +1969,9 @@ class PseudocodeImporter extends React.Component {
         if (!this.canRunSqlWorksheet()) return;
         const source = this.activeCode();
         const vm = this.props.vm;
-        const live = vm?.runtime?.bwSqliteSession;
+        const session = vm?.runtime?.bwSqliteSession;
+        const live = session && (typeof session.alive !== 'function' || session.alive()) ? session : null;
+        if (session && !live) vm.runtime.bwSqliteSession = null;
         if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
@@ -1902,6 +2012,7 @@ class PseudocodeImporter extends React.Component {
         return !logoProfile && !remoteMachineImagesAllowed() && logoEmAvailable(null, 'em44') ?
             logoEmProfile('em44') : LOGO_BERKELEY_PROFILE;
     }
+
     runCompactLogo (...args) { return importerAction(this, 'runCompactLogo', args); }
 
     runHostedLogo = async () => {
@@ -2062,6 +2173,11 @@ class PseudocodeImporter extends React.Component {
             event.preventDefault();
             return this.runCrispLibCircuit();
         }
+        if (circuitIntent && this.state.lang === 'c' && this.activeVisualSketchCircuit()) {
+            event.preventDefault();
+            if (!this.state.busy) return this.runSketchOnAvr();
+            return;
+        }
         if (circuitIntent || !this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
             this.state.kim1Active) return;
         event.detail.editor = 'code';
@@ -2108,11 +2224,12 @@ class PseudocodeImporter extends React.Component {
             this._pascalC89Probe = null;
         });
     }
+
     changePascalCrcProvider (...args) { return importerAction(this, 'changePascalCrcProvider', args); }
 
     componentDidMount () {
-        // The first button press should not wait for the actions chunk.
         prefetchImporterActions();
+        if (this.state.codeDocument?.generationOptions?.exampleId) this.restoreExampleResource();
         // The Debugger pane announces its Code slot; it may already be mounted.
         window.addEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this.onCodeDebugSlot();
@@ -2123,6 +2240,7 @@ class PseudocodeImporter extends React.Component {
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onExplicitStopCodeRun);
+        window.addEventListener('bw-llvm-pack-changed', this.refreshMosInstallation);
         this.bindCodeStopRuntime();
         this._unmounted = false;
         this.syncCodeRunRoute();
@@ -2326,6 +2444,10 @@ class PseudocodeImporter extends React.Component {
                 this.setState({status: refusal()});
                 return;
             }
+            // A newly imported project starts with a fresh offline panel,
+            // independent of any compiler and visit choices in the last one.
+            this._electronStarterState = undefined;
+            this._electronProject = (this._electronProject || 0) + 1;
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
@@ -2440,6 +2562,7 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, pascalEngine, picoBasicMachine, vm};
+        if (lang === 'c' && device === 'eater6502') this.refreshMosInstallation();
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
@@ -2454,6 +2577,7 @@ class PseudocodeImporter extends React.Component {
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
+        if (this._llvmRequest) this.cancelLlvmBuild();
         this.disposeCodeRun();
         this.cancelLibraryBuild();
         this.cancelLibraryProgramRun();
@@ -2500,6 +2624,9 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this.state.codeDocument?.generationOptions?.exampleId &&
+            (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
+                prevState.basicProfile !== this.state.basicProfile)) this.restoreExampleResource();
         // Before paint, like the ResizeObserver: a tier flip one frame later
         // re-rendered the bar under a click and closed the menu it had opened.
         if (this._codeBarNode && this.props.isVisible !== false) this.fitCodeBar();
@@ -2515,6 +2642,25 @@ class PseudocodeImporter extends React.Component {
             this._lastBasicEditor = this.state.lang;
         }
         this.syncCodeRunRoute();
+        // A line number in one BASIC draft is unrelated to the same line
+        // number on another CPU. The keyed panel owns the address stops.
+        if (prevState.basicProfile !== this.state.basicProfile && this.state.assemblyBreakpoints?.length) {
+            this.setState({assemblyBreakpoints: []});
+        }
+        if (prevProps.vm !== this.props.vm || prevState.lang !== this.state.lang ||
+            prevState.basicProfile !== this.state.basicProfile) {
+            this._electronStarterState = undefined;
+        }
+        // Even an identical replacement project must retire the old worker.
+        if ((this._assemblyRun || this.state.assemblySnapshot) &&
+            (this.props.isVisible === false || prevProps.vm !== this.props.vm ||
+                prevState.lang !== this.state.lang || prevState.basicProfile !== this.state.basicProfile ||
+                prevState.codeDocument !== this.state.codeDocument ||
+                // Only the exact draft object installed after a verified live
+                // patch may inherit this worker. Edits and reloads still stop it.
+                (prevState.buffers !== this.state.buffers && this.state.buffers !== this._assemblyRun?.patchedDraft))) {
+            this.stopBasic6502();
+        }
         // Route selection can change after render. Retire that old batch in
         // the next commit; publication and clicks also check current ownership.
         if (this.state.codeProblems && !this._codeProblems?.isCurrent(this.state.codeProblems, this.codeProblemContext())) {
@@ -2608,9 +2754,16 @@ class PseudocodeImporter extends React.Component {
             sql: state.buffers.sql ?? '', logo: state.buffers.logo ?? '', ...standaloneBasicDrafts(state.buffers),
             ...Object.fromEntries(Object.keys(ACK_SOURCE_LANGUAGES).map(id => [id, state.buffers[id]]))};
         const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) =>
-            key !== own && value && !next.codeDocument?.projections[key]?.options?.inAppDraft));
-        return {...next, buffers: {...next.buffers, ...keep,
+            key !== own && (value || (value === '' && basicProfileFor(null, key)?.inlineCpu)) &&
+            !next.codeDocument?.projections[key]?.options?.inAppDraft));
+        const patch = {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
+        // INTRO and the gallery replace a listing within this project. Keep
+        // the latest collection snapshot, but retire its source-bound CPU stop.
+        // Opening a different project uses codeDocumentState directly.
+        if (lang === 'basic' && state.lang === 'basic' && state.basicProfile === 'electron6502' &&
+            next.basicProfile === 'electron6502' && !patch.savedStarter) delete patch.savedStarter;
+        return patch;
     }
 
     /** A restored document whose generation options name a standalone BASIC profile. */
@@ -2618,12 +2771,43 @@ class PseudocodeImporter extends React.Component {
         const profile = document.lang === 'basic' && document.generationOptions &&
             document.generationOptions.basicProfile;
         if (!profile) return {};
+        if (document.generationOptions.exampleId) {
+            // A reopened document can have the very same example ID. Reacquire
+            // the verified edition even then and never inherit visitor consent.
+            return {libraryTarget: resolveCodeTarget(document.target), libraryProgram: null, picoBasicMachine: null,
+                basicProfileDevice: resolveCodeTarget(document.target), basicEdition: null, basicRememberVisitors: false,
+                basicResults: null, basicRawOutput: '', basicConnectCircuit: false, basicConnectCad: false};
+        }
         const restored = this.restoreCodeBuffer(state, {lang: 'basic', code: document.code, profile});
+        // Merely opening a project never replays its program. The panel offers
+        // an explicit Restore only on this source, in a fresh isolated worker.
+        if (restored.basicProfile === 'electron6502' && document.electronStarter &&
+            validStarterFile(document.electronStarter)) restored.savedStarter = document.electronStarter;
+        const saved = document.electronCheckpoint;
+        if (restored.basicProfile === 'electron6502' && saved && typeof saved.history === 'string') {
+            const numbers = (xs, min, max, count) => Array.isArray(xs) && xs.length <= count &&
+                xs.every(n => Number.isInteger(n) && n >= min && n <= max);
+            if (numbers(saved.lines, 1, 65535, 1024) && numbers(saved.addresses, 0, 65535, 1024) &&
+                numbers(saved.watches, 0, 65535, 1024) && numbers(saved.keys, -128, -1, 128) &&
+                numbers([saved.visits], 0, 131071, 1) &&
+                [undefined, 'wasm32-wasi', 'wasm32-brickwright'].includes(saved.backend) &&
+                (saved.starter === undefined || (typeof saved.starter?.id === 'string' &&
+                    saved.starter.id.length < 100 && numbers([saved.starter.visits], 0, 131071, 1) &&
+                    [undefined, 1].includes(saved.starter.version) && validStarterState(saved.starter.state)))) {
+                restored.savedElectron = {source: document.code, record: saved};
+            }
+        }
         return restored.basicProfile ? restored : {};
     }
 
     restoreCodeBuffer (state, saved) {
         const profile = saved.lang === 'basic' && basicProfileChoices(null).find(item => item.id === saved.profile && item.standalone);
+        // In-app worksheets have no device or remote media. Restore their
+        // private buffer even in an offline distribution.
+        if (profile?.inApp && !profile.device) {
+            return {basicProfile: profile.id, libraryTarget: null, libraryProgram: null,
+                buffers: {...state.buffers, [profile.id]: saved.code}};
+        }
         if (profile && remoteMachineImagesAllowed()) {
             return {basicProfile: profile.id, libraryTarget: null, buffers: {...state.buffers,
                 [profile.id]: saved.code, pseudocode: `DEVICE ${profile.device.toUpperCase()}\n` +
@@ -2631,6 +2815,7 @@ class PseudocodeImporter extends React.Component {
         }
         return {buffers: {...state.buffers, [saved.lang]: saved.code}};
     }
+
     loadAcademyPack (...args) { return importerAction(this, 'loadAcademyPack', args); }
 
     onAcademyBeforeUnload (event) {
@@ -2936,6 +3121,7 @@ class PseudocodeImporter extends React.Component {
         if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'code' || !requestId) return null;
         try { return createAcademyAttempt({...context, requestId}); } catch { return null; }
     }
+
     checkAcademyActivity (...args) { return importerAction(this, 'checkAcademyActivity', args); }
 
     finishAcademyCheck (attempt, execution) {
@@ -2988,6 +3174,7 @@ class PseudocodeImporter extends React.Component {
         this.setState(state => ({academy: {...state.academy, record: this._academyRecord}}));
         this.persistAcademyProgress();
     }
+
     resetAcademyActivity (...args) { return importerAction(this, 'resetAcademyActivity', args); }
 
     closeAcademy () {
@@ -3014,7 +3201,9 @@ class PseudocodeImporter extends React.Component {
         this.setState({...(restore ? previous.state : {}), academy: null,
             ...(restore ? {status: '', output: null, running: false} : {})});
     }
+
     exportAcademyCode (...args) { return importerAction(this, 'exportAcademyCode', args); }
+
     exportAcademyRecovery (...args) { return importerAction(this, 'exportAcademyRecovery', args); }
 
     academyRecoveryIsCurrent (request) {
@@ -3031,6 +3220,7 @@ class PseudocodeImporter extends React.Component {
             (!request.record || this._academyRecord === request.record) &&
             (!request.record || this._academyTransientDrafts === request.transientDrafts));
     }
+
     previewAcademyRecovery (...args) { return importerAction(this, 'previewAcademyRecovery', args); }
 
     cancelAcademyRecovery () {
@@ -3155,7 +3345,14 @@ class PseudocodeImporter extends React.Component {
             }), this.state.codeDocument) : this.codeDocumentSnapshot();
             const saved = lang === 'pascal' && !document.pascal ?
                 adoptLegacyPascalProfile(document, this.codeActionPreference(`run:pascal:${document.target || ''}`)) : document;
-            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(saved));
+            const checkpoint = this.state.savedElectron;
+            const attach = checkpoint && saved.lang === 'basic' && saved.generationOptions.basicProfile === 'electron6502' &&
+                saved.code === checkpoint.source && this.state.basicProfile === 'electron6502';
+            const keep = this.state.savedStarter && saved.lang === 'basic' && this.state.basicProfile === 'electron6502' &&
+                saved.generationOptions.basicProfile === 'electron6502';
+            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument({...saved,
+                ...(attach && {electronCheckpoint: checkpoint.record}),
+                ...(keep && {electronStarter: this.state.savedStarter})}));
             this._codeSaveError = null;
             return true;
         } catch (error) {
@@ -3171,6 +3368,7 @@ class PseudocodeImporter extends React.Component {
         if (!ext) return null;
         if (ext === 's' || ext === 'lst') return 'asm';
         if (ext === 'lg') return 'logo';
+        if (ext === 'cpp' || ext === 'cc') return 'c';
         const {lang} = this.state;
         if (CODE_FILES[lang]?.ext === ext) return lang;
         if (ext === 'py') {
@@ -3247,12 +3445,23 @@ class PseudocodeImporter extends React.Component {
             (isDosSourceLanguage(lang) || lang === 'pascal-m' || standalone);
         const retainMachine = standalone || guest ||
             (machine && CODE_FILES[lang].ext !== 'e' && this.codeModeSupported(lang, machine));
-        const target = lang === 'pseudocode' ? codeTargetFromSource(lang, code) : retainMachine ? machine : null;
+        const cpp = lang === 'c' && /\.(cpp|cc)$/i.test(name);
+        const target = lang === 'pseudocode' ? codeTargetFromSource(lang, code) : !cpp && retainMachine ? machine : null;
         const preserveBasic = lang === 'basic' && this.state.lang === 'basic' && target === machine;
         const generationOptions = preserveBasic ? this.codeGenerationOptions() : undefined;
+        if (generationOptions) delete generationOptions.exampleId;
         const document = createCodeDocument({lang, code, target, generationOptions, runtime: this.codeRuntimeFor(lang, target)});
         const next = this.codeDocumentState(document);
         if (standalone) next.buffers[standalone.id] = code;
+        // A C++ source file belongs to the in-app WASI console even if a board
+        // was selected before Open. A subsequent .c file must use C again.
+        if (lang === 'c' && !target) {
+            const previous = this.codeActionPreference('run:c:');
+            const lite = LLVM_PROFILES['wasm32-wasi-cxx'].action;
+            const standard = LLVM_PROFILES['wasm32-wasi-libcxx'].action;
+            if (cpp) next['run:c:'] = previous === standard ? standard : lite;
+            else if ([lite, standard].includes(previous)) next['run:c:'] = LLVM_PROFILES['wasm32-wasi-console'].action;
+        }
 
         const preserveGuestProfile = this.state.lang === lang && target === machine;
         this.setState({
@@ -3266,12 +3475,14 @@ class PseudocodeImporter extends React.Component {
             sqlProfile: lang === 'sql' && preserveGuestProfile ? this.state.sqlProfile : null,
             logoProfile: lang === 'logo' && preserveGuestProfile ? this.state.logoProfile : null,
             authoredSources: {[lang]: code}, uploads: [], importedPython: lang === 'micropython',
-            basicFilename: lang === 'basic' ? name : 'editor.bas',
+            basicFilename: lang === 'basic' ? name : 'editor.bas', basicEdition: null,
             status: this.L.openDone(name, LANG_LABEL[lang] || lang)
         });
     }
 
     clearImportedCodeContext () {
+        // Even an exact copy with the same filename is a new document.
+        this._restoringResource?.abort();
         this.cancelLibraryProgramRun();
         this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
@@ -3299,6 +3510,7 @@ class PseudocodeImporter extends React.Component {
             basicRawOutput: '', basicIsBbc: false
         };
     }
+
     openAckEmSource (...args) { return importerAction(this, 'openAckEmSource', args); }
 
     /**
@@ -3344,8 +3556,11 @@ class PseudocodeImporter extends React.Component {
             this.setState({status: this.L.mcFailed(label, (e && e.message) || String(e))});
         }
     }
+
     downloadMicrobitHex (...args) { return importerAction(this, 'downloadMicrobitHex', args); }
+
     flashMicrobitViaSwd (...args) { return importerAction(this, 'flashMicrobitViaSwd', args); }
+
     prepareMicrobitHex (...args) { return importerAction(this, 'prepareMicrobitHex', args); }
 
     /** Pick runtime firmware. Closing the chooser or switching routes releases the build. */
@@ -3439,14 +3654,7 @@ class PseudocodeImporter extends React.Component {
 
     /** Starter programs for the selected device, or none. */
     _asmExamples (device = this.codeDevice()) {
-        const examples = asmExamplesFor(device);
-        if (isSpectrumDevice(device)) return examples;
-        const target = device && asmTargetForDevice(device);
-        const machine = blinkMachines.find(item => item.device === device || item.device === target);
-        const blink = examples.find(item => item.id === 'blink');
-        const source = machine ? blinkSource(machine.family) : blink?.source;
-        const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
-        return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
+        return asmPickerExamples(device, asmTargetForDevice, isSpectrumDevice);
     }
 
     /**
@@ -3463,7 +3671,9 @@ class PseudocodeImporter extends React.Component {
         const ex = this._asmExamples().find(e => e.attribution && e.source.trim() === source);
         return ex ? ex.attribution : null;
     }
+
     loadStcFirmwareCircuit (...args) { return importerAction(this, 'loadStcFirmwareCircuit', args); }
+
     loadAsmExample (...args) { return importerAction(this, 'loadAsmExample', args); }
 
     applyAsmExample (example, source, blinkMachine = null) {
@@ -3597,7 +3807,9 @@ class PseudocodeImporter extends React.Component {
             status
         });
     }
+
     openMakeCodeShare (...args) { return importerAction(this, 'openMakeCodeShare', args); }
+
     exportMakeCode (...args) { return importerAction(this, 'exportMakeCode', args); }
 
     /** What `Save` would call this tab's file. */
@@ -3606,6 +3818,9 @@ class PseudocodeImporter extends React.Component {
         if (lang === 'asm' && this.state.asmMode === 'listing') return 'program.lst';
         const {basicFilename} = this.state;
         if (lang === 'basic' && basicFilename !== 'editor.bas' && /\.bas$/i.test(basicFilename || '')) return basicFilename;
+        if (lang === 'c' && !this.codeDevice() && llvmProfile(this.codeLanguageServiceContext().profile)?.filename === 'editor.cpp') {
+            return 'program.cpp';
+        }
         const f = CODE_FILES[lang] || CODE_FILES.pseudocode;
         // The pseudocode names itself after its target, which is the one piece
         // of identity a .bw always carries.
@@ -3656,6 +3871,7 @@ class PseudocodeImporter extends React.Component {
             })
         };
     }
+
     saveCodeFile (...args) { return importerAction(this, 'saveCodeFile', args); }
 
     /**
@@ -3677,6 +3893,7 @@ class PseudocodeImporter extends React.Component {
             return {status: 'none'};
         }
     }
+
     makeCodeSubject (...args) { return importerAction(this, 'makeCodeSubject', args); }
 
     /**
@@ -3736,6 +3953,7 @@ class PseudocodeImporter extends React.Component {
     hasBoards (source) {
         return /^DEVICE\s+[\w-]+\s+AS\s+\S/im.test(source || '');
     }
+
     boardSubjects (...args) { return importerAction(this, 'boardSubjects', args); }
 
     /** The status line for a failed multi-board MakeCode action. */
@@ -3744,7 +3962,9 @@ class PseudocodeImporter extends React.Component {
             this.L.mcBoardNotMakeCode(err.board, err.device) :
             this.L.mcFailed('MakeCode', (err && err.message) || String(err));
     }
+
     downloadBoardsFirmware (...args) { return importerAction(this, 'downloadBoardsFirmware', args); }
+
     exportBoardsMakeCode (...args) { return importerAction(this, 'exportBoardsMakeCode', args); }
 
     beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || '') {
@@ -3782,11 +4002,17 @@ class PseudocodeImporter extends React.Component {
             detail: {key: 'bw-debug-dock', value: 'right'}
         }));
     }
+
     runBoardsInMakeCode (...args) { return importerAction(this, 'runBoardsInMakeCode', args); }
+
     runInMakeCode (...args) { return importerAction(this, 'runInMakeCode', args); }
+
     runOnEmulatedMicrobit (...args) { return importerAction(this, 'runOnEmulatedMicrobit', args); }
+
     loadArcadeBoards (...args) { return importerAction(this, 'loadArcadeBoards', args); }
+
     downloadMakeCodeFirmware (...args) { return importerAction(this, 'downloadMakeCodeFirmware', args); }
+
     arcadeFromStage (...args) { return importerAction(this, 'arcadeFromStage', args); }
 
     insertAnimationResource (kind, id) {
@@ -3841,12 +4067,19 @@ class PseudocodeImporter extends React.Component {
             });
         } catch { /* Reporting must not replace the original export/run outcome. */ }
     }
+
     runAsArcade (...args) { return importerAction(this, 'runAsArcade', args); }
+
     exportArcade (...args) { return importerAction(this, 'exportArcade', args); }
+
     exportPlayableGame (...args) { return importerAction(this, 'exportPlayableGame', args); }
+
     exportMakeCodeSource (...args) { return importerAction(this, 'exportMakeCodeSource', args); }
 
     componentWillUnmount () {
+        window.removeEventListener('bw-llvm-pack-changed', this.refreshMosInstallation);
+        this._electronPicker = this._electronRoms = this._electronPicture = this._electronTape = null;
+        this._restoringResource?.abort();
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         this._codeBarObserver?.disconnect();
         this._ideSlotObserver?.disconnect();
@@ -3854,6 +4087,9 @@ class PseudocodeImporter extends React.Component {
         this._unmounted = true;
         this._codeProblems?.invalidate();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
+        if (this._llvmRequest) this.cancelLlvmBuild();
+        this._llvmCompiler?.compiler.dispose();
+        this._llvmCompiler = null;
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
         this._pdp11DiskRequest?.controller?.abort();
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
@@ -3983,7 +4219,7 @@ class PseudocodeImporter extends React.Component {
     codeGenerationOptions (state = this.state) {
         const basicTarget = state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
             codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
-        const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
+        const basicProfile = this.basicProfileForState(basicTarget, state);
         // An absent profile must not invoke the default lookup. That lookup
         // reads the current device through the snapshot being constructed.
         // A Spectrum has no host BASIC: its BASIC is the compiled ROM route.
@@ -3992,6 +4228,9 @@ class PseudocodeImporter extends React.Component {
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),
             basicProfile: state.basicProfile || 'crispbasic', basicLineNumbers: state.basicLineNumbers !== false,
+            ...(state.lang === 'basic' && state.codeDocument?.generationOptions?.exampleId &&
+                state.codeDocument.generationOptions.basicProfile === state.basicProfile &&
+                {exampleId: state.codeDocument.generationOptions.exampleId}),
             ...(portableBasic ? {basicMode: 'crispbasic'} : {}),
             ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
     }
@@ -4029,6 +4268,12 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeDocumentState (document) {
+        // Keep input history out of projections, conversions and ordinary edits.
+        if (document.electronCheckpoint !== undefined || document.electronStarter !== undefined) {
+            document = {...document};
+            delete document.electronCheckpoint;
+            delete document.electronStarter;
+        }
         if (document.selectedLang === 'pascal' && !pascalRunProfile(document, document.target)) {
             // Old projects carried the device but stored the ACK action in the
             // browser. Capture its qualified selection when opening this project.
@@ -4057,7 +4302,11 @@ class PseudocodeImporter extends React.Component {
             (options.basicMode === 'crispbasic' || !document.target);
         const basicProfile = legacyBrowser ? 'crispbasic' : options.basicProfile || 'crispbasic';
         const portable = options.basicMode === 'crispbasic' && (basicProfile === 'crispbasic' || basicProfile === 'crispbasic-circuit');
-        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
+        const restored = restoreCodeDocumentState(document, Object.keys(LANG_LABEL));
+        return {...restored, savedElectron: null, savedStarter: null,
+            ...(options.exampleId && document.lang === 'basic' && basicProfileFor(document.target, basicProfile)?.standalone ?
+                {buffers: {...restored.buffers, [basicProfile]: document.code}} : {}),
+            ...(this.state?.basicEdition && this.state.basicEdition.key !== options.exampleId && {basicEdition: null}),
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
             basicProfile, basicEngine: basicProfile === 'bbc' ? 'z80' : 'crispbasic',
             basicLineNumbers: options.basicLineNumbers !== false, basicPortableLibrary: portable,
@@ -4144,14 +4393,15 @@ class PseudocodeImporter extends React.Component {
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         if (this._libraryProgramRun && text !== this.activeCode()) this.cancelLibraryProgramRun();
-        if (this.state.lang === 'cowgol' && this._crispSdlRun?.source !== undefined &&
+        if ((this.state.lang === 'cowgol' || this.state.lang === 'basic') && this._crispSdlRun?.source !== undefined &&
             this._crispSdlRun.source !== text) this.disposeCodeRun();
         this.invalidateArcadeReport();
         // A standalone BASIC profile edits its own draft beside the authored
         // document; ASM and NQC drafts are edited independently as well.
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
         if (profile) {
-            this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
+            this.setState(state => ({buffers: {...state.buffers, [profile.id]: text},
+                ...(state.savedElectron && text !== state.savedElectron.source && {savedElectron: null})}));
             return;
         }
         if (this.state.lang === 'pascal-m') {
@@ -4207,12 +4457,14 @@ class PseudocodeImporter extends React.Component {
         return await import(
             /* webpackChunkName: "sb3-creator" */ '../../lib/sb3-creator-register-art.js');
     }
+
     readC (...args) { return importerAction(this, 'readC', args); }
 
     convertedSource ({pseudocode, warnings = []}) {
         if (pseudocode?.trim() || !warnings.length) return pseudocode;
         throw new Error(warnings.join(' · '));
     }
+
     deriveBuffer (...args) { return importerAction(this, 'deriveBuffer', args); }
 
     /**
@@ -4294,6 +4546,7 @@ class PseudocodeImporter extends React.Component {
         }
         if (this.state.cp1Active) this.detachCp1();
     }
+
     openCp1Language (...args) { return importerAction(this, 'openCp1Language', args); }
 
     selectMicrotronic = event => {
@@ -4339,6 +4592,7 @@ class PseudocodeImporter extends React.Component {
             this.selectKim1({});
         }
     };
+
     switchTab (...args) { return importerAction(this, 'switchTab', args); }
 
     openEmptyTab (to) {
@@ -4365,6 +4619,7 @@ class PseudocodeImporter extends React.Component {
         }
         return h.toString(16);
     }
+
     fetchAsmListing (...args) { return importerAction(this, 'fetchAsmListing', args); }
 
     /**
@@ -4410,7 +4665,7 @@ class PseudocodeImporter extends React.Component {
                 this.setState({status: this.L.stError(error.message)});
                 return;
             }
-            if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family), machine);
+            if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family, machine.device), machine);
             else this.assembleAndRun(machine);
         });
     }
@@ -4457,6 +4712,7 @@ class PseudocodeImporter extends React.Component {
                 </form>
             </dialog>, document.body);
     }
+
     activeBlinkMachine (...args) { return importerAction(this, 'activeBlinkMachine', args); }
 
     captureWiredCodeCircuit (kind) {
@@ -4475,8 +4731,11 @@ class PseudocodeImporter extends React.Component {
                 'The circuit changed. Run the program again.');
         }};
     }
+
     wired6502FirmwareRoute (...args) { return importerAction(this, 'wired6502FirmwareRoute', args); }
+
     blinkCircuitConfig (...args) { return importerAction(this, 'blinkCircuitConfig', args); }
+
     assembleAndRun (...args) { return importerAction(this, 'assembleAndRun', args); }
 
     captureBlinkCircuitDrawing () {
@@ -4496,9 +4755,10 @@ class PseudocodeImporter extends React.Component {
             }
         };
     }
+
     prepareBlinkCircuit (...args) { return importerAction(this, 'prepareBlinkCircuit', args); }
 
-    deliverAssembly (detail, blink, status) {
+    deliverAssembly (detail, blink, status, runningStatus = null) {
         if (this.state.activeStcFirmware) this.setState({activeStcFirmware: null});
         detail.codeRoute = this._codeRunRoute;
         try {
@@ -4512,8 +4772,19 @@ class PseudocodeImporter extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
         }));
-        if (blink) {
-            detail.asmBlink = blink;
+        // AVR and STC assembly run in the debugger, which mounts lazily: open
+        // it, as a compiled sketch does, or the image waits in __bwPendingMedia
+        // with "booting the AVR8js bench…" on screen. An STC lab's result is
+        // in its registers, which only the debugger shows.
+        if ((detail.format === 'avr-sketch' || (detail.format === 'firmware' && stcRunFor(detail.target)) ||
+            detail.target === 'i8086') && !detail.keepCircuitView) {
+            showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+                window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        }
+        // A bench run says "booting…" until the debugger reports the start;
+        // runningStatus then replaces it, as Blink's status does.
+        if (blink || runningStatus) {
+            if (blink) detail.asmBlink = blink;
             let cancelled = false;
             const timeout = setTimeout(() => detail.bootCompletion.reject(new Error('The machine did not start')), 30000);
             const finish = patch => {
@@ -4530,7 +4801,7 @@ class PseudocodeImporter extends React.Component {
             };
             detail.bootCompletion = {
                 isCurrent: () => !cancelled,
-                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
+                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status: runningStatus || status} : {}),
                 reject: error => cancel({status: this.L.stError(error.message)}),
                 // A cancelled boot must not leave "Assembling…" on screen.
                 cancel: () => cancel({status: ''})
@@ -4541,7 +4812,9 @@ class PseudocodeImporter extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         if (!blink) this.setState({busy: false, status});
     }
+
     runPseudocodeOn8086 (...args) { return importerAction(this, 'runPseudocodeOn8086', args); }
+
     exportI8086 (...args) { return importerAction(this, 'exportI8086', args); }
 
     /** The download basename: the project title if we have one, else 'program'. */
@@ -4604,14 +4877,217 @@ class PseudocodeImporter extends React.Component {
             return detail;
         }
     }
+
     installLocalCompilerRouting (...args) { return importerAction(this, 'installLocalCompilerRouting', args); }
 
     directCExecutionTarget () {
         const route = directCProfile(this.codeDevice(), remoteToolchainsAllowed());
         return route?.kind === 'stage' ? {...route, label: this.L.noChips} : route;
     }
+
     runDirectC (...args) { return importerAction(this, 'runDirectC', args); }
+
     runCOn8086 (...args) { return importerAction(this, 'runCOn8086', args); }
+
+    // LLVM-04: C → freestanding WebAssembly with the installed CrispLLVM pack, then
+    // the declared main() export in its own Worker. Compiling never downloads and
+    // never runs; a failed build carries no artifact, so nothing old can run.
+    cancelLlvmBuild () {
+        const request = this._llvmRequest;
+        if (!request) return;
+        this._llvmRequest = null;
+        request.job?.cancel();
+        request.run?.stop();
+        const cancelledProblems = this._codeProblems?.cancel(request.problemTicket);
+        if (!this._unmounted) this.setState(state => this._llvmRequest ? null : ({
+            ...(cancelledProblems && state.codeProblems?.ticket === request.problemTicket ? {codeProblems: null} : {}),
+            busy: false, running: false, status: pickLocale(this.props.locale) === 'de' ? 'Gestoppt.' : 'Stopped.'
+        }));
+    }
+
+    adoptCurrentLlvmPack () {
+        const identity = llvmPackIdentity(llvmPackRecord());
+        if (!identity || this._unmounted) return;
+        this.setState(state => state.codeDocument?.llvm ? {llvmPackMismatch: null, status: '',
+            codeDocument: selectLlvmBuild(state.codeDocument, identity, state.codeDocument.llvm.profile)} : {llvmPackMismatch: null});
+    }
+
+    async llvmCompiler () {
+        if (!this._llvmCompiler) this._llvmCompiler = await createLlvmCompiler();
+        return this._llvmCompiler;
+    }
+
+    // Inspect only the installed pack. A Settings change can complete while
+    // an earlier inspection is pending or after the user switches targets.
+    refreshMosInstallation = async event => {
+        const route = this._codeRunRoute;
+        if (this._unmounted || route?.lang !== 'c' || route.device !== 'eater6502') return;
+        const record = mosPackRecord();
+        if (!record || (event && event.detail?.id !== record.id)) return;
+        const probe = this._mosProbe = {};
+        const state = await inspectLlvmPack({record}).catch(() => null);
+        if (!this._unmounted && this._codeRunRoute === route && this._mosProbe === probe) {
+            this.setState({mosPackInstalled: Boolean(state?.complete)});
+        }
+    };
+
+    async installLlvmPackNow (record = llvmPackRecord()) {
+        if (!remoteToolchainsAllowed() || !record || this.state.llvmInstalling || this._unmounted) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        this.setState({llvmInstalling: true, status: de ? 'Clang-Paket wird geladen…' : 'Downloading the Clang pack…'});
+        try {
+            await installLlvmPack({record, onProgress: ({done, total}) => {
+                if (!this._unmounted) this.setState({status: `${de ? 'Clang-Paket' : 'Clang pack'}: ${done}/${total}`});
+            }});
+            const state = await inspectLlvmPack({record});
+            if (!state.complete) throw new Error(de ? 'Prüfung fehlgeschlagen' : 'Verification failed');
+            const mos = record.id === mosPackRecord()?.id;
+            if (mos) this._mosProbe = null;
+            if (!this._unmounted) this.setState({llvmInstalling: false,
+                ...(mos ? {mosPackInstalled: true} : {llvmPackState: state}),
+                status: de ? 'Clang-Paket installiert und geprüft.' : 'Clang pack installed and verified.'});
+        } catch (error) {
+            if (!this._unmounted) this.setState({llvmInstalling: false,
+                status: `${de ? 'Clang-Paket nicht installiert' : 'Clang pack not installed'}: ${error.message}`});
+        }
+    }
+
+    async runCWithLlvm (profileId = DEFAULT_LLVM_PROFILE, checkOnly = false) {
+        if (this._unmounted || this.state.busy || this.state.running || this._llvmRequest || this.state.lang !== 'c') return;
+        const de = pickLocale(this.props.locale) === 'de';
+        const record = llvmPackRecord();
+        const source = this.activeCode();
+        if (!record || !source.trim()) return;
+        const profile = llvmProfile(profileId);
+        if (!profile || !record.targets.includes(profile.target) || (!checkOnly && profile.kind === 'firmware')) return;
+        const identity = llvmPackIdentity(record);
+        // A project saved with another pack: show that, and switch only when asked.
+        const saved = this.state.codeDocument?.llvm;
+        if (saved && saved.manifestSha256 !== identity.manifestSha256) {
+            this.setState({llvmPackMismatch: saved, status: de ?
+                `Dieses Projekt wurde mit CrispLLVM ${saved.version} (${saved.manifestSha256.slice(0, 12)}) übersetzt; diese App enthält ${identity.version}.` :
+                `This project was built with CrispLLVM ${saved.version} (${saved.manifestSha256.slice(0, 12)}); this app provides ${identity.version}.`});
+            return;
+        }
+        const compileState = {...this.state};
+        const codeRoute = this._codeRunRoute;
+        const vm = this.props.vm;
+        const matchesSource = (state = this.state) => this._codeRunRoute === codeRoute && state.lang === 'c' &&
+            state.buffers === compileState.buffers && state.codeDocument === compileState.codeDocument && this.props.vm === vm;
+        const problemTicket = this.beginCodeProblems();
+        const request = this._llvmRequest = {problemTicket, matchesSource, job: null, run: null};
+        const current = (state = this.state) => !this._unmounted && this._llvmRequest === request && matchesSource(state);
+        // A batched React update can run after finally releases the worker.
+        // The Problems ticket still owns this result until cancellation or a newer request.
+        const ownsResult = state => !this._unmounted && this._codeProblems?.ticket === problemTicket && matchesSource(state);
+        this.setState({busy: true, status: checkOnly ? (de ? 'Clang prüft…' : 'Checking with Clang…') :
+            (de ? 'Clang übersetzt…' : 'Compiling with Clang…'), output: null, codeProblems: null});
+        try {
+            const packState = await inspectLlvmPack();
+            if (!current()) return;
+            if (!packState.complete) {
+                this.setState({llvmPackState: packState, status: packState.stale ?
+                    (de ? 'Das installierte Clang-Paket ist eine andere Version. Bitte neu installieren.' :
+                        'The installed Clang pack is a different version. Install the pinned pack.') :
+                    (de ? 'Das Clang-Paket ist nicht installiert (optionaler Download).' :
+                        'The Clang pack is not installed (optional download).')});
+                return;
+            }
+            const handle = await this.llvmCompiler();
+            if (!current()) return;
+            if (profile.cxxLibrary && !await llvmLibrarySupported(handle, profile)) {
+                if (current()) this.setState({status: de ? 'Dieses Clang-Paket unterstützt libc++ nicht.' :
+                    'This Clang pack does not support libc++.'});
+                return;
+            }
+            if (!current()) return;
+            const {compiler, adapter} = handle;
+            const filename = profile.filename || LLVM_FILENAME;
+            const document = compileState.codeDocument;
+            const input = llvmBuildRequest(source, {profile: profile.id, packageIdentity: identity,
+                documentId: this.ideEditorIdentity?.() ?? null, revision: document?.revision ?? null});
+            request.job = compiler.submit(checkOnly ? {...input, operation: 'check'} : input);
+            const result = await request.job.result;
+            if (!current()) return;
+            if (!result.ok) {
+                this.setState(state => ownsResult(state) ? {output: result.log, llvmPackState: packState,
+                    status: de ? 'Clang hat Fehler gemeldet (siehe Probleme).' : 'Clang reported errors (see Problems).',
+                    ...this.codeProblemPatch(problemTicket, llvmProblemValue(result, filename),
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename}, state)} : null);
+                return;
+            }
+            if (checkOnly) {
+                // A syntax check never starts a runner or records a build on the document.
+                const warnings = llvmProblemValue(result, filename);
+                this.setState(state => ownsResult(state) ? {output: result.log, llvmPackState: packState,
+                    status: warnings.diagnostics.length ? (de ? 'Clang meldet Warnungen.' : 'Clang reported warnings.') :
+                        (de ? 'Syntaxprüfung bestanden.' : 'Syntax check passed.'),
+                    ...this.codeProblemPatch(problemTicket, warnings.diagnostics.length ? warnings : null,
+                        {producer: LLVM_PRODUCER, sourceKind: 'authored', filename}, state)} : null);
+                return;
+            }
+            const runningLabel = profile.kind === 'wasi' ? (de ? 'Programm läuft…' : 'Program running…') :
+                de ? `${profile.entry}() läuft…` : `Running ${profile.entry}()…`;
+            this.setState(state => current(state) ? {running: true, llvmPackState: packState, output: '',
+                ...this.codeProblemPatch(problemTicket, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}, state),
+                status: runningLabel} : null);
+            let line;
+            let programOutput = '';
+            if (profile.kind === 'wasi') {
+                // Stream the console into the output pane (at most ~10 updates a second).
+                let flushTimer = null;
+                const flush = () => {
+                    flushTimer = null;
+                    if (current()) this.setState({output: programOutput});
+                };
+                request.run = adapter.runWasiInWorker(result.artifact, {timeoutMs: profile.runTimeoutMs,
+                    onOutput: (_fd, text) => {
+                        programOutput += text;
+                        if (!flushTimer) flushTimer = setTimeout(flush, 100);
+                    }});
+                try {
+                    const run = await request.run.result;
+                    line = de ? `Programm beendet mit Code ${run.exitCode}` : `Program exited with code ${run.exitCode}`;
+                    if (run.truncated) line += de ? ' (Ausgabe gekürzt)' : ' (output truncated)';
+                } catch (error) {
+                    if (error.code === 'stopped') return;
+                    line = error.code === 'timeout' ? (de ? `Nach ${profile.runTimeoutMs / 1000} s angehalten` :
+                        `Stopped after ${profile.runTimeoutMs / 1000} s`) : `${de ? 'Programmfehler' : 'Program failed'}: ${error.message}`;
+                } finally {
+                    clearTimeout(flushTimer);
+                }
+            } else {
+                request.run = runLlvmExport(result.artifact, profile.entry, {timeoutMs: profile.runTimeoutMs});
+                try {
+                    const {value} = await request.run.result;
+                    line = `${profile.entry}() returned ${value}`;
+                } catch (error) {
+                    if (error.code === 'stopped') return;
+                    line = `${profile.entry}(): ${error.message}`;
+                }
+            }
+            if (!current()) return;
+            const summary = llvmBuildSummary(result, profile);
+            this.setState(state => {
+                if (!ownsResult(state)) return null;
+                const same = state.codeDocument?.llvm?.manifestSha256 === identity.manifestSha256 &&
+                    state.codeDocument?.llvm?.profile === profile.id;
+                return {output: `${programOutput}${programOutput && !programOutput.endsWith('\n') ? '\n' : ''}${line}\n${summary}\nCrispLLVM ${identity.version} · adapter ${adapter.ADAPTER_VERSION}`,
+                    status: line,
+                    // Only the pack identity changes; buffers and revision are untouched.
+                    ...(!same && state.codeDocument ? {codeDocument: selectLlvmBuild(state.codeDocument, identity, profile.id)} : {})};
+            });
+        } catch (error) {
+            if (current() && error?.code !== 'cancelled') {
+                this.setState({status: `${de ? 'Clang-Route fehlgeschlagen' : 'Clang route failed'}: ${error.message}`});
+            }
+        } finally {
+            if (this._llvmRequest === request) {
+                this._llvmRequest = null;
+                if (!this._unmounted) this.setState({busy: false, running: false});
+            }
+        }
+    }
 
     // Both RISC-V C compilers produce the same loadable image as ASM.
     // fe's own interpreter on RISC-V: one generated C file (bw-lang/fe-target-c.js)
@@ -4637,6 +5113,7 @@ class PseudocodeImporter extends React.Component {
         return this.runCOnRiscv('server', async source =>
             lowerMachinePseudocode((await this.lib()).default, source, 'riscv32'));
     }
+
     runCOnRiscv (...args) { return importerAction(this, 'runCOnRiscv', args); }
 
     arduboySourceMismatch (source, device) {
@@ -4666,13 +5143,113 @@ class PseudocodeImporter extends React.Component {
             return accepted;
         }};
     }
+
     lowerBenchBlocks (...args) { return importerAction(this, 'lowerBenchBlocks', args); }
+
     z80SourceDebugInfo (...args) { return importerAction(this, 'z80SourceDebugInfo', args); }
+
     runCOnZ80 (...args) { return importerAction(this, 'runCOnZ80', args); }
+
+    /**
+     * ▶ Run sketch — a hand-written Arduino sketch, compiled and running.
+     *
+     * The C tab on an AVR board otherwise reads its buffer back into blocks,
+     * and that reader refuses what blocks cannot say: `Serial`, `String`, a
+     * class, `#include <Wire.h>`. This compiles the buffer AS A SKETCH instead:
+     * stc-compiler's `arduino` route builds it the way the Arduino IDE does,
+     * real C++ against the Arduino core, and hands back an Intel HEX image.
+     * That image boots through the debug panel's firmware path on the board's
+     * own engine (avr8js for the ATmegas), where Serial output reaches the
+     * serial console. Hosted, and says so: avr-gcc cannot run in the page.
+     *
+     * The mapping and the failure classes live in lib/bw-debug/arduino-sketch.js;
+     * the compile itself is this component's ONE hosted compile, called here
+     * by name so it counts as the caller it is.
+     */
+    activeVisualSketchCircuit () {
+        const example = this._lastCatalogExample;
+        const device = this.currentDevice();
+        if (!example?.sketchBoardOutput || !example.machines.includes(device)) return null;
+        const board = sketchBoardCircuit(device)?.parts[0];
+        return board && this.captureWiredCodeCircuit(board.kind);
+    }
+
+    async runCOnEaterWithLlvm () {
+        if (this._unmounted || this.state.busy || this.state.running ||
+            this.state.lang !== 'c' || this.codeDevice() !== 'eater6502') return;
+        const source = this.state.buffers.c || '';
+        if (!source.trim()) return;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        const de = pickLocale(this.props.locale) === 'de';
+        this.setState({busy: true, output: null, codeProblems: null,
+            status: de ? 'LLVM-MOS übersetzt…' : 'Compiling with LLVM-MOS…'});
+        let detail;
+        try {
+            const built = await compileMosWithLlvm(source, {signal: build.signal});
+            detail = {...await mosEaterDetail(built), codeRoute: this._codeRunRoute};
+        } catch (error) {
+            if (build.finish()) this.setState({busy: false, output: error.message,
+                ...(error.code === 'missing-mos-pack' ? {mosPackInstalled: false} : {}), status: this.L.stError(error.message)});
+            return;
+        }
+        if (!build.finish()) return;
+        this.leaveCardiac();
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        this.setState({mosPackInstalled: true});
+        this.deliverAssembly(detail, null, 'LLVM-MOS · Eater W65C02 · 32 KiB');
+    }
+
+    // LLVM-06: C -> stm32f103-console ELF with the CrispLLVM pack -> the Debug
+    // panel's LabWired STM32F103 (USART1 is its Serial console).
+    async runCOnStm32WithLlvm () {
+        const source = this.state.buffers.c || '';
+        if (!source.trim()) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
+        if (!build) return;
+        const problems = this.beginCodeProblems();
+        this.setState({busy: true, output: null, codeProblems: null,
+            status: de ? 'Clang übersetzt für den STM32F103…' : 'Compiling for the STM32F103 with Clang…'});
+        let built;
+        let stm32Debug;
+        try {
+            if (!await loadLabwired()) throw Object.assign(new Error('The LabWired simulator is unavailable in this build.'), {reason: 'transport'});
+            built = await compileStm32WithLlvm(source, {signal: build.signal, debug: true});
+            // The Code editor is shared with DOS. Only an STM32 build needs the DWARF binding.
+            const {stm32DebugBinding} = await import(
+                /* webpackChunkName: "bw-debug-stm32-llvm-source" */ '../../lib/bw-debug/stm32-llvm-source.js');
+            if (build.current()) stm32Debug = stm32DebugBinding(built.elf, source, this.codeSourceDebugIdentity(source, 'c'));
+        } catch (e) {
+            if (!build.finish()) return;
+            this.setState(state => ({busy: false, output: (e && (e.log || e.result?.log)) || null,
+                status: e?.reason === 'source' ? (de ? `Clang hat Fehler gemeldet: ${e.message}` : `Clang reported errors: ${e.message}`) :
+                    `${de ? 'Clang-Route nicht verfügbar' : 'Clang route unavailable'}: ${e?.message || e}`,
+                ...(e?.result ? this.codeProblemPatch(problems, llvmProblemValue(e.result),
+                    {producer: LLVM_PRODUCER, sourceKind: 'authored', filename: LLVM_FILENAME}, state) : {})}));
+            return;
+        }
+        if (!build.finish()) return;
+        this.setState(this.codeProblemPatch(problems, null, {producer: LLVM_PRODUCER, sourceKind: 'authored'}));
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        recordDiagnostic('code', 'C compiled', {machine: 'stm32f103', bytes: built.bytes, compiler: built.compiler});
+        const detail = stm32LabwiredDetail(built.elf, this._codeRunRoute);
+        detail.firmware.stm32Debug = stm32Debug;
+        detail.firmware.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
+        this.deliverAssembly(detail, null, `${built.bytes} bytes ELF · ${built.compiler}`);
+    }
+
     runSketchOnAvr (...args) { return importerAction(this, 'runSketchOnAvr', args); }
+
     runBasicOn8086 (...args) { return importerAction(this, 'runBasicOn8086', args); }
+
     runBasicOnRealDos (...args) { return importerAction(this, 'runBasicOnRealDos', args); }
+
     runBasicOnDosInterp (...args) { return importerAction(this, 'runBasicOnDosInterp', args); }
+
     runDosInterpreter (...args) { return importerAction(this, 'runDosInterpreter', args); }
 
     runFeOnDosInterp (code) {
@@ -4685,6 +5262,7 @@ class PseudocodeImporter extends React.Component {
             }
         });
     }
+
     runForthOnCpm (...args) { return importerAction(this, 'runForthOnCpm', args); }
 
     runForthOnDosInterp (code) {
@@ -4777,6 +5355,7 @@ class PseudocodeImporter extends React.Component {
     looksLikeKeil (src) {
         return /\bsbit\s+\w+\s*=|\bsfr\s+\w+\s*=|\b_at_\b|#include\s*<\s*reg5\d|\bdata\s+\w+\s*;|\bcode\s+\w+\s*\[/.test(src);
     }
+
     translateKeil (...args) { return importerAction(this, 'translateKeil', args); }
 
 
@@ -4845,6 +5424,7 @@ class PseudocodeImporter extends React.Component {
         }
         return this.setDevice(device);
     }
+
     chooseEditorLanguage (...args) { return importerAction(this, 'chooseEditorLanguage', args); }
 
     activeTrainer () {
@@ -4928,6 +5508,7 @@ class PseudocodeImporter extends React.Component {
     announceMachineChange () {
         announceMachineChange();
     }
+
     retireStaleTrainers (...args) { return importerAction(this, 'retireStaleTrainers', args); }
 
     applyMachineCircuit (data, {isCurrent, galleryRequest, syncTrainer = true} = {}) {
@@ -4944,6 +5525,7 @@ class PseudocodeImporter extends React.Component {
             }}));
         });
     }
+
     restoreMachineSnapshot (...args) { return importerAction(this, 'restoreMachineSnapshot', args); }
 
     recordMachineHistory (label, before, after) {
@@ -4955,12 +5537,19 @@ class PseudocodeImporter extends React.Component {
         };
         recordProjectEdit({label, undo: () => restore(before), redo: () => restore(after)});
     }
+
     setDevice (...args) { return importerAction(this, 'setDevice', args); }
+
     applyDeviceSelection (...args) { return importerAction(this, 'applyDeviceSelection', args); }
+
     runSpikeUsb (...args) { return importerAction(this, 'runSpikeUsb', args); }
+
     deployToPico (...args) { return importerAction(this, 'deployToPico', args); }
+
     writePicoProgram (...args) { return importerAction(this, 'writePicoProgram', args); }
+
     firmwareCSource (...args) { return importerAction(this, 'firmwareCSource', args); }
+
     flashStm32ViaSwd (...args) { return importerAction(this, 'flashStm32ViaSwd', args); }
 
     /** Which serial-flash family a device belongs to, or null when it has
@@ -4987,9 +5576,13 @@ class PseudocodeImporter extends React.Component {
         if (['eater6502', '6502', 'w65c02', 'z80'].includes(d)) return 'eeprom';
         return null;
     }
+
     hostedCompileC (...args) { return importerAction(this, 'hostedCompileC', args); }
+
     deployPicoUf2 (...args) { return importerAction(this, 'deployPicoUf2', args); }
+
     flashToBoard (...args) { return importerAction(this, 'flashToBoard', args); }
+
     writeFirmwareWhenAvailable (...args) { return importerAction(this, 'writeFirmwareWhenAvailable', args); }
 
     // The project's hardware declarations. `vm.runtime.stc` is where they live while
@@ -5061,7 +5654,7 @@ class PseudocodeImporter extends React.Component {
             const src = document.code;
             const standalone = this.standaloneBasicProfile(lang);
             if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim() ||
-                standalone?.guestLibrary || standalone?.id === 'cpcbasic' || isRetroProfile(standalone?.id)) {
+                standalone?.guestLibrary || standalone?.inlineCpu || standalone?.id === 'cpcbasic' || isRetroProfile(standalone?.id)) {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
@@ -5081,9 +5674,13 @@ class PseudocodeImporter extends React.Component {
             });
         });
     }
+
     skulptSource (...args) { return importerAction(this, 'skulptSource', args); }
+
     loadSkulpt (...args) { return importerAction(this, 'loadSkulpt', args); }
+
     runJsMain (...args) { return importerAction(this, 'runJsMain', args); }
+
     makeSimBoard (...args) { return importerAction(this, 'makeSimBoard', args); }
 
     // Report what the circuit actually did. Without this the run is silent and the user has
@@ -5100,6 +5697,7 @@ class PseudocodeImporter extends React.Component {
             }
         } catch (e) { buf.push(`board readout failed: ${e.message}\n`); }
     }
+
     runPyMain (...args) { return importerAction(this, 'runPyMain', args); }
 
     bindCodeStopRuntime () {
@@ -5132,6 +5730,8 @@ class PseudocodeImporter extends React.Component {
     };
 
     stopCodeRun () {
+        if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
+        if (this._llvmRequest) this.cancelLlvmBuild();
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
         this._kim1BasicTerminal?.();
@@ -5156,7 +5756,7 @@ class PseudocodeImporter extends React.Component {
             program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
-        if (this._retroBasicRun) this.disposeCodeRun();
+        if (this._retroBasicRun) this.disposeCodeRun({retainBbcScreen: true});
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
@@ -5166,9 +5766,11 @@ class PseudocodeImporter extends React.Component {
         this._crispSdlRun?.session.stop();
     }
 
-    disposeCodeRun () {
+    disposeCodeRun ({retainBbcScreen = false} = {}) {
+        if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
+        this.closeCrispBasicScreen?.();
         this._kim1BasicTerminal?.();
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
@@ -5192,13 +5794,36 @@ class PseudocodeImporter extends React.Component {
         this._codeSession = null;
         this._retroBasicRun = null;
         retro?.controller?.abort();
+        this._z80Sound?.stop();
+        this._z80Sound = null;
         if (retro?.frame != null) cancelAnimationFrame(retro.frame);
         display?.close();
+        // Stop freezes the Controller screen. Route teardown releases it.
+        if (retainBbcScreen) this._bbcZ80Screen?.update({keyboard: null, inputMethod: null});
+        else this.closeBbcZ80Screen();
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
-            ...(retro && {status: ''})
+            ...(retro && {status: '', basicDirectKeys: false, basicInputError: ''})
         });
+    }
+
+    /** The Z80-bench BBC BASIC screen face of the last run (kept after it ends). */
+    closeBbcZ80Screen () {
+        const screen = this._bbcZ80Screen;
+        if (!screen) return;
+        this._bbcZ80Screen = null;
+        screen.close();
+        if (!this._unmounted) this.setState({basicOnScreen: false, basicRawOutput: '', output: null});
+    }
+
+    /** The in-app CrispBASIC screen face of the last run (kept after it ends). */
+    closeCrispBasicScreen () {
+        const screen = this._crispBasicScreen;
+        if (!screen) return;
+        this._crispBasicScreen = null;
+        screen.close();
+        if (!this._unmounted) this.setState({basicOnScreen: false});
     }
 
     submitCodeInput (event, expectedInput = this.state.codeInput) {
@@ -5236,13 +5861,32 @@ class PseudocodeImporter extends React.Component {
         try { localStorage.setItem('bw-python-run-profile', id); } catch { /* session selection still works */ }
         return new Promise(resolve => this.setState({pythonRunProfile: id, pythonProfileOverride: false}, resolve));
     }
+
     run (...args) { return importerAction(this, 'run', args); }
-    stopRetroMachine () {
-        const session = this._retroSession;
-        if (!session) return;
-        this._retroSession = null;
-        session.stop();
+    closeRetroScreen () {
+        const release = this._retroScreenRelease;
+        this._retroScreenRelease = null;
+        release?.();
     }
+
+    stopRetroMachine () {
+        // A screen-face run (#2647). CPC Electron editions (#2668) also abort their
+        // loader, and stopping clears the running state at once.
+        const run = this._retroSession;
+        this._retroSession = null;
+        const session = run?.session;
+        if (run) run.session = null;
+        this.closeRetroScreen();
+        if (!this._unmounted && this.state.cpcFrame) this.setState({cpcFrame: null});
+        if (!run) return;
+        run.controller?.abort();
+        if (this._codeRunRequest === run.request) {
+            this._codeRunRequest = null;
+            if (!this._unmounted) this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
+        }
+        session?.stop();
+    }
+
     runRetroMachine (...args) { return importerAction(this, 'runRetroMachine', args); }
 
     renderCpcRomDialog () {
@@ -5288,6 +5932,7 @@ class PseudocodeImporter extends React.Component {
             </form>
         </dialog>, document.body);
     }
+
     runCpcBasicSession (...args) { return importerAction(this, 'runCpcBasicSession', args); }
     runPicoSim (...args) { return importerAction(this, 'runPicoSim', args); }
 
@@ -5374,11 +6019,17 @@ class PseudocodeImporter extends React.Component {
             ...(run.pending && {busy: false}), spike3Running: false, spike3Log: [], status: ''
         });
     }
+
     spikeCodeArena (...args) { return importerAction(this, 'spikeCodeArena', args); }
+
     startSpikeCodeFirmware (...args) { return importerAction(this, 'startSpikeCodeFirmware', args); }
+
     runOnNuttxPython (...args) { return importerAction(this, 'runOnNuttxPython', args); }
+
     runOnMicroPythonImage (...args) { return importerAction(this, 'runOnMicroPythonImage', args); }
+
     runOnSpikeFirmware (...args) { return importerAction(this, 'runOnSpikeFirmware', args); }
+
     runOnSpike3 (...args) { return importerAction(this, 'runOnSpike3', args); }
 
     stopSpike3 () {
@@ -5455,7 +6106,9 @@ class PseudocodeImporter extends React.Component {
         this.setState({debugLevel: level});
         try { localStorage.setItem('bw-microbit-debug-level', level); } catch { /* noop */ }
     }
+
     flashMicrobitSimDebugAuthored (...args) { return importerAction(this, 'flashMicrobitSimDebugAuthored', args); }
+
     flashMicrobitSimDebug (...args) { return importerAction(this, 'flashMicrobitSimDebug', args); }
 
     // Run BASIC on the real emulated machine.
@@ -5478,9 +6131,13 @@ class PseudocodeImporter extends React.Component {
     saveBlob (bytes, name, mime, options) {
         return downloadBlob(name, new Blob([bytes], {type: mime}), options);
     }
+
     _compileNqc (...args) { return importerAction(this, '_compileNqc', args); }
+
     compileNqcToFile (...args) { return importerAction(this, 'compileNqcToFile', args); }
+
     sendNqcToBrick (...args) { return importerAction(this, 'sendNqcToBrick', args); }
+
     loadCrispBasicRunner (...args) { return importerAction(this, 'loadCrispBasicRunner', args); }
 
     chooseCodeTarget (title, options) {
@@ -5581,11 +6238,17 @@ class PseudocodeImporter extends React.Component {
             </form>
         </dialog>, document.body);
     }
+
     loadPdp11Disk (...args) { return importerAction(this, 'loadPdp11Disk', args); }
+
     runGPascal (...args) { return importerAction(this, 'runGPascal', args); }
+
     exportPascualDesktopC (...args) { return importerAction(this, 'exportPascualDesktopC', args); }
+
     importGPascalRom (...args) { return importerAction(this, 'importGPascalRom', args); }
+
     runCrispLibCircuit (...args) { return importerAction(this, 'runCrispLibCircuit', args); }
+
     runAck (...args) { return importerAction(this, 'runAck', args); }
 
     /** Cowgol's EM22/EM44 console runs with breakpoints set run under em_int line stops. */
@@ -5611,19 +6274,104 @@ class PseudocodeImporter extends React.Component {
         return !download && native && route.lang !== 'fortran' && Boolean(ackEntryFile(route.lang)) &&
             this.state.ideBreakpoints.length > 0;
     }
+
     ackNativeSourceDebugInfo (...args) { return importerAction(this, 'ackNativeSourceDebugInfo', args); }
 
     /** Breakpoints on an EM22/EM44 source route: compile with line information for em_int line stops. */
     ackEmDebugRequested (route, download) {
         return !download && ackEmSourceDebuggable(route) && this.state.ideBreakpoints.length > 0;
     }
+
     runAckEmDebug (...args) { return importerAction(this, 'runAckEmDebug', args); }
+
     runAckConsole (...args) { return importerAction(this, 'runAckConsole', args); }
+
     runNativeCowgol (...args) { return importerAction(this, 'runNativeCowgol', args); }
+
     runPseudocodeOnMicrobit (...args) { return importerAction(this, 'runPseudocodeOnMicrobit', args); }
+
     runStagePseudocode (...args) { return importerAction(this, 'runStagePseudocode', args); }
+
     ensurePseudocodeMachine (...args) { return importerAction(this, 'ensurePseudocodeMachine', args); }
+
     runCrispBasicConsole (...args) { return importerAction(this, 'runCrispBasicConsole', args); }
+
+    // LLVM-08b: BASIC -> CrispBASIC's C99 (wasm32-wasi) -> Clang (CrispLLVM pack)
+    // -> the WASI console Worker, with streamed output; Stop ends the compile or
+    // the program. Runtime errors name their BASIC line.
+    async runCrispBasicWithLlvm () {
+        const {lang, buffers, basicFilename, basicProfile} = this.state;
+        if (lang !== 'basic' || !this.selectedBasicProfile()?.llvm ||
+            this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
+            this.state.basicGenerationFailed) return;
+        const source = this.activeCode();
+        if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const de = pickLocale(this.props.locale) === 'de';
+        const codeRoute = this._codeRunRoute;
+        const vm = this.props.vm;
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
+            state.basicProfile === basicProfile && this.props.vm === vm;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, allowLanguageSwitch: true, stopOnCodeStop: true};
+        this._libraryBuild = build;
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._libraryBuild === build && this._codeRunRoute === codeRoute && matchesSource(state);
+        const filename = basicFilename || 'editor.bas';
+        this.setState({busy: true, output: '', basicRawOutput: '', basicDiagnostic: null,
+            status: de ? 'BASIC wird mit Clang übersetzt…' : 'Compiling BASIC with Clang…'});
+        let job = null;
+        let run = null;
+        build.signal.addEventListener('abort', () => { job?.cancel(); run?.stop(); }, {once: true});
+        try {
+            const packState = await inspectLlvmPack();
+            if (!current()) return;
+            if (!packState.complete) {
+                this.setState({llvmPackState: packState, status: de ? 'Das Clang-Paket ist nicht installiert (Einstellungen → Werkzeuge).' :
+                    'The Clang pack is not installed (Settings → Toolchains).'});
+                return;
+            }
+            const exported = await exportBasicForWasi(source, {filename});
+            if (!current()) return;
+            const {compiler, adapter} = await this.llvmCompiler();
+            if (!current()) return;
+            job = compiler.submit({target: 'wasm32-wasi-console', opt: '-O2', units: [BASIC_C_FILENAME], exports: [],
+                files: {[BASIC_C_FILENAME]: exported.c}, package: {manifestSha256: llvmPackIdentity(llvmPackRecord()).manifestSha256}});
+            const result = await job.result;
+            if (!current()) return;
+            if (!result.ok) {
+                // Generated C refused: a compiler/exporter defect, not an edit the user can locate in BASIC.
+                this.setState({output: result.log, status: de ? 'Clang hat das erzeugte C abgelehnt (siehe Ausgabe).' :
+                    'Clang refused the generated C (see output).'});
+                return;
+            }
+            this.setState({running: true, status: de ? 'Programm läuft…' : 'Program running…'});
+            let text = '';
+            let flushTimer = null;
+            const flush = () => { flushTimer = null; if (current()) this.setState({output: text}); };
+            run = adapter.runWasiInWorker(result.artifact, {timeoutMs: 120000, stdoutEncoding: 'latin1',
+                onOutput: (_fd, chunk) => { text += chunk; if (!flushTimer) flushTimer = setTimeout(flush, 100); }});
+            let ended;
+            try { ended = await run.result; } finally { clearTimeout(flushTimer); }
+            if (!current()) return;
+            const failure = basicRuntimeError(ended.stderr);
+            this.setState({output: text, status: failure ? `${de ? 'Zeile' : 'Line'} ${failure.line}: ${failure.message}` :
+                (de ? `Programm beendet (Code ${ended.exitCode})` : `Program finished (code ${ended.exitCode})`),
+            ...(failure ? {basicDiagnostic: {line: failure.line, message: failure.message}} : {})});
+            if (failure) this.setHighlightedLine(failure.line);
+        } catch (error) {
+            if (!current() || error?.code === 'stopped' || error?.code === 'cancelled' || error?.name === 'AbortError') return;
+            if (error?.code === 'timeout') {
+                this.setState({status: de ? 'Nach 120 s angehalten' : 'Stopped after 120 s'});
+                return;
+            }
+            const diagnostic = this.crispBasicDiagnostic(error, filename);
+            this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
+            if (diagnostic.line && current()) this.setHighlightedLine(diagnostic.line);
+        } finally {
+            this.finishLibraryBuild(build, current);
+            if (!this._unmounted) this.setState({running: false});
+        }
+    }
 
     cancelBasicCompilation () {
         const request = this._basicCompileRequest;
@@ -5636,7 +6384,110 @@ class PseudocodeImporter extends React.Component {
             busy: false, ...(state.status === this.L.basicC99Compiling && {status: ''})
         }));
     }
+
+    async exportCrispBasicFirmware () {
+        const profile = this.selectedBasicProfile();
+        const source = this.activeCode();
+        if (this._unmounted || this.state.lang !== 'basic' || this.state.busy || this.state.running ||
+            this.state.basicResetting || this.state.basicGenerationFailed ||
+            !(profile?.compiled || this.usesCrispBasicInterpreter(profile)) ||
+            !source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const route = this._codeRunRoute;
+        const vm = this.props.vm;
+        const model = vm.runtime?.circuitModel;
+        const authoredCircuit = model?.toJSON?.();
+        const circuitSnapshot = JSON.stringify(authoredCircuit);
+        const german = pickLocale(this.props.locale) === 'de';
+        const editorCurrent = () => !this._unmounted && this.props.vm === vm &&
+            this._codeRunRoute === route && this.state.lang === 'basic' && this.activeCode() === source &&
+            vm.runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === circuitSnapshot;
+        const id = await this.chooseCodeTarget(german ? 'CrispLib-Firmwareprofil wählen' : 'Choose a CrispLib firmware profile',
+            crispBasicFirmwareProfiles.map(({id: profileId, label}) => ({id: profileId, label})));
+        if (!id || !editorCurrent() || this.state.busy || this.state.running || this.state.basicResetting) return;
+        const controller = new AbortController();
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource: editorCurrent,
+            stopOnCodeStop: true};
+        const current = () => this._libraryBuild === build && !build.signal.aborted && editorCurrent();
+        this._libraryBuild = build;
+        this.setState({busy: true, status: '', basicDiagnostic: null});
+        try {
+            const archive = await exportCrispBasicCircuit({source, profileId: id, signal: build.signal,
+                authoredCircuit: authoredCircuit?.parts?.length ? authoredCircuit : undefined});
+            if (current()) await this.saveBlob(archive.bytes, archive.name, 'application/zip');
+        } catch (error) {
+            if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
+    async loadCrispBasicFirmwareResult (event) {
+        const input = event.target;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file || this._unmounted || this.state.lang !== 'basic' || this.state.running ||
+            this.state.busy || this.state.basicResetting) return;
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        const model = runtime?.circuitModel;
+        const board = runtime?.circuitBoard;
+        const circuit = model?.toJSON?.();
+        const source = this.activeCode();
+        const snapshot = JSON.stringify(circuit);
+        const route = this._codeRunRoute;
+        const controller = new AbortController();
+        const matchesCircuit = () => this.props.vm === vm && runtime?.circuitBoard === board &&
+            runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === snapshot;
+        const matchesSource = () => !this._unmounted && matchesCircuit() && this.state.lang === 'basic' &&
+            this._codeRunRoute === route && this.activeCode() === source;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
+        const current = () => this._libraryBuild === build && !build.signal.aborted && matchesSource();
+        this._libraryBuild = build;
+        this.setState({busy: true, status: '', basicDiagnostic: null});
+        try {
+            if (!board || model?.netlistError) throw new Error(model?.netlistError || 'Open the original wired circuit first.');
+            const loadSdk = async () => {
+                const response = await fetch(new URL('static/ack-circuit/basic-firmware.json', document.baseURI),
+                    {signal: build.signal});
+                if (!response.ok) throw new Error('The installed CrispLib firmware package is unavailable.');
+                return response.json();
+            };
+            const {profile, device, bytes, text} = await readCrispBasicFirmwareResult(file, {source, circuit, loadSdk});
+            if (!current()) return;
+            const name = `crispbasic.${profile.extension}`;
+            const status = pickLocale(this.props.locale) === 'de' ? 'CrispLib-Firmware geladen.' : 'CrispLib firmware loaded.';
+            const retro = profile.group === 'z80-latch' || profile.group === 'w65c22';
+            if (profile.group === 'rp2040' || retro) {
+                const z80 = profile.group === 'z80-latch';
+                const config = retro && await this.blinkCircuitConfig(z80 ? 'z80' : '6502', model);
+                if (!current()) return;
+                if (retro && !config) throw new Error('The circuit does not provide the memory and I/O map required by this firmware.');
+                const detail = {
+                    name, bytes, keepCircuitView: true, startPaused: true, codeRoute: route,
+                    wiredCircuitCurrent: matchesCircuit,
+                    ...(z80 ? {kind: 'z80', slotId: 'com', wiredZ80Board: board, machineConfigZ80: config} :
+                        retro ? {kind: 'eater6502', slotId: 'rom', wired6502Board: board, machineConfig6502: config} :
+                            {kind: 'rp2040js', slotId: 'flash', wiredRp2040Board: board})
+                };
+                window.__bwPendingMedia = {type: 'media', detail};
+                window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
+                this.setState({status});
+            } else {
+                const avr = profile.group === 'atmega328p';
+                this.deliverAssembly({format: avr ? 'avr-sketch' : 'firmware', keepCircuitView: true, startPaused: true,
+                    kind: avr ? 'avr8js' : device === 'stm32g030' ? 'stm32g0' : 'stm32f0',
+                    firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
+                        ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
+            }
+        } catch (error) {
+            if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     compileCrispBasic (...args) { return importerAction(this, 'compileCrispBasic', args); }
+
     runCrispBasic (...args) { return importerAction(this, 'runCrispBasic', args); }
 
     pickLinkedAckImage () {
@@ -5651,6 +6502,7 @@ class PseudocodeImporter extends React.Component {
         if (kind === 'native-program') picker.accept = target === 'pc86' ? '.img' : '.com';
         picker.click();
     }
+
     openCodeArtifact (...args) { return importerAction(this, 'openCodeArtifact', args); }
 
     compiledWasmDisplay () {
@@ -5664,9 +6516,10 @@ class PseudocodeImporter extends React.Component {
         this._compiledFileRequest = {mode, route: this._codeRunRoute};
         this.compiledWasmPicker.click();
     };
+
     openCompiledWasmApplication (...args) { return importerAction(this, 'openCompiledWasmApplication', args); }
 
-    mountCompiledWasmApplication (application, {name, mode, source}) {
+    mountCompiledWasmApplication (application, {name, mode, source, electron}) {
         this.disposeCodeRun();
         const run = {active: true, source};
         const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
@@ -5677,12 +6530,13 @@ class PseudocodeImporter extends React.Component {
         const vdu = mode === 'graphics';
         const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
         const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
-        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish}) :
+        run.session = fullSdl ? mountCrispBasicSdl(application, name, {onStatus, onFinish, electron}) :
             mountCompiledWasiDisplay(application, {vdu, cowgol: mode === 'console', onStatus, onFinish});
         this._crispSdlRun = run;
         this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
             basicDiagnostic: null, status: 'Loading Wasm application…'});
     }
+
     runCrispBasicWasmCircuit (...args) { return importerAction(this, 'runCrispBasicWasmCircuit', args); }
 
     stopCrispBasicWasmBuild () {
@@ -5692,12 +6546,31 @@ class PseudocodeImporter extends React.Component {
         request.abort.abort();
         if (!this._unmounted) this.setState({busy: false, codeSessionRunning: false, status: this.L.codeStopped});
     }
+
     buildEditorCrispBasicWasm (...args) { return importerAction(this, 'buildEditorCrispBasicWasm', args); }
+
     exportCrispBasicSdl (...args) { return importerAction(this, 'exportCrispBasicSdl', args); }
 
     runCrispBasicSdl (code) {
-        this.disposeCodeRun();
         try {
+            if (this.compiledElectronActive()) {
+                const selected = this._starterWasm;
+                const {application, filename, entry} = selected;
+                const slot = this.state.basicLearner || '1';
+                const lesson = this._starterLesson;
+                const electron = createElectronSession({
+                    catalogue: electronCatalogue, entry, slot, book: this._z80Book,
+                    rememberVisitors: Boolean(this.state.basicRememberVisitors),
+                    current: () => !this._unmounted && this._starterWasm === selected &&
+                        this._starterLesson === lesson && this.state.basicLearner === slot &&
+                        this.compiledElectronActive() && (!lesson || this.electronLessonActive()),
+                    changed: () => this.setState({basicResults: this.electronResults(slot)})
+                });
+                return this.mountCompiledWasmApplication(application, {
+                    name: filename.replace(/\.bas$/, '.wasm'), mode: 'graphics', source: code, electron
+                });
+            }
+            this.disposeCodeRun();
             if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');
@@ -5712,7 +6585,8 @@ class PseudocodeImporter extends React.Component {
             }
             const run = {active: true};
             const current = () => !this._unmounted && this._crispSdlRun === run;
-            run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
+            const intro = this.activeFullIntro();
+            run.session = mountCrispBasicSdl(intro ? intro.sdl(code) : code, this.props.projectTitle || 'CrispBASIC', {
                 onStatus: message => { if (current()) this.setState({status: message}); },
                 onFinish: message => {
                     run.active = false;
@@ -5750,8 +6624,354 @@ class PseudocodeImporter extends React.Component {
             this.setState({running: false, crispBasicActive: false, basicInputMethod: null, status: this.L.basicCrispStopped});
         }
     }
+
     resetCrispBasic (...args) { return importerAction(this, 'resetCrispBasic', args); }
+
     disposeCrispBasic (...args) { return importerAction(this, 'disposeCrispBasic', args); }
+
+    electronLessonActive () {
+        const lesson = this._starterLesson;
+        if (!lesson || this.state.basicFilename !== lesson.filename || this.state.lang !== 'basic' ||
+            this.state.basicConnectCircuit || this.academyOwnsDocument() || this.activeCode() !== lesson.source) return false;
+        const profile = this.selectedBasicProfile()?.id;
+        if (lesson.compiled) return this.compiledElectronActive();
+        // CPC editions run on the simulated CPC 6128 device since #2647, not on the Stage.
+        if (lesson.cpc) return profile === 'crispbasic-cpc' && this.codeDevice() === 'cpc6128' &&
+            this.state.basicEdition.key === this.state.codeDocument?.generationOptions?.exampleId;
+        if (lesson.pico) return profile === lesson.profile && this.codeDevice() === 'pico';
+        return lesson.z80 ? profile === 'bbc' && this.codeDevice() === 'z80' :
+            profile === 'crispbasic' && !this.codeDevice();
+    }
+
+    electronResults (slot) {
+        const {id, shared} = this._starterLesson;
+        return shared ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot);
+    }
+
+    electronProgress () {
+        const {id, shared} = this._starterLesson;
+        const data = this.state.basicResults;
+        if (!shared || !data) return this.L.basicProgress(id, data);
+        if (data.count !== undefined) return this.L.basicWorkCount(id, data.count);
+        const label = this.L.basicProgress(id, data.scores);
+        return data.visitors === undefined ? label : label + ' · ' + this.L.basicWorkCount(id, data.visitors);
+    }
+
+    async selectElectronLearner (slot, clear = false) {
+        if (!/^[123]$/.test(slot) || this.state.running || this.state.busy ||
+            this.state.basicResetting || !this.electronLessonActive()) return;
+        const {id, shared} = this._starterLesson;
+        if (clear) {
+            const prompt = shared ? this.L.basicClearWorkPrompt : this.L.basicConfirmClear;
+            const owner = this._starterLesson;
+            if (!await confirmAsync(prompt(id.toUpperCase(), slot)) || this._unmounted ||
+                owner !== this._starterLesson || this.state.basicLearner !== slot || !this.electronLessonActive() ||
+                this.state.running || this.state.busy || this.state.basicResetting) return;
+            if (shared) this._z80Book.clear(id, slot);
+            else this._starterBook.write(id, slot, null);
+        }
+        this.setState({basicLearner: slot, basicRememberVisitors: false, basicResults: this.electronResults(slot)});
+    }
+
+    loadElectronLearning (url) {
+        return import(/* webpackIgnore: true */ url);
+    }
+
+    activeFullIntro () {
+        const {basicEdition, codeDocument, lang, basicFilename} = this.state;
+        return basicEdition?.intro && basicEdition.key === codeDocument?.generationOptions?.exampleId &&
+            lang === 'basic' && !this.codeDevice() && !this.academyOwnsDocument() &&
+            basicEdition.intro.profile === this.selectedBasicProfile()?.id &&
+            basicEdition.intro.filename === basicFilename ? basicEdition.intro : null;
+    }
+
+    compiledElectronAvailable () {
+        return globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer === 'function' &&
+            typeof DecompressionStream === 'function' && Boolean(globalThis.crypto?.subtle);
+    }
+
+    compiledElectronActive () {
+        const selected = this._starterWasm;
+        return Boolean(selected && this.state.lang === 'basic' && !this.codeDevice() && !this.academyOwnsDocument() &&
+            !this.state.basicConnectCircuit && this.selectedBasicProfile()?.id === 'crispbasic-sdl' &&
+            this.state.basicFilename === selected.filename && this.activeCode() === selected.source &&
+            this.compiledElectronAvailable());
+    }
+
+    async loadPicoEdition (id, language, signal) {
+        const entry = electronCatalogue.editions.find(item => item.id === id && item.language === language);
+        return picoListing(entry, await loadElectronSource(entry, {signal, picoSources}));
+    }
+
+    get _starterLesson () {
+        return this.state.basicEdition?.lesson || null;
+    }
+
+    get _starterWasm () {
+        return this.state.basicEdition?.wasm || null;
+    }
+
+    exampleUnavailable (example) {
+        const de = this.props.locale?.startsWith('de');
+        if (example.requires === 'isolated-wasm' && !this.compiledElectronAvailable()) {
+            return de ? 'Wasm benötigt eine isolierte Browserumgebung.' : 'Wasm needs an isolated browser context.';
+        }
+        if (example.requires === 'machine-media' && !remoteMachineImagesAllowed()) {
+            return de ? 'Maschinendownloads sind deaktiviert.' : 'Machine downloads are disabled.';
+        }
+        return '';
+    }
+
+    // Prepare without touching the current document, learner or running program.
+    // The shared gallery transaction installs the returned state only after it
+    // has rechecked ownership and the user has accepted replacement.
+    async prepareExampleResource (example, signal) {
+        const reason = this.exampleUnavailable(example);
+        if (reason) throw new Error(reason);
+        const {resource, profile} = example;
+        if (resource.provider !== 'electron') throw new Error('Unknown example provider');
+        const {id, language, edition, asset} = resource;
+        const compiled = edition === 'wasm';
+        const pico = edition === 'pico';
+        const z80 = edition === 'z80';
+        const cpc = edition === 'cpc' && profile === 'crispbasic-cpc';
+        const shared = z80 || pico || compiled || (cpc && cpcLearners.includes(id));
+        const activity = id + '-' + language + '.bas';
+        const filename = z80 ? (language === 'de' ? 'de-' : '') + id + '.bas' : activity;
+        const folder = new URL('static/crispbasic/electron/', document.baseURI);
+        const entry = compiled && electronCatalogue.editions.find(item => item.source === activity);
+        const slot = this.state.basicLearner || '1';
+        const base = {basicLearner: slot, basicRememberVisitors: false, basicResults: null, basicRawOutput: ''};
+        if (profile === 'basic-ii') {
+            const {loadBasicII, basicIIHelp} = await import('../../lib/bw-basic/electron-basic-ii.js');
+            const source = await loadBasicII(asset, {signal});
+            const status = basicIIHelp(asset, this.props.locale);
+            return {source, state: {...base, basicFilename: asset.filename, status, electronMediaError: '',
+                basicEdition: {key: example.id, tape: asset, source}}};
+        }
+        try {
+            const [listing, help, api, companions] = await Promise.all([
+                pico ? this.loadPicoEdition(id, language, signal) : compiled ? loadElectronWasm(entry, {signal}) :
+                    fetch(new URL(z80 ? '../electron-z80/' + filename : cpc ? '../electron-cpc/' + filename : filename, folder), {signal, redirect: 'error'})
+                        .then(response => readAsset(response, asset.bytes, asset.sha256))
+                        .then(bytes => new TextDecoder('utf-8', {fatal: true}).decode(bytes)),
+                fetch(new URL('controls.json', folder), {signal}),
+                (shared ? recordsActivity(id) : profile === 'crispbasic' && ['keyboard', 'greeter', 'rivergame'].includes(id)) ?
+                    this.loadElectronLearning(new URL('learning.mjs', folder).href) : null,
+                edition === 'full' && id === 'intro' ? import('../../lib/bw-basic/electron-full-intro.js')
+                    .then(module => module.loadFullIntro(language, {signal})) : null
+            ]);
+            const source = compiled ? listing.source : listing;
+            const controls = help.ok && (await help.json())[activity];
+            if (typeof controls !== 'string' || (pico && picoEdition(source)?.id !== id) ||
+                (z80 && this.z80BasicNumberingIssue(source) !== null)) throw new Error('Invalid listing');
+            if (api && !this._starterBook) {
+                this._z80Book = openLearnerBook(() => window.localStorage, api);
+                this._starterBook = this._z80Book.progress;
+            }
+            const wasm = compiled ? {...listing, entry} : null;
+            const lesson = api ? {id, filename, source, api, z80, pico, cpc, shared, profile, compiled} : null;
+            return {source, state: {...base, basicFilename: filename, status: controls,
+                ...(cpc ? {cpcFast: true} : {}),
+                basicEdition: {key: example.id, lesson, wasm, source,
+                    ...(cpc ? {cpc: {id, language}} : {}),
+                    ...(companions ? {intro: {...companions, profile, filename}} : {})},
+                basicResults: lesson ? (shared ? this._z80Book.results(id, slot) : this._starterBook.read(id, slot)) : null}};
+        } catch (error) {
+            if (signal?.aborted) throw error;
+            throw new Error(compiled ? this.L.basicWasmStarterError : this.L.basicExampleError);
+        }
+    }
+
+    // Only the catalogue ID travels with the document. Resolve it against the
+    // local catalogue on reopen. Never load an executable or URL from a project.
+    async restoreExampleResource () {
+        const {codeDocument: owner, lang, basicEdition, basicProfile} = this.state;
+        const key = owner?.generationOptions?.exampleId;
+        if (lang !== 'basic' || owner?.lang !== lang || !key || basicEdition?.key === key ||
+            this.academyOwnsDocument()) return;
+        this._restoringResource?.abort();
+        const controller = this._restoringResource = new AbortController();
+        const current = () => !this._unmounted && !controller.signal.aborted && this.state.codeDocument === owner &&
+            this.state.lang === lang && this.state.basicProfile === basicProfile && !this.academyOwnsDocument();
+        try {
+            const library = this.state.codeExampleLibrary ||
+                await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
+            const example = library.examplesForCode.find(item => item.resource && item.id === key);
+            if (!current()) return;
+            if (!example || example.profile !== basicProfile ||
+                example.machine !== (this.codeDevice() || 'stage')) throw new Error(this.L.basicExampleError);
+            const prepared = await this.prepareExampleResource(example, controller.signal);
+            if (current()) this.setState(prepared.state);
+        } catch (error) {
+            if (current()) this.setState({status: error.message});
+        }
+    }
+
+    // Session-only media. Never put ROMs or data files in the source document,
+    // learner slot, serialised project, local storage or download diagnostics.
+    async readElectronMedia (input, project = false) {
+        const files = Array.from(input.files);
+        input.value = '';
+        if (!files.length || this.state.running) return;
+        const owner = this.state.basicEdition;
+        const token = this._electronPicker = {};
+        const current = () => !this._unmounted && this._electronPicker === token && !this.state.running &&
+            this.selectedBasicProfile()?.id === 'basic-ii' && this.state.basicEdition === owner;
+        const german = this.props.locale?.startsWith('de');
+        try {
+            if (project) {
+                const [{archiveLimit}, {decodeProjectTape}] = await Promise.all([
+                    import('../../lib/bw-basic/electron-archive.js'), import('../../lib/bw-basic/electron-tape.js')
+                ]);
+                if (files.length !== 1 || files[0].size > archiveLimit) throw Error();
+                const {name, data} = await decodeProjectTape(await files[0].arrayBuffer());
+                if (!['project', 'project6502'].includes(owner?.tape?.kind) || name !== owner.tape.id) throw Error();
+                if (current()) {
+                    this._electronTape = {owner, data};
+                    this.setState({status: '', electronMediaError: ''});
+                }
+            } else {
+                const {electronRoms} = await import('../../lib/bw-basic/electron-roms.js');
+                const pair = await electronRoms(files);
+                if (current()) {
+                    this._electronRoms = pair;
+                    this.setState({status: '', electronMediaError: ''});
+                }
+            }
+        } catch {
+            if (current()) this.setState({electronMediaError: project ?
+                (german ? 'Passende UEF-Datenkassette wählen.' : 'Choose a matching UEF data tape.') :
+                (german ? 'Electron OS und BASIC II gemeinsam auswählen (je 16 KiB).' :
+                    'Select the supported Electron OS and BASIC II files together (16 KiB each).')});
+        }
+    }
+
+    async downloadElectronData () {
+        const tape = this._electronTape;
+        const isCurrent = () => !this._unmounted && tape === this._electronTape && tape?.owner === this.state.basicEdition &&
+            this.selectedBasicProfile()?.id === 'basic-ii';
+        if (!tape?.label || !isCurrent()) return;
+        try {
+            const {dataTape} = await import('../../lib/bw-basic/uef.js');
+            const bytes = dataTape(tape.label, tape.data);
+            if (isCurrent()) await downloadBlob(tape.label + '.uef', new Blob([bytes], {type: 'application/octet-stream'}),
+                {allowBrowserShare: false, isCurrent});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    async runElectronBasic (source) {
+        const roms = this._electronRoms;
+        if (!roms || this._retroBasicRun) return;
+        const owner = this.state.basicEdition;
+        const controller = new AbortController();
+        const matchesSource = () => this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'basic-ii' &&
+            this.activeCode() === source && this.state.basicEdition === owner;
+        const run = this._retroBasicRun = {controller, matchesSource, frame: null};
+        const current = () => !this._unmounted && this._retroBasicRun === run && matchesSource();
+        const finish = error => {
+            if (!current()) return;
+            this.disposeCodeRun();
+            this.setState({status: error ? this.L.stError(error.message) : '', output: error ? error.message : null});
+        };
+        this._electronPicker = null;
+        this._electronPicture = null;
+        this._z80Sound?.stop();
+        this.setState({running: true, status: this.L.basicLoading, basicRawOutput: '', basicIsBbc: false,
+            output: null, basicDiagnostic: null, basicInputError: '', basicDirectKeys: false, electronMediaError: ''});
+        try {
+            const {createElectronSession} = await import('../../lib/bw-basic/electron-session.js');
+            if (!current()) return;
+            const tape = this._electronTape;
+            const runner = run.live = createElectronSession({
+                roms, source, selection: owner?.tape, audio: true, signal: controller.signal,
+                data: owner && tape?.owner === owner ? tape.data : undefined,
+                onSave: (label, data) => {
+                    if (!current()) return;
+                    this._electronTape = {owner, label, data};
+                    this.setState({electronMediaError: ''});
+                }
+            });
+            this._z80Sound = runner.sound;
+            const picture = this._electronPicture = {owner, source};
+            this.setState({status: '', basicDirectKeys: true}, () => {
+                if (current()) this._electronCanvas?.focus({preventScroll: true});
+            });
+            const tick = async timestamp => {
+                run.frame = null;
+                if (!current()) return;
+                try {
+                    const result = runner.frame(timestamp, this.state.electronFast);
+                    if (result.pending) {
+                        await result.pending;
+                        if (!current()) return;
+                    }
+                    const canvas = this._electronCanvas;
+                    if (canvas && (!result.waiting || !run.waiting || run.output !== result.output)) {
+                        const {width, height, data} = runner.render();
+                        if (canvas.width !== width) canvas.width = width;
+                        if (canvas.height !== height) canvas.height = height;
+                        canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+                    }
+                    run.waiting = result.waiting;
+                    run.output = result.output;
+                    if (picture.current !== result.current || picture.line !== result.line) {
+                        picture.current = result.current;
+                        picture.line = result.line;
+                        this.setState({status: result.current});
+                    }
+                    if (result.done) return finish();
+                    if (current()) run.frame = requestAnimationFrame(tick);
+                } catch (error) { finish(error); }
+            };
+            run.frame = requestAnimationFrame(tick);
+        } catch (error) { finish(error); }
+    }
+
+    async exportExampleTape () {
+        const {basicEdition} = this.state;
+        const source = this.activeCode();
+        const isCurrent = () => !this._unmounted && basicEdition === this.state.basicEdition &&
+            this.selectedBasicProfile()?.id === 'basic-ii' && source === this.activeCode();
+        try {
+            if (!basicEdition?.tape) throw new Error(this.L.basicExampleError);
+            const {exportBasicII} = await import('../../lib/bw-basic/electron-basic-ii.js');
+            const {filename, bytes} = await exportBasicII(basicEdition.tape, source);
+            if (isCurrent()) await downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}),
+                {allowBrowserShare: false, isCurrent});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    directBasicKey (event) {
+        const live = this._retroBasicRun?.live;
+        const run = this._crispBasicRun;
+        if ((!live && (!run?.runner || run.cancelled)) || !this.state.basicDirectKeys ||
+            event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent?.isComposing ||
+            (event.key === 'Tab' && event.shiftKey)) return;
+        const codes = {ArrowLeft: 136, ArrowRight: 137, ArrowDown: 138, ArrowUp: 139,
+            Enter: 13, Tab: 9, Backspace: 8, Delete: 127};
+        const code = codes[event.key] ?? (event.key.length === 1 ? event.key.charCodeAt(0) : 0);
+        if (event.key !== 'Escape' && (!Number.isInteger(code) || !code || code > 255)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Escape') {
+            event.currentTarget.blur();
+            return;
+        }
+        try {
+            if (live) {
+                if (!live.feedKey(code)) this.setState({basicInputError: this.L.basicKeysFull});
+                else if (this.state.basicInputError) this.setState({basicInputError: ''});
+            } else {
+                run.runner.writeInput(String.fromCharCode(code));
+                this.setState({basicInputValue: '', basicInputError: ''});
+            }
+        } catch (error) { this.setState({basicInputError: error.message}); }
+    }
 
     sendCrispBasicInput (event) {
         if (event) event.preventDefault();
@@ -5773,7 +6993,7 @@ class PseudocodeImporter extends React.Component {
         if (!run || !run.runner || run.cancelled) return;
         try {
             run.runner.endInput();
-            this.setState({basicInputMethod: null, basicInputValue: '', basicInputError: ''});
+            this.setState({basicDirectKeys: false, basicInputMethod: null, basicInputValue: '', basicInputError: ''});
         } catch (error) { this.setState({basicInputError: error.message}); }
     }
 
@@ -5804,10 +7024,11 @@ class PseudocodeImporter extends React.Component {
     }
 
     basicGenerationOptions (state = this.state) {
-        const profile = basicProfileFor(this.codeDevice(), state.basicProfile);
+        const profile = this.basicProfileForState(this.codeDevice(), state);
         return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers || Boolean(this.selectedPicoBasicMachine()),
             ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
+
     selectBasicProfile (...args) { return importerAction(this, 'selectBasicProfile', args); }
 
     applyBasicProfile (profile, retargeted = false) {
@@ -5816,7 +7037,10 @@ class PseudocodeImporter extends React.Component {
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
         this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, picoBasicMachine: null,
             basicProfile: profile.id, basicEngine: profile.id === 'bbc' ? 'z80' : 'crispbasic',
-            ...((profile.circuitHost || profile.sourceTarget === 'cpm8080') && {libraryProgram: null}),
+            ...(profile.starter && this.state.buffers[profile.id] == null &&
+                {buffers: {...this.state.buffers, [profile.id]: profile.starter}}),
+            ...((profile.circuitHost || profile.sourceTarget === 'cpm8080' || profile.inlineCpu) &&
+                {libraryProgram: null}),
             basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false, cpcFrame: null});
         // Let React commit the generator options before taking the history snapshot.
         return new Promise(resolve => this.setState({basicProfileOverride: false}, resolve));
@@ -5826,11 +7050,29 @@ class PseudocodeImporter extends React.Component {
         return this.state.libraryTarget === 'pico' ? this.state.picoBasicMachine : null;
     }
 
+    /**
+     * The profile a device's BASIC state names. CrispBASIC on a board that is
+     * connected to its Circuit, or uses the portable pin library, is the
+     * board's circuit-host profile, not the device default; Run, generation
+     * options and the saved document must all agree on that. A portable
+     * project on a board without a circuit host keeps the in-app host
+     * interpreter its source asks for (it has no native equivalent).
+     */
+    basicProfileForState (device, state = this.state) {
+        if (device && state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) {
+            const circuitProfile = basicProfilesFor(device).find(profile => profile.circuitHost);
+            if (circuitProfile) return circuitProfile;
+            if (state.basicPortableLibrary) return basicProfileFor(null, 'crispbasic');
+        }
+        return basicProfileFor(device, state.basicProfile);
+    }
+
     selectedBasicProfile () {
         const {basicProfile, basicEngine} = this.state;
         const device = this.codeDevice();
         if (device && basicProfile === 'crispbasic' && (this.state.basicConnectCircuit || this.state.basicPortableLibrary)) {
-            return basicProfileFor(null, 'crispbasic');
+            const hostProfile = this.basicProfileForState(device);
+            if (hostProfile?.circuitHost || hostProfile?.browser) return hostProfile;
         }
         const program = this.state.libraryProgram;
         const guestProfile = program?.machine === device ? program?.basicProfile : undefined;
@@ -5840,7 +7082,7 @@ class PseudocodeImporter extends React.Component {
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
         return Boolean(profile?.browser ||
-            (state.basicProfile === 'crispbasic' && (state.basicConnectCircuit || state.basicPortableLibrary)) ||
+            (state.basicProfile === 'crispbasic' && state.basicPortableLibrary) ||
             (profile?.id === 'bbc' && !this.codeDevice() && state.basicEngine === 'crispbasic'));
     }
 
@@ -5856,6 +7098,9 @@ class PseudocodeImporter extends React.Component {
             terminal: ['Pico UART', 'Pico-UART'],
             download: ['Download Pico BASIC UF2', 'Pico-BASIC-UF2 herunterladen'],
             send: ['Replace Pico listing and run…', 'Programm auf Pico ersetzen und ausführen…'],
+            companion: ['Replace Pico listing and run with graphics and audio…',
+                'Programm auf Pico ersetzen und mit Grafik und Ton ausführen…'],
+            live: ['Pico UART · Click Direct keys · No learner saves', 'Pico-UART · Direkte Tasten anklicken · Kein Speichern'],
             disconnect: ['Disconnect Pico UART', 'Pico-UART trennen'],
             reset: ['Reset the Pico now. Keep the USB-to-UART adapter connected.', 'Pico jetzt zurücksetzen. Den USB-UART-Adapter verbunden lassen.'],
             sent: ['Listing sent to Pico UART. Use Controller for input and output.', 'Programm an Pico-UART gesendet. Ein- und Ausgabe erfolgen im Controller.'],
@@ -5867,6 +7112,7 @@ class PseudocodeImporter extends React.Component {
         };
         return strings[key][de ? 1 : 0];
     }
+
     downloadPicoBasicFirmware (...args) { return importerAction(this, 'downloadPicoBasicFirmware', args); }
 
     closePicoBasicHardware = error => {
@@ -5886,9 +7132,70 @@ class PseudocodeImporter extends React.Component {
         });
         return closing;
     };
+
     sendPicoBasicToHardware (...args) { return importerAction(this, 'sendPicoBasicToHardware', args); }
+
+    async runPicoCompanion (profile) {
+        const source = this.activeCode();
+        if (this.state.busy || this.state.running || this._unmounted || this._retroBasicRun ||
+            this._picoBasicHardware || this._picoBasicClosing || profile?.media !== 'picobb-rp2040' ||
+            this.selectedBasicProfile()?.id !== profile.id || !picoEdition(source)) return;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const request = this._retroBasicRun = {controller, matchesSource: () => this.activeCode() === source};
+        const current = () => !this._unmounted && this._retroBasicRun === request && request.matchesSource();
+        const mediaChanged = () => { if (current()) this.disposeCodeRun(); };
+        window.addEventListener('bw-machine-media-load', mediaChanged);
+        this._z80Sound?.stop();
+        this._z80Sound = null;
+        this.setState({running: true, actionsOpen: false, status: '', basicRawOutput: '', output: null,
+            basicDirectKeys: false, basicInputError: '', basicIsBbc: true, basicDiagnostic: null, crispBasicActive: false});
+        let pending;
+        let status = '';
+        try {
+            // Keep requestPort in the click gesture. No implicit reuse of a
+            // console port or automatic access when opening a gallery card.
+            const port = await navigator.serial.requestPort();
+            if (!current()) return;
+            const {PicoUart} = await import('../../lib/bw-basic/pico-uart.js');
+            if (!current()) return;
+            let previous;
+            const update = terminal => {
+                if (!current()) return;
+                const fresh = previous !== terminal;
+                if (fresh) this._z80Sound = terminal.sound;
+                previous = terminal;
+                const running = terminal.phase === 'running';
+                const output = running ? (terminal.output || '…') :
+                    terminal.phase === 'boot' ? this.picoBasicHardwareText('reset') :
+                        'PicoBB · ' + terminal.activity.id.toUpperCase() + ' · UART ' + terminal.sent + '/' + terminal.commands.length;
+                const basicDirectKeys = running && !terminal.finished;
+                if (!fresh && this.state.output === output && this.state.basicDirectKeys === basicDirectKeys) return;
+                this.setState(s => ({output, basicDirectKeys, basicRawOutput: terminal.output,
+                    basicOutputRunId: s.basicOutputRunId + (fresh ? 1 : 0), basicInputError: '',
+                    status: basicDirectKeys ? this.picoBasicHardwareText('live') : ''}));
+            };
+            request.live = new PicoUart({port, profile, signal, update, audio: true,
+                load: (id, language, token) => this.loadPicoEdition(id, language, token)});
+            pending = request.live.run(source);
+            this._picoBasicClosing = pending.catch(() => {});
+            await pending;
+        } catch (error) {
+            if (error.name !== 'NotFoundError') status = String(error.message || error);
+        } finally {
+            window.removeEventListener('bw-machine-media-load', mediaChanged);
+            if (pending) this._picoBasicClosing = null;
+            if (current()) {
+                this._retroBasicRun = null;
+                this.setState({status, running: false, basicDirectKeys: false, basicInputError: ''});
+            }
+        }
+    }
+
     runPicoBasic (...args) { return importerAction(this, 'runPicoBasic', args); }
+
     runGuestBasic (...args) { return importerAction(this, 'runGuestBasic', args); }
+
     runCompiledBoardBasic (...args) { return importerAction(this, 'runCompiledBoardBasic', args); }
 
     async runPybadgeBasic () {
@@ -5958,6 +7265,7 @@ class PseudocodeImporter extends React.Component {
             this.setHighlightedLine(diagnostic.line);
         }
     }
+
     runKim1Basic (...args) { return importerAction(this, 'runKim1Basic', args); }
 
     async runMicrobitBasic ({download = false} = {}) {
@@ -6008,9 +7316,544 @@ class PseudocodeImporter extends React.Component {
             this.setHighlightedLine(diagnostic.line);
         }
     }
+
     runSpectrumBasic (...args) { return importerAction(this, 'runSpectrumBasic', args); }
+
     runOpenSeBasic (...args) { return importerAction(this, 'runOpenSeBasic', args); }
-    runBasic (...args) { return importerAction(this, 'runBasic', args); }
+
+    commandBasic6502 (command) {
+        // The toolbar, keyboard and panel share one set of validated stop addresses.
+        if (this._assemblyPanel) return this._assemblyPanel.resume(command);
+        return this.resumeBasic6502(command);
+    }
+
+    stopBasic6502 () {
+        const run = this._assemblyRun;
+        this._assemblyRun = null;
+        run?.player?.pause();
+        run?.session?.stop();
+        if (!this._unmounted) this.setState(() => this._assemblyRun ? null : {
+            assemblySnapshot: null, ideHighlightedLine: null, ideHighlightIdentity: null,
+            ...(run && {running: false, codeSessionRunning: false, codeRunLabel: '', status: ''}),
+            output: null
+        });
+    }
+
+    async starterProgress (action, visits, file) {
+        // Reading a file is asynchronous. Never replace a later activity,
+        // a different project, a paused run or an unsaved replacement.
+        const project = this._electronProject, live = this._electronStarterState;
+        const saved = this.state.savedStarter, source = this.activeCode();
+        const current = () => !this._unmounted && this.props.isVisible !== false && !this._assemblyRun &&
+            this._electronProject === project && this.state.basicProfile === 'electron6502' &&
+            this.state.lang === 'basic' && this.activeCode() === source && this._electronStarterState === live;
+        if (!current()) return;
+        if (action === 'export') {
+            const record = starterFile(live, visits);
+            await downloadBlob('Electron-Starter.json', new Blob([JSON.stringify(record)], {type: 'application/json'}),
+                {isCurrent: current});
+            return;
+        }
+        if (action === 'import' || action === 'load' || action === 'reset') {
+            let next = saved;
+            if (action === 'import') {
+                if (file.size > 256 * 1024) throw new Error('Invalid Starter file size');
+                next = JSON.parse(await file.text());
+            }
+            if (action !== 'reset' && !validStarterFile(next)) throw new Error('Invalid Starter file');
+            if (!current() || this.state.savedStarter !== saved) return;
+            this._electronStarterState = action === 'reset' ? undefined : next.state;
+            this.setState({status: '', assemblySnapshot: null});
+            return action === 'reset' ? 0 : next.visits;
+        }
+        if (action !== 'save' && action !== 'remove') return;
+        const next = action === 'save' ? starterFile(live, visits) : null;
+        this.setState(() => current() && this.state.savedStarter === saved ? {savedStarter: next, status: ''} : null, () => {
+            if (current() && this.state.savedStarter === next && !this.writeAutosave()) {
+                this.setState(state => state.savedStarter === next ? {savedStarter: saved} : null);
+            }
+        });
+    }
+
+    async resumeBasic6502 (command, {addresses = [], watches = [], input = '', keys, player, patch, starterVisits, backend, element} = {}) {
+        if (this._unmounted || this.props.isVisible === false || this.state.busy || this.state.running ||
+            this.state.basicResetting || this.state.lang !== 'basic' || this.state.libraryProgram || this.codeDevice()) return;
+        const profile = this.selectedBasicProfile();
+        const cpu = profile?.inlineCpu;
+        if (!cpu) return;
+        const source = this.activeCode();
+        if (!source.trim()) return this.setState({status: this.L.basicEmpty});
+        let run = this._assemblyRun;
+        const live = command === 'live';
+        const saved = this.state.savedElectron;
+        const restoring = command === 'restore';
+        const selected = backend ?? run?.backend ?? 'source';
+        const compiled = selected !== 'source';
+        if (compiled && (cpu.machine !== 'electron' || !['wasm32-wasi', 'wasm32-brickwright'].includes(selected))) return;
+        if (command === 'inspect' && (!compiled || !run || this.state.assemblySnapshot?.event?.kind !== 'basic')) return;
+        if (run && run.backend !== selected && command !== 'forget') return;
+        if (restoring && (run || cpu.machine !== 'electron' || saved?.source !== source ||
+            selected !== (saved.record.backend ?? 'source'))) return;
+        // Publish a checkpoint only if autosave actually accepts it. If storage
+        // is full, keep the previous record and the error raised by autosave.
+        const storeCheckpoint = (next, current) => new Promise(resolve => {
+            this.setState(() => current() ? {savedElectron: next, status: ''} : null, () => {
+                if (!current() || this.state.savedElectron !== next) return resolve(false);
+                if (this.writeAutosave()) return resolve(true);
+                this.setState(state => state.savedElectron === next ? {savedElectron: saved || null} : null);
+                resolve(false);
+            });
+        });
+        if (command === 'forget') {
+            const removed = await storeCheckpoint(null, () => !this._unmounted && this.activeCode() === source);
+            if (removed && saved?.record.backend) {
+                await forgetCrispBasicCheckpoint(saved.record.backend, saved.record.history);
+            }
+            return;
+        }
+        if (command === 'checkpoint') {
+            if (!run?.live || run.pending || !this.state.assemblySnapshot?.canCheckpoint) return;
+            const current = () => !this._unmounted && this._assemblyRun === run && this.ideEditorIdentity() === run.identity;
+            run.pending = true;
+            this.setState({running: true});
+            try {
+                const result = await run.session.resume('checkpoint');
+                if (!current()) return;
+                if (!result.checkpoint) throw new Error(result.message);
+                const record = {history: result.checkpoint, lines: this.state.assemblyBreakpoints || [],
+                    addresses, watches, keys: keys || [], visits: starterVisits || 0,
+                    ...(compiled && {backend: selected}), ...(run.seed && {starter: run.seed})};
+                // Refuse over-budget history before changing the previous save.
+                const document = this.codeDocumentSnapshot();
+                if (document.code !== source || document.lang !== 'basic' ||
+                    document.generationOptions.basicProfile !== 'electron6502') throw new Error('Save the active Electron listing first.');
+                serializeCodeDocument({...document, electronCheckpoint: record});
+                const next = {source, record};
+                if (await storeCheckpoint(next, current) && compiled) {
+                    // Keep this hint out of the serialized project. Only this
+                    // browser knows whether a matching build was stored here.
+                    let local = false;
+                    try { local = Boolean(await run.saveForCheckpoint?.(record.history)); }
+                    catch { /* The recording remains usable with the compiler. */ }
+                    this.setState(state => current() && state.savedElectron === next ?
+                        {savedElectron: {...next, local}} : null);
+                }
+            } catch (error) {
+                if (current()) this.setState({status: error.message});
+            } finally {
+                run.pending = false;
+                if (current()) this.setState({running: false});
+            }
+            return;
+        }
+        if (run?.pending || (live && (cpu.machine !== 'electron' || !player || (run && !run.live))) ||
+            (['patch', 'back'].includes(command) && !run?.live)) return;
+        if (!run) {
+            this.disposeCodeRun();
+            run = {identity: this.ideEditorIdentity(), ticket: this.beginCodeProblems(),
+                backend: selected, live: live || restoring || compiled};
+            this._assemblyRun = run;
+            recordDiagnostic('code', 'BASIC execution resolved', {profile: profile.id,
+                machine: 'scratch-stage', execution: compiled ? selected : 'worker'});
+        }
+        // Recheck both the request and source revision after every async boundary,
+        // including a late module load and React's deferred state publication.
+        const current = () => !this._unmounted && this._assemblyRun === run &&
+            this.props.isVisible !== false && this.ideEditorIdentity() === run.identity;
+        run.pending = true;
+        if (live) run.player = player;
+        this.setState({running: true, codeSessionRunning: true, codeRunLabel: cpu.label,
+            status: '', basicIsBbc: false, basicRawOutput: '', basicDiagnostic: null, codeProblems: null,
+            ...(!run.session && {assemblySnapshot: null, output: null})});
+        try {
+            if (!run.session) {
+                const url = new URL(compiled ? 'static/crispbasic/src/assembler/compiled-session.mjs' :
+                    'static/crispbasic/src/assembler/session.mjs', document.baseURI);
+                const [runtime] = await Promise.all([import(/* webpackIgnore: true */ url.href),
+                    (restoring || this._electronStarterState) && !this.state.codeExampleLibrary && this.loadCodeExampleLibrary()]);
+                if (!current()) return;
+                // Only built-in lessons get a handoff. The prepared listing never
+                // replaces the learner's draft. Old checkpoints used plain source.
+                if (run.live && (!restoring || saved.record.starter)) {
+                    const seed = restoring ? saved.record.starter :
+                        {visits: starterVisits ?? 0, state: this._electronStarterState};
+                    run.starter = prepareStarter(this.state.codeExampleLibrary?.examplesForCode, source,
+                        {id: seed.id, visits: seed.visits, state: seed.state, compiled,
+                            legacy: restoring && seed.version === undefined});
+                    if (run.starter.id) run.seed = restoring ? seed :
+                        {version: 1, id: run.starter.id, visits: seed.visits, state: seed.state};
+                }
+                const listing = run.starter?.source ?? source;
+                const starterData = run.starter?.starterData;
+                const session = compiled ?
+                    runtime.createCompiledElectronSession(listing, {target: selected, debug: true, starterData,
+                        build: async (original, target, options) => {
+                            const artifact = await buildCrispBasicWasm(original, target, {
+                                ...options, ...(restoring && {checkpoint: saved.record.history})
+                            });
+                            run.saveForCheckpoint = artifact.saveForCheckpoint;
+                            return artifact;
+                        }}) :
+                    await runtime.createAssemblySession(listing, {input: run.live ? '' : input, assembler: cpu.assembler, starterData,
+                        ...(cpu.machine && {machine: cpu.machine}), ...(run.live && {live: true}),
+                        ...(live && starterVisits !== undefined && {starterVisits})});
+                if (!current()) return session.stop();
+                run.session = session;
+            }
+            const stops = {lines: this.state.assemblyBreakpoints || [], addresses, watches};
+            // The panel paints transient frames locally. Only a real stop or
+            // an explicit pause needs to rerender the whole Code workspace.
+            const firstInput = compiled && !run.started && !restoring && !live;
+            run.started = true;
+            const stop = live ? await player.play(run.session, stops, current) :
+                await run.session.resume(command, {...stops, ...(cpu.machine === 'electron' && {keys: keys || []}),
+                    ...(restoring && {checkpoint: saved.record.history}),
+                    ...(firstInput && {input}),
+                    ...(command === 'inspect' && {element}),
+                    ...(command === 'patch' && {source: run.starter?.adapt(patch) ?? patch})});
+            if (!current()) return;
+            if (run.live) stop.live = true;
+            if (stop.reason === 'end' && run.seed) this._electronStarterState = run.starter.finish(stop);
+            const line = stop.event?.kind === 'basic' ? stop.event.line : stop.event?.step?.source?.line;
+            // Keep raw bytes in the snapshot. When the cursor moves via VDU,
+            // show text cells instead of embedding command bytes in the output.
+            const {text, screen} = stop;
+            let output = text;
+            if (screen && /[\x00-\x09\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
+                const {cells, width, height} = screen;
+                output = Array.from({length: height}, (_, row) =>
+                    String.fromCharCode(...cells.subarray(row * width, (row + 1) * width)).trimEnd()
+                ).join('\n').trimEnd();
+            } else if (screen) output = text.replace(/\r\n|\n\r/g, '\n');
+            const publish = () => this.setState(() => current() ? {
+                running: false, codeSessionRunning: false, codeRunLabel: '',
+                assemblySnapshot: stop, output: output || null,
+                ...(restoring && {assemblyBreakpoints: saved.record.lines}),
+                ideHighlightedLine: line || null, ideHighlightIdentity: run.identity
+            } : null, () => {
+                run.pending = false;
+                if (current() && stop.reason === 'end') this._assemblyRun = null;
+            });
+            if (command === 'patch' && stop.reason === 'patch') {
+                const buffers = {...this.state.buffers, [profile.id]: patch};
+                run.patchedDraft = buffers;
+                this.setState(() => current() ? {buffers, savedElectron: null} : null, () => {
+                    delete run.patchedDraft;
+                    if (this._assemblyRun !== run || this._unmounted || this.state.buffers !== buffers) return;
+                    run.identity = this.ideEditorIdentity();
+                    run.ticket = this.beginCodeProblems();
+                    publish();
+                });
+            } else publish();
+        } catch (error) {
+            if (!current()) return;
+            run.player?.pause();
+            run.session?.stop();
+            this.setState(state => current() ? {
+                running: false, codeSessionRunning: false, codeRunLabel: '', assemblySnapshot: null,
+                ideHighlightedLine: null, ideHighlightIdentity: null,
+                ...this.codeProblemPatch(run.ticket, error, {producer: 'crispbasic-compiler', sourceKind: 'authored'}, state)
+            } : null, () => {
+                if (this._assemblyRun === run) this._assemblyRun = null;
+            });
+        }
+    }
+
+    async runBasic () {
+        const selection = this.selectedBasicProfile();
+        if (this.state.codeDocument?.generationOptions?.exampleId &&
+            this.state.codeDocument.generationOptions.exampleId !== this.state.basicEdition?.key) {
+            this.setState({status: this.L.basicExampleError});
+            return;
+        }
+        if (selection?.sourceTarget === 'cpm8080') {
+            if (crispBasicCpmAvailable(this.codeDevice())) return this.compileCrispBasic({runOnBoard: true});
+            return;
+        }
+        if (!this.state.running && !this.state.busy) this.closeCrispBasicScreen();
+        if (selection?.id === KIM1_BASIC_PROFILE) return this.runKim1Basic();
+        if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
+        if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
+        if (selection?.id === MICROBIT_BASIC_SOURCE_PROFILE) return this.runMicrobitBasic();
+        if (selection?.id === crispBasicSpectrumProfile(this.codeDevice())) return this.runSpectrumBasic();
+        if (selection?.id === CRISPBASIC_RISCV_PROFILE) {
+            if (!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed() || this.state.basicGenerationFailed ||
+                this.basicGenerationPlaceholder(this.activeCode())) return;
+            recordDiagnostic('code', 'BASIC execution resolved', {profile: selection.id, machine: 'riscv32',
+                execution: 'riscv32-gcc'});
+            const basicFile = String(this.state.basicFilename || 'editor.bas').split(/[\\/]/).pop();
+            return this.runCOnRiscv('server', async source => {
+                let c;
+                try {
+                    c = (await prepareCrispBasicRiscv({source, filename: this.state.basicFilename || 'editor.bas'})).c;
+                } catch (error) {
+                    if (Number.isInteger(error.line)) error.reason = 'source';
+                    throw error;
+                }
+                // #line markers name the BASIC file in GCC's line table; the image is unchanged.
+                const {withBasicLineMarkers} = await import('../../lib/basic-source-lines.js');
+                return withBasicLineMarkers(c, {basicPath: basicFile, cPath: 'main.c', stride: 0});
+            }, {debugLanguage: 'basic', debugFile: basicFile});
+        }
+        if (selection?.compiled && (esp8266BasicRunAvailable(this.codeDevice()) || avrBasicRunAvailable(this.codeDevice()))) {
+            return this.runCompiledBoardBasic();
+        }
+        if (selection?.compiled) {
+            return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice()) ||
+                crispBasicStcAvailable(this.codeDevice())});
+        }
+        const profile = selection?.id;
+        if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
+        const code = this.activeCode();
+        if (!code.trim()) {
+            this.setState({status: this.L.basicEmpty});
+            return;
+        }
+        if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (selection.inlineCpu) return this.commandBasic6502('continue');
+        if (profile === 'basic-ii') return this.runElectronBasic(code);
+        if (isRetroProfile(profile)) return this.runRetroMachine(profile, code);
+        if (profile === 'cpcbasic') {
+            this.disposeCodeRun();
+            const request = {vm: this.props.vm, lang: 'basic'};
+            this._codeRunRequest = request;
+            this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '',
+                output: '', basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null,
+                status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)});
+            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: selection.device || 'scratch-stage',
+                execution: 'worker'});
+            // CPCBasic's screen is the Controller's CPC screen face, like the
+            // emulated CPC 6128; without a Controller the Code tab shows it.
+            const frames = createFrameChannel();
+            const de = pickLocale(this.props.locale) === 'de';
+            const release = this._retroScreenRelease = window.bwMountScreenSession?.({
+                face: 'cpc', title: this.basicProfileLabel(profile), frames,
+                help: de ? 'CPCBasic führt Locomotive BASIC in JavaScript aus; INPUT fragt im Code-Tab.' :
+                    'CPCBasic runs Locomotive BASIC in JavaScript; INPUT asks in the Code tab.'
+            }) || null;
+            return this.runCpcBasicSession(request, code, cpcFrame => {
+                if (this._codeRunRequest !== request) return;
+                if (release) frames.publish(cpcFrame);
+                else this.setState({cpcFrame});
+            }).finally(() => {
+                if (release && this._retroScreenRelease === release && !frames.latest) this.closeRetroScreen();
+            });
+        }
+        if (selection.openSe) return this.runOpenSeBasic(code);
+        if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
+        if (selection.llvm) return this.runCrispBasicWithLlvm();
+        if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
+        if (this.usesCrispBasicInterpreter(selection)) {
+            const connectCircuit = Boolean(selection.circuitHost || this.state.basicConnectCircuit);
+            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
+                execution: 'browser-wasm', circuitConnected: connectCircuit});
+            // A circuit host runs with its circuit; the others draw into the
+            // Controller's program screen face (Circuit as the user chose).
+            return selection.circuitHost ? this.runCrispBasic(code, null, true) :
+                this.runCrispBasic(code, null, this.state.basicConnectCircuit, {screen: true});
+        }
+        let runSource = code;
+        if (profile === 'bbc') {
+            // The interpreter types the program into a CP/M console. Number a
+            // wholly unnumbered buffer for that console, keeping the editor text.
+            if (!/^\s*[+-]?\d/m.test(code)) runSource = editBasicLineNumbers(code.replace(/\r\n?/g, '\n'), true);
+            const line = this.z80BasicNumberingIssue(runSource);
+            if (line !== null) {
+                this.setState({status: this.L.basicZ80Numbering(line), basicDiagnostic: null,
+                    output: null, basicRawOutput: '', basicIsBbc: false});
+                return;
+            }
+        }
+        if (selection === this.state.libraryProgram?.basicProfile ||
+            (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName)) {
+            return this.runLibraryProgram();
+        }
+        // The 8086 profile compiles BASIC to a .COM and boots the DOS bench (the
+        // C/asm-tab path), rather than running a 6502/Z80 ROM interpreter.
+        if (profile === 'i8086') return this.runBasicOn8086(code);
+        if (profile === 'i8086-dos') return this.runBasicOnRealDos(code);
+        // The libre DOS-native interpreter path: uBASIC.EXE runs the program on
+        // the 8086 DOS bench (the language itself runs on the machine).
+        if (profile === 'i8086-ubasic') return this.runBasicOnDosInterp(code);
+        if (selection.guestLibrary) return this.runGuestBasic(code, selection);
+        const pico = selection.media === 'picobb-rp2040' && picoEdition(code);
+        if (selection.media && !pico) return this.runPicoBasic(code, selection);
+        if (pico && !remoteMachineImagesAllowed()) {
+            this.setState({status: 'Remote machine images are disabled in this build.'});
+            return;
+        }
+        const controller = new AbortController();
+        const {signal} = controller;
+        const matchesSource = () => this.activeCode() === code;
+        this._z80Sound?.stop();
+        this._z80Sound = null;
+        const request = this._retroBasicRun = {controller, matchesSource, frame: null};
+        const ownsRun = () => !this._unmounted && this._retroBasicRun === request;
+        const fail = error => {
+            if (!ownsRun()) return;
+            this._retroBasicRun = null;
+            this._z80Sound?.stop();
+            this._z80Sound = null;
+            this.setState({output: `Error: ${error.message}`, running: false, status: '',
+                basicDirectKeys: false, basicInputError: '', basicRawOutput: ''});
+        };
+        this.setState(s => ({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '',
+            basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, basicInputMethod: null,
+            basicDirectKeys: false, basicInputError: '', basicOutputRunId: s.basicOutputRunId + 1}));
+        this.closeBbcZ80Screen();
+        try {
+            const isBbc = profile === 'bbc' || Boolean(pico);
+            if (pico) await this.closePicoBasicHardware();
+            if (!ownsRun()) return;
+            // With a Controller screen face, a BBC listing runs the Acorn (Tube)
+            // build below (graphics, sound, INKEY$ on the face). Electron Starter
+            // Z80 lessons, PicoBB and runs without a Controller keep the live
+            // runners with their learner records and the editor's Direct keys.
+            const acorn = profile === 'bbc' && !pico && Boolean(globalThis.window?.bwMountCodeDisplay) &&
+                !(this._starterLesson?.z80 && this.electronLessonActive());
+            let display = null;
+            let acornRunner = null;
+            if (acorn) {
+                // The Acorn (Tube) build of BBC BASIC (Z80) over a MOS shim: MODE,
+                // GCOL, PLOT, CIRCLE, SOUND, … become VDU bytes and MOS calls
+                // instead of the CP/M build's "Sorry". Its screen is the Controller's
+                // code-screen face, which also takes INKEY$, GET and INPUT.
+                const {BbcAcornZ80Runner} = await import(/* webpackChunkName: "bw-bbc-acorn" */ '../../lib/bbc-acorn-z80-runner.js');
+                if (!ownsRun()) return;
+                const res = await fetch('static/roms/bbcbasic-acorn.com', {signal});
+                if (!ownsRun()) return;
+                if (!res.ok) throw new Error('Failed to load bbcbasic-acorn.com');
+                const com = new Uint8Array(await res.arrayBuffer());
+                if (!ownsRun()) return;
+                const live = new BbcAcornZ80Runner({com});
+                display = globalThis.window?.bwMountCodeDisplay?.({vdu: true, output: '', inputMethod: null,
+                    title: this.basicProfileLabel(profile),
+                    keyboard: {sendKey: bytes => live.sendKey(bytes), sendLine: line => live.sendLine(line),
+                        keyDown: key => live.keyDown(key), keyUp: key => live.keyUp(key)}}) || null;
+                this._bbcZ80Screen = display;
+                if (display) this.setState({basicOnScreen: true});
+                acornRunner = live.start(runSource, display ? {maxSteps: Infinity, interactive: true} :
+                    {maxSteps: 200_000_000, inputs: []});
+            }
+            const Runner = acorn ? null : pico ?
+                (await import(/* webpackChunkName: "bw-board" */ '../../lib/bw-basic/live-pico.js')).LivePicoRunner : isBbc ?
+                (await import(/* webpackChunkName: "bw-board" */ '../../lib/bw-basic/live-bbc-z80.js')).LiveBbcZ80Runner :
+                (await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js')).BasicMachineRunner;
+            if (!ownsRun()) return;
+            let bytes = null;
+            if (pico) {
+                bytes = await loadPicoBasicFirmware(selection, {signal});
+            } else if (!acorn) {
+                const filename = isBbc ? 'bbcbasic.com' : 'basic.rom';
+                const res = await fetch('static/roms/' + filename, {signal});
+                if (!ownsRun()) return;
+                if (!res.ok) throw new Error(`Failed to load ${filename}`);
+                bytes = new Uint8Array(await res.arrayBuffer());
+            }
+            if (!ownsRun()) return;
+            // A marker in a pasted or edited program never grants access to a
+            // learner slot. Only the picker and its fixed INTRO catalogue do.
+            const lesson = this._starterLesson;
+            const slot = this.state.basicLearner || '1';
+            const current = () => ownsRun() && this._starterLesson === lesson && matchesSource() &&
+                this.state.basicLearner === slot && this.electronLessonActive();
+            const remember = Boolean(this.state.basicRememberVisitors);
+            const startLive = (source, activity) => {
+                const id = activity?.id || lesson?.id;
+                const learner = (pico ? lesson?.pico : lesson?.z80) && current() && recordsActivity(id) && id !== 'intro' ?
+                    {book: this._z80Book, slot, id, current, remember,
+                        changed: () => this.setState({basicResults: this.electronResults(slot)})} : null;
+                if (pico) return new Runner({uf2: bytes, profile: selection, audio: true}).start(source, {activity, learner});
+                return new Runner({com: bytes, audio: true}).start(source,
+                    {maxSteps: 200_000_000, activity, epoch: activity?.epoch, learner});
+            };
+            let runner = acornRunner || (isBbc ? startLive(runSource) :
+                new Runner({rom: bytes}).start(code, {maxMs: 30000, inputs: []}));
+            if (isBbc && !acorn) {
+                request.live = runner;
+                this._z80Sound = runner.sound;
+            }
+            this.setState({status: '', basicIsBbc: isBbc});
+            const pumpSlice = pico ? 10 : isBbc ? 500_000 : 50;
+            const collection = isBbc && runner.activity ? new Map([[runner.activity.language + '-intro', runSource]]) : null;
+            let transfers = 0;
+            const tick = async () => {
+                request.frame = null;
+                if (!ownsRun()) return;
+                try {
+                    const result = runner.pump(pumpSlice);
+                    // Both loaders echo the entire listing. Only feed the
+                    // program's byte stream to the VDU, including partial commands.
+                    const basicRawOutput = acorn ? runner.rawOutput : isBbc ? result.output : '';
+                    display?.update({output: runner.programRaw, inputMethod: runner.inputMethod});
+                    if (collection && result.done && result.reason === 'ok' && runner.next) {
+                        // Only packaged menu choices can yield a filename. Keep the
+                        // editor's INTRO buffer and Direct keys focus across programs.
+                        if (++transfers > 4) throw new Error('Too many automatic program changes');
+                        const next = runner.next;
+                        const key = next.language + '-' + next.id;
+                        if (!collection.has(key)) {
+                            if (pico) {
+                                collection.set(key, await this.loadPicoEdition(next.id, next.language, signal));
+                            } else {
+                                const response = await fetch('static/crispbasic/electron-z80/' + next.filename, {signal});
+                                if (!response.ok) throw new Error('Failed to load ' + next.filename);
+                                collection.set(key, await response.text());
+                            }
+                        }
+                        if (!ownsRun()) return;
+                        runner = request.live = startLive(collection.get(key), next);
+                        this._z80Sound = runner.sound;
+                        this.setState(s => ({basicOutputRunId: s.basicOutputRunId + 1, basicRawOutput: '',
+                            output: '…', basicInputError: '', status: next.filename}));
+                        if (ownsRun()) request.frame = requestAnimationFrame(tick);
+                        return;
+                    }
+                    if (!result.done) {
+                        if (result.waiting || (pico && runner.interacted)) transfers = 0;
+                        if (pico && result.phase !== 'running') {
+                            const step = result.phase === 'restoring' ? 'LittleFS ' + result.restorePercent + '%' :
+                                'UART ' + runner.sent + '/' + runner.commands.length;
+                            const progress = 'PicoBB · ' + runner.activity.id.toUpperCase() + ' · ' + step;
+                            if (this.state.output !== progress) this.setState({output: progress});
+                            request.frame = requestAnimationFrame(tick);
+                            return;
+                        }
+                        if (collection && result.phase !== 'running' && this.state.basicDirectKeys) {
+                            request.frame = requestAnimationFrame(tick);
+                            return;
+                        }
+                        const basicDirectKeys = isBbc && !acorn && result.phase === 'running';
+                        const output = result.output || '…';
+                        // Timed waits still need a pump, but no repeated React paints.
+                        // Avoid showing only the clear-screen or the top of a
+                        // long redraw. Still paint progress during long searches.
+                        if ((!result.live || result.waiting || !request.lastPaint ||
+                            performance.now() - request.lastPaint >= (pico ? 60 : 300)) &&
+                            (this.state.output !== output || this.state.basicDirectKeys !== basicDirectKeys)) {
+                            request.lastPaint = performance.now();
+                            this.setState({output, basicRawOutput, basicDirectKeys});
+                        }
+                        if (ownsRun()) request.frame = requestAnimationFrame(tick);
+                        return;
+                    }
+                    this._retroBasicRun = null;
+                    let suffix = '';
+                    if (result.reason === 'budget') suffix = '\n' + (isBbc ? this.L.basicZ80Budget : this.L.basicBudget(30000));
+                    else if (result.reason === 'output-limit') suffix = '\n' + this.L.basicZ80OutputLimit;
+                    else if (result.reason === 'input-exhausted') suffix = '\n' + this.L.basicInputExhausted;
+                    else if (result.reason === 'no-ready-prompt') suffix = '\n' + this.L.basicNoPrompt;
+                    this.setState({output: (result.output + suffix).trim() || '(no output)', running: false, basicRawOutput,
+                        basicDirectKeys: false, basicInputError: '', status: isBbc ? suffix.trim() : ''});
+                } catch (error) {
+                    fail(error);
+                }
+            };
+            if (ownsRun()) request.frame = requestAnimationFrame(tick);
+        } catch (error) {
+            fail(error);
+        }
+    }
 
     // Fetch examples/index.json once — the same file the Circuit tab's gallery
     // loads (see circuit-tab.jsx loadExamples). Kept as a fetch, not an import:
@@ -6065,8 +7908,16 @@ class PseudocodeImporter extends React.Component {
 
     ownsCodeExampleSelection (request, state = this.state) {
         if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
-            request.isGalleryCurrent?.() === false) return false;
+            request.isGalleryCurrent?.() === false ||
+            (request.learner && request.learner !== (state.basicLearner || '1'))) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
+        // A trainer bench this selection is loading replaces the project and
+        // moves the route: from the pick's starting machine to the trainer, and
+        // briefly away again while the new board attaches (its first
+        // board-ready has no trainer part yet). Those changes are the
+        // selection's own; once the bench is in, an edit still disowns it.
+        if (request.trainerBench === 'loading' ||
+            (request.trainerBench === 'loaded' && state.buffers === request.buffers)) return true;
         if (request.trainerMachine && state.buffers === request.buffers) {
             const route = this._codeRunRoute;
             const previous = request.route;
@@ -6118,6 +7969,7 @@ class PseudocodeImporter extends React.Component {
             resolve(accepted);
         }));
     }
+
     compileCodeExample (...args) { return importerAction(this, 'compileCodeExample', args); }
 
     replaceCatalogExample (example = null) {
@@ -6146,16 +7998,21 @@ class PseudocodeImporter extends React.Component {
             setCircuitView({fullWidth: false, dock: 'controller'});
         } else if (hasBench || (language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source))) {
             setCircuitView({fullWidth: true, dock: 'off'});
+            window.dispatchEvent(new CustomEvent('bw-focus-example-canvas'));
         } else if (idle) {
-            setCircuitView({fullWidth: false, dock: 'off', rightPaneVisible: !idle.machine});
+            // f43b94ca8: an idle stage example docks the Scratch stage on top, so Run shows it.
+            setCircuitView({fullWidth: false, dock: idle.machine ? 'off' : 'top', rightPaneVisible: !idle.machine});
         }
     }
+
     loadCatalogExample (...args) { return importerAction(this, 'loadCatalogExample', args); }
+
     applyCodeExampleController (...args) { return importerAction(this, 'applyCodeExampleController', args); }
 
     restoreCodeExampleController (runtime, layout) {
         return installControllerLayout(runtime, layout);
     }
+
     loadExample (...args) { return importerAction(this, 'loadExample', args); }
 
     publishGameControls (gameKey) {
@@ -6208,6 +8065,7 @@ class PseudocodeImporter extends React.Component {
         return this.state.lang === 'asm' && this.state.asmMode === 'source' &&
             asmTargetForDevice(this.currentDevice()) === 'i8086';
     }
+
     runViaBlocksOnDevice (...args) { return importerAction(this, 'runViaBlocksOnDevice', args); }
     compile (...args) { return importerAction(this, 'compile', args); }
     fromBlocks (...args) { return importerAction(this, 'fromBlocks', args); }
@@ -6253,17 +8111,36 @@ class PseudocodeImporter extends React.Component {
         const language = this.state.lang;
         const device = this.codeDevice();
         const savedRuntime = this.state.codeDocument?.runtime;
-        // The first service is qualified for the in-app JavaScript console.
+        const profile = this.state.basicProfile;
+        if (language === 'basic' && !device && !this.state.libraryProgram && basic6502Cpu(profile)) {
+            return {language, profile, runtime: profile,
+                environment: JSON.stringify([device, this.state.driverMode, savedRuntime])};
+        }
+        // Services are qualified for the selected in-app console runtime.
         // Board generation, simulator prompt replay and guest interpreters
         // have different APIs, even though their editor language is identical.
-        const consoleRuntime = language === 'javascript' && !device && !this.state.libraryProgram &&
+        const inApp = !device && !this.state.libraryProgram;
+        const javascriptConsole = language === 'javascript' && inApp &&
             this.state.driverMode !== 'simulator' && (!savedRuntime || savedRuntime === 'javascript');
+        const pythonProfile = language === 'python' ?
+            selectedPythonCodeProfile(this.pythonProfiles(device), this.state.pythonRunProfile) : null;
+        const pythonConsole = inApp && pythonProfile?.id === 'skulpt' &&
+            (!savedRuntime || savedRuntime === 'skulpt');
+        // LLVM-13: C on a Clang route completes from the installed pack's Clang.
+        const pack = language === 'c' && !device ? llvmPackRecord() : null;
+        const savedPin = this.state.codeDocument?.llvm?.manifestSha256;
+        const llvmChoice = pack ?
+            Object.values(LLVM_PROFILES).find(profile => profile.action === this.codeActionPreference('run:c:')) : null;
         return {
             language,
-            runtime: consoleRuntime ? 'javascript-console' : null,
-            profile: this.state.jsExecution || 'classic',
+            runtime: javascriptConsole ? 'javascript-console' : pythonConsole ? 'skulpt' : llvmChoice ? 'crispllvm' : null,
+            profile: llvmChoice ? llvmChoice.id :
+                language === 'python' ? pythonProfile?.id || '' : this.state.jsExecution || 'classic',
+            ...(llvmChoice ? {llvmSignature: llvmSignatureAvailable(pack),
+                llvmManifest: pack.integrity.manifest.sha256,
+                llvmNavigation: llvmNavigationAvailable(pack) && (!savedPin || savedPin === pack.integrity.manifest.sha256)} : {}),
             environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
-                this.state.libraryTarget, this.state.libraryProgram?.interpreter])
+                this.state.libraryTarget, this.state.libraryProgram?.interpreter, this.state.pythonRunProfile])
         };
     }
 
@@ -6282,8 +8159,10 @@ class PseudocodeImporter extends React.Component {
             state.asmMode, state.asmDialect, state.jsExecution, state.riscvCRoute,
             state.logoProfile, state.sqlProfile, state.codeDocument?.pascal,
             this._codeRunRoute?.profile, this._codeRunRoute?.action]);
-        const filename = language === 'basic' ? state.basicFilename || 'editor.bas' :
-            language === 'python' ? 'editor.py' : language === 'pseudocode' ? 'editor.bw' : `editor.${language || 'txt'}`;
+        const clang = language === 'c' && !target && Object.values(LLVM_PROFILES)
+            .find(candidate => candidate.action === this.codeActionPreference('run:c:'));
+        const filename = clang?.filename || (language === 'basic' ? state.basicFilename || 'editor.bas' :
+            language === 'python' ? 'editor.py' : language === 'pseudocode' ? 'editor.bw' : `editor.${language || 'txt'}`);
         return captureCodeProblemContext({sourceIdentity: this.ideEditorIdentity(), source, language, profile, filename,
             revision: state.codeDocument?.revision ?? null, vm: this.props.vm, route: this._codeRunRoute,
             document: state.codeDocument, buffers: state.buffers});
@@ -6333,7 +8212,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeIdeHostCanStop () {
-        return Boolean(this.state.crispBasicActive || this._codeSession || this._retroBasicRun ||
+        return Boolean(this._assemblyRun || this.state.crispBasicActive || this._codeSession || this._retroBasicRun ||
             this._picoSimRequest || this._picoSimStop);
     }
 
@@ -6394,6 +8273,14 @@ class PseudocodeImporter extends React.Component {
     onCodeIdeKeyDown = event => {
         if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
             this.props.isVisible === false || !event.target.closest?.('.cm-editor,textarea')) return;
+        if (this.state.lang === 'basic' && basic6502Cpu(this.state.basicProfile) && !this.codeDevice() &&
+            !this.state.libraryProgram && ['F5', 'F10', 'F11'].includes(event.key)) {
+            if (event.shiftKey && event.key !== 'F5') return;
+            event.preventDefault();
+            if (event.shiftKey) this.stopBasic6502();
+            else this.commandBasic6502(({F5: 'continue', F10: 'basic', F11: 'step'})[event.key]);
+            return;
+        }
         const snapshot = this._ideSession?.read();
         const connected = this.codeIdeConnected(snapshot);
         const commands = connected ? snapshot.commands : [];
@@ -6494,8 +8381,11 @@ class PseudocodeImporter extends React.Component {
         const width = node.getBoundingClientRect().width;
         if (!row || !width) return;
         const tier = this.state.codeBarTier;
-        const overflow = row.scrollWidth - row.clientWidth;
-        if (overflow > 1 && tier < 2) {
+        // Even with downloads and edit commands in the menu, the pinned group
+        // can consume the entire row. Leave room for the compact device picker
+        // by moving the remaining controls into the same horizontal scroller.
+        const overflow = tier === 2 ? 92 - row.clientWidth : row.scrollWidth - row.clientWidth;
+        if (overflow > 1 && tier < 3) {
             this._codeBarNeeds[tier] = width + overflow;
             this.setState({codeBarTier: tier + 1});
         } else if (tier > 0 && width >= (this._codeBarNeeds[tier - 1] || 0)) {
@@ -6628,13 +8518,20 @@ class PseudocodeImporter extends React.Component {
             detail: {key: 'bw-right-pane-hidden', value: next ? '1' : '0'}
         }));
     }
+
     loadCodeExampleLibrary (...args) { return importerAction(this, 'loadCodeExampleLibrary', args); }
+
     openTrainerCodeExample (...args) { return importerAction(this, 'openTrainerCodeExample', args); }
 
     codeActionPreference (key) {
         if (key.startsWith('run:pascal:')) {
             const profile = pascalRunProfile(this.state.codeDocument, key.slice('run:pascal:'.length));
             if (profile) return profile;
+        }
+        // A C project saved with a CrispLLVM build reopens on that route (choices are
+        // keyed by the Run button's test id, not the matrix route id).
+        if (key === 'run:c:' && this.state.codeDocument?.llvm && llvmPackRecord()) {
+            return (llvmProfile(this.state.codeDocument.llvm.profile) || llvmProfile(DEFAULT_LLVM_PROFILE)).action;
         }
         if (this.state[key]) return this.state[key];
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
@@ -6645,9 +8542,14 @@ class PseudocodeImporter extends React.Component {
             const target = key.slice('run:pascal:'.length);
             this.setState(state => ({[key]: selected,
                 codeDocument: selectPascalRunProfile(this.codeDocumentSnapshot(state), target, selected)}));
+        } else if (key === 'run:c:' && this.state.codeDocument?.llvm &&
+            selected !== (llvmProfile(this.state.codeDocument.llvm.profile) || llvmProfile(DEFAULT_LLVM_PROFILE)).action) {
+            this.setState(state => ({[key]: selected, llvmPackMismatch: null,
+                codeDocument: clearLlvmBuild(state.codeDocument)}));
         } else this.setState({[key]: selected});
         try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
     }
+
     chooseCodeExample (...args) { return importerAction(this, 'chooseCodeExample', args); }
 
     // Closing the picker (Escape, its toggle, an outside click such as the green
@@ -6700,6 +8602,7 @@ class PseudocodeImporter extends React.Component {
         if (next < 0) this.catalogSearch?.focus({preventScroll: true});
         else buttons[Math.min(next, buttons.length - 1)].focus();
     };
+
     selectCatalogVariant (...args) { return importerAction(this, 'selectCatalogVariant', args); }
 
     renderExamplePicker (compact, machine, language, runProfile) {
@@ -6775,6 +8678,7 @@ class PseudocodeImporter extends React.Component {
         }
         const asmKey = (example, target) => JSON.stringify([target, example.source?.trim(), title(example)]);
         const localAsmKeys = new Set(asmStarters.map(example => asmKey(example, example.machine)));
+        const asmStarterMachines = new Set(asmStarters.map(example => example.machine));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -6795,12 +8699,18 @@ class PseudocodeImporter extends React.Component {
         });
         const candidates = available.filter(example => {
             const targets = getMachines(example);
-            if (example.language === 'asm' && !example.asmStarter && targets.length === 1 &&
-                localAsmKeys.has(asmKey(example, targets[0]))) return false;
+            // A library copy of a starter is hidden when every listed machine
+            // it names already offers that starter (the STC labs span a family;
+            // the quick picker lists only the active machine).
+            const listed = targets.filter(target => asmStarterMachines.has(target));
+            if (example.language === 'asm' && !example.asmStarter && listed.length &&
+                listed.every(target => localAsmKeys.has(asmKey(example, target)))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (!query || library.matchesCodeExampleSearch(query, [
-                    title(example), example.title?.en, example.title?.de, example.id,
+                    title(example), example.title?.en, example.title?.de, example.id, example.collection,
+                    example.summary?.en, example.summary?.de, example.editionLabel?.en, example.editionLabel?.de,
+                    ...((example.keywords && Array.isArray(example.keywords)) ? example.keywords : []),
                     getProfile(example) && this.basicProfileLabel(getProfile(example)), example.runProfile,
                     ...(Array.isArray(example.routes) ? example.routes : []),
                     ...(machine ? [machine, machineLabel(machine)] : targets.flatMap(id => [id, machineLabel(id)])),
@@ -6898,7 +8808,8 @@ class PseudocodeImporter extends React.Component {
                     !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(group => {
                         const {key, variants} = group;
                         const example = variants[0];
-                        const multiple = variants.length > 1;
+                        const localized = variants.every(variant => variant.sourceLocale);
+                        const multiple = localized || variants.length > 1;
                         const expanded = this.state.catalogVariantKey === key;
                         const selectedMachine = machine || null;
                         const load = variant => this.selectCatalogVariant(async () => {
@@ -6919,6 +8830,11 @@ class PseudocodeImporter extends React.Component {
                             const target = machine ? machineLabel(machine) : targets.length > 1 ?
                                 local(`${targets.length} machines`, `${targets.length} Maschinen`) :
                                 device ? machineLabel(device) : surfaces.includes('stage') ? this.L.noChips : null;
+                            if (variant.sourceLocale) {
+                                const edition = variant.editionLabel?.[locale] || variant.editionLabel?.en;
+                                const profile = getProfile(variant) && this.basicProfileLabel(getProfile(variant));
+                                return [...new Set([...(full ? (variant.routeLabel ? [variant.routeLabel] : [target, profile]) : []), edition].filter(Boolean))].join(' · ');
+                            }
                             const ackPlatform = variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
                             const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :
                                 ackInAppRoutes(variant.language).find(route => route.platform === ackPlatform));
@@ -6934,14 +8850,15 @@ class PseudocodeImporter extends React.Component {
                                 ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
                             ].filter(Boolean).join(' · ');
                         };
-                        const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
+                        const subtitle = localized ? [example.collection, example.summary?.[locale]].filter(Boolean).join(' · ') : multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : '');
                         const descriptions = variants.map(variant => describe(variant));
                         const counts = descriptions.reduce((map, description) =>
                             map.set(description, (map.get(description) || 0) + 1), new Map());
-                        return <div key={key} data-testid="bw-catalog-card"
-                            style={full ? {minWidth: 0, alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
+                        return <div key={key} data-testid="bw-catalog-card" data-group-id={example.groupId}
+                            style={full ? {minWidth: 0, gridColumn: expanded && localized ? '1 / -1' : undefined,
+                                alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
                                 {minWidth: 0}}>
                             <button type="button" disabled={catalogPicking && !multiple} data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}
@@ -6959,9 +8876,15 @@ class PseudocodeImporter extends React.Component {
                                 {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
                             </button>
                             {multiple && expanded && <div style={{display: 'grid', gap: 4,
-                                ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
+                                ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1',
+                                    gridTemplateColumns: localized ? 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' : undefined} :
                                     {paddingInlineStart: 12, marginBlock: 4})}}>
-                                {variants.map((variant, index) => <button type="button"
+                                {localized ? <CodeExampleVariants title={group.title} variants={variants} describe={describe} load={load}
+                                    disabled={catalogPicking} locale={locale} quick={!full}
+                                    current={item => inScope(item) && (item.machine === activeId) &&
+                                        (!getProfile(item) || getProfile(item) === this.selectedBasicProfile()?.id)}
+                                    unavailable={item => this.exampleUnavailable(item)} /> :
+                                    variants.map((variant, index) => <button type="button"
                                     key={`${index}:${library.codeExampleVariantKey(variant)}`} disabled={catalogPicking}
                                     style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
@@ -7149,7 +9072,7 @@ class PseudocodeImporter extends React.Component {
             standalone.id === 'compact-cpc' ?
                 'Use numbered lines. Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC Compact, Brickwright\'s own clean-room BASIC. CLS, MODE (0, 1, 2), INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE, SOUND, ENV and ENT take Locomotive-style arguments; TIME and INKEY$ are available; ESC breaks.' :
             standalone.id === 'crispbasic-cpc' ?
-                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND and WAIT drive the CPC; SAVE, LOAD and *CAT keep programs in this browser; [ ... ] assembles Z80 code inline.' :
+                'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, VDU, MOVE, DRAW, PLOT, GCOL, SOUND, ENVELOPE and WAIT work as on a BBC Micro (graphics in BBC units: 1280 x 1024 on the whole screen, origin bottom left); SAVE, LOAD and *CAT keep programs in this browser; [ ... ] assembles Z80 code inline; ESC breaks.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
                 'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
@@ -7158,19 +9081,28 @@ class PseudocodeImporter extends React.Component {
             standalone.id === 'compact-cpc' ?
                 'Zeilennummern. Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE, SOUND, ENV und ENT nehmen Locomotive-Argumente (MODE 0, 1, 2); TIME und INKEY$ sind verfügbar; ESC bricht ab.' :
             standalone.id === 'crispbasic-cpc' ?
-                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND und WAIT steuern den CPC; SAVE, LOAD und *CAT speichern Programme in diesem Browser; [ ... ] assembliert Z80-Code direkt im Programm.' :
+                'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, VDU, MOVE, DRAW, PLOT, GCOL, SOUND, ENVELOPE und WAIT arbeiten wie auf einem BBC Micro (Grafik in BBC-Einheiten: 1280 x 1024 auf dem ganzen Bildschirm, Ursprung unten links); SAVE, LOAD und *CAT speichern Programme in diesem Browser; [ ... ] assembliert Z80-Code direkt im Programm; ESC bricht ab.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
                 'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
                 'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'
+        ) : basicProfile?.id === 'bbc' ? local(
+            'Run starts BBC BASIC on the Z80. Click Direct keys for INPUT and GET. The Electron examples use VDU graphics and a live clock. Choose a learner before Run to continue saved activities.',
+            'Ausführen startet BBC BASIC auf dem Z80. Klicke für INPUT und GET auf „Direkte Tasten“. Die Electron-Beispiele nutzen VDU-Grafik und eine laufende Uhr. Wähle vor dem Start eine Person, um Gespeichertes fortzusetzen.'
         ) : standalone?.id === 'cpcbasic' ? local(
             'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
             'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
         ) : standalone?.ackTarget ? local(
             'Run compiles the compact integer BASIC program offline and shows its output in Controller. INPUT sees end-of-file.',
             'Ausführen kompiliert das kompakte Ganzzahl-BASIC-Programm offline und zeigt die Ausgabe im Controller. INPUT erreicht sofort das Eingabeende.'
+        ) : standalone?.inlineCpu?.machine === 'electron' ? local(
+            'Watch &3000, then press F5. The Electron display updates at every stop. Toggle keys before running or continuing. F11 steps the 6502. F10 stops before the next BASIC statement.',
+            'Beobachte &3000 und drücke F5. Bei jedem Halt wird das Electron-Bild aktualisiert. Wähle vor dem Start oder Fortsetzen die gedrückten Tasten. F11 führt einen 6502-Befehl aus. F10 hält vor der nächsten BASIC-Anweisung.'
+        ) : standalone?.inlineCpu ? local(
+            `BBC BASIC with inline ${standalone.inlineCpu.label} code and private RAM. Set a BASIC breakpoint with F9. F11 steps into USR or CALL, F10 returns to BASIC, F5 continues and Shift+F5 stops.`,
+            `BBC BASIC mit ${standalone.inlineCpu.label}-Assembler und eigenem RAM. F9 setzt einen BASIC-Haltepunkt. F11 springt in USR oder CALL, F10 zurück zu BASIC. F5 setzt fort, Umschalt+F5 stoppt.`
         ) : standalone?.id === 'crispbasic-sdl' ? local(
-            'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
-            'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
+            'Choose a Wasm example for offline compiled play. Edits run in the SDL interpreter. Press Start in Controller for keys and sound. Hosts without isolation show a VDU preview.',
+            'Wasm-Beispiele laufen offline als kompilierte Programme. Änderungen laufen im SDL-Interpreter. Start im Controller aktiviert Tastatur und Ton. Ohne Isolation gibt es eine VDU-Vorschau.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -7186,6 +9118,9 @@ class PseudocodeImporter extends React.Component {
         ) : standalone?.guestLibrary ? local(
             'Use numbered GW-BASIC source. Run BASIC boots a fresh FreeDOS floppy with your program. Use Controller for input and Save image to keep the guest disk.',
             'Verwende GW-BASIC mit Zeilennummern. BASIC ausführen startet eine neue FreeDOS-Diskette mit deinem Programm. Eingaben erfolgen im Controller. Abbild speichern sichert die Gastdiskette.'
+        ) : standalone?.id === 'basic-ii' ? local(
+            'Select your Electron OS and BASIC II ROMs together (16 KiB each). They stay in memory until reload. Run the numbered listing and click the screen to type. Export UEF works without ROMs.',
+            'Eigene ROMs für Electron OS und BASIC II gemeinsam wählen (je 16 KiB). Sie bleiben bis zum Neuladen im Speicher. Programm starten und zum Tippen auf den Bildschirm klicken. UEF-Export geht auch ohne ROMs.'
         ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
@@ -7403,6 +9338,9 @@ class PseudocodeImporter extends React.Component {
                 ) : null}
                     {note && <div style={{whiteSpace: 'pre-wrap'}} data-code-language-note={lang}>{note}</div>}
                     {picoHardwareHelp && <div>{picoHardwareHelp}</div>}
+                    {basicProfile?.media === 'picobb-rp2040' && navigator.serial && picoEdition(this.activeCode()) &&
+                        <div>{local('For the Electron workshops, disconnect the plain UART first. In Actions, choose the graphics and audio option, reset when prompted, then click Direct keys. Learner files stay off. Stop closes the serial port.',
+                            'Für die Electron-Workshops zuerst die normale UART-Verbindung trennen. Unter Aktionen die Option mit Grafik und Ton wählen, bei Aufforderung zurücksetzen und auf Direkte Tasten klicken. Lerndateien bleiben deaktiviert. Stopp trennt die Verbindung.')}</div>}
                     {sections?.length > 0 && <details><summary>{this.L.reference}</summary>
                         {sections.map(([heading, items]) => <div key={heading}>
                             <strong>{this.L.h[heading] || heading}</strong>
@@ -7418,6 +9356,7 @@ class PseudocodeImporter extends React.Component {
             </div>
         </Popup>;
     }
+
     resetCode (...args) { return importerAction(this, 'resetCode', args); }
 
     renderStcFirmwareMenu () {
@@ -7680,9 +9619,12 @@ class PseudocodeImporter extends React.Component {
     }
 
     render () {
-        const cpcFrameProfile = this.standaloneBasicProfile()?.id;
+        const standaloneProfile = this.standaloneBasicProfile();
+        const inlineCpu = !this.state.libraryProgram && standaloneProfile?.inlineCpu;
+        const cpcFrameProfile = standaloneProfile?.id;
         const cpcFrame = (cpcFrameProfile === 'cpcbasic' || isRetroProfile(cpcFrameProfile)) && this.state.cpcFrame;
-        const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
+        const basicOnScreen = this.state.lang === 'basic' && Boolean(this.state.basicOnScreen);
+        const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc && !this.state.basicOnScreen &&
             this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
         const codeInput = this.state.codeInput;
@@ -7796,8 +9738,12 @@ class PseudocodeImporter extends React.Component {
         const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
         const openSeBasic = basicRunProfile?.openSe;
         const openSeBasicReady = openSeBasic && remoteMachineImagesAllowed() && remoteToolchainsAllowed();
-        const basicRunDisabled = (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
-            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
+        const basicRunDisabled = Boolean(this.state.codeDocument?.generationOptions?.exampleId &&
+            this.state.codeDocument.generationOptions.exampleId !== this.state.basicEdition?.key) ||
+            (basicRunProfile?.id === 'basic-ii' && !this._electronRoms) ||
+            (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
+            this.state.basicGenerationFailed || this.basicGenerationPlaceholder(
+                basicRunProfile?.inlineCpu ? this.activeCode() : this.state.buffers.basic);
         const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
@@ -7823,10 +9769,11 @@ class PseudocodeImporter extends React.Component {
                             {action: choice.id, language: this.state.lang, machine: codeDevice || 'scratch-stage'});
                         return choice.action(event);
                     }} aria-label={choice.label} title={choice.label}>{symbol}</button>
-                <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
+                <span aria-hidden="true" style={{...actionBtn, boxSizing: 'border-box', width: 26,
+                    textAlign: 'center', borderRadius: '0 6px 6px 0', paddingInline: 0}}>▾</span>
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
                     onChange={event => this.setCodeActionPreference(stateKey, event.target.value)}
-                    style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
+                    style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 26, opacity: 0, cursor: 'pointer'}}>
                     {options.map(option => <option key={option.id} value={option.id}
                         disabled={option.disabled && !option.selectableWhileDisabled}>{option.label}</option>)}
                 </select>
@@ -7912,13 +9859,20 @@ class PseudocodeImporter extends React.Component {
                                 {this.picoBasicHardwareText('download')}
                             </button>
                             {(navigator.serial || window.__TAURI__?.core) && <button type="button"
-                                data-testid="bw-pico-basic-hardware-send" disabled={this.state.busy || !this.activeCode().trim()}
+                                data-testid="bw-pico-basic-hardware-send" disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
                                 onClick={() => {
                                     this.setState({actionsOpen: false});
                                     this.sendPicoBasicToHardware(picoBasicHardware);
                                 }}>
                                 {this.picoBasicHardwareText('send')}
                             </button>}
+                            {navigator.serial && picoBasicHardware.media === 'picobb-rp2040' && picoEdition(this.activeCode()) &&
+                                <button type="button" data-testid="bw-pico-basic-companion"
+                                    disabled={this.state.busy || this.state.running || this.state.picoBasicConnected || basicRunDisabled}
+                                    title={this.picoBasicHardwareText('live')}
+                                    onClick={() => this.runPicoCompanion(picoBasicHardware)}>
+                                    {this.picoBasicHardwareText('companion')}
+                                </button>}
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
@@ -8000,6 +9954,86 @@ class PseudocodeImporter extends React.Component {
                             appears only where a LOCAL C route exists, because the
                             hosted compiler has no 8086 back end — so this button
                             can never be the thing that posts a program. */}
+                        {hasCProfile(LLVM_ROUTE_ID) ? (
+                                <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
+                                    <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm(DEFAULT_LLVM_PROFILE)}
+                                        disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) ||
+                                            !this.activeCode().trim()}
+                                        data-testid={menu ? 'bw-run-c-llvm-menu' : 'bw-run-c-llvm'}
+                                        title={german ? 'Mit Clang zu WebAssembly übersetzen und main() ausführen' :
+                                            'Compile with Clang to WebAssembly and call main()'}
+                                        style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                        ▶ {german ? 'Clang · WebAssembly' : 'Clang · WebAssembly'}
+                                    </button>
+                                    {this.state.llvmPackMismatch ? (
+                                        <button type="button" data-testid={menu ? 'bw-llvm-adopt-pack-menu' : 'bw-llvm-adopt-pack'}
+                                            onClick={() => this.adoptCurrentLlvmPack()} style={actionBtn}>
+                                            {german ? `CrispLLVM ${llvmPackRecord()?.version} verwenden` : `Use CrispLLVM ${llvmPackRecord()?.version}`}
+                                        </button>
+                                    ) : null}
+                                    {remoteToolchainsAllowed() && this.state.llvmPackState && !this.state.llvmPackState.complete ? (
+                                        <button data-code-action="download" type="button" onClick={() => this.installLlvmPackNow()}
+                                            disabled={Boolean(this.state.llvmInstalling)}
+                                            data-testid={menu ? 'bw-install-llvm-pack-menu' : 'bw-install-llvm-pack'}
+                                            style={actionBtn}>
+                                            {this.state.llvmInstalling ? (german ? 'Clang-Paket wird geladen…' : 'Downloading Clang pack…') :
+                                                (german ? 'Clang-Paket installieren' : 'Install Clang pack')}
+                                        </button>
+                                    ) : null}
+                                </span>
+                            ) : null}
+                        {hasCProfile('llvm-mos') ? (
+                            <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
+                                <button data-code-action="run" type="button" onClick={() => this.runCOnEaterWithLlvm()}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-mos-menu' : 'bw-run-c-llvm-mos'}
+                                    title={german ? 'Für den Eater W65C02 übersetzen und starten' : 'Compile and run on the Eater W65C02'}
+                                    style={actionBtn}>▶ LLVM-MOS · Eater W65C02</button>
+                                {remoteToolchainsAllowed() && this.state.mosPackInstalled === false &&
+                                    <button data-code-action="download" type="button" disabled={Boolean(this.state.llvmInstalling)}
+                                        onClick={() => this.installLlvmPackNow(mosPackRecord())}
+                                        data-testid={menu ? 'bw-install-llvm-mos-menu' : 'bw-install-llvm-mos'}
+                                        style={actionBtn}>{german ? 'LLVM-MOS installieren' : 'Install LLVM-MOS'}</button>}
+                            </span>
+                        ) : null}
+                        {hasCProfile('llvm-stm32') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCOnStm32WithLlvm()}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-stm32-menu' : 'bw-run-c-llvm-stm32'}
+                                    title={german ? 'Mit Clang für den STM32F103 übersetzen und im LabWired-Simulator starten (Serial = USART1)' :
+                                        'Compile with Clang for the STM32F103 and run it on the LabWired simulator (Serial = USART1)'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ {german ? 'Clang · STM32F103' : 'Clang · STM32F103'}
+                                </button>
+                            ) : null}
+                        {hasCProfile('llvm-wasi') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-console')}
+                                    disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-wasi-menu' : 'bw-run-c-llvm-wasi'}
+                                    title={german ? 'Mit Clang übersetzen und als Konsolenprogramm ausführen (printf, malloc …)' :
+                                        'Compile with Clang and run as a console program (printf, malloc, …)'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ {german ? 'Clang · C-Konsole' : 'Clang · C console'}
+                                </button>
+                            ) : null}
+                        {hasCProfile('llvm-cxx') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-cxx')}
+                                    disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) || !this.activeCode().trim()}
+                                    data-code-action-selectable-while-disabled
+                                    data-testid={menu ? 'bw-run-c-llvm-cxx-menu' : 'bw-run-c-llvm-cxx'}
+                                    style={actionBtn}>
+                                    ▶ {german ? 'Clang · C++20 (WASI, ohne Standardbibliothek)' : 'Clang · C++20 (WASI, lite)'}
+                                </button>
+                            ) : null}
+                        {hasCProfile('llvm-libcxx') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runCWithLlvm('wasm32-wasi-libcxx')}
+                                    disabled={this.state.busy || this.state.running || Boolean(this._llvmRequest) || !this.activeCode().trim()}
+                                    data-code-action-selectable-while-disabled
+                                    data-testid={menu ? 'bw-run-c-llvm-libcxx-menu' : 'bw-run-c-llvm-libcxx'}
+                                    style={actionBtn}>
+                                    ▶ {LLVM_PROFILES['wasm32-wasi-libcxx'].label}
+                                </button>
+                            ) : null}
                         {hasCProfile('smallerc') ? (
                                 <button data-code-action="run" onClick={this.runCOn8086} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-8086-menu" : "bw-run-c-8086"}
@@ -8021,6 +10055,11 @@ class PseudocodeImporter extends React.Component {
                                         style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
                                         {this.L.runCRiscv}
                                     </button>
+                                    <button data-code-action="run" data-code-explicit-run
+                                        data-testid="bw-debug-c-riscv" disabled={this.state.busy || !this.activeCode().trim()}
+                                        onClick={() => this.runCOnRiscv(undefined, undefined, {startPaused: true})}>
+                                        {german ? 'RISC-V debuggen (am Einstieg anhalten)' : 'Debug on RISC-V (pause at entry)'}
+                                    </button>
                                     {/* Smart hint: the browser subset rejected this program;
                                         offer the full compiler on the server in one click. */}
                                     {this.state.riscvCanRetryServer ? (
@@ -8040,6 +10079,8 @@ class PseudocodeImporter extends React.Component {
                             path. Gated by the route's own device table, so the button
                             and the compile cannot disagree about which boards it
                             serves. */}
+                        {/* The first AVR action is also the default Examples filter.
+                            Preserve Arduino sketches until the user chooses Clang. */}
                         {hasCProfile('arduino') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                     {(!compiledBasicTarget(this.state.buffers.c) || crispBasicAvrAvailable(codeDevice)) &&
@@ -8050,6 +10091,16 @@ class PseudocodeImporter extends React.Component {
                                         {compiledBasicTarget(this.state.buffers.c) ? this.L.basicC99Emulate : this.L.runSketch}
                                     </button>}
                                 </span>
+                            ) : null}
+                        {hasCProfile('llvm-avr') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runSketchOnAvr('llvm')}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-avr-menu' : 'bw-run-c-llvm-avr'}
+                                    title={german ? 'Mit Clang (CrispLLVM) für den ATmega328P übersetzen und starten' :
+                                        'Compile with Clang (CrispLLVM) for the ATmega328P and run'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ Clang · ATmega328P
+                                </button>
                             ) : null}
                         {!this.state.libraryProgram && (hasCProfile('sdcc-z80') || hasCProfile(SPECTRUM_C_PROFILE)) ? (
                                 <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}
@@ -8089,13 +10140,14 @@ class PseudocodeImporter extends React.Component {
                                 </button>
                             ) : null}
                         {this.state.codeSessionRunning || this._retroBasicRun || this._libraryBuild?.stopOnCodeStop ||
-                            this._basicCompileRequest?.runOnBoard ? (
+                            this._basicCompileRequest?.runOnBoard || this._llvmRequest ||
+                            (this.state.lang === 'c' && this._codeBuild?.stopOnCodeStop) ? (
                             <button data-code-action="stop" type="button" onClick={this._onExplicitStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-    
+
                         <React.Fragment>
                             {applies('spike-arena') ? (
                                 <button onClick={() => this.openSpikeArena()} title={this.L.openSpikeArenaTitle}
@@ -8153,12 +10205,15 @@ class PseudocodeImporter extends React.Component {
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
-                                {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
+                                {basicRunProfile.id === 'crispbasic-sdl' && this.compiledElectronActive() ?
+                                    (german ? '▶ Wasm ausführen' : '▶ Run Wasm') :
+                                    picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
                                         basicRunProfile.circuitHost ? (german ? '▶ In der Schaltung ausführen' : '▶ Run in Circuit') :
-                                            (basicInBrowser || basicRunProfile.id === 'cpcbasic' || isRetroProfile(basicRunProfile.id)) ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
-                                                this.L.runBasic}
+                                        (basicRunProfile.id === 'cpcbasic' || isRetroProfile(basicRunProfile.id)) ? (german ? '▶ Im Simulator ausführen' : '▶ Run in simulator') :
+                                        basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
+                                            this.L.runBasic}
                             </button>
                         ) : null}
                         {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
@@ -8293,6 +10348,30 @@ class PseudocodeImporter extends React.Component {
                                 style={actionBtn} data-testid="bw-basic-compile-target">
                                 {german ? 'BASIC für anderes Ziel kompilieren…' : 'Compile BASIC for another target…'}
                             </button>
+                        )}
+                        {menu && this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() && (
+                            <button type="button" onClick={() => this.exportCrispBasicFirmware()}
+                                disabled={compilerActionDisabled || this.state.basicGenerationFailed ||
+                                    this.basicGenerationPlaceholder(this.activeCode())}
+                                style={actionBtn} data-testid="bw-basic-export-circuit-firmware">
+                                {german ? 'CrispLib-Firmwareprojekt exportieren…' : 'Export CrispLib firmware project…'}
+                            </button>
+                        )}
+                        {menu && this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() && (
+                            <label role="button" style={actionBtn} data-testid="bw-basic-load-circuit-firmware"
+                                data-overflow-action tabIndex={compilerActionDisabled ? -1 : 0}
+                                aria-disabled={compilerActionDisabled}
+                                onKeyDown={event => {
+                                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                                    event.preventDefault();
+                                    if (!compilerActionDisabled) event.currentTarget.querySelector('input').click();
+                                }}>
+                                {german ? 'Neu gebaute CrispLib-Firmware laden…' : 'Load rebuilt CrispLib firmware…'}
+                                <input type="file" accept=".json,application/json" hidden disabled={compilerActionDisabled}
+                                    onChange={event => this.loadCrispBasicFirmwareResult(event)} />
+                            </label>
                         )}
                         {this.state.crispBasicActive && this.state.running ? (
                             <button data-code-action="stop" type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}
@@ -8748,7 +10827,8 @@ class PseudocodeImporter extends React.Component {
                 primary.run.unshift({
                     id: nativeProfile.id, testId: nativeProfile.testId,
                     label: german ? nativeProfile.runLabelDe : nativeProfile.runLabel,
-                    action: () => codeDevice === 'z80' ? this.runCOnZ80() : this.runPseudocodeOnRiscv(),
+                    action: () => codeDevice === 'z80' ? this.runCOnZ80() :
+                        codeDevice === 'riscv32' ? this.runPseudocodeOnRiscv() : this.runDirectC({pseudocode: true}),
                     disabled: this.state.busy || !this.activeCode().trim()
                 });
             }
@@ -8805,7 +10885,8 @@ class PseudocodeImporter extends React.Component {
                 action: () => this.flashMicrobitSimDebugAuthored(),
                 disabled: this.state.busy || !this.activeCode().trim()});
         }
-        const nativeRiscv = codeDevice === 'riscv32' ? `bw-${this.state.lang}-run-riscv` : null;
+        const nativeRiscv = codeDevice === 'riscv32' ?
+            (this.state.lang === 'c' ? 'bw-run-c-riscv' : `bw-${this.state.lang}-run-riscv`) : null;
         const defaultC = !codeDevice && this.state.lang === 'c' && !this.state.libraryProgram &&
             !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
         const defaultRun = [defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
@@ -8856,11 +10937,11 @@ class PseudocodeImporter extends React.Component {
                 style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: hasAsmOptions ? 8 : 16, padding: '6px 12px',
                     background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                 {fields}
-                <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
+                {!menuOnlyProfile && <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
                     aria-label={german ? `${profileName}-Optionen ${menu ? 'einblenden' : 'ausblenden'}` :
                         `${menu ? 'Show' : 'Hide'} ${profileName} options row`}>
                     {menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}
-                </button>
+                </button>}
             </div>
         );
         const renderProfileChoices = (profiles, onCurrentMachine, option, override) => {
@@ -8877,6 +10958,8 @@ class PseudocodeImporter extends React.Component {
                 </option>}
             </>;
         };
+        const showEdition = !this.academyOwnsDocument() && this.state.basicEdition &&
+            this.state.basicEdition.key === this.state.codeDocument?.generationOptions?.exampleId;
         const selectedBasicId = ackBasicActive ? ACK_BASIC_PROFILE : basicProfile?.id;
         const basicProfileOnMachine = profile => profile.id === ACK_BASIC_PROFILE ?
             ackBasicAvailable(codeDevice, profileEnvironment) : basicProfileCompatible(profile, codeDevice);
@@ -8916,6 +10999,103 @@ class PseudocodeImporter extends React.Component {
                         <span aria-hidden="true">⇄</span><span data-basic-option-label>{this.L.basicPortableLibrary}</span>
                     </label>
                 ) : null}
+                {showEdition && basicProfile?.id === 'crispbasic-cpc' && this.state.basicEdition.cpc &&
+                    <label title={german ? 'Für Ton und normale Spielzeit ausschalten' :
+                        'Turn off for sound and normal game timing'}>
+                        <input type="checkbox" data-testid="bw-cpc-fast" checked={Boolean(this.state.cpcFast)}
+                            onChange={event => this.setState({cpcFast: event.target.checked})} />
+                        {german ? '10× · stumm' : '10× · muted'}
+                    </label>}
+                {basicProfile?.id === 'basic-ii' && <>
+                    <input hidden multiple type="file" data-testid="bw-electron-rom-files"
+                        ref={node => { this._electronRomInput = node; }}
+                        onChange={event => this.readElectronMedia(event.target)} />
+                    {this._electronRoms ?
+                        <button type="button" data-testid="bw-electron-forget" disabled={this.state.running}
+                            onClick={() => {
+                                this._electronPicker = this._electronRoms = this._electronPicture = null;
+                                this.setState({electronMediaError: '', electronFast: false, status: ''});
+                            }}>{german ? 'ROMs entfernen' : 'Forget ROMs'}</button> :
+                        <button type="button" data-testid="bw-electron-roms" disabled={this.state.running}
+                            title={german ? 'Beide ROMs auswählen. Sie bleiben lokal bis zum Neuladen.' :
+                                'Select both files together. They stay local until reload.'}
+                            onClick={() => this._electronRomInput.click()}>
+                            {german ? 'OS + BASIC II laden…' : 'Load OS + BASIC II…'}
+                        </button>}
+                    {this._electronRoms && <label title={german ? 'Schneller rechnen, auch bei Spielen mit Zeitlimit' :
+                        'Speed up redraws and timed activities'}>
+                        <input type="checkbox" data-testid="bw-electron-fast" checked={Boolean(this.state.electronFast)}
+                            onChange={event => this.setState({electronFast: event.target.checked})} />
+                        {german ? 'Schnell' : 'Fast'}
+                    </label>}
+                    {showEdition && ['project', 'project6502'].includes(this.state.basicEdition.tape?.kind) && <>
+                        <input hidden type="file" accept=".uef,.gz" data-testid="bw-electron-data-file"
+                            ref={node => { this._electronDataInput = node; }}
+                            onChange={event => this.readElectronMedia(event.target, true)} />
+                        <button type="button" disabled={this.state.running} data-testid="bw-electron-mount"
+                            onClick={() => this._electronDataInput.click()}>
+                            {this._electronTape?.owner === this.state.basicEdition ?
+                                (german ? 'Daten wechseln…' : 'Change data…') : (german ? 'Daten laden…' : 'Mount data…')}
+                        </button>
+                        {this._electronTape?.owner === this.state.basicEdition && this._electronTape.label &&
+                            <button type="button" onClick={() => this.downloadElectronData()} data-testid="bw-electron-data">
+                                {this._electronTape.label}.uef ↓
+                            </button>}
+                    </>}
+                    {this.state.electronMediaError && <span role="alert">{this.state.electronMediaError}</span>}
+                </>}
+                {showEdition && basicProfile?.id === 'basic-ii' && this.state.basicEdition.tape &&
+                    <button type="button" data-testid="bw-basic-export-uef" disabled={this.state.running || this.state.busy}
+                        title={german ? 'Für externen Electron-Emulator mit eigenen ROMs' : 'For an external Electron emulator with your own ROMs'}
+                        onClick={() => this.exportExampleTape()}>
+                        {german ? 'UEF exportieren' : 'Export UEF'}
+                    </button>}
+                {showEdition && basicProfile?.media === 'picobb-rp2040' && picoEdition(this.activeCode()) &&
+                    <span data-testid="bw-electron-pico">
+                        {german ? 'PicoBB · Grafik und Ton · Direkte Tasten anklicken' :
+                            'PicoBB · Graphics and audio · Click Direct keys'}
+                    </span>}
+                {showEdition && basicProfile?.id === 'crispbasic-sdl' && this._starterWasm &&
+                    this._starterWasm.filename === this.state.basicFilename &&
+                    <span data-testid="bw-electron-execution">
+                        {this.compiledElectronActive() ? (german ? 'Wasm · offline' : 'Offline Wasm') :
+                            (german ? 'Bearbeitet · SDL-Interpreter' : 'Edited · SDL interpreter')}
+                    </span>}
+                {showEdition && this._starterLesson && this._starterLesson.filename === this.state.basicFilename &&
+                        basicProfile?.id === this._starterLesson.profile &&
+                        (this.electronLessonActive() ? <>
+                            <select data-testid="bw-electron-learner" aria-label={this.L.basicLearner}
+                                value={this.state.basicLearner} title={this.L.basicProgressHere}
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                onChange={event => this.selectElectronLearner(event.target.value)}>
+                                {[1, 2, 3].map(n => <option key={n} value={n}>{this.L.basicLearner} {n}</option>)}
+                            </select>
+                            <span data-testid="bw-electron-results" title={this.L.basicProgressHere}>
+                                {this.electronProgress()}
+                                {(this._starterLesson.compiled || this._starterLesson.pico) &&
+                                    (german ? ' · Mit Q speichern' : ' · Q to save')}
+                                {!(this._starterLesson.shared ? this._z80Book : this._starterBook).persistent &&
+                                    ' · ' + this.L.basicProgressTemporary}
+                            </span>
+                            {this._starterLesson.shared && ['intro', 'greeter'].includes(this._starterLesson.id) &&
+                                <label data-basic-toggle title={this.L.basicVisitors}>
+                                    <input type="checkbox" data-testid="bw-electron-visitors"
+                                        checked={Boolean(this.state.basicRememberVisitors)}
+                                        disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                        onChange={e => this.setState({basicRememberVisitors: e.target.checked})} />
+                                    <span data-basic-option-label>{this.L.basicVisitors}</span>
+                                </label>}
+                            {this._starterLesson.shared && !this.state.running && !this.state.busy && !this.state.basicResetting &&
+                                <ElectronFiles key={this.state.basicFilename + this.state.basicLearner}
+                                    german={german} labels={this.L} slot={this.state.basicLearner}
+                                    lesson={this._starterLesson} book={this._z80Book}
+                                    onImport={() => this.selectElectronLearner(this.state.basicLearner)} />}
+                            {this.state.basicResults && <button type="button" data-testid="bw-electron-clear"
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting}
+                                onClick={() => this.selectElectronLearner(this.state.basicLearner, true)}>
+                                {this._starterLesson.shared ? this.L.basicClearWork : this.L.basicClearScores}
+                            </button>}
+                        </> : <span data-testid="bw-electron-paused">{this.L.basicProgressPaused}</span>)}
                 {this.usesCrispBasicInterpreter(basicProfile) && <>
                     <label data-basic-toggle title={this.L.basicConnectCircuit}>
                         <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(basicProfile?.circuitHost || this.state.basicConnectCircuit)}
@@ -9182,16 +11362,23 @@ class PseudocodeImporter extends React.Component {
                         {pascal.provider === 'standalone-pascal' ? 'CrispLib · Standalone Pascal' : pascal.provider}
                     </span>)}
                 {pascalRefusal && <span role="status">{pascalRefusal}</span>}
-                <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
+                {(!singleRuntimeProfile || menu) && <label>{ackBasicActive ? (german ? 'Ziel' : 'Target') : this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
                         disabled={(this.state.busy && !libraryBuildCanCancel) || this.state.running || (!choice && !machineProfiles.length)}
                         onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
                         {pascalRefusal && !genericProfiles.some(item => item.id === choice?.id) &&
                             <option value={choice?.id || ''}>{choice?.label || pascalRefusal}</option>}
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
-                        {renderRuntimeProfileChoices(genericProfiles)}
+                        {renderRuntimeProfileChoices(genericProfiles.filter(profile => !profile.explicit))}
                     </select>
-                </label>
+                </label>}
+                {language === 'c' && !codeDevice && hasCProfile('llvm-cxx') &&
+                    [LLVM_PROFILES['wasm32-wasi-cxx'].action, LLVM_PROFILES['wasm32-wasi-libcxx'].action].includes(choice?.id) &&
+                    <small data-testid="bw-cxx-limits">{choice.id === LLVM_PROFILES['wasm32-wasi-libcxx'].action ?
+                        (german ? 'libc++ mit vector, string und algorithm' : 'libc++ with vector, string and algorithm') :
+                        (german ? 'Ohne C++-Standardbibliothek' : 'No C++ standard library')}
+                        {german ? ' · printf · keine Ausnahmen, RTTI oder Threads' : ' · printf · no exceptions, RTTI or threads'}
+                    </small>}
                 {language === 'c' && codeDevice === 'riscv32' && <label title={this.L.runCRiscvRouteTitle}>
                     Compiler{' '}
                     <select value={this.state.riscvCRoute}
@@ -9201,29 +11388,51 @@ class PseudocodeImporter extends React.Component {
                         <option value="server" disabled={!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed()}>
                             {this.L.runCRiscvRouteServer}
                         </option>
+                        {llvmRv32Available() ? <option value="llvm">
+                            {german ? 'Clang (CrispLLVM-Paket, im Browser)' : 'Clang (CrispLLVM pack, in the browser)'}
+                        </option> : null}
                     </select>
                 </label>}
             </>;
         })();
-        const profileInMenu = Boolean(this.state[collapseKey]);
+        const singlePythonProfile = profileKind === 'python' && pythonProfiles.length < 2;
+        const singleRuntimeProfile = profileKind === language && !hasBasicOptions && !hasAsmOptions &&
+            !['javascript', 'logo', 'sql', 'pascal', 'python', 'micropython'].includes(language) &&
+            genericProfiles.filter(profile => !profile.explicit).length < 2;
+        const hasCompilerChoice = language === 'c' && codeDevice === 'riscv32';
+        const menuOnlyProfile = (singlePythonProfile && !showDriverOptions) ||
+            (singleRuntimeProfile && !hasCompilerChoice);
+        const profileInMenu = menuOnlyProfile || Boolean(this.state[collapseKey]);
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
             hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
                 profileKind === 'python' ? renderPythonOptions() :
                     profileKind === 'sql' ? renderSqlProfile() : profileKind === 'logo' ? renderLogoProfile() :
                         renderRuntimeOptions(profileInMenu));
-        const profileOptionsInMenu = profileKind && profileInMenu ? {
+        const hasProfileMenuChoice = !menuOnlyProfile ||
+            (singlePythonProfile ? otherPythonProfiles.length > 0 : machineProfiles.length > 0);
+        const profileOptionsInMenu = profileKind && profileInMenu && hasProfileMenuChoice ? {
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions
         } : null;
         const editorReadOnly = !TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly;
+        const service = this.codeLanguageServiceContext();
         const codeTools = <>
+            {service.runtime === 'crispllvm' && !editorReadOnly && (
+                <button type="button" data-testid="bw-llvm-check" style={actionBtn}
+                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                    onClick={() => this.runCWithLlvm(service.profile, true)}
+                    title={german ? 'Mit Clang prüfen, ohne das Programm zu starten' : 'Check with Clang without running the program'}>
+                    {german ? 'Syntax prüfen' : 'Check syntax'}
+                </button>
+            )}
             {this.renderCodeIdeEditTools(editorReadOnly, this.state.codeBarTier === 0)}
             {this.renderCodeInfo(machine)}
-            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu, {
-                editorReadOnly: this.state.codeBarTier > 0 ? editorReadOnly : null,
-                downloads: this.state.codeBarTier > 1 ? downloadOptions : null
-            })}
         </>;
+        const scrollTools = this.state.codeBarTier === 3;
+        const actionMenu = this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu, {
+            editorReadOnly: this.state.codeBarTier > 0 ? editorReadOnly : null,
+            downloads: this.state.codeBarTier > 1 ? downloadOptions : null
+        });
         const maximizeButton = <button type="button" onClick={() => this.toggleMaximize()}
             style={{...csel, cursor: 'pointer', minWidth: 24, alignSelf: 'center'}}
             title={max ? this.L.restoreTitle : this.L.maximizeTitle}
@@ -9246,6 +11455,7 @@ class PseudocodeImporter extends React.Component {
             {toolbarActions}
             {renderCodeExamplePicker(true)}
             {codeTools}
+            {actionMenu}
             {maximizeButton}
         </div>;
         return (
@@ -9316,7 +11526,17 @@ class PseudocodeImporter extends React.Component {
                         [data-testid="bw-code-examples-trigger"] [data-code-examples-label] {display:none}
                         [data-testid="bw-code-action-row"] {display:none !important}
                     }
+                    @container bw-code-toolbar (max-width: 830px) {
+                        [data-testid="bw-device-picker-trigger"], [data-testid="bw-device-select"] {max-width: 150px !important}
+                        [data-testid="bw-lang-row"] [data-bw-scroll-row],
+                        [data-testid="bw-lang-row"] [data-bw-scroll-row-end] {gap: 3px !important}
+                    }
                     @container bw-code-toolbar (max-width: 540px) {
+                        /* Bound the pinned group while ResizeObserver moves controls after a resize. */
+                        [data-testid="bw-lang-row"] [data-bw-scroll-row-end] {
+                            max-width: calc(100% - 6px);
+                            overflow-x: auto;
+                        }
                         [data-testid="bw-device-picker-trigger"], [data-testid="bw-device-select"] {max-width: 92px !important}
                     }
                 `}</style>
@@ -9324,10 +11544,12 @@ class PseudocodeImporter extends React.Component {
                 {compactCode ? (compactToolsSlot ? createPortal(compactTools, compactToolsSlot) : compactTools) :
                     <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel} mouseScroll
                         style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none', scrollbarWidth: 'auto'}}
-                        trailing={<>{toolbarActions}{codeTools}{maximizeButton}</>}>
+                        trailing={<>{!scrollTools && toolbarActions}{!scrollTools && codeTools}{actionMenu}{maximizeButton}</>}>
+                        {scrollTools && toolbarActions}
                         {renderDeviceSelect(false)}
                         {renderCodeExamplePicker(this.state.codeBarTier > 0)}
                         {renderLanguages(false)}
+                        {scrollTools && codeTools}
                         {blockActions}
                         {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
                             data-cardiac-tools-slot />}
@@ -9504,13 +11726,16 @@ class PseudocodeImporter extends React.Component {
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
-                            languageServiceContext={this.codeLanguageServiceContext()}
+                            languageServiceContext={service}
                             locale={this.props.locale}
                             diagnostics={codeProblems}
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
-                            {...(this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
+                            {...(inlineCpu ? {
+                                breakpoints: this.state.assemblyBreakpoints || [],
+                                onBreakpointsChange: assemblyBreakpoints => this.setState({assemblyBreakpoints})
+                            } : this.codeSourceDebugLanguage() && !this.state.libraryProgram ? {
                                 breakpoints: this.state.ideBreakpoints,
                                 breakpointBindings: this.codeIdeSourceMatches() ? this.state.ideSnapshot.breakpoints : undefined,
                                 onBreakpointsChange: this.onCodeIdeBreakpoints
@@ -9526,6 +11751,36 @@ class PseudocodeImporter extends React.Component {
                     />
                 )}
 
+                {inlineCpu &&
+                    <React.Suspense fallback={null}>
+                        <Basic6502Debugger key={standaloneProfile.id + (this._electronProject || 0)}
+                            cpuLabel={inlineCpu.label} machine={inlineCpu.machine}
+                            source={inlineCpu.machine === 'electron' && !academyReadOnly ? this.activeCode() : undefined}
+                            compilerAvailable={inlineCpu.machine === 'electron' && crispBasicWasmBuildAvailable()}
+                            lessons={this.state.codeExampleLibrary?.examplesForCode}
+                            starterState={this._electronStarterState} savedStarter={this.state.savedStarter}
+                            onStarter={inlineCpu.machine === 'electron' && !academyReadOnly ?
+                                (action, visits, file) => this.starterProgress(action, visits, file) : undefined}
+                            localCheckpoint={this.state.savedElectron?.local}
+                            checkpoint={this.state.savedElectron?.source === this.activeCode() ?
+                                this.state.savedElectron.record : null}
+                            onWorkshop={async lesson => {
+                                if (await this.chooseCodeExample(lesson, 'stage') && this.activeCode() === lesson.source) {
+                                    this.commandBasic6502('live');
+                                }
+                            }}
+                            exampleInput={this.state.assemblyExampleInput?.profile === standaloneProfile.id ?
+                                this.state.assemblyExampleInput : null}
+                            ref={panel => { this._assemblyPanel = panel; }}
+                            locale={this.props.locale} busy={Boolean(this.state.running || this.state.busy)}
+                            // A profile switch renders the new register panel before
+                            // componentDidUpdate retires the previous CPU snapshot.
+                            snapshot={this.state.ideHighlightIdentity === this.ideEditorIdentity() ?
+                                this.state.assemblySnapshot || null : null}
+                            onLine={line => this.setHighlightedLine(line)}
+                            onResume={(command, options) => this.resumeBasic6502(command, options)}
+                            onStop={() => this.stopBasic6502()} />
+                    </React.Suspense>}
                 <CodeIdeProblems problems={codeProblems} locale={this.props.locale}
                     batchId={this.state.codeProblems?.ticket.generation} onSelect={this.revealCodeProblem} />
 
@@ -9667,39 +11922,45 @@ class PseudocodeImporter extends React.Component {
                     </div>
                 ) : null}
 
-                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label={german ? 'CPC-Anzeige' : 'CPC display'}
+                {cpcFrame && <canvas data-testid="bw-cpcbasic-display"
+                    aria-label={`${RETRO_PROFILES[cpcFrameProfile]?.machine === 'c64' ? 'C64' : 'CPC'}${german ? '-Bildschirm' : ' display'}`}
                     width={cpcFrame.width} height={cpcFrame.height}
-                    tabIndex={cpcFrame.aspect ? 0 : undefined}
-                    data-retro-screen={cpcFrame.aspect ? cpcFrameProfile : undefined}
-                    onKeyDown={cpcFrame.aspect ? event => {
-                        if (!this._retroSession || event.metaKey || event.ctrlKey) return;
-                        event.preventDefault();
-                        this._retroSession.keyDown(event.key);
-                    } : undefined}
-                    onKeyUp={cpcFrame.aspect ? event => {
-                        if (!this._retroSession) return;
-                        event.preventDefault();
-                        this._retroSession.keyUp(event.key);
-                    } : undefined}
-                    style={cpcFrame.aspect ? {
-                        // Real machines: keep the TV aspect (the CPC framebuffer
-                        // needs doubling vertically); a height cap would stretch it.
-                        display: 'block', width: `min(100%, 720px, calc(48vh * ${cpcFrame.aspect}))`,
-                        aspectRatio: String(cpcFrame.aspect), height: 'auto', imageRendering: 'pixelated'
-                    } : {display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
+                    style={{display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
                         objectPosition: 'left', imageRendering: 'pixelated'}}
                     ref={canvas => {
                         if (!canvas) return;
                         const {width, height, pixels} = cpcFrame;
                         canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
                     }} />}
+                {this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'basic-ii' && this._electronPicture &&
+                    this._electronPicture.source === this.activeCode() && this._electronPicture.owner === this.state.basicEdition &&
+                    <div style={{minHeight: 0, flex: '1 1 42%', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+                        <canvas tabIndex={0} aria-label={german ? 'Electron-Bildschirm und Tastatur' : 'Electron screen and keyboard'}
+                            data-testid="bw-electron-display" data-program={this._electronPicture.current}
+                            ref={canvas => { this._electronCanvas = canvas; }} onKeyDown={event => this.directBasicKey(event)}
+                            style={{minHeight: 0, maxWidth: '100%', height: '100%', aspectRatio: '4/3', imageRendering: 'pixelated'}} />
+                        {this._electronPicture.line != null && <code>{this._electronPicture.line}_</code>}
+                    </div>}
                 {/* VDU terminal for BBC BASIC — renders DRAW/MOVE/PLOT graphics */}
                 {showBasicVdu ? (
                     <React.Suspense fallback={null}>
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
                 ) : null}
-                {this.state.crispBasicActive && this.state.basicInputMethod ? (
+                {(this.state.crispBasicActive || this._retroBasicRun?.live) && this.state.basicDirectKeys ? (
+                    <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8}}>
+                        <button type="button" data-testid="bw-crispbasic-direct-keys"
+                            onClick={event => event.currentTarget.focus()}
+                            onKeyDown={event => this.directBasicKey(event)}
+                            style={{padding: '6px 10px', cursor: 'pointer'}}>
+                            {this.L.basicKeys}
+                        </button>
+                        <span style={{fontSize: 12}}>{this.L.basicKeysHelp}</span>
+                        {this._retroBasicRun?.live && this.state.basicInputError &&
+                            <span role="alert" style={{color: '#b91c1c'}}>{this.state.basicInputError}</span>}
+                    </div>
+                ) : null}
+                {this.state.crispBasicActive && this.state.basicInputMethod && !basicOnScreen ? (
                     <form onSubmit={event => this.sendCrispBasicInput(event)}
                         style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 0'}}
                         data-testid="bw-crispbasic-input-form">
@@ -9720,7 +11981,11 @@ class PseudocodeImporter extends React.Component {
                     <div role="alert" style={{padding: '8px 12px', color: '#991b1b', background: '#fef2f2',
                         border: '1px solid #fecaca', borderRadius: 6, overflowWrap: 'anywhere'}}
                         data-testid="bw-crispbasic-diagnostic">
-                        {this.state.basicDiagnostic.message}
+                        <div style={{display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: 8}}>
+                            <span>{this.state.basicDiagnostic.message}</span>
+                            <button type="button" onClick={() => this.setState({basicDiagnostic: null})}
+                                aria-label={german ? 'Meldung schließen' : 'Dismiss warning'}>×</button>
+                        </div>
                     </div>
                 ) : null}
                 {arduboySourceMismatch && <div role="status" data-testid="bw-code-source-target-mismatch"
@@ -9741,7 +12006,7 @@ class PseudocodeImporter extends React.Component {
                         {this.state.sqliteResult.truncated &&
                             <div>{german ? 'Ergebnisanzeige gekürzt.' : 'Result display truncated.'}</div>}
                     </section>}
-                {this.state.output != null && !showBasicVdu ? (
+                {this.state.output != null && !showBasicVdu && !basicOnScreen ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
                         fontFamily: 'monospace', fontSize: 13, maxHeight: cpcFrame ? '18%' : 220,
@@ -9814,9 +12079,20 @@ export default connect(state => ({
     exportProjectTitle: state.scratchGui.projectTitle
 }))(PseudocodeImporter);
 
-// Read by pseudocode-importer-actions.jsx, the lazily loaded action methods.
+// Shared with the asynchronously loaded Code actions.
 export {
-    CODE_FILES, DEVICE_BY_ID, DOS_LANG, GROUPS, LANG_LABEL, MAKECODE_EDITOR, MAKECODE_FIRMWARE, TWO_WAY,
-    arcadeBoardKey, classifyConversionWarnings, dosLangBuffersFor, hasArcadeConsole,
-    loadPascalCrcSources, pickLocale
+    CODE_FILES,
+    DEVICE_BY_ID,
+    DOS_LANG,
+    GROUPS,
+    LANG_LABEL,
+    MAKECODE_EDITOR,
+    MAKECODE_FIRMWARE,
+    TWO_WAY,
+    arcadeBoardKey,
+    classifyConversionWarnings,
+    dosLangBuffersFor,
+    hasArcadeConsole,
+    loadPascalCrcSources,
+    pickLocale
 };

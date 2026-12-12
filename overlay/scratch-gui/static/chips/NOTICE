@@ -5,8 +5,9 @@ This WebAssembly module is built from floooh/chips
 (https://github.com/floooh/chips, commit recorded in manifest.json),
 Copyright (c) 2018-2019 Andre Weissflog, zlib/libpng licence (see LICENSE),
 plus the glue file web/bw-chips.c (same zlib licence). Altered source
-versions must be plainly marked: bw-chips.c is new; upstream chips headers
-are compiled unmodified.
+versions must be plainly marked: bw-chips.c is new; the upstream files listed
+under "Local changes to upstream files" below are altered, all others are
+compiled unmodified.
 
 NO ROM IMAGES are contained in this module. Amstrad and Commodore system ROMs
 are proprietary and must be supplied by the user at runtime.
@@ -59,3 +60,40 @@ Local changes to upstream files
 systems/cpc.h: upper ROM slots 0..15 (rom_upper, rom_upper_mask,
 cpc_set_upper_rom). An installed slot maps its own ROM; other slots keep the
 upstream selection. Same zlib licence.
+chips/z80.h (+ codegen/z80_desc.yml): the Q latch (SCF/CCF undocumented X/Y
+flags) and the flags of repeating block instructions (LDIR..OTDR), matching
+the SingleStepTests z80 v1 suite. Same zlib licence.
+chips/m6502.h (+ codegen/m6502_gen.py): SHA/SHX/SHY/TAS store REG & (base
+high byte + 1) and corrupt the address high byte on a page cross, matching
+the SingleStepTests 6502 v1 suite. Same zlib licence.
+chips/m6581.h: the voice oscillator, noise generator and envelope generator
+were rewritten as a cycle-exact model of the 6581 (OSC3/ENV3 read-back,
+power-on oscillator and noise LFSR state, LFSR write-back and TEST-bit fill,
+floating DAC with waveform 0, ring modulation and hard sync, envelope
+pipeline delays, ADSR delay bug, exponential counter), POTX/POTY read $FF,
+and reads of read-only registers refresh the data bus value. The behaviour
+follows the published measurements behind reSID/libsidplayfp and the VICE
+test programs; no code from those (GPL) projects was copied. The tedplay
+filter and mixer are unchanged. Same zlib licence.
+chips/m6526.h: time-of-day clock (BCD digit counters, alarm, read latch,
+stop on hours write, AM/PM flip) and the serial port (SDR, CNT/SP pins,
+ICR bit 3) were added. systems/c64.h drives the CIA TOD pins at 50 Hz.
+Same zlib licence.
+chips/m6569.h: light pen input (M6569_LP pin, $D013/$D014 latch, light pen
+interrupt, once per frame with the 6569 re-arm timing); systems/c64.h wires
+it to CIA-1 port B bit 4. Sprite collisions become visible in $D01E/$D01F
+(and raise their interrupts) at the end of the tick after the pixels were
+decoded. Same zlib licence.
+chips/m6502.h (+ codegen/m6502_gen.py): the ANE/LXA 'magic constants' are
+the C64 values ($EF, $EE after a RDY stall; LXA $EE) and can be overridden
+with M6502_ANE_MAGIC / M6502_ANE_MAGIC_RDY / M6502_LXA_MAGIC. SHA/SHX/SHY/
+TAS store the register without the '& (H+1)' when RDY halted the CPU before
+the second-last cycle (VICE testprogs CPU/sha, CPU/shs, CPU/shxy). Same zlib
+licence.
+chips/z80.h (+ codegen/z80_desc.yml): NMOS LD A,I / LD A,R P/V flag reads 0
+when an interrupt is accepted right after the instruction. Same zlib
+licence.
+chips/mc6845.h: UM6845R status register bit 6 (light pen flag). Same zlib
+licence.
+systems/cpc.h: PPI port A input floats to &FF unless the PSG drives the bus
+(read mode, chip selected). Same zlib licence.

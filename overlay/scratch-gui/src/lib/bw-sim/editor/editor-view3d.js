@@ -116,12 +116,11 @@ import {createHoseLayer} from '../view/hose-layer.js';
 import {createSpatialIndex, partBounds} from '../mech/spatial-index.js';
 import {
     DEFAULT_GRID, GRID_STEPS, HOLE_PITCH, IDENTITY, cleanRotation, expandToGroups, facingAxis, gizmoSize, mul3, mulVec3,
-    placeCopies, rotatePoses, selectionPivot, snapDelta, translatePoses, worldAxisRotation
+    rotatePoses, selectionPivot, snapDelta, translatePoses, worldAxisRotation
 } from './transform-math.js';
-import {portsForCopies} from './editor-state.js';
 import {defaultRotation} from '../part-meta/canonical-frame.js';
 import {
-    alignMoves, clipboardText, distributeMoves, gridMoves, measureBetween, measurePoint, mirrorPivot, mirrorPoses, partsFromClipboard
+    alignMoves, clipboardAssembly, clipboardText, distributeMoves, gridMoves, measureBetween, measurePoint, mirrorPivot, mirrorPoses, partsFromClipboard
 } from './editor-parity.js';
 import {portItems} from '../mech/insight.js';
 import {createInsightLayer, tintMaterial} from '../view/insight-layer.js';
@@ -163,7 +162,7 @@ const worldDeltaToLdu = worldToLdu;
 const tidy = v => (Object.is(v, -0) ? 0 : v);
 
 /** Copied parts survive switching modes (module scope, like a real clipboard). */
-let clipboard = [];
+let clipboard = null;
 
 /**
  * @param {object} options
@@ -1851,9 +1850,12 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     const PASTE_OFFSETS = [
         [20, 0, 0], [-20, 0, 0], [0, 0, 20], [0, 0, -20],
         [40, 0, 0], [-40, 0, 0], [0, 0, 40], [0, 0, -40],
-        [0, -24, 0]
+        [0, -24, 0],
+        [80, 0, 0], [-80, 0, 0], [0, 0, 80], [0, 0, -80], [0, -80, 0],
+        [160, 0, 0], [-160, 0, 0], [0, 0, 160], [0, 0, -160], [0, -160, 0]
     ];
-    const pasteParts = (parts, offsets = PASTE_OFFSETS, duplicateSelection = false) => {
+    const pasteParts = (assembly, offsets = PASTE_OFFSETS, duplicateSelection = false) => {
+        const {parts} = assembly;
         const offset = freeOffset({model: editor.model, catalog: catalogMap, parts, offsets});
         if (!offset) {
             status({kind: 'refused', reason: 'noRoom'});
@@ -1861,7 +1863,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
         const before = editor.model.parts.length;
         const command = duplicateSelection ? {type: 'cloneMany', ids: parts.map(p => p.id), offset} :
-            {type: 'batch', commands: placeCopies(parts, offset, portsForCopies(editor.model, catalog, parts))};
+            {type: 'pasteAssembly', assembly, offset};
         if (!run(command, {pasted: parts.length})) return false;
         setSelection(editor.model.parts.slice(before).map(p => p.id));
         status({kind: 'pasted', count: parts.length});
@@ -1882,63 +1884,56 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
     };
     const duplicate = () => {
-        if (needSelection()) pasteParts(selectedParts(), PASTE_OFFSETS, true);
+        if (needSelection()) pasteParts({parts: selectedParts()}, PASTE_OFFSETS, true);
     };
     /**
      * Copies the selection: kept here (it survives switching models) and returned as
      * LDraw text, which the toolbar writes to the system clipboard and Ctrl+C puts there
      * through the copy event — so it pastes into another model, Studio or LeoCAD.
      */
-    const copy = () => {
+    const copy = ({writeSystem = true} = {}) => {
         if (!needSelection()) return null;
-        clipboard = selectedParts().map(p => ({...p, position: p.position.slice(), rotation: p.rotation.slice()}));
-        clipboard.pasted = 0;
-        status({kind: 'copied', count: clipboard.length});
-        const text = clipboardText(editor.model, selection);
-        lastCopied = text;
-        // Until the copy is known to be on the system clipboard, what is there is older than it.
-        systemHasCopy = false;
-        try {
-            const written = navigator.clipboard?.writeText(text);
-            if (written) written.then(() => { if (lastCopied === text) systemHasCopy = true; }, () => {});
-        } catch { /* no clipboard access: the copy above still pastes here */ }
+        const assembly = clipboardAssembly(editor.model, selection, catalogMap);
+        const text = clipboardText(assembly);
+        const entry = clipboard = {assembly, text, written: false};
+        status({kind: 'copied', count: assembly.parts.length});
+        if (writeSystem) {
+            try {
+                const written = navigator.clipboard?.writeText(text);
+                if (written) written.then(() => { entry.written = true; }, () => {});
+            } catch { /* the in-app copy remains available */ }
+        }
         return text;
     };
-    /** Pastes LDraw text (from the system clipboard), or what was copied here when it has no parts. */
-    let lastCopied = null;
-    let systemHasCopy = false;
-    const pasteText = text => {
-        // Our own copy, read back from the system clipboard: pasted like the copy kept here (beside it).
-        // A copy made here that never reached the system clipboard (no permission) is newer than
-        // whatever text is there, so it wins; once it did reach it, other text there came later.
-        const stale = clipboard.length && lastCopied !== null && !systemHasCopy;
-        const fromText = !text || stale || text === lastCopied ? null : partsFromClipboard(text, catalogMap);
-        if (fromText) {
-            if (!fromText.parts.length) {
-                status({kind: 'refused', reason: 'clipboardUnknown'});
+    /** Text from a native paste event is the current system selection. */
+    const pasteText = (text, {native = false} = {}) => {
+        if (text !== null && text !== undefined && text !== clipboard?.text &&
+            (native || !clipboard || clipboard.written)) {
+            const assembly = partsFromClipboard(text, catalogMap);
+            if (!assembly?.parts.length) {
+                status({kind: 'refused', reason: assembly ? 'clipboardUnknown' : 'clipboardEmpty'});
                 return false;
             }
-            // Parts from elsewhere go where they were in their model, when that spot is free.
-            // Fresh ids: the text's own may name parts of this model, which the overlap test would skip.
-            return pasteParts(fromText.parts.map((p, i) => ({...p, id: `__paste${i}`})), [[0, 0, 0], ...PASTE_OFFSETS]);
+            return pasteParts(assembly, [[0, 0, 0], ...PASTE_OFFSETS]);
         }
-        if (!clipboard.length) {
+        if (!clipboard) {
             status({kind: 'refused', reason: 'clipboardEmpty'});
             return false;
         }
-        return pasteParts(clipboard);
+        return pasteParts(clipboard.assembly);
     };
     const paste = async () => {
         if (disposed) return false;
-        // Our copy is the newest thing to paste and is here already: no need to wait for the system clipboard.
-        if (clipboard.length && !systemHasCopy) return pasteText(null);
+        const beforeRead = clipboard;
+        // A copy that did not reach the system clipboard is still available here.
+        if (clipboard && !clipboard.written) return pasteText(null);
         let text = null;
         try {
             text = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : null;
-        } catch { /* not allowed: what was copied here */ }
-        // Closing the view also cancels a pending clipboard read or permission prompt.
+        } catch { /* use the in-app copy if access is denied */ }
+        // Closing the view cancels a pending permission prompt. A new copy supersedes the read.
         if (disposed) return false;
-        return pasteText(text);
+        return pasteText(beforeRead === clipboard ? text : null);
     };
     const undo = () => {
         if (!editor.canUndo) { status({kind: 'refused', reason: 'nothingToUndo'}); return; }
@@ -2203,7 +2198,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         if (copyText === null) return;
         if (event.clipboardData) {
             event.clipboardData.setData('text/plain', copyText);
-            systemHasCopy = true;
+            if (clipboard?.text === copyText) clipboard.written = true;
         }
         event.preventDefault();
         copyText = null;
@@ -2213,7 +2208,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         clearTimeout(pendingPaste);
         pendingPaste = null;
         event.preventDefault();
-        pasteText(event.clipboardData ? event.clipboardData.getData('text/plain') : null);
+        pasteText(event.clipboardData ? event.clipboardData.getData('text/plain') : null, {native: true});
     };
 
     // ---- camera ---------------------------------------------------------------------
@@ -3030,7 +3025,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
         if (ctrl) {
             // Copy and paste let the browser's own copy/paste event follow (the system clipboard).
-            if (key === 'c') { copyText = copy(); return; }
+            if (key === 'c') { copyText = copy({writeSystem: false}); return; }
             if (key === 'v') {
                 clearTimeout(pendingPaste);
                 pendingPaste = setTimeout(() => { pendingPaste = null; pasteText(null); }, 80);

@@ -105,6 +105,7 @@ on:
       - 'docs/APP-STORE-COMPLIANCE.md'
       - 'docs/TARGET-EMULATOR-PERFORMANCE.md'
       - 'docs/CYCLE-ACCURATE-CORE-EVALUATION.md'
+      - 'docs/ELECTRON-PROFILES.md'
       - 'docs/EXAMPLE-CORPUS-FINDINGS.md'
       - 'docs/EXTENSION-SECURITY.md'
       - 'docs/FETCH-PINNING.md'
@@ -1591,6 +1592,12 @@ jobs:
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
         run: node scripts/verify-no-gpl-in-build.mjs packages/scratch-gui/build
 
+      # The Cowgol stages are digest-pinned; a minifier that rewrites their glue
+      # breaks every Cowgol run while the config still looks right.
+      - name: Guard — pinned Cowgol assets keep their bytes
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
+        run: node scripts/verify-cowgol-wasm-build.mjs packages/scratch-gui/build
+
       # Peer sessions (task E11, docs/PEERS-SECURITY-REVIEW.md) are a build-time opt-in,
       # BW_ENABLE_PEERS=1, which this build does not set. Like the GPL guard this asks about the
       # REAL emitted bytes: no peer marker in any file, and the scan must see the editor bundle.
@@ -1810,7 +1817,10 @@ jobs:
           - shard: ${{ needs.scope.outputs.robotlab != 'true' && 'robotaddon24' || 'none' }}
           - shard: ${{ needs.scope.outputs.robotlab != 'true' && 'robotview' || 'none' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # heavy gets 40: it needs ~21 min on a typical runner and was cut off at 30 with
+    # every gate green on a slow one (run 48646222272 attempt 2: build 216 s, S040
+    # 405 s). Every other shard keeps 30. Raised with the owner's approval 2026-12-11.
+    timeout-minutes: ${{ matrix.shard == 'heavy' && 40 || 30 }}
     # Job-level permissions REPLACE the workflow's for this job, so the two it
     # needs are both named: contents to check out, actions so the last step can
     # read this run's own steps (scripts/audit-job-steps.mjs). Scoped here rather
@@ -5304,10 +5314,10 @@ jobs:
           sha256sum packages/scratch-gui/package.json packages/scratch-gui/package-lock.json \
             packages/scratch-gui/node_modules/scratch-vm/src/index.js \
             packages/scratch-gui/node_modules/bw-circuit-ui/package.json
-          # CUI 0e837dd71c574e7d76a78bc7a1f39d8c1ad6e2b1, package blob b5b19605f6d9a9a3197efa1299ce6460c1d7cb6c.
+          # CUI afc665ee5e17651ca8e7b8097b2f42b147cb55b5, package blob 67b98d48e2593d36f3d2981626843b609c710714.
           printf '%s  %s\n' \
             '814d2a96184f7b490905f25317197ec0dcea8128e234efcf3fe3f173f799300a' packages/scratch-gui/node_modules/bw-board/src/i8086.js \
-            'e37dd10c8e5c904f2b2aa152cc0ca73a9c3119db790b0b8f289f2b1005709d93' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
+            '3de6fde6fe989c584dde2bd353c54c033a5b288034415b90d08caa474c23270e' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
       - name: Apply the scratch-vm overlay
         run: node scripts/apply-vm-overlay.mjs
       - name: Actual production IDE numeric/settings/source-loop authoring

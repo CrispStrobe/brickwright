@@ -127,6 +127,32 @@ semantics remain outside its qualification. Graphics queries such as `POINT` rem
 restricted interpreter. Text output is a transcript, not a complete terminal
 screen model. No source debugger is supplied by this integration.
 
+### Electron Starter consumer check
+
+The [optional Chromium test](validation/electron-starter-depth-20261210/README.md#external-brickwright-check)
+loads the actual runner and VduTerminal with this checkout’s WASM assets.
+All 18 standalone activities accepted input and exited in English and German.
+PIANO, BUGZAP and GOMOKU produced measurable audio in both languages.
+The stock preview reported limitations in every run. The same output bytes
+fed to the [starter canvas](examples/electron-starter/web/screen.mjs)
+rendered all 32 rows without unsupported-operation warnings in these trials.
+The test leaves the IDE’s renderer and pinned runtime unchanged.
+
+### Compiled Electron checkpoints
+
+Brickwright's [integration check](https://github.com/CrispStrobe/brickwright/actions/runs/48795150838/job/150023699628)
+used compiler commit `e889856d3469e86d30620867c380228e5f845752`. Chromium traced
+BASIC and 6502 code, replayed edited checkpoints for `wasm32-wasi` and
+`wasm32-brickwright`, and reopened edited Terrain projects after both the
+web server and compiler had stopped. [Brickwright PR #2673](https://github.com/CrispStrobe/brickwright/pull/2673)
+merged this same-browser restore path.
+
+On December 12 the public Brickwright site reported build `6e8f065c`, which
+predates that integration. Requests for the CrispBASIC browser module and
+compiler manifest returned HTTP 404. The integration check covers the
+Brickwright build and its compiler service; public deployment still needs
+the matching web assets and compiler endpoint.
+
 ## Simulation bridge and Circuit adapter
 
 `@crispstrobe/crispbasic/simulation` exposes the dependency-free deterministic

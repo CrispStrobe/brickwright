@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, rm, symlink} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, sep} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {requestCBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -22,7 +24,9 @@ async function runExample (source) {
     const built = await requestCBuild({source, device: 'i8086'});
     assert.deepEqual([built.route, built.target, built.profile, built.format, built.slotId, built.org],
         ['local', 'i8086', 'dos', 'com', 'com', 0x100]);
-    const bench = await createI8086DosBench({bytes: built.bytes, format: built.format, variant: '80186'});
+    // The build names the CPU its code needs; the Code tab hands it to the bench as dosVariant.
+    assert.equal(built.variant, '80186');
+    const bench = await createI8086DosBench({bytes: built.bytes, format: built.format, variant: built.variant});
     for (let step = 0; step < 100_000 && !bench.terminated; ++step) bench.step();
     assert.equal(bench.terminated, true);
     assert.equal(bench.exitCode, 0);
@@ -69,4 +73,11 @@ test('all twelve SmallerC gallery entries build offline and run on the 8086 DOS 
             }
         });
     }
+});
+
+test('the Code tab hands the compiled program\'s CPU to the DOS bench', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+    const run = codeEditorMethod(source, 'async runCOn8086 () {');
+    assert.ok(run.includes('out = await requestCBuild({source, device});'));
+    assert.match(run, /\.\.\.\(out\.variant && \{dosVariant: out\.variant\}\)/);
 });

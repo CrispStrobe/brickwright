@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {remapCrispLibArguments} from './code-example-crisplib-board.js';
-import {CRISP_BASIC_CIRCUIT_BINDINGS} from './crisplib-basic-bindings.js';
+import {circuitOperation, namedCircuitOperation} from './circuit-named-operations.js';
 
 // Every frontend runs the same device checks against the same physical nets.
 const i2cSensorFixtures = Object.freeze({
@@ -147,38 +147,59 @@ const suites = [
     ]}
 ];
 
+const checkBasic = (expected, sample) => sample ? 'PRINT ;RESULT%' : `IF RESULT% <> ${expected} THEN 9000`;
 const basic = {
     begin: [],
     comment: text => `REM ${text}`,
-    lines: (args, expected, sample) => [
-        ...args.map((value, i) => `${['OP%', 'A%', 'B%', 'C%', 'D%'][i]}=${value}`),
-        'CALL clbcircuit(OP%,A%,B%,C%,D%,RESULT%)',
-        sample ? 'PRINT ;RESULT%' : `IF RESULT% <> ${expected} THEN 9000`
-    ],
+    lines: (args, expected, sample, named) => {
+        if (named) {
+            const refs = named.params.map(param =>
+                (param === 'input1' ? 'IN1' : param === 'input2' ? 'IN2' : param.replaceAll('_', '').toUpperCase()) + '%');
+            return [
+                ...(refs.length ? [refs.map((ref, index) => `${ref}=${named.values[index]}`).join(': ')] : []),
+                `CALL clb${named.name.toLowerCase()}(${[...refs, 'RESULT%'].join(', ')})`,
+                checkBasic(expected, sample)
+            ];
+        }
+        return [...args.map((value, i) => `${['OP%', 'A%', 'B%', 'C%', 'D%'][i]}=${value}`),
+            'CALL clbcircuit(OP%,A%,B%,C%,D%,RESULT%)', checkBasic(expected, sample)];
+    },
     done: ['PRINT "CIRCUIT OK"', 'END'],
     finish: lines => lines.map((line, i) => `${i + 1} ${line}`).join('\n') + '\n9000 PRINT "CIRCUIT FAILED"\n9001 END\n'
 };
+const pascalDeclaration = ({name, params}) =>
+    `function Cl${name}${params.length ? `(${params.join(', ').replaceAll('_', '')}: integer)` : ''}: integer; extern;`;
 const pascal = {
-    begin: ['program circuitbench(output);', 'label 900, 901;', 'var result: integer;',
-        'function clcircuit(service, a, b, c, d: integer): integer; extern;', 'begin'],
+    begin: ['program circuitbench(output);', 'label 900, 901;', 'var result: integer;'],
     comment: text => `  { ${text} }`,
-    lines: (args, expected, sample) => [`  result := clcircuit(${args.join(', ')});`,
-        sample ? '  writeln(result:1);' : `  if result <> ${expected} then goto 900;`],
+    lines: (args, expected, sample, named) => {
+        const expression = named ?
+            `Cl${named.name}${named.values.length ? `(${named.values.join(', ')})` : ''}` :
+            `clcircuit(${args.join(', ')})`;
+        return [`  result := ${expression};`,
+            sample ? '  writeln(result:1);' : `  if result <> ${expected} then goto 900;`];
+    },
     done: ["  writeln('CIRCUIT OK');", '  goto 901;', "900: writeln('CIRCUIT FAILED');", '901: ;', 'end.']
 };
 const logo = {
     begin: ['to circuitbench'],
     comment: text => `  ; ${text}`,
-    lines: (args, expected, sample) => [`  make "result (clcircuit ${args.join(' ')})`,
-        sample ? '  print :result' : `  if notequalp :result ${expected} [print "CIRCUIT-FAILED stop]`],
+    lines: (args, expected, sample, named) => {
+        const expression = named ? [`cl${named.name.toLowerCase()}`, ...named.values].join(' ') :
+            `clcircuit ${args.join(' ')}`;
+        return [`  make "result (${expression})`,
+            sample ? '  print :result' : `  if notequalp :result ${expected} [print "CIRCUIT-FAILED stop]`];
+    },
     done: ['  print "CIRCUIT-OK', 'end', 'circuitbench']
 };
 const cowgol = {
-    begin: ['include "cowgol.coh";', 'include "circuit.coh";'],
+    begin: ['include "cowgol.coh";', 'include "circuit.coh";', 'include "peripherals.coh";'],
     comment: text => `# ${text}`,
-    lines: (args, expected, sample) => sample ?
-        [`print_i16(ClCircuit(${args.join(', ')}) as uint16); print_nl();`] :
-        [`if ClCircuit(${args.join(', ')}) != ${expected} then ExitWithError(); end if;`],
+    lines: (args, expected, sample, named) => {
+        const expression = named ? `Cl${named.name}(${named.values.join(', ')})` : `ClCircuit(${args.join(', ')})`;
+        return sample ? [`print_i16(${expression} as uint16); print_nl();`] :
+            [`if ${expression} != ${expected} then ExitWithError(); end if;`];
+    },
     done: ['print("CIRCUIT OK"); print_nl();']
 };
 
@@ -197,47 +218,52 @@ const stopLoop = {
         close: ['iteration := iteration + 1;', 'end loop;']}
 };
 
-function ackLcdTextExample (device) {
+function lcdTextExample (language, device) {
     const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
-    return `10 REM Write two lines on the HD44780
-20 SCL%=${scl}:SDA%=${sda}:ADDRESS%=39:BACKLIGHT%=0
-30 GOSUB 1000
-40 GOSUB 1100
-50 ROW%=0:COLUMN%=0:TEXT$="CRISP":GOSUB 1200
-60 ROW%=1:COLUMN%=2:TEXT$="OK":GOSUB 1200
-70 PRINT "CIRCUIT OK"
-80 END
-
-1000 REM Initialize LCD
-1010 OP%=10:A%=SCL%:B%=SDA%:C%=ADDRESS%:D%=BACKLIGHT%
-1020 GOSUB 2000
-1030 RETURN
-
-1100 REM Clear LCD
-1110 OP%=13:A%=0:B%=0:C%=0:D%=0:GOSUB 2000
-1120 RETURN
-
-1200 REM Write TEXT$ starting at ROW%, COLUMN%
-1210 OP%=11:A%=ROW%:B%=COLUMN%:C%=0:D%=0:GOSUB 2000
-1220 IF LEN(TEXT$)=0 THEN RETURN
-1230 FOR I%=1 TO LEN(TEXT$)
-1240 OP%=12:A%=ASC(MID$(TEXT$,I%,1)):B%=0:C%=0:D%=0
-1250 GOSUB 2000
-1260 NEXT I%
-1270 RETURN
-
-2000 CALL clbcircuit(OP%,A%,B%,C%,D%,RESULT%)
-2010 IF RESULT% <> 0 THEN 9000
-2020 RETURN
-9000 PRINT "LCD ERROR ";RESULT%
-9010 END
-`;
+    const operations = [
+        circuitOperation('Lcd16Begin', [scl, sda, 39, 0]),
+        circuitOperation('Lcd16Clear', []),
+        circuitOperation('Lcd16Cursor', [0, 0]),
+        ['CRISP', 5],
+        circuitOperation('Lcd16Cursor', [2, 1]),
+        ['OK   ', 2]
+    ];
+    const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
+    const lines = [...format.begin];
+    if (language === 'pascal') {
+        lines.splice(2, 1, 'type Message = packed array[1..5] of char;', 'var result: integer; text: Message;');
+        lines.push(...new Set(operations.filter(operation => !Array.isArray(operation)).map(pascalDeclaration)),
+            'function ClLcd16Text(var text: Message; length: integer): integer; extern;', 'begin');
+    }
+    lines.push(format.comment('Write two lines on the HD44780'));
+    for (const operation of operations) {
+        if (!Array.isArray(operation)) {
+            lines.push(...format.lines(null, 0, false, operation));
+            continue;
+        }
+        const [text, length] = operation;
+        if (language === 'ack-basic') {
+            lines.push(`TEXT$="${text.trimEnd()}"`, 'CALL clblcd16text(TEXT$, RESULT%)', checkBasic(0, false));
+        } else if (language === 'pascal') {
+            lines.push(`  text := '${text}';`, `  result := ClLcd16Text(text, ${length});`,
+                '  if result <> 0 then goto 900;');
+        } else if (language === 'logo') {
+            lines.push(...format.lines(null, 0, false, circuitOperation('LcdCapture', [])),
+                `  print "${text.trimEnd()}`,
+                ...format.lines(null, 0, false, circuitOperation('LcdRestore', [])));
+        } else {
+            lines.push(`if ClLcd16Text("${text.trimEnd()}") != 0 then ExitWithError(); end if;`);
+        }
+    }
+    lines.push(...format.done);
+    return format.finish ? format.finish(lines) : lines.join('\n') + '\n';
 }
 
 export function emCircuitBenchSource (language, bench, verify = false, repeat = false, device = 'arduino-uno') {
-    if (language === 'ack-basic' && bench === 'hd44780' && !verify && !repeat) return ackLcdTextExample(device);
+    if (bench === 'hd44780' && !verify && !repeat) return lcdTextExample(language, device);
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
+    const declarations = new Set();
     if (repeat) {
         if (language === 'pascal') lines[2] = 'var result, iteration: integer;';
         lines.push(...stopLoop[language].open);
@@ -247,10 +273,14 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
             if (mode === 'check' && !verify) continue;
             const input = [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
-            lines.push(...format.lines(input, expected, mode === 'sample' && !verify));
+            const named = namedCircuitOperation(bench, service, input.slice(1));
+            if (language === 'pascal') declarations.add(named ? pascalDeclaration(named) :
+                'function clcircuit(service, a, b, c, d: integer): integer; extern;');
+            lines.push(...format.lines(input, expected, mode === 'sample' && !verify, named));
         }
     }
     if (repeat) lines.push(...stopLoop[language].close);
+    if (language === 'pascal') lines.splice(pascal.begin.length, 0, ...declarations, 'begin');
     lines.push(...format.done);
     return format.finish ? format.finish(lines) : lines.join('\n') + '\n';
 }
@@ -305,42 +335,47 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
 export function crispBasicBenchSource (bench, verify = false, repeat = false, device = 'arduino-uno') {
     if (bench === 'hd44780' && !verify && !repeat) {
         const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
-        return `REM Write two lines on the HD44780
-lcdPins% = ${scl * 256 + sda}: lcdAddress% = 39: backlight% = 0
-PROCcheck(FNcllcdinit(lcdPins%, lcdAddress%, backlight%))
-PROCcheck(FNcllcdclear(lcdPins%, lcdAddress%, backlight%))
-PROCcheck(FNcllcdseek(lcdPins%, lcdAddress%, backlight%, 0, 0))
-PROCcheck(FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "CRISP"))
-PROCcheck(FNcllcdseek(lcdPins%, lcdAddress%, backlight%, 1, 2))
-PROCcheck(FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "OK"))
+        return `REM USE CRISPLIB hd44780
+REM Write two lines on the HD44780
+PROCcheck(FNCircuitLcd16Begin(${scl}, ${sda}, 39, 0))
+PROCcheck(FNCircuitLcd16Clear)
+PROCcheck(FNCircuitLcd16Cursor(0, 0))
+PROCcheck(FNCircuitLcd16Text("CRISP"))
+PROCcheck(FNCircuitLcd16Cursor(2, 1))
+PROCcheck(FNCircuitLcd16Text("OK"))
 PRINT "CIRCUIT OK"
 END
 
 DEF PROCcheck(status%)
 IF status% THEN ERROR 100, "LCD error " + STR$(status%)
 ENDPROC
-
-${CRISP_BASIC_CIRCUIT_BINDINGS.hd44780}`;
+`;
     }
-    const lines = bench === 'bmp280' ? ['clBmpReady%=0'] : [];
-    const sensor = Object.hasOwn(i2cSensorFixtures, bench);
-    if (sensor) lines.push('clSensorReady%=0:clSensorAllocated%=0');
-    if (repeat) lines.push('FOR repeatCount%=1 TO 60');
+    const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574'}[bench] || bench;
+    const lines = [`REM USE CRISPLIB ${library === 'gpio' ? '' : 'gpio, '}${library}`];
+    // Keep the display or servo state visible until the learner stops.
+    const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
+    if (repeat && !holdForStop) lines.push('FOR repeatCount%=1 TO 60');
     for (const {comment, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
             // Invalid raw GPIO raises a BASIC diagnostic. The runtime
             // qualification exercises it independently of the bench lesson.
             if (mode === 'check' && (!verify || service === 3)) continue;
-            const [operation, hasResult] = basicOperation(service, remapCrispLibArguments(device, service, args), expected);
+            const values = remapCrispLibArguments(device, service, args);
+            const named = service === 6 && expected < 0 ? null :
+                namedCircuitOperation(library, service, [...values, ...Array(4 - values.length).fill(0)]);
+            const signature = named && named.values.length ? `(${named.values.join(', ')})` : '';
+            const [operation, hasResult] = named ? [`result% = FNCircuit${named.name}${signature}`, true] :
+                basicOperation(service, values, expected);
             lines.push(operation);
             if (!hasResult) continue;
             lines.push(mode === 'sample' && !verify ? 'PRINT ;result%' :
                 `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
         }
     }
-    if (repeat) lines.push('NEXT repeatCount%');
-    const source = CRISP_BASIC_CIRCUIT_BINDINGS[sensor ? 'sensors' : bench === 'bus-held' ? 'pcf8574' : bench];
-    lines.push('PRINT "CIRCUIT OK"', 'END', '', source, '');
+    if (repeat && !holdForStop) lines.push('NEXT repeatCount%');
+    if (holdForStop) lines.push('INPUT "Press Enter to finish, or click Stop" stopRelease$');
+    lines.push('PRINT "CIRCUIT OK"', 'END', '');
     return lines.join('\n');
 }

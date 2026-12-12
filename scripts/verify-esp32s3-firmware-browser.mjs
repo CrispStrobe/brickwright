@@ -22,7 +22,7 @@
  */
 import assert from 'node:assert/strict';
 import {openCodeDebugger} from './lib-code-actions.mjs';
-import {readControllerSerial, selectRightPaneView} from './lib/right-pane-view.mjs';
+import {readControllerSerial, selectRightPaneView, waitForFirmwareDebugger} from './lib/right-pane-view.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -78,6 +78,7 @@ async function sourceIdentity () {
         'packages/scratch-gui/package.json', 'packages/scratch-gui/package-lock.json',
         'scripts/sync-labwired-wasm.mjs', 'scripts/sync-esp32s3-roms.mjs', 'scripts/integrate.mjs',
         'scripts/verify-esp32s3-firmware-browser.mjs', 'scripts/lib/firmware-browser-build.mjs',
+        'scripts/lib/right-pane-view.mjs',
         'scripts/lib/esp32s3-firmware-identity.mjs',
         'overlay/scratch-gui/webpack.config.js', 'packages/scratch-gui/webpack.config.js',
         'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
@@ -267,8 +268,7 @@ async function serialText () {
 
 async function run (panel) {
     await panel.locator('[data-debug-run]').click();
-    await page.waitForFunction(() => ['running', 'error'].includes(
-        document.querySelector('[data-debug-panel]')?.getAttribute('data-debug-phase')), null, {timeout});
+    await waitForFirmwareDebugger(page, {timeout});
 }
 
 async function capture (id, panel) {

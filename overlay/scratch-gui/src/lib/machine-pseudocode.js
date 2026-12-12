@@ -6,24 +6,34 @@ const profiles = {
     riscv32: {
         id: 'pseudocode-riscv-console', label: 'RISC-V console · GCC', testId: 'bw-run-pseudocode-riscv',
         runLabel: 'Run Pseudocode on RISC-V', runLabelDe: 'Pseudocode auf RISC-V ausführen'
+    },
+    eater6502: {
+        id: 'pseudocode-eater6502-rom', label: 'Eater 6502 ROM · cc65', testId: 'bw-run-pseudocode-eater6502',
+        runLabel: 'Run Pseudocode on Eater 6502', runLabelDe: 'Pseudocode auf Eater 6502 ausführen'
     }
 };
+profiles.w65c02 = profiles.eater6502;
 
 export const machinePseudocodeProfileFor = device => Object.hasOwn(profiles, device) ? profiles[device] : null;
 
 export function nativeBenchBlocksDevice (runtime) {
     const device = runtime?.stc?.device;
-    if (!machinePseudocodeProfileFor(device)) return null;
+    if (device !== 'z80' && device !== 'riscv32') return null;
     return runtime.targets?.some(target => target.isOriginal !== false &&
         target.blocks?.getScripts().some(id => target.blocks.getBlock(id)?.opcode === 'event_whenflagclicked')) ? device : null;
 }
 
 const sourceError = message => Object.assign(new Error(message), {reason: 'source'});
 
+// Both pickers run the Eater ROM and share its Pseudocode device model.
+const sourceDevice = device => device === 'w65c02' ? 'eater6502' : device;
+
 export function lowerMachinePseudocode (SB3Creator, source, device, {z80Ports} = {}) {
-    if (!machinePseudocodeProfileFor(device)) throw sourceError('Select the Z80 or RISC-V machine.');
+    if (!machinePseudocodeProfileFor(device)) throw sourceError('Select a machine with a native Pseudocode profile.');
     const creator = new SB3Creator();
-    const text = /^\s*DEVICE\s+/im.test(source) ? source : 'DEVICE ' + device.toUpperCase() + '\n' + source;
+    const text = /^\s*DEVICE\s+/im.test(source) ?
+        source.replace(/^([ \t]*DEVICE[ \t]+)W65C02\b/im, '$1EATER6502') :
+        'DEVICE ' + sourceDevice(device).toUpperCase() + '\n' + source;
     let project;
     try {
         project = creator.parse(text);
@@ -35,13 +45,18 @@ export function lowerMachinePseudocode (SB3Creator, source, device, {z80Ports} =
 }
 
 export function lowerMachineBlockProject (creator, project, device, {z80Ports} = {}) {
-    if (!machinePseudocodeProfileFor(device)) throw sourceError('Select the Z80 or RISC-V machine.');
-    if (project.stc?.device !== device) {
+    if (!machinePseudocodeProfileFor(device)) throw sourceError('Select a machine with a native Pseudocode profile.');
+    if (project.stc?.device !== sourceDevice(device)) {
         throw sourceError('The DEVICE declaration must match the selected machine (' + device + ').');
     }
     if (device === 'riscv32') {
         const {c, reasons} = creator.generateRiscvC(project);
         if (!c) throw sourceError(reasons.join('\n'));
+        return c;
+    }
+    if (device === 'eater6502' || device === 'w65c02') {
+        const c = creator.generateC(project, {debug: false});
+        if (creator._cWarnings?.length) throw sourceError(creator._cWarnings.join('\n'));
         return c;
     }
     const blocks = project.targets.flatMap(target => Object.values(target.blocks));

@@ -44,6 +44,21 @@ test('the assembled DOS path does not eagerly load the bw-board barrel', () => {
     for (const source of sources) assertDosStartup(source);
 });
 
+test('the shared Code editor and DOS runner defer STM32 source support to the firmware routes', () => {
+    const lazySource = /import\(\s*\/\*\s*webpackChunkName:\s*"bw-debug-stm32-llvm-source"\s*\*\/\s*['"][^'"]*\/stm32-llvm-source\.js['"]\s*\)/;
+    for (const tree of ['overlay', 'packages']) {
+        for (const [path, route] of [
+            ['components/tw-pseudocode/pseudocode-importer.jsx', 'async runCOnStm32WithLlvm ('],
+            ['lib/bw-debug/debug-runner.js', 'async function attachLabwiredFirmwareOnly (']
+        ]) {
+            const source = readFileSync(new URL(`../${tree}/scratch-gui/src/${path}`, import.meta.url), 'utf8');
+            assert.match(scopeAfter(source, route), lazySource, `${path} must request its own STM32 chunk`);
+            assert.doesNotMatch(source.replace(lazySource, ''), /\/stm32-llvm-source(?:\.js)?['"]/,
+                `${path} must not also import the mapper eagerly`);
+        }
+    }
+});
+
 test('the DOS startup gate rejects eager imports, serial fetches and absent progress', () => {
     const source = sources[0];
     const mutations = [

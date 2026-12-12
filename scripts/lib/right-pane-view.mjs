@@ -27,6 +27,17 @@ export async function selectRightPaneView(page, label, {timeout} = {}) {
     else await button.click(remaining());
 }
 
+/** A firmware boot can move the right pane to Controller on the first UART
+ * byte, before Playwright ever observes the running debugger. Follow that
+ * transition but require the actual debugger phase in both layouts. */
+export async function waitForFirmwareDebugger (page, {timeout = 30000} = {}) {
+    const phase = page.locator('[data-debug-panel]:visible:is([data-debug-phase="running"],[data-debug-phase="error"])');
+    const controller = page.locator('[data-bw-stage-dock="controller"]:visible');
+    await phase.or(controller).first().waitFor({timeout});
+    await selectRightPaneView(page, 'Debugger', {timeout});
+    await phase.waitFor({timeout});
+}
+
 const CONTROLLER_SERIAL = '[data-bw-stage-dock="controller"] [data-testid="bw-serial-console"]';
 
 /**

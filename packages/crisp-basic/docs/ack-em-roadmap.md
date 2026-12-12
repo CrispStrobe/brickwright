@@ -138,17 +138,19 @@ The host C compiler supplies these current native applications. ACK W64-3
 is a separate native-code-generation track and is not their prerequisite.
 Headless `--backend native` BBCSDL remains Linux x64/ARM64/ARMv7 only;
 macOS/Windows SDL packages do not establish that headless session backend.
-Current compiled graphics use SDL on Linux/macOS; Windows compiled graphics
-transport remains a separate SC02 task.
+Compiled desktop editors use SDL on Linux, macOS and Windows. The
+[IDE verification record](ide-build-status.md) covers Windows drawing,
+input and editor breakpoints. Combined graphics and debugger behavior
+remains an SC02/SC06 qualification task.
 
 The recorded #67 desktop executions cover its exact merged tree, and the
-#73 EM44 gate covers its own exact tree. Successful candidate #74 jobs are
-candidate evidence until the complete integration gate passes. At this intake
-there is no published GitHub Release, and `package.json` remains private at
-`0.1.0-dev.8`. Expiring CI artifacts are useful evidence, not durable releases.
-The [desktop release plan](../PLAN.md#desktop-packages-and-release) lists the
-remaining delivery gates. [Platform support](../PLATFORM-SUPPORT.md) records
-the supported routes.
+#73 EM44 gate covers its own exact tree.
+[Dev.11](https://github.com/CrispStrobe/crispbasic/releases/tag/v0.1.0-dev.11)
+publishes qualified compiled IDE previews for all six desktop cells, plus
+the restricted WASM interpreter and optional CrispLib archive. The
+[desktop release plan](../PLAN.md#desktop-packages-and-release) tracks
+the installed C99 toolchain, credentialed signing and EM provider gates.
+[Platform support](../PLATFORM-SUPPORT.md) records the supported routes.
 
 - [ ] **SC04/SC05/SC07 — release maintainers:** publish immutable, versioned
       packages for all six cells. Separate the BASIC frontend/SDK, selected
@@ -577,16 +579,17 @@ an explicit continuation cursor. It can also read one direct scalar structure
 field by name, including members of a local binding or procedure parameter.
 The session and CLI tests
 exercise exact values and dynamic binding changes in both native numeric profiles.
-The [WASI worker](debug-protocol.md#compiled-wasi-debugger) supports statement
-stepping, scalar inspection, cancellation and restart. Editor adoption and
-the EM and interpreter transports remain open.
+The [compiled workers](debug-protocol.md#compiled-wasi-debugger) support
+statement steps, breakpoints, scalar inspection, cancellation and restart.
+Brickwright’s Electron panel also reads arrays and steps between BASIC and
+6502 on both targets. Other editor profiles, EM and interpreter transports
+need separate qualification.
 
 - [ ] Build on the implemented POSIX native C99 debugger and preserve its
       physical/BASIC line selection, step/next/out, scalar inspection,
       cancellation and unchanged non-debug output.
 - [ ] Agree versioned source locations, stop reasons, call/frame identity,
-      exact values and capability discovery. Extend WASI with breakpoint support
-      and qualify the EM and interpreter adapters separately. Define arrays/structures, pause/reset and combined
+      exact values and capability discovery. Qualify the EM and interpreter adapters separately. Define arrays/structures, pause/reset and combined
       graphics/debug transport explicitly rather than infer them from run/stop.
 - [ ] Exercise scoped errors, recursion, cancelled inspection, malformed
       packets, byte strings and integers above 2^53. Verify the actual editor

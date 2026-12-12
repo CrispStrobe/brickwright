@@ -48,6 +48,16 @@ test('canonical VDU decoder excludes fragmented graphics parameters from transcr
     assert.equal(output.output, 'B', 'reset must discard unfinished VDU parameters');
 });
 
+test('only complete printer commands reach the learner across fragmented output', () => {
+    const output = new CrispBasicOutput();
+    const received = [];
+    const bytes = Uint8Array.of(65, 25, 5, 1, 211, 1, 76, 1, 211, 1, 76, 1, 0, 66, 1);
+    for (const byte of bytes) output.append(Uint8Array.of(byte), value => received.push(value));
+    assert.deepEqual(received, [211, 76, 0]);
+    assert.equal(output.output, 'AB');
+    assert.equal(output.rawOutput, vduLatin1(bytes));
+});
+
 test('loading is lazy and uses relocatable packaged URLs; source and filename are preserved', async () => {
     const f = fixture();
     assert.deepEqual(f.calls, []);

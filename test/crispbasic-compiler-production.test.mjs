@@ -23,7 +23,7 @@ assert.ok(start >= 0, 'the production driver must contain the actual compiler sc
 const body = start + signature.lastIndexOf('{');
 const method = source.slice(start, body) + balancedFrom(source, body, '{', '}', signature);
 
-const isCompilerAsset = name => /\.(mjs|json)$/.test(name);
+const isCompilerAsset = name => /\.(m?js|json)$/.test(name);
 
 async function fixture(t, {script = method, missingModule = null, corruptModule = null,
     generatedOverride = null, retainedOverride = null} = {}) {
@@ -162,9 +162,11 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     return {run: () => run(page, evidence, record), events, omittedModules, record, manifest};
 }
 
-test('Compile BASIC is the mandatory fifteenth complete-editor production scenario', () => {
-    assert.match(source, /expectedScenarios: 15\b/);
-    assert.equal((source.match(/^scenario\('/gm) || []).length, 15);
+test('Compile BASIC and Electron lessons are mandatory complete-editor production scenarios', () => {
+    assert.match(source, /expectedScenarios: 17\b/);
+    assert.equal((source.match(/^scenario\('/gm) || []).length, 17);
+    assert.ok(source.includes("scenario('production Electron catalogue runs all 36 editions in Code',"));
+    assert.ok(source.includes("scenario('production Electron lessons persist across language changes, reload and a learner switch',"));
     assert.ok(source.includes("scenario('production Compile BASIC loads the locked C99 compiler and retains authored BASIC', compileBasicInEditor);"));
 });
 

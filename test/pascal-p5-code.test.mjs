@@ -44,7 +44,7 @@ test('P5 drafts, checksum selection and Stage profile survive alongside G-Pascal
 
 test('the Code session owns P5 output, Stop, and cancellation when the document changes', async () => {
     const source = readPseudocodeImporterSource();
-    const methods = ['async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'].map(sig => codeEditorMethod(source, sig)).join('\n');
+    const methods = ['async run () {', 'stopCodeRun () {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {'].map(sig => codeEditorMethod(source, sig)).join('\n');
     const displays = [];
     const runs = [];
     const window = {bwMountCodeDisplay: () => {

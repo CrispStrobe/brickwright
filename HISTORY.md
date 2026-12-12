@@ -4,7 +4,65 @@ Completed and rejected work moves here when it no longer belongs in the active
 plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 `LANES.md`.
 
+## 2026-12-11
+
+- Both Stage interpreters now offer the editable full-resolution INTRO.
+  The restricted worker uses the pinned tour protocol. SDL builds 38
+  files in memory and executes CHAIN. The 19 cards have 318 choices.
+- The [Electron runner](docs/ELECTRON-ROM-RUNNER.md) boots a local
+  OS and BASIC II pair on the pinned NMOS 6502. Its seven data formats
+  passed English → German → English UEF checks. The separate
+  [MARSLANDER and DODGEMS experiments](docs/ELECTRON-MOTION-6502.md)
+  record speed and memory costs against both original and packed BASIC.
+
+- [Electron Starter integration](https://github.com/CrispStrobe/brickwright/pull/2668)
+  moved example selection into the shared Code gallery. One card holds the
+  available machine and profile variants with EN and DE choices. The full
+  resolution sources remain unchanged. The [profile guide](docs/ELECTRON-PROFILES.md)
+  lists the execution requirements and export options.
+- [Learner transfer](docs/ELECTRON-TRANSFER.md) now reads and writes data
+  tapes for PIANO, SKETCH, SOLVER, PATTERNS, TURTLE, KEYBOARD and DODGEMS.
+  Local ROM tests exercised all seven formats in both directions and
+  both 37-file tours. The [6502 plotting measurements](docs/ELECTRON-WAVE-6502.md)
+  are a separate trial.
+
+## 2026-12-10
+
+- **[BBC MOS and five-byte reals](docs/BBC-BASIC-6502.md#double-a-five-byte-real)**
+  adds four lessons across the three inline assembler profiles. Watch a
+  line of text arrive in RAM, read back a character at the cursor or
+  change a real by editing its exponent. The debugger shows the MOS
+  entry, text cursor and mode on the two 6502 profiles.
+
+- **[BBC BASIC + Z80 (portable)](docs/BBC-BASIC-6502.md#trace-a-z80-register-exchange)**
+  adds four editable exercises to Code. The debugger shows main and
+  alternate registers, T-states, indexed instructions and the stack at SP.
+  The two numbered programs also run on the machine-based BBCZ80 profile.
+  The [qualification record](lanes/2026-12-10-code-basic-z80-asm.md) tracks
+  the supplier and offline checks.
+
+- **[BBC BASIC with NMOS 6502 or W65C02](docs/BBC-BASIC-6502.md)** adds twelve shared
+  and four CMOS-specific examples, mixed-language completion and live worker
+  debugging in Code. The offline project check edits the multiplier and bit
+  flag, reloads the editor and opens both projects with the server disconnected. The
+  [implementation record](lanes/2026-12-10-code-basic-6502.md) links the
+  supplier revision and records the integration hold on #2609.
+
 ## 2026-12-09
+
+- **IDE-03 now includes the in-app Python/Skulpt console.** Completion, hover,
+  signatures, outline and local definitions reuse the shared source/request
+  ownership and editor controls. Python scopes and imported aliases stay
+  distinct from unresolved modules, class bodies and dynamic bindings; all
+  17 catalogued built-ins execute in the real packaged worker. The combined
+  source passed **207/207 Node 22.23.5 checks** and **25/25 Chromium component
+  checks**, including the existing JavaScript journeys. Editor test failures
+  remain visible when a scenario captures console errors. The
+  [lane record](lanes/2026-12-09-code-ide-python.md) records exact scope,
+  reproducible commands, test-browser provenance and the unresolved older
+  hosted completion failure. [PR #2636](https://github.com/CrispStrobe/brickwright/pull/2636)
+  is stacked on #2609 and respects its integration push freeze; main and
+  deployment remain pending their shared qualification.
 
 - **The first IDE-03 completion/navigation provider is implemented and locally
   qualified.** The in-app JavaScript console has lazy completion, hover,

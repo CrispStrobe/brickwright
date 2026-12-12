@@ -28,7 +28,9 @@ const severities = new Set(['error', 'warning', 'info', 'hint']);
 const producerLanguage = Object.freeze({
     'python-to-blocks': 'python',
     'pseudocode-to-blocks': 'pseudocode',
-    'crispbasic-compiler': 'basic'
+    'crispbasic-compiler': 'basic',
+    // CrispLLVM Clang (LLVM-04): {diagnostics:[{severity, message, code, filename, line, column}]}.
+    'crispllvm-clang': 'c'
 });
 
 // CodeMirror normalizes CRLF and CR to LF. Columns and offsets are UTF-16,
@@ -42,6 +44,21 @@ const sourceLines = source => {
         return result;
     });
 };
+// Clang counts UTF-8 bytes from one. CodeMirror counts UTF-16 code units.
+export const clangColumn = (row, column) => {
+    if (column == null || !row) return column;
+    let byte = 1;
+    let unit = 1;
+    for (const char of row.text) {
+        if (byte >= column) break;
+        const code = char.codePointAt(0);
+        byte += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        unit += char.length;
+    }
+    // A split code point or a column beyond the line has no editor position.
+    return byte === column ? unit : 0;
+};
+
 const position = (lines, line, column) => {
     const row = lines?.[positiveInteger(line) - 1];
     return row && positiveInteger(column) !== null && column <= row.text.length + 1 ?
@@ -133,6 +150,14 @@ export function normalizeCodeProblems (error, context, {producer, sourceKind = '
             const column = file && file !== context?.filename ? diagnostic.column :
                 basicColumn(value, diagnostic, lines);
             add(diagnostic, {line: diagnostic.line, column});
+        }
+    } else if (producer === 'crispllvm-clang' && Array.isArray(value?.diagnostics)) {
+        for (const diagnostic of value.diagnostics) {
+            if (!diagnostic || typeof diagnostic !== 'object') continue;
+            const file = text(diagnostic.filename) || text(diagnostic.file) || defaultFilename;
+            const column = file === context?.filename && kind === 'authored' ?
+                clangColumn(lines?.[positiveInteger(diagnostic.line) - 1], diagnostic.column) : diagnostic.column;
+            add(diagnostic, diagnostic.line ? {line: diagnostic.line, column} : null);
         }
     }
     if (!rows.length) add({message: conversionFailure(value).message});

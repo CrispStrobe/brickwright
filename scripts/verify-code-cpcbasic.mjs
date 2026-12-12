@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {clickGreenFlag} from './lib/right-pane-view.mjs';
 import examples from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const url = process.argv[2];
@@ -28,16 +29,30 @@ try {
     const profile = page.getByTestId('bw-basic-profile');
     const device = page.getByTestId('bw-device-select');
     const run = page.getByTestId('bw-basic-run');
-    const display = page.getByTestId('bw-cpcbasic-display');
+    const inlineDisplay = '[data-testid="bw-cpcbasic-display"]';
+    const faceDisplay = face => `[data-testid="bw-screen-face-${face}"] [data-testid="bw-screen-face-canvas"]`;
+    const screen = face => page.locator(`${faceDisplay(face)}:visible, ${inlineDisplay}:visible`).first();
+    const painted = face => page.waitForFunction(selectors => {
+        const canvas = selectors.map(selector => document.querySelector(selector)).find(node => node?.offsetParent);
+        if (!canvas) return false;
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels.some((channel, index) => index % 4 === 3 && channel !== 0);
+    }, [faceDisplay(face), inlineDisplay]);
+    const display = screen('cpc');
     const output = page.getByTestId('bw-basic-output');
     const editor = page.locator('.cm-content').first();
     assert.equal(await device.inputValue(), '');
-    await profile.selectOption('cpcbasic');
+    // CPCBasic belongs to the Amstrad CPC 6128: on the Scratch stage it is an
+    // other-machine choice, and choosing the machine makes it the default.
+    await profile.locator('optgroup[label="Other machines"] option[value="cpcbasic"]:disabled').waitFor({state: 'attached'});
+    await device.selectOption('cpc6128');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]').value === 'cpcbasic');
     const source = '10 MODE 1\n20 PLOT 100,100,2\n30 INPUT "NUMBER";n\n40 PRINT n*2\n50 END';
     await typeIntoEditor(page, source);
     await run.click();
     const input = page.locator('#bw-code-input-answer');
     await input.waitFor();
+    await painted('cpc');
     assert.ok(await display.evaluate(canvas => {
         const ctx = canvas.getContext('2d');
         return ctx.getImageData(100, 299, 1, 1).data.toString() !== ctx.getImageData(0, 299, 1, 1).data.toString();
@@ -45,10 +60,10 @@ try {
     await input.fill('21');
     await input.press('Enter');
     await output.filter({hasText: /42/}).waitFor();
-    assert.equal(await display.count(), 1);
-    assert.equal(await device.inputValue(), '');
+    assert.equal(await page.locator(`${faceDisplay('cpc')}:visible, ${inlineDisplay}:visible`).count(), 1);
+    assert.equal(await device.inputValue(), 'cpc6128');
 
-    await profile.selectOption('crispbasic');
+    await profile.selectOption('crispbasic-cpc');
     assert.doesNotMatch(await editor.innerText(), /PLOT 100/);
     await profile.selectOption('cpcbasic');
     assert.match(await editor.innerText(), /PLOT 100/);
@@ -68,7 +83,7 @@ try {
     assert.equal(await device.inputValue(), 'microbit');
     await profile.selectOption('__all_profiles__');
     await profile.selectOption('cpcbasic');
-    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === '');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === 'cpc6128');
     await editor.filter({hasText: 'STOP AND RERUN OK'}).waitFor();
     assert.equal(await profile.inputValue(), 'cpcbasic');
     await run.click();
@@ -94,8 +109,48 @@ try {
         await display.waitFor();
         assert.doesNotMatch(await output.innerText(), /Error:|time limit/i, example.id);
     }
+    console.log(`CPCBasic ran without remote requests, drew before INPUT, retained its draft, and ran all ${cpcExamples.length} catalog examples.`);
+    const metadata = await page.request.get(new URL('brickwright-build.json', url).href);
+    assert.ok(metadata.ok(), 'packaged build manifest is present');
+    const {distributionPolicy} = await metadata.json();
+    for (const [machine, retroProfile, face] of [
+        ['c64', 'c64-basic', 'c64'], ['cpc6128', 'crispbasic-cpc', 'cpc']
+    ]) {
+        await device.selectOption(machine);
+        await profile.selectOption(retroProfile);
+        await typeIntoEditor(page, '10 PRINT "RETRO DISPLAY"');
+        const pane = page.locator('[data-right-pane-toggle][aria-pressed="true"]');
+        if (await pane.isVisible()) await pane.click();
+        await run.click();
+        const canvas = screen(face);
+        if (machine === 'c64' && distributionPolicy?.machineImages === 'deny') {
+            const refused = await page.waitForFunction(selectors => {
+                if (selectors.some(selector => document.querySelector(selector)?.offsetParent)) return 'screen';
+                const status = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
+                return /machine images are disabled|machine media.*(?:disabled|unavailable)|static\/c64-open\/.*HTTP (?:403|404)/i.test(status) ?
+                    status : null;
+            }, [faceDisplay(face), inlineDisplay]).then(handle => handle.jsonValue());
+            if (refused !== 'screen') {
+                console.log(`C64 media unavailable in this distribution: ${refused}`);
+                continue;
+            }
+        }
+        await painted(face);
+        const stop = page.getByTitle('Stop', {exact: true});
+        const activeSource = await editor.innerText();
+        await canvas.click();
+        await page.keyboard.type('PRINT 42');
+        await page.keyboard.press('Enter');
+        assert.equal(await editor.innerText(), activeSource);
+        await stop.click();
+        await canvas.waitFor({state: 'hidden'});
+        await clickGreenFlag(page);
+        await painted(face);
+        await device.selectOption('microbit');
+        await canvas.waitFor({state: 'hidden'});
+        console.log(`${retroProfile} drew from Code Run and the green flag, and cleared on Stop and machine switch.`);
+    }
     assert.deepEqual(errors, []);
-    console.log(`CPCBasic ran without remote requests, drew before INPUT, retained its draft, stopped and reran, and switched back from micro:bit through Other machines. All ${cpcExamples.length} catalog examples ran from the picker.`);
 } finally {
     await browser.close();
 }

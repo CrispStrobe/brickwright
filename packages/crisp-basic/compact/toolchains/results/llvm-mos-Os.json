@@ -1,0 +1,56 @@
+{
+ "name": "llvm-mos-Os",
+ "label": "llvm-mos, -Os -flto",
+ "cpu": "6502",
+ "order": 14,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 4949,
+   "fpio": 3006,
+   "fmath": 2891,
+   "fconsts": 210,
+   "strs": 3155,
+   "expr": 4107,
+   "stmt": 3713,
+   "prog": 497,
+   "token": 3914,
+   "repl": 1912,
+   "out": 394,
+   "machine": 1426,
+   "hal_c64": 225,
+   "kernal": 6
+  },
+  "total": 31246
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 24,
+  "total": 24,
+  "failed": []
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 1934229,
+  "BM2": 9438356,
+  "BM3": 27865145,
+  "BM4": 28275982,
+  "BM5": 29968602,
+  "BM6": 44197457,
+  "BM7": 71179667,
+  "BM8": 18242777
+ },
+ "cpuHz": 985248
+}

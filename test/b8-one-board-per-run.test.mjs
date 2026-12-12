@@ -157,7 +157,16 @@ test('Circuit Sim starts wired blocks and supports a second run after stop', () 
     assert.match(source, /onSimulationStart=\{this\.handleSimulationStart\}/);
     const driving = source.match(/const stcDrives = ([\s\S]*?);/)[1];
     const actions = [];
-    const window = {dispatchEvent: event => actions.push(event.type)};
+    let codeOwnsRun = false;
+    const window = {dispatchEvent (event) {
+        actions.push(event.type);
+        if (event.type === 'bw-run-active-code') {
+            assert.equal(event.cancelable, true);
+            assert.equal(event.detail.editor, 'circuit');
+            if (codeOwnsRun) event.preventDefault();
+        }
+        return !event.defaultPrevented;
+    }};
     const run = new Function('window', 'CustomEvent', `const stcDrives = ${driving};
         ${method(source, 'handleSimulationStart ()')}`);
     const vm = {
@@ -175,10 +184,17 @@ test('Circuit Sim starts wired blocks and supports a second run after stop', () 
     simulate();
     vm.stopAll();
     simulate();
+    // 9009fdab3: the Code tab may claim the run first (bw-run-active-code).
     assert.deepEqual(actions, [
-        'vm-start', 'bw-green-flag', 'vm-flag', 'vm-stop',
-        'vm-start', 'bw-green-flag', 'vm-flag'
+        'bw-run-active-code', 'vm-start', 'bw-green-flag', 'vm-flag', 'vm-stop',
+        'bw-run-active-code', 'vm-start', 'bw-green-flag', 'vm-flag'
     ]);
+
+    // A claimed run (the event is cancelled) starts nothing here.
+    actions.length = 0;
+    const claimed = {dispatchEvent: event => { actions.push(event.type); return false; }};
+    run.call(circuit, claimed, CustomEvent);
+    assert.deepEqual(actions, ['bw-run-active-code']);
 
     for (const state of [
         {circuitData: {fileOnly: true}},
@@ -188,8 +204,20 @@ test('Circuit Sim starts wired blocks and supports a second run after stop', () 
     ]) {
         actions.length = 0;
         run.call({...circuit, state: {...circuit.state, ...state}}, window, CustomEvent);
-        assert.deepEqual(actions, ['simulation-only']);
+        assert.deepEqual(actions, ['bw-run-active-code', 'simulation-only']);
     }
+
+    // Only one owner starts. A Code run claiming the event suppresses
+    // both the blocks flag and the simulation-only fallback.
+    codeOwnsRun = true;
+    for (const state of [circuit.state, {...circuit.state, machineBooted: true}]) {
+        actions.length = 0;
+        run.call({...circuit, state}, window, CustomEvent);
+        assert.deepEqual(actions, ['bw-run-active-code']);
+    }
+    actions.length = 0;
+    run.call({...circuit, _coupledBoard: {}}, window, CustomEvent);
+    assert.deepEqual(actions, ['simulation-only'], 'a coupled board already has an owner');
 });
 
 test('the circuit tab shows a runner\'s board only while its run lives', () => {

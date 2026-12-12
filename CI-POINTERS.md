@@ -5,6 +5,12 @@ Moved verbatim from LANES.md on 2026-10-20. Read by scripts/lib/skip-pointers.mj
 
 ## Skips that execute elsewhere
 
+- test/basic-6502-offline.test.mjs :: (no reason) :: workflow .github/workflows/crispbasic.yml step 'Trace compiled Electron projects and reopen their collection offline' 2026-12-12 Codex
+- test/basic-6502-starter-drawing.test.mjs :: (no reason) :: workflow .github/workflows/crispbasic.yml step 'Trace compiled Electron projects and reopen their collection offline' 2026-12-12 Codex
+- test/basic-6502-starter-practice.test.mjs :: (no reason) :: workflow .github/workflows/crispbasic.yml step 'Trace compiled Electron projects and reopen their collection offline' 2026-12-12 Codex
+- test/basic-6502-starter-records.test.mjs :: (no reason) :: workflow .github/workflows/crispbasic.yml step 'Trace compiled Electron projects and reopen their collection offline' 2026-12-12 Codex
+- test/basic-6502-starter-state.test.mjs :: (no reason) :: workflow .github/workflows/crispbasic.yml step 'Trace compiled Electron projects and reopen their collection offline' 2026-12-12 Codex
+
 - test/machine-store-import-atomic.test.mjs :: Set BW_TEST_INDEXEDDB_MODULE :: box qualification host macOS (Apple silicon) on integrate/main-green-20261209 3998125ae (plus the pending fix batch) 2026-12-09 claude with BW_TEST_INDEXEDDB_MODULE set to fake-indexeddb 6.2.9 build/esm/index.js (spec-level IndexedDB) — 25/25, 0 skipped.
 - test/kim1-crispbasic.test.mjs :: cc65 toolchain unavailable :: box qualification host macOS (Apple silicon) on integrate/main-green-20261209 620eda50e 2026-12-09 claude with Homebrew cc65 (cl65/ca65) on PATH — 5/5, 0 skipped.
 - test/xv6-machine.test.mjs :: set BW_TEST_XV6_ROUND_TRIP=1 to fetch and boot the reviewed images :: box qualification host macOS (Apple silicon) on integrate/main-green-20261209 620eda50e 2026-12-09 claude with BW_TEST_XV6_ROUND_TRIP=1 — 13/13, 0 skipped.

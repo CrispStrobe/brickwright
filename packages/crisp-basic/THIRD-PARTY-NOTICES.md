@@ -160,3 +160,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## NMOS 6502, W65C02 and Z80 guest CPUs, Electron devices, disassemblers and encoders
+
+The [guest modules](src/assembler/bw-board) are unmodified files from
+[bw-board](https://github.com/CrispStrobe/bw-board) at commit
+`02f1caed17172e2cb2cd365e937b678ab408aa06`.
+See the accompanying [MIT license](src/assembler/bw-board/LICENSE).
+This snapshot is independent of the portable GPIO catalog pin. It contains
+no machine ROM or reference software. Redistribute the MIT notice when
+packaging the guest host.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {defaultCowgolLocalCompiler} from '../cowgol-wasm/client.js';
+import {withCircuitLogoLibrary} from './circuit-logo.js';
 
 const filesOf = Object.freeze({'ack-basic': 'program.bas', pascal: 'program.p', logo: 'program.c', cowgol: 'program.e'});
 const importModule = url => import(/* webpackIgnore: true */ url);
@@ -27,7 +28,13 @@ export async function compileCircuitProgram (language, source, {platform = 'em44
     const extra = {};
     if (language === 'logo') {
         const {compileLogo} = await importModule(relative('static/ack-circuit/logo/compile-logo.mjs'));
-        program = await compileLogo(source, {profile: 'c89', filename: 'program.lgo', signal});
+        program = await compileLogo(withCircuitLogoLibrary(source), {profile: 'c89', filename: 'program.lgo', signal});
+        if (/\bcllcd(?:capture|restore)\b/i.test(source)) {
+            program = '#include <stdio.h>\n' +
+                'extern int crisp_circuit_fputc(int, FILE *);\n' +
+                'extern int crisp_circuit_fputs(const char *, FILE *);\n' +
+                '#define fputc crisp_circuit_fputc\n#define fputs crisp_circuit_fputs\n' + program;
+        }
         compilerLanguage = 'c';
     }
     if (language === 'cowgol') {

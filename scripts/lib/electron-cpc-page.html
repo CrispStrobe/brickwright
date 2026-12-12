@@ -1,0 +1,296 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'unsafe-inline'; img-src data:">
+<title>Electron Starter · CrispBASIC CPC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf7ef;color:#183637;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1110px;margin:auto;padding:22px clamp(14px,3vw,40px)}
+header,.bar,.keys,.modes,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{border-bottom:1px solid #b4c0b7;padding-bottom:12px}
+.mark,.tag,footer,#status{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.mark:before{content:"";display:inline-block;vertical-align:middle;background:linear-gradient(90deg,#d2613e 33%,#e0b446 33% 67%,#25816f 67%);width:42px;height:15px;transform:skew(-22deg);margin:0 10px 2px 3px}
+h1{margin:.4em 0;font-size:clamp(29px,4vw,44px);letter-spacing:-.05em;line-height:1.14}
+h2{font-size:clamp(19px,2.2vw,24px);margin:3px 0 8px;letter-spacing:-.04em}
+p{margin:5px 0 14px}
+.bar{margin-bottom:16px}
+.modes{margin-left:auto}
+button{color:inherit;background:#fffef8;border:1px solid #b4c0b7;box-shadow:0 2px 0 #b4c0b7;padding:9px 13px;border-radius:6px;font:600 14px system-ui;cursor:pointer;touch-action:manipulation}
+button:hover{background:#e8f3e9}
+button:active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{color:white;background:#146c60;border-color:#0d584d;box-shadow:0 2px 0 #0d584d}
+#stop{color:#a1371c}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,28%);align-items:start;gap:24px}
+.monitor{background:#193536;border-radius:14px;padding:clamp(10px,1.6vw,20px);box-shadow:inset 0 -5px #0e2424}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#080f14;image-rendering:pixelated}
+:focus-visible{outline:3px solid #d1622c;outline-offset:3px}
+canvas:focus{outline:2px solid #f0bc55;outline-offset:3px}
+footer{color:#d7eae4;margin-top:15px}
+#status{color:#f0bc55}
+aside{min-width:0}
+.tag{color:#11675c}
+.instructions{padding:14px 0 4px;border-block:1px solid #b4c0b7;margin-bottom:16px}
+.keys{display:grid;grid-template-columns:1.5fr 1fr 1.5fr 1fr;gap:7px;margin:9px 0 17px}
+.keys button{padding:7px 4px;min-width:37px;font:600 15px ui-monospace,monospace}
+.note{font-size:14px;color:#485f5a}
+details{border-top:1px solid #b4c0b7;padding:14px 0}
+details:first-of-type{margin-top:22px}
+summary{font-weight:650;cursor:pointer}
+pre{background:#efede3;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;font:13px/1.55 ui-monospace,monospace;max-height:60vh;overflow:auto}
+@media(max-width:750px){.workbench{grid-template-columns:100%;gap:16px}.modes{margin:4px 0 0;flex-basis:100%}main{padding-top:14px}button{padding:9px 11px}.keys button{min-height:40px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="mark">Brickwright</span><span class="tag">CrispBASIC CPC · 6128</span></header>
+<h1>Electron Starter</h1>
+<div class="bar">
+  <button id="en" lang="en">Start EN</button><button id="de" lang="de">Start DE</button>
+  <button id="stop">Stop</button>
+  <div class="modes"><button id="sound" aria-pressed="false">1× · Sound</button>
+    <button id="fast" aria-pressed="true">10× · Muted</button></div>
+</div>
+<div class="workbench">
+  <div class="monitor">
+    <canvas id="screen" width="768" height="544" tabindex="0" aria-label="CPC screen and keyboard"></canvas>
+    <footer><span>CPC 6128 · Z80</span><span id="status" role="status">Loading…</span></footer>
+  </div>
+  <aside>
+    <div class="tag" id="edition">CPC · EN</div>
+    <h2 id="program">INTRO</h2>
+    <p id="summary"></p>
+    <div class="instructions">
+      <p id="hint"></p>
+      <p id="keysHelp" class="note"></p>
+    </div>
+    <div id="focusHelp"></div>
+    <div class="keys">
+      <button data-key=" ">Space</button><button data-key="3">3</button><button data-key="Enter">Enter</button>
+      <button data-key="Q">Q</button><button data-key="A">A</button><button data-key="S">S</button>
+      <button data-key="P">P</button><button data-key="L">L</button>
+      <button data-key="ArrowLeft">←</button><button data-key="ArrowUp">↑</button>
+      <button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button>
+    </div>
+    <p id="scope" class="note"></p>
+  </aside>
+</div>
+<details><summary id="sourceTitle">BASIC source</summary>
+<p class="note" id="sourceHelp"></p><pre id="source"></pre><pre id="loader"></pre></details>
+<details><summary id="credits">Credits and licences</summary><pre id="notices"></pre></details>
+</main>
+<script type="module">
+const pack = /*CPC_PAYLOAD*/;
+const $ = id => document.getElementById(id);
+const screen = $('screen');
+const ctx = screen.getContext('2d', {alpha: false});
+const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+const moduleFrom = b64 => import('data:text/javascript;base64,' + b64);
+const held = new Map();
+const voices = new Set();
+let runtime, audio, nextSample = 0, session, clock, generation = 0, fast = true, language = 'en';
+const local = (en, de) => language === 'de' ? de : en;
+function labels () {
+    document.documentElement.lang = language;
+    $('stop').textContent = local('Stop', 'Stopp');
+    $('sound').textContent = local('1× · Sound', '1× · Ton');
+    $('fast').textContent = local('10× · Muted', '10× · Stumm');
+    $('credits').textContent = local('Credits and licences', 'Mitwirkende und Lizenzen');
+    $('sourceTitle').textContent = local('BASIC source', 'BASIC-Quelltext');
+    $('sourceHelp').textContent = local('The current listing and the BOOT program for the expanded memory.',
+        'Aktuelles Programm und BOOT für den Erweiterungsspeicher.');
+    $('focusHelp').textContent = local('Click the screen to type.', 'Zum Tippen ins Bild klicken.');
+    $('scope').textContent = local('Offline trial. Use 10× for slow redraws. Start resets the session. Progress lasts until you stop.',
+        'Offline-Test. Bei langsamem Bildaufbau 10× wählen. Start setzt die Sitzung zurück. Fortschritte bleiben bis zum Stopp erhalten.');
+    screen.setAttribute('aria-label', local('CPC screen and keyboard', 'CPC-Bildschirm und Tastatur'));
+    document.querySelector('[data-key=" "]').textContent = local('Space', 'Leer');
+    $('status').textContent = local('Booting…', 'Startet…');
+}
+function showProgram (name) {
+    language = name.slice(0, 2).toLowerCase();
+    const id = name.slice(2);
+    const {summary, controls, source} = pack.guide[name];
+    labels();
+    $('edition').textContent = 'CPC · ' + name.slice(0, 2);
+    $('program').textContent = id;
+    $('summary').textContent = summary;
+    $('source').textContent = source;
+    $('loader').textContent = pack.boot[language].source;
+    $('status').textContent = name.slice(0, 2) + ' · ' + id;
+    $('hint').textContent = id === 'INTRO' ?
+        local('Press Space to browse. Try 3 then Enter for PIANO.', 'Mit der Leertaste zur Auswahl. Für PIANO die 3 und Enter drücken.') :
+        id === 'PIANO' ? local('Play A and S. Press P for playback. Q returns to the menu.',
+            'A und S spielen. Mit P abspielen. Q öffnet das Menü.') : controls;
+    $('keysHelp').textContent = id === 'INTRO' ? controls :
+        local('Try Q to return. At a text prompt, press Enter too.', 'Mit Q zurück. Bei Texteingaben auch Enter drücken.');
+    if (['INTRO', 'PIANO', 'KEYBOARD'].includes(id)) {
+        $('keysHelp').textContent += local(' Use Home for Tab.', ' Für Tab die Taste Pos1 drücken.');
+    }
+    screen.dataset.program = name;
+}
+function release () {
+    for (const key of held.values()) session?.keyUp(key);
+    held.clear();
+}
+function tap (key) {
+    session?.keyDown(key);
+    session?.keyUp(key);
+}
+screen.onkeydown = e => {
+    if (!session || e.metaKey || e.altKey || e.ctrlKey || e.key === 'Tab') return;
+    if (e.key.length !== 1 && !['Backspace', 'Delete', 'Home', 'Escape', 'Enter'].includes(e.key) && !e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    // A normal tap lasts many emulated frames at 10x. Pulse it once to
+    // avoid accidental autorepeat while entering an activity number.
+    if (fast) tap(e.key);
+    else {
+        held.set(e.code || e.key, e.key);
+        session.keyDown(e.key);
+    }
+};
+screen.onkeyup = e => {
+    const code = e.code || e.key;
+    if (held.has(code)) session?.keyUp(held.get(code));
+    held.delete(code);
+};
+screen.onblur = release;
+window.addEventListener('blur', release);
+for (const button of document.querySelectorAll('[data-key]')) button.onclick = () => {
+    tap(button.dataset.key);
+    screen.focus({preventScroll: true});
+};
+function mute () {
+    for (const source of voices) source.stop();
+    voices.clear();
+    nextSample = 0;
+}
+function speed (quick) {
+    release();
+    mute();
+    fast = quick;
+    if (!fast) {
+        try {
+            audio ??= new AudioContext();
+            audio.resume().catch(() => speed(true));
+        } catch {
+            fast = true;
+            $('status').textContent = local('No audio', 'Kein Ton');
+        }
+    }
+    $('fast').setAttribute('aria-pressed', String(fast));
+    $('sound').setAttribute('aria-pressed', String(!fast));
+    screen.focus({preventScroll: true});
+}
+$('fast').onclick = () => speed(true);
+$('sound').onclick = () => speed(false);
+function play (core, handle) {
+    if (fast || !audio || audio.state !== 'running' || !session) return;
+    const n = core._bw_audio_count(handle);
+    if (!n || nextSample > audio.currentTime + 0.2) return;
+    const first = core._bw_audio_ptr(handle) >> 2;
+    const buffer = audio.createBuffer(1, n, 44100);
+    // Web Audio rejects resizable Wasm heap views in copyToChannel.
+    // TypedArray.set copies into the channel's own fixed backing store.
+    buffer.getChannelData(0).set(core.HEAPF32.subarray(first, first + n));
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    source.onended = () => voices.delete(source);
+    voices.add(source);
+    if (nextSample < audio.currentTime) nextSample = audio.currentTime + 0.04;
+    source.start(nextSample);
+    nextSample += buffer.duration;
+}
+function stop () {
+    generation++;
+    cancelAnimationFrame(clock);
+    release();
+    mute();
+    session?.stop();
+    session = null;
+    $('stop').disabled = true;
+    $('status').textContent = local('Stopped', 'Angehalten');
+    delete screen.dataset.program;
+}
+function fail (error) {
+    stop();
+    $('status').textContent = String(error.message || error);
+    console.error(error);
+}
+async function start (lang) {
+    stop();
+    const owner = generation;
+    language = lang;
+    labels();
+    $('stop').disabled = false;
+    screen.focus({preventScroll: true});
+    try {
+        const [{default: create}, {createRetroSession}] = await runtime;
+        if (owner !== generation) return;
+        // This Emscripten build ignores the wasmBinary option alone.
+        // Explicit instantiation avoids fetching a sibling .wasm on file URLs.
+        const wasmBinary = bytes(pack.wasm);
+        const compiled = await WebAssembly.compile(wasmBinary);
+        const core = await create({wasmBinary, instantiateWasm: (imports, receive) =>
+            receive(new WebAssembly.Instance(compiled, imports))});
+        if (owner !== generation) return;
+        const roms = {...pack.roms, os: bytes(pack.roms.os), basic: bytes(pack.roms.basic),
+            upper: pack.roms.upper.map(({slot, bytes: raw}) => ({slot, bytes: bytes(raw)}))};
+        const disk = new Map(Object.entries(pack.files).map(([name, data]) => [name, bytes(data)]));
+        disk.set('BOOT', bytes(pack.boot[lang].data));
+        const files = {get (name) {
+            if (Object.hasOwn(pack.guide, name)) showProgram(name);
+            return disk.get(name);
+        }, names: () => [...disk.keys()]};
+        let tick, paint = true;
+        const module = Object.create(core);
+        // Run all PAL frames, only copying the last image of a fast batch.
+        module._bw_rgba = h => paint ? core._bw_rgba(h) : 0;
+        module._bw_screen_width = h => paint ? core._bw_screen_width(h) : 0;
+        module._bw_audio_clear = h => { play(core, h); core._bw_audio_clear(h); };
+        const current = await createRetroSession({profile: 'crispbasic-cpc', source: '10 CHAIN "BOOT"',
+            files, roms, core: module, audio: false, schedule: fn => { tick = fn; return 1; }, unschedule () {},
+            onFrame ({width, height, pixels, aspect}) {
+                if (!width || owner !== generation) return;
+                if (screen.width !== width || screen.height !== height) {
+                    screen.width = width;
+                    screen.height = height;
+                }
+                screen.style.aspectRatio = String(aspect);
+                ctx.putImageData(new ImageData(pixels, width, height), 0, 0);
+            }});
+        if (owner !== generation) return current.stop();
+        session = current;
+        let before = performance.now(), debt = 0;
+        function frame (now) {
+            if (owner !== generation) return;
+            debt += Math.max(0, Math.min(40, now - before)) * (fast ? 10 : 1);
+            before = now;
+            try {
+                while (debt >= 20) {
+                    debt -= 20;
+                    paint = debt < 20;
+                    tick();
+                }
+                clock = requestAnimationFrame(frame);
+            } catch (error) { fail(error); }
+        }
+        clock = requestAnimationFrame(frame);
+    } catch (error) { if (owner === generation) fail(error); }
+}
+$('en').onclick = () => start('en');
+$('de').onclick = () => start('de');
+$('stop').onclick = stop;
+$('notices').textContent = pack.notices;
+window.addEventListener('pagehide', stop);
+runtime = Promise.all([moduleFrom(pack.glue), moduleFrom(pack.retro)]);
+start('en');
+</script>
+</body>
+</html>

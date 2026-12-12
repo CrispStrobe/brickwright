@@ -60,10 +60,10 @@ int main(void) {
 
 int main(void) {
     DIR_B = 0xff;           /* Make all eight port B pins outputs. */
-    PORT_B = 0x2a;          /* The debugger shows 00101010 on port B. */
+    PORT_B = 0x2a;          /* LEDs 1, 3 and 5 light on the Circuit bench. */
     for (;;) {}
 }
-`, {machines: ['w65c02']}),
+`, {machines: ['w65c02'], kind: 'circuit', circuitId: 'eater6502-blink'}),
     directC('esp8266-gpio5', 'Turn on ESP8266 GPIO5 from C', 'ESP8266 GPIO5 aus C einschalten', 'esp8266', `
 #include <Arduino.h>
 

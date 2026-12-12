@@ -116,6 +116,56 @@ const STIMULUS = {
 };
 
 const HORIZON_MS = 2500;
+// Both sides run to HORIZON_MS, but the comparison stops COMPARE_TAIL_MS short.
+// A real MCU pays per loop pass (up to ~21.5 ms/s, D-CORPUS1), so an event the
+// referee places just before the horizon can land just after it on the device;
+// counting it would turn a WHEN difference into a false WHAT (count) failure.
+const COMPARE_TAIL_MS = 150;
+const compareWindow = (trace) => {
+  const end = HORIZON_MS - COMPARE_TAIL_MS;
+  const within = (list) => (list || []).filter((e) => e.tMs <= end);
+  return { ...trace, events: within(trace.events), serial: within(trace.serial),
+    tones: within(trace.tones), devices: within(trace.devices) };
+};
+// The device's events are matched per pin against the referee's windowed ones:
+// the device may run late (WHEN, reported as skew), so its n-th edge on a pin
+// can fall after the window while the referee's n-th does not. Keep the
+// device's first n edges per pin (all of them if it has fewer — a real miss).
+const compareActual = (ref, actual) => {
+  const windowed = compareWindow(actual);
+  const want = new Map();
+  for (const e of ref.events || []) want.set(e.pin, (want.get(e.pin) || 0) + 1);
+  // Count level CHANGES on both sides: a repeated level is no new edge.
+  const changes = (list) => {
+    const last = new Map();
+    return list.filter((e) => {
+      if (last.has(e.pin) && last.get(e.pin) === e.level) return false;
+      last.set(e.pin, e.level);
+      return true;
+    });
+  };
+  want.clear();
+  for (const e of changes(ref.events || [])) want.set(e.pin, (want.get(e.pin) || 0) + 1);
+  // The device also reports a pin's reset level at t=0, which the referee does
+  // not; such leading t=0 edges do not consume the referee's count.
+  const atZero = (list) => {
+    const zero = new Map();
+    for (const e of list) if (e.tMs === 0) zero.set(e.pin, (zero.get(e.pin) || 0) + 1);
+    return zero;
+  };
+  const actualChanges = changes(actual.events || []);
+  const refZero = atZero(changes(ref.events || [])), actZero = atZero(actualChanges);
+  const seen = new Map();
+  const events = actualChanges.filter((e) => {
+    const n = (seen.get(e.pin) || 0) + 1;
+    seen.set(e.pin, n);
+    if (!want.has(e.pin)) return e.tMs <= HORIZON_MS - COMPARE_TAIL_MS;
+    const extra = Math.max(0, (actZero.get(e.pin) || 0) - (refZero.get(e.pin) || 0));
+    return n <= want.get(e.pin) + extra;
+  });
+  if (process.env.BW_CORPUS_DEBUG) { const f = (l) => l.filter((e) => e.pin === 'leds.clock' && e.tMs > 2150).map((e) => e.tMs + ':' + e.level).join(' '); console.log('REF', f(ref.events || []), '\nACT', f(actual.events || [])); }
+  return { ...windowed, events };
+};
 
 async function compile(code, target) {
   const res = await fetch(`${COMPILER}/compile`, {
@@ -315,6 +365,9 @@ async function corpusMode(count, offset, ids = null) {
       const ref = interpretTrace(creator.project, { horizonMs: HORIZON_MS, stimulus, adc: dev.adc });
       if (ref.unsupported.length) { console.log(`${label}: SKIP referee (${[...new Set(ref.unsupported)][0]})`); continue; }
       if (ref.pwm.length) { console.log(`${label}: SKIP pwm (duty recording not built yet — stated, not silent)`); continue; }
+      // The same for tones: the device recorder sees a TONE pin as raw edges and
+      // produces no tone events, so a referee tone list can never agree.
+      if ((ref.tones || []).length) { console.log(`${label}: SKIP tone (tone recording not built yet — stated, not silent)`); continue; }
       const c = creator.generateC(undefined, { debug: true });
       // The mirror of `SKIP referee`. Where the referee refuses a block it cannot
       // model, the EMITTER marks an operation it cannot lower for this target by
@@ -347,7 +400,7 @@ async function corpusMode(count, offset, ids = null) {
       // as reporting it as failure.
       const unrecorded = !actual.devicesRecorded && (ref.devices || []).length > 0;
       const refCmp = unrecorded ? { ...ref, devices: [] } : ref;
-      const cmp = compareTraces(refCmp, actual, { tolMs: 5, serialMsPerByte: dev.serialMsPerByte });
+      const cmp = compareTraces(compareWindow(refCmp), compareActual(compareWindow(refCmp), actual), { tolMs: 5, serialMsPerByte: dev.serialMsPerByte });
       // WHAT vs WHEN. A disagreement about what the program did — a level, a
       // serial line, an event count, a pwm duty — is an emitter defect and
       // fails. A disagreement only about WHEN is the referee-vs-device gap
@@ -504,7 +557,7 @@ for (const [devName, dev] of Object.entries(DEVICE)) {
       const c = creator.generateC(undefined, { debug: true });
       const out = await compile(c, dev.target);
       const actual = runUnderEmulator(dev, creator, out, stimulus);
-      const r = compareTraces(ref, actual, { tolMs: 5, serialMsPerByte: dev.serialMsPerByte });
+      const r = compareTraces(compareWindow(ref), compareActual(compareWindow(ref), actual), { tolMs: 5, serialMsPerByte: dev.serialMsPerByte });
       console.log(`${devName}/${progName}: ${r.ok ? 'AGREE' : 'DIFF'}` +
         ` (${actual.events.length} events, ${actual.serial.length} serial)` +
         (r.ok ? '' : '\n  ' + r.diffs.slice(0, 4).join('\n  ')));

@@ -2,6 +2,7 @@ import {prepareSource, SourceError} from './source.mjs';
 import {decodeInterpreterSource} from './detokenize.mjs';
 import {WASM_BACKEND, WASM_CAPABILITIES} from './wasm-capabilities.mjs';
 import {createSimulationHost, SimulationError} from './simulation-host.mjs';
+import {createWebAudioSoundPlayer} from './web-audio-sound.mjs';
 import {
     DEFAULT_SIMULATION_REQUESTS, MAX_SIMULATION_REQUESTS, SIMULATION_MODES,
     SIMULATION_ERROR_CODES, SIMULATION_LIMIT_CODES, validSimulationRequest, validSimulationValue
@@ -31,6 +32,35 @@ function simulationOptions(value) {
         throw new RangeError(`simulation.maxRequests must be an integer from 1 to ${MAX_SIMULATION_REQUESTS}`);
     }
     return Object.freeze({createHost, maxRequests});
+}
+
+// A sound record from the worker is plain scalar data; anything else is a
+// protocol failure, never something forwarded to a player or event callback.
+function validSoundRecord(record) {
+    if (!record || typeof record !== 'object' || !Number.isFinite(record.at) || record.at < 0) return false;
+    const byte = (value, minimum = 0, maximum = 255) => Number.isInteger(value) && value >= minimum && value <= maximum;
+    if (record.action === 'off') return Object.keys(record).length === 2;
+    if (record.action === 'flush') return Object.keys(record).length === 3 && byte(record.channel, 0, 3);
+    if (record.action !== 'note') return false;
+    const keys = ['action', 'channel', 'amplitude', 'pitch', 'duration', 'hold', 'sync', 'at'];
+    if (record.amplitude > 0) keys.push('envelope');
+    return Object.keys(record).length === keys.length && keys.every(key => key in record) &&
+        byte(record.channel, 0, 3) && byte(record.amplitude, -128, 127) && byte(record.pitch) &&
+        byte(record.duration) && typeof record.hold === 'boolean' && byte(record.sync, 0, 3) &&
+        (record.amplitude <= 0 || (Array.isArray(record.envelope) && record.envelope.length === 13 &&
+            record.envelope.every(value => byte(value, -128, 127))));
+}
+
+function soundOption(value) {
+    if (value === undefined || value === 'auto') {
+        // Browsers render through Web Audio; Node and workers only report events.
+        return typeof globalThis.AudioContext === 'function' || typeof globalThis.webkitAudioContext === 'function' ?
+            () => createWebAudioSoundPlayer() : null;
+    }
+    if (value === false || value === null) return null;
+    if (value && typeof value === 'object' && typeof value.handle === 'function') return () => value;
+    if (typeof value === 'function') return value;
+    throw new TypeError("sound must be 'auto', false, a player with handle(), or a player factory");
 }
 
 function positiveInteger(value, name) {
@@ -144,16 +174,17 @@ export class WasmSession {
     #disposed = false;
     #options;
     #capabilities;
+    #soundPlayer = null; // Created on the first note, shared by this session's runs.
 
     constructor({moduleURL = DEFAULT_MODULE_URL, workerURL = DEFAULT_WORKER_URL,
-        timeoutMs = 5000, maxOutputBytes = 1024 * 1024, onEvent, simulation} = {}) {
+        timeoutMs = 5000, maxOutputBytes = 1024 * 1024, onEvent, simulation, sound} = {}) {
         if (onEvent !== undefined && typeof onEvent !== 'function') throw new TypeError('onEvent must be a function');
         this.#options = {
             moduleURL: asURL(moduleURL, 'moduleURL'),
             workerURL: asURL(workerURL, 'workerURL'),
             timeoutMs: positiveInteger(timeoutMs, 'timeoutMs'),
             maxOutputBytes: positiveInteger(maxOutputBytes, 'maxOutputBytes'),
-            onEvent, simulation: simulationOptions(simulation)
+            onEvent, simulation: simulationOptions(simulation), sound: soundOption(sound)
         };
         this.#capabilities = this.#options.simulation ? Object.freeze({...WASM_CAPABILITIES,
             simulation: Object.freeze({...WASM_CAPABILITIES.simulation, enabled: true, basicBridge: true,
@@ -268,6 +299,9 @@ export class WasmSession {
             this.#stop(active, 'cancelled');
             await active.done;
         }
+        // Finite notes of a completed program may still ring out.
+        try { this.#soundPlayer?.release?.(); } catch { /* Best effort. */ }
+        this.#soundPlayer = null;
         this.#state = 'disposed';
     }
 
@@ -395,6 +429,24 @@ export class WasmSession {
                     this.#emit({type: 'output', bytes: accepted.slice()}, active);
                 }
                 if (event.bytes.length > remaining) this.#stop(active, 'output-limit');
+            } else if (event.type === 'sound') {
+                if (!validSoundRecord(event.sound)) { fail('Malformed WASM sound record'); return; }
+                const record = Object.freeze({...event.sound,
+                    ...(event.sound.envelope ? {envelope: Object.freeze(event.sound.envelope.slice())} : {})});
+                if (active.soundPlayer !== false) {
+                    try {
+                        if (!active.soundPlayer) {
+                            this.#soundPlayer ??= this.#options.sound?.() || null;
+                            active.soundPlayer = this.#soundPlayer || false;
+                            active.soundPlayer?.restart?.();
+                        }
+                        if (active.soundPlayer) active.soundPlayer.handle(record);
+                    } catch {
+                        // Audio output is best effort; it never changes program timing.
+                        active.soundPlayer = false;
+                    }
+                }
+                this.#emit({type: 'sound', sound: record}, active);
             } else if (event.type === 'input' && ['line', 'key'].includes(event.method)) {
                 this.#emit({type: 'input', method: event.method}, active);
             } else if (event.type === 'result' && ['completed', 'error', 'output-limit', 'host-error'].includes(event.status)) {
@@ -438,6 +490,10 @@ export class WasmSession {
         finally {
             clearTimeout(timer);
             signal?.removeEventListener('abort', abort);
+            // Cancellation, errors and timeouts silence the run's queued notes.
+            if (active.soundPlayer && active.reason) {
+                try { active.soundPlayer.stop?.(); } catch { /* Best effort. */ }
+            }
             active.simulationController?.abort();
             active.simulationPending = null;
             // Node's terminate() resolves only after the thread is gone.

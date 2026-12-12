@@ -1,0 +1,59 @@
+{
+ "name": "sdcc-6502-default-arena4352",
+ "label": "SDCC 4.5 mos6502 + crash workaround, --stack-auto, ARENA 4352 (9216 does not fit)",
+ "cpu": "6502",
+ "order": 17,
+ "baseline": false,
+ "builds": "yes",
+ "sizes": {
+  "modules": {
+   "fp": 7760,
+   "fpio": 4428,
+   "fmath": 4693,
+   "fconsts": 210,
+   "strs": 3541,
+   "expr": 4563,
+   "stmt": 4080,
+   "prog": 562,
+   "token": 5549,
+   "repl": 2113,
+   "out": 296,
+   "machine": 1868,
+   "hal_c64": 326
+  },
+  "total": 44428
+ },
+ "machine": "c64",
+ "suite": {
+  "pass": 21,
+  "total": 24,
+  "failed": [
+   "transcendental",
+   "strings",
+   "string-gc-big"
+  ]
+ },
+ "accuracy": {
+  "digits": {
+   "SIN": 8,
+   "COS": 8,
+   "SQR": 8.4,
+   "EXP": 8.1,
+   "LOG": 8.7
+  },
+  "identicalToHost": 300,
+  "lines": 300,
+  "expected": 300
+ },
+ "bench": {
+  "BM1": 10891694,
+  "BM2": 44584828,
+  "BM3": 121893925,
+  "BM4": 119110671,
+  "BM5": 121225450,
+  "BM6": 201901921,
+  "BM7": 347174297,
+  "BM8": 114476433
+ },
+ "cpuHz": 985248
+}

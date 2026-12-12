@@ -14,7 +14,7 @@
  * - Source-owned `diagnostics` use native lint markers. `revealDiagnostic`
  *   selects a current problem without changing the debugger's paused line.
  * - Theme follows `bw-circuit-theme` localStorage (light/dark).
- * - Language modes switch when the `lang` prop changes.
+ * - Language modes follow the editor language and eligible runtime profile.
  * - Auto-indent rule: increase indent after lines ending with a colon
  *   (pseudocode structural pattern).
  */
@@ -36,6 +36,7 @@ import {oneDark} from '@codemirror/theme-one-dark';
 import LatestLanguageRequest from './latest-language-request.js';
 import CodeMirrorLanguageServices from './codemirror-language-services.js';
 import {
+    codeMirrorMode,
     immediateCodeMirrorLanguage,
     loadDeferredCodeMirrorLanguage,
     plainTextLanguage
@@ -255,7 +256,8 @@ class CodeMirrorEditor extends React.Component {
 
     componentDidMount () {
         const dark = this._isDark();
-        const initialLanguage = immediateCodeMirrorLanguage(this.props.lang);
+        const mode = codeMirrorMode(this.props);
+        const initialLanguage = immediateCodeMirrorLanguage(mode);
         const extensions = [
             breakpointField,
             bindingField,
@@ -335,7 +337,7 @@ class CodeMirrorEditor extends React.Component {
         if (this.props.isVisible) activateUndoSurface('code');
 
         if (initialLanguage === undefined) {
-            this._languageRequest.select(this.props.lang);
+            this._languageRequest.select(mode);
         }
 
         window.addEventListener('bw-settings-change', this._onSettingsChange);
@@ -382,11 +384,18 @@ class CodeMirrorEditor extends React.Component {
 
         const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
             this.props.lang !== prevProps.lang;
-        const serviceChanged = ['language', 'runtime', 'profile', 'environment'].some(field =>
+        const serviceChanged = ['language', 'runtime', 'profile', 'environment', 'llvmManifest', 'llvmNavigation'].some(field =>
             this.props.languageServiceContext?.[field] !== prevProps.languageServiceContext?.[field]);
         this._editorServices.sync({closePopups: serviceChanged ||
             (sourceChanged && this.props.value === prevProps.value) ||
             this.props.isVisible !== prevProps.isVisible || this.props.readOnly !== prevProps.readOnly});
+        if (this._activePreview !== this._editorServices.preview) {
+            this._activePreview = this._editorServices.preview;
+            if (this._activePreview) {
+                this._previewToken?.focus();
+                this._previewToken?.scrollIntoView?.({block: 'center'});
+            }
+        }
         if (sourceChanged) {
             this._invalidateDiagnostics();
             if (diagnosticCount(this._view.state)) this._view.dispatch(setDiagnostics(this._view.state, []));
@@ -410,9 +419,9 @@ class CodeMirrorEditor extends React.Component {
             }
         }
 
-        // Language change
-        if (this.props.lang !== prevProps.lang) {
-            this._languageRequest.select(this.props.lang);
+        const mode = codeMirrorMode(this.props);
+        if (mode !== codeMirrorMode(prevProps)) {
+            this._languageRequest.select(mode);
         }
 
         if (Boolean(this.props.onBreakpointsChange) !== Boolean(prevProps.onBreakpointsChange)) {
@@ -466,7 +475,7 @@ class CodeMirrorEditor extends React.Component {
     runCommand (name) {
         // Tabs stay mounted when hidden. Never edit or focus an inactive editor.
         if (!this._view || this.props.isVisible === false) return false;
-        if (['complete', 'symbol-info', 'signature', 'outline', 'definition'].includes(name)) {
+        if (['complete', 'symbol-info', 'signature', 'outline', 'definition', 'definition-back', 'definition-forward'].includes(name)) {
             return this._editorServices.command(name);
         }
         const commands = {find: openSearchPanel, replace: openSearchPanel,
@@ -620,6 +629,9 @@ class CodeMirrorEditor extends React.Component {
         const de = String(this.props.locale || '').startsWith('de');
         const labels = de ? {
             tools: 'Sprachwerkzeuge', complete: 'Vervollständigen', info: 'Symbolinfo', signature: 'Parameter',
+            back: 'Zurück', forward: 'Vorwärts', inspect: 'Dateien untersuchen', remove: 'Dateien entfernen',
+            scope: 'Nur Symbolinfo und Definition bis zur nächsten Änderung. Die Dateien werden weder ausgeführt noch gespeichert.',
+            'invalid-files': 'Bitte kleine UTF-8-Quelldateien und Header mit eindeutigen Namen auswählen.',
             definition: 'Definition', outline: 'Gliederung', loading: 'Gliederung wird geladen …',
             empty: 'Keine unterstützten lokalen Symbole verfügbar.', line: 'Zeile', close: 'Schließen',
             parameter: 'Parameter', 'no-info': 'Für diese Position sind keine Symbolinformationen verfügbar.',
@@ -627,6 +639,9 @@ class CodeMirrorEditor extends React.Component {
             unavailable: 'Die Codehilfe ist nicht verfügbar. Erneut versuchen.'
         } : {
             tools: 'Language tools', complete: 'Complete', info: 'Symbol info', signature: 'Parameters',
+            back: 'Back', forward: 'Forward', inspect: 'Inspect files', remove: 'Remove files',
+            scope: 'Symbol info and definition only, until the next edit. These files are never run or saved.',
+            'invalid-files': 'Select small UTF-8 source files and headers with distinct names.',
             definition: 'Definition', outline: 'Outline', loading: 'Loading outline …',
             empty: 'No supported local symbols available.', line: 'Line', close: 'Close',
             parameter: 'Parameter', 'no-info': 'No symbol information is available at this position.',
@@ -635,6 +650,8 @@ class CodeMirrorEditor extends React.Component {
         };
         const button = {font: 'inherit', fontSize: 12, padding: '3px 7px', cursor: 'pointer'};
         const help = service.help?.value;
+        const nav = service.navigation;
+        const preview = nav?.preview;
         return <React.Fragment>
             <div data-testid="bw-code-language-tools" role="group" aria-label={labels.tools}
                 style={{display: 'flex', flexWrap: 'wrap', gap: 4, padding: '4px 6px', borderBottom: '1px solid #94a3b8'}}>
@@ -649,11 +666,47 @@ class CodeMirrorEditor extends React.Component {
                 {service.capabilities.includes('definition') ? <button type="button" style={button}
                     data-testid="bw-code-definition" title={`${labels.definition} (F12)`}
                     onClick={() => this.runCommand('definition')}>{labels.definition}</button> : null}
+                {nav ? <React.Fragment>
+                    <button type="button" style={button} disabled={!nav.back} data-testid="bw-code-definition-back"
+                        onClick={() => this.runCommand('definition-back')}>{labels.back}</button>
+                    <button type="button" style={button} disabled={!nav.forward} data-testid="bw-code-definition-forward"
+                        onClick={() => this.runCommand('definition-forward')}>{labels.forward}</button>
+                    <input type="file" hidden multiple accept=".c,.cc,.cpp,.h,.hh,.hpp"
+                        data-testid="bw-code-inspection-files" ref={node => { this._inspectionInput = node; }}
+                        onChange={event => {
+                            const files = Array.from(event.target.files || []);
+                            event.target.value = '';
+                            if (files.length) this._editorServices.inspect(files);
+                        }} />
+                    <button type="button" style={button} title={labels.scope} data-testid="bw-code-inspect"
+                        onClick={() => this._inspectionInput.click()}>{labels.inspect}</button>
+                    {nav.files.length ? <React.Fragment>
+                        <button type="button" style={button} onClick={() => this._editorServices.inspect(null)}>
+                            {labels.remove}</button>
+                        <small style={{overflowWrap: 'anywhere'}}>{nav.files.join(', ')} · {labels.scope}</small>
+                    </React.Fragment> : null}
+                </React.Fragment> : null}
                 {service.capabilities.includes('outline') ? <button type="button" style={button}
                     data-testid="bw-code-outline-toggle" aria-expanded={service.outlineOpen}
                     title={`${labels.outline} (Ctrl/Cmd+Shift+O)`}
                     onClick={() => this.runCommand('outline')}>{labels.outline}</button> : null}
             </div>
+            {preview ? <div data-testid="bw-code-definition-preview" role="region" aria-label={preview.file}
+                style={{maxHeight: '45%', overflow: 'auto', padding: 6, borderBottom: '1px solid #94a3b8'}}
+                onKeyDown={event => {
+                    if (event.key === 'Escape' || (event.altKey && event.key === 'ArrowLeft')) {
+                        event.preventDefault();
+                        this.runCommand('definition-back');
+                    } else if (event.altKey && event.key === 'ArrowRight' && nav.forward) {
+                        event.preventDefault();
+                        this.runCommand('definition-forward');
+                    }
+                }}>
+                <strong>{preview.file}</strong>
+                <pre style={{margin: 0}}>{nav.text.slice(0, preview.anchor)}<mark tabIndex={-1}
+                    ref={node => { this._previewToken = node; }}>{nav.text.slice(preview.anchor, preview.head)}</mark>{
+                    nav.text.slice(preview.head)}</pre>
+            </div> : null}
             {service.outlineOpen ? <div data-testid="bw-code-outline" role="region" aria-label={labels.outline}
                 style={{fontSize: 12, maxHeight: 160, overflow: 'auto', borderBottom: '1px solid #94a3b8'}}>
                 {service.loadingOutline ? <div role="status" style={{padding: 6}}>{labels.loading}</div> : null}
@@ -679,7 +732,11 @@ class CodeMirrorEditor extends React.Component {
                 <button type="button" style={{...button, float: 'right', marginLeft: 6}}
                     aria-label={labels.close} onClick={() => this._editorServices.dismissHelp()}>×</button>
                 {help ? <React.Fragment>
-                    {help.label || help.signature ? <div><code>{help.label || help.signature}</code></div> : null}
+                    {help.label || help.signature ? <div><code>{help.activeRange ? <React.Fragment>
+                        {help.label.slice(0, help.activeRange.from)}
+                        <mark>{help.label.slice(help.activeRange.from, help.activeRange.to)}</mark>
+                        {help.label.slice(help.activeRange.to)}
+                    </React.Fragment> : help.label || help.signature}</code></div> : null}
                     {help.parameters?.[help.activeParameter] ? <div><strong>{labels.parameter}{' '}
                         {help.activeParameter + 1}: {help.parameters[help.activeParameter]}</strong></div> : null}
                     {help.text ? <div style={{whiteSpace: 'pre-wrap'}}>{help.text}</div> : null}

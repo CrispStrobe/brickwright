@@ -80,6 +80,13 @@ test('a synchronous project save stop becomes visible in recorder controls even 
     assert.equal(find(c.render(), 'bw-sim-measurement-record-stop'), null);
     assert.ok(find(c.render(), 'bw-sim-measurement-record-start'));
 });
+test('manually stopping a measurement announces that the recording stopped', () => {
+    const c = make();
+    c.start();
+    c.stop();
+    const status = find(c.render(), 'bw-sim-measurement-recorder-status');
+    assert.equal(status?.props.children, 'Recording stopped');
+});
 test('actual inspector renders separate configured/solver masses, local tensor and static/replay availability', () => {
     let reads = 0;
     const d = {configuredMassKg: 0.003, solverMassKg: 0.02, centerOfMassWorld: [1, 2, 3], inertiaKgM2: [[0.1, 0, 0], [0, 0.2, 0], [0, 0, 0.3]],

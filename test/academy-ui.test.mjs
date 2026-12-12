@@ -36,7 +36,7 @@ const signatures = [
     'academyRecoveryIsCurrent (request) {', 'async previewAcademyRecovery (file) {',
     'cancelAcademyRecovery () {', 'applyAcademyRecovery () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'writeAutosave () {', 'async saveCodeFile () {',
-    'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'
+    'async run () {', 'stopCodeRun () {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));

@@ -8,6 +8,7 @@ import {createCrispBasicPackage, packageCrispBasic, CRISPBASIC_SOURCE_FILES} fro
 import {verifyCrispBasicProductionAssets} from '../scripts/verify-crispbasic-production-assets.mjs';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
 import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
+import {starterSource} from '../packages/crisp-basic/scripts/electron-starter-locale.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -29,6 +30,14 @@ async function fixture(t) {
     const destination = join(directory, 'static/crispbasic');
     const sources = new Set([...WASM_LOCAL_INPUTS, ...CRISPBASIC_SOURCE_FILES, 'package.json',
         'LICENSE', 'THIRD-PARTY-NOTICES.md']);
+    const starter = 'examples/electron-starter';
+    const {programs} = await readJSON(join(root, 'packages/crisp-basic', starter, 'manifest.json'));
+    sources.add(starter + '/manifest.json');
+    sources.add(starter + '/web/learning.mjs');
+    sources.add(starter + '/de/activities.json');
+    for (const {id} of programs) {
+        sources.add(starter + '/' + id + '.bas');
+    }
     for (const source of sources) {
         await write(packageRoot, source, await readFile(join(root, 'packages/crisp-basic', source)));
     }
@@ -53,6 +62,76 @@ async function fixture(t) {
     await write(packageRoot, '.build/wasm/build.json', JSON.stringify(build));
     return {packageRoot, destination, build, directory};
 }
+
+test('the relocated runtime includes a working mixed BASIC and 6502 worker with the CPU notice', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    assert.ok(manifest.files['src/assembler/bw-board/LICENSE']);
+    const compiled = await import(pathToFileURL(join(options.destination, 'src/assembler/compiled-session.mjs')).href);
+    assert.equal(typeof compiled.createCompiledElectronSession, 'function');
+    const url = pathToFileURL(join(options.destination, 'src/assembler/session.mjs'));
+    const {createAssemblySession} = await import(url.href);
+    const source = await readFile(join(root, 'packages/crisp-basic/examples/assembler/nmos6502/multiply.bas'), 'utf8');
+    const session = await createAssemblySession(source);
+    t.after(() => session.stop());
+    const stop = await session.resume('continue', {watches: [0x201f]});
+    assert.equal(stop.reason, 'write');
+    assert.equal(stop.memory[0x201f], 42);
+    assert.equal(stop.cycles, 63);
+    assert.equal((await session.resume('basic')).event.line, 23);
+});
+
+test('a relocated Electron worker renders a held-key scan and a watched screen write', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    assert.ok(manifest.files['src/assembler/bw-board/electron.js']);
+    assert.ok(manifest.files['src/assembler/electron-vdu.mjs']);
+    const {createAssemblySession} = await import(pathToFileURL(join(options.destination, 'src/assembler/session.mjs')).href);
+    const source = 'MODE 0:DIM c% 15:P%=c%:[OPT 2:LDA #&AA:STA &3000:RTS]:CALL c%:k%=INKEY(-66)';
+    const session = await createAssemblySession(source, {machine: 'electron'});
+    t.after(() => session.stop());
+    const stop = await session.resume('continue', {watches: [0x3000]});
+    assert.equal(stop.reason, 'write');
+    assert.equal(stop.memory[0x3000], 170);
+    assert.deepEqual([...stop.electron.pixels.slice(0, 8)], [7, 0, 7, 0, 7, 0, 7, 0]);
+    const end = await session.resume('continue', {keys: [-66]});
+    assert.equal(end.variables['k%'], -1);
+});
+
+test('a relocated live Electron resumes GET with sound and a display memory write', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    for (const feature of ['audio', 'keys', 'monitor']) {
+        assert.ok(manifest.files[`src/assembler/electron-${feature}.mjs`]);
+    }
+    const {createAssemblySession} = await import(pathToFileURL(join(options.destination, 'src/assembler/session.mjs')).href);
+    const source = 'MODE 0:k%=GET:SOUND 1,-12,k%,4:?&3000=k%';
+    const session = await createAssemblySession(source, {machine: 'electron', live: true});
+    t.after(() => session.stop());
+    assert.equal((await session.resume('continue')).reason, 'input');
+    const end = await session.resume('continue', {input: 'A'});
+    assert.equal(end.memory[0x3000], 65);
+    assert.equal(end.electron.heat[0], 1);
+    assert.equal(end.electron.sound.notes[0].pitch, 65);
+});
+
+test('relocated guest workers expose MOS text readback and the packaged compiler emits the Z80 ABI', async t => {
+    const options = await fixture(t);
+    const manifest = await packageCrispBasic(options);
+    assert.ok(manifest.files['src/assembler/mos.mjs']);
+    const {createAssemblySession} = await import(pathToFileURL(join(options.destination, 'src/assembler/session.mjs')).href);
+    const source = await readFile(join(root, 'packages/crisp-basic/examples/assembler/nmos6502/mos.bas'), 'utf8');
+    const session = await createAssemblySession(source);
+    t.after(() => session.stop());
+    const stop = await session.resume('continue', {addresses: [0xfff4]});
+    assert.equal(stop.screen.cells[2 * stop.screen.width + 5], 72);
+    assert.equal(stop.lastStep.service, 'OSBYTE');
+    const {compileSource} = await import(pathToFileURL(join(options.destination, 'browser.mjs')).href);
+    const basic = await readFile(join(root, 'packages/crisp-basic/examples/assembler/z80/real.bas'), 'utf8');
+    const built = compileSource(basic, {target: 'wasm32-brickwright', assembler: 'z80'});
+    assert.equal(built.metadata.assemblerABI, 3);
+    assert.match(built.c, /crispbasic_z80_v3/);
+});
 
 test('packaging produces a complete relocatable payload and a deterministic byte manifest', async t => {
     const options = await fixture(t);
@@ -230,4 +309,39 @@ test('production qualification refuses a stale build identity and a page without
         await assert.rejects(verifyCrispBasicProductionAssets(options),
             /Non-local production script|Unsafe production script|Expected the webpack production GUI entry/);
     }
+});
+
+test('clean web builds include the pinned interpreter, its audio modules and matching notices', async () => {
+    const {files, manifest} = await createCrispBasicPackage(undefined, {bundled: true});
+    for (const name of ['src/web-audio-sound.mjs', 'src/bbc-sound.mjs', 'src/wasm-worker.mjs',
+        'licenses/BBCSDL-LICENSE.txt', 'licenses/EMSCRIPTEN-LICENSE.txt']) {
+        assert.ok(manifest.files[name], name);
+    }
+    const listings = [...files.keys()].filter(name => name.startsWith('electron/') && name.endsWith('.bas'));
+    const help = JSON.parse(files.get('electron/controls.json'));
+    assert.equal(listings.length, 38);
+    assert.deepEqual(files.get('electron/learning.mjs'),
+        await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/web/learning.mjs')));
+    assert.deepEqual(Object.keys(help).sort(), listings.map(path => basename(path)).sort());
+    const intro = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/intro.bas'), 'utf8');
+    const piano = await readFile(join(root, 'packages/crisp-basic/examples/electron-starter/piano.bas'), 'utf8');
+    for (const language of ['en', 'de']) {
+        assert.equal(files.get('electron/intro-' + language + '.bas').toString('utf8'),
+            starterSource(intro, 'intro', language));
+        const source = files.get('electron/piano-' + language + '.bas').toString('utf8');
+        assert.equal(source, starterSource(piano, 'piano', language));
+        assert.match(source, /Rücktaste löscht/);
+    }
+    const record = JSON.parse(files.get('wasm/build.json'));
+    assert.equal(record.compilerCommand.executable, 'emcc');
+    assert.equal(record.moduleSha256, manifest.files['wasm/crispbasic.mjs'].sha256);
+    assert.equal(record.wasmSha256, manifest.files['wasm/crispbasic.wasm'].sha256);
+    const mod = await WebAssembly.compile(files.get('wasm/crispbasic.wasm'));
+    assert.ok(WebAssembly.Module.exports(mod).some(entry => entry.name === 'crisp_run'));
+});
+
+test('the bundled interpreter cannot mask an edited local C host', async t => {
+    const options = await fixture(t);
+    await write(options.packageRoot, 'wasm/crispbasic.c', 'stale host');
+    await assert.rejects(packageCrispBasic({...options, bundled: true}), /SHA-256 mismatch: wasm\/crispbasic.c/);
 });

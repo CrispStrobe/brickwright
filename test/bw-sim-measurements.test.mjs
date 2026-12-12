@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {OrthographicCamera} from 'three';
 import {createMeasurementReader, jointBinding, ropeBinding, measurementPresets} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/readings.js';
 import {measurementDefinitions} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/schema.js';
 import {placeMeasurementLabel} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/layout.js';
+import {createMeasurementOverlay} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/overlay.js';
 import {simLabRecord, simLabRecordFromText} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-persist.js';
 
 const fixture = () => {
@@ -87,5 +89,56 @@ test('readings on the same assembly remain individually legible and stay within 
     for (let i = 0; i < occupied.length; i++) {
         const a = occupied[i]; assert.ok(a.x >= 0 && a.x + a.w <= 400);
         for (const b of occupied.slice(i + 1)) assert.ok(a.y + a.h <= b.y || b.y + b.h <= a.y);
+    }
+});
+
+test('crowded labels near the bottom can stack upward inside the canvas', () => {
+    const occupied = [];
+    for (const text of ['Mass', 'Speed', 'Weight']) assert.ok(placeMeasurementLabel([50, 59], text, 140, 60, occupied));
+    assert.equal(occupied.length, 3);
+    for (const box of occupied) assert.ok(box.y >= 0 && box.y + box.h <= 60);
+});
+
+test('labels with no available vertical space do not add a clipped box', () => {
+    const occupied = [];
+    assert.equal(placeMeasurementLabel([0, 4], 'Mass', 36, 12, occupied), null);
+    assert.deepEqual(occupied, []);
+    assert.ok(placeMeasurementLabel([0, 4], 'Mass', 36, 20, occupied));
+    assert.equal(placeMeasurementLabel([0, 4], 'Speed', 36, 20, occupied), null);
+    assert.equal(occupied.length, 1);
+});
+
+test('offscreen measurements leave the canvas while lines crossing the viewport stay visible', () => {
+    const element = tag => {
+        const attrs = new Map();
+        return {
+            tag, children: [], style: {}, dataset: {},
+            appendChild (child) { this.children.push(child); child.parent = this; },
+            remove () { this.parent.children.splice(this.parent.children.indexOf(this), 1); },
+            getAttribute (name) { return attrs.get(name); },
+            setAttribute (name, value) { attrs.set(name, value); }
+        };
+    };
+    const container = element('div');
+    const previous = globalThis.document;
+    globalThis.document = {createElementNS: (_, tag) => element(tag)};
+    try {
+        const overlay = createMeasurementOverlay({container});
+        const [svg] = container.children;
+        const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+        camera.position.z = 2;
+        camera.updateMatrixWorld();
+        const row = {...def('distance'), available: true, source: 'part-origins', value: 4000, unit: 'mm'};
+        const update = points => overlay.update([{...row, points}], camera, 400, 200);
+        update([[-3, 0, 0], [-2, 0, 0]]);
+        assert.equal(svg.children.length, 0);
+        update([[-2, 0, 0], [2, 0, 0]]);
+        assert.equal(svg.children[0]?.children[0]?.tag, 'polyline');
+        update([[2, 0, 0], [3, 0, 0]]);
+        assert.equal(svg.children.length, 0);
+        overlay.dispose();
+    } finally {
+        if (previous === undefined) delete globalThis.document;
+        else globalThis.document = previous;
     }
 });

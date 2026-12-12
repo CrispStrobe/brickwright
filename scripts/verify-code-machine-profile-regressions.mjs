@@ -1,21 +1,26 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeAfterProjectLoad, openCodeDebugger, selectCodeLanguage, selectCodeMachine} from './lib-code-actions.mjs';
+import {clickPauseUnlessPaused} from './lib/debug-browser-controls.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url] = process.argv.slice(2);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const compilerUrl = 'https://stc-compiler.vercel.app/compile';
 const errors = [];
 const open = async () => {
     const page = await browser.newPage({viewport: {width: 1440, height: 900}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(20000);
     page.on('dialog', dialog => dialog.accept());
     page.on('pageerror', error => errors.push(error.message));
-    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-diagnostic-capture', '1');
+    });
     await page.goto(url);
-    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await openCodeAfterProjectLoad(page);
     return page;
 };
 const examples = async page => {
@@ -27,8 +32,7 @@ const examples = async page => {
 const selectMachine = async (page, machine) => {
     const picker = page.getByTestId('bw-device-select');
     if (await picker.locator(`option[value="${machine}"]`).isDisabled()) await picker.selectOption('__all_machines__');
-    await picker.selectOption(machine);
-    await page.waitForFunction(id => document.querySelector('[data-testid=bw-device-select]')?.value === id, machine);
+    await selectCodeMachine(page, machine);
 };
 const runDirectC = async page => {
     const choices = page.getByTestId('bw-code-primary-run-options');
@@ -36,7 +40,47 @@ const runDirectC = async page => {
     await page.getByTestId('bw-run-direct-c').click();
 };
 
+// Both compiler calls can take up to a minute. Check the actual build before
+// looking for its firmware, so a compiler failure doesn't look like a missing panel.
+const compile = async (page, target, run) => {
+    const [response] = await Promise.all([
+        page.waitForResponse(res => res.url() === compilerUrl &&
+            res.request().method() === 'POST', {timeout: 65000}),
+        run()
+    ]);
+    assert.equal(response.request().postDataJSON().target, target);
+    assert.ok(response.ok(), `${target} compiler HTTP ${response.status()}`);
+    const result = await response.json();
+    assert.equal(result.success, true, result.error);
+};
+const waitForFirmware = async page => {
+    const panel = page.locator('[data-debug-panel]:visible').first();
+    await panel.locator('xpath=self::*[@data-debug-phase="running" or @data-debug-phase="paused" or @data-debug-phase="error"]')
+        .waitFor({timeout: 60000});
+    assert.ok(['running', 'paused'].includes(await panel.getAttribute('data-debug-phase')), await panel.innerText());
+    await panel.locator('[data-firmware-chip]').waitFor();
+    return panel;
+};
+
 try {
+    const cpc = await open();
+    await selectCodeLanguage(cpc, '📺 BAS');
+    await selectMachine(cpc, 'cpc6128');
+    await cpc.getByTestId('bw-basic-profile').selectOption('cpcbasic');
+    await typeIntoEditor(cpc, '10 MODE 1\n20 PLOT 100,100,2\n30 PRINT "CPC DONE"\n40 END');
+    const cpcRun = cpc.locator('[data-code-split-action]')
+        .filter({has: cpc.getByTestId('bw-code-primary-run-options')}).getByRole('button');
+    await cpcRun.click();
+    await cpc.getByTestId('bw-basic-output').filter({hasText: 'CPC DONE'}).waitFor();
+    await cpcRun.and(cpc.locator(':enabled')).waitFor();
+    const cpcFace = cpc.getByTestId('bw-screen-face-cpc');
+    await cpcFace.getByTestId('bw-screen-face-canvas').waitFor();
+    assert.equal(await cpc.getByTestId('bw-cpcbasic-display').count(), 0);
+    await selectMachine(cpc, 'microbit');
+    await cpcFace.waitFor({state: 'detached'});
+    await cpc.close();
+    console.log('CPCBasic retains its Controller screen after END and clears it on a machine switch.');
+
     const basic = await open();
     await selectCodeLanguage(basic, '🔩 ASM');
     await typeIntoEditor(basic, 'nop');
@@ -65,11 +109,11 @@ try {
     await typeIntoEditor(stc, '#include <stdio.h>\nvoid main(void) {}');
     let letCompilerFinish;
     const held = new Promise(resolve => { letCompilerFinish = resolve; });
-    await stc.route('https://stc-compiler.vercel.app/compile', async route => {
+    await stc.route(compilerUrl, async route => {
         await held;
         await route.fulfill({json: {success: false, error: 'Test failure from old run'}}).catch(() => {});
     });
-    const requested = stc.waitForRequest(request => request.url() === 'https://stc-compiler.vercel.app/compile');
+    const requested = stc.waitForRequest(request => request.url() === compilerUrl);
     try {
         await runDirectC(stc);
         await requested;
@@ -105,10 +149,10 @@ try {
     await tinyExamples.getByRole('button', {name: 'Blink an LED on PB0', exact: true}).click();
     await tiny.locator('.cm-content').getByText(/void setup/).first().waitFor();
     await tiny.getByTestId('bw-run-arduino-sketch').click();
-    const tinyDebug = tiny.locator('[data-debug-panel]:visible').first();
-    await tinyDebug.locator('[data-firmware-chip]').waitFor();
-    await tiny.waitForFunction(() => ['running', 'paused'].includes(
-        document.querySelector('[data-debug-panel]')?.dataset.debugPhase));
+    // A visual sketch example runs live on its Circuit board (9009fdab3); the
+    // debugger dock stays off and the board owns the run.
+    await tiny.waitForFunction(() => Boolean(window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard));
+    await tiny.getByText('LIVE — emulator driving pins', {exact: false}).first().waitFor();
     await tiny.close();
     console.log(`ATtiny85 C exposes ${tinyCount} scoped examples and runs Blink an LED on PB0 from a fresh workspace.`);
 
@@ -120,21 +164,17 @@ try {
     await pa5.waitFor();
     assert.equal(await stmExamples.getByTestId('bw-catalog-item').count(), 12);
     await pa5.click();
-    await runDirectC(stm);
-    const panel = stm.locator('[data-debug-panel]:visible').first();
-    await panel.waitFor();
-    await stm.waitForFunction(() => {
-        const panel = document.querySelector('[data-debug-panel]');
-        return ['running', 'paused', 'error'].includes(panel?.dataset.debugPhase);
-    }, null, {timeout: 60000});
-    assert.notEqual(await panel.getAttribute('data-debug-phase'), 'error', await panel.innerText());
+    await compile(stm, 'stm32f030', () => runDirectC(stm));
+    const panel = await waitForFirmware(stm);
     const transport = panel.locator('[data-debug-transport]');
     assert.equal(await transport.evaluate(node => getComputedStyle(node).position), 'sticky');
     assert.equal(await transport.getByRole('button').count(), 6);
-    await transport.getByRole('button', {name: 'Pause', exact: true}).click();
+    await transport.getByRole('button', {name: 'Pause', exact: true}).evaluate(clickPauseUnlessPaused);
+    await panel.locator('xpath=self::*[@data-debug-phase="paused"]').waitFor();
     await panel.getByRole('button', {name: /Under the hood/}).click();
     assert.equal(await panel.locator('[data-debug-detail=memory]').evaluate(node => node.open), false);
     await panel.locator('[data-debug-detail=memory] > summary').click();
+    assert.equal(await panel.locator('[data-debug-detail=memory]').evaluate(node => node.open), true);
     await panel.getByText('Registers', {exact: true}).waitFor();
     await stm.close();
     console.log('STM32 C example ran in the Debugger, with sticky transport and collapsible inspection.');

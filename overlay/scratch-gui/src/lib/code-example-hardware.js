@@ -19,7 +19,7 @@ const microbit = [
     ['light', 'Use light to choose an icon', 'from microbit import *\nwhile True:\n    level = display.read_light_level()\n    display.show(Image.ASLEEP if level < 80 else Image.HAPPY)\n    sleep(200)'],
     ['shake', 'Count shakes', 'from microbit import *\nshakes = 0\ndisplay.show("0")\nwhile True:\n    if accelerometer.was_gesture("shake"):\n        shakes = (shakes + 1) % 10\n        display.show(str(shakes))\n    sleep(30)'],
     ['temperature', 'Read temperature on demand', 'from microbit import *\ndisplay.show("T")\nwhile True:\n    if button_a.was_pressed():\n        display.scroll(str(temperature()) + " C")\n    sleep(30)'],
-    ['pin-in', 'Read the edge connector', 'from microbit import *\npin0.set_pull(pin0.PULL_DOWN)\nwhile True:\n    display.set_pixel(2, 2, 9 * pin0.read_digital())\n    sleep(40)', 'circuit'],
+    ['pin-in', 'Light a pixel by touching P0', 'from microbit import *\nwhile True:\n    display.set_pixel(2, 2, 9 * pin0.is_touched())\n    sleep(40)'],
     ['button-counter', 'Count button A presses', 'from microbit import *\ncount = 0\ndisplay.show("0")\nwhile True:\n    count = (count + button_a.get_presses()) % 10\n    display.show(str(count))\n    sleep(100)'],
     ['fill-display', 'Fill the display one column at a time', 'from microbit import *\nfor x in range(5):\n    for y in range(5):\n        display.set_pixel(x, y, 3 + x)\n    sleep(150)'],
     ['pin-out', 'Pulse a digital output', 'from microbit import *\nfor pulse in range(5):\n    pin1.write_digital(1)\n    display.show(Image.DIAMOND)\n    sleep(250)\n    pin1.write_digital(0)\n    display.clear()\n    sleep(250)\nprint("Pulse train done")', 'circuit']
