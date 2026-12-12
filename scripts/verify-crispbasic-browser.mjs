@@ -249,7 +249,7 @@ test('real VDU output paints the mounted renderer and survives an identical seco
         // segment at pixel centre (80.5,190.5), away from its antialias edge.
         [...canvas.getContext('2d').getImageData(80, 190, 1, 1).data]);
     const colour = await pixel();
-    assert.deepEqual(colour, [255, 255, 255, 255], 'MODE 0 draws logical colour 1 as white');
+    assert.deepEqual(colour, [255, 0, 0, 255], 'MODE 2 draws logical colour 1 as red');
     const second = await runSource(page, source);
     assert.equal(second.raw, first.raw);
     assert.ok(second.runId > first.runId);

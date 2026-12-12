@@ -38,7 +38,7 @@ const methods = [
     'async runSpectrumBasic ({download = false} = {}) {',
     'async runMicrobitBasic ({download = false} = {}) {',
     'stopCodeRun () {',
-    'disposeCodeRun () {',
+    'disposeCodeRun ({retainBbcScreen = false} = {}) {',
     'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
     'preparePdp11DiskRequest () {',

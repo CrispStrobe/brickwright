@@ -122,20 +122,36 @@ every lesson choosing the expected profile and filename. The cap is now 120 s
 with the reason recorded beside it.
 Done when: the test passes in CI on a loaded runner. ✔ timeout raised.
 
+**B10 — CPC and C64 screen-face browser check.** Closed 2026-12-12.
+`scripts/verify-code-cpcbasic.mjs` now reads the Controller canvas or the
+inline canvas in an embedding. The packaged headless run checked graphics
+before INPUT, all 13 CPCBasic examples, and Code Run, Green Flag, Stop, and
+machine switching for the C64 and CrispBASIC CPC. A build that denies machine
+images reports a C64 media refusal if the runtime presents one. Bundled C64
+ROMs still run with networking blocked.
+
 ## C. Compiler routes for Arduino BASIC (stc-compiler)
 
-**C1 — Optional avr-gcc 13 with 64-bit doubles.**
+**C1 — Optional avr-gcc 10+ with 64-bit doubles.**
 avr-gcc 5.4.0, which stc-compiler vendors in `avr/`, predates `-mdouble=64`, so
-BBC BASIC's C99 output cannot be built for AVR anywhere today. Microchip's
-download is blocked to scripts, so build the toolchain in a Docker stage the
-way Cowgol already is.
-Steps: a bullseye stage building binutils 2.41 + avr-gcc 13 + avr-libc 2.1 into
-`avr64/`; a request option (`double: 64`, already sent as `-mdouble=64`) that
-selects it; the existing `avr/` untouched.
+BBC BASIC's C99 output cannot be built for AVR anywhere today.
+Routes checked on 2026-08-12:
+- Debian packages: dead end, as `scripts/fetch-avr-gcc.sh` already records —
+  bullseye ships 5.4.0, bookworm's build needs GLIBC_2.36, trixie's needs newer
+  than Vercel's Amazon Linux 2023 (2.34).
+- Microchip's `avr8-gnu-toolchain-3.7.0` tarball redirects and answers 403 to
+  scripts, with or without a browser User-Agent.
+- PlatformIO ships `toolchain-atmelavr 3.70300.220127` (avr-gcc 7.3.0, the first
+  with `-mdouble=64`) for `linux_x86_64`, but the registry refuses direct
+  downloads ("use PlatformIO Core", 403) and `pio pkg install -g -p` does not
+  resolve that name; the supported route is a PlatformIO project, which pulls
+  5.4.0 by default.
+So the remaining route is the repo's own pattern: build binutils + avr-gcc 13 +
+avr-libc in a bullseye Docker stage (as the Cowgol bundle already is) and vendor
+`avr64/`, then select it with a request option such as `-mdouble=64`.
 Done when: an actual BBC BASIC C99 listing with graphics compiles for
-`atmega328p` and `arduino-mega`, the HEX runs in Brickwright's avr8js and
-prints the expected output, and the build is reproducible (`avr64/.provenance`
-records versions and hashes).
+`atmega328p` and `arduino-mega`, the HEX runs in Brickwright's avr8js and prints
+the expected output, and `avr64/.provenance` records versions and hashes.
 
 **C2 — Enable the compiled-BASIC AVR route once C1 exists.**
 Set `BW_CRISPBASIC_AVR_ENDPOINT` (builds) and `BW_CRISPBASIC_AVR_BOARD_ENDPOINT`
