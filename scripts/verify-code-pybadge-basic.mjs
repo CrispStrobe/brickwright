@@ -52,10 +52,10 @@ try {
     await matrix.waitFor({state: 'detached'});
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker').getByText('Send a greeting over USB serial', {exact: true}).click();
-    await openCodeActions(page);
+    await page.getByTestId('bw-code-primary-download-options').selectOption('bw-basic-compile');
     const [download] = await Promise.all([
         page.waitForEvent('download'),
-        page.getByTestId('bw-basic-compile-menu').filter({hasText: 'Download C source for PyBadge'}).click()
+        page.getByRole('button', {name: 'Download C source for PyBadge', exact: true}).click()
     ]);
     assert.equal(download.suggestedFilename(), 'pybadge-basic.c');
     const downloaded = await readFile(await download.path(), 'utf8');
