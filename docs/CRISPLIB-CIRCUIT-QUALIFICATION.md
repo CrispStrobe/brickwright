@@ -777,6 +777,8 @@ button debounce, and measured the L293D forward, reverse, and brake
 intervals within 0.06 ms of the requested durations. Reset during forward
 drive returned the bridge to coast. The images use CrispLib `86a7ff9`,
 bw-board `ff6ce353`, and the LabWired WASM build from `fa992f35`.
+The application pins bw-board `9b1c1a10`, which synchronizes the nRF52833
+oracle fixture with the descriptor already used by the browser.
 
 ```sh
 node scripts/verify-crisplib-microbit-v2-gallery.mjs http://127.0.0.1:8621/
