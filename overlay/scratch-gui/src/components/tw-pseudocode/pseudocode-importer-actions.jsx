@@ -1777,6 +1777,12 @@ ${pseudo}`;
         }
         const warn = (out.dialect ? this.L.asmDialectUsed(out.dialect) : '') +
             (out.warnings.length ? this.L.asmWarnings(out.warnings) : '');
+        if (out.format === 'cpc-ram') {
+            if (!build.finish()) return;
+            this.setState({busy: false, asmListing: out.listing, asmLineMap: null});
+            setCircuitView({fullWidth: false, dock: 'controller'});
+            return this.runRetroMachine('crispbasic-cpc', undefined, {cpcAssembly: out.bytes});
+        }
         if (isSpectrumAssemblyTarget(device)) {
             try {
                 const {config, fetcher} = spectrumAssemblyMedia(device, out);
@@ -3850,7 +3856,7 @@ ${pseudo}`;
      * open ROMs, or a CPC 6128 on ROMs the user loaded. The program is typed
      * in through the machine's keyboard path and RUN; the screen takes keys.
      */
-    async runRetroMachine (profile, code) {
+    async runRetroMachine (profile, code, {cpcAssembly} = {}) {
         const spec = RETRO_PROFILES[profile];
         let roms = null;
         if (spec.machine === 'cpc6128' && !spec.open) {
@@ -3861,9 +3867,11 @@ ${pseudo}`;
             }
         }
         this.disposeCodeRun();
-        const request = {vm: this.props.vm, lang: 'basic', profile};
+        const lang = cpcAssembly ? 'asm' : 'basic';
+        const title = cpcAssembly ? 'Amstrad CPC 6128 · Z80' : this.basicProfileLabel(profile);
+        const request = {vm: this.props.vm, lang, profile};
         const owner = this.state.basicEdition;
-        const cpc = profile === 'crispbasic-cpc' && owner?.key === this.state.codeDocument?.generationOptions?.exampleId &&
+        const cpc = !cpcAssembly && profile === 'crispbasic-cpc' && owner?.key === this.state.codeDocument?.generationOptions?.exampleId &&
             !this.academyOwnsDocument() && owner?.cpc;
         const run = {request, session: null, controller: new AbortController()};
         this._retroSession = run;
@@ -3873,8 +3881,9 @@ ${pseudo}`;
         this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '', output: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, cpcFrame: null,
             status: pickLocale(this.props.locale) === 'de' ? 'Maschine startet…' : 'Starting the machine…',
-            codeRunLabel: this.basicProfileLabel(profile)});
-        recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: spec.machine, execution: 'chips'});
+            codeRunLabel: title});
+        recordDiagnostic('code', cpcAssembly ? 'ASM execution resolved' : 'BASIC execution resolved',
+            {profile, machine: spec.machine, execution: 'chips'});
         try {
             if (!cpc && !roms) {
                 roms = spec.machine === 'c64' ? await (spec.compact ? loadCompactC64Roms() : loadOpenC64Roms()) :
@@ -3891,7 +3900,7 @@ ${pseudo}`;
             // a single tap (press + release) so accelerated firmware never sees a held key.
             const held = new Map();
             const release = this._retroScreenRelease = window.bwMountScreenSession?.({
-                face, title: this.basicProfileLabel(profile), frames, keys: SCREEN_FACE_KEYS[face],
+                face, title, frames, keys: SCREEN_FACE_KEYS[face],
                 help: spec.machine === 'c64' ? (de ?
                     'Klicke auf den Bildschirm und tippe; Esc ist RUN/STOP, Bild-auf ist RESTORE. Joystick schaltet Pfeiltasten und Leertaste auf den Joystick (Port 2 oder 1).' :
                     'Click the screen and type; Esc is RUN/STOP, Page Up is RESTORE. Joystick turns the arrow keys and Space into the joystick (port 2 or 1).') :
@@ -3941,7 +3950,7 @@ ${pseudo}`;
                         if (owns()) document.querySelector('[data-testid="bw-screen-face"]')?.setAttribute('data-cpc-program', name);
                     }
                 })) :
-                await createRetroSession({profile, source: code, roms, onFrame});
+                await createRetroSession({profile, source: code, cpcAssembly, roms, onFrame});
             if (!owns()) {
                 session.stop();
                 return;

@@ -72,13 +72,13 @@ export {DOS_TOOLCHAINS, HOSTED_TOOLCHAINS, runDosToolchain,
 export {CPM_TOOLCHAINS, runCpmToolchain} from '../bw-debug/dos-toolchain-routes.js';
 
 /**
- * Targets assembled IN THE BROWSER. One entry, and it is a whitelist rather
+ * Targets assembled IN THE BROWSER. This is a whitelist rather
  * than a "not hosted" fallback on purpose: a device this file has never
  * heard of must go to the hosted service, which knows about devices this
  * file does not, rather than to an 8086 assembler that would read its 8051
  * source as garbage.
  */
-export const LOCAL_ASM_TARGETS = new Set(['i8086', 'riscv32']);
+export const LOCAL_ASM_TARGETS = new Set(['i8086', 'riscv32', 'cpc6128']);
 
 /**
  * A refusal with its route attached, so the tab can say WHERE a program was
@@ -864,7 +864,7 @@ export async function requestBasicBuild ({source, device}, seams = {}) {
  *   that throws, to prove an 8086 never reaches it). `assembleLocal`
  *   defaults to the same function the tab uses — see `assembleLocal8086`.
  * @returns {Promise<{bytes: Uint8Array, target: string, route: 'local'|'hosted',
- *   format: 'rom'|'com'|'exe', slotId: string, profile: string|null,
+ *   format: 'rom'|'com'|'exe'|'cpc-ram', slotId: string, profile: string|null,
  *   org: number|null, warnings: string[], listing: any}>}
  */
 export async function requestAssembly ({source, device, dialect = 'auto', signal}, seams = {}) {
@@ -874,9 +874,30 @@ export async function requestAssembly ({source, device, dialect = 'auto', signal
     // A dialect choice is an 8086 thing: sdas8051, ca65, sdasz80 and avr-as
     // each read one syntax. Asking a hosted target for NASM is refused by
     // name rather than silently ignored.
-    if (dialect !== 'auto' && !LOCAL_ASM_TARGETS.has(target)) {
+    if (dialect !== 'auto' && target !== 'i8086') {
         throw new AsmRouteError(`the ${dialect.toUpperCase()} dialect applies to the 8086 only; ${target} has one syntax`,
-            {route: 'hosted', target, reason: 'source'});
+            {route: asmRouteFor(target), target, reason: 'source'});
+    }
+
+    if (target === 'cpc6128') {
+        const {assembleCpcProgram} = await import('../bw-asm-cpc.js');
+        const compiler = seams.cpcCompiler ?? await import('../cowgol-wasm/client.js')
+            .then(({defaultCowgolLocalCompiler}) => defaultCowgolLocalCompiler());
+        if (!compiler) {
+            throw new AsmRouteError('The offline CPC assembler is unavailable.',
+                {route: 'local', target, reason: 'transport'});
+        }
+        try {
+            const out = await assembleCpcProgram(source, compiler, {signal});
+            signal?.throwIfAborted();
+            return {...out, target, route: 'local', format: 'cpc-ram', warnings: [], dialect: null};
+        } catch (error) {
+            signal?.throwIfAborted();
+            if (error.name === 'CowgolLocalUnavailable') {
+                throw new AsmRouteError(error.message, {route: 'local', target, reason: 'transport'});
+            }
+            throw new AsmRouteError(error.message, {route: 'local', target, reason: 'source'});
+        }
     }
 
     if (target === 'riscv32') {

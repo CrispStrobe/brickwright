@@ -465,6 +465,7 @@ export const asmBenchLabel = target => ({
 const asmRows = ({device, remoteToolchains}) => {
     if (!device) return [];
     const target = asmTargetForDevice(device);
+    if (target === CPC6128_DEVICE) return [run(target, 'Cowasm · CPC 6128', 'simulator')];
     const native = (cell('asm', device) || cell('asm', target))?.native;
     if (native?.status !== STATUS.SHIPPED) return [];
     const simulator = asmBenchLabel(target) || stcRunFor(target) || target === 'atmega328p' || armRunFor(target);
@@ -597,7 +598,8 @@ export function codeLanguageAvailable (lang, device, options) {
     if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) {
         return lang === 'basic' ? ackBasicAvailable(device, options) : ackAvailableRoutes(lang, device).length > 0;
     }
-    if (RETRO_BASIC_MACHINES.includes(device)) return lang === 'basic';
+    if (RETRO_BASIC_MACHINES.includes(device)) return lang === 'basic' ||
+        (device === CPC6128_DEVICE && lang === 'asm');
     if (Object.hasOwn(trainerLanguages, device)) {
         return lang === trainerLanguages[device] ||
             (lang === 'basic' && basicProfilesFor(device).length > 0);

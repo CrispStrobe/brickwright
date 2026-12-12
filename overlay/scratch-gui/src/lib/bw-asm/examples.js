@@ -42,6 +42,7 @@ import I8086_ALL, {I8086_EXAMPLES} from './examples-i8086.js';
 import AVR_TEACHING_EXAMPLES from './examples-avr.js';
 import STC8051_TEACHING_EXAMPLES from './examples-stc8051.js';
 import SPECTRUM from './examples-spectrum.js';
+import {CPC_SCREEN_MESSAGE} from './examples-cpc.js';
 import {isSpectrumAssemblyTarget} from './spectrum-assembly.js';
 
 /**
@@ -378,6 +379,7 @@ export function asmExamplesFor (device) {
     if (/^(eater6502|6502|w65c02)$/.test(d)) return EATER6502;
     if (isSpectrumAssemblyTarget(d)) return SPECTRUM;
     if (d === 'z80') return Z80;
+    if (d === 'cpc6128') return [CPC_SCREEN_MESSAGE];
     // The 8088 answers here too: same instruction set, same encodings, so
     // the same assembler and the same programs. Only the bus width differs,
     // and no source file can tell.

@@ -88,11 +88,12 @@ offered, and the audit is a checked-in table (`docs/generated/…`) whose test
 walks every pair.
 
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
-The CPC has CPCBasic, CrispBASIC CPC and Compact CPC, but no assembler route
-although bw-board carries a 696-encoding Z80 assembler (#864).
-Done when: the CPC device offers a Z80 ASM profile that assembles to a CPC
-binary, boots it on the 6128 in Code, and the example gallery has one listing
-that runs unchanged.
+The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
+The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
+on the open CPC 6128 firmware and streams the display to Controller. The Code
+examples picker includes **Print on the CPC screen**.
+The candidate passed the emulator tests and an offline Chromium worker probe.
+The packaged Code-to-Controller interaction still needs a browser check.
 
 **B7 — micro:bit BASIC profile wording.**
 The profile asks the user to open a wired circuit with one supported

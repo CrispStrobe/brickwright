@@ -8,6 +8,9 @@
 
 const C64 = 2;
 const CPC6128 = 1;
+// Ordinary 6128 RAM, clear of the BASIC startup program and firmware workspace.
+export const CPC_ASSEMBLY_ORIGIN = 0x8000;
+export const CPC_ASSEMBLY_CAPACITY = 0x2000;
 const FRAME_US = 20000;          // one PAL frame
 const BOOT_FRAMES = 150;         // both machines reach READY well within 3 s
 const MAX_LINE = 64;             // the CPC edit-line helper copies at most 64 chars
@@ -592,13 +595,18 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
  * Boot a machine, type the program in, RUN it and stream frames.
  * Returns {stop, keyDown, keyUp, promise}.
  */
-export async function createRetroSession ({profile, source, roms, onFrame, onStatus = () => {},
+export async function createRetroSession ({profile, source, cpcAssembly, roms, onFrame, onStatus = () => {},
     files = profile === 'crispbasic-cpc' || profile === 'compact-cpc' ? cpcFileStore() : null, audio = true,
     core: coreModule, now = null, schedule = fn => setInterval(fn, FRAME_US / 1000),
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
     if (!spec) throw new Error(`Unknown machine profile ${profile}`);
-    const lines = basicLines(source, spec.machine, {keyboard: Boolean(spec.open), keepCase: Boolean(spec.compact)});
+    if (cpcAssembly !== undefined && (profile !== 'crispbasic-cpc' || source !== undefined ||
+        !(cpcAssembly instanceof Uint8Array) || !cpcAssembly.length || cpcAssembly.length > CPC_ASSEMBLY_CAPACITY)) {
+        throw new Error('The open CPC needs a nonempty assembly image that fits in &8000–&9FFF.');
+    }
+    const listing = cpcAssembly ? `10 CALL &${CPC_ASSEMBLY_ORIGIN.toString(16)}` : source;
+    const lines = basicLines(listing, spec.machine, {keyboard: Boolean(spec.open), keepCase: Boolean(spec.compact)});
     const M = coreModule || await loadChipsCore();
     const copy = bytes => {
         if (!bytes || !bytes.length) return [0, 0];
@@ -715,6 +723,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     const clock = now || (() => frameNo * FRAME_US / 1000);
     onStatus('boot');
     run(BOOT_FRAMES);
+    if (cpcAssembly) cpcAssembly.forEach((value, offset) => wr(CPC_ASSEMBLY_ORIGIN + offset, value));
     frame();
     onStatus('typing');
     // Type the listing through the machine's own input path, faster than

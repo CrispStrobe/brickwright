@@ -7,6 +7,7 @@ export const asmEditorProfiles = Object.freeze([
     {id: 'i8086', device: 'i8086', label: '8086 · MASM / NASM'},
     {id: 'riscv32', device: 'riscv32', label: 'RISC-V · RV32IM'},
     {id: 'eater6502', device: 'eater6502', label: 'Ben Eater 6502 · ca65'},
+    {id: 'cpc6128', device: 'cpc6128', label: 'Amstrad CPC 6128 · Z80'},
     {id: 'z80', device: 'z80', label: 'Z80 · sdasz80'},
     {id: 'zx48', device: 'zx48', label: 'ZX Spectrum 48K · sdasz80'},
     {id: 'zx128', device: 'zx128', label: 'ZX Spectrum 128K · sdasz80'},
