@@ -142,6 +142,96 @@ test('a refused CPC upper ROM releases its buffer and machine', async () => {
     assert.deepEqual(destroyed, [1]);
 });
 
+function failureFixture () {
+    const released = {machine: [], timers: [], pointers: []};
+    let frameTick, ticks = 0;
+    const core = {
+        HEAPU8: new Uint8Array(8),
+        _malloc: () => 4,
+        _free: pointer => released.pointers.push(pointer),
+        _bw_create: () => 1,
+        _bw_destroy: handle => released.machine.push(handle),
+        _bw_exec: () => { ticks++; },
+        _bw_mem_read: () => 0,
+        _bw_mem_write () {},
+        _bw_audio_clear () {},
+        _bw_key_down () {},
+        _bw_key_up () {},
+        _bw_rgba: () => 0,
+        _bw_screen_width: () => 1,
+        _bw_screen_height: () => 1
+    };
+    return {
+        core, released,
+        launch: options => createRetroSession({
+            core, profile: 'crispbasic-cpc', source: '10 END', roms: {}, audio: false,
+            schedule: callback => { frameTick = callback; return 42; },
+            unschedule: timer => released.timers.push(timer),
+            ...options
+        }),
+        tick: () => frameTick(),
+        ticks: () => ticks
+    };
+}
+
+test('failed retro startup releases its machine before rejecting', async () => {
+    const error = new Error('test startup failure');
+    for (const options of [{onFrame: () => { throw error; }}, {schedule: () => { throw error; }}]) {
+        const f = failureFixture();
+        await assert.rejects(f.launch(options), failure => failure === error);
+        assert.deepEqual(f.released.machine, [1]);
+        assert.deepEqual(f.released.timers, []);
+    }
+});
+
+test('failed retro audio startup releases the audio context and the machine', async () => {
+    const f = failureFixture();
+    const error = new Error('test audio startup failure');
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext');
+    let closed = 0;
+    Object.defineProperty(globalThis, 'AudioContext', {configurable: true, value: class {
+        createScriptProcessor () { throw error; }
+        close () { closed++; return Promise.resolve(); }
+    }});
+    try {
+        await assert.rejects(f.launch({audio: true}), failure => failure === error);
+        assert.equal(closed, 1);
+        assert.deepEqual(f.released.machine, [1]);
+    } finally {
+        if (original) Object.defineProperty(globalThis, 'AudioContext', original);
+        else delete globalThis.AudioContext;
+    }
+});
+
+test('failed C64 quickload releases the temporary image and the machine', async () => {
+    const f = failureFixture();
+    const error = new Error('test quickload failure');
+    f.core._bw_quickload = () => { throw error; };
+    await assert.rejects(f.launch({profile: 'c64-basic', roms: {prg: Uint8Array.of(42)}}),
+        failure => failure === error);
+    assert.deepEqual(f.released.pointers, [4]);
+    assert.deepEqual(f.released.machine, [1]);
+});
+
+test('a failed retro frame ends the session without scheduling more work', async () => {
+    const f = failureFixture();
+    const error = new Error('test frame failure');
+    let ready = false;
+    const session = await f.launch({onFrame: () => { if (ready) throw error; }});
+    ready = true;
+    assert.doesNotThrow(() => f.tick());
+    await assert.rejects(session.promise, failure => failure === error);
+    assert.deepEqual(f.released.timers, [42]);
+    assert.deepEqual(f.released.machine, [1]);
+    const stoppedAt = f.ticks();
+    f.tick();
+    session.stop();
+    assert.equal(f.ticks(), stoppedAt);
+    assert.equal(session.peek(0x8000), undefined);
+    assert.equal(session.screen(0xC000), undefined);
+    assert.deepEqual(f.released.machine, [1]);
+});
+
 test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();

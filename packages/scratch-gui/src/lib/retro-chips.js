@@ -476,18 +476,28 @@ function createAudioOut (sampleRate) {
     let read = 0, write = 0;
     const step = sampleRate / ctx.sampleRate;
     let frac = 0;
-    const node = ctx.createScriptProcessor(2048, 0, 1);
-    node.onaudioprocess = event => {
-        const out = event.outputBuffer.getChannelData(0);
-        for (let i = 0; i < out.length; i++) {
-            if (read === write) { out[i] = 0; continue; }
-            out[i] = ring[read];
-            frac += step;
-            while (frac >= 1 && read !== write) { read = (read + 1) & mask; frac -= 1; }
-        }
+    let node;
+    const close = () => {
+        try { node?.disconnect(); } catch { /* Already disconnected. */ }
+        try { ctx.close()?.catch(() => {}); } catch { /* Already closed. */ }
     };
-    node.connect(ctx.destination);
-    ctx.resume?.();
+    try {
+        node = ctx.createScriptProcessor(2048, 0, 1);
+        node.onaudioprocess = event => {
+            const out = event.outputBuffer.getChannelData(0);
+            for (let i = 0; i < out.length; i++) {
+                if (read === write) { out[i] = 0; continue; }
+                out[i] = ring[read];
+                frac += step;
+                while (frac >= 1 && read !== write) { read = (read + 1) & mask; frac -= 1; }
+            }
+        };
+        node.connect(ctx.destination);
+        ctx.resume?.()?.catch(() => {});
+    } catch (error) {
+        close();
+        throw error;
+    }
     return {
         push (samples) {
             for (let i = 0; i < samples.length; i++) {
@@ -496,7 +506,7 @@ function createAudioOut (sampleRate) {
                 if (write === read) read = (read + 1) & mask;   // drop the oldest
             }
         },
-        close () { try { node.disconnect(); ctx.close(); } catch { /* already closed */ } }
+        close
     };
 }
 
@@ -593,7 +603,7 @@ export function basicLines (source, machine, {keyboard = false, keepCase = false
 
 /**
  * Boot a machine, type the program in, RUN it and stream frames.
- * Returns {stop, keyDown, keyUp, promise}.
+ * Returns {stop, keyDown, keyUp, promise}. The promise rejects if a scheduled frame fails.
  */
 export async function createRetroSession ({profile, source, cpcAssembly, roms, onFrame, onStatus = () => {},
     files = profile === 'crispbasic-cpc' || profile === 'compact-cpc' ? cpcFileStore() : null, audio = true,
@@ -611,26 +621,38 @@ export async function createRetroSession ({profile, source, cpcAssembly, roms, o
     const copy = bytes => {
         if (!bytes || !bytes.length) return [0, 0];
         const ptr = M._malloc(bytes.length);
-        M.HEAPU8.set(bytes, ptr);
-        return [ptr, bytes.length];
+        if (!ptr) throw new Error('Could not allocate emulator memory.');
+        try {
+            M.HEAPU8.set(bytes, ptr);
+            return [ptr, bytes.length];
+        } catch (error) {
+            M._free(ptr);
+            throw error;
+        }
+    };
+    const withBytes = (bytes, use) => {
+        const [ptr, size] = copy(bytes);
+        try { return use(ptr, size); }
+        finally { if (ptr) M._free(ptr); }
     };
     const c64 = spec.machine === 'c64';
     const parts = c64 ? [roms.kernal, roms.basic, roms.chars] : [roms.os, roms.basic, roms.amsdos];
-    const ptrs = parts.map(copy);
-    const handle = M._bw_create(c64 ? C64 : CPC6128, ...ptrs.flat(), 44100);
-    for (const [ptr] of ptrs) if (ptr) M._free(ptr);
+    const ptrs = [];
+    let handle;
+    try {
+        for (const bytes of parts) ptrs.push(copy(bytes));
+        handle = M._bw_create(c64 ? C64 : CPC6128, ...ptrs.flat(), 44100);
+    } finally {
+        for (const [ptr] of ptrs) if (ptr) M._free(ptr);
+    }
     if (!handle) {
         const detail = M.UTF8ToString(M._bw_last_error());
         throw detail ? new Error(detail) : retroError('noStart');
     }
     try {
         for (const {slot, bytes} of c64 ? [] : roms.upper || []) {
-            const [ptr, size] = copy(bytes);
-            try {
-                if (!M._bw_cpc_set_upper_rom(handle, slot, ptr, size)) throw retroError('upperRom', slot);
-            } finally {
-                if (ptr) M._free(ptr);
-            }
+            const loaded = withBytes(bytes, (ptr, size) => M._bw_cpc_set_upper_rom(handle, slot, ptr, size));
+            if (!loaded) throw retroError('upperRom', slot);
         }
     } catch (error) {
         M._bw_destroy(handle);
@@ -677,8 +699,8 @@ export async function createRetroSession ({profile, source, cpcAssembly, roms, o
         joy[port] = mask & 0x1F;
         M._bw_joystick(handle, joy[1], joy[2]);
     };
-    let finish;
-    const promise = new Promise(resolve => { finish = resolve; });
+    let finish, reject;
+    const promise = new Promise((resolve, onError) => { finish = resolve; reject = onError; });
     const frame = () => {
         const ptr = M._bw_rgba(handle);
         const width = M._bw_screen_width(handle);
@@ -695,7 +717,7 @@ export async function createRetroSession ({profile, source, cpcAssembly, roms, o
         ...(roms.basic && profile === 'crispbasic-cpc' ? [roms.hostBlock ?? CPC_HOST_BLOCK] : []),
         roms.fileBlock ?? CPC_FILE_BLOCK
     ];
-    const speaker = audio ? createAudioOut(44100) : null;
+    let speaker = null;
     const run = frames => {
         for (let i = 0; i < frames; i++) {
             pumpKeys();
@@ -710,93 +732,112 @@ export async function createRetroSession ({profile, source, cpcAssembly, roms, o
         }
         M._bw_audio_clear(handle);
     };
-    const stop = reason => {
-        if (stopped) return;
+    const release = () => {
+        if (stopped) return false;
         stopped = true;
-        if (timer !== null) unschedule(timer);
-        speaker?.close();
-        M._bw_destroy(handle);
-        finish(reason || 'stopped');
+        try {
+            if (timer !== null) unschedule(timer);
+        } finally {
+            try { speaker?.close(); }
+            finally { M._bw_destroy(handle); }
+        }
+        return true;
+    };
+    const releaseAfterFailure = () => {
+        try { release(); } catch { /* Keep the original error. */ }
+    };
+    const tick = () => {
+        if (stopped) return;
+        try {
+            run(1);
+            frame();
+        } catch (error) {
+            releaseAfterFailure();
+            reject(error);
+        }
     };
 
-    // Typing timeouts count emulated time (frames), so a loaded host only slows them down.
-    const clock = now || (() => frameNo * FRAME_US / 1000);
-    onStatus('boot');
-    run(BOOT_FRAMES);
-    if (cpcAssembly) cpcAssembly.forEach((value, offset) => wr(CPC_ASSEMBLY_ORIGIN + offset, value));
-    frame();
-    onStatus('typing');
-    // Type the listing through the machine's own input path, faster than
-    // real time, then RUN it.
-    const typed = [...lines, 'RUN'];
-    if (c64 && roms.prg) {
-        // CrispBASIC Compact: load the program at $0801 and RUN it from
-        // Pascual's BASIC (its stub SYSes into the interpreter).
-        const [ptr, size] = copy(roms.prg);
-        const loaded = M._bw_quickload(handle, ptr, size, 0);
-        M._free(ptr);
-        if (!loaded) throw new Error('CrispBASIC Compact could not be loaded.');
-        M._bw_c64_basic_run(handle);
-        run(25);
-    }
-    if (c64) {
-        const bytes = [];
-        for (const line of typed) {
-            if (spec.compact) bytes.push(...compactC64Bytes(line));
-            else bytes.push(...c64TypedLine(line));
-            bytes.push(0x0D);
-        }
-        let at = 0;
-        const started = clock();
-        while (at < bytes.length && !stopped) {
-            if (M._bw_mem_read(handle, 0xC6) === 0) {
-                // Compact reads a whole line through CHRIN: one line per fill.
-                const end = spec.compact ? bytes.indexOf(0x0D, at) + 1 : at + 10;
-                const chunk = bytes.slice(at, Math.min(at + 10, end || at + 10));
-                chunk.forEach((value, i) => M._bw_mem_write(handle, 0x0277 + i, value));
-                M._bw_mem_write(handle, 0xC6, chunk.length);
-                at += chunk.length;
-            }
-            run(1);
-            if (clock() - started > 20000 + 20 * bytes.length) throw retroError('typingTimeout');
-        }
-    } else if (spec.open) {
-        // The open firmware reads the keyboard matrix, so type key by key;
-        // it reports a key once it has stayed down across a 300 Hz tick.
-        // Scripted keys need one frame down (several firmware ticks); the
-        // gap before the next key stays, so doubled letters survive.
-        holdFrames = 1;
-        const started = clock();
-        const budget = 20000 + 100 * typed.join('').length;
-        for (const line of typed) {
-            for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
-                if (stopped) break;
-                keyQueue.push({code, down: true}, {code, down: false});
-                while (keyQueue.length && !stopped) run(1);
-            }
-            run(2);
-            if (clock() - started > budget) throw retroError('cpcTypingTimeout');
-        }
-        holdFrames = KEY_HOLD_FRAMES;
-    } else {
-        for (const line of typed) {
-            const text = new TextEncoder().encode(`${line}\0`);
-            const [ptr] = copy(text);
-            M._bw_cpc_basic_command(handle, ptr);
-            M._free(ptr);
-            run(4);
-        }
-    }
-    onStatus('running');
-    frame();
-    timer = schedule(() => {
-        if (stopped) return;
-        run(1);
+    try {
+        speaker = audio ? createAudioOut(44100) : null;
+        // Typing timeouts count emulated time (frames), so a loaded host only slows them down.
+        const clock = now || (() => frameNo * FRAME_US / 1000);
+        onStatus('boot');
+        run(BOOT_FRAMES);
+        if (cpcAssembly) cpcAssembly.forEach((value, offset) => wr(CPC_ASSEMBLY_ORIGIN + offset, value));
         frame();
-    });
+        onStatus('typing');
+        // Type the listing through the machine's own input path, faster than
+        // real time, then RUN it.
+        const typed = [...lines, 'RUN'];
+        if (c64 && roms.prg) {
+            // CrispBASIC Compact: load the program at $0801 and RUN it from
+            // Pascual's BASIC (its stub SYSes into the interpreter).
+            const loaded = withBytes(roms.prg, (ptr, size) => M._bw_quickload(handle, ptr, size, 0));
+            if (!loaded) throw new Error('CrispBASIC Compact could not be loaded.');
+            M._bw_c64_basic_run(handle);
+            run(25);
+        }
+        if (c64) {
+            const bytes = [];
+            for (const line of typed) {
+                if (spec.compact) bytes.push(...compactC64Bytes(line));
+                else bytes.push(...c64TypedLine(line));
+                bytes.push(0x0D);
+            }
+            let at = 0;
+            const started = clock();
+            while (at < bytes.length && !stopped) {
+                if (M._bw_mem_read(handle, 0xC6) === 0) {
+                    // Compact reads a whole line through CHRIN: one line per fill.
+                    const end = spec.compact ? bytes.indexOf(0x0D, at) + 1 : at + 10;
+                    const chunk = bytes.slice(at, Math.min(at + 10, end || at + 10));
+                    chunk.forEach((value, i) => M._bw_mem_write(handle, 0x0277 + i, value));
+                    M._bw_mem_write(handle, 0xC6, chunk.length);
+                    at += chunk.length;
+                }
+                run(1);
+                if (clock() - started > 20000 + 20 * bytes.length) throw retroError('typingTimeout');
+            }
+        } else if (spec.open) {
+            // The open firmware reads the keyboard matrix, so type key by key;
+            // it reports a key once it has stayed down across a 300 Hz tick.
+            // Scripted keys need one frame down (several firmware ticks); the
+            // gap before the next key stays, so doubled letters survive.
+            holdFrames = 1;
+            const started = clock();
+            const budget = 20000 + 100 * typed.join('').length;
+            for (const line of typed) {
+                for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
+                    if (stopped) break;
+                    keyQueue.push({code, down: true}, {code, down: false});
+                    while (keyQueue.length && !stopped) run(1);
+                }
+                run(2);
+                if (clock() - started > budget) throw retroError('cpcTypingTimeout');
+            }
+            holdFrames = KEY_HOLD_FRAMES;
+        } else {
+            for (const line of typed) {
+                const text = new TextEncoder().encode(`${line}\0`);
+                withBytes(text, ptr => M._bw_cpc_basic_command(handle, ptr));
+                run(4);
+            }
+        }
+        onStatus('running');
+        frame();
+        timer = schedule(tick);
+        // An injected scheduler may call the first tick before returning its timer.
+        if (stopped && timer !== null) unschedule(timer);
+    } catch (error) {
+        releaseAfterFailure();
+        throw error;
+    }
     return {
         promise,
-        stop: () => stop('stopped'),
+        stop () {
+            try { if (release()) finish('stopped'); }
+            catch (error) { reject(error); }
+        },
         keyDown: key => {
             const code = chipsKeyCode(key, spec.machine);
             if (code !== null && !stopped) keyQueue.push({code, down: true});
@@ -808,9 +849,9 @@ export async function createRetroSession ({profile, source, cpcAssembly, roms, o
         /** Set the joystick on `port` (C64: 2 or 1; CPC: 1) to a JOYSTICK bit mask. */
         joystick: setJoystick,
         joystickPorts: joystickPorts(spec.machine),
-        peek: address => M._bw_mem_read(handle, address),
+        peek: address => stopped ? undefined : rd(address),
         // CPC screen memory (&C000-&FFFF, RAM bank 3) as stored, also while an
         // upper ROM covers it for the CPU
-        screen: address => M.HEAPU8[M._bw_ram_ptr(handle) + 3 * 0x4000 + (address - 0xC000)]
+        screen: address => stopped ? undefined : M.HEAPU8[M._bw_ram_ptr(handle) + 3 * 0x4000 + (address - 0xC000)]
     };
 }
