@@ -42,7 +42,7 @@ const workerSource = () => createCpcBasicWorkerSource('https://brickwright.test/
     return {ok: true, text: () => readFile(new URL(url.pathname.split('/').at(-1), root), 'utf8')};
 });
 
-async function runBasic (code, answers = []) {
+async function runBasic (code, answers = [], onMessage) {
     const source = await workerSource();
     const messages = [];
     let nextAnswer = 0;
@@ -51,6 +51,7 @@ async function runBasic (code, answers = []) {
     await new Promise(resolve => {
         scope.postMessage = message => {
             messages.push(message);
+            onMessage?.(message, data => scope.onmessage({data}));
             if (message.type === 'input') {
                 queueMicrotask(() => scope.onmessage({data: {type: 'input-reply', runId: message.runId,
                     requestId: message.requestId, value: answers[nextAnswer++]}}));
@@ -74,6 +75,19 @@ test('CPCBasic draws, pauses for INPUT, and resumes with the reply', {timeout: 3
     assert.notDeepEqual(pixel(100, 299), pixel(0, 299));
     assert.match(messages.slice(index + 1).filter(message => message.type === 'out').map(message => message.text).join(''), /42/);
     assert.equal(messages.at(-1).type, 'done');
+});
+
+test('CPCBasic INKEY$ receives characters from the current host run', {timeout: 3000}, async () => {
+    let sent = false;
+    const messages = await runBasic('10 PRINT "READY"\n20 FRAME\n30 a$=INKEY$\n40 IF a$="" THEN 20\n50 PRINT "KEY=";a$', [],
+        (message, post) => {
+            if (sent || message.type !== 'out' || !message.text.includes('READY')) return;
+            sent = true;
+            post({type: 'key', runId: message.runId + 1, key: 'X'});
+            post({type: 'key', runId: message.runId, key: 'K'});
+        });
+    assert.equal(messages.at(-1).type, 'done');
+    assert.match(messages.filter(message => message.type === 'out').map(message => message.text).join(''), /KEY=K/);
 });
 
 test('CPCBasic reports a compiler error with the BASIC line', {timeout: 3000}, async () => {

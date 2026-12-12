@@ -33,7 +33,6 @@ import {picoEdition, picoListing} from '../../lib/bw-basic/electron-pico.js';
 import {loadElectronSource} from '../../lib/bw-basic/electron-wasm.js';
 import picoSources from '../../lib/bw-basic/electron-pico.json';
 import electronCatalogue from '../../lib/bw-basic/electron-wasm.json';
-import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 const loadPicoBasicFirmware = async (profile, {signal}) => new Uint8Array(await (await fetch('/flash', {signal})).arrayBuffer());
 ${shell}
 mountCrispBasicEditor(document.getElementById('editor'), {vm: {runtime: {}}, onReady: instance =>

@@ -52,7 +52,7 @@ export function createCrispBasicEditorHarness(sourceText) {
     const resetStart = "                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (";
     const resetEnd = '                        ) : null}';
     const controls = extract(sourceText,
-        '                        {basicRunProfile && !basicRunProfile.compiled ? (', resetStart) +
+        '                        {basicRunProfile && !basicRunProfile.compiled', resetStart) +
         extract(sourceText, resetStart, resetEnd) + resetEnd;
     const circuitControls = extract(sourceText,
         "                {basicProfile?.id === 'basic-ii' && <>",
@@ -97,7 +97,7 @@ import {ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION, esp8266BasicRunAvailabl
 import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
     MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
     from '/test-gui/lib/bw-debug/microbit-basic-firmware.js';
-import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
+import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic, diagnosticErrorFields} from '/test-gui/lib/bw-diagnostic-log.js';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '/test-gui/lib/code-problems.js';

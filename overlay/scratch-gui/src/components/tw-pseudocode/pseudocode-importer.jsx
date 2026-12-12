@@ -7586,14 +7586,13 @@ ${pseudo}`;
      * the screen comes back on the compile stage. The interpreter needs the 80186
      * core (ia16 emits LEAVE/PUSH imm/IMUL); the route pins `variant: '80186'`.
      *
-     * Unlike runBasicOn8086 / runBasicOnRealDos (which build a .COM and hand it to
-     * the right-pane debug bench), this route runs entirely here and shows the
-     * captured screen inline in the output area — the same place the BBC/6502
-     * ROM-interpreter path writes to.
+     * The DOS service bench returns the final console output. Publish it in
+     * Controller, with inline output available in embeddings without a dock.
      */
     async runBasicOnDosInterp (code) {
         const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
+        if (!source.trim() || this.state.busy || this.state.running) return;
+        this.disposeCodeRun();
         const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
         if (!build) return;
         this.setState({output: '', running: true, busy: true,
@@ -7614,7 +7613,12 @@ ${pseudo}`;
             if (stage?.exitCode) throw new Error(stage.screen.trim() || `uBASIC exited with code ${stage.exitCode}.`);
             const screen = (stage && stage.screen) || '';
             if (!build.finish()) return;
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
+            const output = screen.trim() || this.L.codeNoOutput;
+            const display = globalThis.window?.bwMountCodeDisplay?.({
+                title: this.basicProfileLabel('i8086-ubasic'), console: true, output
+            });
+            if (display) this._codeRunRequest = {vm: this.props.vm, lang: 'basic', dosBasicDisplay: true, display};
+            this.setState({output: display ? null : output, running: false, busy: false, status: ''});
         } catch (e) {
             if (!build.finish()) return;
             this.setState({output: `Error: ${e.message}`, running: false, busy: false,
@@ -9130,7 +9134,8 @@ ${pseudo}`;
             program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
-        if (this._retroBasicRun) this.disposeCodeRun({retainBbcScreen: true});
+        if (this._codeRunRequest?.dosBasicDisplay) this.disposeCodeRun();
+        else if (this._retroBasicRun) this.disposeCodeRun({retainBbcScreen: true});
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
@@ -9554,11 +9559,33 @@ ${pseudo}`;
      * Run CPCBasic (Locomotive BASIC 1.1) in a worker on the Scratch stage
      * console. Frames are bounded RGBA images of the CPC screen.
      */
+    handleCpcBasicScreenKey (request, key) {
+        const session = this._codeSession;
+        if (!session || this._unmounted || this._codeRunRequest !== request || this.props.vm !== request.vm) return;
+        const input = this.state.codeInput;
+        const character = key.length === 1;
+        if (!input || input.runId !== session.id) {
+            const cpcKey = {Enter: '\r', Backspace: '\x7f', Escape: '\x1b'}[key];
+            if (character || cpcKey) session.sendKey(character ? key : cpcKey);
+            return;
+        }
+        if (key === 'Enter') {
+            this.submitCodeInput(null, input);
+        } else if (character || key === 'Backspace') {
+            this.setState(state => {
+                if (this._codeRunRequest !== request || state.codeInput !== input) return null;
+                const line = state.codeInputValue;
+                return {codeInputValue: character ? (line + key).slice(0, 65536) : line.slice(0, -1)};
+            });
+        }
+    }
+
     async runCpcBasicSession (request, code, onFrame) {
         const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
         const session = createCodeExecutionSession({
             code,
             workerSource: () => createCpcBasicWorkerSource(),
+            keyboard: true,
             onFrame: frame => { if (ownsRequest() && this._codeSession === session) onFrame(frame); },
             onOutput: output => {
                 if (ownsRequest() && this._codeSession === session) this.setState(() =>
@@ -12289,9 +12316,11 @@ ${document.code}` : document.code;
         return null;
     }
 
-    basicProfileLabel (id) {
+    basicProfileLabel (id, device = this.codeDevice()) {
         if (id === gwBasicProfile.id) return libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary).title;
-        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id);
+        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id, {
+            device, remoteToolchains: remoteToolchainsAllowed()
+        });
     }
 
     basicGenerationPlaceholder (text) {
@@ -12638,7 +12667,7 @@ ${document.code}` : document.code;
     }
 
     async runGuestBasic (source, profile) {
-        if (this.state.busy || this.state.running || this._unmounted) return;
+        if (this.state.busy || this.state.running || this._unmounted || !remoteMachineImagesAllowed()) return;
         const item = libraryMedia.find(entry => entry.id === profile.guestLibrary);
         const codeRoute = this._codeRunRoute;
         const controller = new AbortController();
@@ -13239,8 +13268,10 @@ ${document.code}` : document.code;
             const de = pickLocale(this.props.locale) === 'de';
             const release = this._retroScreenRelease = window.bwMountScreenSession?.({
                 face: 'cpc', title: this.basicProfileLabel(profile), frames,
-                help: de ? 'CPCBasic führt Locomotive BASIC in JavaScript aus; INPUT fragt im Code-Tab.' :
-                    'CPCBasic runs Locomotive BASIC in JavaScript; INPUT asks in the Code tab.'
+                keyDown: key => this.handleCpcBasicScreenKey(request, key),
+                keyUp: () => {}, // CPCBasic consumes characters on key-down.
+                help: de ? 'Klicke zum Tippen auf den Bildschirm. Eingaben sind auch im Code-Tab möglich.' :
+                    'Click the screen to type. You can also enter input in the Code tab.'
             }) || null;
             return this.runCpcBasicSession(request, code, cpcFrame => {
                 if (this._codeRunRequest !== request) return;
@@ -17003,7 +17034,8 @@ ${document.code}` : document.code;
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {basicRunProfile && !basicRunProfile.compiled ? (
+                        {basicRunProfile && !basicRunProfile.compiled &&
+                            (!basicRunProfile.guestLibrary || remoteMachineImagesAllowed()) ? (
                             <button data-code-action="run" onClick={() => this.runBasic()} disabled={basicRunDisabled}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
@@ -17787,7 +17819,8 @@ ${document.code}` : document.code;
                                 {profile.circuitHost && codeDevice ?
                                     `CrispBASIC · ${DEVICE_BY_ID[codeDevice]?.label || codeDevice} (${german ? 'simuliert' : 'simulated'})` :
                                     profile.browser && codeDevice && selectedBasicId === profile.id ?
-                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') : this.basicProfileLabel(profile.id)}
+                                    (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') :
+                                        this.basicProfileLabel(profile.id, profile.device)}
                             </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>
@@ -18825,7 +18858,9 @@ ${document.code}` : document.code;
                         <label htmlFor="bw-code-input-answer" style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>
                             {codeInput.prompt || this.L.codeInput}
                         </label>
-                        <input id="bw-code-input-answer" type="text" autoFocus autoComplete="off" maxLength={65536}
+                        <input id="bw-code-input-answer" type="text"
+                            autoFocus={cpcFrameProfile !== 'cpcbasic' || !this._retroScreenRelease}
+                            autoComplete="off" maxLength={65536}
                             value={this.state.codeInputValue}
                             onChange={event => {
                                 const value = event.target.value;

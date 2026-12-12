@@ -82,6 +82,7 @@ export const createCodeExecutionSession = ({
     debug = null,
     onDebugStop = () => {},
     onFrame,
+    keyboard = false,
     createWorker = createBlobWorker,
     clock = defaultClock
 }) => {
@@ -307,8 +308,8 @@ export const createCodeExecutionSession = ({
             return false;
         }
     };
-    const postDebug = message => {
-        if (settled || !worker || !debug) return false;
+    const postControl = message => {
+        if (settled || !worker) return false;
         try {
             worker.postMessage({...message, runId: id});
             return true;
@@ -317,6 +318,7 @@ export const createCodeExecutionSession = ({
             return false;
         }
     };
+    const postDebug = message => Boolean(debug) && postControl(message);
     const debugControls = debug ? Object.freeze({
         stop: () => debugStop,
         resume (kind = 'continue') {
@@ -335,7 +337,9 @@ export const createCodeExecutionSession = ({
         debug: debugControls,
         stop: (reason = 'stopped') => finish('stopped', {reason}),
         dispose: () => finish('stopped', {reason: 'disposed'}),
-        replyToInput
+        replyToInput,
+        sendKey: key => keyboard && !pendingInput && typeof key === 'string' && key.length === 1 &&
+            postControl({type: 'key', key})
     };
 
     Promise.resolve().then(() => {

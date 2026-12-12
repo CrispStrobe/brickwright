@@ -22,6 +22,7 @@ const WORKER_START = String.raw`(function () {
     // A runtime that supports source debugging installs a handler for the
     // debug-* messages of its run (the Python worker, with run.debug set).
     var debugControl = null;
+    var keyboardControl = null;
     var outputLimitSignal = {};
 
     function post(type, fields) {
@@ -115,6 +116,10 @@ const WORKER_END = String.raw`
                 pendingInput = null;
                 request.resolve(message.value);
             }
+            return;
+        }
+        if (message.type === 'key') {
+            if (keyboardControl && !finished && !pendingInput && message.runId === runId) keyboardControl(message.key);
             return;
         }
         if (typeof message.type === 'string' && message.type.indexOf('debug-') === 0) {
@@ -455,8 +460,13 @@ const CPC_BASIC_BODY = String.raw`
         const canvas = new Canvas({aCharset: cpcBasicCharset});
         delete self.document;
         const noop = () => {};
-        const unavailableInput = () => { throw new Error('Direct CPC keyboard and joystick access is unavailable in this profile.'); };
-        const keyboard = {reset: noop, clearInput: noop, getKeyFromBuffer: unavailableInput,
+        const keys = [];
+        const clearKeys = () => { keys.length = 0; };
+        keyboardControl = key => {
+            if (typeof key === 'string' && key.length === 1 && keys.length < 64) keys.push(key);
+        };
+        const unavailableInput = () => { throw new Error('CPC key matrix and joystick access are unavailable in this profile.'); };
+        const keyboard = {reset: clearKeys, clearInput: clearKeys, getKeyFromBuffer: () => keys.shift() || '',
             getKeyState: unavailableInput, getJoyState: unavailableInput};
         const noAudio = () => { throw new Error('CPCBasic audio is unavailable in this profile.'); };
         const sound = {reset: noop, resetQueue: noop, scheduler: noop, testCanQueue: () => true,
