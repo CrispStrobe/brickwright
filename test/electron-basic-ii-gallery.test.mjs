@@ -168,15 +168,16 @@ test('Cassette instructions follow the UI locale and distinguish visit, tour and
 
 test('Only the selected text loads, with independent checks for companions and restored selections', async () => {
     const entry = select('piano', 'visit');
+    const folder = options.base + 'static/crispbasic/electron-basic-ii/';
     const seen = [];
     const tracked = {...options, fetcher: (url, opts) => {
-        seen.push(url.pathname.split('/').pop());
+        seen.push(url.href);
         return options.fetcher(url, opts);
     }};
     const source = await loadBasicII({...entry, filename: '../wrong.bas', sourceBytes: 1}, tracked);
-    assert.deepEqual(seen, ['visit-piano.bas']);
+    assert.deepEqual(seen, [folder + 'visit-piano.bas']);
     const first = await exportBasicII(entry, source, tracked);
-    assert.deepEqual(seen, ['visit-piano.bas', 'intro.bas']);
+    assert.deepEqual(seen, [folder + 'visit-piano.bas', folder + 'intro.bas']);
     const edited = await exportBasicII(entry, source.replace('q%=150', 'q%=123'), tracked);
     const [old, intro] = unpack(first.bytes);
     const [changed, same] = unpack(edited.bytes);

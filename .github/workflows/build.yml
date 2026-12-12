@@ -105,6 +105,7 @@ on:
       - 'docs/APP-STORE-COMPLIANCE.md'
       - 'docs/TARGET-EMULATOR-PERFORMANCE.md'
       - 'docs/CYCLE-ACCURATE-CORE-EVALUATION.md'
+      - 'docs/ELECTRON-PROFILES.md'
       - 'docs/EXAMPLE-CORPUS-FINDINGS.md'
       - 'docs/EXTENSION-SECURITY.md'
       - 'docs/FETCH-PINNING.md'

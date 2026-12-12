@@ -45,6 +45,9 @@ try {
     const context = await browser.newContext({locale: 'en-US', viewport: {width: 2000, height: 1100}, serviceWorkers: 'block'});
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
+    const mos = inventory.packages.find(pkg => pkg.id === 'crispllvm-mos-eater');
+    const mosRequests = [];
+    page.on('request', request => { if (mos && request.url().startsWith(mos.origin)) mosRequests.push(request.url()); });
     const packRequests = [];
     page.on('request', request => { if (request.url().startsWith(record.origin)) packRequests.push(request.url()); });
     if (process.env.LLVM_ROUTE_TRACE) {
@@ -95,6 +98,10 @@ try {
     assert.ok(packRequests.some(u => u.endsWith('/manifest.json')), 'the install fetched the pinned manifest');
 
     const installed = packRequests.length;
+    if (record.adapterVersion === '0.7.0') {
+        assert.equal(await page.getByTestId('bw-code-definition').count(), 0);
+        assert.equal(await page.getByTestId('bw-code-inspect').count(), 0);
+    }
     const trace = async label => process.env.LLVM_ROUTE_TRACE && console.log(`[trace] ${label}: profile=${
         await page.getByTestId('bw-c-profile').inputValue().catch(() => '?')} status=${await status.innerText()}`);
     const runFor = async expected => {
@@ -194,7 +201,8 @@ try {
         await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("rv32 says ");\n  bw_put_i32(6 * 7);\n' +
             '  bw_putc(\'\\n\');\n  return 0;\n}\n');
         await (await reach('bw-riscv-c-route')).selectOption('llvm');
-        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-riscv').catch(() => {});
+        const rvProfile = page.getByTestId('bw-c-profile');
+        if (await rvProfile.isVisible()) await rvProfile.selectOption('bw-run-c-riscv');
         await page.getByTestId('bw-run-c-riscv').click();
         await serialShows('rv32 says 42');
         console.log('LLVM-05 RV32 journey: PASS');
@@ -207,10 +215,68 @@ try {
         await page.getByTestId('bw-device-select').selectOption('arduino-uno');
         await setSource('#include <bw_console.h>\nint main(void) {\n  bw_puts("uno says ");\n  bw_put_i32(6 * 7);\n' +
             '  bw_putc(\'\\n\');\n  return 0;\n}\n');
-        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-avr');
+        const unoProfile = page.getByTestId('bw-c-profile');
+        assert.equal(await unoProfile.inputValue(), 'bw-run-arduino-sketch',
+            'optional Clang must not hide Arduino examples on a fresh Uno selection');
+        await unoProfile.selectOption('bw-run-c-llvm-avr');
         await page.getByTestId('bw-run-c-llvm-avr').click();
         await serialShows('uno says 42');
         console.log('LLVM-07 Uno journey: PASS');
+        await page.getByTestId('bw-device-select').selectOption('');
+    }
+
+    if (mos) {
+        await page.getByTestId('bw-device-select').selectOption('eater6502');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-mos');
+        const program = n => `extern void __chrout(char);
+int main(void) {
+    int answer = 6 * ${n};
+    __chrout('M');
+    __chrout('0' + answer / 10);
+    __chrout('0' + answer % 10);
+    __chrout(10);
+    return answer;
+}
+`;
+        await setSource(program(7));
+        assert.deepEqual(mosRequests, [], 'selecting Eater must not start a download');
+        await clickDownload('bw-install-llvm-mos');
+        await page.waitForFunction(() => /installed and verified/.test(
+            document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''), null, {timeout: 240000});
+        assert.ok(mosRequests.some(url => url.endsWith('/manifest.json')));
+        const downloads = mosRequests.length;
+        const launch = page.getByTestId('bw-run-c-llvm-mos');
+        await launch.click();
+        await serialShows('M42');
+        await setSource(program(8));
+        await launch.click();
+        await serialShows('M48');
+        assert.equal(mosRequests.length, downloads);
+        // Reload the app, then remove just the MOS installation. The WASI,
+        // libc++ and STM32 journeys below must still run from the general pack.
+        await page.reload({waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await selectCodeLanguage(page, '🔧 C');
+        const device = page.getByTestId('bw-device-select');
+        if (await device.inputValue() !== 'eater6502') await device.selectOption('eater6502');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-mos');
+        await setSource(program(9));
+        await launch.click();
+        await serialShows('M54');
+        const option = page.locator('[data-testid="bw-code-primary-download-options"] option[value="bw-install-llvm-mos"]');
+        assert.equal(await option.count(), 0);
+        const settings = page.getByTestId('bw-settings-menu-trigger');
+        if (!await settings.isVisible()) await page.getByTestId('bw-chrome-toggle').click();
+        await settings.click();
+        await page.getByText('Toolchains…', {exact: true}).click();
+        const tools = page.getByTestId('bw-toolchain-manager');
+        await tools.getByTestId('bw-llvm-mos-pack-remove').click();
+        await tools.getByTestId('bw-llvm-mos-pack-download').waitFor();
+        await option.waitFor({state: 'attached'});
+        await tools.getByTestId('bw-llvm-pack-remove').waitFor();
+        await tools.getByTestId('bw-toolchain-close').click();
+        assert.equal(mosRequests.length, downloads, 'reload and removal must stay local');
+        console.log('LLVM-09 Eater W65C02, reload and separate removal: PASS');
         await page.getByTestId('bw-device-select').selectOption('');
     }
 

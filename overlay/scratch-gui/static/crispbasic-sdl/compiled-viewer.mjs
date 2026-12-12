@@ -50,6 +50,14 @@ export function mountCompiledSdl (application, {onReady, onStatus, onFinish, onE
         start.onclick = async () => {
             start.disabled = true;
             start.hidden = true;
+            // SDL measures the canvas on window resize and reallocates its
+            // drawing buffer. This viewer has a fixed 640 × 512 mode. Keep
+            // its last frame when the Controller toolbar appears or the pane
+            // changes size. CSS scales the picture within this dedicated iframe.
+            Object.assign(canvas.style, {flex: 'none', margin: 'auto',
+                width: 'min(100vw, 125vh)', height: 'min(80vw, 100vh)'});
+            window.addEventListener('resize', event => event.stopImmediatePropagation(),
+                {capture: true, signal: abort.signal});
             canvas.focus();
             onStatus('Starting compiled application…');
             // A lesson can wait at GET while a learner reads the screen.

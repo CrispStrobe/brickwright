@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {readInspectionFiles} from './code-inspection-files.js';
 import {EditorView, hoverTooltip, keymap, closeHoverTooltips} from '@codemirror/view';
 import {autocompletion, completionKeymap, closeCompletion, startCompletion,
     insertCompletionText, pickedCompletion} from '@codemirror/autocomplete';
@@ -16,6 +17,10 @@ export default class CodeMirrorLanguageServices {
         this.getContext = getContext;
         this.isReadOnly = isReadOnly;
         this.onChange = onChange;
+        this.back = [];
+        this.forward = [];
+        this.preview = null;
+        this.inspectionRevision = 0;
         this.revision = 0;
         this.cursorRevision = 0;
         this.commandRevision = 0;
@@ -42,7 +47,7 @@ export default class CodeMirrorLanguageServices {
     context () {
         const view = this.getView();
         const context = this.getContext() || {};
-        return {...context,
+        const snapshot = {...context,
             sourceIdentity: context.sourceIdentity ?? null,
             language: context.language || '',
             runtime: context.runtime || '',
@@ -51,6 +56,8 @@ export default class CodeMirrorLanguageServices {
             active: context.active !== false,
             revision: this.revision,
             source: view ? view.state.doc.toString() : ''};
+        return this.inspection && sameCodeLanguageContext(this.inspection.owner, snapshot) ?
+            {...snapshot, inspectionFiles: this.inspection.files} : snapshot;
     }
 
     capabilities () {
@@ -83,8 +90,15 @@ export default class CodeMirrorLanguageServices {
             this.status = '';
             this.statusContext = null;
         }
-        const changed = this.session.update(this.context());
+        const context = this.context();
+        const changed = this.session.update(context);
         if (changed) {
+            this.inspectionRevision++;
+            if (!context.inspectionFiles) this.inspection = null;
+            this.back = [];
+            this.forward = [];
+            this.preview = null;
+            this.navigationOwner = context;
             this.commandRevision++;
             this.outlineRevision++;
             this.outlineReply = null;
@@ -125,6 +139,8 @@ export default class CodeMirrorLanguageServices {
             keymap.of([
                 {key: 'Ctrl-Space', run: () => this.command('complete'), preventDefault: true},
                 {key: 'Ctrl-Shift-Space', run: () => this.command('signature'), preventDefault: true},
+                {key: 'Alt-ArrowLeft', run: () => this.command('definition-back')},
+                {key: 'Alt-ArrowRight', run: () => this.command('definition-forward')},
                 {key: 'F12', run: () => this.command('definition'), preventDefault: true},
                 {key: 'Mod-Shift-o', run: () => this.command('outline'), preventDefault: true},
                 ...completionKeymap.filter(binding => binding.key !== 'Ctrl-Space')
@@ -189,8 +205,16 @@ export default class CodeMirrorLanguageServices {
     async hover (view, position, side) {
         if (view !== this.getView() || !this.supports('hover')) return null;
         this.sync();
-        const reply = await this.session.request('hover', {position});
-        if (!this.current(reply) || !validRange(reply.value, view.state.doc.length)) return null;
+        const cursorRevision = this.cursorRevision;
+        // CodeMirror can report the right edge of the final character.
+        // The Clang request needs a byte inside the token, before that edge.
+        let offset = position;
+        if (this.context().llvmNavigation && side < 0 && position > 0) {
+            offset--;
+            if (offset > 0 && /[\uDC00-\uDFFF]/.test(view.state.sliceDoc(offset, position))) offset--;
+        }
+        const reply = await this.session.request('hover', {position: offset});
+        if (!this.current(reply, undefined, cursorRevision) || !validRange(reply.value, view.state.doc.length)) return null;
         const value = reply.value;
         if ((position === value.from && side < 0) || (position === value.to && side > 0)) return null;
         return {pos: value.from,
@@ -201,7 +225,9 @@ export default class CodeMirrorLanguageServices {
                 dom.className = 'cm-tooltip-bw-symbol';
                 dom.style.cssText = 'padding:8px;max-width:28em;white-space:pre-wrap;overflow-wrap:anywhere;';
                 // Tooltip creation is a separate scheduling boundary.
-                if (this.current(reply)) dom.textContent = [value.signature, value.text].filter(Boolean).join('\n');
+                if (this.current(reply, undefined, cursorRevision)) {
+                    dom.textContent = [value.signature, value.text].filter(Boolean).join('\n');
+                }
                 return {dom};
             }};
     }
@@ -210,6 +236,8 @@ export default class CodeMirrorLanguageServices {
         const view = this.getView();
         if (!view || this.disposed) return false;
         this.sync();
+        if (name === 'definition-back') return this.move(this.back, this.forward);
+        if (name === 'definition-forward') return this.move(this.forward, this.back);
         if (name === 'complete') {
             if (this.isReadOnly() || !this.supports('completion')) return false;
             view.focus();
@@ -277,14 +305,72 @@ export default class CodeMirrorLanguageServices {
         this.notify();
     }
 
+    async inspect (selection) {
+        this.sync();
+        const context = this.context();
+        if (this.disposed || !context.llvmNavigation || !this.supports('definition')) return false;
+        const revision = ++this.inspectionRevision;
+        const valid = () => !this.disposed && revision === this.inspectionRevision &&
+            sameCodeLanguageContext(context, this.context());
+        try {
+            const files = selection ? await readInspectionFiles(selection, context) : null;
+            if (!valid()) return false;
+            this.inspection = files ? {files, owner: {...context, inspectionFiles: undefined}} : null;
+            this.sync({closePopups: true});
+            return true;
+        } catch {
+            if (valid()) {
+                this.status = 'invalid-files';
+                this.statusContext = context;
+                this.notify();
+            }
+            return false;
+        }
+    }
+
+    selection () {
+        const {anchor, head} = this.getView().state.selection.main;
+        return this.preview || {anchor, head};
+    }
+
+    move (from, to) {
+        if (!from.length || !sameCodeLanguageContext(this.navigationOwner, this.context())) return false;
+        const previous = this.selection();
+        const target = from.pop();
+        to.push(previous);
+        this.activate(target);
+        return true;
+    }
+
+    activate (location) {
+        // Local navigation dispatches only a selection, so undo still edits
+        // source. A foreign target opens its own read-only inspection pane.
+        this.commandRevision++;
+        this.helpReply = null;
+        this.status = '';
+        this.preview = location.file ? location : null;
+        if (!this.preview) {
+            const view = this.getView();
+            view.dispatch({selection: {anchor: location.anchor, head: location.head},
+                effects: EditorView.scrollIntoView(location.anchor, {y: 'center'})});
+            view.focus();
+        }
+        this.notify();
+    }
+
     reveal (reply, location) {
-        if (!this.current(reply) || !validRange(location, this.getView().state.doc.length)) return false;
+        if (!this.current(reply)) return false;
+        const length = location.file ? reply.context.inspectionFiles?.[location.file]?.length :
+            this.getView().state.doc.length;
+        if (!validRange(location, length)) return false;
         if (reply.operation === 'outline' && (!this.outlineOpen || !reply.value.includes(location))) return false;
         if (reply.operation !== 'outline' && location !== reply.value) return false;
-        const view = this.getView();
-        view.dispatch({selection: {anchor: location.from, head: location.to},
-            effects: EditorView.scrollIntoView(location.from, {y: 'center'})});
-        view.focus();
+        if (reply.context.llvmNavigation && reply.operation === 'definition') {
+            this.back.push(this.selection());
+            if (this.back.length > 32) this.back.shift();
+            this.forward = [];
+        }
+        this.activate({anchor: location.from, head: location.to, file: location.file});
         return true;
     }
 
@@ -303,7 +389,11 @@ export default class CodeMirrorLanguageServices {
         const outline = current(this.outlineReply) ? this.outlineReply : null;
         const help = current(this.helpReply) &&
             this.getView()?.state.selection.main.head === this.helpPosition ? this.helpReply : null;
+        const navigation = context.llvmNavigation && sameCodeLanguageContext(context, this.navigationOwner);
         return {capabilities: this.capabilities(),
+            navigation: navigation ? {back: Boolean(this.back.length), forward: Boolean(this.forward.length),
+                files: Object.keys(context.inspectionFiles || {}), preview: this.preview,
+                text: this.preview && context.inspectionFiles?.[this.preview.file]} : null,
             outlineOpen: this.outlineOpen,
             outline,
             help,
@@ -315,6 +405,7 @@ export default class CodeMirrorLanguageServices {
         this.disposed = true;
         clearTimeout(this.outlineTimer);
         this.session.dispose();
+        this.inspection = this.navigationOwner = this.preview = null;
         this.outlineReply = null;
         this.helpReply = null;
     }

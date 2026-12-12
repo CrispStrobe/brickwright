@@ -116,6 +116,8 @@ async function tour(frame, press, stop, expected, painted) {
 async function play(browser, entry, {input, anchor}, {stop, slot = '1', context, restored} = {}) {
     const page = context ? await context.newPage() : await browser.newPage(pageOptions);
     page.setDefaultTimeout(built ? 25000 : 12000);
+    const base = 'http://127.0.0.1:' + server.address().port + '/';
+    const moduleUrl = name => base + 'static/electron-wasm/' + name;
     const expected = [entry.module];
     const press = async keys => {
         for (const key of keys) await page.keyboard.press(key === '\r' ? 'Enter' :
@@ -136,7 +138,7 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context,
         document.querySelector('[data-testid="bw-code-editor"]')?.getAttribute('data-code-operation-status'));
     let frame;
     try {
-        await page.goto('http://127.0.0.1:' + server.address().port + '/', {waitUntil: 'domcontentloaded'});
+        await page.goto(base, {waitUntil: 'domcontentloaded'});
         assert.equal(await page.evaluate(() => crossOriginIsolated), true);
         if (built) {
             await openCodeAfterProjectLoad(page);
@@ -146,7 +148,7 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context,
                 // another lesson is picked. No player may start on its own.
                 await page.getByTestId('bw-electron-execution').filter({hasText: 'Offline Wasm'}).waitFor();
                 assert.equal(await page.locator('iframe[src*="crispbasic-sdl/viewer.html"]').count(), 0);
-                assert.deepEqual(loads.map(url => new URL(url).pathname.split('/').pop()), [restored.module]);
+                assert.deepEqual(loads, [moduleUrl(restored.module)]);
                 loads.length = 0;
             }
             await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
@@ -192,7 +194,9 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context,
         const painted = () => frame.waitForFunction(() => {
             const screen = document.querySelector('canvas');
             const rect = screen.getBoundingClientRect();
-            if (rect.width <= 0 || Math.abs(rect.width - rect.height * 1.25) > 2) return false;
+            if (screen.width !== 640 || screen.height !== 512 || rect.width <= 0 || rect.height <= 0 ||
+                Math.abs(rect.width - rect.height * 1.25) > 2) return false;
+            if (Math.abs(rect.width - Math.min(innerWidth, innerHeight * 1.25)) > 2) return false;
             const ctx = new OffscreenCanvas(160, 128).getContext('2d');
             ctx.drawImage(screen, 0, 0, 160, 128);
             const pixels = new Uint32Array(ctx.getImageData(0, 0, 160, 128).data.buffer);
@@ -272,12 +276,20 @@ async function play(browser, entry, {input, anchor}, {stop, slot = '1', context,
             if (entry.id === 'piano') {
                 await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
                 await painted();
+                // Leaving the final score visible must survive a pane resize
+                // even with no live worker to redraw the WebGL buffer.
+                if (built) {
+                    const before = await frame.evaluate(() => innerWidth);
+                    await page.setViewportSize({width: 1380, height: 860});
+                    await frame.waitForFunction(width => innerWidth !== width, before);
+                    await painted();
+                }
             }
             observed = await evidence();
         }
         assert.deepEqual(errors, []);
         const assets = pending ? [...expected, 'piano-en.wasm.bin'] : expected;
-        assert.deepEqual(loads.map(url => new URL(url).pathname.split('/').pop()), assets);
+        assert.deepEqual(loads, assets.map(moduleUrl));
         assert.equal(observed.workers, expected.length);
         assert.equal(observed.maxActive, 1);
         assert.equal(observed.active, 0);

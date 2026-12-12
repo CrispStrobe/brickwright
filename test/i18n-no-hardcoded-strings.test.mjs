@@ -153,6 +153,8 @@ const FIELD = /(?:hint|label|title|placeholder|summary):\s*'([A-Z][^']{8,})'/g;
 const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / Uno',
     'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)']);
 const PROPER_NOUN_LABELS = {
+    // Exact CPU variant and computer names used in the shared assembly picker.
+    'lib/basic-6502-profiles.js': new Set(['NMOS 6502', 'Acorn Electron']),
     'lib/bw-debug/calliope-basic-firmware.js': new Set(['Calliope mini 1.x']),
     'lib/cowgol.js': COWGOL_TARGET_LABELS,
     'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS,

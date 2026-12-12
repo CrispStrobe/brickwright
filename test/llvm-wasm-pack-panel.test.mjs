@@ -70,3 +70,41 @@ test('a stale or damaged installation is named, and a restricted build offers no
     assert.ok(find(section, 'bw-llvm-pack-remove'));
     assert.match(section.textContent, /restricted build/);
 });
+
+test('Settings notifies Code after MOS install and removal, reports failure and blocks duplicate actions', async t => {
+    const previous = globalThis.window;
+    const events = [];
+    const win = new EventTarget();
+    win.addEventListener('bw-llvm-pack-changed', event => events.push(event.detail.id));
+    globalThis.window = win;
+    t.after(() => {
+        if (previous === undefined) delete globalThis.window;
+        else globalThis.window = previous;
+    });
+    let installed = false;
+    let fail = true;
+    const section = node('div');
+    const id = 'crispllvm-mos-eater';
+    const paint = renderLlvmPackSection(section, helpers, {
+        record: {...record, id}, allowDownload: () => true,
+        inspect: async () => ({installed, complete: installed}),
+        install: async () => { installed = true; },
+        removePack: async () => {
+            if (fail) throw new Error('Database busy');
+            installed = false;
+            return true;
+        }
+    });
+    await paint.ready;
+    assert.ok(find(section, 'bw-llvm-mos-pack-download'));
+    await Promise.all([paint.download(), paint.download(), paint.remove()]);
+    assert.deepEqual(events, [id]);
+    await paint.remove();
+    assert.match(section.textContent, /Removal failed: Database busy/);
+    assert.ok(find(section, 'bw-llvm-mos-pack-remove'));
+    assert.deepEqual(events, [id]);
+    fail = false;
+    await Promise.all([paint.remove(), paint.remove()]);
+    assert.deepEqual(events, [id, id]);
+    assert.ok(find(section, 'bw-llvm-mos-pack-download'));
+});

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 import {compileStm32WithLlvm, llvmStm32Available, LlvmStm32Error, disposeStm32LlvmCompiler, stm32LabwiredDetail,
     STM32_LLVM_TARGET, STM32_LABWIRED_CHIP} from '../overlay/scratch-gui/src/lib/llvm-wasm/llvm-stm32.js';
 import {LABWIRED_CATALOG} from '../node_modules/bw-board/src/labwired-catalog.js';
@@ -29,6 +30,44 @@ test('the LabWired detail uses the catalog chip the Debug panel boots', () => {
     assert.equal(detail.firmware.bytes, elf);
     assert.equal(detail.firmware.focusController, true);
     assert.equal(detail.codeRoute, 'route-1');
+});
+
+test('only a bound F103 ELF requests the optional mapper before LabWired attachment', async () => {
+    // Exercise the real firmware branch with a recording module loader and simulator factory.
+    const runner = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
+    const body = scopeAfter(runner, 'async function attachLabwiredFirmwareOnly (').replace(/\bimport\s*\(/g, 'load(');
+    const attach = new Function('labwiredChip', 'load', 'checkMediaLaunch', `
+        let board, engineNotes;
+        const CALLIOPE_BASIC_TARGET = 'calliope-mini-v1';
+        const emit = () => {};
+        const finishLabwiredAttach = (...args) => ({firmware: args.at(-1), engineNotes});
+        return async (built, wasm, createDebugTarget, createDebugSession) => ${body};
+    `);
+    const events = [];
+    let mapper;
+    const load = async path => {
+        if (path === 'bw-board/labwired-catalog.js') return {LABWIRED_CATALOG};
+        events.push(path);
+        if (mapper) return mapper;
+        throw new Error('chunk unavailable');
+    };
+    const target = async () => { events.push('target'); return {adapter: {}}; };
+    const bound = {format: 'elf', image: elf, stm32Debug: {}};
+    for (const [chip, firmware] of [
+        ['stm32f103', {...bound, stm32Debug: null}], ['stm32f103', {...bound, format: 'uf2'}], ['stm32f401', bound]
+    ]) {
+        await attach(chip, load, () => true)(firmware, {}, target);
+        assert.deepEqual(events.splice(0), ['target']);
+    }
+    const result = await attach('stm32f103', load, () => true)(bound, {}, target);
+    assert.deepEqual(events.splice(0), ['./stm32-llvm-source.js', 'target']);
+    assert.equal(result.firmware, bound, 'missing mapper preserves machine debugging');
+    assert.match(result.engineNotes.at(-1), /source locations unavailable/);
+    assert.equal(await attach('stm32f103', load, () => !events.length)(bound, {}, target), null);
+    assert.deepEqual(events.splice(0), ['./stm32-llvm-source.js'], 'a stale launch allocates no target');
+    mapper = {stm32SourceMap: () => ({debugInfo: {lines: [2]}})};
+    const mapped = await attach('stm32f103', load, () => true)(bound, {}, target);
+    assert.deepEqual(mapped.firmware.debugInfo.lines, [2], 'session receives the map before reset');
 });
 
 const record = {cacheName: 'bw-llvm-wasm-v1', targets: ['wasm32-unknown-unknown', STM32_LLVM_TARGET],

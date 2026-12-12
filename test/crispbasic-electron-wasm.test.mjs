@@ -14,13 +14,18 @@ const folder = new URL('../overlay/scratch-gui/static/electron-wasm/', import.me
 const read = name => readFile(new URL(name, folder));
 const piano = catalogue.editions.find(e => e.source === 'piano-de.bas');
 const island = catalogue.editions.find(e => e.source === 'island-de.bas');
+const pianoAsset = url => {
+    const name = [piano.source, piano.module].find(file => url.href === base + 'static/electron-wasm/' + file);
+    assert.ok(name, url.href);
+    return name;
+};
 
 test('fetch only the selected editable source and verified binary relative to the app', async () => {
     const requests = [];
     const {source, application} = await loadElectronWasm(piano, {base, fetcher: async (url, {redirect}) => {
         requests.push(url.href);
         assert.equal(redirect, 'error');
-        return new Response(await read(url.pathname.split('/').pop()));
+        return new Response(await read(pianoAsset(url)));
     }});
     assert.deepEqual(requests, [piano.source, piano.module].map(name => base + 'static/electron-wasm/' + name));
     assert.equal(source, (await read(piano.source)).toString());
@@ -29,7 +34,7 @@ test('fetch only the selected editable source and verified binary relative to th
 
 test('reject altered, missing and oversized assets and a stale binary digest', async () => {
     const load = (patch, options = {}) => loadElectronWasm({...piano, ...patch}, {base, fetcher: async url => {
-        const name = url.pathname.split('/').pop();
+        const name = pianoAsset(url);
         if (name === options.missing) return new Response('not found', {status: 404});
         const bytes = await read(name);
         if (name === options.flip) bytes[0] ^= 1;

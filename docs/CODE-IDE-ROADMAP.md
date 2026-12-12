@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated 2026-12-10. The first IDE-01, IDE-02 and IDE-03 slices are implemented.
+Updated 2026-12-12. The first IDE-01, IDE-02 and IDE-03 slices are implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -107,10 +107,14 @@ the [browser check](../scripts/verify-code-basic-6502.mjs) tests completion,
 undo and navigation, then steps from BASIC to the guest processor. It runs
 fifteen NMOS, nineteen W65C02 and five portable Z80 examples, then reopens an edited project
 for each CPU offline after warming the editor. A browser with an empty cache still needs the editor assets.
-The optional CrispLLVM v0.3.0 pack adds C completion and syntax checks for
-freestanding WebAssembly, WASI and STM32F103. The [C profile guide](CODE-IDE.md#c-with-crispllvm)
-also covers the STM32 source breakpoint route. Signature help and RV32 DWARF
-require a later pinned pack. C navigation and hover remain open.
+
+The optional CrispLLVM v0.4.0 pack supports completion, signature help and
+syntax checks for the C and C++ profiles described in the [Code guide](CODE-IDE.md#c-with-crispllvm).
+It provides statement breakpoints on STM32F103 and RV32. The editor also
+supports [hover and definition lookup](CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+with a compatible development build. These controls stay hidden with the
+released adapter 0.7.0.
+
 Python adds module/function bindings, parameters, local import aliases,
 declaration-based signatures and a catalogue checked against the real Skulpt
 worker. Its function scopes, enclosing defaults and local shadowing follow
@@ -121,7 +125,7 @@ qualification; it respects #2609's integration push freeze.
 
 **Remaining:** qualify additional language/runtime providers; expand supported
 language-specific binding and type information where producer evidence supports it.
-Both providers perform single-document lexical analysis, with no external
+The JavaScript and Python providers perform single-document lexical analysis, with no external
 import resolution, general object/type inference or assignment dataflow.
 Fresh-launch offline packaging and assembled-app qualification remain separate
 from the reproducible component check. See the [usage and contract](CODE-IDE.md#language-tools-first-ide-03-provider)

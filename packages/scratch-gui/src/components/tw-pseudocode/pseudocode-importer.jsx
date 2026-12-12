@@ -13,14 +13,14 @@ import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeSty
 import CodeIdeProblems from './code-ide-problems.jsx';
 import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
 import {LLVM_ROUTE_ID, LLVM_PROFILES, LLVM_PRODUCER, LLVM_FILENAME, DEFAULT_LLVM_PROFILE, llvmProfile, llvmProfileForRoute, llvmBuildRequest, llvmProblemValue,
-    llvmBuildSummary, runLlvmExport, llvmLibrarySupported, llvmSignatureAvailable} from '../../lib/llvm-wasm/llvm-route.js';
+    llvmBuildSummary, runLlvmExport, llvmLibrarySupported, llvmSignatureAvailable, llvmNavigationAvailable} from '../../lib/llvm-wasm/llvm-route.js';
 import {llvmPackRecord, llvmPackIdentity, createLlvmCompiler, installLlvmPack, inspectLlvmPack}
     from '../../lib/llvm-wasm/llvm-pack.js';
 import {llvmRv32Available} from '../../lib/llvm-wasm/llvm-rv32.js';
+import {compileMosWithLlvm, mosEaterDetail, mosPackRecord} from '../../lib/llvm-wasm/llvm-mos.js';
 import {compileAvrWithLlvm} from '../../lib/llvm-wasm/llvm-avr.js';
 import {exportBasicForWasi, basicRuntimeError, BASIC_C_FILENAME} from '../../lib/llvm-wasm/llvm-basic.js';
 import {compileStm32WithLlvm, stm32LabwiredDetail} from '../../lib/llvm-wasm/llvm-stm32.js';
-import {stm32DebugBinding} from '../../lib/bw-debug/stm32-llvm-source.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
     from '../../lib/code-debug-info.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
@@ -2276,6 +2276,7 @@ class PseudocodeImporter extends React.Component {
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onExplicitStopCodeRun);
+        window.addEventListener('bw-llvm-pack-changed', this.refreshMosInstallation);
         this.bindCodeStopRuntime();
         this._unmounted = false;
         this.syncCodeRunRoute();
@@ -2597,6 +2598,7 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, pascalEngine, picoBasicMachine, vm};
+        if (lang === 'c' && device === 'eater6502') this.refreshMosInstallation();
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
@@ -5052,6 +5054,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        window.removeEventListener('bw-llvm-pack-changed', this.refreshMosInstallation);
         this._electronPicker = this._electronRoms = this._electronPicture = this._electronTape = null;
         this._restoringResource?.abort();
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
@@ -6881,16 +6884,34 @@ ${pseudo}`;
         return this._llvmCompiler;
     }
 
-    async installLlvmPackNow () {
-        if (this.state.llvmInstalling || this._unmounted) return;
+    // Inspect only the installed pack. A Settings change can complete while
+    // an earlier inspection is pending or after the user switches targets.
+    refreshMosInstallation = async event => {
+        const route = this._codeRunRoute;
+        if (this._unmounted || route?.lang !== 'c' || route.device !== 'eater6502') return;
+        const record = mosPackRecord();
+        if (!record || (event && event.detail?.id !== record.id)) return;
+        const probe = this._mosProbe = {};
+        const state = await inspectLlvmPack({record}).catch(() => null);
+        if (!this._unmounted && this._codeRunRoute === route && this._mosProbe === probe) {
+            this.setState({mosPackInstalled: Boolean(state?.complete)});
+        }
+    };
+
+    async installLlvmPackNow (record = llvmPackRecord()) {
+        if (!remoteToolchainsAllowed() || !record || this.state.llvmInstalling || this._unmounted) return;
         const de = pickLocale(this.props.locale) === 'de';
         this.setState({llvmInstalling: true, status: de ? 'Clang-Paket wird geladen…' : 'Downloading the Clang pack…'});
         try {
-            await installLlvmPack({onProgress: ({done, total}) => {
+            await installLlvmPack({record, onProgress: ({done, total}) => {
                 if (!this._unmounted) this.setState({status: `${de ? 'Clang-Paket' : 'Clang pack'}: ${done}/${total}`});
             }});
-            const llvmPackState = await inspectLlvmPack();
-            if (!this._unmounted) this.setState({llvmInstalling: false, llvmPackState,
+            const state = await inspectLlvmPack({record});
+            if (!state.complete) throw new Error(de ? 'Prüfung fehlgeschlagen' : 'Verification failed');
+            const mos = record.id === mosPackRecord()?.id;
+            if (mos) this._mosProbe = null;
+            if (!this._unmounted) this.setState({llvmInstalling: false,
+                ...(mos ? {mosPackInstalled: true} : {llvmPackState: state}),
                 status: de ? 'Clang-Paket installiert und geprüft.' : 'Clang pack installed and verified.'});
         } catch (error) {
             if (!this._unmounted) this.setState({llvmInstalling: false,
@@ -7321,6 +7342,34 @@ ${pseudo}`;
         return board && this.captureWiredCodeCircuit(board.kind);
     }
 
+    async runCOnEaterWithLlvm () {
+        if (this._unmounted || this.state.busy || this.state.running ||
+            this.state.lang !== 'c' || this.codeDevice() !== 'eater6502') return;
+        const source = this.state.buffers.c || '';
+        if (!source.trim()) return;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        const de = pickLocale(this.props.locale) === 'de';
+        this.setState({busy: true, output: null, codeProblems: null,
+            status: de ? 'LLVM-MOS übersetzt…' : 'Compiling with LLVM-MOS…'});
+        let detail;
+        try {
+            const built = await compileMosWithLlvm(source, {signal: build.signal});
+            detail = {...await mosEaterDetail(built), codeRoute: this._codeRunRoute};
+        } catch (error) {
+            if (build.finish()) this.setState({busy: false, output: error.message,
+                ...(error.code === 'missing-mos-pack' ? {mosPackInstalled: false} : {}), status: this.L.stError(error.message)});
+            return;
+        }
+        if (!build.finish()) return;
+        this.leaveCardiac();
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        this.setState({mosPackInstalled: true});
+        this.deliverAssembly(detail, null, 'LLVM-MOS · Eater W65C02 · 32 KiB');
+    }
+
     // LLVM-06: C -> stm32f103-console ELF with the CrispLLVM pack -> the Debug
     // panel's LabWired STM32F103 (USART1 is its Serial console).
     async runCOnStm32WithLlvm () {
@@ -7333,9 +7382,14 @@ ${pseudo}`;
         this.setState({busy: true, output: null, codeProblems: null,
             status: de ? 'Clang übersetzt für den STM32F103…' : 'Compiling for the STM32F103 with Clang…'});
         let built;
+        let stm32Debug;
         try {
             if (!await loadLabwired()) throw Object.assign(new Error('The LabWired simulator is unavailable in this build.'), {reason: 'transport'});
             built = await compileStm32WithLlvm(source, {signal: build.signal, debug: true});
+            // The Code editor is shared with DOS. Only an STM32 build needs the DWARF binding.
+            const {stm32DebugBinding} = await import(
+                /* webpackChunkName: "bw-debug-stm32-llvm-source" */ '../../lib/bw-debug/stm32-llvm-source.js');
+            if (build.current()) stm32Debug = stm32DebugBinding(built.elf, source, this.codeSourceDebugIdentity(source, 'c'));
         } catch (e) {
             if (!build.finish()) return;
             this.setState(state => ({busy: false, output: (e && (e.log || e.result?.log)) || null,
@@ -7351,7 +7405,7 @@ ${pseudo}`;
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         recordDiagnostic('code', 'C compiled', {machine: 'stm32f103', bytes: built.bytes, compiler: built.compiler});
         const detail = stm32LabwiredDetail(built.elf, this._codeRunRoute);
-        detail.firmware.stm32Debug = stm32DebugBinding(built.elf, source, this.codeSourceDebugIdentity(source, 'c'));
+        detail.firmware.stm32Debug = stm32Debug;
         detail.firmware.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
         this.deliverAssembly(detail, null, `${built.bytes} bytes ELF · ${built.compiler}`);
     }
@@ -14225,8 +14279,6 @@ ${document.code}` : document.code;
             return {language, profile, runtime: profile,
                 environment: JSON.stringify([device, this.state.driverMode, savedRuntime])};
         }
-        // The first service is qualified for the in-app JavaScript console.
-
         // Services are qualified for the selected in-app console runtime.
         // Board generation, simulator prompt replay and guest interpreters
         // have different APIs, even though their editor language is identical.
@@ -14238,14 +14290,18 @@ ${document.code}` : document.code;
         const pythonConsole = inApp && pythonProfile?.id === 'skulpt' &&
             (!savedRuntime || savedRuntime === 'skulpt');
         // LLVM-13: C on a Clang route completes from the installed pack's Clang.
-        const llvmChoice = language === 'c' && !device && llvmPackRecord() ?
+        const pack = language === 'c' && !device ? llvmPackRecord() : null;
+        const savedPin = this.state.codeDocument?.llvm?.manifestSha256;
+        const llvmChoice = pack ?
             Object.values(LLVM_PROFILES).find(profile => profile.action === this.codeActionPreference('run:c:')) : null;
         return {
             language,
             runtime: javascriptConsole ? 'javascript-console' : pythonConsole ? 'skulpt' : llvmChoice ? 'crispllvm' : null,
             profile: llvmChoice ? llvmChoice.id :
                 language === 'python' ? pythonProfile?.id || '' : this.state.jsExecution || 'classic',
-            ...(llvmChoice ? {llvmSignature: llvmSignatureAvailable(llvmPackRecord())} : {}),
+            ...(llvmChoice ? {llvmSignature: llvmSignatureAvailable(pack),
+                llvmManifest: pack.integrity.manifest.sha256,
+                llvmNavigation: llvmNavigationAvailable(pack) && (!savedPin || savedPin === pack.integrity.manifest.sha256)} : {}),
             environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
                 this.state.libraryTarget, this.state.libraryProgram?.interpreter, this.state.pythonRunProfile])
         };
@@ -14488,8 +14544,11 @@ ${document.code}` : document.code;
         const width = node.getBoundingClientRect().width;
         if (!row || !width) return;
         const tier = this.state.codeBarTier;
-        const overflow = row.scrollWidth - row.clientWidth;
-        if (overflow > 1 && tier < 2) {
+        // Even with downloads and edit commands in the menu, the pinned group
+        // can consume the entire row. Leave room for the compact device picker
+        // by moving the remaining controls into the same horizontal scroller.
+        const overflow = tier === 2 ? 92 - row.clientWidth : row.scrollWidth - row.clientWidth;
+        if (overflow > 1 && tier < 3) {
             this._codeBarNeeds[tier] = width + overflow;
             this.setState({codeBarTier: tier + 1});
         } else if (tier > 0 && width >= (this._codeBarNeeds[tier - 1] || 0)) {
@@ -16608,7 +16667,7 @@ ${document.code}` : document.code;
                                             {german ? `CrispLLVM ${llvmPackRecord()?.version} verwenden` : `Use CrispLLVM ${llvmPackRecord()?.version}`}
                                         </button>
                                     ) : null}
-                                    {this.state.llvmPackState && !this.state.llvmPackState.complete ? (
+                                    {remoteToolchainsAllowed() && this.state.llvmPackState && !this.state.llvmPackState.complete ? (
                                         <button data-code-action="download" type="button" onClick={() => this.installLlvmPackNow()}
                                             disabled={Boolean(this.state.llvmInstalling)}
                                             data-testid={menu ? 'bw-install-llvm-pack-menu' : 'bw-install-llvm-pack'}
@@ -16619,6 +16678,20 @@ ${document.code}` : document.code;
                                     ) : null}
                                 </span>
                             ) : null}
+                        {hasCProfile('llvm-mos') ? (
+                            <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
+                                <button data-code-action="run" type="button" onClick={() => this.runCOnEaterWithLlvm()}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-mos-menu' : 'bw-run-c-llvm-mos'}
+                                    title={german ? 'Für den Eater W65C02 übersetzen und starten' : 'Compile and run on the Eater W65C02'}
+                                    style={actionBtn}>▶ LLVM-MOS · Eater W65C02</button>
+                                {remoteToolchainsAllowed() && this.state.mosPackInstalled === false &&
+                                    <button data-code-action="download" type="button" disabled={Boolean(this.state.llvmInstalling)}
+                                        onClick={() => this.installLlvmPackNow(mosPackRecord())}
+                                        data-testid={menu ? 'bw-install-llvm-mos-menu' : 'bw-install-llvm-mos'}
+                                        style={actionBtn}>{german ? 'LLVM-MOS installieren' : 'Install LLVM-MOS'}</button>}
+                            </span>
+                        ) : null}
                         {hasCProfile('llvm-stm32') ? (
                                 <button data-code-action="run" type="button" onClick={() => this.runCOnStm32WithLlvm()}
                                     disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
@@ -16702,16 +16775,8 @@ ${document.code}` : document.code;
                             path. Gated by the route's own device table, so the button
                             and the compile cannot disagree about which boards it
                             serves. */}
-                        {hasCProfile('llvm-avr') ? (
-                                <button data-code-action="run" type="button" onClick={() => this.runSketchOnAvr('llvm')}
-                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
-                                    data-testid={menu ? 'bw-run-c-llvm-avr-menu' : 'bw-run-c-llvm-avr'}
-                                    title={german ? 'Mit Clang (CrispLLVM) für den ATmega328P übersetzen und starten' :
-                                        'Compile with Clang (CrispLLVM) for the ATmega328P and run'}
-                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                    ▶ Clang · ATmega328P
-                                </button>
-                            ) : null}
+                        {/* The first AVR action is also the default Examples filter.
+                            Preserve Arduino sketches until the user chooses Clang. */}
                         {hasCProfile('arduino') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                     {(!compiledBasicTarget(this.state.buffers.c) || crispBasicAvrAvailable(codeDevice)) &&
@@ -16722,6 +16787,16 @@ ${document.code}` : document.code;
                                         {compiledBasicTarget(this.state.buffers.c) ? this.L.basicC99Emulate : this.L.runSketch}
                                     </button>}
                                 </span>
+                            ) : null}
+                        {hasCProfile('llvm-avr') ? (
+                                <button data-code-action="run" type="button" onClick={() => this.runSketchOnAvr('llvm')}
+                                    disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                    data-testid={menu ? 'bw-run-c-llvm-avr-menu' : 'bw-run-c-llvm-avr'}
+                                    title={german ? 'Mit Clang (CrispLLVM) für den ATmega328P übersetzen und starten' :
+                                        'Compile with Clang (CrispLLVM) for the ATmega328P and run'}
+                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                    ▶ Clang · ATmega328P
+                                </button>
                             ) : null}
                         {!this.state.libraryProgram && (hasCProfile('sdcc-z80') || hasCProfile(SPECTRUM_C_PROFILE)) ? (
                                 <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}
@@ -16761,7 +16836,8 @@ ${document.code}` : document.code;
                                 </button>
                             ) : null}
                         {this.state.codeSessionRunning || this._retroBasicRun || this._libraryBuild?.stopOnCodeStop ||
-                            this._basicCompileRequest?.runOnBoard || this._llvmRequest ? (
+                            this._basicCompileRequest?.runOnBoard || this._llvmRequest ||
+                            (this.state.lang === 'c' && this._codeBuild?.stopOnCodeStop) ? (
                             <button data-code-action="stop" type="button" onClick={this._onExplicitStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
@@ -18023,11 +18099,12 @@ ${document.code}` : document.code;
             )}
             {this.renderCodeIdeEditTools(editorReadOnly, this.state.codeBarTier === 0)}
             {this.renderCodeInfo(machine)}
-            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu, {
-                editorReadOnly: this.state.codeBarTier > 0 ? editorReadOnly : null,
-                downloads: this.state.codeBarTier > 1 ? downloadOptions : null
-            })}
         </>;
+        const scrollTools = this.state.codeBarTier === 3;
+        const actionMenu = this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu, {
+            editorReadOnly: this.state.codeBarTier > 0 ? editorReadOnly : null,
+            downloads: this.state.codeBarTier > 1 ? downloadOptions : null
+        });
         const maximizeButton = <button type="button" onClick={() => this.toggleMaximize()}
             style={{...csel, cursor: 'pointer', minWidth: 24, alignSelf: 'center'}}
             title={max ? this.L.restoreTitle : this.L.maximizeTitle}
@@ -18050,6 +18127,7 @@ ${document.code}` : document.code;
             {toolbarActions}
             {renderCodeExamplePicker(true)}
             {codeTools}
+            {actionMenu}
             {maximizeButton}
         </div>;
         return (
@@ -18126,6 +18204,11 @@ ${document.code}` : document.code;
                         [data-testid="bw-lang-row"] [data-bw-scroll-row-end] {gap: 3px !important}
                     }
                     @container bw-code-toolbar (max-width: 540px) {
+                        /* Bound the pinned group while ResizeObserver moves controls after a resize. */
+                        [data-testid="bw-lang-row"] [data-bw-scroll-row-end] {
+                            max-width: calc(100% - 6px);
+                            overflow-x: auto;
+                        }
                         [data-testid="bw-device-picker-trigger"], [data-testid="bw-device-select"] {max-width: 92px !important}
                     }
                 `}</style>
@@ -18133,10 +18216,12 @@ ${document.code}` : document.code;
                 {compactCode ? (compactToolsSlot ? createPortal(compactTools, compactToolsSlot) : compactTools) :
                     <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel} mouseScroll
                         style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none', scrollbarWidth: 'auto'}}
-                        trailing={<>{toolbarActions}{codeTools}{maximizeButton}</>}>
+                        trailing={<>{!scrollTools && toolbarActions}{!scrollTools && codeTools}{actionMenu}{maximizeButton}</>}>
+                        {scrollTools && toolbarActions}
                         {renderDeviceSelect(false)}
                         {renderCodeExamplePicker(this.state.codeBarTier > 0)}
                         {renderLanguages(false)}
+                        {scrollTools && codeTools}
                         {blockActions}
                         {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
                             data-cardiac-tools-slot />}
