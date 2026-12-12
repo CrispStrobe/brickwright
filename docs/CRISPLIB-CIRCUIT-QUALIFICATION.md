@@ -949,12 +949,11 @@ and idle input levels. Chromium proved the artwork, loaded image and
 wired board, and `SENSOR OK` on all five cards. The existing micro:bit
 button/LED and motor wired regressions also passed.
 
-The candidate used bw-board `7368add`, bw-circuit-ui `ced511b`, and the
-LabWired TIMER correction at `8a05187`. The locally built WebAssembly
-SHA-256 was `072f36023a633fe9a42e8721f82269424d005f9dbec73d0186fae55da23f6902`.
-Release publication requires the official engine artifact and bw-board
-evidence. [LabWired artifact publication](https://github.com/CrispStrobe/bw-board/actions/runs/49010766612) ·
-[bw-board release evidence](https://github.com/CrispStrobe/bw-board/actions/runs/49010766480)
+The release uses bw-board `bc368196`, bw-circuit-ui `ced511b`, and the
+LabWired TIMER correction at `8a05187`. The published WebAssembly SHA-256
+is `5db9d422b6b0896c5d87164e4fdb9bd3c4e54f8ebe5ef922147d8c48147589fe`.
+[Deterministic LabWired release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-8a051879) ·
+[bw-board release evidence](https://github.com/CrispStrobe/bw-board/actions/runs/49015803146)
 
 [Wired bench](../overlay/scratch-gui/native-examples/crisplib-microbit-v2-sensor-snapshots/circuit.json) ·
 [CrispLib device APIs, sources, and AVR-independent build recipe](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-sensor-snapshots.md)
