@@ -98,6 +98,10 @@ try {
     assert.ok(packRequests.some(u => u.endsWith('/manifest.json')), 'the install fetched the pinned manifest');
 
     const installed = packRequests.length;
+    if (record.adapterVersion === '0.7.0') {
+        assert.equal(await page.getByTestId('bw-code-definition').count(), 0);
+        assert.equal(await page.getByTestId('bw-code-inspect').count(), 0);
+    }
     const trace = async label => process.env.LLVM_ROUTE_TRACE && console.log(`[trace] ${label}: profile=${
         await page.getByTestId('bw-c-profile').inputValue().catch(() => '?')} status=${await status.innerText()}`);
     const runFor = async expected => {
@@ -245,7 +249,31 @@ int main(void) {
         await launch.click();
         await serialShows('M48');
         assert.equal(mosRequests.length, downloads);
-        console.log('LLVM-09 Eater W65C02 journey: PASS');
+        // Reload the app, then remove just the MOS installation. The WASI,
+        // libc++ and STM32 journeys below must still run from the general pack.
+        await page.reload({waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await selectCodeLanguage(page, '🔧 C');
+        const device = page.getByTestId('bw-device-select');
+        if (await device.inputValue() !== 'eater6502') await device.selectOption('eater6502');
+        await page.getByTestId('bw-c-profile').selectOption('bw-run-c-llvm-mos');
+        await setSource(program(9));
+        await launch.click();
+        await serialShows('M54');
+        const option = page.locator('[data-testid="bw-code-primary-download-options"] option[value="bw-install-llvm-mos"]');
+        assert.equal(await option.count(), 0);
+        const settings = page.getByTestId('bw-settings-menu-trigger');
+        if (!await settings.isVisible()) await page.getByTestId('bw-chrome-toggle').click();
+        await settings.click();
+        await page.getByText('Toolchains…', {exact: true}).click();
+        const tools = page.getByTestId('bw-toolchain-manager');
+        await tools.getByTestId('bw-llvm-mos-pack-remove').click();
+        await tools.getByTestId('bw-llvm-mos-pack-download').waitFor();
+        await option.waitFor({state: 'attached'});
+        await tools.getByTestId('bw-llvm-pack-remove').waitFor();
+        await tools.getByTestId('bw-toolchain-close').click();
+        assert.equal(mosRequests.length, downloads, 'reload and removal must stay local');
+        console.log('LLVM-09 Eater W65C02, reload and separate removal: PASS');
         await page.getByTestId('bw-device-select').selectOption('');
     }
 
