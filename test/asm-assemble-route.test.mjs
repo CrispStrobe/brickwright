@@ -89,7 +89,26 @@ test('every other device keeps the hosted route it already had', () => {
     // about devices this file has never heard of, and the 8086 assembler
     // would read their source as garbage rather than refusing it.
     assert.equal(asmRouteFor('some-future-chip'), 'hosted');
-    assert.deepEqual([...LOCAL_ASM_TARGETS], ['i8086', 'riscv32']);
+    assert.deepEqual([...LOCAL_ASM_TARGETS], ['i8086', 'riscv32', 'cpc6128']);
+});
+
+test('CPC assembly stays local and hands a callable RAM image to the emulator route', async () => {
+    const controller = new AbortController();
+    const source = ' ORG &8000\n RET';
+    const options = {hostedFetch: forbiddenFetch, assembleLocal: forbiddenFetch, cpcCompiler: {
+        compile (request, {signal}) {
+            assert.deepEqual(request, {target: 'z80-asm', code: source});
+            assert.equal(signal, controller.signal);
+            return {success: true, base64: 'yQ==', log: 'listing'};
+        }
+    }};
+    assert.equal(asmRouteFor('cpc6128'), 'local');
+    const result = await requestAssembly({source, device: 'cpc6128', signal: controller.signal}, options);
+    assert.equal(result.format, 'cpc-ram');
+    assert.equal(result.listing, 'listing');
+    assert.deepEqual([...result.bytes], [0xc9]);
+    await assert.rejects(requestAssembly({source: ' ORG &4000\n RET', device: 'cpc6128'}, options),
+        {reason: 'source', message: /ORG &8000/});
 });
 
 test('the RISC-V console routes to the LOCAL RV32IM assembler', () => {

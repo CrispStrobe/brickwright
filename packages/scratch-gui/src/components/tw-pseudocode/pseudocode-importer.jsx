@@ -9653,7 +9653,7 @@ class PseudocodeImporter extends React.Component {
     render () {
         const standaloneProfile = this.standaloneBasicProfile();
         const inlineCpu = !this.state.libraryProgram && standaloneProfile?.inlineCpu;
-        const cpcFrameProfile = standaloneProfile?.id;
+        const cpcFrameProfile = this._retroSession?.request?.lang === 'asm' ? 'crispbasic-cpc' : standaloneProfile?.id;
         const cpcFrame = (cpcFrameProfile === 'cpcbasic' || isRetroProfile(cpcFrameProfile)) && this.state.cpcFrame;
         const basicOnScreen = this.state.lang === 'basic' && Boolean(this.state.basicOnScreen);
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc && !this.state.basicOnScreen &&

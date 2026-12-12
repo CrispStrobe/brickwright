@@ -14,9 +14,10 @@ const get = id => asmEditorProfiles.find(profile => profile.id === id);
 test('ASM profiles resolve to concrete machines and preserve local assembler choices', () => {
     assert.equal(get('i8086').device, 'i8086');
     assert.equal(get('riscv32').device, 'riscv32');
-    for (const id of ['i8086', 'riscv32']) assert.equal(asmRouteFor(get(id).device), 'local');
+    for (const id of ['i8086', 'riscv32', 'cpc6128']) assert.equal(asmRouteFor(get(id).device), 'local');
     for (const id of ['eater6502', 'z80', 'atmega328p']) assert.equal(asmRouteFor(get(id).device), 'hosted');
     assert.equal(selectedAsmEditorProfile('arduino-nano').id, 'atmega328p');
+    assert.equal(selectedAsmEditorProfile('cpc6128').id, 'cpc6128');
     assert.equal(asmProfileEnabled(get('z80'), 'i8086'), false);
     assert.equal(asmProfileEnabled(get('z80'), 'i8086', {override: true}), true);
     assert.equal(asmProfileEnabled(get('z80'), 'i8086', {override: true, remote: false}), false);

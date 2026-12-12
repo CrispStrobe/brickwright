@@ -28,6 +28,16 @@ test('every editor language has a registry entry and every pair resolves unique,
     }
 });
 
+test('the CPC offers its assembly simulator with remote toolchains disabled', () => {
+    const offline = {remoteToolchains: false, remoteImages: false};
+    const routes = codeLanguageRoutes('asm', 'cpc6128', offline);
+    assert.deepEqual(routes.map(({id, kind, available}) => [id, kind, available]), [
+        ['cpc6128', 'simulator', true]
+    ]);
+    assert.ok(codeLanguageAvailable('basic', 'cpc6128', offline));
+    assert.equal(codeLanguageAvailable('python', 'cpc6128', offline), false);
+});
+
 test('DEVICE UNO exposes the canonical Uno BASIC routes for new and existing documents', () => {
     const source = 'DEVICE UNO\nWHEN flag clicked:\n  print "Portable BASIC"';
     const fresh = createCodeDocument({lang: 'pseudocode', code: source});
