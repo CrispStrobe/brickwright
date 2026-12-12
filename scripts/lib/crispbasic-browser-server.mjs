@@ -24,6 +24,7 @@ export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, 
     }
     const directories = new Map([
         ['/test-gui/lib/', resolve(gui, 'lib')],
+        ['/packages/crisp-basic/examples/assembler/', resolve(gui, '../../../packages/crisp-basic/examples/assembler')],
         ['/vendor/bw-board/', boardSource],
         ['/workbench/static/crispbasic/', runtimeAssets],
         ['/workbench/static/crispbasic-compiler/', compilerAssets],

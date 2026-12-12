@@ -248,7 +248,7 @@ test('real VDU output paints the mounted renderer and survives an identical seco
         // segment at pixel centre (80.5,190.5), away from its antialias edge.
         [...canvas.getContext('2d').getImageData(80, 190, 1, 1).data]);
     const colour = await pixel();
-    assert.ok(colour[0] > 200 && colour[1] < 20 && colour[2] < 20, JSON.stringify(colour));
+    assert.deepEqual(colour, [255, 255, 255, 255], 'MODE 0 draws logical colour 1 as white');
     const second = await runSource(page, source);
     assert.equal(second.raw, first.raw);
     assert.ok(second.runId > first.runId);
@@ -259,11 +259,11 @@ test('real BASIC canvas uses origins, relative lines, points, triangles and rect
     const {page} = await pageFor(t);
     const sample = (x, y) => page.locator('[data-testid="bw-vdu-terminal"] canvas').evaluate((canvas, point) =>
         [...canvas.getContext('2d').getImageData(...point, 1, 1).data], [x, y]);
-    const first = await runSource(page, 'MODE 0\nORIGIN 320,256\nGCOL 0,1\nMOVE 0,0\nDRAW BY 640,0\nGCOL 0,2\nPLOT 69,320,256\nEND\n');
+    const first = await runSource(page, 'MODE 2\nORIGIN 320,256\nGCOL 0,1\nMOVE 0,0\nDRAW BY 640,0\nGCOL 0,2\nPLOT 69,320,256\nEND\n');
     assert.equal(first.diagnostic, null);
     assert.deepEqual(await sample(160, 191), [255, 0, 0, 255], 'relative line retains the shifted origin');
     assert.deepEqual(await sample(160, 127), [0, 255, 0, 255], 'absolute point includes the origin');
-    const second = await runSource(page, 'MODE 0\nGCOL 0,2\nMOVE 0,0\nMOVE 640,0\nPLOT 85,0,512\nGCOL 0,4\nMOVE 640,512\nPLOT 101,1000,800\nEND\n');
+    const second = await runSource(page, 'MODE 2\nGCOL 0,2\nMOVE 0,0\nMOVE 640,0\nPLOT 85,0,512\nGCOL 0,4\nMOVE 640,512\nPLOT 101,1000,800\nEND\n');
     assert.equal(second.diagnostic, null);
     assert.deepEqual(await sample(40, 222), [0, 255, 0, 255], 'the triangle has a filled interior');
     assert.deepEqual(await sample(220, 90), [0, 0, 255, 255], 'the rectangle has a filled interior');
@@ -294,7 +294,7 @@ test('unsupported canvas commands produce visible diagnostics and reset with a n
     const result = await runSource(page, 'MODE 0\nPLOT 161,64,64\nGCOL 3,1\nDRAW 100,100\nEND\n');
     assert.equal(result.diagnostic, null, 'the interpreter and renderer have separate capabilities');
     const notice = page.locator('[data-testid="bw-vdu-unsupported"]');
-    assert.match(await notice.textContent(), /PLOT 161.*GCOL 3/);
+    assert.match(await notice.textContent(), /PLOT 161$/);
     await runSource(page, 'MODE 0\nPRINT "clear"\nEND\n');
     assert.equal(await notice.count(), 0);
 });
