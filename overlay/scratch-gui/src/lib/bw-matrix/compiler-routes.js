@@ -6,8 +6,8 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
     from '../bw-lang/cowgol-compile.js';
 
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
-    pybadgeBasicSimulatorProfile} from './code-languages.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
+    compiledBoardBasicCanRun, pybadgeBasicSimulatorProfile} from './code-languages.js';
+import {crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
 import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
 import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
@@ -184,5 +184,5 @@ export const compilerMatrix = Object.freeze([
     {label: 'CrispBASIC → C89', machine: 'None / In-app', execution: '8080 CP/M console',
         available: () => crispBasicCpmAvailable(null), requirement: 'Packaged ACK WASM compiler'},
     {label: 'CrispBASIC → C99', machine: 'Arduino Uno / ATmega328P', device: 'arduino-uno', execution: 'Run AVR firmware',
-        available: () => crispBasicAvrAvailable('arduino-uno'), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}
+        available: options => compiledBoardBasicCanRun('bbc-c99', 'arduino-uno', options), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}
 ]);

@@ -54,7 +54,7 @@ import {
 } from '../../lib/bw-asm/blink-machines.js';
 import {isArduboySketch, sketchBoardFor} from '../../lib/bw-debug/arduino-sketch.js';
 import {
-    compiledBasicTarget, crispBasicAvrAvailable, crispBasicSourceTargets, crispBasicStcAvailable,
+    compiledBasicTarget, crispBasicAvrAvailable, crispBasicSourceTargets,
     crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE, crispBasicEmAvailable, crispBasicEmTargets,
     crispBasicConsoleRoute, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv, crispBasicSpectrumProfile
 } from '../../lib/crispbasic-compiler.js';
@@ -88,6 +88,7 @@ import {cpcLearners} from '../../lib/bw-basic/electron-cpc-work.js';
 import {openLearnerBook, recordsActivity} from '../../lib/bw-basic/z80-work.js';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible,
+    compiledBoardBasicCanRun, COMPILED_BOARD_BASIC_RUN_ACTION,
     codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts,
     gwBasicProfile, basicProfileName, basicProfileAvailable, codeProfileLanguages, codeProfileMachines,
     codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor, directCProfile,
@@ -7629,8 +7630,10 @@ class PseudocodeImporter extends React.Component {
             return this.runCompiledBoardBasic();
         }
         if (selection?.compiled) {
-            return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice()) ||
-                crispBasicStcAvailable(this.codeDevice())});
+            if (compiledBoardBasicCanRun(selection.id, this.codeDevice())) {
+                return this.compileCrispBasic({runOnBoard: true});
+            }
+            return;
         }
         const profile = selection?.id;
         if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
@@ -9776,7 +9779,10 @@ class PseudocodeImporter extends React.Component {
             (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(
                 basicRunProfile?.inlineCpu ? this.activeCode() : this.state.buffers.basic);
-        const basicSourceLabel = crispBasicSourceTargets.find(target => target.id === basicRunProfile?.sourceTarget)?.label ?? null;
+        const basicSourceTarget = basicRunProfile?.sourceTarget;
+        const basicSourceLabel = crispBasicSourceTargets.find(target => basicSourceTarget ?
+            target.id === basicSourceTarget : basicRunProfile?.compiled && target.devices.includes(codeDevice)
+        )?.label ?? null;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
@@ -10345,11 +10351,10 @@ class PseudocodeImporter extends React.Component {
                             onClick={() => this.runOpenSeBasic(this.activeCode(), {download: true})}>
                             {german ? 'TAP herunterladen' : 'Download TAP'}
                         </button>}
-                        {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
-                            (crispBasicAvrAvailable(codeDevice) || crispBasicStcAvailable(codeDevice)) &&
+                        {compiledBoardBasicCanRun(basicRunProfile?.id, codeDevice) &&
                             <button type="button" data-code-action="run"
-                            style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
-                            onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
+                                style={actionBtn} disabled={compilerActionDisabled} data-testid={COMPILED_BOARD_BASIC_RUN_ACTION}
+                                onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
                         {basicRunProfile && (basicRunProfile.id === CRISPBASIC_CPM_PROFILE ||
                             this.usesCrispBasicInterpreter(basicRunProfile)) && crispBasicCpmAvailable(codeDevice) &&
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
@@ -10365,7 +10370,7 @@ class PseudocodeImporter extends React.Component {
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" data-code-action={basicSourceLabel ? 'download' : undefined}
-                                onClick={() => this.compileCrispBasic()}
+                                onClick={() => this.compileCrispBasic({download: Boolean(basicSourceLabel)})}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>
