@@ -2,11 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {auditCircuits, auditFailures, readCircuitTree, SUPPLY_BASELINE, undeclaredEndpoints}
     from '../scripts/lib/circuit-terminal-audit.mjs';
+import {packageSourceRoot} from './helpers/package-source.mjs';
 
 const examples = path.resolve(import.meta.dirname, '../overlay/scratch-gui/examples');
 const load = rel => JSON.parse(readFileSync(path.join(examples, rel), 'utf8'));
+const circuitUi = packageSourceRoot('bw-circuit-ui');
+
+test('every wired Uno, Nano, Mega and Pico header has a physical drawing anchor', async () => {
+    const {boardTerminalOffsets} = await import(pathToFileURL(path.join(circuitUi, 'model/board-geometry.js')).href);
+    const {wireEndpoint} = await import(pathToFileURL(path.join(circuitUi, 'model/wire-endpoints.js')).href);
+    const kinds = ['arduino_uno', 'arduino_nano', 'arduino_mega', 'pi_pico'];
+    const anchors = new Map(kinds.map(kind => {
+        const sidecar = JSON.parse(readFileSync(path.join(circuitUi, 'parts-data', `${kind}.json`), 'utf8'));
+        return [kind, boardTerminalOffsets(kind, sidecar)];
+    }));
+    const seen = new Set();
+    const missing = [];
+    for (const [file, {parts, wires}] of readCircuitTree(examples)) {
+        const partKinds = new Map(parts.map(part => [part.id, part.kind]));
+        for (const wire of wires || []) {
+            for (const side of ['from', 'to']) {
+                const endpoint = wireEndpoint(wire, side);
+                const kind = partKinds.get(endpoint?.part);
+                if (!anchors.has(kind)) continue;
+                seen.add(kind);
+                const offset = anchors.get(kind)[endpoint.terminal.toLowerCase()];
+                if (!Number.isFinite(offset?.dx) || !Number.isFinite(offset?.dy)) {
+                    missing.push(`${file}: ${endpoint.part}.${endpoint.terminal}`);
+                }
+            }
+        }
+    }
+    assert.deepEqual([...seen].sort(), [...kinds].sort());
+    assert.deepEqual(missing, []);
+});
 
 test('no shipped bench wires a signal pin its part does not declare', () => {
     const report = auditCircuits(readCircuitTree(examples));

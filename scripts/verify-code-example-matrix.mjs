@@ -89,13 +89,22 @@ const rows = shards[shardIndex - 1].rows.sort((a, b) => routeKey(a).localeCompar
 const library = await import(join(GUI, 'src/lib/code-example-library.js'));
 const {asmExamplesFor} = await import(join(GUI, 'src/lib/bw-asm/examples.js'));
 const sources = new Map(library.examplesForCode.map(example => [example.id, example.source]));
-const sourceFor = (example, machine) => {
+const sourceFor = async (example, {language, machine}) => {
     if (typeof sources.get(example.id) === 'string') return sources.get(example.id);
     const asm = asmExamplesFor(machine).find(item => item.id === example.id);
     if (asm) return asm.source;
     if (example.program) {
         const path = join(GUI, 'examples', example.program);
-        if (existsSync(path)) return readFileSync(path, 'utf8');
+        if (existsSync(path)) {
+            const source = readFileSync(path, 'utf8');
+            const authored = source.match(/^DEVICE\s+([\w-]+)/im)?.[1].toLowerCase();
+            if (language === 'pseudocode' && machine !== 'stage' && authored && authored !== machine) {
+                const {default: SB3Creator} = await import(join(GUI, 'src/lib/sb3-creator.js'));
+                const result = SB3Creator.retargetPseudocode(source, machine);
+                if (result.ok) return result.pseudocode;
+            }
+            return source;
+        }
     }
     return null;
 };
@@ -654,7 +663,9 @@ async function wireAvrButton (page, machine) {
     const bare = machine === 'atmega328p';
     const controller = {
         id: 'mcu', kind: bare ? 'mcu' : machine.replaceAll('-', '_'),
-        params: bare ? {device: machine} : {}, terminals: bare ? ['PD2', 'PB0'] : ['d2', 'd8'],
+        // The assembly names the chip ports, but the AVR8js 328P adapter
+        // exposes PD2 and PB0 to the circuit as D2 and D8 on all three routes.
+        params: bare ? {device: machine} : {}, terminals: ['d2', 'd8'],
         x: 180, y: 140
     };
     const [input, output] = controller.terminals;
@@ -675,14 +686,16 @@ async function wireAvrButton (page, machine) {
     await page.evaluate(data => new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('AVR button circuit did not load')), 12000);
         window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-            data, syncTrainer: false, onLoaded: (ownsCircuit, board) => {
+            data, syncTrainer: false, onLoaded: ownsCircuit => {
                 clearTimeout(timer);
-                if (ownsCircuit && board?.getLeds().includes('qualification-led')) resolve();
-                else reject(new Error('AVR button circuit has no output LED'));
+                if (ownsCircuit()) resolve();
+                else reject(new Error('AVR button circuit was replaced during load'));
             },
             onError: error => { clearTimeout(timer); reject(error); }
         }}));
     }), {vcc: 5, parts, wires});
+    await page.waitForFunction(() => window.__brickwrightStore?.getState().scratchGui.vm.runtime.circuitBoard
+        ?.getLeds().includes('qualification-led'), undefined, {timeout: 10000});
 }
 
 async function exerciseAvrButton (page, latching) {
@@ -735,7 +748,7 @@ async function runCase (page, row, example, previousText) {
     const errorsBefore = page.__errors.length;
     const consoleBefore = page.__console.length;
     const dialogsBefore = page.__dialogs.length;
-    const source = sourceFor(example, row.machine);
+    const source = await sourceFor(example, row);
     const lines = probeLines(source);
     // Programs that wait for a button, a key or serial input show nothing without
     // a stimulus. The verdict is unchanged; the flag lets the report separate them.
