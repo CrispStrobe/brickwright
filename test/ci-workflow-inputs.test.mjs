@@ -43,7 +43,12 @@ const cardiacSuppliers = ['bw-board', 'bw-circuit-ui'];
 const allowedCardiac = site => site.file === '.github/workflows/cardiac-lab.yml'
     && cardiacSuppliers.some(name => site.repository === `CrispStrobe/${name}`
         && site.ref === `\${{ steps.vendor_pins.outputs.${name} }}`);
-const allowed = site => allowedCardiac(site) || allowedGlobal(site) || allowedFlasher(site) || allowedProbe(site) || allowedCP1(site) || allowedKIM1(site);
+// The CrispLLVM consumer installs the pinned Board to run the LLVM tests, read
+// through the same validated vendor_pins output as the vendor-freshness job.
+const allowedLlvmConsumer = site => site.file === '.github/workflows/llvm-consumer.yml'
+    && site.repository === 'CrispStrobe/bw-board'
+    && site.ref === '${{ steps.vendor_pins.outputs.bw-board }}';
+const allowed = site => allowedCardiac(site) || allowedGlobal(site) || allowedFlasher(site) || allowedProbe(site) || allowedCP1(site) || allowedKIM1(site) || allowedLlvmConsumer(site);
 
 function assertFlasherValidation(body, name) {
     assert.match(body, /id: stc_flasher_pin\n\s+if:[^\n]+\n\s+run: \|\n\s+node -e .*stc-compiler-flasher.*\/\^\[0-9a-f\]\{40\}\$\//, name);
