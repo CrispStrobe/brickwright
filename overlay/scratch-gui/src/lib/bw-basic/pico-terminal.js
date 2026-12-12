@@ -41,10 +41,12 @@ export class PicoTerminal {
 
     feedKey (byte) {
         if (!Number.isInteger(byte) || byte < 1 || byte > 255) throw RangeError('Expected a key byte 1..255');
-        if (this.done || this.finished || this.files?.restoring || this.phase !== 'running' || this.keys.length >= 128) return false;
-        this.interacted = true;
+        if (this.done || this.finished || this.files?.restoring || this.phase !== 'running') return false;
         // PicoBB decodes VT100 cursor sequences before GET and INKEY$.
-        this.keys += ({136: '\x1b[D', 137: '\x1b[C', 138: '\x1b[B', 139: '\x1b[A'})[byte] || String.fromCharCode(byte);
+        const encoded = ({136: '\x1b[D', 137: '\x1b[C', 138: '\x1b[B', 139: '\x1b[A'})[byte] || String.fromCharCode(byte);
+        if (this.keys.length + encoded.length > 128) return false;
+        this.interacted = true;
+        this.keys += encoded;
         return true;
     }
 
