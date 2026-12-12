@@ -5931,7 +5931,8 @@ ${document.code}` : document.code;
             }
             if (circuit) {
                 detail.keepCircuitView = true;
-                detail.firmware.focusController = false;
+                detail.firmware = {...detail.firmware, focusController: false,
+                    wiredBoard: circuit.board, wiredCircuitCurrent: circuit.isCurrent};
                 setCircuitView({fullWidth: true, dock: 'off'});
             } else {
                 showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>

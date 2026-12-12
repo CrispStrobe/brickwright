@@ -125,7 +125,7 @@ try {
                     await page.waitForFunction(length => window.__avrBasicLed.transitions.length >= length, expected.length);
                     const observation = await page.evaluate(() => ({
                         transitions: window.__avrBasicLed.transitions,
-                        sameBoard: window.__avrBasicLed.board === window.__brickwrightStore.getState().scratchGui.vm.runtime.circuitBoard,
+                        sameBoard: window.__avrBasicLed.board === window.__brickwrightStore.getState().scratchGui.vm.runtime.bwRunBoard,
                         dock: localStorage.getItem('bw-debug-dock')
                     }));
                     assert.deepEqual(observation.transitions, expected, title);
