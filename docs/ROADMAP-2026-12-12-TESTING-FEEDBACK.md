@@ -179,12 +179,13 @@ comparison now keeps the device's first n level changes per pin and ignores its
 t=0 reset level.
 Done when: 05-counter and 09-relay-clicker agree. ✔ done.
 
-**D3 — 74HC595 clock phase.** (open)
-The emitter pulses clock low→high per bit; the referee (vendored
-`trace-oracle.js` from sb3-creator) records high→low, so the shift-out differs
-by one edge at the window end. One side is wrong and it is not the recorder.
-Done when: the fix is made in sb3-creator's `traceOracle.js`, the vendored copy
-is re-synced, and 08-led-chaser-595 agrees on nano and pico.
+**D3 — 74HC595 clock phase.** The original Nano and Pico differential each
+reported an extra falling clock edge in the reference at 2300 ms.
+[sb3-creator #304](https://github.com/CrispStrobe/sb3-creator/pull/304) makes the
+reference trace follow the generated driver: clock low, present data, clock
+high, then latch high after the eighth bit. The VPS differential now passes
+with 501 pin events on each emulator. Two-byte tests cover both polarities.
+The upstream fix still needs to land and be adopted with the sb3-creator pin.
 
 ## E. Sibling repositories
 
