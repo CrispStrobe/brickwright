@@ -719,6 +719,34 @@ async function exerciseAvrButton (page, latching) {
     }, latching);
 }
 
+async function exerciseArduinoRelease (page) {
+    return page.evaluate(async () => {
+        const board = window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard;
+        if (!board?.getParts().some(part => part.id === 'input-button') ||
+            board.getPinState('d2')?.mode !== 'input-pullup') return null;
+        const sample = async (ms, read) => {
+            const until = performance.now() + ms;
+            let high = false;
+            do {
+                high ||= read();
+                await new Promise(resolve => setTimeout(resolve, 12));
+            } while (performance.now() < until);
+            return high;
+        };
+        const led = () => board.getPinState('d13')?.driveHigh === true;
+        const before = led();
+        let held;
+        try {
+            board.setControl('input-button', 1);
+            held = await sample(320, led);
+        } finally {
+            board.setControl('input-button', 0);
+        }
+        const released = await sample(400, led);
+        return {before, held, released, after: led()};
+    });
+}
+
 async function glShots (page, {framesOnly = false} = {}) {
     const out = {};
     const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
@@ -818,6 +846,8 @@ async function runCase (page, row, example, previousText) {
         return {...result, reason: 'never-started', detail: `Run (${result.runAction}) is disabled after loading`};
     }
     const avrButton = row.language === 'asm' && avrButtonIds.has(example.id);
+    const releasePulse = row.language === 'c' && row.machine.startsWith('arduino-') &&
+        example.id === 'ino-gpio-release-pulse';
     const stopBench = row.language === 'basic' && row.profile.includes('circuit') &&
         /-(ssd1306|servo)-stop$/.exec(example.id)?.[1];
     if (avrButton) await wireAvrButton(page, row.machine);
@@ -941,6 +971,14 @@ async function runCase (page, row, example, previousText) {
                 result.notes.push('stimulus: pressed and released the wired AVR button twice');
             }
         }
+        if (releasePulse && !stimulated && Date.now() - clickedAt > 1000) {
+            const evidence = await exerciseArduinoRelease(page);
+            if (evidence) {
+                stimulated = true;
+                result.releasePulse = evidence;
+                result.notes.push('stimulus: pressed and released the example’s wired D2 button');
+            }
+        }
         if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000 && !avrButton) {
             const sims = page.locator('iframe[src*="microbit-sim"]');
             if (await sims.count()) {
@@ -997,7 +1035,7 @@ async function runCase (page, row, example, previousText) {
             observed.changedCanvases.length || frameChanged;
         if (signal && !sawSignalAt) sawSignalAt = Date.now();
         // Collect a little more after the first signal, then stop early.
-        if (sawSignalAt && Date.now() - sawSignalAt > 2500 && !stopBench && (!avrButton || stimulated)) break;
+        if (sawSignalAt && Date.now() - sawSignalAt > 2500 && !stopBench && (!(avrButton || releasePulse) || stimulated)) break;
         if (!signal && observed.errors.length && Date.now() - clickedAt > 3000) {
             const busy = await editor(page).getAttribute('data-code-operation-status').catch(() => '');
             if (!/compil|build|assembl|load|boot|start/i.test(busy || '')) break;
@@ -1064,10 +1102,15 @@ async function runCase (page, row, example, previousText) {
         result.reason = 'empty-output';
         result.detail = result.avrButton ? `wired LED sequence ${result.avrButton.levels.join(', ')} did not match ${result.avrButton.expected.join(', ')}` :
             'the running AVR never attached to the wired button circuit';
+    } else if (releasePulse && !errorText.length && (!result.releasePulse?.released ||
+        result.releasePulse.before || result.releasePulse.held || result.releasePulse.after)) {
+        result.reason = 'empty-output';
+        result.detail = result.releasePulse ? `incorrect release pulse: ${JSON.stringify(result.releasePulse)}` :
+            'the running sketch never attached to an input button on D2';
     } else if (stopBench && !result.stoppedPeripheral && !errorText.length) {
         result.reason = 'empty-output';
         result.detail = `no active ${stopBench} observed before the Stop deadline`;
-    } else if ((hasOutput || avrButton || result.stoppedPeripheral) && !errorText.length) {
+    } else if ((hasOutput || avrButton || releasePulse || result.stoppedPeripheral) && !errorText.length) {
         result.status = 'pass';
     } else if (hasOutput && errorText.length && !result.signals.fresh.length && !result.signals.said.length &&
         !result.signals.leds && !result.signals.board) {

@@ -13766,7 +13766,8 @@ ${document.code}` : document.code;
                 this.props.dispatch(setProjectTitle(title));
                 return true;
             }
-            const sketchBench = example.sketchBoardOutput && sketchBoardCircuit(exampleMachine, example.outputLed);
+            const sketchBench = example.sketchBoardOutput &&
+                sketchBoardCircuit(exampleMachine, example.outputLed, example.inputButton);
             if (sketchBench) {
                 await this.applyMachineCircuit(sketchBench, {isCurrent, galleryRequest});
                 if (!isCurrent()) return;

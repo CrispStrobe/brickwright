@@ -60,7 +60,7 @@ export const codeExampleMachines = example => {
     const authored = galleryTarget(example.authored || example.device);
     const refused = Object.keys(example.transformRefused || {}).map(galleryTarget);
     return targets.filter(target => !refused.includes(target) &&
-        (!authored || authored === 'stage' || !example.files?.circuit || target === authored ||
+        (!authored || authored === 'stage' || !(example.files?.circuit || example.files?.program) || target === authored ||
             !resolveExampleBench(example, target, authored).error));
 };
 
@@ -180,7 +180,7 @@ for (const machine of Object.keys(ARDUINO_SKETCH_BOARDS)) {
         if (!arduinoStarters.has(example.id)) {
             arduinoStarters.set(example.id, {
                 ...asCStarter(example, 'arduino', 'bw-run-arduino-sketch'), machines: [],
-                sketchBoardOutput: example.serial === false, outputLed: example.outputLed
+                sketchBoardOutput: example.serial === false, outputLed: example.outputLed, inputButton: example.inputButton
             });
         }
         arduinoStarters.get(example.id).machines.push(machine);
