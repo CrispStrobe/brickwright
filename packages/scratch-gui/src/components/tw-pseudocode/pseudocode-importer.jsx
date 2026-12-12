@@ -15001,7 +15001,8 @@ ${document.code}` : document.code;
                 example = {...example, source: prepared.source};
                 resourceState = prepared.state;
             }
-            const sketchBench = example.sketchBoardOutput && sketchBoardCircuit(exampleMachine, example.outputLed);
+            const sketchBench = example.sketchBoardOutput &&
+                sketchBoardCircuit(exampleMachine, example.outputLed, example.inputButton);
             if (sketchBench) {
                 await this.applyMachineCircuit(sketchBench, {isCurrent, galleryRequest});
                 if (!isCurrent()) return;
