@@ -256,7 +256,7 @@ test('Code owns the port selector, prompt, VDU and Direct keys until Stop or a s
     const {codeDocumentEditorClass, codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
     const src = await readFile(new URL('src/components/tw-pseudocode/pseudocode-importer.jsx', gui), 'utf8');
     // disposeCodeRun closes the Z80-bench BBC BASIC screen face since #2647.
-    const methods = ['async runPicoCompanion (profile) {', 'disposeCodeRun () {', 'closeBbcZ80Screen () {',
+    const methods = ['async runPicoCompanion (profile) {', 'disposeCodeRun ({retainBbcScreen = false} = {}) {', 'closeBbcZ80Screen () {',
         'syncCodeRunRoute () {', 'directBasicKey (event) {'].map(key => codeEditorMethod(src, key)).join('\n');
     const navigator = {serial: {}};
     const Editor = codeDocumentEditorClass(src, methods, {navigator, picoEdition, window: new EventTarget()});

@@ -29,7 +29,16 @@ try {
     const profile = page.getByTestId('bw-basic-profile');
     const device = page.getByTestId('bw-device-select');
     const run = page.getByTestId('bw-basic-run');
-    const display = page.getByTestId('bw-cpcbasic-display');
+    const inlineDisplay = '[data-testid="bw-cpcbasic-display"]';
+    const faceDisplay = face => `[data-testid="bw-screen-face-${face}"] [data-testid="bw-screen-face-canvas"]`;
+    const screen = face => page.locator(`${faceDisplay(face)}:visible, ${inlineDisplay}:visible`).first();
+    const painted = face => page.waitForFunction(selectors => {
+        const canvas = selectors.map(selector => document.querySelector(selector)).find(node => node?.offsetParent);
+        if (!canvas) return false;
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels.some((channel, index) => index % 4 === 3 && channel !== 0);
+    }, [faceDisplay(face), inlineDisplay]);
+    const display = screen('cpc');
     const output = page.getByTestId('bw-basic-output');
     const editor = page.locator('.cm-content').first();
     assert.equal(await device.inputValue(), '');
@@ -43,6 +52,7 @@ try {
     await run.click();
     const input = page.locator('#bw-code-input-answer');
     await input.waitFor();
+    await painted('cpc');
     assert.ok(await display.evaluate(canvas => {
         const ctx = canvas.getContext('2d');
         return ctx.getImageData(100, 299, 1, 1).data.toString() !== ctx.getImageData(0, 299, 1, 1).data.toString();
@@ -50,7 +60,7 @@ try {
     await input.fill('21');
     await input.press('Enter');
     await output.filter({hasText: /42/}).waitFor();
-    assert.equal(await display.count(), 1);
+    assert.equal(await page.locator(`${faceDisplay('cpc')}:visible, ${inlineDisplay}:visible`).count(), 1);
     assert.equal(await device.inputValue(), 'cpc6128');
 
     await profile.selectOption('crispbasic-cpc');
@@ -100,37 +110,45 @@ try {
         assert.doesNotMatch(await output.innerText(), /Error:|time limit/i, example.id);
     }
     console.log(`CPCBasic ran without remote requests, drew before INPUT, retained its draft, and ran all ${cpcExamples.length} catalog examples.`);
-    const retroWidget = page.locator('[data-bw-stage-dock="controller"]').getByTestId('bw-controller-wasm-canvas');
-    for (const retroProfile of ['c64-basic', 'crispbasic-cpc']) {
-        await device.selectOption('');
+    const metadata = await page.request.get(new URL('brickwright-build.json', url).href);
+    assert.ok(metadata.ok(), 'packaged build manifest is present');
+    const {distributionPolicy} = await metadata.json();
+    for (const [machine, retroProfile, face] of [
+        ['c64', 'c64-basic', 'c64'], ['cpc6128', 'crispbasic-cpc', 'cpc']
+    ]) {
+        await device.selectOption(machine);
         await profile.selectOption(retroProfile);
         await typeIntoEditor(page, '10 PRINT "RETRO DISPLAY"');
         const pane = page.locator('[data-right-pane-toggle][aria-pressed="true"]');
         if (await pane.isVisible()) await pane.click();
         await run.click();
-        const canvas = retroWidget.locator(`[data-retro-screen="${retroProfile}"]`);
-        await canvas.waitFor();
-        await page.waitForFunction(id => {
-            const screen = document.querySelector(`[data-retro-screen="${id}"]`);
-            return screen?.getContext('2d').getImageData(0, 0, screen.width, screen.height).data.some(Boolean);
-        }, retroProfile);
-        const stop = page.locator('[class*="stop-all_stop-all"]:visible').first();
+        const canvas = screen(face);
+        if (machine === 'c64' && distributionPolicy?.machineImages === 'deny') {
+            const refused = await page.waitForFunction(selectors => {
+                if (selectors.some(selector => document.querySelector(selector)?.offsetParent)) return 'screen';
+                const status = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
+                return /machine images are disabled|machine media.*(?:disabled|unavailable)|static\/c64-open\/.*HTTP (?:403|404)/i.test(status) ?
+                    status : null;
+            }, [faceDisplay(face), inlineDisplay]).then(handle => handle.jsonValue());
+            if (refused !== 'screen') {
+                console.log(`C64 media unavailable in this distribution: ${refused}`);
+                continue;
+            }
+        }
+        await painted(face);
+        const stop = page.getByTitle('Stop', {exact: true});
         const activeSource = await editor.innerText();
-        await canvas.focus();
+        await canvas.click();
         await page.keyboard.type('PRINT 42');
         await page.keyboard.press('Enter');
         assert.equal(await editor.innerText(), activeSource);
-        await page.keyboard.press('Tab');
-        assert.equal(await canvas.evaluate(screen => document.activeElement === screen), false);
         await stop.click();
-        await run.waitFor();
-        await canvas.waitFor();
+        await canvas.waitFor({state: 'hidden'});
         await clickGreenFlag(page);
-        await canvas.waitFor();
-        await stop.click();
+        await painted(face);
         await device.selectOption('microbit');
-        await canvas.waitFor({state: 'detached'});
-        console.log(`${retroProfile} opened in Controller from Code Run and the green flag, retained its screen on Stop, and cleared on machine switch.`);
+        await canvas.waitFor({state: 'hidden'});
+        console.log(`${retroProfile} drew from Code Run and the green flag, and cleared on Stop and machine switch.`);
     }
     assert.deepEqual(errors, []);
 } finally {

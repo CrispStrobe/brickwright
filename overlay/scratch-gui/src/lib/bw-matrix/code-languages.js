@@ -220,7 +220,7 @@ const circuitBasicProfiles = new Map(Object.entries(circuitBasicControllers).map
     dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
 /** Simulated home computers that offer BASIC and nothing else (no Blocks, no bench). */
-export const RETRO_BASIC_MACHINES = Object.freeze([CPC6128_DEVICE, C64_DEVICE]);
+export const RETRO_BASIC_MACHINES = Object.freeze([CPC6128_DEVICE, C64_DEVICE, 'acorn-electron']);
 
 export const basicProfilesFor = device => {
     const matching = [...basicProfiles, ...basicSourceProfiles].filter(profile => device ? profile.device === device :

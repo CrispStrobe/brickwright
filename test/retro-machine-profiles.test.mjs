@@ -102,3 +102,12 @@ test('the Examples selector finds all twelve retro BASIC lessons only on their o
         assert.deepEqual(select(machine === C64_DEVICE ? CPC6128_DEVICE : C64_DEVICE), [], profile);
     }
 });
+
+
+test('the Electron Code tab offers BASIC II and no Scratch or circuit language routes', () => {
+    const device = 'acorn-electron';
+    assert.deepEqual(codeProfileLanguages.map(({id}) => id).filter(id => codeLanguageAvailable(id, device)), ['basic']);
+    assert.deepEqual(codeLanguageRoutes('basic', device).map(({id}) => id), ['basic-ii']);
+    assert.equal(basicProfileFor(device).id, 'basic-ii');
+    assert.deepEqual(codeLanguageRoutes('pseudocode', device), []);
+});
