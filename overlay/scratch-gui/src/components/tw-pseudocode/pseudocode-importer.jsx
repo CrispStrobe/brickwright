@@ -10370,7 +10370,7 @@ class PseudocodeImporter extends React.Component {
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" data-code-action={basicSourceLabel ? 'download' : undefined}
-                                onClick={() => this.compileCrispBasic()}
+                                onClick={() => this.compileCrispBasic({download: Boolean(basicSourceLabel)})}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>

@@ -1168,9 +1168,12 @@ async function compileBasicInEditor (page, evidence, record) {
     assert.equal(responses.length, 0, 'editing BASIC or selecting its compiler fetched compiler code');
     const project = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
 
+    const pendingC = page.waitForEvent('download');
     await openCodeActions(page);
     await page.getByTestId('bw-code-actions-menu').getByTestId('bw-basic-compile-menu').click();
     await waitForCodeStatus(page, /^C99 source is ready\./);
+    const cDownload = await pendingC;
+    assert.equal(cDownload.suggestedFilename(), 'arduino-uno-basic.c');
     assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
     const lock = JSON.parse(await readFile(resolve(root, 'crispbasic-compiler.lock.json'), 'utf8'));
     const modules = Object.keys(lock.files).filter(name => /\.(m?js|json)$/.test(name));
@@ -1187,19 +1190,9 @@ async function compileBasicInEditor (page, evidence, record) {
         record.compiler.modules.push({path: name, bytes: bytes.length, sha256});
     }
 
-    // Download the complete published source through File. CodeMirror renders
-    // only its visible lines, so its DOM is not a complete generated-C receipt.
-    const saveSource = async (name, extension) => {
-        await page.getByText('File', {exact: true}).click();
-        const pending = page.waitForEvent('download');
-        await page.getByText('Save code as…', {exact: true}).click();
-        const download = await pending;
-        assert.ok(download.suggestedFilename().endsWith(extension));
-        const filename = resolve(artifacts, name);
-        await download.saveAs(filename);
-        return readFile(filename, 'utf8');
-    };
-    const generated = await saveSource('compiled-basic.c', '.c');
+    const generatedPath = resolve(artifacts, 'compiled-basic.c');
+    await cDownload.saveAs(generatedPath);
+    const generated = await readFile(generatedPath, 'utf8');
     const {compileSource} = await import(pathToFileURL(resolve(build,
         'static/crispbasic-compiler/src/compiler/index.mjs')).href);
     const expected = `/* CrispBASIC C99 target: arduino-uno */\n${
@@ -1210,9 +1203,16 @@ async function compileBasicInEditor (page, evidence, record) {
     record.generated = {path: 'compiled-basic.c', bytes: Buffer.byteLength(generated),
         sha256: createHash('sha256').update(generated).digest('hex')};
 
-    await selectCodeLanguage(page, '📺 BAS');
-    assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'bbc-c99');
-    assert.equal(await saveSource('compiled-basic-retained.bas', '.bas'), authored,
+    assert.equal(await profile.isVisible(), true, 'the C download switched away from the BASIC editor');
+    assert.equal(await profile.inputValue(), 'bbc-c99');
+    await page.getByText('File', {exact: true}).click();
+    const pendingBasic = page.waitForEvent('download');
+    await page.getByText('Save code as…', {exact: true}).click();
+    const basicDownload = await pendingBasic;
+    assert.ok(basicDownload.suggestedFilename().endsWith('.bas'));
+    const authoredPath = resolve(artifacts, 'compiled-basic-retained.bas');
+    await basicDownload.saveAs(authoredPath);
+    assert.equal(await readFile(authoredPath, 'utf8'), authored,
         'Compile BASIC replaced or regenerated the authored BASIC document');
     assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), project);
     assert.deepEqual(evidence.requests, [], 'C99 compilation loaded the BASIC interpreter');
