@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import React from 'react';
 import PropTypes from 'prop-types';
+import {confirmAsync} from '../../lib/native-dialog.js';
 import {createLiveDisplay, literalOperands, visitWorkshop, workshopTarget} from '../../lib/basic-electron-live.js';
 import {inspectPixel, paintDisplay, paintDetail} from '../../lib/basic-electron-video.js';
 
@@ -520,19 +521,33 @@ const Basic6502Debugger = React.forwardRef(function Basic6502Debugger (
     const starterInput = React.useRef(null);
     const [transferError, setTransferError] = React.useState(false);
     const [reading, setReading] = React.useState(false);
+    const transferOwner = React.useRef(null);
+    const transferContext = React.useRef(null);
+    React.useLayoutEffect(() => {
+        transferContext.current = {source, starterState};
+    }, [source, starterState]);
+    React.useLayoutEffect(() => () => {transferOwner.current = null;}, []);
     const transfer = async (action, file) => {
-        if (reading || busy || playing || paused) return;
-        if (action === 'remove' && !window.confirm(t.deleteWork)) return;
-        if (starterState && ['reset', 'load', 'import'].includes(action) && !window.confirm(t.replaceWork)) return;
+        if (transferOwner.current || busy || playing || paused) return;
+        const owner = {};
+        const context = transferContext.current;
+        transferOwner.current = owner;
         setTransferError(false);
         setReading(true);
         try {
+            const question = action === 'remove' ? t.deleteWork :
+                starterState && ['reset', 'load', 'import'].includes(action) ? t.replaceWork : null;
+            if (question && !await confirmAsync(question)) return;
+            if (transferOwner.current !== owner || transferContext.current !== context) return;
             const mask = await onStarter(action, visits.current, file);
-            if (Number.isInteger(mask)) visits.current = mask;
+            if (transferOwner.current === owner && Number.isInteger(mask)) visits.current = mask;
         } catch (error) {
-            setTransferError(true);
+            if (transferOwner.current === owner) setTransferError(true);
         } finally {
-            setReading(false);
+            if (transferOwner.current === owner) {
+                transferOwner.current = null;
+                setReading(false);
+            }
         }
     };
     React.useEffect(() => () => {

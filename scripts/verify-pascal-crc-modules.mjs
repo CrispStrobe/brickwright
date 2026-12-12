@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {verifyAckPackage} from './package-ack-wasm.mjs';
+import {crispLibPascalCrcSource} from '../overlay/scratch-gui/src/lib/code-example-pascal-crc.js';
 
 const workbench = new URL('http://127.0.0.1/');
 const gui = new URL('../overlay/scratch-gui/', import.meta.url);
@@ -57,16 +58,14 @@ try {
         return page;
     };
 
-    const execute = async (page, saved, edit = false) => page.evaluate(async ({saved, edit, mixed}) => {
+    const execute = async (page, saved, edit = false) => page.evaluate(async ({saved, edit, mixed, source}) => {
         const {compileAck, ackPascalC89Available} = await import('/src/lib/bw-lang/ack.js');
         const {runAckExternalEm} = await import('/src/lib/bw-lang/ack-em-console.js');
         const {createCodeDocument, editCodeDocument, readCodeDocument, savedPascalRunRoute, selectPascalCrcProvider, serializeCodeDocument} =
             await import('/src/lib/code-source-document.js');
-        const {default: examples} = await import('/src/lib/code-example-ack-em.js');
-        const lesson = examples.find(example => example.id === 'pascal-crisplib-crc16-em44');
         let doc = saved ? readCodeDocument(JSON.parse(saved)) : createCodeDocument({
-            lang: lesson.language, code: lesson.source, target: null,
-            pascal: {engine: 'ack', provider: lesson.pascalProvider, profiles: {'scratch-stage': lesson.runProfile}}
+            lang: 'pascal', code: source, target: null,
+            pascal: {engine: 'ack', provider: 'standalone-pascal', profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}
         });
         if (mixed && !saved) {
             if (!await ackPascalC89Available()) throw Error('This ACK package lacks the EM44 Pascal C provider v1.');
@@ -81,7 +80,7 @@ try {
         return {saved: serializeCodeDocument(doc), imageBytes: image.length,
             imageHash: Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join(''),
             stdout: new TextDecoder().decode(stdout), stderr: new TextDecoder().decode(stderr), exitCode};
-    }, {saved, edit, mixed});
+    }, {saved, edit, mixed, source: crispLibPascalCrcSource});
 
     const page = await openPage();
     const original = await execute(page);

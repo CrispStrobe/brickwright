@@ -3,9 +3,19 @@
 ## Open work — [testing feedback and profile matrix, 2026-12-12](docs/ROADMAP-2026-12-12-TESTING-FEEDBACK.md)
 
 That roadmap carries the open tasks with definitions of done: the nine Controller
-and Code defects from a testing session (A1–A4 ship the integration, B1–B7 the
+and Code defects from a testing session (A1–A4 ship the integration, B1–B8 the
 defects, C1–C3 the optional AVR binary64 compiler route, D1–D3 the corpus
 differential, E the sibling repositories, F housekeeping).
+
+## Optional Clang compiler in Code
+
+[Compiler walkthroughs](docs/COMPILER-WORKFLOWS.md#compile-c-in-the-browser-with-clang)
+cover the pinned CrispLLVM v0.4.0 package. The [LLVM roadmap](docs/LLVM-WASM-ROADMAP.md)
+defines the separate acceptance checks for browser compilers, board simulators,
+language services and debugging. The [Eater W65C02](docs/COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02)
+uses a separate LLVM-MOS 0.1.0 pack. The v0.4.0 release includes signature
+help. [Hover and definition lookup](docs/CODE-IDE.md#clang-symbol-navigation-on-development-builds)
+require the development adapter 0.8.0 or a later compatible version.
 
 ## Electron in Code — 11 December 2026
 
@@ -168,6 +178,7 @@ IDs, compatibility and a loader. File exchange belongs to the activity.
 ## Code route regressions and coverage
 
 [Code route, example and Controller qualification](docs/CODE-ROUTE-REGRESSION-PLAN.md) tracks the owner reproductions, shared fixes and browser acceptance criteria.
+
 ## Main green and production deploy — handoff 2026-12-11
 
 Start with [the handoff](docs/HANDOFF-2026-12-11-MAIN-GREEN.md): it says where
@@ -178,6 +189,7 @@ bw-board pin move in #2665 (T1). Follow-ups: make P21 blocking again (T4), a
 new circuit must not inherit the previous bench's clock in bw-circuit-ui (T5),
 device reset audit (T6), census drift (T7), Robot Lab speed wait (T8), and an
 owner decision on required status checks (T11).
+
 ## Electron Starter — one Code Examples Gallery (approved 2026-12-11)
 
 [EGallery-01–04 roadmap](docs/ELECTRON-GALLERY-ROADMAP.md): catalogue and
@@ -187,15 +199,6 @@ separate Electron dropdown and packaged-IDE qualification. All editions
 must use Code → BAS → Examples Gallery; preserve the full-featured/high-
 resolution sources and add machine-specific variants without downgrading
 them. Implementation remains open; use exact-head green CI for merging.
-## LLVM compiler packages in WebAssembly — 2026-12-10
-
-The [LLVM/WASM roadmap](docs/LLVM-WASM-ROADMAP.md) scopes LLVM-00–14 with owners,
-dependencies and executable acceptance checks. Start with one proposed supplier
-repository, `CrispStrobe/CrispLLVM`, consuming pinned upstream sources; create
-compiler forks only for demonstrated maintenance needs. The first milestone is
-a source-built Clang/LLD worker, measured offline packaging and one qualified
-Brickwright C route. Native targets, generated-C consumers and IDE services each
-have separate gates. This is planned work; no LLVM package or route is admitted.
 
 ## Shared Code IDE across languages and targets — 2026-12-01
 

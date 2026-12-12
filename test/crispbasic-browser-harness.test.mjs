@@ -92,6 +92,32 @@ test('the browser server preserves prefixed packages and refuses unrelated stati
     assert.equal((await fetch(new URL('/test-gui/lib/%2e%2e%2f%2e%2e%2fpackage.json', origin))).status, 403);
 });
 
+test('the browser server delivers the Electron assembly gallery and its relative imports', async t => {
+    const origin = await browserServer(t);
+    const galleryUrl = new URL('/test-gui/lib/code-example-electron.js', origin);
+    const galleryPath = new URL('../overlay/scratch-gui/src/lib/code-example-electron.js', import.meta.url);
+    const gallery = await fetch(galleryUrl);
+    assert.equal(gallery.status, 200);
+    const [entry] = [...(await gallery.text()).matchAll(/from ['"]([^'"]*\/electron-expanded\.mjs)['"]/g)]
+        .map(match => match[1]);
+    assert.ok(entry, 'the production gallery must import its expanded workshops');
+    const visited = new Set();
+    async function verify(url, path) {
+        if (visited.has(url.href)) return;
+        visited.add(url.href);
+        const response = await fetch(url);
+        assert.equal(response.status, 200, `Electron gallery import ${url.pathname} must load`);
+        assert.equal(response.headers.get('content-type'), 'text/javascript');
+        const source = await response.text();
+        assert.equal(source, readFileSync(path, 'utf8'));
+        for (const [, specifier] of source.matchAll(/^import .* from ['"](\.\/[^'"]+)['"]/gm)) {
+            await verify(new URL(specifier, url), new URL(specifier, path));
+        }
+    }
+    await verify(new URL(entry, galleryUrl), new URL(entry, galleryPath));
+    assert.ok(visited.size > 1, 'exercise the workshops and their source modules');
+});
+
 function shell (source = generated, compiler = compilerApi, {batched = false} = {}) {
     // Rendering and actual workers remain covered by verify-crispbasic-browser.
     // Only React's synchronous state boundary is supplied here; the constructor,

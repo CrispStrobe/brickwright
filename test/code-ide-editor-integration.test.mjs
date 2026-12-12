@@ -515,7 +515,7 @@ test('the Code top bar steps its overflow tier by what actually overflows', asyn
         ${codeEditorMethod(source, 'fitCodeBar () {')} }`)(FakeResizeObserver);
     // The scrolling part of the bar needs 900 px at tier 0, 780 at tier 1, 640 at tier 2;
     // the bar is 40 px wider than its scroller (the fixed trailing actions sit outside it).
-    const needs = [900, 780, 640];
+    const needs = [900, 780, 640, 780];
     let width = 1400;
     const host = Object.assign(new Host(), {state: {codeBarTier: 0}, renders: 0,
         setState (patch) { this.renders++; Object.assign(this.state, patch); }});
@@ -534,7 +534,8 @@ test('the Code top bar steps its overflow tier by what actually overflows', asyn
         width = next;
         for (let i = 0; i < 4; i++) observers[0].callback([]);
     };
-    for (const [next, tier] of [[1400, 0], [940, 0], [938, 1], [820, 1], [818, 2], [400, 2], [820, 1], [940, 0]]) {
+    for (const [next, tier] of [[1400, 0], [940, 0], [938, 1], [820, 1], [818, 2], [400, 2],
+        [132, 2], [120, 3], [131, 3], [132, 2], [820, 1], [940, 0]]) {
         settle(next);
         assert.equal(host.state.codeBarTier, tier, `${next}px`);
     }

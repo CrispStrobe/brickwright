@@ -92,7 +92,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     };
     const vm = {runtime: {stc: {device: 'arduboy'}, bwDeviceId: 'arduboy'}, stopAll() {}};
     const Editor = codeDocumentEditorClass(source, methods, {
-        sketchBoardCircuit, isArduboySketch, DEVICE_BY_ID: {
+        isArduboySketch, DEVICE_BY_ID: {
             arduboy: {label: 'Arduboy', core: 'avr'}, z80: {label: 'Z80 bench', core: 'z80'},
             zx48: {label: 'ZX Spectrum 48K', core: 'z80'}, zx128: {label: 'ZX Spectrum 128K', core: 'z80'},
             i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}, pico: {label: 'Pico', core: 'rp2040'},

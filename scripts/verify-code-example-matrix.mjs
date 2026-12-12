@@ -35,6 +35,7 @@ import {createHash} from 'node:crypto';
 import {appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {cpus, loadavg} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeAfterProjectLoad} from './lib-code-actions.mjs';
@@ -64,6 +65,7 @@ const verbose = flag('verbose');
 
 // ---------------------------------------------------------------- inventory
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim();
 const inventory = value('cases') ? readJson(value('cases')) : JSON.parse(execFileSync(process.execPath,
     [join(ROOT, 'scripts/audit-code-example-coverage.mjs'), '--cases'], {cwd: ROOT, maxBuffer: 1 << 28,
         stdio: ['ignore', 'pipe', 'ignore']}).toString());
@@ -89,13 +91,22 @@ const rows = shards[shardIndex - 1].rows.sort((a, b) => routeKey(a).localeCompar
 const library = await import(join(GUI, 'src/lib/code-example-library.js'));
 const {asmExamplesFor} = await import(join(GUI, 'src/lib/bw-asm/examples.js'));
 const sources = new Map(library.examplesForCode.map(example => [example.id, example.source]));
-const sourceFor = (example, machine) => {
+const sourceFor = async (example, {language, machine}) => {
     if (typeof sources.get(example.id) === 'string') return sources.get(example.id);
     const asm = asmExamplesFor(machine).find(item => item.id === example.id);
     if (asm) return asm.source;
     if (example.program) {
         const path = join(GUI, 'examples', example.program);
-        if (existsSync(path)) return readFileSync(path, 'utf8');
+        if (existsSync(path)) {
+            const source = readFileSync(path, 'utf8');
+            const authored = source.match(/^DEVICE\s+([\w-]+)/im)?.[1].toLowerCase();
+            if (language === 'pseudocode' && machine !== 'stage' && authored && authored !== machine) {
+                const {default: SB3Creator} = await import(join(GUI, 'src/lib/sb3-creator.js'));
+                const result = SB3Creator.retargetPseudocode(source, machine);
+                if (result.ok) return result.pseudocode;
+            }
+            return source;
+        }
     }
     return null;
 };
@@ -317,7 +328,6 @@ const MONITOR = () => {
 };
 
 // ---------------------------------------------------------------- UI helpers
-const sleep = ms => new Promise(done => setTimeout(done, ms));
 const quick = {timeout: 4000};
 const editor = page => page.getByTestId('bw-code-editor');
 const diagnostics = page => page.evaluate(() => {
@@ -648,6 +658,96 @@ async function simulatorLeds (page) {
     return out;
 }
 
+const avrButtonIds = new Set(['avr-input-follow', 'avr-button-latch']);
+
+async function wireAvrButton (page, machine) {
+    const bare = machine === 'atmega328p';
+    const controller = {
+        id: 'mcu', kind: bare ? 'mcu' : machine.replaceAll('-', '_'),
+        // The assembly names the chip ports, but the AVR8js 328P adapter
+        // exposes PD2 and PB0 to the circuit as D2 and D8 on all three routes.
+        params: bare ? {device: machine} : {}, terminals: ['d2', 'd8'],
+        x: 180, y: 140
+    };
+    const [input, output] = controller.terminals;
+    const parts = [
+        controller,
+        {id: 'qualification-button', kind: 'button', terminals: ['a', 'b'], x: 440, y: 130},
+        {id: 'qualification-resistor', kind: 'resistor', params: {ohms: 330}, terminals: ['a', 'b'], x: 440, y: 220},
+        {id: 'qualification-led', kind: 'led', terminals: ['anode', 'cathode'], x: 540, y: 220},
+        {id: 'ground', kind: 'gnd', terminals: ['gnd'], x: 600, y: 300}
+    ].map(part => ({params: {}, rotation: 0, ...part}));
+    const wires = [
+        ['mcu', input, 'qualification-button', 'a'],
+        ['qualification-button', 'b', 'ground', 'gnd'],
+        ['mcu', output, 'qualification-resistor', 'a'],
+        ['qualification-resistor', 'b', 'qualification-led', 'anode'],
+        ['qualification-led', 'cathode', 'ground', 'gnd']
+    ].map(([from, fromTerminal, to, toTerminal]) => ({from, fromTerminal, to, toTerminal}));
+    await page.evaluate(data => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('AVR button circuit did not load')), 12000);
+        window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
+            data, syncTrainer: false, onLoaded: ownsCircuit => {
+                clearTimeout(timer);
+                if (ownsCircuit()) resolve();
+                else reject(new Error('AVR button circuit was replaced during load'));
+            },
+            onError: error => { clearTimeout(timer); reject(error); }
+        }}));
+    }), {vcc: 5, parts, wires});
+    await page.waitForFunction(() => window.__brickwrightStore?.getState().scratchGui.vm.runtime.circuitBoard
+        ?.getLeds().includes('qualification-led'), undefined, {timeout: 10000});
+}
+
+async function exerciseAvrButton (page, latching) {
+    return page.evaluate(async latch => {
+        const board = window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard;
+        if (!board?.getLeds().includes('qualification-led')) return null;
+        const settle = () => new Promise(resolve => setTimeout(resolve, 350));
+        const light = () => board.ledBrightnessNow('qualification-led') > 0.02;
+        const levels = [light()];
+        try {
+            for (const pressed of [1, 0, 1, 0]) {
+                board.setControl('qualification-button', pressed);
+                await settle();
+                levels.push(light());
+            }
+        } finally {
+            board.setControl('qualification-button', 0);
+        }
+        const expected = latch ? [false, true, true, false, false] : [false, true, false, true, false];
+        return {levels, expected};
+    }, latching);
+}
+
+async function exerciseArduinoRelease (page) {
+    return page.evaluate(async () => {
+        const board = window.__brickwrightStore?.getState().scratchGui.vm.runtime.bwRunBoard;
+        if (!board?.getParts().some(part => part.id === 'input-button') ||
+            board.getPinState('d2')?.mode !== 'input-pullup') return null;
+        const sample = async (ms, read) => {
+            const until = performance.now() + ms;
+            let high = false;
+            do {
+                high ||= read();
+                await new Promise(resolve => setTimeout(resolve, 12));
+            } while (performance.now() < until);
+            return high;
+        };
+        const led = () => board.getPinState('d13')?.driveHigh === true;
+        const before = led();
+        let held;
+        try {
+            board.setControl('input-button', 1);
+            held = await sample(320, led);
+        } finally {
+            board.setControl('input-button', 0);
+        }
+        const released = await sample(400, led);
+        return {before, held, released, after: led()};
+    });
+}
+
 async function glShots (page, {framesOnly = false} = {}) {
     const out = {};
     const nodes = page.locator('canvas[data-bw-matrix-gl]').filter({visible: true});
@@ -677,7 +777,7 @@ async function runCase (page, row, example, previousText) {
     const errorsBefore = page.__errors.length;
     const consoleBefore = page.__console.length;
     const dialogsBefore = page.__dialogs.length;
-    const source = sourceFor(example, row.machine);
+    const source = await sourceFor(example, row);
     const lines = probeLines(source);
     // Programs that wait for a button, a key or serial input show nothing without
     // a stimulus. The verdict is unchanged; the flag lets the report separate them.
@@ -746,6 +846,12 @@ async function runCase (page, row, example, previousText) {
     if (await runButton.isDisabled()) {
         return {...result, reason: 'never-started', detail: `Run (${result.runAction}) is disabled after loading`};
     }
+    const avrButton = row.language === 'asm' && avrButtonIds.has(example.id);
+    const releasePulse = row.language === 'c' && row.machine.startsWith('arduino-') &&
+        example.id === 'ino-gpio-release-pulse';
+    const stopBench = row.language === 'basic' && row.profile.includes('circuit') &&
+        /-(ssd1306|servo)-stop$/.exec(example.id)?.[1];
+    if (avrButton) await wireAvrButton(page, row.machine);
     const baseline = await page.evaluate(() => window.__bwMatrix.start());
     const glBefore = await glShots(page);
     const ledsBefore = await simulatorLeds(page);
@@ -767,6 +873,27 @@ async function runCase (page, row, example, previousText) {
     let stimulated = false, serialSent = false;
     while (Date.now() - clickedAt < budget) {
         await sleep(400);
+        if (stopBench) {
+            const active = await page.evaluate(bench => {
+                const runtime = window.__brickwrightStore?.getState().scratchGui.vm.runtime;
+                const board = runtime?.bwCrispBasicSimulation?.board;
+                const part = board?.getDeviceState(bench === 'servo' ? 'servo' : 'oled');
+                return bench === 'servo' ? part?.signal === 'pulse' :
+                    part?.displayOn && [24, 36, 66, 129].every((byte, index) => part.fb?.[380 + index] === byte);
+            }, stopBench).catch(() => false);
+            if (active) {
+                await page.getByTestId('bw-crispbasic-stop').click();
+                await page.waitForFunction(() => {
+                    const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+                    const board = runtime.circuitBoard;
+                    return board && !runtime.bwCrispBasicSimulation && !board._externalClock && !board.isPowered();
+                }, undefined, {timeout: 10000});
+                result.notes.push(`stopped an active ${stopBench} and verified board power, clock and ownership were released`);
+                result.stoppedPeripheral = stopBench;
+                observed = await page.evaluate(() => window.__bwMatrix.read()).catch(() => observed);
+                break;
+            }
+        }
         if (!shotTaken && Date.now() - clickedAt >= shotAt) {
             shotTaken = true;
             mkdirSync(shotDir, {recursive: true});
@@ -837,7 +964,23 @@ async function runCase (page, row, example, previousText) {
         // Input-driven programs on the micro:bit / Calliope simulator: press
         // A with P0 touched, then B, as a learner would (the simulator takes
         // set_value only from its parent window).
-        if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000) {
+        if (avrButton && !stimulated && Date.now() - clickedAt > 4000) {
+            const evidence = await exerciseAvrButton(page, example.id === 'avr-button-latch');
+            if (evidence) {
+                stimulated = true;
+                result.avrButton = evidence;
+                result.notes.push('stimulus: pressed and released the wired AVR button twice');
+            }
+        }
+        if (releasePulse && !stimulated && Date.now() - clickedAt > 1000) {
+            const evidence = await exerciseArduinoRelease(page);
+            if (evidence) {
+                stimulated = true;
+                result.releasePulse = evidence;
+                result.notes.push('stimulus: pressed and released the example’s wired D2 button');
+            }
+        }
+        if (result.needsInput && !stimulated && !frameChanged && Date.now() - clickedAt > 4000 && !avrButton) {
             const sims = page.locator('iframe[src*="microbit-sim"]');
             if (await sims.count()) {
                 stimulated = true;
@@ -893,7 +1036,7 @@ async function runCase (page, row, example, previousText) {
             observed.changedCanvases.length || frameChanged;
         if (signal && !sawSignalAt) sawSignalAt = Date.now();
         // Collect a little more after the first signal, then stop early.
-        if (sawSignalAt && Date.now() - sawSignalAt > 2500) break;
+        if (sawSignalAt && Date.now() - sawSignalAt > 2500 && !stopBench && (!(avrButton || releasePulse) || stimulated)) break;
         if (!signal && observed.errors.length && Date.now() - clickedAt > 3000) {
             const busy = await editor(page).getAttribute('data-code-operation-status').catch(() => '');
             if (!/compil|build|assembl|load|boot|start/i.test(busy || '')) break;
@@ -956,7 +1099,19 @@ async function runCase (page, row, example, previousText) {
     } else if (runClicked && wanted && !wanted.includes(runClicked.fields.action) && !(row.language === 'pseudocode' && runClicked.fields.action === 'stage')) {
         result.reason = 'wrong-route';
         result.detail = `Run used ${runClicked.fields.action}, expected ${wanted.join('|')}`;
-    } else if (hasOutput && !errorText.length) {
+    } else if (avrButton && !result.avrButton?.expected.every((level, index) => level === result.avrButton.levels[index])) {
+        result.reason = 'empty-output';
+        result.detail = result.avrButton ? `wired LED sequence ${result.avrButton.levels.join(', ')} did not match ${result.avrButton.expected.join(', ')}` :
+            'the running AVR never attached to the wired button circuit';
+    } else if (releasePulse && !errorText.length && (!result.releasePulse?.released ||
+        result.releasePulse.before || result.releasePulse.held || result.releasePulse.after)) {
+        result.reason = 'empty-output';
+        result.detail = result.releasePulse ? `incorrect release pulse: ${JSON.stringify(result.releasePulse)}` :
+            'the running sketch never attached to an input button on D2';
+    } else if (stopBench && !result.stoppedPeripheral && !errorText.length) {
+        result.reason = 'empty-output';
+        result.detail = `no active ${stopBench} observed before the Stop deadline`;
+    } else if ((hasOutput || avrButton || releasePulse || result.stoppedPeripheral) && !errorText.length) {
         result.status = 'pass';
     } else if (hasOutput && errorText.length && !result.signals.fresh.length && !result.signals.said.length &&
         !result.signals.leds && !result.signals.board) {
@@ -1038,12 +1193,12 @@ async function maybeShot (page, result) {
     await page.screenshot({path: file, timeout: 8000}).then(() => { result.screenshot = file; }).catch(() => {});
 }
 
-async function waitForLoad () {
+async function waitForLoad (signal) {
     const perCpu = () => loadavg()[0] / cpus().length;
     const since = Date.now();
-    while (perCpu() > maxLoad && Date.now() - since < maxLoadWait) {
+    while (!signal.aborted && perCpu() > maxLoad && Date.now() - since < maxLoadWait) {
         if (Date.now() - since < 1000) console.error(`load ${perCpu().toFixed(1)}/cpu > ${maxLoad}: waiting up to ${maxLoadWait / 1000} s`);
-        await sleep(15000);
+        await sleep(15000, undefined, {signal});
     }
     return perCpu();
 }
@@ -1051,12 +1206,14 @@ async function waitForLoad () {
 // ---------------------------------------------------------------- main
 mkdirSync(dirname(outPath), {recursive: true});
 const streamPath = `${outPath}.jsonl`;
-const done = new Set(existsSync(streamPath) && flag('resume') ? readFileSync(streamPath, 'utf8').split('\n').filter(Boolean)
-    .map(line => { const item = JSON.parse(line); return `${item.route}|${item.id}`; }) : []);
+const results = existsSync(streamPath) && flag('resume') ? readFileSync(streamPath, 'utf8').split('\n').filter(Boolean)
+    .map(line => JSON.parse(line)) : [];
+assert.ok(results.every(item => item.sourceRevision === sourceRevision), 'Existing shard results are for a different source revision');
+const done = new Set(results.map(item => `${item.route}|${item.id}`));
 if (!flag('resume')) writeFileSync(streamPath, '');
-const results = [];
 const record = result => {
     delete result.nextPrevious;
+    result.sourceRevision = sourceRevision;
     results.push(result);
     appendFileSync(streamPath, `${JSON.stringify(result)}\n`);
     const tag = result.status === 'pass' ? 'PASS' : result.status === 'unavailable' ? 'UNAV' : 'FAIL';
@@ -1066,13 +1223,28 @@ const record = result => {
 const total = rows.reduce((sum, row) => sum + row.examples.length, 0);
 console.log(`shard ${shardIndex}/${shardCount}: ${rows.length} routes, ${total} cases → ${outPath}`);
 const startedAt = Date.now();
-const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
-let browser = await launch();
+const launch = () => chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    handleSIGINT: false, handleSIGTERM: false});
+const stopping = new AbortController();
+let browser;
+const stop = (signal, code) => {
+    if (stopping.signal.aborted) return;
+    stopping.abort();
+    process.exitCode = code;
+    console.error(`${signal}: stopping the example matrix. Completed cases can be resumed.`);
+    void browser?.close().catch(() => {});
+};
+const onInterrupt = () => stop('SIGINT', 130);
+const onTerminate = () => stop('SIGTERM', 143);
+process.on('SIGINT', onInterrupt);
+process.on('SIGTERM', onTerminate);
 // A crashed or closed browser is replaced, so it cannot fail every later case.
 const freshContext = async () => {
+    stopping.signal.throwIfAborted();
     if (!browser.isConnected()) {
         console.error('browser disconnected: relaunching');
         browser = await launch();
+        stopping.signal.throwIfAborted();
     }
     return browser.newContext({viewport: {width: 1560, height: 960}, locale: 'en-US', serviceWorkers: 'block'})
     .then(async context => {
@@ -1089,10 +1261,13 @@ const freshContext = async () => {
     });
 };
 try {
-    for (const row of rows) {
+    browser = await launch();
+    routes: for (const row of rows) {
+        if (stopping.signal.aborted) break;
         const pending = row.examples.filter(example => !done.has(`${routeKey(row)}|${example.id}`));
         if (!pending.length) continue;
-        const load = await waitForLoad();
+        const load = await waitForLoad(stopping.signal);
+        if (stopping.signal.aborted) break;
         let context = await freshContext();
         let page = null;
         let setup = null;
@@ -1108,15 +1283,18 @@ try {
         } catch (error) {
             setup = {error: error.message.split('\n')[0]};
         }
+        if (stopping.signal.aborted) break;
         console.log(`-- ${routeKey(row)} (${pending.length} cases, load ${load.toFixed(1)}/cpu)${setup?.ok ? '' : ` ${JSON.stringify(setup)}`}`);
         let previous = '';
         for (const example of pending) {
+            if (stopping.signal.aborted) break routes;
             const base = {route: routeKey(row), machine: row.machine, language: row.language, profile: row.profile,
                 id: example.id, title: example.title};
             if (setup?.unavailable) { record({...base, status: 'unavailable', reason: 'unavailable', detail: setup.unavailable}); continue; }
             if (setup?.error) {
                 // Retry the setup once on a fresh page before blaming the case.
                 try { await open(); } catch (error) { setup = {error: error.message.split('\n')[0]}; }
+                if (stopping.signal.aborted) break routes;
                 if (setup?.unavailable) { record({...base, status: 'unavailable', reason: 'unavailable', detail: setup.unavailable}); continue; }
                 if (setup?.error) { record({...base, status: 'fail', reason: 'harness-error', detail: `route setup: ${setup.error}`}); continue; }
             }
@@ -1136,6 +1314,7 @@ try {
             } catch (error) {
                 result = {...base, status: 'fail', reason: 'harness-error', detail: error.message.split('\n')[0].slice(0, 240)};
             }
+            if (stopping.signal.aborted) break routes;
             // A case that failed before Run (loading, routing) still gets its trace.
             if (traceFrom && !result.trace) {
                 const entries = (await diagnostics(page)).filter(entry => entry.id > traceFrom.diag);
@@ -1143,6 +1322,7 @@ try {
                     diagnostics: entries.map(entry => `${entry.level || 'info'} ${entry.area}: ${entry.event} ${JSON.stringify(entry.fields || {}).slice(0, 200)}`).slice(-40)};
             }
             if (result.status === 'fail') await maybeShot(page, result);
+            if (stopping.signal.aborted) break routes;
             record(result);
             if (result.status === 'fail' && ['timeout', 'harness-error', 'wrong-route'].includes(result.reason)) {
                 try { await open(); previous = ''; } catch (error) { setup = {error: error.message.split('\n')[0]}; }
@@ -1150,13 +1330,19 @@ try {
         }
         await context.close().catch(() => {});
     }
+} catch (error) {
+    if (!stopping.signal.aborted) throw error;
 } finally {
-    await browser.close();
+    await browser?.close().catch(error => {
+        if (!stopping.signal.aborted) throw error;
+    });
+    process.off('SIGINT', onInterrupt);
+    process.off('SIGTERM', onTerminate);
     const summary = {pass: 0, fail: 0, unavailable: 0};
     for (const result of results) summary[result.status]++;
     const byReason = {};
     for (const result of results.filter(item => item.status === 'fail')) byReason[result.reason] = (byReason[result.reason] || 0) + 1;
-    writeFileSync(outPath, JSON.stringify({url, shard: `${shardIndex}/${shardCount}`, routes: rows.map(routeKey),
+    writeFileSync(outPath, JSON.stringify({url, sourceRevision, shard: `${shardIndex}/${shardCount}`, routes: rows.map(routeKey),
         startedAt: new Date(startedAt).toISOString(), seconds: Math.round((Date.now() - startedAt) / 1000),
         summary, byReason, results}, null, 1));
     console.log(`done in ${Math.round((Date.now() - startedAt) / 1000)} s: ${JSON.stringify(summary)} ${JSON.stringify(byReason)}`);

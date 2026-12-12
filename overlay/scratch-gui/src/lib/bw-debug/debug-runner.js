@@ -83,7 +83,6 @@ import {createRunToCoordinator} from './run-to.js';
 import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
-import {stm32SourceMap} from './stm32-llvm-source.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
 // The 6502, Z80 (and ACK CP/M) and RISC-V source machines load with their own
@@ -1338,7 +1337,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
         }
-        if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
+        if (targetKind === 'riscv32' && sess?.halted && sess.why?.cause === 'exited') {
+            phase = 'exited';
+        } else if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
         const sourceState = sourceDebug ? sourceDebug.snapshot(phase === 'paused') : null;
         return {
             phase,
@@ -2596,6 +2597,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             throw new Error(`the ${chip.name} runs your own firmware: load an .elf or .uf2 with Firmware… first ` +
                 '(a block project compiles for its own device, not for this chip)');
         }
+        // DOS also loads this runner. Resolve the optional STM32 mapper before allocating a simulator.
+        const wantsSourceMap = labwiredChip === 'stm32f103' && built.stm32Debug && built.format === 'elf';
+        const sourceDebug = wantsSourceMap ? await import(
+            /* webpackChunkName: "bw-debug-stm32-llvm-source" */ './stm32-llvm-source.js').catch(() => null) : null;
+        if (!checkMediaLaunch()) return null;
         const { target: lwTarget, adapter: lwAdapter } = await createDebugTarget('labwired', {
             wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
         });
@@ -2621,11 +2627,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         ];
         emit();
         let sourceBuilt = built;
-        if (labwiredChip === 'stm32f103' && built.stm32Debug && built.format === 'elf') {
+        if (wantsSourceMap) {
             // Bind before creating the session so a pending gutter breakpoint
             // is armed before reset. Keep machine debugging if DWARF is absent.
             let map;
-            try { map = stm32SourceMap(lwAdapter.sim, built.image, built.stm32Debug); } catch { /* malformed DWARF */ }
+            try {
+                map = sourceDebug?.stm32SourceMap(lwAdapter.sim, built.image, built.stm32Debug);
+            } catch { /* malformed DWARF */ }
             if (map) sourceBuilt = {...built, ...map};
             else engineNotes.push('STM32 source locations unavailable for this image.');
         }

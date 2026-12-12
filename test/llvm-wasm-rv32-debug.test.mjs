@@ -125,7 +125,12 @@ test('Code adapter and debug runner stop on all iterations, enter square, return
     adapter.setBreakpoints([]);
     assert.equal(adapter.runToLine(11).accepted, true);
     assert.deepEqual(values(await stop(null, 'run-to', 11)), {seed: -11, total: 19}, 'loop counter left scope');
-    await stop('continue', 'exited', null);
+    // The current runner distinguishes a completed ECALL from a resumable pause.
+    adapter.execute('continue');
+    await waitFor(() => adapter.read().phase === 'exited');
+    assert.equal(adapter.read().session.why.cause, 'exited');
+    assert.equal(adapter.read().sourceDebug.stop, null);
+    assert.equal(adapter.read().sourceDebug.location, null);
     assert.equal(adapter.read().serialOutput[0], '19');
 });
 
@@ -134,7 +139,7 @@ test('the debug runner leaves a different loaded image unmapped', async t => {
     const info = await out.debugInfoFor(identity);
     const changed = rv32ElfToImage(new Uint8Array(fixture('rv32-console-fixture.elf')));
     const adapter = await withRunner(t, changed, info);
-    await waitFor(() => adapter.read().phase === 'paused');
+    await waitFor(() => adapter.read().phase === 'exited');
     assert.ok(!adapter.read().sourceDebug);
     assert.ok(!adapter.inspect().locals);
 });

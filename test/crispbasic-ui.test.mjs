@@ -971,6 +971,16 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
     assert.deepEqual([t.component._cx, t.component._cy], [0, 0]);
 });
 
+test('VDU 1 consumes a printer byte across chunks without painting or interpreting it', () => {
+    const start = 'A' + vdu(1);
+    const t = terminal(start);
+    // CLS, a printable byte and a second VDU 1 are all printer data.
+    t.update(start + vdu(12, 1, 76, 1, 1) + 'B');
+    assert.deepEqual(t.operations.filter(op => op[0] === 'fillText').map(op => op[1]), ['A', 'B']);
+    assert.deepEqual([t.component._cx, t.component._cy], [2, 0]);
+    assert.deepEqual(t.component.state.unsupported, []);
+});
+
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {
     const t = terminal(plot(189, 640, 512) + vdu(18, 5, 1) + plot(5, 100, 100));
     assert.deepEqual(t.component.state.unsupported, ['PLOT 189', 'GCOL 5']);

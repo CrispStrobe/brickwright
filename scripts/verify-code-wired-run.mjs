@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {openCodeAfterProjectLoad, selectCodeMachine} from './lib-code-actions.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -18,13 +19,28 @@ try {
         await page.addInitScript(() => {
             localStorage.setItem('bw-starter-v1-complete', '1');
             localStorage.setItem('bw-right-pane-hidden', '0');
+            localStorage.setItem('bw-diagnostic-capture', '1');
         });
         await page.goto(url, {waitUntil: 'domcontentloaded'});
-        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await openCodeAfterProjectLoad(page);
+        await selectCodeMachine(page, machine);
         const picker = page.getByTestId('bw-device-select');
-        await picker.selectOption(machine);
         await page.getByTestId('bw-code-examples-trigger').click();
-        await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Two-tone siren', exact: true}).click();
+        const examples = page.getByTestId('bw-code-examples-picker');
+        await examples.getByTestId('bw-catalog-search').fill('Two-tone siren');
+        const siren = examples.getByRole('button', {name: 'Two-tone siren', exact: true});
+        try {
+            await siren.click();
+        } catch (error) {
+            const catalog = await examples.getByTestId('bw-catalog-panel').evaluate(element => ({
+                machine: element.dataset.device,
+                catalog: element.dataset.catalog,
+                bundledExamples: element.dataset.bundledExamples,
+                results: element.querySelector('[data-testid="bw-catalog-results"]')?.innerText
+            })).catch(() => null);
+            throw new Error(`Could not find the Two-tone siren for ${machine} (${action}, ${view}): ${JSON.stringify({catalog, errors})}`,
+                {cause: error});
+        }
         await page.getByTestId('bw-code-editor').locator('.cm-content').getByText(`DEVICE ${machine.toUpperCase()}`).waitFor();
         await page.waitForFunction(() => window.__circuit?.board?.getBuzzers().length > 0);
         await page.getByRole('button', {name: view, exact: true}).first().click();

@@ -117,7 +117,10 @@ for (let index = rows.length - 1; index >= 0; index--) {
 if (process.argv.includes('--json') || process.argv.includes('--cases')) {
     console.log(JSON.stringify(rows, null, 2));
 } else {
-    const gaps = rows.filter(row => row.missing);
-    console.log(`${rows.length - gaps.length}/${rows.length} available source run profiles have at least twelve catalog titles.`);
-    console.table(gaps.sort((a, b) => b.missing - a.missing));
+    const available = rows.filter(row => row.available !== false);
+    const gaps = available.filter(row => row.missing);
+    console.log(`${available.length - gaps.length}/${available.length} available source run profiles have at least twelve catalog titles.`);
+    if (gaps.length) console.table(gaps.sort((a, b) => b.missing - a.missing));
+    const unavailable = rows.length - available.length;
+    if (unavailable) console.log(`${unavailable} profiles are unavailable in this inventory environment.`);
 }

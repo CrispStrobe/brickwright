@@ -46,9 +46,10 @@ test('both PicoBB profiles admit the same 38 editable editions and framed UART s
         assert.ok(a.some(line => line.includes('PROCbwPico(19,')));
     }
     const sample = await source(catalogue.editions.find(entry => entry.id === 'piano' && entry.language === 'en'));
-    const program = sample + '\n60000 PRINT "SOUND OFF:MOVE 1,2":REM SOUND 1,-2,3,4';
+    const literal = '60000 PRINT "SOUND OFF:MOVE 1,2":REM SOUND 1,-2,3,4';
+    const program = sample + '\n' + literal;
     const commands = picoTerminalCommands(program, profiles[0]);
-    assert.ok(commands.includes(program.split('\n').at(-1)));
+    assert.ok(commands.includes(literal));
     assert.ok(commands.includes('6 A%=FALSE'));
     assert.ok(commands.some(line => line.endsWith('PROCbwPico(16,0,0,0,0)')));
     assert.throws(() => picoTerminalCommands(program + '\n65001 PRINT 1', profiles[0]), /reserve lines/);

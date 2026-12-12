@@ -353,7 +353,11 @@ ENDPROC
     }
     const library = {'pwm': 'led-pwm', 'motor': 'l293d', 'bus-held': 'pcf8574'}[bench] || bench;
     const lines = [`REM USE CRISPLIB ${library === 'gpio' ? '' : 'gpio, '}${library}`];
-    if (repeat) lines.push('FOR repeatCount%=1 TO 60');
+    if (bench === 'bmp280') lines.push('clBmpReady%=0');
+    // Keep the display or servo state visible until the learner stops.
+    const holdForStop = repeat && (bench === 'ssd1306' || bench === 'servo');
+    if (Object.hasOwn(i2cSensorFixtures, bench)) lines.push('clSensorReady%=0:clSensorAllocated%=0');
+    if (repeat && !holdForStop) lines.push('FOR repeatCount%=1 TO 60');
     for (const {comment, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
@@ -372,7 +376,8 @@ ENDPROC
                 `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
         }
     }
-    if (repeat) lines.push('NEXT repeatCount%');
+    if (repeat && !holdForStop) lines.push('NEXT repeatCount%');
+    if (holdForStop) lines.push('INPUT "Press Enter to finish, or click Stop" stopRelease$');
     lines.push('PRINT "CIRCUIT OK"', 'END', '');
     return lines.join('\n');
 }

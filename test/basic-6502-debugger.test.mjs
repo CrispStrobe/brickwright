@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import * as nativeDialog from '../overlay/scratch-gui/src/lib/native-dialog.js';
 import * as live from '../overlay/scratch-gui/src/lib/basic-electron-live.js';
 import * as video from '../overlay/scratch-gui/src/lib/basic-electron-video.js';
 import {createAssemblySession} from '../packages/crisp-basic/src/assembler/session.mjs';
@@ -22,7 +23,8 @@ const code = gui('@babel/core').transformSync(readFileSync(new URL(
 const module = {exports: {}};
 new Function('require', 'module', 'exports', code)(
     name => name === '../../lib/basic-electron-video.js' ? video :
-        name === '../../lib/basic-electron-live.js' ? live : gui(name), module, module.exports);
+        name === '../../lib/basic-electron-live.js' ? live :
+            name === '../../lib/native-dialog.js' ? nativeDialog : gui(name), module, module.exports);
 const Panel = module.exports.default;
 const text = node => typeof node === 'string' ? node : node.children.map(text).join('');
 
@@ -290,8 +292,11 @@ test('the canvas maps physical RGB bits independently and the inspector distingu
     };
     const canvas = {getContext: () => context, width: 640, height: 250};
     video.paintDisplay(canvas, frame);
-    assert.deepEqual([...context.image.data.slice(0, 16)], [255, 0, 0, 255, 0, 255, 0, 255,
+    const expected = new Uint8ClampedArray(frame.pixels.length * 4);
+    for (let alpha = 3; alpha < expected.length; alpha += 4) expected[alpha] = 255;
+    expected.set([255, 0, 0, 255, 0, 255, 0, 255,
         0, 0, 255, 255, 255, 255, 255, 255]);
+    assert.deepEqual(context.image.data, expected);
     assert.equal(video.inspectPixel(frame, [], {x: 0, y: 9}).addr, null);
     assert.equal(video.inspectPixel(frame, [], {x: 0, y: 10}).addr, 0x4280);
     assert.deepEqual(video.inspectPixel(frame, [{address: 0x4289}, {address: 0xfe07}]),
@@ -606,4 +611,38 @@ test('progress controls load visits, distinguish clearing from removing a projec
     assert.equal(find('save-work').props.disabled, true);
     update({machine: undefined});
     assert.throws(() => find('progress'));
+});
+
+test('Electron Starter waits for native confirmation and rejects a stale answer', async t => {
+    const {update, find} = mount(t);
+    const previousWindow = globalThis.window;
+    let dialog = Promise.withResolvers();
+    const calls = [];
+    globalThis.window = {__TAURI__: {core: {invoke: (command, options) => {
+        assert.equal(command, 'plugin:dialog|message');
+        assert.equal(options.buttons, 'OkCancel');
+        return dialog.promise;
+    }}}};
+    t.after(() => {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    update({machine: 'electron', source: '10 PRINT 1', starterState: {}, savedStarter: {},
+        onStarter: action => {calls.push(action); return 0;}});
+    let pending;
+    const start = () => act(() => {pending = find('remove-work').props.onClick();});
+    start();
+    assert.equal(find('remove-work').props.disabled, true);
+    assert.deepEqual(calls, []);
+    await act(async () => {dialog.resolve('Cancel'); await pending;});
+    assert.deepEqual(calls, []);
+    dialog = Promise.withResolvers();
+    start();
+    update({source: '10 PRINT 2'});
+    await act(async () => {dialog.resolve('Ok'); await pending;});
+    assert.deepEqual(calls, []);
+    dialog = Promise.withResolvers();
+    start();
+    await act(async () => {dialog.resolve('Ok'); await pending;});
+    assert.deepEqual(calls, ['remove']);
 });

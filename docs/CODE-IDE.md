@@ -152,11 +152,12 @@ In [Read a name with OSWORD](BBC-BASIC-6502.md#read-a-name-with-osword),
 watch `&0710` to see the input bytes appear in RAM before BASIC prints
 the greeting. Each CPU also has a five-byte real lesson. Compare the
 exponent at `&0700` on the 6502 with `&0704` on the Z80.
+
 ## C with CrispLLVM
 
 On the C tab, select the in-app target and a Clang profile. Install the
-optional [v0.3.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.3.0)
-in **Settings → Toolchains**. The pack contains 281 members plus its manifest.
+optional [v0.4.0 pack](https://github.com/CrispStrobe/CrispLLVM/releases/tag/v0.4.0)
+in **Settings → Toolchains → C compilers**. The pack contains 286 members plus its manifest.
 An older installation needs an explicit update. A saved WebAssembly document
 can retain its old pack identity until you choose to adopt the new one.
 
@@ -166,8 +167,11 @@ compiler flags. For example, an unresolved external function can pass this
 check and fail at link time. Select an error or warning in **Problems** to go
 to its source. Clang counts UTF-8 bytes, so the editor converts locations to
 UTF-16 offsets before navigating. Type a prefix and press Ctrl+Space to request
-completion. Both commands use the installed pack. Neither command runs the
-program, and both discard replies for an earlier source revision or profile.
+completion. **Ctrl+Shift+Space** shows the function signature inside a call.
+See [C++20](COMPILER-WORKFLOWS.md#run-c20-on-the-wasi-console) for the WASI
+profiles and [RV32 debugging](COMPILER-WORKFLOWS.md#debug-c-on-the-rv32-console)
+for local variable inspection. These commands use the installed pack. They leave the program
+stopped and discard replies for an earlier source revision or profile.
 
 To debug, select **Clang · STM32F103**, set a gutter breakpoint on the line
 that calls `square`, and press Run.
@@ -199,6 +203,33 @@ present the simulator's frame variables on this route.
 the browser modules against the pinned release. The separate assembled-editor
 journey runs with `node scripts/verify-llvm-route.mjs --built` after a GUI
 build and needs network access for the explicit pack installation.
+
+### Clang symbol navigation on development builds
+
+The v0.4.0 pin uses adapter 0.7.0 and keeps these controls hidden. A build
+pinned to adapter 0.8.0 or later checks the installed Worker's capabilities
+before sending a request. The saved project's pack identity must match.
+
+Hover over a name or select **Symbol info** for its type and declaration.
+**F12** or **Definition** selects a unique definition. Use **Back** and
+**Forward** (Alt+Left and Alt+Right) to retrace up to 32 jumps. These commands
+leave source, undo history and debugger markers intact.
+
+**Inspect files** lets you select local UTF-8 sources and headers together.
+For example, if your editor includes `"calc.h"` and calls `scale(6)`, select
+`calc.h` and `calc.c` to inspect the implementation. A cross-file jump focuses
+the matching token in a read-only pane. Press Escape to return. These snapshots
+are temporary inputs for symbol queries only. The next edit, document change
+or profile switch clears them. Run, syntax checks and project saves continue
+to use the single active buffer.
+
+Choose files from a flat directory with distinct names and object stems.
+The main unit reserves the stem `editor`. C++ source siblings require a C++
+profile. Including the active buffer, the limits are 8 units, 64 files,
+1 MiB per file and 4 MiB of input. An ambiguous or missing body, invalid
+source or Clang analysis above 4 MiB yields no jump. A compiler release with
+these operations will also run the [browser comparison](../scripts/lib/llvm-navigation.mjs)
+against a two-unit compile and execution after installation and reload.
 
 ## Shared architecture
 
@@ -600,7 +631,9 @@ Every route must distinguish these three dimensions:
 | Route | Compiler or interpreter location | Result and execution boundary |
 | --- | --- | --- |
 | CrispBASIC interpreter | WASM runtime in the app | Runs BASIC source on the host. This does not produce board firmware or enable source debugging. |
-| CrispBASIC source generation | JavaScript compiler in the app | Emits target-specific C89/C99. In particular, `wasm32-wasi` and `wasm32-brickwright` currently produce C99 source here; a later target toolchain must build the application WASM module. |
+| CrispBASIC source generation | JavaScript compiler in the app | Emits target-specific C89/C99. The [compiled Clang profile](../overlay/scratch-gui/src/lib/llvm-wasm/llvm-basic.js) builds the generated `wasm32-wasi` C99 with the optional pack and runs it in the WASI console. The `wasm32-brickwright` exporter produces source only. |
+| [CrispLLVM v0.4.0](#c-with-crispllvm) | Optional Clang and LLD in a browser Worker | Freestanding Wasm and WASI applications run in the browser. RV32, STM32F103 and ATmega328P images run on the selected simulator. |
+| [LLVM-MOS 0.1.0](COMPILER-WORKFLOWS.md#run-c-on-the-eater-w65c02) | Separate optional browser Worker package | Compiles freestanding C to a 32 KiB ROM for the Eater W65C02 simulator. |
 | ACK | Packaged WASM compiler, or the selected configured route | Produces the native target artifact, such as a CP/M `.COM`. A compiler running as WASM does not make its output WASM. A packaged target/language pair does not establish an integrated machine. |
 | Cowgol | Actual locally supported WASM pipeline or configured compiler service | Produces the selected native artifact or C source. Local CP/M, optional DOS/Eater tools and hosted targets have different availability gates. |
 | Direct STC C | Selected compiler service or opted-in SDCC WASM | Produces Intel HEX for the selected STC part. Its execution owner resolves compiler choice; the route view must not promise a hosted build. |
@@ -639,7 +672,7 @@ machine-specific acceptance.
 | AVR | Uno, Nano, Mega, bare ATmega328P/168P and ATtiny require their own clock, memory, startup and transport profiles. Arduboy remains a distinct console. An Uno compiler route does not establish Mega or ATtiny support. |
 | Pico / RP2040 | Preserve MicroPython and the separate Pico BASIC firmware profiles. Distinguish SRAM images from persistent flash startup/boot2/UF2 and power-cycle evidence. Pico SDK-generated C cannot use the older SRAM-only C route. |
 | micro:bit and Calliope | Keep nRF52833/micro:bit V2, Calliope firmware and their MicroPython/PXT modes distinct. Use exact firmware and source identity; qualify simulator and physical transports separately. |
-| STM32 | F030/G030 are distinct from the F103 Blue Pill SDK profile. The BASIC `stm32f103` alias selects F103 source generation only; it does not add an F103 emulator or admit F030/G030 to that compiler profile. |
+| STM32 | The Clang STM32F103 profile runs and debugs C in LabWired. The BASIC `stm32f103` alias selects F103 source generation only. F030/G030 have separate hardware and compiler requirements. |
 | ESP8266 and ESP32 | Keep ESP8266, ESP32, ESP32-C3 and ESP32-S3 board/ISA/SDK profiles separate. The logical ESP32-S040 host is not evidence for every native ESP32 firmware path. |
 | SAMD / MakeCode | PyBadge/SAMD51, Circuit Playground Express/SAMD21, Arcade, PXT and CircuitPython have distinct runtime, firmware and loader contracts. A translated game console is different from MCU instruction emulation. |
 | RISC-V | Preserve the RV32 console's actual image handoff and Cowgol's validated ELF output. ESP32-C3 is a separate RISC-V board profile. |

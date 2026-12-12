@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {createFrameChannel} from '../overlay/scratch-gui/src/lib/screen-session.js';
+
+const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+    import.meta.url), 'utf8');
+const machineMethods = source.slice(source.indexOf('    closeRetroScreen () {'), source.indexOf('    renderCpcRomDialog () {'));
+const runBasic = source.indexOf('    async runBasic () {');
+const workerRoute = source.slice(source.indexOf("        if (profile === 'cpcbasic') {", runBasic),
+    source.indexOf('        if (selection.openSe)', runBasic));
+
+function fixture() {
+    const events = [];
+    let active;
+    const window = {bwMountScreenSession: face => {
+        active = face;
+        return () => { if (active === face) active = null; };
+    }};
+    const bindings = {
+        window, createFrameChannel, RETRO_PROFILES: {'c64-basic': {machine: 'c64', open: true}},
+        loadOpenC64Roms: async () => ({}), pickLocale: () => 'en', recordDiagnostic: () => {},
+        SCREEN_FACE_KEYS: {c64: []}, joystickPorts: () => [2], retroErrorMessage: String,
+        createRetroSession: async ({onFrame}) => {
+            const frame = {width: 320, height: 200};
+            onFrame(frame);
+            return {
+                promise: Promise.resolve(), stop() {}, keyDown(key) { events.push(key); }
+            };
+        }
+    };
+    const Editor = new Function(...Object.keys(bindings), `return class {
+        ${machineMethods}
+        async runWorker (profile, selection, code) { ${workerRoute} }
+    }`)(...Object.values(bindings));
+    const editor = Object.assign(new Editor(), {
+        props: {vm: {}}, state: {}, L: {stError: String}, basicProfileLabel: id => id,
+        setState(patch) { Object.assign(this.state, patch); },
+        disposeCodeRun() { this.stopRetroMachine(); this._codeRunRequest = null; }
+    });
+    return {editor, events, active: () => active};
+}
+
+test('a completed emulated machine retains its final frame but releases its keyboard and closes on Stop', async () => {
+    const {editor, events, active} = fixture();
+    await editor.runRetroMachine('c64-basic', '10 END');
+    assert.equal(editor.state.running, false);
+    assert.equal(active().frames.latest.width, 320);
+    active().keyDown('Enter');
+    assert.deepEqual(events, []);
+    editor.stopRetroMachine();
+    assert.equal(active(), null);
+});
+
+test('CPCBasic retains its final frame, clears it on a route change, and ignores a replaced completion', async () => {
+    const {editor, active} = fixture();
+    let finish;
+    let publish;
+    editor.runCpcBasicSession = (_request, _code, onFrame) => {
+        publish = onFrame;
+        return new Promise(resolve => { finish = resolve; });
+    };
+    const old = editor.runWorker('cpcbasic', {}, '10 END');
+    const finishOld = finish;
+    const publishOld = publish;
+    const current = editor.runWorker('cpcbasic', {}, '10 PLOT 10,10');
+    const face = active();
+    publishOld({width: 1});
+    finishOld();
+    await old;
+    assert.equal(active(), face);
+    assert.equal(face.frames.latest, null);
+
+    publish({width: 640});
+    finish();
+    await current;
+    assert.equal(active().frames.latest.width, 640);
+    editor.disposeCodeRun();
+    assert.equal(active(), null);
+});
+
+test('CPCBasic releases a face when the worker fails before producing a frame', async () => {
+    const {editor, active} = fixture();
+    editor.runCpcBasicSession = async () => {};
+    await editor.runWorker('cpcbasic', {}, 'bad source');
+    assert.equal(active(), null);
+});

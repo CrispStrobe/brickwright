@@ -36,10 +36,12 @@ export async function openInstallation (name, idb = globalThis.indexedDB) {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
     });
-    const active = await get('active');
+    let active;
+    try { active = await get('active'); } catch (error) { db.close(); throw error; }
     if (!active) { db.close(); return null; }
     return {
         record: active.record,
+        dedicated: db.objectStoreNames.length === 1 && typeof active.generation === 'string' && Boolean(active.generation),
         read: async path => {
             const value = await get(`${active.generation}:${path}`);
             return value ? new Uint8Array(value) : null;
@@ -148,7 +150,7 @@ export async function inspectLlvmPack ({record = llvmPackRecord(), openStore = o
     if (!installation) return {available: true, installed: false, complete: false};
     const installed = installation.record;
     installation.close();
-    if (installed.manifestSha256 !== record.integrity.manifest.sha256) {
+    if (installed?.manifestSha256 !== record.integrity.manifest.sha256) {
         return {available: true, installed: true, complete: false, stale: true, record: installed};
     }
     try {
@@ -166,11 +168,39 @@ export async function installLlvmPack ({record = llvmPackRecord(), onProgress, s
         manifestSha256: record.integrity.manifest.sha256, storage: LLVM_STORAGE, onProgress, signal});
 }
 
-/** Removal needs the adapter (it owns the layout); offline it comes from the installation. */
-export async function removeLlvmPack ({record = llvmPackRecord(), ...options} = {}) {
+// Removal must never bootstrap executable code over the network. Constrain
+// both paths to the two dedicated database names in the shipped inventory.
+export async function removeLlvmPack ({record = llvmPackRecord(), idb = globalThis.indexedDB, ...options} = {}) {
     if (!record) return false;
-    const {adapter} = await loadLlvmAdapter({record, ...options});
-    return adapter.removePackage(record.cacheName, {storage: LLVM_STORAGE});
+    const pinned = inventory.packages.find(pkg => pkg.id === record.id);
+    if (![LLVM_PACKAGE_ID, 'crispllvm-mos-eater'].includes(record.id) || !pinned ||
+        pinned.storage !== LLVM_STORAGE || pinned.cacheName !== record.cacheName ||
+        pinned.integrity?.status !== 'manifest-pinned') {
+        throw new LlvmPackError('bad-record', 'Unknown compiler database');
+    }
+    const name = pinned.cacheName;
+    let adapter;
+    try {
+        const openStore = cache => openInstallation(cache, idb);
+        ({adapter} = await loadLlvmAdapter({openStore, ...options, record, from: 'cache'}));
+    } catch (error) {
+        // A stale manifest or a missing/altered adapter cannot remove itself.
+        // Check the local store and active record before deleting anything.
+        if (!['integrity', 'not-installed'].includes(error.code)) throw error;
+        const local = await openInstallation(name, idb);
+        if (!local) return false;
+        local.close();
+        if (!local.dedicated || local.record?.cacheName !== name || local.record.storage !== LLVM_STORAGE) {
+            throw new LlvmPackError('bad-storage', 'Unrecognized compiler database layout');
+        }
+        return new Promise((resolve, reject) => {
+            const request = idb.deleteDatabase(name);
+            request.onsuccess = () => resolve(true);
+            request.onerror = () => reject(request.error);
+            request.onblocked = () => reject(new LlvmPackError('blocked', 'Close other compiler tabs to finish removal'));
+        });
+    }
+    return adapter.removePackage(name, {storage: LLVM_STORAGE});
 }
 
 /** A compiler over the INSTALLED pack only; compiling never downloads. */

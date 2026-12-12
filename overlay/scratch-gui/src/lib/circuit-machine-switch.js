@@ -98,12 +98,19 @@ export function bareMachineCircuit (machine, current = null) {
     return {vcc: 5, parts: [{id: 'board', kind, x: 220, y: 170, params: {}, terminals: []}], wires: []};
 }
 
-export function sketchBoardCircuit (machine, outputLed) {
+export function sketchBoardCircuit (machine, outputLed, inputButton) {
     if (!machine?.startsWith('arduino-')) return null;
     const circuit = bareMachineCircuit(machine);
     if (!circuit) return null;
     // Omit an explicit terminal list so Circuit uses the board model's pads.
     delete circuit.parts[0].terminals;
+    if (inputButton) {
+        circuit.parts.push({id: 'input-button', kind: 'button', x: 510, y: 240, params: {}});
+        circuit.wires.push(
+            {from: 'board', fromTerminal: inputButton, to: 'input-button', toTerminal: 'a'},
+            {from: 'input-button', fromTerminal: 'b', to: 'board', toTerminal: 'gnd'}
+        );
+    }
     if (!outputLed) return circuit;
     circuit.parts.push(
         {id: 'output-resistor', kind: 'resistor', x: 510, y: 145, params: {ohms: 330}},

@@ -2,7 +2,7 @@
 
 - Owner: Claude (bw-retro-followups session)
 - Status: PR open, stacked on #2641 (feat/controller-machine-faces); merges to main are on hold until #2609
-- Worktree: /Users/christianstrobele/code/local/bw-retro-followups (removed after push)
+- Worktree: original isolated checkout, removed after publication.
 - Scope: the follow-ups of `lanes/2026-12-09-controller-machine-faces.md`: re-vendored emulator and ROMs,
   joystick/RESTORE/placeholders in `retro-chips.js`, the remaining machine screens in the screen face,
   VDU renderer gaps, CPC assembler syntax for the Cowgol Z80 assembler.

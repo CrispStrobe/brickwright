@@ -114,6 +114,13 @@
     padding: 0 10px;
 }
 
+/* In the stage preview the open, fixed-width Parts rail can exceed the
+   entire pane. Keep room for two toolbar controls and let the designer
+   scroll sideways to its canvas. The supplier sets min-width: 0 inline. */
+:global([data-bw-circuit-stage-host] [data-selectors-rail] + div) {
+    min-width: 96px !important;
+}
+
 /* A shrinking circuit column must keep its toolbar and overflow menu above
    the canvas, which otherwise covers their hit targets. */
 .responsive-editor :global([data-circuit-toolbar]) {

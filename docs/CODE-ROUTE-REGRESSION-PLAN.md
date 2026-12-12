@@ -199,3 +199,71 @@ CPC 6128 BASIC (12), pico-usb (4).
 - [x] Fill the three zero-example profiles identified by the inventory. C64 BASIC, CrispBASIC CPC and the owner-ROM CPC BASIC profile each now have twelve lessons.
 - [ ] Qualify the owner-ROM CPC BASIC set with supplied media and complete runtime checks across the full inventory.
 - [ ] Commit the fixes and qualification together. Close an item only with exact source and runtime evidence, and keep the remaining cases visible.
+
+### December 12 production qualification
+
+The VPS production build was made from `a93d50a5ff01a1d8605705788755674eb92917ac`,
+based on `181d14fe4a60821ad27065a8e9b5547397d04575`. All 82 emitted Cowgol
+assets match their pins. The 81-file CrispBASIC interpreter package was verified
+against the locked build record. Pico firmware was staged and hash-checked
+before the full matrix started.
+
+- Chromium passed Pico MicroPython (including the narrow toolbar), Mega D13
+  external and onboard blink, Mega D13/A9/D22–D29 rendered anchors in the seated
+  and flat variants, ESP8266 chaser via both Run controls, and CP1 → Calliope
+  cleanup with editable Controller widgets.
+- Both Mega CrispBASIC Stop examples now finish one device transaction and hold
+  its result while the learner chooses Stop or Enter. The browser matrix checked
+  real OLED framebuffer bytes and the servo pulse before Stop, then checked
+  release of power, clock and run ownership. The independent browser harness
+  also passed both early cancellation tests.
+- All 12 portable BBC BASIC + Z80 lessons ran through Code in Chromium.
+  The worker suite independently checked their numbers, guest instruction
+  counts and cycles.
+- The new physical circuit checks pass on the seated and flat Mega examples.
+  They cover the external LED on D13, the individual LED each D22–D29 pin
+  drives, and A9 at three potentiometer positions. The geometry inventory
+  also checked 7,361 wired Uno, Nano, Mega and Pico endpoints across the corpus.
+- Upstream bw-circuit-ui commit `62ef731` uses the designer's device-aware
+  footprint resolver in automatic seating and reseating. Its regression
+  checks cover ESP8266, ATmega168P and STC89C52RC. The commit is local and
+  awaits integration. The current production preview uses the existing
+  pinned dependency.
+
+The four full matrix shards cover 5,447 cases across a 284-row inventory.
+They run two at a time on the VPS. The build, frozen inventory, per-shard
+progress and completed reports are in
+`/mnt/volume1/brickwright-dec12-matrix-qualification/.git/evidence`.
+The focused reports are `focused-routes.log`, `pico.log`,
+`focused-matrix.json`, `crisplib-early-stop-retry.log`, and `z80-matrix.json`.
+The full shard reports are pending. A follow-up AVR harness run waits for
+the installed board rather than the earlier Circuit load callback. Both Nano
+button lessons passed the follow-up. The harness also now derives expected
+Pseudocode from the same retargeter as the picker. Three previously reported
+source mismatches on ATmega168P and ATtiny85 passed in Chromium after that change.
+The remaining board-family rendering and behavioral checks stay open above.
+
+The running baseline exposed board-only examples advertised on machines where the
+loader required a missing bench. The picker and coverage inventory now use that
+same bench decision for catalog programs, including programs that have no
+external circuit on their authored machine. Chromium verified that the two
+reported micro:bit and SPIKE examples are absent for ATmega168P and that the
+micro:bit lesson remains loadable on micro:bit.
+
+The Arduino GPIO sketches that read D2 now load a real momentary button on the
+Uno, Nano and Mega. The browser check presses D2 and verifies that the onboard
+LED stays off while held, pulses on release, then goes off again. All three
+machines passed on build `ffb3d351d8`. Follow-up builds and the targeted
+results are under `/mnt/volume1/brickwright-dec12-catalog-evidence`. The
+original four shards retain their original inventory and build identity.
+
+The revised inventory lists 5,327 cases across 284 rows. All 276 available
+profiles in the VPS inventory have at least twelve titles. Eight profiles
+are reported separately as unavailable. Title coverage does not substitute
+for execution evidence.
+
+Build `c3e5c1480a` also fixes two examples that compiled or started without
+the expected output. The Calliope P0 lesson now uses simulated touch. Its
+browser check observes the centre pixel switch on and off as P0 is touched and
+released. The Ben Eater C VIA-mask lesson now loads the wired LED bench and
+the browser observed exactly LEDs 1, 3 and 5 light.

@@ -54,8 +54,12 @@ function assemble (source) {
 
 async function galleryWaves () {
     const {files} = await basicIIAssets();
-    const options = {base: 'https://localhost/', fetcher: url =>
-        new Response(files.get('electron-basic-ii/' + url.pathname.split('/').pop()))};
+    const base = 'https://localhost/';
+    const assets = new Map([...files].map(([path, bytes]) => [base + 'static/crispbasic/' + path, bytes]));
+    const options = {base, fetcher: url => {
+        assert.ok(assets.has(url.href), url.href);
+        return new Response(assets.get(url.href));
+    }};
     let common;
     for (const language of ['en', 'de']) {
         for (const kind of ['standalone', 'visit']) {
