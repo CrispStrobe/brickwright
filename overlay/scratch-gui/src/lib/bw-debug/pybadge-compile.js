@@ -2,6 +2,7 @@
 import {remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const PYBADGE_BASIC_PROFILE = 'source:pybadge';
+export const PYBADGE_BASIC_RUN_ACTION = 'bw-basic-run-pybadge';
 export const PYBADGE_UART_SIM = 'software:pybadge-crispbasic-uart';
 let endpoint = null;
 try { endpoint = process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null; } catch { /* Unbundled browser. */ }
