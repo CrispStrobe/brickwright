@@ -225,6 +225,49 @@ BASIC distinguishes native POSIX, compiled WASI and the BBCSDL interpreter;
 host requirements and capability gaps remain explicit. Stale replies cannot
 affect a replacement run. A language label never implies universal debugging.
 
+### CrispBASIC graphics on simulated boards
+
+The isolated Scratch-stage route runs full BBCSDL in a Controller Widget. The
+ordinary web preview uses the partial VDU canvas when isolation is unavailable.
+The PyBadge and micro:bit V2 SDK compilers already emit the VDU bytes for
+`MODE`, `GCOL`, `MOVE` and `DRAW`. Their firmware routes currently expose
+serial and GPIO.
+
+1. **Render firmware VDU in Controller.** Add a byte-preserving subscription at
+   the LabWired serial boundary in
+   [debug-runner.js](../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js).
+   Route it to the shared BBCSDL stream from the pinned CrispBASIC supplier,
+   using the existing Controller screen face. Make VDU interpretation an
+   explicit choice on firmware runs so textual serial remains available.
+   Keep the guest board and the host renderer named in the run UI. Done when
+   both firmware targets visibly draw a two-colour fixture, a fragmented VDU
+   command containing zero and high bytes renders identically to replay, and
+   Stop and machine switching detach the producer without leaving a stale
+   widget or dropping serial from the next run.
+2. **Drive the PyBadge display from its firmware.** Extend the CrispBASIC SDK
+   host and Brickwright's
+   [SAMD profile](../overlay/scratch-gui/src/lib/bw-debug/samd-software-profile.js).
+   Start with clear, pixel, line and filled rectangle primitives backed by
+   display-controller writes. Verify the PyBadge wiring and crop against the
+   actual target before adopting the existing ST7735R simulator model. Publish
+   the emulator's image in the PyBadge Controller widget. Done when an ELF
+   compiled from edited BASIC produces expected coloured pixels at the screen
+   edges, updates during execution, and leaves UART, GPIO and input working.
+   Record physical-board results separately when hardware is available.
+3. **Expose the micro:bit V2 matrix to BASIC.** Add target-specific plot, clear
+   and brightness operations in the SDK host. Show the frame from the
+   LabWired 5×5 device in the micro:bit Controller widget. Done when a compiled
+   HEX produces a directional animation across all 25 cells and keeps button
+   and UART events responsive. A colour display requires a separately named
+   external module and a matching board model.
+4. **Reuse the Controller screen for MakeCode Arcade-sized programs.** Fit the
+   host SDL canvas to a 160×120 viewport with pixel-preserving scaling and
+   route the widget buttons into BBCSDL input. Publish this as an in-app
+   CrispBASIC action. Done when a BASIC sprite crosses all four edges within
+   the logical viewport, D-pad and A/B input reach the active program, and
+   Stop clears the input handlers. Reuse the native PyBadge driver for
+   firmware on that board once the display work above qualifies.
+
 ## First slice and shared acceptance
 
 The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) records
