@@ -171,6 +171,9 @@ const KNOWN_UNWIRED = {
     'verify-code-calliope-basic.mjs': 'manual/local: Calliope mini 1.x BASIC Run, UART echo, P3, machine switch and firmware target rejection. '
         + 'Requires a LabWired editor build configured with the Calliope compiler and its ARM GNU toolchain. '
         + 'Run `node scripts/verify-code-calliope-basic.mjs <served-editor-url> <compiler-url>`.',
+    'verify-code-firmware-vdu.mjs': 'manual/local: native firmware graphics, serial and Stop through Controller. '
+        + 'Requires both ARM BASIC endpoints, LabWired and Chromium. Run with a served preview URL, '
+        + 'adding `--sdl` for a cross-origin isolated preview.',
     'verify-code-pybadge-basic.mjs': 'manual/local: BASIC source and PyBadge simulator with the configured compiler. '
         + 'Requires assembled editor, Chromium, LabWired assets and the PyBadge compiler. '
         + 'Run `node scripts/verify-code-pybadge-basic.mjs <served-editor-url> <compiler-url>`.',

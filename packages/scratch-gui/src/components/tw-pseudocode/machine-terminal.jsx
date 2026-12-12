@@ -107,7 +107,10 @@ export default function MachineTerminal({session, title = session.title, isFullS
             unsubscribe();
         };
     }, [session]);
-    React.useLayoutEffect(() => { setLine(''); }, [session]);
+    React.useLayoutEffect(() => {
+        setLine('');
+        setGraphicsSession(null);
+    }, [session]);
     React.useLayoutEffect(() => {
         if (output.current) output.current.scrollTop = output.current.scrollHeight;
     }, [session, text]);
