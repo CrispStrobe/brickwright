@@ -126,11 +126,16 @@ try {
                 }, line, {timeout: 120000});
             }
             console.log('PASS ' + id);
+            if (output === 'serial' || output === 'vga') {
+                // Release the running simulator before compiling or opening the next listing.
+                await page.locator('img[title="Stop"]:visible').click();
+            }
         }
     }
 } catch (error) {
     const status = await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => '');
     console.error('Code status:', status);
+    console.error('Serial:', (await page.getByTestId('bw-serial-console').allTextContents()).join(' ').slice(-1200));
     throw error;
 } finally {
     await browser.close();
