@@ -79,15 +79,32 @@ const JOYSTICK_LABEL = 'Joystick';
 
 /** An on-screen stick: four directions and fire, held while pressed. */
 export function JoystickPad ({state, german}) {
-    const pad = (dir, label, title) => <button key={dir} type="button" style={{...key, padding: '2px 6px'}}
-        data-testid={`bw-joystick-${dir}`} aria-label={title} title={title}
-        onPointerDown={event => {
+    const pad = (dir, label, title) => {
+        const pointerSource = event => `pad-${dir}-pointer-${event.pointerId}`;
+        const keySource = name => `pad-${dir}-key-${name}`;
+        const releasePointer = event => state.release(pointerSource(event));
+        const keyboard = (event, pressed) => {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
             event.preventDefault();
-            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* not an active pointer */ }
-            state.press(`pad-${dir}`, dir);
-        }}
-        onPointerUp={() => state.release(`pad-${dir}`)} onPointerCancel={() => state.release(`pad-${dir}`)}
-        onLostPointerCapture={() => state.release(`pad-${dir}`)}>{label}</button>;
+            if (pressed) {
+                if (!event.repeat) state.press(keySource(event.key), dir);
+            } else state.release(keySource(event.key));
+        };
+        return <button key={dir} type="button" style={{...key, padding: '2px 6px'}}
+            data-testid={`bw-joystick-${dir}`} aria-label={title} title={title}
+            onPointerDown={event => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* not an active pointer */ }
+                state.press(pointerSource(event), dir);
+            }}
+            onPointerUp={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
+            onKeyDown={event => keyboard(event, true)} onKeyUp={event => keyboard(event, false)}
+            onBlur={() => {
+                state.release(keySource(' '));
+                state.release(keySource('Enter'));
+            }}>{label}</button>;
+    };
     return <span role="group" aria-label={JOYSTICK_LABEL} style={{display: 'inline-flex', gap: 3}}>
         {pad('left', '◀', german ? 'Links' : 'Left')}
         {pad('up', '▲', german ? 'Hoch' : 'Up')}
@@ -138,7 +155,15 @@ export default function ScreenFace ({title, help, locale, mode = 'play', frames,
         for (const key of held.values()) key.release();
         joy?.releaseAll();
     }, [joy]);
-    React.useEffect(() => releaseAll, [frames, inputOwner, hasKeyboard, play, releaseAll]);
+    React.useEffect(() => {
+        // Dropping host-window focus can leave the face as the active element.
+        const host = face.current?.ownerDocument?.defaultView || globalThis.window;
+        if (play && (hasKeyboard || joy)) host?.addEventListener('blur', releaseAll);
+        return () => {
+            host?.removeEventListener('blur', releaseAll);
+            releaseAll();
+        };
+    }, [frames, inputOwner, hasKeyboard, play, joy, releaseAll]);
     const keyEvent = (event, pressed) => {
         // The text can change between down and up, for example when Shift
         // is released first. Keep the key and input route from the press.
