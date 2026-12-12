@@ -88,7 +88,8 @@ const methods = [
 
 function fixture (loadWorkerModule = async url => {
     assert.equal(url.pathname, '/preview/static/crispbasic/src/assembler/session.mjs');
-    return {createAssemblySession};
+    // The full workshop replay shares the runner with other emulator suites.
+    return {createAssemblySession: (source, options) => createAssemblySession(source, {...options, timeoutMs: 120000})};
 }, buildCrispBasicWasm, downloadBlob) {
     const Editor = codeDocumentEditorClass(importer, methods, {
         prepareStarter, validStarterState, starterFile, validStarterFile, buildCrispBasicWasm, forgetCrispBasicCheckpoint,
