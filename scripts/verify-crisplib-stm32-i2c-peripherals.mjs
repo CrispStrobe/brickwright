@@ -9,23 +9,36 @@ import {getDevice} from 'bw-board/devices.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
+import {createZ80Adapter} from 'bw-board/z80-adapter.js';
+import {CPM64K} from 'bw-board/z80-machine.js';
+import {extractZ80Machine} from 'bw-board/z80-extract.js';
+import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 
 const [path, device, option] = process.argv.slice(2);
+const z80 = device === 'z80';
 const avr = device === 'uno' || device === 'nano';
 const g030 = device === 'stm32g030';
-assert.ok(path && (device === 'stm32f030' || g030 || avr) && (!option || option === '--faults'),
-    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano [--faults]');
+assert.ok(path && (device === 'stm32f030' || g030 || avr || z80) && (!option || option === '--faults'),
+    'Usage: verify-crisplib-stm32-i2c-peripherals.mjs FIRMWARE stm32f030|stm32g030|uno|nano|z80 [--faults]');
 const program = avr ? parseIntelHex(await readFile(path, 'utf8')) : await readFile(path);
-assert.ok(program.length > 8 && program.length <= (avr || g030 ? 32 : 16) * 1024);
-const platform = avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
+assert.ok(program.length > 8 && program.length <= (z80 ? 0xfeff : (avr || g030 ? 32 : 16) * 1024));
+const platform = z80 ? 'z80' : avr ? 'avr' : g030 ? 'stm32g030' : 'stm32';
 const fixture = JSON.parse(await readFile(new URL(
     `../overlay/scratch-gui/native-examples/crisplib-${platform}-i2c-peripherals/${avr ? device : 'circuit'}.json`,
     import.meta.url), 'utf8'));
 const createAdapter = g030 ? createStm32G0Adapter : createStm32F0Adapter;
-const pins = avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
+const pins = z80 ? ['buffer.1a1', 'buffer.1a0'] : avr ? ['A5', 'A4'] : ['PA0', 'PA1'];
+const drivers = z80 ? ['latch.Q4', 'latch.Q5'] : pins;
+let z80Config;
+if (z80) {
+    const extracted = extractMachine(fixture, {extractZ80Machine});
+    assert.ok(extracted.ok, extracted.reasons.join('; '));
+    assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
+    z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
+}
 const controller = avr ? 'avr' : 'stm32';
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
@@ -35,14 +48,18 @@ function fixtureWithFault(pin) {
     if (pin) {
         // The retry preflight uses only the GPIO expander. Keep its wires
         // and both supply domains without the unused peripheral load.
-        const required = new Set(['VCC', 'GND', 'supply3v3', 'stm32', 'level', 'expander',
+        if (!z80) {
+            const required = new Set(['VCC', 'GND', 'supply3v3', 'stm32', 'level', 'expander',
             'avr', 'sclPullup', 'sdaPullup', 'expButton', 'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
-        data.parts = data.parts.filter(part => required.has(part.id));
-        data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
+            data.parts = data.parts.filter(part => required.has(part.id));
+            data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
+        }
         data.parts.push({id: 'hold', kind: 'switch', x: 10, y: 120, params: {}});
+        const line = z80 ? {part: 'buffer', terminal: pin.split('.')[1]} :
+            {part: controller, terminal: pin.toLowerCase()};
         data.wires.push(
             {id: 'hold-ground', from: {part: 'GND', terminal: 'gnd'}, to: {part: 'hold', terminal: 'a'}},
-            {id: 'hold-line', from: {part: controller, terminal: pin.toLowerCase()}, to: {part: 'hold', terminal: 'b'}}
+            {id: 'hold-line', from: line, to: {part: 'hold', terminal: 'b'}}
         );
     }
     return data;
@@ -52,10 +69,13 @@ function replay(pin, release = false) {
     const {board, netlistError} = Circuit.fromJSON(fixtureWithFault(pin));
     assert.equal(netlistError, null);
     const adapter = avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program}) :
-        createAdapter({program: new Uint8Array(program)});
+        z80 ? createZ80Adapter({config: z80Config, cpm: {com: new Uint8Array(program)}}) :
+            createAdapter({program: new Uint8Array(program)});
     const trace = [];
     let output = '';
     let released = false;
+    let beganAt = z80 ? undefined : 0n;
+    const heldUntil = t => beganAt !== undefined && t >= beganAt + 3_000_000n;
     let terminalAtUs;
     const complete = /I2C[ -](OK|HELD|ERROR)[^\r\n]*\r?\n/;
     adapter.onSerial(byte => {
@@ -74,8 +94,8 @@ function replay(pin, release = false) {
     adapter.attachBoard({
         advanceTo(t) {
             // The first bus attempt must time out before the hold goes away.
-            if (release && !released && t >= 3_000_000n) {
-                board.advanceTo(3_000_000n);
+            if (release && !released && heldUntil(t)) {
+                board.advanceTo(beganAt + 3_000_000n);
                 board.setControl('hold', 0);
                 sample();
                 released = true;
@@ -83,32 +103,42 @@ function replay(pin, release = false) {
             board.advanceTo(t);
         },
         dueDeviceDeadline(t) {
-            return (release && !released && t >= 3_000_000n) || board.dueDeviceDeadline(t);
+            return (release && !released && heldUntil(t)) || board.dueDeviceDeadline(t);
         },
         readPin(pin) { return pins.includes(pin) ? board.readPin(pin) : 0; },
         setPin(pin, mode, high) {
-            if (!pins.includes(pin)) return;
-            assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
+            if (z80 && pin === 'latch.Q2' && high)
+                beganAt ??= board.getTime();
+            if (!drivers.includes(pin)) return;
+            if (!z80) assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
             board.setPin(pin, mode, high);
             sample();
         }
     });
-    const deadlineMs = pin ? 20 : (avr ? 1200 : 500);
+    const deadlineMs = z80 ? 5000 : pin ? 20 : avr ? 1200 : 500;
     for (let ms = 0; ms < deadlineMs; ms += 2) {
         adapter.advanceNs(2_000_000);
         if (terminalAtUs !== undefined) break;
+        // A CP/M startup error can halt before it reaches the first latch write.
+        if (z80 && adapter.machine.cpu.halted) break;
         // The preflight completes before the 40 ms LCD power-up delay.
         if (release && clockFrames(trace, true).some(frame => frame.values[0] === 0x43)) break;
     }
-    const pinStates = board.getPinStates().filter(({pin}) => pins.includes(pin));
-    assert.equal(pinStates.length, 2);
-    assert.ok(pinStates.every(({mode}) => mode === 'input'), JSON.stringify(pinStates));
+    if (z80) {
+        assert.notEqual(beganAt, undefined, 'Firmware did not initialize the latch');
+        assert.ok(drivers.every(pin => board.readPin(pin) === 0), 'The latch left a bus sink enabled');
+    } else {
+        const pinStates = board.getPinStates().filter(({pin}) => pins.includes(pin));
+        assert.equal(pinStates.length, 2);
+        assert.ok(pinStates.every(({mode}) => mode === 'input'), JSON.stringify(pinStates));
+    }
 
     if (pin && !release) {
         assert.match(output, /I2C[ -]HELD\r?\n/);
         assert.equal(board.getDeviceState('expander').outputReg, 255, 'A transfer reached the held bus');
-        assert.ok(terminalAtUs < 20000, `${pin} retry completed after ${terminalAtUs} µs`);
-        return {held: pin, microseconds: terminalAtUs};
+        const duration = terminalAtUs - Number(beganAt) / 1000;
+        assert.ok(duration < (z80 ? 80_000 : 20_000), `${pin} retry completed after ${duration} µs`);
+        return {held: pin, microseconds: duration};
     }
     const frames = clockFrames(trace);
     assert.deepEqual(frames.slice(0, 3).map(({values, ack}) => [values, ack]),
@@ -117,8 +147,9 @@ function replay(pin, release = false) {
         assert.doesNotMatch(output, /I2C[ -](HELD|ERROR)/);
         assert.equal(frames.length, 3);
         assert.ok(frames.every(frame => frame.stop !== undefined));
-        assert.ok(frames[0].start >= 5000, 'First I²C transaction preceded the retry delay');
-        return {released: pin, firstTransactionUs: frames[0].start, frames: frames.length};
+        const elapsed = frames[0].start - Number(beganAt) / 1000;
+        assert.ok(elapsed >= 5000, 'First I²C transaction preceded the retry delay');
+        return {released: pin, firstTransactionUs: elapsed, frames: frames.length};
     }
     assert.match(output, /I2C[ -]OK\r?\n/, JSON.stringify({output, last: frames.slice(-3)}));
     const repeated = frames.filter(frame => frame.repeated);
@@ -152,7 +183,19 @@ function replay(pin, release = false) {
     }
     const dacVolts = voltage('dac', 'out');
     assert.ok(Math.abs(dacVolts - 3.75) < 0.02, `DAC output ${dacVolts} V`);
-    if (avr) {
+    if (z80) {
+        for (const pin of pins) assert.ok(Math.abs(board.readAnalog(pin) - 5) < 0.02);
+        const rises = trace.filter((edge, index) => edge.scl && !trace[index - 1]?.scl).map(edge => edge.time);
+        for (const [index, frame] of frames.entries()) {
+            const end = frame.stop ?? frames[index + 1].start;
+            const clocks = rises.filter(time => time > frame.start && time < end).slice(0, frame.values.length * 9);
+            assert.equal(clocks.length, frame.values.length * 9);
+            for (let bit = 1; bit < clocks.length; bit++) {
+                const period = clocks[bit] - clocks[bit - 1];
+                assert.ok(period >= 10 && period <= 100, `Standard-mode clock period was ${period} µs`);
+            }
+        }
+    } else if (avr) {
         for (const pin of pins) assert.ok(Math.abs(voltage(controller, pin.toLowerCase()) - 5) < 0.02);
     } else {
         for (const channel of [1, 2]) {

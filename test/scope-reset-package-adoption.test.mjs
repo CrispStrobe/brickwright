@@ -1,3 +1,5 @@
+import {githubIdentityMatches} from '../scripts/package-provenance.mjs';
+import {pinnedSpecs} from '../scripts/pin-packages.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,8 +7,6 @@ import path from 'node:path';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
-const boardPin = 'bc3681964458d9653661708383f084ba69412a71';
-const cuiPin = 'ced511b721f079edc2336d127be18885265d681c';
 async function bench(sine = false) {
     const {Circuit} = await loadCircuitModel(root);
     const circuit = Circuit.fromJSON({parts: [
@@ -31,15 +31,14 @@ async function bench(sine = false) {
 }
 
 test('scope adoption pins the qualified engine and UI in both package scopes', () => {
-    const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json')));
-    assert.equal(pins['bw-board'], boardPin);
-    assert.equal(pins['bw-circuit-ui'], cuiPin);
+    const pinned = pinnedSpecs();
     for (const dir of ['', 'packages/scratch-gui']) {
         const pkg = JSON.parse(readFileSync(path.join(root, dir, 'package.json')));
         const lock = JSON.parse(readFileSync(path.join(root, dir, 'package-lock.json')));
-        for (const [name, sha] of [['bw-board', boardPin], ['bw-circuit-ui', cuiPin]]) {
-            assert.equal(pkg.devDependencies?.[name] ?? pkg.dependencies?.[name], `github:CrispStrobe/${name}#${sha}`);
-            assert.ok(lock.packages[`node_modules/${name}`].resolved.endsWith(`#${sha}`));
+        for (const [name, spec] of Object.entries(pinned)) {
+            assert.equal(pkg.devDependencies?.[name] ?? pkg.dependencies?.[name], spec);
+            assert.ok(githubIdentityMatches(lock.packages[`node_modules/${name}`].resolved,
+                'CrispStrobe', name, spec.slice(-40)));
         }
     }
 });

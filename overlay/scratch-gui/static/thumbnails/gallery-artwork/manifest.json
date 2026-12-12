@@ -3608,6 +3608,41 @@
       "artwork": "dad6f01fdac5415dfb7f2f5cfb537d28691bb1ba9632db21b4dfa454d18eb909.svg",
       "bytes": 87169
     },
+    "crisplib-z80-i2c-peripherals-ack-basic": {
+      "source": "crisplib-z80-i2c-peripherals/circuit.json",
+      "input": "dcda14098946418c474d9d0db1a1564802771d9ce2bcdb24d45e3afffdf310bc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "df66bef08b317a9165e738e5f8311ccf07acf7c85fde41d890865e42e8450341.svg",
+      "bytes": 113043
+    },
+    "crisplib-z80-i2c-peripherals-cowgol": {
+      "source": "crisplib-z80-i2c-peripherals/circuit.json",
+      "input": "dcda14098946418c474d9d0db1a1564802771d9ce2bcdb24d45e3afffdf310bc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "df66bef08b317a9165e738e5f8311ccf07acf7c85fde41d890865e42e8450341.svg",
+      "bytes": 113043
+    },
+    "crisplib-z80-i2c-peripherals-crispbasic": {
+      "source": "crisplib-z80-i2c-peripherals/circuit.json",
+      "input": "dcda14098946418c474d9d0db1a1564802771d9ce2bcdb24d45e3afffdf310bc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "df66bef08b317a9165e738e5f8311ccf07acf7c85fde41d890865e42e8450341.svg",
+      "bytes": 113043
+    },
+    "crisplib-z80-i2c-peripherals-logo": {
+      "source": "crisplib-z80-i2c-peripherals/circuit.json",
+      "input": "dcda14098946418c474d9d0db1a1564802771d9ce2bcdb24d45e3afffdf310bc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "df66bef08b317a9165e738e5f8311ccf07acf7c85fde41d890865e42e8450341.svg",
+      "bytes": 113043
+    },
+    "crisplib-z80-i2c-peripherals-pascal": {
+      "source": "crisplib-z80-i2c-peripherals/circuit.json",
+      "input": "dcda14098946418c474d9d0db1a1564802771d9ce2bcdb24d45e3afffdf310bc",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "df66bef08b317a9165e738e5f8311ccf07acf7c85fde41d890865e42e8450341.svg",
+      "bytes": 113043
+    },
     "crisplib-z80-l293d-ack-basic": {
       "source": "crisplib-z80-l293d/circuit.json",
       "input": "cc44d73c696b032d73b85cd23e0b29a82551962bd57e0d56a3092b093db044dc",
