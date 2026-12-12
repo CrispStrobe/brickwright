@@ -110,3 +110,85 @@ test('a face without a joystick has no joystick controls; the CPC has no port sw
     assert.equal(renderer.root.findAllByProps({'data-testid': 'bw-joystick-fire'}).length, 1);
     act(() => renderer.unmount());
 });
+
+async function keyboardFixture (t) {
+    const {default: ScreenFace} = await loadScreenFace(t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const keys = [], sticks = [];
+    const faceNode = {focus () {}, contains: () => false};
+    let props = {
+        title: 'C64', mode: 'play', inputOwner: {},
+        onKey: (key, down) => keys.push([key, down]),
+        joystick: {ports: [2, 1], set: (port, mask) => sticks.push([port, mask])}
+    };
+    let renderer;
+    act(() => {
+        renderer = create(React.createElement(ScreenFace, props), {
+            createNodeMock: element => element.props['data-testid'] === 'bw-screen-face' ? faceNode : {focus () {}}
+        });
+    });
+    t.after(() => { act(() => renderer.unmount()); });
+    const button = id => renderer.root.findByProps({'data-testid': id});
+    return {
+        keys, sticks,
+        update (patch) {
+            props = {...props, ...patch};
+            act(() => renderer.update(React.createElement(ScreenFace, props)));
+        },
+        toggle () { act(() => button('bw-joystick-toggle').props.onClick()); },
+        key (key, code, down, extra = {}) {
+            const handler = down ? 'onKeyDown' : 'onKeyUp';
+            button('bw-screen-face').props[handler]({key, nativeEvent: {code}, target: faceNode, preventDefault () {}, ...extra});
+        }
+    };
+}
+
+test('releasing Shift first still releases the letter that was sent to the machine', async t => {
+    const face = await keyboardFixture(t);
+    face.key('A', 'KeyA', true);
+    face.key('a', 'KeyA', true, {repeat: true});
+    face.key('a', 'KeyA', false);
+    assert.deepEqual(face.keys, [['A', true], ['A', true], ['A', false]]);
+});
+
+test('joystick toggles keep each release with the original input', async t => {
+    const face = await keyboardFixture(t);
+    face.key('ArrowLeft', 'ArrowLeft', true);
+    face.toggle();
+    face.key('ArrowLeft', 'ArrowLeft', false);
+    assert.deepEqual(face.keys, [['ArrowLeft', true], ['ArrowLeft', false]]);
+    face.key('ArrowUp', 'ArrowUp', true);
+    face.toggle();
+    face.key('ArrowUp', 'ArrowUp', true, {repeat: true});
+    face.key('ArrowUp', 'ArrowUp', false);
+    assert.deepEqual(face.sticks.slice(-2), [[2, 1], [2, 0]]);
+    assert.equal(face.keys.length, 2, 'the held joystick key must not turn into typed input');
+});
+
+test('edit mode releases keyboard and joystick inputs, even if keyup arrives inside the editor', async t => {
+    const face = await keyboardFixture(t);
+    face.toggle();
+    face.key('ArrowDown', 'ArrowDown', true);
+    face.key('x', 'KeyX', true);
+    face.update({mode: 'edit'});
+    assert.deepEqual(face.keys, [['x', true], ['x', false]]);
+    assert.deepEqual(face.sticks.at(-1), [2, 0]);
+    face.update({mode: 'play'});
+    face.key('x', 'KeyX', true, {repeat: true});
+    face.key('x', 'KeyX', false);
+    assert.equal(face.keys.length, 2);
+});
+
+test('replacing the input owner releases to the old machine despite a new callback', async t => {
+    const face = await keyboardFixture(t);
+    const replacement = [];
+    face.key('q', 'KeyQ', true);
+    face.update({inputOwner: {}, onKey: (key, down) => replacement.push([key, down])});
+    assert.deepEqual(face.keys, [['q', true], ['q', false]]);
+    face.key('q', 'KeyQ', false);
+    assert.deepEqual(replacement, []);
+    face.key('q', 'KeyQ', true);
+    face.key('q', 'KeyQ', false, {target: {}});
+    assert.deepEqual(replacement, [['q', true], ['q', false]]);
+});
