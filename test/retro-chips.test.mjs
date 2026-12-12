@@ -142,12 +142,17 @@ test('a refused CPC upper ROM releases its buffer and machine', async () => {
     assert.deepEqual(destroyed, [1]);
 });
 
+const openCrispBasicCpcFixture = async () => {
+    const {ext, fileBlock} = await cpcExtras();
+    return {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
+        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, ext],
+        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock};
+};
+
 test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
-    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, (await cpcExtras()).ext],
-        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock: (await cpcExtras()).fileBlock};
+    const roms = await openCrispBasicCpcFixture();
     let ticks = null;
     const session = await createRetroSession({profile: 'crispbasic-cpc', roms, core, audio: false,
         source: '5 DIM C% 9:P%=C%:[OPT 0:LD A,7:LD (&9000),A:RET:]:CALL C%:PRINT "ASM";?&9000\n10 FOR I=1 TO 3\n20 PRINT "BRICK";I*7\n30 NEXT\n40 X=COS(RAD(0)):MOVE 0,0:DRAW 639,100',
@@ -179,9 +184,7 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
 test('CrispBASIC CPC saves and loads programs through the session file host', async () => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
-    const roms = {os: await bytes('cpc-open/cpc-firmware.rom'), basic: await bytes('cpc-open/crispbasic-cpc.rom'), amsdos: null,
-        upper: [{slot: 1, bytes: await bytes('cpc-open/crispbasic-cpc-asm.rom')}, (await cpcExtras()).ext],
-        hostBlock: cpcHostBlock(await cpcManifest()), fileBlock: (await cpcExtras()).fileBlock};
+    const roms = await openCrispBasicCpcFixture();
     const map = new Map();
     const files = {get: name => map.get(name) ?? null, set: (name, data) => map.set(name, data), names: () => [...map.keys()].sort()};
     let ticks = null;
@@ -210,9 +213,8 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
 test('every open-ROM BASIC gallery example displays its expected result on the shipped core', async t => {
     const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
     const core = await create();
-    const [kernal, basic, chars, cpcOs, cpcBasic] = await Promise.all([
-        bytes('c64-open/kernal.bin'), bytes('c64-open/basic.bin'), bytes('c64-open/chargen.bin'),
-        bytes('cpc-open/cpc-firmware.rom'), bytes('cpc-open/crispbasic-cpc.rom')
+    const [kernal, basic, chars, cpcRoms] = await Promise.all([
+        bytes('c64-open/kernal.bin'), bytes('c64-open/basic.bin'), bytes('c64-open/chargen.bin'), openCrispBasicCpcFixture()
     ]);
     const charset = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
     const glyphs = runInNewContext(`${charset}\n;cpcBasicCharset`);
@@ -238,7 +240,7 @@ test('every open-ROM BASIC gallery example displays its expected result on the s
                 assert.equal(recipe.source, source);
                 let tick;
                 const session = await createRetroSession({profile, source: recipe.source, core, audio: false,
-                    roms: c64 ? {kernal, basic, chars} : {os: cpcOs, basic: cpcBasic, amsdos: null},
+                    roms: c64 ? {kernal, basic, chars} : cpcRoms,
                     schedule: fn => { tick = fn; return 1; }, unschedule: () => {}});
                 try {
                     for (let frame = 0; frame < 60; frame++) tick();

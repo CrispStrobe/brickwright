@@ -212,9 +212,10 @@ test('unmount aborts both source-owned library operations in the generated BASIC
 test('the browser render derives CPC output and inline CPU from the current standalone BASIC profile', () => {
     const editor = shell();
     const frame = {};
-    Object.assign(editor.state, {basicProfile: 'cpcbasic', cpcFrame: frame});
+    Object.assign(editor.state, {basicProfile: 'cpcbasic', cpcFrame: frame, libraryTarget: 'cpc6128'});
     assert.equal(initialRenderBindings(editor).cpcFrame, frame);
     assert.equal(initialRenderBindings(editor).inlineCpu, undefined);
+    editor.state.libraryTarget = null;
     const profiles = profileApi.basicProfilesFor(null).filter(profile => profile.inlineCpu);
     assert.ok(profiles.length >= 2, 'switch between at least two inline CPU profiles');
     for (const profile of profiles) {
