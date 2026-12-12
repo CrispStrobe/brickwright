@@ -102,6 +102,7 @@ export function JoystickPad ({state, german}) {
  * @param {'play'|'edit'} props.mode
  * @param {{subscribe: Function}} [props.frames] RGBA frame channel
  * @param {(key: string, down: boolean) => void} [props.onKey] typing into the screen
+ * @param {object} [props.inputOwner] stable identity when the keyboard can rebind without changing frames
  * @param {{label: string, key?: string, chord?: string[]}[]} [props.keys] machine keys row
  *   (a chord presses its keys in order and releases them in reverse: RUN/STOP + RESTORE)
  * @param {{ports: number[], set: (port: number, mask: number) => void}} [props.joystick]
@@ -109,45 +110,65 @@ export function JoystickPad ({state, german}) {
  * @param {React.ReactNode} [props.children] screen content other than frames
  * @param {React.ReactNode} [props.footer]
  */
-export default function ScreenFace ({title, help, locale, mode = 'play', frames, onKey, keys, joystick,
+export default function ScreenFace ({title, help, locale, mode = 'play', frames, onKey, inputOwner, keys, joystick,
     isFullScreen, onToggleFullScreen, children, footer, autoFocus = true, testId = 'bw-screen-face'}) {
     const face = React.useRef(null);
-    const down = React.useRef(new Set());
+    const down = React.useRef(new Map());
     const german = /^de/i.test(locale || '');
     const [helpOpen, setHelpOpen] = React.useState(false);
     const play = mode === 'play';
+    const hasKeyboard = Boolean(onKey);
     const [joyOn, setJoyOn] = React.useState(false);
     const [joyPort, setJoyPort] = React.useState(joystick?.ports?.[0] ?? null);
     const joy = React.useMemo(() => (joystick ? joystickState((port, mask) => joystick.set(port, mask)) : null),
         [joystick]);
     React.useEffect(() => {
-        if (!joy) return undefined;
+        if (!joy) return;
         const first = joystick.ports?.[0] ?? 1;
         setJoyPort(first);
         joy.setPort(first);
-        return () => joy.releaseAll();
     }, [joy]);
     React.useEffect(() => {
         if (play && autoFocus && onKey) face.current?.focus({preventScroll: true});
     }, [play, autoFocus, frames]);
-    const releaseAll = () => {
-        for (const name of down.current) onKey?.(name, false);
-        down.current.clear();
+    const releaseAll = React.useCallback(() => {
+        const held = down.current;
+        down.current = new Map();
+        for (const key of held.values()) key.release();
         joy?.releaseAll();
-    };
-    React.useEffect(() => releaseAll, []);
+    }, [joy]);
+    React.useEffect(() => releaseAll, [frames, inputOwner, hasKeyboard, play, releaseAll]);
     const keyEvent = (event, pressed) => {
-        if (!play || !onKey || event.target !== face.current || event.key === 'Tab') return;
-        if (pressed && (event.metaKey || event.ctrlKey || event.altKey)) return;
-        event.preventDefault();
-        if (joy && joyOn && JOY_KEYS[event.key]) {
-            if (pressed) joy.press(`key-${event.key}`, JOY_KEYS[event.key]);
-            else joy.release(`key-${event.key}`);
+        // The text can change between down and up, for example when Shift
+        // is released first. Keep the key and input route from the press.
+        const code = event.nativeEvent?.code || event.code;
+        const identity = code && code !== 'Unidentified' ? code : event.key;
+        const held = down.current.get(identity);
+        if (!pressed) {
+            if (!held) return;
+            event.preventDefault();
+            down.current.delete(identity);
+            held.release();
             return;
         }
-        if (pressed) down.current.add(event.key);
-        else down.current.delete(event.key);
-        onKey(event.key, pressed);
+        if (!play || !onKey || event.target !== face.current || event.key === 'Tab' ||
+            event.metaKey || event.ctrlKey || event.altKey) return;
+        event.preventDefault();
+        if (held) {
+            held.repeat?.();
+            return;
+        }
+        if (event.repeat) return;
+        const name = event.key;
+        if (joy && joyOn && JOY_KEYS[name]) {
+            const source = `key-${identity}`;
+            down.current.set(identity, {release: () => joy.release(source)});
+            joy.press(source, JOY_KEYS[name]);
+        } else {
+            const press = () => onKey(name, true);
+            down.current.set(identity, {repeat: press, release: () => onKey(name, false)});
+            press();
+        }
     };
     const tap = item => {
         const chord = item.chord || [item.key];

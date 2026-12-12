@@ -70,6 +70,11 @@ Done when: switching machine (or closing the machine's run) removes a screen
 face the mirror created; the red X removes a face the user placed, in play and
 edit mode; a regression test covers both.
 
+Controller screen faces release a physical key through the input route that
+received its press. Entering edit mode, switching the input owner, or handing
+focus to the Code input form releases held inputs. A Chromium component check
+covers Shift, joystick toggling, and mode and session changes.
+
 **B4 — The Code profile selector must not offer a route that cannot run.**
 The profile list is static; only profiles that need a source target are hidden.
 A board therefore offers "BBC BASIC (compiled C99)" with no Run button because
