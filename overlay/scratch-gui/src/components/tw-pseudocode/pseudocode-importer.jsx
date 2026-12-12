@@ -9130,7 +9130,7 @@ ${pseudo}`;
             program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
-        if (this._retroBasicRun) this.disposeCodeRun();
+        if (this._retroBasicRun) this.disposeCodeRun({retainBbcScreen: true});
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
@@ -9140,7 +9140,7 @@ ${pseudo}`;
         this._crispSdlRun?.session.stop();
     }
 
-    disposeCodeRun () {
+    disposeCodeRun ({retainBbcScreen = false} = {}) {
         if (this._assemblyRun || this.state.assemblySnapshot) this.stopBasic6502();
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
@@ -9172,7 +9172,9 @@ ${pseudo}`;
         this._z80Sound = null;
         if (retro?.frame != null) cancelAnimationFrame(retro.frame);
         display?.close();
-        if (retro) this.closeBbcZ80Screen();
+        // Stop freezes the Controller screen. Route teardown releases it.
+        if (retainBbcScreen) this._bbcZ80Screen?.update({keyboard: null, inputMethod: null});
+        else this.closeBbcZ80Screen();
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
@@ -9186,7 +9188,7 @@ ${pseudo}`;
         if (!screen) return;
         this._bbcZ80Screen = null;
         screen.close();
-        if (!this._unmounted) this.setState({basicOnScreen: false});
+        if (!this._unmounted) this.setState({basicOnScreen: false, basicRawOutput: '', output: null});
     }
 
     /** The in-app CrispBASIC screen face of the last run (kept after it ends). */
