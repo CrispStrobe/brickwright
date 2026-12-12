@@ -71,8 +71,9 @@ void initialise() {
     crispbasic_sdk_delay(2);
     digitalWrite(resetPin, HIGH);
     crispbasic_sdk_delay(10);
-    command(0x11); // Sleep out
-    crispbasic_sdk_delay(120);
+    // The simulator applies Sleep Out synchronously. The physical SDK does
+    // not use this driver and retains its own panel timings.
+    command(0x11);
     const uint8_t rgb565 = 5;
     command(0x3a, &rgb565, 1);
     const uint8_t orientation = 0;
