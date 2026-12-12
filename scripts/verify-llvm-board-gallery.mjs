@@ -14,9 +14,9 @@ const results = {
     'grow-by-doubling': 32, 'extra-boxes': 5, 'swap-readings': 25, 'map-scale': 60
 };
 const routes = [
-    ['', 'wasm', 'return'], ['', 'cxx', 'console'], ['', 'libcxx', 'console'], ['', 'stm32', 'serial'],
-    ['arduino-uno', 'avr', 'serial'], ['arduino-nano', 'avr', 'serial'], ['atmega328p', 'avr', 'serial'],
-    ['eater6502', 'mos', 'serial'], ['i80386', 'mikeos', 'vga']
+    ['', 'stm32', 'serial'], ['arduino-uno', 'avr', 'serial'], ['arduino-nano', 'avr', 'serial'],
+    ['atmega328p', 'avr', 'serial'], ['eater6502', 'mos', 'serial'],
+    ['', 'wasm', 'return'], ['', 'cxx', 'console'], ['', 'libcxx', 'console'], ['i80386', 'mikeos', 'vga']
 ];
 
 const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
