@@ -66,13 +66,12 @@ export function pybadgeSdkSoftwareProfile (profile) {
     const chip = pybadgeSdkChipYaml(profile);
     const pads = /(^- id: sercom5\n(?:^ {2}[^ \n][^\n]*\n|^ {4}[^\n]*\n)*?)^ {2}config:\n(?:^ {4}[^\n]*\n)+/gm;
     need(chip.match(pads)?.length === 1, 'the pinned SAMD profile must declare the SERCOM5 pad map once');
-    const externalDevices = /^external_devices:\n[\s\S]*$/gm;
-    need(profile.system_yaml.match(externalDevices)?.length === 1, 'the pinned SAMD profile must declare its external devices once');
+    const buttons = /^  - id: buttons\n[\s\S]*$/gm;
+    need(profile.system_yaml.match(buttons)?.length === 1, 'the pinned SAMD profile must declare its buttons once');
     return {
         chipYaml: chip.replace(pads, '$1'),
-        // BASIC firmware has no attached game display or button shift register.
-        // Those peripherals are wired by the separate SAMD software game route.
-        systemYaml: profile.system_yaml.replace(externalDevices, ''),
+        // BASIC keeps its direct GPIO controls and attaches the SERCOM4 display.
+        systemYaml: profile.system_yaml.replace(buttons, ''),
     };
 }
 

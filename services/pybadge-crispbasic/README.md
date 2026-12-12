@@ -6,6 +6,30 @@ compiler, the PyBadge PlatformIO SDK, and the UART startup used by the LabWired
 qualification. The service builds firmware only. The debugger executes it on the
 simulated board.
 
+A PyBadge BASIC run also exposes a TFT widget driven by the simulated
+SERCOM4 SPI peripheral. The firmware understands `MODE`, `CLG`,
+replace-mode `GCOL`, `MOVE`, `DRAW`, point plots and filled rectangles.
+It scales the BASIC 1280 × 1024 coordinate space to the controller model's
+128 × 160 viewport. UART output remains available alongside the widget.
+
+Try this listing in the PyBadge BASIC profile.
+
+```basic
+MODE 1
+GCOL 0,1
+MOVE 0,0
+DRAW 1279,0
+GCOL 0,2
+RECTANGLE FILL 100,400,200,100
+PRINT "TFT READY"
+END
+```
+
+`node scripts/verify-crispbasic-pybadge-tft.mjs` compiles this program and
+checks the UART and the controller's actual colour bytes. The browser
+simulator firmware contains the TFT driver. The offline C export uses the
+standard SDK support code.
+
 The simulator connects Controller to a polled SERCOM5 byte console. Firmware
 still executes on the 120 MHz SAMD51 model. LabWired skips idle CPU cycles up
 to the next scheduled event, which preserves SysTick, BASIC delays, and GPIO

@@ -14,6 +14,7 @@ import {hexToSegments} from 'bw-board/hex-app-region.js';
 import {basicSitesFromDecodedLines} from '../basic-firmware-lines.mjs';
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
+const tftDriver = fileURLToPath(new URL('./pybadge-tft.cpp', import.meta.url));
 
 function runCompilerProcess (command, args, label, signal, env = undefined) {
     signal?.throwIfAborted();
@@ -81,9 +82,9 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
         // The simulator supplies a polled byte console through SERCOM5. Keep
         // RX interrupts disabled so an idle terminal need not be polled by
         // the engine every CPU cycle.
-        const simulatedHost = host.replace(usbWait, '')
+        const simulatedHost = 'extern "C" void bw_pybadge_tft_vdu(unsigned char);\n' + host.replace(usbWait, '')
             .replace('Serial.begin(115200);', 'Serial1.begin(115200);\n    SERCOM5->USART.INTENCLR.reg = 0xff;')
-            .replace('Serial.write(byte);', 'while (!SERCOM5->USART.INTFLAG.bit.DRE) {} SERCOM5->USART.DATA.reg = byte;')
+            .replace('Serial.write(byte);', 'while (!SERCOM5->USART.INTFLAG.bit.DRE) {} SERCOM5->USART.DATA.reg = byte; bw_pybadge_tft_vdu(byte);')
             .replace(serialRead, '    while (!SERCOM5->USART.INTFLAG.bit.RXC) __WFI();\n    return SERCOM5->USART.DATA.reg;')
             .replaceAll('    Serial.flush();\n', '')
             .replace('void loop(void) { delay(1); }', 'void loop(void) { __WFI(); }')
@@ -93,6 +94,7 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
 }`);
         await writeFile(hostPath, simulatedHost);
         await copyFile(sdkFixture, join(project, 'src/simulation-startup.cpp'));
+        await copyFile(tftDriver, join(project, 'src/pybadge-tft.cpp'));
     }
     await runCompilerProcess(platformio, ['run', '--project-dir', project, '-j', '2'], 'PyBadge SDK build', signal);
     const elf = await readFile(join(project, '.pio/build/crispbasic/firmware.elf'));

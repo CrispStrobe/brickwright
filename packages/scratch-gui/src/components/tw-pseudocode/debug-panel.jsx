@@ -1685,7 +1685,7 @@ class DebugPanel extends React.Component {
         const selected = String(this.state.labwiredChip || '');
         if (!keyboardSet && !(selected.startsWith('board:') ||
             selected === 'firmware:esp32-4848s040-merged-flash' ||
-            selected === 'software:samd51-no-asf-simulation')) return;
+            selected === 'software:samd51-no-asf-simulation' || selected === PYBADGE_UART_SIM)) return;
         if (typeof runner.video !== 'function' || typeof window === 'undefined' ||
             typeof window.bwMirrorMachineVideo !== 'function') return;
         const first = runner.video();
@@ -1698,8 +1698,9 @@ class DebugPanel extends React.Component {
             ...(keyboardSet ? {face: 'pc'} : {}),
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-            ...(selected === 'board:microbit-v2' || runner.calliopeGpio ? {focusController: false} : {}), widget: {
-            name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : 'LabWired display', type: 'simplevga', source: 'video',
+            ...(selected === PYBADGE_UART_SIM ? {transient: true} : {}),
+            ...(selected === 'board:microbit-v2' || selected === PYBADGE_UART_SIM || runner.calliopeGpio ? {focusController: false} : {}), widget: {
+            name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : selected === PYBADGE_UART_SIM ? 'PyBadge TFT' : 'LabWired display', type: 'simplevga', source: 'video',
             config: {width: (first && first.width) || (selected.includes('esp32-4848s040') ? 480 : 128),
                 height: (first && first.height) || (selected.includes('esp32-4848s040') ? 480 :
                     selected.startsWith('software:') ? 160 : 64)}

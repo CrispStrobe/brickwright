@@ -2792,7 +2792,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             wasm, firmware: built.image, softwareProfile: {
                 name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
                 ...assembly,
-                blobs: inputs, clockHz: 120_000_000, displays: pybadgeUart ? [] : [{id: 'controller_memory'}]
+                blobs: inputs, clockHz: 120_000_000, displays: [{id: 'controller_memory'}]
             }
         });
         board = null;
@@ -2824,13 +2824,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 finally { if (previous !== lwAdapter.sim) previous.free(); }
             };
         }
-        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' :
+        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial and SERCOM4 TFT' :
             'Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
         emit();
         // A SAMD51 frame can run millions of cycles. Keep individual
         // simulation slices short enough that the editor can accept input.
         const sessionOptions = pybadgeUart ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart,
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true,
             sessionOptions);
     }
 

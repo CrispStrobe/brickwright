@@ -124,7 +124,21 @@ try {
     await button.dispatchEvent('pointercancel');
     await d13.getByText('D13 off').waitFor();
     await page.mouse.up();
+    await typeIntoEditor(page, 'MODE 1\nGCOL 0,1\nMOVE 0,0\nDRAW 1279,0\nGCOL 0,2\n' +
+        'RECTANGLE FILL 100,400,200,100\nPRINT "TFT READY"\nEND');
+    await run(page.getByTestId('bw-basic-run-pybadge'), 'TFT READY', 60_000);
+    const tft = page.getByTestId('bw-ctl-widget-PyBadge TFT');
+    await tft.waitFor({state: 'visible'});
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-ctl-widget-PyBadge TFT"] canvas');
+        if (canvas?.width !== 128 || canvas.height !== 160) return false;
+        const {data} = canvas.getContext('2d').getImageData(0, 0, 128, 160);
+        const pixel = (x, y) => data.slice((y * 128 + x) * 4, (y * 128 + x) * 4 + 3).join();
+        return pixel(0, 159) === '255,0,255' && pixel(127, 159) === '255,0,255' &&
+            pixel(20, 86) === '0,255,0';
+    }, undefined, {timeout: 30_000});
     await machine.selectOption('riscv32');
+    await tft.waitFor({state: 'detached'});
     await serial.waitFor({state: 'detached'});
     await firmware.waitFor({state: 'detached'});
     await pins.waitFor({state: 'detached'});
@@ -134,7 +148,7 @@ try {
     await typeIntoEditor(page, 'FOR I = 1 TO 5\nPRINT I\nNEXT I\nEND');
     await page.getByTestId('bw-basic-run').click();
     await waitForControllerVdu(page, '         1         2         3         4         5');
-    assert.equal(requests.length, 3, 'in-app execution uses the bundled interpreter');
+    assert.equal(requests.length, 4, 'in-app execution uses the bundled interpreter');
     assert.equal(pickers, 0);
     console.log('BASIC passed in-app interpretation, the PyBadge matrix, C99 Download, Code Run, green flag, GPIO, Stop, and target change.');
 } finally {
