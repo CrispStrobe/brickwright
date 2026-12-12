@@ -123,6 +123,8 @@ try {
                     ]);
                     assert.ok(response.ok(), await response.text());
                     await page.waitForFunction(length => window.__avrBasicLed.transitions.length >= length, expected.length);
+                    const deadline = await page.evaluate(() => (window.__avrBasicLed.board.getTime() + 300_000_000n).toString());
+                    await page.waitForFunction(end => window.__avrBasicLed.board.getTime() >= BigInt(end), deadline);
                     const observation = await page.evaluate(() => ({
                         transitions: window.__avrBasicLed.transitions,
                         sameBoard: window.__avrBasicLed.board === window.__brickwrightStore.getState().scratchGui.vm.runtime.bwRunBoard,
@@ -132,11 +134,15 @@ try {
                     assert.equal(observation.sameBoard, true);
                     assert.equal(observation.dock, 'off');
                 } finally {
+                    await page.getByRole('img', {name: 'Stop', exact: true}).click();
+                    await page.waitForFunction(() => {
+                        const runtime = window.__brickwrightStore.getState().scratchGui.vm.runtime;
+                        return !runtime.bwRunBoard && window.__avrBasicLed.board.ledBrightnessNow('output-led') <= 0.02;
+                    });
                     await page.evaluate(() => {
                         window.__avrBasicLed.dispose();
                         delete window.__avrBasicLed;
                     });
-                    await page.getByRole('img', {name: 'Stop', exact: true}).click();
                 }
             }
             console.log('ATmega168P steady output and timed pulse lit the wired LED in Circuit.');
