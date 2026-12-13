@@ -6,7 +6,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
     from '../bw-lang/cowgol-compile.js';
 
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
-    compiledBoardBasicCanRun, pybadgeBasicSimulatorProfile} from './code-languages.js';
+    compiledBoardBasicCanRun, pybadgeBasicSimulatorProfile, pybadgeTftSimulatorProfile} from './code-languages.js';
 import {crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
 import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
@@ -148,10 +148,12 @@ export const compilerMatrix = Object.freeze([
         available: environment => codeLanguageRoutes('basic', 'esp8266', environment)
             .some(route => route.id === ESP8266_BASIC_RUN_ACTION && route.available),
         requirement: 'Configured open-runtime Xtensa compiler service and toolchain access'},
-    {...pybadgeBasicSimulatorProfile, machine: 'Adafruit PyBadge',
-        execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
-        available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)
-            .some(route => route.id === pybadgeBasicSimulatorProfile.id && route.available)},
+    ...[
+        [pybadgeBasicSimulatorProfile, 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller'],
+        [pybadgeTftSimulatorProfile, 'Compile and run on the SAMD51 simulator with its SPI TFT and serial in Controller']
+    ].map(([profile, execution]) => ({...profile, machine: 'Adafruit PyBadge', execution,
+        available: environment => codeLanguageRoutes('basic', profile.device, environment)
+            .some(route => route.id === profile.id && route.available)})),
     {id: CALLIOPE_BASIC_RUN_ACTION, label: 'CrispBASIC · Calliope mini 1.x', machine: 'Calliope mini 1.x', device: 'calliopemini',
         execution: 'Run nRF51 firmware in LabWired with serial and ring-pad GPIO in Controller',
         available: environment => codeLanguageRoutes('basic', 'calliopemini', environment)

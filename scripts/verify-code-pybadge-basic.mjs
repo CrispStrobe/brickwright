@@ -48,6 +48,7 @@ try {
     await matrix.getByTestId('bw-matrix-language-filter').selectOption('basic');
     const basicCell = matrix.getByTestId('bw-matrix-cell-basic-pybadge');
     await basicCell.locator('[data-profile-id="crispbasic-pybadge-uart"][data-profile-kind="simulator"][data-profile-available="true"]').waitFor();
+    await basicCell.locator('[data-profile-id="bw-basic-run-pybadge-tft"][data-profile-kind="simulator"][data-profile-available="true"]').waitFor();
     await basicCell.locator('[data-profile-id="source:pybadge"][data-profile-kind="export"][data-profile-runnable="false"]').waitFor();
     assert.equal(await basicCell.locator('[data-profile-kind="browser"]').count(), 0);
     await toggleMatrix();
