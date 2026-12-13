@@ -342,29 +342,36 @@ for (const [action, multi, expected] of [
 }
 
 for (const target of ['web', 'pygame']) {
-    test(`standalone ${target} export stops when the snapshot changes during ZIP generation`, async () => {
-        const entered = deferred();
-        const pending = deferred();
-        const {editor, downloads} = editorFixture({modules: {
-            'sb3-creator-game-export.js': {
-                loadSb3: async bytes => bytes,
-                exportGame: async (_snapshot, options) => {
-                    assert.equal(options.target, target);
-                    return {ok: true, name: 'game', files, report: {approximate: {}}};
+    for (const change of ['revision', 'stage', 'title']) {
+        test(`standalone ${target} export stops when the ${change} changes during ZIP generation`, async () => {
+            const entered = deferred();
+            const pending = deferred();
+            const {editor, downloads} = editorFixture({modules: {
+                'sb3-creator-game-export.js': {
+                    loadSb3: async bytes => bytes,
+                    exportGame: async (_snapshot, options) => {
+                        assert.equal(options.target, target);
+                        return {ok: true, name: 'game', files, report: {approximate: {}}};
+                    },
+                    zipExport: () => { entered.resolve(); return pending.promise; }
                 },
-                zipExport: () => { entered.resolve(); return pending.promise; }
-            },
-            'sb3-creator-game-raster.js': {rasterizeInPage: () => {}}
-        }});
-        editor.props.vm.saveProjectSb3 = async () => new Blob(['snapshot']);
-        const exportJob = editor.exportPlayableGame(target);
-        await entered.promise;
-        editor._arcadeReportRevision = 1;
-        pending.resolve(Uint8Array.of(42));
-        await exportJob;
-        assert.deepEqual(downloads, []);
-        assert.equal(editor.state.busy, false);
-    });
+                'sb3-creator-game-raster.js': {rasterizeInPage: () => {}},
+                'standalone-game-source.js': {recordStandaloneGameSource: () => {}}
+            }});
+            let stage = {};
+            editor.props.vm.runtime.getTargetForStage = () => stage;
+            editor.props.vm.saveProjectSb3 = async () => new Blob(['snapshot']);
+            const exportJob = editor.exportPlayableGame(target);
+            await entered.promise;
+            if (change === 'revision') editor._arcadeReportRevision = 1;
+            if (change === 'stage') stage = {};
+            if (change === 'title') editor.props.projectTitle = 'New title';
+            pending.resolve(Uint8Array.of(42));
+            await exportJob;
+            assert.deepEqual(downloads, []);
+            assert.equal(editor.state.busy, false);
+        });
+    }
 }
 
 test('recovered source ZIP labels a changed listing even before it has been built into Blocks', async () => {

@@ -82,6 +82,36 @@ try {
     const zipPy = await JSZip.loadAsync(await download(stage, 'bw-game-export-pygame'));
     assert.equal(zipPy.file(/\/main\.py$/).length, 1);
     assert.match(await zipPy.file(/\/game\.py$/)[0].async('string'), /Arcade export proof/);
+    const readInputReceipt = async zip => JSON.parse(await zip.file(/\/export-report\.json$/)[0].async('string')).input;
+    const originalInput = await readInputReceipt(zipWeb);
+    assert.deepEqual(await readInputReceipt(zipPy), originalInput);
+    assert.equal(originalInput.kind, 'blocks');
+    assert.ok(originalInput.entries.length, 'The exported game should identify its source assets.');
+
+    await typeIntoEditor(stage, 'STAGE:\n  WHEN flag clicked:\n    say "Unapplied Code draft"\n');
+    const unapplied = await JSZip.loadAsync(await download(stage, 'bw-game-export-web'));
+    const unappliedJs = await unapplied.file(/\/game\.js$/)[0].async('string');
+    assert.match(unappliedJs, /Arcade export proof/);
+    assert.doesNotMatch(unappliedJs, /Unapplied Code draft/);
+    assert.deepEqual(await readInputReceipt(unapplied), originalInput);
+
+    await stage.evaluate(async () => {
+        const {vm} = window.__brickwrightStore.getState().scratchGui;
+        vm.setEditingTarget(vm.runtime.getTargetForStage().id);
+        vm.updateSvg(0, '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">' +
+            '<rect width="48" height="32" fill="#4a86d9"/></svg>', 24, 16);
+    });
+    const assetEdit = await readInputReceipt(await JSZip.loadAsync(await download(stage, 'bw-game-export-web')));
+    assert.notDeepEqual(assetEdit.entries, originalInput.entries);
+    await stage.evaluate(async () => {
+        const {vm} = window.__brickwrightStore.getState().scratchGui;
+        const saved = await vm.saveProjectSb3();
+        await vm.loadProject(await saved.arrayBuffer());
+    });
+    const reopened = await readInputReceipt(await JSZip.loadAsync(await download(stage, 'bw-game-export-pygame')));
+    assert.deepEqual(reopened, assetEdit);
+    console.log('PASS matching Blocks source receipts, unapplied Code isolation, live asset edits, and reopening');
+
     console.log('PASS real Blocks export to Arcade, runnable standalone HTML, and a Python/Pygame project');
     await stage.close();
 
