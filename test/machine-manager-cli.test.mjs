@@ -153,3 +153,16 @@ test('cli single imports refuse to emit configurations without bootable media', 
         assert.match(io.err, /requires a bootable slot with a url/);
     }
 });
+
+test('cli activate lists runnable AT firmware companions without printing fake bytes', async () => {
+    const io = harness({'c.json': JSON.stringify({
+        machine: 'i80386', slots: {hdd: 'boot.img', bios: 'at.bin', 'vga-rom': 'vga.bin'}
+    })});
+    assert.equal(await run(['activate', 'c.json'], io), 0, io.err);
+    const plan = parseOut(io);
+    assert.deepEqual(plan.wouldFetch, ['boot.img', 'at.bin', 'vga.bin']);
+    assert.deepEqual(plan.debugRunnerOptions.bootMedia.i80386Media, {
+        bios: '<unread bytes>', 'vga-rom': '<unread bytes>'
+    });
+    assert.deepEqual(plan.debugRunnerOptions.bootMedia, plan.bootMedia);
+});

@@ -115,7 +115,7 @@ test('manifest mounts resolve href aliases through the boot payload', async () =
     assert.equal(result.detail.dosFiles.get('NOTES.TXT')[0], 65);
 });
 
-test('DOS guests on 8088, 80186 and 80286 can read a mounted manifest companion file', async () => {
+test('DOS guests on 8088, 80186, 80286 and 80386 can read a mounted manifest companion file', async () => {
     const {assembleRaw} = await import('bw-board/i8086-asm.js');
     const {createDebugRunner} = await import('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js');
     const com = assembleRaw(`
@@ -143,9 +143,10 @@ test('DOS guests on 8088, 80186 and 80286 can read a mounted manifest companion 
     buffer db 0
     `, 0x100);
     const notes = Uint8Array.of(90);
-    for (const machine of ['i8088', 'i80186', 'i80286']) {
+    for (const machine of ['i8088', 'i80186', 'i80286', 'i80386']) {
         const cfg = fromMediaManifest({
-            machine, slots: {com: 'demo.com'}, program: {kind: 'dos'}, mount: {'NOTES.TXT': 'notes.txt'}
+            machine, slots: {com: 'demo.com'}, mount: {'NOTES.TXT': 'notes.txt'},
+            ...(machine === 'i80386' && {machineConfig: 'dos-service'})
         });
         const {activated, detail} = await runMachineConfig(cfg, {
             fetcher: ref => ({bytes: ref.url === 'demo.com' ? com : notes}), dispatch() {}
@@ -153,7 +154,7 @@ test('DOS guests on 8088, 80186 and 80286 can read a mounted manifest companion 
         assert.equal(detail.dosVariant, machine.slice(1));
         const previousWindow = globalThis.window;
         globalThis.window = new EventTarget();
-        const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia});
+        const runner = createDebugRunner(activated.debugRunnerOptions);
         try {
             await runner.start({paused: true});
             assert.equal(runner.state().phase, 'paused', runner.state().message);
@@ -344,4 +345,32 @@ test('Spectrum intake: a restored Z80 snapshot is handed off only to the Spectru
     });
     assert.deepEqual(detail.spectrum.entries.snapshot, saved);
     assert.equal(Object.hasOwn(detail, 'linuxSnapshot'), false);
+});
+
+test('imported XT and real-mode AT programs can read mounted files without extra program metadata', async () => {
+    const notes = Uint8Array.of(65);
+    for (const [machine, machineConfig, slot] of [
+        ['i8086', null, 'com'],
+        ['i80386', 'dos-service', 'exe'],
+        ['i80386', 'dos-boot', 'disk']
+    ]) {
+        const config = fromMediaManifest({machine, machineConfig, slots: {[slot]: 'program.bin'},
+            mount: {'NOTES.TXT': 'notes.txt'}});
+        const {detail} = await runMachineConfig(config, {
+            fetcher: ({url}) => ({bytes: url === 'notes.txt' ? notes : Uint8Array.of(1)}),
+            dispatch() {}
+        });
+        assert.equal(detail.dosFiles.get('NOTES.TXT'), notes, `${machine} ${machineConfig}`);
+    }
+});
+
+test('legacy floppy byte counts survive manifest import and explicit slot lengths take precedence', async () => {
+    const old = {machine: 'i8086', floppy: {bytes: 512}};
+    const short = async () => ({bytes: Uint8Array.of(1)});
+    const imported = fromMediaManifest({...old, slots: {floppy: 'disk.img'}});
+    await assert.rejects(runMachineConfig(imported, {fetcher: short, dispatch: assert.fail}),
+        /floppy: expected 512 bytes, got 1/);
+    const override = fromMediaManifest({...old, slots: {floppy: {url: 'disk.img', bytes: 1}}});
+    const {detail} = await runMachineConfig(override, {fetcher: short, dispatch() {}});
+    assert.equal(detail.bytes.length, 1);
 });

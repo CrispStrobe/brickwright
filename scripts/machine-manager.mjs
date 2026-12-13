@@ -132,13 +132,19 @@ export async function run(argv, io = {}) {
                 readJson({readFile}, rest[0]), {fetcher: planFetcher});
             const plan = {...result};
             if (plan.bootMedia) {
-                const {dosFiles, cpmFiles, sdImage, spectrum, ...bootMedia} = plan.bootMedia;
+                const {dosFiles, cpmFiles, sdImage, spectrum, linuxInitrd, linuxSnapshot, i8086Bios,
+                    i80386Media, ...bootMedia} = plan.bootMedia;
                 plan.bootMedia = {
                     ...bootMedia,
                     bytes: '<unread bytes>',
                     ...(dosFiles && {dosFiles: [...dosFiles.keys()]}),
                     ...(cpmFiles && {cpmFiles: Object.keys(cpmFiles)}),
                     ...(sdImage && {sdImage: '<unread bytes>'}),
+                    ...(linuxInitrd && {linuxInitrd: '<unread bytes>'}),
+                    ...(linuxSnapshot && {linuxSnapshot: '<unread bytes>'}),
+                    ...(i8086Bios && {i8086Bios: '<unread bytes>'}),
+                    ...(i80386Media && {i80386Media: Object.fromEntries(Object.keys(i80386Media)
+                        .map(slot => [slot, '<unread bytes>']))}),
                     ...(spectrum && {spectrum: {...spectrum, entries: Object.keys(spectrum.entries)}})
                 };
                 plan.debugRunnerOptions = {...plan.debugRunnerOptions, bootMedia: plan.bootMedia};

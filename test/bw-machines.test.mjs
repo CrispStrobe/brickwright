@@ -316,7 +316,11 @@ test('fromMediaManifest keeps an inline Eater 6502 machineConfig object', () => 
         machineConfig: {
             clockHz: 5000000,
             regions: [{kind: 'ram', start: 0, end: 16383}, {kind: 'rom', start: 32768, end: 65535}],
-            chips: [{kind: 'via', name: 'via1', at: 24576}]
+            chips: [
+                {kind: 'via', name: 'via1', at: 24576},
+                {kind: 'sdcard', name: 'sd', via: 'via1',
+                    pins: {cs: 5, sck: 'ca2', mosi: 3, port: 'b', miso: 0, misoPort: 'a'}}
+            ]
         },
         slots: {rom: 'player.hex', 'sd-image': 'sd-image.bin'},
         entry: 6144

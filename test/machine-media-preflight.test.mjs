@@ -105,3 +105,103 @@ test('hosted relative BIOS and option-ROM references resolve beside the manifest
     assert.equal(config.slots.bios.url, 'https://media.example/guests/dos/firmware/at.bin');
     assert.equal(config.slots['vga-rom'].url, 'https://media.example/images/vga.bin');
 });
+
+for (const [machine, slot] of [
+    ['i8086', 'hdd'], ['i8088', 'bios'], ['i80186', 'flash'], ['i80286', 'kernel'],
+    ['i80386', 'exe'], ['z80', 'disk'], ['zx48', 'rom0'], ['zx128', 'rom1'],
+    ['eater6502', 'com'], ['gpascal', 'floppy'], ['cp1', 'flash'],
+    ['rp2040js', 'rom'], ['riscv32', 'rom']
+]) {
+    test(`${machine} refuses ${slot} when its runner cannot boot that slot`, async () => {
+        const config = newMachineConfig({machine,
+            ...(machine === 'i80386' && {bios: {kind: 'bochs-lgpl'}}),
+            slots: {[slot]: 'wrong.img'}
+        });
+        await assert.rejects(activateConfig(config, noFetch), /bootable slot/);
+        await assert.rejects(createMemoryMachineStore().put(config), /bootable slot/);
+    });
+}
+
+test('invalid or duplicate preferences do not change the default order of bootable disks', async () => {
+    const config = newMachineConfig({machine: 'i80386', bios: {kind: 'bochs-lgpl'},
+        slots: {hdd: 'work.img', floppy: 'boot.img', filesystem: 'unused.img'},
+        bootOrder: ['missing', 'filesystem', 'filesystem']});
+    assert.deepEqual(config.bootOrder, ['filesystem', 'floppy', 'hdd']);
+    const fetched = [];
+    const {bootMedia} = await activateConfig(config, {fetcher: ({url}) => {
+        fetched.push(url);
+        return {bytes: Uint8Array.of(1)};
+    }});
+    assert.equal(bootMedia.slot, 'floppy');
+    assert.deepEqual(fetched, ['boot.img', 'work.img']);
+});
+
+test('direct 386 POST using a ROM slot does not require the same BIOS twice', async () => {
+    const rom = new Uint8Array(0x10000);
+    const {debugRunnerOptions} = await activateConfig({machine: 'i80386', slots: {rom: 'at.bin'}}, {
+        fetcher: ({url}) => { assert.equal(url, 'at.bin'); return {bytes: rom}; }
+    });
+    assert.equal(debugRunnerOptions.bootMedia.slot, 'rom');
+    assert.equal(debugRunnerOptions.bootMedia.bytes, rom);
+});
+
+test('direct AT runner options include the preset, supplied ROMs, and companion HDD', async () => {
+    const config = {machine: 'i80386', machineConfig: 'freedos-vga',
+        slots: {floppy: 'boot.img', hdd: 'work.img', bios: 'at.bin', 'vga-rom': 'vga.bin', initrd: 'stale-linux.img'}};
+    const refs = {'boot.img': 1, 'at.bin': 2, 'vga.bin': 3, 'work.img': 4};
+    const {debugRunnerOptions} = await activateConfig(config, {fetcher: ({url}) => {
+        assert.ok(Object.hasOwn(refs, url), url);
+        return {bytes: Uint8Array.of(refs[url])};
+    }});
+    assert.equal(debugRunnerOptions.bootMedia.machinePreset, 'freedos-vga');
+    assert.deepEqual(debugRunnerOptions.bootMedia.i80386Media, {
+        bios: Uint8Array.of(2), 'vga-rom': Uint8Array.of(3), hdd: Uint8Array.of(4)
+    });
+});
+
+test('direct XT runner options preserve a named profile and its verified BIOS', async () => {
+    const bios = new Uint8Array(8192);
+    const config = {machine: 'i8086', machineConfig: 'PCXT8086_FIRMWARE',
+        slots: {floppy: 'boot.img', bios: {url: 'xt.bin', sha256: 'a'.repeat(64)}}};
+    const {debugRunnerOptions} = await activateConfig(config, {fetcher: ({url, sha256}) => ({
+        bytes: url === 'xt.bin' ? bios : Uint8Array.of(1), sha256
+    })});
+    assert.equal(debugRunnerOptions.bootMedia.machinePreset, 'PCXT8086_FIRMWARE');
+    assert.equal(debugRunnerOptions.bootMedia.i8086Bios, bios);
+});
+
+test('Linux runner options carry the initramfs and snapshot and ignore stale PC firmware', async () => {
+    const files = {kernel: Uint8Array.of(1), initrd: Uint8Array.of(2), snapshot: Uint8Array.of(3)};
+    const {debugRunnerOptions} = await activateConfig({machine: 'riscv32',
+        slots: {bios: 'unused', kernel: 'kernel', initrd: 'initrd', snapshot: 'snapshot'}}, {
+        fetcher: ({url}) => { assert.ok(Object.hasOwn(files, url)); return {bytes: files[url]}; }
+    });
+    assert.equal(debugRunnerOptions.bootMedia.linuxInitrd, files.initrd);
+    assert.equal(debugRunnerOptions.bootMedia.linuxSnapshot, files.snapshot);
+});
+
+test('a normal XT boot ignores unused AT and Linux sidecars', async () => {
+    const config = {machine: 'i8086', slots: {floppy: 'disk.img', bios: 'unused', 'vga-rom': 'unused',
+        initrd: 'unused', snapshot: 'unused'}};
+    const {media} = await activateConfig(config, {fetcher: ({url}) => {
+        assert.equal(url, 'disk.img');
+        return {bytes: Uint8Array.of(1)};
+    }});
+    assert.deepEqual(media, {});
+});
+
+test('a z80 ROM address outside its bus or an XT ROM address above real-mode memory fails before fetching', async () => {
+    for (const [machine, romAt] of [['z80', 0x10000], ['eater6502', 0x10000], ['gpascal', 0x10000], ['i8086', 0x100000]]) {
+        await assert.rejects(activateConfig({machine, slots: {rom: {url: 'rom.bin', romAt}}}, noFetch), /outside.*address space/);
+    }
+});
+
+test('named AT profiles skip a BIOS POST slot they cannot boot independently', async () => {
+    const config = {machine: 'i80386', machineConfig: 'freedos-vga',
+        slots: {bios: 'at.bin', hdd: 'work.img'}, bootOrder: ['bios', 'hdd']};
+    const {bootMedia} = await activateConfig(config, {fetcher: ({url}) => ({
+        bytes: Uint8Array.of(url === 'work.img' ? 1 : 2)
+    })});
+    assert.equal(bootMedia.slot, 'hdd');
+    assert.deepEqual(bootMedia.i80386Media, {bios: Uint8Array.of(2)});
+});

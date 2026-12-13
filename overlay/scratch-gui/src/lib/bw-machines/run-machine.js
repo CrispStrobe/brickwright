@@ -205,22 +205,11 @@ export async function runMachineConfig(config, opts = {}) {
     }
     if (typeof bm.romAt === 'number') detail.romAt = bm.romAt;
     if (bm.geometry) detail.geometry = {...bm.geometry};
-    // Linux ships the initramfs and optional prompt snapshot alongside its kernel.
-    if (detail.kind === 'riscv32' && bm.slot === 'kernel') {
-        const {initrd, snapshot} = activated.media;
-        if (initrd) detail.linuxInitrd = initrd.bytes;
-        if (snapshot) detail.linuxSnapshot = snapshot.bytes;
-    }
-    if (activated.targetKind === 'i8086' && activated.machinePreset === 'PCXT8086_FIRMWARE') {
-        detail.i8086Bios = activated.media.bios.bytes;
-    }
-    if (activated.targetKind === 'i80386') {
-        for (const slot of ['bios', 'vga-rom', 'hdd', 'floppy', 'filesystem']) {
-            const bytes = activated.media?.[slot]?.bytes;
-            if (bytes) (detail.i80386Media ||= {})[slot] = bytes;
-        }
-        if (bm.i80386HddGeometry) detail.i80386HddGeometry = bm.i80386HddGeometry;
-    }
+    if (bm.linuxInitrd) detail.linuxInitrd = bm.linuxInitrd;
+    if (bm.linuxSnapshot) detail.linuxSnapshot = bm.linuxSnapshot;
+    if (bm.i8086Bios) detail.i8086Bios = bm.i8086Bios;
+    if (bm.i80386Media) detail.i80386Media = bm.i80386Media;
+    if (bm.i80386HddGeometry) detail.i80386HddGeometry = bm.i80386HddGeometry;
     // An inline machineConfig ({regions,chips}) — the Eater 6502 case — carries
     // the program's hardware as `chips`; a string preset (PCXT8086) is built by
     // the boot path itself and needs nothing here.
