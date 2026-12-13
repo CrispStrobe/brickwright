@@ -394,6 +394,8 @@ receipts. [Hosted build](https://github.com/CrispStrobe/brickwright/actions/runs
   The published navigation check passed a local Chromium replay.
   [Local LLVM result](docs/LLVM-WASM-ROADMAP.md#published-navigation-replay) ·
   [GitHub download failure](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
+- [x] Open and run all 25 native micro:bit V2 Circuit cards on the current
+  pinned engine in local Chromium. [Gallery replay and simulator results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-microbit-v2-gallery-replay)
 - [ ] Run one combined release build, confirm the served app revision,
   and open all five mixed-bus Circuit cards on that deployment. Each card
   loads its schematic and native firmware, reports `BUS OK`, and updates the

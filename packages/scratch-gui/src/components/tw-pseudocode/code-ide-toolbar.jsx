@@ -161,7 +161,7 @@ const Icon = ({name}) => <svg width="16" height="16" viewBox="0 0 16 16" aria-hi
 Icon.propTypes = {name: PropTypes.string.isRequired};
 
 const iconButton = (id, label, action, enabled, title = label, extra = {}) =>
-    <button type="button" data-testid={`bw-code-ide-${id}`} onClick={action} disabled={!enabled}
+    <button key={id} type="button" data-testid={`bw-code-ide-${id}`} onClick={action} disabled={!enabled}
         title={title} aria-label={label} className="bw-code-ide-icon" {...extra}><Icon name={extra.icon || id} /></button>;
 
 const STYLE = `

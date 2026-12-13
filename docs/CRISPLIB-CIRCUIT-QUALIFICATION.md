@@ -1578,6 +1578,38 @@ done
 node scripts/verify-crisplib-stm32-gallery.mjs http://127.0.0.1:8618/ --pico --lcd20
 ```
 
+### Native micro:bit V2 gallery replay
+
+Local Chromium 153.0.8010.12 opened and ran 25 Circuit cards, five
+per row in the table. The GUI source was Brickwright
+[`94f2dc3c`](https://github.com/CrispStrobe/brickwright/commit/94f2dc3c)
+with the pinned LabWired `71be0f25`, Board `8318abe` and Circuit UI
+`cc1ff08`. The built GUI was served on loopback and requests outside that
+origin were blocked.
+
+Each card rendered its schematic preview and attached the selected
+language's native HEX to the wired board. The five languages were ACK
+EM BASIC, CrispBASIC, CrispLogo, Cowgol, and ACK Pascal.
+
+| Circuit examples | Cards passed | Simulated result |
+| --- | ---: | --- |
+| [Button and LED](#native-microbit-v2-gpio-and-motor-control) | 5/5 | Pressing the button illuminated the LED. Releasing it restored the input and turned the LED off. |
+| [L293D motor](#native-microbit-v2-gpio-and-motor-control) | 5/5 | Forward, reverse, brake, and coast played out on the motor. Exiting Sim mode released the enable pin. |
+| [5 V I²C peripherals](#native-microbit-v2-5-v-i²c-peripherals) | 5/5 | `I2C OK`, LCD text `CRISP` and `  OK`, expander LED current, DAC code 3072, EEPROM write, and write protection. |
+| [I²C sensor snapshots](#native-microbit-v2-i²c-sensor-snapshots) | 5/5 | `SENSOR OK`, both bus pins idle high, and complete SGP30 response read. |
+| [Mixed SPI and I²C peripherals](#native-microbit-v2-spi-and-i²c-peripherals) | 5/5 | `BUS OK`, expected MAX7219 rows and SSD1306 framebuffer pixels, and both I²C pins idle high. |
+
+Run these against the built GUI using the installed Chromium:
+
+```sh
+node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL
+node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL --i2c-peripherals
+node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL --snapshots
+node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL --spi-sensors
+```
+
+The hosted deployment replay is still open.
+
 ### Native micro:bit V2 SPI and I²C peripherals
 
 The five Circuit cards use P13/P15/P14 for SPI and P12/P16 for the
