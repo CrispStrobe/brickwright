@@ -7,40 +7,60 @@ const browserDownload = (filename, blob, isCurrent) => {
 
     if ('download' in HTMLAnchorElement.prototype) {
         const downloadLink = document.createElement('a');
-        document.body.appendChild(downloadLink);
         const url = window.URL.createObjectURL(blob);
-        downloadLink.href = url;
-        downloadLink.download = filename;
-        downloadLink.type = blob.type;
-        downloadLink.click();
-        // remove the link after a timeout to prevent a crash on iOS 13 Safari
-        window.setTimeout(() => {
-            document.body.removeChild(downloadLink);
-            window.URL.revokeObjectURL(url);
-        }, 1000);
+        const release = () => {
+            try {
+                downloadLink.remove();
+            } finally {
+                window.URL.revokeObjectURL(url);
+            }
+        };
+        let scheduled = false;
+        try {
+            downloadLink.href = url;
+            downloadLink.download = filename;
+            downloadLink.type = blob.type;
+            document.body.appendChild(downloadLink);
+            if (!isCurrent()) return;
+            downloadLink.click();
+            // Safari needs the URL and link during the asynchronous handoff.
+            window.setTimeout(release, 1000);
+            scheduled = true;
+        } finally {
+            if (!scheduled) release();
+        }
     } else {
         // iOS 12 Safari, open a new page and set href to data-uri
         const popup = window.open('', '_blank');
         if (!popup) return Promise.reject(new Error('The browser blocked the download window.'));
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                if (!isCurrent()) {
-                    popup.close();
-                    resolve();
-                } else if (reader.result) {
-                    popup.location.href = reader.result;
-                    resolve();
-                } else {
-                    popup.close();
-                    reject(reader.error || new Error('The download could not be read.'));
-                }
+            const close = () => {
+                if (!popup.closed) popup.close();
+            };
+            const fail = error => {
+                try { close(); } catch { /* preserve the original handoff error */ }
+                reject(error);
             };
             try {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    try {
+                        if (popup.closed || !isCurrent()) {
+                            close();
+                            resolve();
+                        } else if (reader.result) {
+                            popup.location.href = reader.result;
+                            resolve();
+                        } else {
+                            fail(reader.error || new Error('The download could not be read.'));
+                        }
+                    } catch (error) {
+                        fail(error);
+                    }
+                };
                 reader.readAsDataURL(blob);
             } catch (error) {
-                popup.close();
-                reject(error);
+                fail(error);
             }
         });
     }
@@ -51,6 +71,7 @@ const browserDownload = (filename, blob, isCurrent) => {
 // back to the normal browser download everywhere else.
 export default (filename, blob, {allowBrowserShare = true, isCurrent = () => true} = {}) => {
     if (!isCurrent()) return;
+    const mime = blob.type || 'application/octet-stream';
     const tauri = typeof window !== 'undefined' && window.__TAURI__;
     if (tauri && tauri.core && typeof tauri.core.invoke === 'function') {
         const invoke = tauri.core.invoke;
@@ -66,7 +87,7 @@ export default (filename, blob, {allowBrowserShare = true, isCurrent = () => tru
                 const path = await invoke('write_temp_project', {filename, bytes});
                 if (!isCurrent()) return;
                 if (mobile) {
-                    await invoke('plugin:share|share_file', {path, mime: 'application/octet-stream'});
+                    await invoke('plugin:share|share_file', {path, mime});
                 } else {
                     // macOS uses the native share picker. Other desktops fall back to Save As.
                     const shared = await invoke('share_file_native', {path}).catch(() => false);
@@ -83,15 +104,19 @@ export default (filename, blob, {allowBrowserShare = true, isCurrent = () => tru
     const saveInBrowser = () => {
         if (isCurrent()) return browserDownload(filename, blob, isCurrent);
     };
-    // Installed PWAs and supporting browsers can expose the same system share
-    // targets as native apps. If the browser rejects it (commonly because user
-    // activation expired while an archive was built), retain the download path.
-    if (allowBrowserShare && typeof navigator.share === 'function' && typeof File === 'function') {
-        const file = new File([blob], filename, {type: blob.type || 'application/octet-stream'});
-        const shareData = {files: [file], title: filename};
-        if (!navigator.canShare || navigator.canShare(shareData)) {
-            return navigator.share(shareData).catch(saveInBrowser);
+    // Call the share sheet before awaiting anything so it can use the gesture.
+    const shareInBrowser = async () => {
+        try {
+            const shareData = {files: [new File([blob], filename, {type: mime})], title: filename};
+            if ((!navigator.canShare || navigator.canShare(shareData)) && isCurrent()) {
+                await navigator.share(shareData);
+                return;
+            }
+        } catch (error) {
+            if (error?.name === 'AbortError') return;
         }
-    }
-    return saveInBrowser();
+        return saveInBrowser();
+    };
+    return allowBrowserShare && typeof navigator.share === 'function' && typeof File === 'function' ?
+        shareInBrowser() : saveInBrowser();
 };

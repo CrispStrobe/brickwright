@@ -19,6 +19,7 @@ test('Save image downloads exact floppy bytes even when the browser can share fi
     let clicked = false;
     class Anchor {
         click () { clicked = true; }
+        remove () {}
     }
     Anchor.prototype.download = '';
     const anchor = new Anchor();
