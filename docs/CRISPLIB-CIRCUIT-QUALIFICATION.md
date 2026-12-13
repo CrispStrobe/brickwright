@@ -1602,6 +1602,15 @@ all 35 wired replay cases with the fix.
 [Solver change and regression test](https://github.com/CrispStrobe/bw-board/commit/8318abe9663bd3fe2fafe81316e7f2903fd6a40b) ·
 [SDA recovery supplier CI](https://github.com/CrispStrobe/bw-board/actions/runs/49034505654)
 
+All 35 wired replays passed again after Brickwright pinned LabWired
+`71be0f2583c7952ff47daaf300cb8e8c0dd78abe`. The current Circuit UI
+pin combines the SPI breakout drawing with the Instruments selection
+fix. The packaged Circuit UI and Board bytes and their gallery contracts
+passed local checks. The hosted gallery replay remains open.
+[Engine release](https://github.com/CrispStrobe/bw-board/releases/tag/labwired-wasm-71be0f25) ·
+[Combined Circuit UI revision](https://github.com/CrispStrobe/bw-circuit-ui/commit/cc1ff083) ·
+[Per-language wired results](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-spi-sensors.md#simulator-qualification)
+
 The initial replay used LabWired `8a051879`, Board `106e7528724d8dce7a165706a10b19df2cf10d34`
 and Circuit UI `14e9d6f58dbefdb288bfe47c0e594d951babe004`.
 [Board source](https://github.com/CrispStrobe/bw-board/commit/106e7528724d8dce7a165706a10b19df2cf10d34) ·

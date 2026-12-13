@@ -34,7 +34,7 @@ function firstDosArgument(command) {
     return match && {value: match[1] || match[2] || match[3], rest: command.slice(match[0].length).trimStart()};
 }
 
-const diskSlot = {a: 'floppy', c: 'hdd', 2: 'hdd'};
+const diskSlot = {a: 'floppy', c: 'hdd', 0: 'floppy', 2: 'hdd'};
 
 function diskGeometry(options) {
     const sizes = [...options.matchAll(/(?:^|\s)-size(?=\s|=|$)/ig)];
@@ -48,6 +48,33 @@ function diskGeometry(options) {
         throw new Error('DOSBox imgmount -size supports only 512-byte sectors');
     }
     return {sectors: Number(size[2]), heads: Number(size[3]), cylinders: Number(size[4])};
+}
+
+function dosboxBoot(args, slots) {
+    let drive = null;
+    let image = null;
+    while (args) {
+        const token = firstDosArgument(args);
+        if (!token) throw new Error('DOSBox boot contains an invalid image path');
+        args = token.rest;
+        if (token.value.toLowerCase() === '-l') {
+            const target = firstDosArgument(args);
+            if (drive || !target || !/^[ac]$/i.test(target.value)) {
+                throw new Error('DOSBox boot supports drive A or C');
+            }
+            drive = target.value.toLowerCase();
+            args = target.rest;
+        } else {
+            if (token.value.startsWith('-')) throw new Error(`DOSBox boot option ${token.value} is unsupported`);
+            if (image) throw new Error('DOSBox boot supports one floppy image');
+            image = token.value;
+        }
+    }
+    if (image && slots.floppy?.url !== image) slots.floppy = {url: image, sha256: null, geometry: null};
+    drive ??= 'a';
+    const slot = diskSlot[drive];
+    if (!slots[slot]) throw new Error(`DOSBox boot drive ${drive.toUpperCase()} has no supported image mount`);
+    return slot;
 }
 
 function dosPath(cwd, path) {
@@ -115,7 +142,7 @@ export function fromDosboxConf(text, opts = {}) {
     const slots = {};
     let program = null, programArgs = null, programDrive = null, activeDrive = 'c', bootSlot = null;
     for (const cmd of autoexec) {
-        const unmount = /^(imgmount|mount)\s+-u\s+([a-z2])\s*$/i.exec(cmd);
+        const unmount = /^(imgmount|mount)\s+-u\s+([a-z02])\s*$/i.exec(cmd);
         if (unmount) {
             const drive = unmount[2].toLowerCase();
             if (unmount[1].toLowerCase() === 'imgmount') delete slots[diskSlot[drive]];
@@ -123,13 +150,14 @@ export function fromDosboxConf(text, opts = {}) {
             directories.delete(drive);
             continue;
         }
-        const img = /^imgmount\s+([ac2])\s+(.+)$/i.exec(cmd);
+        const img = /^imgmount\s+([ac02])\s+(.+)$/i.exec(cmd);
         if (img) {
             const source = firstDosArgument(img[2]);
             if (!source) continue;
             const slot = diskSlot[img[1].toLowerCase()];
             const type = /(?:^|\s)-t\s+(\S+)/i.exec(source.rest)?.[1]?.toLowerCase();
-            if (type && type !== slot) continue;
+            const fileSystem = /(?:^|\s)-fs\s+(\S+)/i.exec(source.rest)?.[1]?.toLowerCase();
+            if ((type && type !== slot) || fileSystem === 'iso' || (!type && /\.(?:iso|cue)$/i.test(source.value))) continue;
             slots[slot] = {url: source.value, sha256: null, geometry: diskGeometry(source.rest)};
             continue;
         }
@@ -139,10 +167,9 @@ export function fromDosboxConf(text, opts = {}) {
             if (directory) mounts.set(mount[1].toLowerCase(), directory.value);
             continue;
         }
-        const boot = /^boot\s+-l\s+([ac])$/i.exec(cmd);
+        const boot = /^boot\s+(.+)$/i.exec(cmd);
         if (boot) {
-            bootSlot = diskSlot[boot[1].toLowerCase()];
-            if (!slots[bootSlot]) throw new Error(`DOSBox boot drive ${boot[1].toUpperCase()} has no supported image mount`);
+            bootSlot = dosboxBoot(boot[1], slots);
             break;
         }
         const drive = /^([a-z]):$/i.exec(cmd);
@@ -203,7 +230,8 @@ export function fromDosboxConf(text, opts = {}) {
             ...(programArgs ? {program: {args: programArgs}} : {}),
             dosbox: {
                 machine: machineKey, preset, cycles, cputype: cputype || null, core: core || null,
-                mounts: Object.fromEntries(mounts), programDrive
+                mounts: Object.fromEntries(mounts), programDrive,
+                ...(bootSlot && {bootSlot})
             }
         }
     });

@@ -9,6 +9,9 @@ export function localDosboxMachine({confText = '', fileName, byteLength,
         throw new Error('select a non-empty raw disk image whose size is a multiple of 512 bytes');
     }
     const parsed = confText.trim() ? fromDosboxConf(confText, {title: fileName}) : null;
+    if (parsed?.provenance.dosbox.bootSlot === 'floppy') {
+        throw new Error('this DOSBox profile boots a floppy; the local HDD launcher requires a hard-disk boot');
+    }
     const declaredImage = parsed?.slots?.hdd?.url;
     if (declaredImage && declaredImage.split(/[\\/]/).pop().toLowerCase() !== fileName.toLowerCase()) {
         throw new Error('selected disk image does not match DOSBox imgmount filename');

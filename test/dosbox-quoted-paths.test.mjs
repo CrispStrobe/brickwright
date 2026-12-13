@@ -165,3 +165,76 @@ test('Media Lab floppy checksums in legacy manifest metadata are verified at boo
     t.mock.method(globalThis, 'fetch', async () => new Response(Uint8Array.of(1)));
     await assert.rejects(activateConfig(config), /floppy: sha256 mismatch/);
 });
+
+test('DOSBox boot opens a quoted floppy image without requiring an imgmount', async () => {
+    const config = fromDosboxConf('[autoexec]\n@boot "Disk One #1.img"\nIGNORE.COM');
+    const seen = [];
+    const {bootMedia} = await activateConfig(config, {fetcher: async ref => {
+        seen.push(ref.url);
+        return {bytes: Uint8Array.of(1)};
+    }});
+    assert.deepEqual(seen, ['Disk One #1.img']);
+    assert.equal(bootMedia.slot, 'floppy');
+    assert.equal(config.slots.com, undefined);
+});
+
+test('DOSBox boots the numeric raw floppy slot and preserves its declared geometry', () => {
+    const config = fromDosboxConf('[autoexec]\nimgmount 0 "boot disk.img" -fs none -size 512,9,2,40\nboot -l A "boot disk.img"');
+    assert.deepEqual(config.slots.floppy, {url: 'boot disk.img', sha256: null,
+        geometry: {sectors: 9, heads: 2, cylinders: 40}});
+    assert.deepEqual(config.bootOrder, ['floppy']);
+});
+
+test('DOSBox numeric drive 0 ejects the A-drive image without affecting the HDD', () => {
+    const config = fromDosboxConf('[autoexec]\nimgmount 0 boot.img\nimgmount 2 work.img -t hdd\nimgmount -u 0\nboot -l c');
+    assert.equal(config.slots.floppy, undefined);
+    assert.equal(config.slots.hdd.url, 'work.img');
+    assert.deepEqual(config.bootOrder, ['hdd']);
+});
+
+test('DOSBox direct BOOT can retain its floppy while selecting drive C', () => {
+    const config = fromDosboxConf('[autoexec]\nimgmount c disk.img\nboot "boot disk.img" -l C');
+    assert.equal(config.slots.floppy.url, 'boot disk.img');
+    assert.deepEqual(config.bootOrder, ['hdd', 'floppy']);
+});
+
+test('DOSBox optical images cannot become bootable HDD slots with either implicit or explicit ISO options', () => {
+    for (const mount of [
+        'imgmount c install.iso',
+        'imgmount c INSTALL.CUE',
+        'imgmount c install.img -fs iso',
+        'imgmount c install.img -t hdd -fs iso'
+    ]) {
+        const config = fromDosboxConf(`[autoexec]\n${mount}\nTOOLS.COM`);
+        assert.equal(config.slots.hdd, undefined, mount);
+        assert.deepEqual(config.bootOrder, ['com'], mount);
+    }
+});
+
+test('DOSBox DOS boot profiles report missing drives, unsupported flags and multiple disk swaps at import', () => {
+    for (const [command, error] of [
+        ['boot -l C', /drive C has no supported image/],
+        ['boot -l B', /supports drive A or C/],
+        ['boot -e cartridge', /boot option -e is unsupported/],
+        ['boot first.img second.img', /supports one floppy image/]
+    ]) {
+        assert.throws(() => fromDosboxConf(`[autoexec]\n${command}`), error);
+    }
+});
+
+test('raw floppy imports infer the BIOS geometry from the actual byte count', async () => {
+    for (const [kib, cylinders, sectors] of [[360, 40, 9], [720, 80, 9], [1200, 80, 15], [1440, 80, 18]]) {
+        const bytes = new Uint8Array(kib * 1024);
+        const config = fromDosboxConf('[autoexec]\nboot disk.img');
+        const {bootMedia} = await activateConfig(config, {fetcher: async () => ({bytes})});
+        assert.deepEqual(bootMedia.geometry, {cylinders, heads: 2, sectors, bytesPerSector: 512}, `${kib} KiB`);
+    }
+});
+
+test('explicit floppy geometry wins when the byte count also matches a common shape', async () => {
+    const config = fromDosboxConf('[autoexec]\nimgmount a disk.img -size 512,9,1,80');
+    const {bootMedia} = await activateConfig(config, {
+        fetcher: async () => ({bytes: new Uint8Array(360 * 1024)})
+    });
+    assert.deepEqual(bootMedia.geometry, {cylinders: 80, heads: 1, sectors: 9});
+});

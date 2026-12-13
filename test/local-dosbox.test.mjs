@@ -132,3 +132,16 @@ test('DOSBox filenames containing -size text do not supply geometry options', ()
         confText, fileName: 'disk -size 512,17,4,2.img', byteLength: 4 * 17 * 512
     }).slots.hdd.geometry, {cylinders: 1, heads: 4, sectors: 17});
 });
+
+test('local HDD explains why it cannot honor an explicit floppy boot in a DOSBox profile', () => {
+    const confText = '[autoexec]\nimgmount c disk.img\nboot disk-a.img';
+    assert.throws(() => localDosboxMachine({confText, fileName: 'disk.img', byteLength: SIZE}),
+        /profile boots a floppy.*requires a hard-disk boot/);
+});
+
+test('local HDD still boots the selected disk when an optional floppy has no explicit BOOT command', () => {
+    const confText = '[autoexec]\nimgmount a optional.img\nimgmount c disk.img';
+    const cfg = localDosboxMachine({confText, fileName: 'disk.img', byteLength: SIZE});
+    assert.deepEqual(cfg.bootOrder, ['hdd']);
+    assert.equal(cfg.slots.floppy, undefined);
+});

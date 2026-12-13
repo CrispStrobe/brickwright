@@ -22,6 +22,12 @@ const inlineWorkerFactory = 'function(e,t,r){"use strict";var n=window.URL||wind
     'window.MozBlobBuilder||window.MSBlobBuilder)).append(e),r=r.getBlob()}catch(t){r=new Blob([e])}' +
     'return new Worker(n.createObjectURL(r))}catch(t){return new Worker("data:application/javascript,"+' +
     'encodeURIComponent(e))}}catch(e){if(!t)throw Error("Inline worker is not supported");return new Worker(t)}}}';
+// Webpack also emits the same factory as a named, unminified function.
+// Keep the full factory digest exact for both reviewed forms.
+const inlineWorkerFactoryHashes = new Set([
+    sha256(Buffer.from(inlineWorkerFactory)),
+    '2d1c734cc16c90c4bd08856cbdba739a45aa73da90f860d8f1c54b273cc90903'
+]);
 const memberOf = (node, object, property) => node?.type === 'MemberExpression' && !node.computed &&
     node.object?.type === 'Identifier' && node.object.name === object &&
     node.property?.type === 'Identifier' && node.property.name === property;
@@ -46,8 +52,9 @@ function inlineWorkerCandidates (code, carrier) {
             });
             const closed = names.every(name => name !== null && name !== '__proto__') && new Set(names).size === names.length;
             const factories = closed ? node.properties.filter(property => literalIs(property.key, inlineWorkerModule)) : [];
-            if (factories.length === 1 && code.slice(factories[0].value.start, factories[0].value.end) === inlineWorkerFactory) {
-                const factory = factories[0].value;
+            const factory = factories.length === 1 ? factories[0].value : null;
+            const factorySha256 = factory ? sha256(Buffer.from(code.slice(factory.start, factory.end))) : null;
+            if (inlineWorkerFactoryHashes.has(factorySha256)) {
                 for (const property of node.properties) {
                     if (property.type !== 'Property' || property.computed || property.kind !== 'init') continue;
                     const module = property.value;
@@ -77,7 +84,7 @@ function inlineWorkerCandidates (code, carrier) {
                         ...carrier, module: inlineWorkerModule,
                         sourceSpan: {start: body.start, end: body.end, unit: 'UTF-16 code units'},
                         factorySpan: {start: factory.start, end: factory.end, unit: 'UTF-16 code units'},
-                        factorySha256: sha256(Buffer.from(inlineWorkerFactory)),
+                        factorySha256,
                         transform: 'UTF-8 of the complete decoded string literal passed unchanged to the reviewed InlineWorker Blob factory'
                     }});
                 }

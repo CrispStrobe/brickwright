@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {localFreedosVgaMachine} from './local-freedos-vga.js';
-import {newMachineConfig} from './machine-config.js';
+import {newMachineConfig, rawFloppyGeometry} from './machine-config.js';
 
 const xtFloppyGeometry = (cylinders, sectors = 9) => ({cylinders, heads: 2, sectors, bytesPerSector: 512});
 
@@ -51,12 +51,7 @@ export function pcXtFloppy ({title, bytes, cylinders, sectors, provenance}) {
 
 export async function readLocalXtFloppy (file, signal) {
     signal?.throwIfAborted();
-    const geometry = {
-        [360 * 1024]: {cylinders: 40, sectors: 9},
-        [720 * 1024]: {cylinders: 80, sectors: 9},
-        [1200 * 1024]: {cylinders: 80, sectors: 15},
-        [1440 * 1024]: {cylinders: 80, sectors: 18}
-    }[file?.size];
+    const geometry = rawFloppyGeometry(file?.size);
     if (!geometry) throw new Error('Choose a raw 360 KiB, 720 KiB, 1.2 MB or 1.44 MB floppy image.');
     const bytes = await readFloppyBytes(file, signal);
     return pcXtFloppy({title: file.name, bytes, ...geometry, provenance: {source: 'local-floppy'}});

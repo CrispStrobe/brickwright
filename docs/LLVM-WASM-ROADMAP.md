@@ -61,6 +61,19 @@ The two-unit C build returns 42 with zero offline HTTP requests. This covers
 the language service and compiler. The assembled editor journey remains a
 separate check when updating the pin.
 
+#### Published navigation replay
+
+On December 13, Chromium 153 installed all 287 v0.5.0 package members from
+GitHub Pages into IndexedDB. The checked release and Pages manifests had SHA-256
+`fc261c0e8d072383a44f36f4546d7dc2ebad50509c8dcb08767c724a9d9d90ff`.
+A fresh offline tab passed C hover and definition, declaration relocation,
+ambiguity handling, and C++ overload selection. It compiled the two-unit
+example to 42 with zero offline HTTP requests.
+
+The GitHub runner reached the published browser installer and failed fetching
+the empty WASI `bits/socket.h` member. The local browser received HTTP 200 and
+zero bytes for that same manifest entry. [Hosted run](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
+
 The numbered tasks below describe acceptance criteria. Follow the
 [supplier plan](https://github.com/CrispStrobe/CrispLLVM/blob/main/PLAN.md)
 for individual backend and release status.

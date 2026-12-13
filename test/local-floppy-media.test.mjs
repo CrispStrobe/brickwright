@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
 import {localFloppyMedia, pcXtFloppy, readLibraryFloppy, readLocalXtFloppy}
     from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
+import {fromDosboxConf} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
 const floppy = new Uint8Array(360 * 1024);
@@ -100,7 +101,7 @@ test('local floppy: revoking a saved image during verification never enters the 
     await assert.rejects(readLibraryFloppy(disk(edited), lesson, controller.signal), error => error === reason);
 });
 
-test('the verified local floppy starts at its boot sector in the real XT runner', async t => {
+async function verifyFloppyBoot(t, source) {
     const bootDisk = floppy.slice();
     bootDisk.set([
         0x31, 0xc0,       // xor ax,ax
@@ -110,8 +111,14 @@ test('the verified local floppy starts at its boot sector in the real XT runner'
     ]);
     const lesson = {...original, localFloppy: {...original.localFloppy,
         sha256: hash(bootDisk), archive: {size: bootDisk.length, sha256: '0'.repeat(64), member: 'disk.img'}}};
-    const media = await readLibraryFloppy(disk(bootDisk), lesson);
+    const media = source === 'verified local floppy'
+        ? await readLibraryFloppy(disk(bootDisk), lesson)
+        : {config: fromDosboxConf('[autoexec]\nboot "boot disk.img"'), fetcher: async ref => {
+            assert.equal(ref.url, 'boot disk.img');
+            return {bytes: bootDisk};
+        }};
     const {detail} = await runMachineConfig(media.config, {fetcher: media.fetcher, dispatch () {}});
+    assert.deepEqual(detail.geometry, {cylinders: 40, heads: 2, sectors: 9, bytesPerSector: 512});
     const {createDebugRunner} = await import('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js');
     const app = new URL('../overlay/scratch-gui/', import.meta.url);
     const previousWindow = globalThis.window;
@@ -141,4 +148,10 @@ test('the verified local floppy starts at its boot sector in the real XT runner'
     target.run();
     for (let quantum = 0; quantum < 100 && marker() !== 0x42; quantum++) target.runFor(20_000_000);
     assert.equal(marker(), 0x42, 'the BIOS loaded and executed the selected floppy boot sector');
-});
+}
+
+test('the verified local floppy starts at its boot sector in the real XT runner', t =>
+    verifyFloppyBoot(t, 'verified local floppy'));
+
+test('the imported DOSBox floppy starts at its boot sector in the real XT runner', t =>
+    verifyFloppyBoot(t, 'imported DOSBox floppy'));
