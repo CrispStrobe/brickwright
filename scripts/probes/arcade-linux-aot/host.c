@@ -20,6 +20,7 @@ enum { MAX_SPRITES = 8 };
 
 static struct arcade_sprite {
     int width, height;
+    int ink_left, ink_top, ink_right, ink_bottom;
     // Twice the pixel center, so images with odd dimensions retain half pixels.
     int64_t x2, y2;
     const unsigned char *pixels;
@@ -47,10 +48,11 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
         fail("Create Arcade sprite");
     }
     sprites[slot] = (struct arcade_sprite){
-        .width = width, .height = height, .pixels = pixels, .alive = true,
-        .x2 = 2 * ((WIDTH - width) / 2) + width,
-        .y2 = 2 * ((HEIGHT - height) / 2) + height
+        .alive = true,
+        .x2 = 2 * ((WIDTH - width) / 2),
+        .y2 = 2 * ((HEIGHT - height) / 2)
     };
+    game_image(slot, width, height, pixels);
     draw_order[draw_count++] = slot;
 }
 
@@ -61,6 +63,53 @@ void game_destroy(unsigned slot) {
     while (draw_order[index] != slot) index++;
     draw_count--;
     memmove(&draw_order[index], &draw_order[index + 1], (draw_count - index) * sizeof(*draw_order));
+}
+
+void game_image(unsigned slot, int width, int height, const unsigned char *pixels) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    // Changing the image keeps the top-left fixed, as MakeCode does.
+    sprite->x2 += width - sprite->width;
+    sprite->y2 += height - sprite->height;
+    sprite->width = width;
+    sprite->height = height;
+    sprite->pixels = pixels;
+    sprite->ink_left = width;
+    sprite->ink_top = height;
+    sprite->ink_right = -1;
+    sprite->ink_bottom = -1;
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            if (!pixels[y * width + x]) continue;
+            if (x < sprite->ink_left) sprite->ink_left = x;
+            if (x > sprite->ink_right) sprite->ink_right = x;
+            if (y < sprite->ink_top) sprite->ink_top = y;
+            if (y > sprite->ink_bottom) sprite->ink_bottom = y;
+        }
+    }
+}
+
+bool game_overlaps(unsigned first, unsigned second) {
+    const struct arcade_sprite *a = &sprites[first], *b = &sprites[second];
+    if (first == second || !a->alive || !b->alive || a->ink_right < 0 || b->ink_right < 0) return false;
+
+    const int64_t dx2 = (a->x2 - a->width) - (b->x2 - b->width);
+    const int64_t dy2 = (a->y2 - a->height) - (b->y2 - b->height);
+    // PXT first intersects opaque hitboxes in fixed-point coordinates.
+    if (dx2 + 2 * a->ink_left > 2 * b->ink_right || dx2 + 2 * a->ink_right < 2 * b->ink_left ||
+        dy2 + 2 * a->ink_top > 2 * b->ink_bottom || dy2 + 2 * a->ink_bottom < 2 * b->ink_top) return false;
+
+    // Its image overlap operation then truncates the relative offset toward zero.
+    const int dx = (int)(dx2 / 2), dy = (int)(dy2 / 2);
+    for (int y = a->ink_top; y <= a->ink_bottom; y++) {
+        const int by = y + dy;
+        if (by < b->ink_top || by > b->ink_bottom) continue;
+        for (int x = a->ink_left; x <= a->ink_right; x++) {
+            const int bx = x + dx;
+            if (bx >= b->ink_left && bx <= b->ink_right &&
+                a->pixels[y * a->width + x] && b->pixels[by * b->width + bx]) return true;
+        }
+    }
+    return false;
 }
 
 void game_position(unsigned slot, int x, int y) {

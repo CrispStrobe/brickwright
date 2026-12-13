@@ -2,11 +2,14 @@
 #ifndef ARCADE_AOT_PROBE_HOST_H
 #define ARCADE_AOT_PROBE_HOST_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 void game_background(int color);
 void game_sprite(unsigned slot, int width, int height, const unsigned char *pixels);
 void game_destroy(unsigned slot);
+void game_image(unsigned slot, int width, int height, const unsigned char *pixels);
+bool game_overlaps(unsigned first, unsigned second);
 void game_position(unsigned slot, int x, int y);
 void game_move(unsigned slot, int dx, int dy);
 void game_tone(int hz, int milliseconds);

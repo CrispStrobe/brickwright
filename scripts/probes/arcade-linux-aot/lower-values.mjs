@@ -2,7 +2,7 @@
 
 const TYPES = {number: 'int32_t', boolean: 'bool'};
 
-export function arcadeValues (ts, file, refuse, reserved) {
+export function arcadeValues (ts, file, refuse, reserved, spriteOverlap) {
     const kinds = ts.SyntaxKind;
     const arithmetic = new Map([[kinds.PlusToken, '+'], [kinds.MinusToken, '-'], [kinds.AsteriskToken, '*']]);
     const ordered = new Map([[kinds.LessThanToken, '<'], [kinds.LessThanEqualsToken, '<='],
@@ -38,6 +38,10 @@ export function arcadeValues (ts, file, refuse, reserved) {
 
     function expression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
+        if (ts.isCallExpression(node)) {
+            const overlap = spriteOverlap(node);
+            if (overlap !== null) return {type: 'boolean', code: overlap};
+        }
         if (ts.isIdentifier(node)) {
             const found = lookup(node, scope);
             return {type: found.type, code: found.symbol};
