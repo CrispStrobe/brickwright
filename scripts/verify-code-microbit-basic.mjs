@@ -11,7 +11,8 @@ import {validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/
 const url = process.argv[2];
 const compilerUrl = process.argv[3];
 const runMatrix = process.argv.includes('--run-matrix');
-const runFirmware = runMatrix || process.argv.includes('--run-firmware');
+const runInput = process.argv.includes('--run-input');
+const runFirmware = runMatrix || runInput || process.argv.includes('--run-firmware');
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -120,6 +121,25 @@ try {
         await pin.waitFor({state: 'detached'});
         console.log('Code Run and green flag booted native BASIC firmware in LabWired. Controller showed serial and P0 readback across Stop and rerun.');
 
+        if (runInput) {
+            await typeIntoEditor(page, 'PROCmatrixPlot(4,4,15)\nINPUT "Enter a number " Answer\n' +
+                'PRINT "RESULT=";Answer+1\nPROCmatrixClear\nEND\n');
+            await run.click();
+            const consoleOutput = serial.getByTestId('bw-serial-console');
+            await consoleOutput.filter({hasText: 'Enter a number'}).waitFor({timeout: 120_000});
+            await page.waitForFunction(() => {
+                const matrix = document.querySelector('[data-testid="bw-microbit-basic-matrix"]');
+                return matrix?.getContext('2d').getImageData(4, 4, 1, 1).data[0] > 170;
+            });
+            const input = serial.getByTestId('bw-serial-input');
+            await input.fill('7');
+            await input.press('Enter');
+            await consoleOutput.filter({hasText: /RESULT=\s*8/}).waitFor();
+            await page.getByRole('img', {name: 'Stop', exact: true}).click();
+            await consoleOutput.waitFor({state: 'detached'});
+            console.log('The micro:bit displayed its INPUT prompt and returned 8 after receiving 7 from Controller.');
+        }
+
         if (runMatrix) {
             const selector = '[data-testid="bw-microbit-basic-matrix"]';
             await typeIntoEditor(page, 'PROCmatrixPlot(4,0,15)\nPROCmatrixPlot(0,4,5)\n' +
@@ -161,7 +181,7 @@ try {
         assert.equal(await machine.inputValue(), '');
         assert.equal(await page.getByTestId('bw-microbit-p0-output').count(), 0);
     }
-    assert.equal(await page.evaluate(() => window.__firmwareLaunches), runFirmware ? 2 + Number(runMatrix) : 0);
+    assert.equal(await page.evaluate(() => window.__firmwareLaunches), runFirmware ? 2 + Number(runMatrix) + Number(runInput) : 0);
     await page.getByTestId('bw-settings-menu-trigger').click();
     await page.getByText('Debug log…', {exact: true}).click();
     const log = await page.getByLabel('Diagnostic log entries').inputValue();

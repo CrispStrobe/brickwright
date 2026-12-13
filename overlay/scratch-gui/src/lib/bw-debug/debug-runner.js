@@ -2889,19 +2889,23 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (lwAdapter && lwAdapter.onSerial) {
             const vdu = userFirmware?.firmwareVdu === true ? createFirmwareVdu() : null;
             if (vdu) runner.firmwareVdu = vdu;
+            const livePrompt = Boolean(runner.calliopeGpio || runner.microbitGpio);
             let lineBuf = '';
             serialLines = [];
+            serialTail = '';
             lwAdapter.onSerial((byte) => {
                 vdu?.append(byte);
                 const ch = String.fromCharCode(byte);
+                let line = livePrompt ? serialTail : lineBuf;
                 if (ch === '\n') {
-                    serialLines.push(lineBuf);
-                    lineBuf = '';
+                    serialLines.push(line);
+                    line = '';
                     if (serialLines.length > 200) serialLines.shift();
                 } else if (ch !== '\r') {
-                    lineBuf = (lineBuf + ch).slice(-4096);
+                    line = (line + ch).slice(-4096);
                 }
-                if (runner.calliopeGpio) serialTail = lineBuf;
+                if (livePrompt) serialTail = line;
+                else lineBuf = line;
             });
         }
 
@@ -5788,8 +5792,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         /** Reset registers only, or reset and clear RAM. The TUI's R) and W). */
         resetCpu() {
             if (!target) return;
-            if (espSerialInput) {
-                espSerialInput.clear();
+            espSerialInput?.clear();
+            if (espSerialInput || runner.microbitGpio || runner.calliopeGpio) {
                 serialLines = [];
                 serialTail = '';
             }
