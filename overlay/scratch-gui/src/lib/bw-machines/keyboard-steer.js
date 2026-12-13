@@ -114,13 +114,20 @@ function defaultCancel(handle) {
 export function createKeyboardSteer(opts = {}) {
     const panel = opts.panel;
     const declaration = opts.widget;
-    const name = declaration?.name || opts.widgetName;
+    const requestedName = declaration?.name || opts.widgetName;
+    const type = declaration?.type || 'keyboard';
     const keyIn = opts.keyIn;
-    const existing = name ? panel?.getWidget(name) : null;
-    const created = !existing && name && declaration && typeof keyIn === 'function'
-        ? panel?.addWidget(name, declaration.type || 'keyboard', declaration.config || {}, declaration.layout || {})
-        : null;
-    const widget = existing || created;
+    let widget = requestedName ? panel?.getWidget(requestedName) : null;
+    let ownsWidget = false;
+    if (declaration && widget?.type !== type) {
+        widget = null;
+        if (panel && requestedName && typeof keyIn === 'function' && (type === 'keyboard' || type === 'keypad')) {
+            let name = requestedName;
+            for (let suffix = 2; panel.getWidget(name); suffix++) name = `${requestedName} (${suffix})`;
+            widget = panel.addWidget(name, type, declaration.config || {}, declaration.layout || {});
+            ownsWidget = opts.transient || name !== requestedName;
+        }
+    }
     const isKeyboard = widget?.type === 'keyboard';
     const isKeypad = widget?.type === 'keypad';
     const attached = () => widget && panel.getWidget(widget.name) === widget;
@@ -201,6 +208,7 @@ export function createKeyboardSteer(opts = {}) {
     }
 
     return {
+        get widget() { return (isKeyboard || isKeypad) && attached() ? widget : null; },
         get running() { return running; },
         get keysSent() { return keysSent; },
         tick,
@@ -214,8 +222,8 @@ export function createKeyboardSteer(opts = {}) {
             running = false;
             generation++;
             if (handle != null) { cancel(handle); handle = null; }
-            panel.removeListener(onWidgetInput);
-            if (opts.transient && created && attached()) panel.removeWidget(widget.name);
+            panel?.removeListener(onWidgetInput);
+            if (ownsWidget && attached()) panel.removeWidget(widget.name);
         }
     };
 }

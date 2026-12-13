@@ -15,6 +15,8 @@ import {addScreenFace, isAceKimFace, isSerialFace, MACHINE_SCREEN_FACES, machine
     machineScreenFaceLabel, placeClear, placeMachineScreen, SCREEN_WIDGET_HEIGHT}
     from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import {createDisplayStore} from '../overlay/scratch-gui/src/lib/screen-session.js';
+import {createKeyboardSteer} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
+import {createMachineVideoMirror} from '../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js';
 
 const gui = '../overlay/scratch-gui/src/';
 const source = name => readFileSync(new URL(`${gui}${name}`, import.meta.url), 'utf8');
@@ -98,10 +100,43 @@ test('gui places a screen the mirror creates and keeps a new keyboard clear of i
     assert.match(start, /setScreenSession\(null\)/, 'a machine screen unbinds a CPC/C64 face');
     assert.match(start, /placeMachineScreen\(controllerPanel, mirror\.widget\)/);
     assert.match(start, /setMachineConsole\(\{widget: mirror\.widget, face,/);
-    assert.match(app, /if \(created\) placeClear\(controllerPanel, controllerPanel\.getWidget\?\.\(widget\.name\)\)/);
     const debug = source('components/tw-pseudocode/debug-panel.jsx');
     assert.match(debug, /face: spectrum \? 'zx' : \['i8086', 'i80286', 'i80386'\]\.includes\(nextKind\) \? 'pc' :\s*machinePreset === 'CPM64K_TMS9918' \? 'tms9918' : undefined/);
     assert.match(debug, /\.\.\.\(keyboardSet \? \{face: 'pc'\} : \{\}\)/, 'LabWired PC screens');
+});
+
+test('GUI auto-places the actual guest screen and keyboard when their names are already taken', () => {
+    const app = source('components/gui/gui.jsx');
+    const methods = app.slice(app.indexOf('        const startKbd = payload => {'),
+        app.indexOf('        const onStart = e => start'));
+    const panel = new ControllerPanel();
+    const savedScreenName = panel.addWidget('PC screen', 'button', {}, {x: 8, y: 8, h: 90});
+    const savedKeyboardName = panel.addWidget('PC keyboard', 'button', {}, {x: 8, y: 114, h: 90});
+    const args = ['controllerPanel', 'createKeyboardSteer', 'createMachineVideoMirror',
+        'placeClear', 'placeMachineScreen', 'machineScreenFace', 'setMachineConsole',
+        'setScreenSession', 'setCodeDisplay', 'stop', 'stopKbd'];
+    const make = new Function(...args, `let steer, mirror; ${methods}
+        return {start, startKbd, close: () => {steer?.stop(); mirror?.stop();}};`);
+    const schedule = () => 1;
+    const cancel = () => {};
+    let activeScreen;
+    const gui = make(panel, opts => createKeyboardSteer({...opts, schedule, cancel}),
+        opts => createMachineVideoMirror({...opts, schedule, cancel}), placeClear, placeMachineScreen,
+        machineScreenFace, console => { activeScreen = console.widget; }, () => {}, () => {}, () => {}, () => {});
+
+    try {
+        gui.start({name: 'PC screen', videoFn: () => null, focusController: false});
+        assert.equal(activeScreen.name, 'PC screen (2)');
+        assert.equal(activeScreen.layout.y, 220);
+        gui.startKbd({name: 'PC keyboard', keyInFn () {}});
+        const keyboard = panel.getWidget('PC keyboard (2)');
+        assert.equal(keyboard?.type, 'keyboard');
+        assert.equal(keyboard.layout.y, activeScreen.layout.y + activeScreen.layout.h + 16);
+    } finally { gui.close(); }
+    assert.equal(panel.getWidget('PC screen'), savedScreenName);
+    assert.equal(panel.getWidget('PC keyboard'), savedKeyboardName);
+    assert.equal(panel.getWidget('PC screen (2)'), null);
+    assert.equal(panel.getWidget('PC keyboard (2)'), null);
 });
 
 test('CPCBasic draws into the CPC face and the Z80 bench BBC BASIC into the code-screen face', () => {
