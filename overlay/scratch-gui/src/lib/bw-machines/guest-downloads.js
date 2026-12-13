@@ -84,9 +84,8 @@ export async function downloadGuestWebArtifact (spec, signal) {
     const downloadUrl = typeof url === 'string' && url.trim() ||
         (typeof file === 'string' && file.trim() ? mediaBase + file.trim() : null);
     if (!downloadUrl) throw new Error('Guest image has no download URL.');
-    const {bytes} = await defaultImageFetcher({url: downloadUrl, sha256}, {signal});
+    const {bytes} = await defaultImageFetcher({url: downloadUrl, sha256, bytes: size}, {signal});
     signal?.throwIfAborted();
-    if (bytes.length !== size) throw new Error(`Download size differs for ${label}.`);
     return new Blob([bytes]);
 }
 
