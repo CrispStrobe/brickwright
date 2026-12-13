@@ -93,6 +93,11 @@ export const clearLlvmBuild = document => {
     return validateCodeDocumentShape(rest);
 };
 
+/** Save the native recipe without editing the source or its projections. */
+export const selectCrispLibFirmwareProfile = (document, profile) =>
+    document.crisplibFirmwareProfile === profile ? document :
+        validateCodeDocumentShape({...document, crisplibFirmwareProfile: profile});
+
 export const selectPascalRunProfile = (document, target, profile) => {
     const pascal = document.pascal || defaultPascal();
     return validateCodeDocumentShape({...document, pascal: {...pascal,

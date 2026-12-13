@@ -72,7 +72,7 @@ import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAva
     MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
-import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
+import {crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
     from '../../lib/crisplib-basic-firmware.js';
 
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled} from '../../lib/bw-asm/editor-profiles.js';
@@ -95,7 +95,7 @@ import {
     gwBasicProfile, basicProfileName, basicProfileAvailable, codeProfileLanguages, codeProfileMachines,
     codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor, directCProfile,
     javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage,
-    isSpectrumDevice
+    isSpectrumDevice, CRISPBASIC_SDL_ARCADE_ROUTE, crispBasicSdlAvailable
 } from '../../lib/bw-matrix/code-languages.js';
 import {
     lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice
@@ -220,6 +220,7 @@ import {academyDisplaySource} from '../../lib/academy-export.mjs';
 
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
+    selectCrispLibFirmwareProfile,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument, codeDocumentConversionRefusal,
     codeTargetFromSource, resolveCodeTarget, OWNED_CONSOLE_EXECUTION, PASCAL_P5_ACTION, pascalEditorText,
     applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile,
@@ -5766,6 +5767,7 @@ class PseudocodeImporter extends React.Component {
         }
         this._pdp11DiskRequest = null;
         this._compiledFileRequest = null;
+        this._crisplibFirmwarePicker = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         const program = this.state.libraryProgram;
         if ((program?.compilerTarget === 'kim1-cpm65' || program?.language === 'pascal-m' ||
@@ -6182,7 +6184,7 @@ class PseudocodeImporter extends React.Component {
 
     loadCrispBasicRunner (...args) { return importerAction(this, 'loadCrispBasicRunner', args); }
 
-    chooseCodeTarget (title, options) {
+    chooseCodeTarget (title, options, preferredId = null) {
         this._cancelCodeTarget?.();
         if (this._unmounted || this.props.isVisible === false || !options.length) return Promise.resolve(null);
         const {vm} = this.props;
@@ -6201,7 +6203,8 @@ class PseudocodeImporter extends React.Component {
             };
             const cancel = () => finish(null);
             this._cancelCodeTarget = cancel;
-            this.setState({actionsOpen: false, codeTargetDialog: {title, options, finish, isCurrent}});
+            const initialId = options.find(option => option.id === preferredId)?.id ?? options[0].id;
+            this.setState({actionsOpen: false, codeTargetDialog: {title, options, initialId, finish, isCurrent}});
         });
     }
 
@@ -6218,7 +6221,7 @@ class PseudocodeImporter extends React.Component {
             }} style={{display: 'grid', gap: 12, maxWidth: 'min(440px, 85vw)'}}>
                 <strong>{dialog.title}</strong>
                 <select name="machine" aria-label={de ? 'Kompatible Maschine' : 'Compatible machine'} autoFocus
-                    defaultValue={dialog.options[0]?.id}>
+                    defaultValue={dialog.initialId}>
                     {dialog.options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
                 <div style={{display: 'flex', gap: 8, justifyContent: 'flex-end'}}>
@@ -6427,6 +6430,16 @@ class PseudocodeImporter extends React.Component {
         }));
     }
 
+    rememberCrispLibFirmwareProfile (id, editorCurrent) {
+        const owner = this.state.codeDocument;
+        this.setState(state => {
+            if (!editorCurrent() || state.codeDocument !== owner) return null;
+            const document = this.codeDocumentSnapshot(state);
+            const next = selectCrispLibFirmwareProfile(document, id);
+            return next === owner ? null : {codeDocument: next};
+        });
+    }
+
     async exportCrispBasicFirmware () {
         const profile = this.selectedBasicProfile();
         const source = this.activeCode();
@@ -6436,17 +6449,26 @@ class PseudocodeImporter extends React.Component {
             !source.trim() || this.basicGenerationPlaceholder(source)) return;
         const route = this._codeRunRoute;
         const vm = this.props.vm;
+        const stage = vm.runtime?.getTargetForStage?.();
         const model = vm.runtime?.circuitModel;
         const authoredCircuit = model?.toJSON?.();
         const circuitSnapshot = JSON.stringify(authoredCircuit);
         const german = pickLocale(this.props.locale) === 'de';
         const editorCurrent = () => !this._unmounted && this.props.vm === vm &&
             this._codeRunRoute === route && this.state.lang === 'basic' && this.activeCode() === source &&
+            vm.runtime?.getTargetForStage?.() === stage &&
             vm.runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === circuitSnapshot;
+        const profiles = crispBasicFirmwareProfilesForCircuit(authoredCircuit);
+        if (!profiles.length) {
+            const message = german ? 'Für diese Schaltung gibt es kein passendes CrispLib-Firmwareprofil.' :
+                'There is no matching CrispLib firmware profile for this circuit.';
+            this.setState({status: message, basicDiagnostic: {message, line: null}});
+            return;
+        }
         const id = await this.chooseCodeTarget(german ? 'CrispLib-Firmwareprofil wählen' : 'Choose a CrispLib firmware profile',
-            crispBasicFirmwareProfiles.map(({id: profileId, label, labelDe}) => ({
+            profiles.map(({id: profileId, label, labelDe}) => ({
                 id: profileId, label: german ? labelDe : label
-            })));
+            })), this.state.codeDocument?.crisplibFirmwareProfile);
         if (!id || !editorCurrent() || this.state.busy || this.state.running || this.state.basicResetting) return;
         const controller = new AbortController();
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource: editorCurrent,
@@ -6457,7 +6479,10 @@ class PseudocodeImporter extends React.Component {
         try {
             const archive = await exportCrispBasicCircuit({source, profileId: id, signal: build.signal,
                 authoredCircuit: authoredCircuit?.parts?.length ? authoredCircuit : undefined});
-            if (current()) await this.saveBlob(archive.bytes, archive.name, 'application/zip');
+            if (current()) {
+                await this.saveBlob(archive.bytes, archive.name, 'application/zip', {isCurrent: current});
+                if (current()) this.rememberCrispLibFirmwareProfile(id, editorCurrent);
+            }
         } catch (error) {
             if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
         } finally {
@@ -6465,25 +6490,35 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
+    openCrispBasicFirmwarePicker () {
+        if (!this.crisplibFirmwareInput || this._unmounted || this.state.lang !== 'basic' ||
+            this.state.running || this.state.busy || this.state.basicResetting) return;
+        const {vm} = this.props;
+        const runtime = vm?.runtime;
+        const model = runtime?.circuitModel;
+        const snapshot = JSON.stringify(model?.toJSON?.());
+        this._crisplibFirmwarePicker = {vm, model, snapshot, board: runtime?.circuitBoard,
+            stage: runtime?.getTargetForStage?.(), source: this.activeCode(), route: this._codeRunRoute};
+        this.crisplibFirmwareInput.click();
+    }
+
     async loadCrispBasicFirmwareResult (event) {
         const input = event.target;
         const file = input.files?.[0];
         input.value = '';
-        if (!file || this._unmounted || this.state.lang !== 'basic' || this.state.running ||
+        const request = this._crisplibFirmwarePicker;
+        this._crisplibFirmwarePicker = null;
+        if (!file || !request || this._unmounted || this.state.lang !== 'basic' || this.state.running ||
             this.state.busy || this.state.basicResetting) return;
-        const vm = this.props.vm;
+        const {vm, model, board, stage, snapshot, source, route} = request;
         const runtime = vm?.runtime;
-        const model = runtime?.circuitModel;
-        const board = runtime?.circuitBoard;
-        const circuit = model?.toJSON?.();
-        const source = this.activeCode();
-        const snapshot = JSON.stringify(circuit);
-        const route = this._codeRunRoute;
-        const controller = new AbortController();
         const matchesCircuit = () => this.props.vm === vm && runtime?.circuitBoard === board &&
+            runtime?.getTargetForStage?.() === stage &&
             runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === snapshot;
         const matchesSource = () => !this._unmounted && matchesCircuit() && this.state.lang === 'basic' &&
             this._codeRunRoute === route && this.activeCode() === source;
+        if (!matchesSource()) return;
+        const controller = new AbortController();
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: true};
         const current = () => this._libraryBuild === build && !build.signal.aborted && matchesSource();
         this._libraryBuild = build;
@@ -6496,6 +6531,7 @@ class PseudocodeImporter extends React.Component {
                 if (!response.ok) throw new Error('The installed CrispLib firmware package is unavailable.');
                 return response.json();
             };
+            const circuit = snapshot && JSON.parse(snapshot);
             const {profile, device, bytes, text} = await readCrispBasicFirmwareResult(file, {source, circuit, loadSdk});
             if (!current()) return;
             const name = `crispbasic.${profile.extension}`;
@@ -6523,6 +6559,7 @@ class PseudocodeImporter extends React.Component {
                     firmware: {name, device, wiredBoard: board, wiredCircuitCurrent: matchesCircuit,
                         ...(avr ? {text, clockHz: 16000000} : {bytes})}}, null, status);
             }
+            if (current()) this.rememberCrispLibFirmwareProfile(profile.id, matchesSource);
         } catch (error) {
             if (current()) this.setState({status: error.message, basicDiagnostic: {message: error.message, line: null}});
         } finally {
@@ -6599,7 +6636,7 @@ class PseudocodeImporter extends React.Component {
         if (arcade && (this.state.running || this.state.busy || this.state.basicResetting || !code.trim() ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code))) return;
         try {
-            if (arcade && (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function')) {
+            if (arcade && !crispBasicSdlAvailable()) {
                 throw new Error('The SDL Arcade controls need a cross-origin isolated preview.');
             }
             if (!arcade && this.compiledElectronActive()) {
@@ -6620,7 +6657,7 @@ class PseudocodeImporter extends React.Component {
                 });
             }
             this.disposeCodeRun();
-            if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+            if (!crispBasicSdlAvailable()) {
                 const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
                 if (!display) throw new Error('The Controller display is unavailable.');
                 this._crispSdlRun = {session: {
@@ -6764,6 +6801,10 @@ class PseudocodeImporter extends React.Component {
 
     exampleUnavailable (example) {
         const de = this.props.locale?.startsWith('de');
+        if (example.requires === 'isolated-sdl' && !crispBasicSdlAvailable()) {
+            return de ? 'Die SDL-Arcade-Steuerung benötigt eine isolierte Vorschau.' :
+                'SDL Arcade controls need a cross-origin isolated preview.';
+        }
         if (example.requires === 'isolated-wasm' && !this.compiledElectronAvailable()) {
             return de ? 'Wasm benötigt eine isolierte Browserumgebung.' : 'Wasm needs an isolated browser context.';
         }
@@ -8775,7 +8816,8 @@ class PseudocodeImporter extends React.Component {
                 (example.language !== 'cowgol' || !example.compilerTarget || cowgolCompilerAvailable(example.compilerTarget))),
             ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
-        ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) : [];
+        ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed())
+            .filter(example => example.requires !== 'isolated-sdl' || crispBasicSdlAvailable()) : [];
         const machines = [...new Set([
             ...available.flatMap(getMachines), ...(full && machine && machine !== 'stage' ? [machine] : [])
         ])].sort((a, b) => machineLabel(a).localeCompare(machineLabel(b)));
@@ -9868,6 +9910,9 @@ class PseudocodeImporter extends React.Component {
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
+        const sdlArcadeRoute = basicRunProfile?.id === CRISPBASIC_SDL_ARCADE_ROUTE.editorProfile &&
+            codeLanguageRoutes('basic', codeDevice, profileEnvironment).find(route =>
+                route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id && route.available);
         const pybadgeRoutes = basicRunProfile?.id === PYBADGE_BASIC_PROFILE ?
             codeLanguageRoutes('basic', codeDevice, profileEnvironment).filter(route => route.available &&
                 route.editorProfile === PYBADGE_BASIC_PROFILE) : [];
@@ -10306,13 +10351,12 @@ class PseudocodeImporter extends React.Component {
                                             this.L.runBasic}
                             </button>
                         ) : null}
-                        {basicRunProfile?.id === 'crispbasic-sdl' && !this.compiledElectronActive() &&
+                        {sdlArcadeRoute && !this.compiledElectronActive() &&
                             <button type="button" data-code-action="run" data-testid={menu ?
-                                'bw-basic-run-sdl-arcade-menu' : 'bw-basic-run-sdl-arcade'}
+                                sdlArcadeRoute.runAction + '-menu' : sdlArcadeRoute.runAction}
                                 onClick={() => this.runCrispBasicSdl(this.activeCode(), {arcade: true})}
-                                disabled={basicRunDisabled || !globalThis.crossOriginIsolated}
-                                style={actionBtn}>
-                                {german ? 'SDL in der App mit Arcade-Tasten' : 'Run SDL in app with Arcade controls'}
+                                disabled={basicRunDisabled} style={actionBtn}>
+                                {german ? 'SDL in der App mit Arcade-Tasten' : sdlArcadeRoute.label}
                             </button>}
                         {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
                             <button type="button" data-code-action="download" data-testid="bw-export-sdl-pen"
@@ -10475,18 +10519,11 @@ class PseudocodeImporter extends React.Component {
                         )}
                         {menu && this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() && (
-                            <label role="button" style={actionBtn} data-testid="bw-basic-load-circuit-firmware"
-                                data-overflow-action tabIndex={compilerActionDisabled ? -1 : 0}
-                                aria-disabled={compilerActionDisabled}
-                                onKeyDown={event => {
-                                    if (event.key !== 'Enter' && event.key !== ' ') return;
-                                    event.preventDefault();
-                                    if (!compilerActionDisabled) event.currentTarget.querySelector('input').click();
-                                }}>
+                            <button type="button" style={actionBtn} data-testid="bw-basic-load-circuit-firmware"
+                                data-overflow-action disabled={compilerActionDisabled}
+                                onClick={() => this.openCrispBasicFirmwarePicker()}>
                                 {german ? 'Neu gebaute CrispLib-Firmware laden…' : 'Load rebuilt CrispLib firmware…'}
-                                <input type="file" accept=".json,application/json" hidden disabled={compilerActionDisabled}
-                                    onChange={event => this.loadCrispBasicFirmwareResult(event)} />
-                            </label>
+                            </button>
                         )}
                         {this.state.crispBasicActive && this.state.running ? (
                             <button data-code-action="stop" type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}
@@ -11592,6 +11629,10 @@ class PseudocodeImporter extends React.Component {
                         event.target.value = '';
                         this.openCodeArtifact(file);
                     }} />}
+                <input type="file" hidden accept=".json,application/json"
+                    ref={input => { this.crisplibFirmwareInput = input; }}
+                    onCancel={() => { this._crisplibFirmwarePicker = null; }}
+                    onChange={event => this.loadCrispBasicFirmwareResult(event)} />
                 {!machine && <input type="file" hidden data-testid="bw-native-code-program-file"
                     ref={input => { this.nativeCodeProgramPicker = input; }}
                     onChange={event => {

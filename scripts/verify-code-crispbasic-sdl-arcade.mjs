@@ -1,26 +1,71 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
-const [url] = process.argv.slice(2);
+import {captureControllerVdu, waitForControllerVdu} from './lib/controller-vdu-output.mjs';
+const [url, ordinaryUrl] = process.argv.slice(2);
 assert.ok(url, 'Pass an isolated Brickwright preview URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, headless: true});
+const arcadeAction = 'bw-basic-run-sdl-arcade';
+const arcadeLesson = 'Move a pixel with the Arcade controls';
+const openBasic = async (page, address) => {
+    await page.goto(address, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await selectCodeLanguage(page, '📺 BAS');
+    await page.getByTestId('bw-device-select').selectOption('');
+    await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
+};
+const checkMatrix = async (page, available) => {
+    await openCodeActions(page);
+    await page.getByTestId('bw-matrix-toggle-menu').click();
+    const matrix = page.getByTestId('bw-matrix-panel');
+    await matrix.getByTestId('bw-matrix-machine-filter').selectOption('stage');
+    await matrix.getByTestId('bw-matrix-language-filter').selectOption('basic');
+    const basic = matrix.getByTestId('bw-matrix-cell-basic-stage');
+    await basic.locator('[data-profile-id="' + arcadeAction + '"][data-profile-available="' + available + '"]').waitFor();
+    await openCodeActions(page);
+    await page.getByTestId('bw-matrix-toggle-menu').click();
+    await matrix.waitFor({state: 'detached'});
+};
+const checkOrdinaryPreview = async address => {
+    const page = await browser.newPage({locale: 'en-US', viewport: {width: 1600, height: 980}, serviceWorkers: 'block'});
+    try {
+        await captureControllerVdu(page);
+        await page.addInitScript(action => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            localStorage.setItem('bw-run:basic:', action);
+        }, arcadeAction);
+        await openBasic(page, address);
+        assert.equal(await page.evaluate(() => crossOriginIsolated), false);
+        const runOptions = page.getByTestId('bw-code-primary-run-options');
+        assert.equal(await runOptions.inputValue(), 'bw-basic-run');
+        assert.equal(await runOptions.locator('option[value="' + arcadeAction + '"]').count(), 0);
+        await checkMatrix(page, false);
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const picker = page.getByTestId('bw-code-examples-picker');
+        await picker.locator('input').fill(arcadeLesson);
+        await picker.getByText('No examples match that search.').waitFor();
+        await page.keyboard.press('Escape');
+        await typeIntoEditor(page, 'PRINT "VDU FALLBACK READY"\nEND');
+        await page.getByTestId('bw-basic-run').click();
+        await waitForControllerVdu(page, 'VDU FALLBACK READY');
+        console.log('The ordinary preview ignores a stored Arcade Run choice and keeps the VDU canvas available.');
+    } finally { await page.close(); }
+};
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1600, height: 980}, serviceWorkers: 'block'});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete','1'));
-    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    if (ordinaryUrl) await checkOrdinaryPreview(ordinaryUrl);
+    await openBasic(page, url);
     assert.equal(await page.evaluate(() => crossOriginIsolated), true);
-    await page.getByRole('tab',{name: 'Code', exact: true}).click();
-    await selectCodeLanguage(page, '📺 BAS');
-    await page.getByTestId('bw-device-select').selectOption('');
-    await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
+    await checkMatrix(page, true);
     await page.getByTestId('bw-code-examples-trigger').click();
     const picker = page.getByTestId('bw-code-examples-picker');
-    await picker.getByRole('button', {name: 'Move a pixel with the Arcade controls', exact: true}).click();
+    await picker.getByRole('button', {name: arcadeLesson, exact: true}).click();
     await picker.waitFor({state: 'hidden'});
     const runOptions = page.getByTestId('bw-code-primary-run-options');
     assert.equal(await runOptions.inputValue(), 'bw-basic-run-sdl-arcade');

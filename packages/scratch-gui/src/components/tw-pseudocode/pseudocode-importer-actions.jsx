@@ -6892,6 +6892,12 @@ ${document.code}` : document.code;
 
     async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {
         const locale = pickLocale(this.props.locale);
+        const unavailable = example.requires === 'isolated-sdl' && this.exampleUnavailable?.(example);
+        if (unavailable) {
+            if (circuitRequest || fromPicker) throw new Error(unavailable);
+            this.setState({status: this.L.stError(unavailable)});
+            return false;
+        }
         const request = this.beginCodeExampleSelection();
         request.fromPicker = fromPicker;
         request.isGalleryCurrent = circuitRequest?.isCurrent;
