@@ -209,6 +209,7 @@ test('the Circuit gallery packages each native MCU bench with five flash images 
     const profiles = [
         ['crisplib-pico-l293d', 'pico', 2 * 1024 * 1024],
         ['crisplib-pico-lcd20', 'pico', 2 * 1024 * 1024],
+        ['crisplib-pico-gpio-peripherals', 'pico', 2 * 1024 * 1024],
         ['crisplib-stm32-spi-sensors', 'stm32f030', 16 * 1024, 0x20001000],
         ['crisplib-stm32-gpio-motor', 'stm32f030', 16 * 1024, 0x20001000],
         ['crisplib-stm32-l293d', 'stm32f030', 16 * 1024, 0x20001000],

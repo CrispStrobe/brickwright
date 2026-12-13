@@ -1777,3 +1777,18 @@ archives, imported using the firmware result validator, and replayed on
 the same benches.
 [Replay script](../scripts/verify-crisplib-avr-gpio-peripherals.mjs) ·
 [Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-gpio-peripherals.md)
+
+## Native RP2040 shift registers, keypad, display, and TMP36
+
+The Pico fixture powers the five parts at 3.3 V. All five language images
+ran as UF2 firmware in the RP2040 simulator. The replay covers two
+identical cold boots while changing the keypad and temperature, the
+unchanged gallery fixture, an incorrect 74HC165 input, and MISO grounded
+at the controller. It verifies the electrical bit order, latch patterns,
+LED current, keypad row release, and ADC voltages. All 25 runs passed.
+
+The five Circuit cards include a wired Pico and a schematic preview.
+The board-matched CrispBASIC recipe builds a UF2 from the edited source
+and can be reimported into the original circuit.
+[Replay script](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
+[Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-peripherals.md)

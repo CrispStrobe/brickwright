@@ -2831,6 +2831,41 @@
       "artwork": "fc57bbfd3eb120ebcaf563666dbb897f9f0174bcc203ba49c15c31fb36a647d8.svg",
       "bytes": 30075
     },
+    "crisplib-pico-gpio-peripherals-ack-basic": {
+      "source": "crisplib-pico-gpio-peripherals/circuit.json",
+      "input": "95b50504277313ab195d71e8ce5f8fcfc635c43156ce9ea5728040a48e031f3b",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "796fefebb6f49e0d5c53e16c63c0058c660f6104b847d320687342241722ea9f.svg",
+      "bytes": 41293
+    },
+    "crisplib-pico-gpio-peripherals-cowgol": {
+      "source": "crisplib-pico-gpio-peripherals/circuit.json",
+      "input": "95b50504277313ab195d71e8ce5f8fcfc635c43156ce9ea5728040a48e031f3b",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "796fefebb6f49e0d5c53e16c63c0058c660f6104b847d320687342241722ea9f.svg",
+      "bytes": 41293
+    },
+    "crisplib-pico-gpio-peripherals-crispbasic": {
+      "source": "crisplib-pico-gpio-peripherals/circuit.json",
+      "input": "95b50504277313ab195d71e8ce5f8fcfc635c43156ce9ea5728040a48e031f3b",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "796fefebb6f49e0d5c53e16c63c0058c660f6104b847d320687342241722ea9f.svg",
+      "bytes": 41293
+    },
+    "crisplib-pico-gpio-peripherals-logo": {
+      "source": "crisplib-pico-gpio-peripherals/circuit.json",
+      "input": "95b50504277313ab195d71e8ce5f8fcfc635c43156ce9ea5728040a48e031f3b",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "796fefebb6f49e0d5c53e16c63c0058c660f6104b847d320687342241722ea9f.svg",
+      "bytes": 41293
+    },
+    "crisplib-pico-gpio-peripherals-pascal": {
+      "source": "crisplib-pico-gpio-peripherals/circuit.json",
+      "input": "95b50504277313ab195d71e8ce5f8fcfc635c43156ce9ea5728040a48e031f3b",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "796fefebb6f49e0d5c53e16c63c0058c660f6104b847d320687342241722ea9f.svg",
+      "bytes": 41293
+    },
     "crisplib-pico-l293d-ack-basic": {
       "source": "crisplib-pico-l293d/circuit.json",
       "input": "2bbfb65dd9c72f2bb7799aa616f57a1ae020b42ff664bbfe83cebeea170d71d8",
