@@ -70,8 +70,11 @@ normalized compiler arguments, resolved header contents and SDL header version.
 It explicitly leaves compiler internals, linker startup objects and static
 libraries outside its inventory. This is a reproducible package check on the
 recorded host, not a hermetically locked SDK. A long-lived builder refuses
-changed compiler modules or a changed TypeScript parser until restarted, so
-cached code cannot acquire the hash of a newer compiler file.
+changed compiler modules or a changed TypeScript parser until restarted.
+Each build runs in a fresh Node process, so compiler modules or a TypeScript
+parser cached by the caller before importing the package API cannot affect
+the compiled result. The worker preserves `NODE_PATH` for the locked parser
+installation and clears `NODE_OPTIONS` to avoid inherited preload hooks.
 
 The dependency inventory describes the libraries resolved on the build host.
 SDL can load additional display, audio and input modules at runtime. Those
@@ -121,7 +124,9 @@ then runs the delivered ELFs from another working directory with an empty
 and checks input-driven positions, tone frequency, PCM duration, amplitude,
 queued bytes and clean exit. It also checks reproducible archive bytes,
 corrupted payloads, permissions, symlinks, extra files, wrong CPU, truncated
-ELF, unavailable runtime libraries and refused source.
+ELF, unavailable runtime libraries and refused source. Cache regressions cover
+compiler changes before and after the package API is imported and a caller's
+already-cached CommonJS TypeScript parser.
 
 The [Linux Arcade AOT package workflow](../.github/workflows/arcade-linux-package.yml)
 runs these checks with Node 22 on Ubuntu 24.04 and publishes the tested archive,

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {execFile} from 'node:child_process';
 import {createRequire} from 'node:module';
+import {promisify} from 'node:util';
 import {chmod, copyFile, link, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -9,6 +11,8 @@ import {captureBuildInputs, compilerIdentity, elfMetadata, fileIdentity, glibcRe
 
 export {inspectLinuxDependencies};
 const here = dirname(fileURLToPath(import.meta.url));
+const executeFile = promisify(execFile);
+const workerArgument = '--internal-package-worker';
 const schema = 'brickwright-arcade-linux-package/1';
 const profile = 'arcade-typescript-probe';
 const expectedPaths = ['LICENSE', 'README.md', 'arcade-probe', 'generated/game.c',
@@ -186,16 +190,7 @@ export async function verifyArcadePackageDirectory (directory) {
     return manifest;
 }
 
-export async function packageArcadeProbe ({input, output}) {
-    if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('This package builder requires Linux x86_64.');
-    if (typeof input !== 'string' || typeof output !== 'string' || !input || !output || !output.endsWith('.tar.gz')) {
-        throw new Error('Pass an input TypeScript file and a new output .tar.gz path.');
-    }
-    const archivePath = resolve(output);
-    try { await lstat(archivePath); throw new Error('Output already exists; choose a new archive path.'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const authored = await readFile(resolve(input));
-    const source = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(authored);
+async function stableCompilerInputs () {
     const inputs = await compilerInputs();
     const modules = await loadedModules;
     if (!Array.isArray(modules)) throw modules.error;
@@ -204,6 +199,42 @@ export async function packageArcadeProbe ({input, output}) {
         throw new Error('Compiler module inputs changed after loading; start a new package-builder process.');
     }
     loadedTypescript = inputs.typescript;
+    return inputs;
+}
+
+function validatePackageOptions (input, output) {
+    if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('This package builder requires Linux x86_64.');
+    if (typeof input !== 'string' || typeof output !== 'string' || !input || !output || !output.endsWith('.tar.gz')) {
+        throw new Error('Pass an input TypeScript file and a new output .tar.gz path.');
+    }
+}
+
+// A caller may have imported the lowerer or TypeScript before importing this
+// module. Hashing those files here cannot identify that older cached code.
+// Keep the long-lived API's change guard, then build in a fresh process with
+// its own ESM and CommonJS caches and the same locked NODE_PATH resolution.
+export async function packageArcadeProbe ({input, output}) {
+    validatePackageOptions(input, output);
+    await stableCompilerInputs();
+    try {
+        const {stdout} = await executeFile(process.execPath,
+            [fileURLToPath(import.meta.url), workerArgument, resolve(input), resolve(output)],
+            {encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+                env: {...process.env, NODE_OPTIONS: ''}});
+        return JSON.parse(stdout);
+    } catch (error) {
+        throw new Error(error.stderr?.trim() || error.message, {cause: error});
+    }
+}
+
+async function packageArcadeProbeInProcess ({input, output}) {
+    validatePackageOptions(input, output);
+    const archivePath = resolve(output);
+    try { await lstat(archivePath); throw new Error('Output already exists; choose a new archive path.'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const authored = await readFile(resolve(input));
+    const source = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(authored);
+    const inputs = await stableCompilerInputs();
     const compiler = await compilerIdentity(process.env.BW_ARCADE_PROBE_CC || 'cc');
     const stage = await mkdtemp(join(dirname(archivePath), '.arcade-package-'));
     try {
@@ -270,14 +301,16 @@ export async function packageArcadeProbe ({input, output}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const [input, output] = process.argv.slice(2);
-    if (!input || !output || process.argv.length !== 4) {
+    const worker = process.argv[2] === workerArgument;
+    const args = process.argv.slice(worker ? 3 : 2);
+    const [input, output] = args;
+    if (!input || !output || args.length !== 2) {
         console.error('Usage: node package.mjs input.ts new-output.tar.gz');
         process.exitCode = 2;
     } else {
         try {
-            const {archivePath, sha256: digest} = await packageArcadeProbe({input, output});
-            console.log(JSON.stringify({archivePath, sha256: digest}));
+            const result = await (worker ? packageArcadeProbeInProcess : packageArcadeProbe)({input, output});
+            console.log(JSON.stringify(worker ? result : {archivePath: result.archivePath, sha256: result.sha256}));
         } catch (error) {
             console.error(error.message);
             process.exitCode = 1;

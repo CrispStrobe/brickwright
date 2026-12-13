@@ -314,3 +314,57 @@ test('a long-lived builder refuses changed compiler modules instead of misattrib
     `;
     run(process.execPath, ['--input-type=module', '-e', script, probe, work]);
 });
+
+test('compiler imports cached before the package API cannot be attributed to newer files', async () => {
+    const isolated = join(work, 'compiler cached before package import');
+    const probe = join(isolated, 'scripts/probes/arcade-linux-aot');
+    await mkdir(probe, {recursive: true});
+    await cp(join(root, 'scripts/probes/arcade-linux-aot'), probe, {recursive: true});
+    await copyFile(join(root, 'LICENSE'), join(isolated, 'LICENSE'));
+    const script = `
+        import assert from 'node:assert/strict';
+        import {lstat, readFile, readdir, writeFile} from 'node:fs/promises';
+        import {join} from 'node:path';
+        import {pathToFileURL} from 'node:url';
+        const [probe, outputDirectory] = process.argv.slice(1);
+        await import(pathToFileURL(join(probe, 'lower.mjs')));
+        const compilerPath = join(probe, 'lower.mjs');
+        const original = await readFile(compilerPath, 'utf8');
+        const entry = "export function lowerArcadeProbe (source, filename = 'game.ts') {";
+        assert.ok(original.includes(entry), 'Mutation must reach the real lowerer.');
+        await writeFile(compilerPath, original.replace(entry,
+            entry + " throw new Error('NEW_COMPILER_REVISION_MUST_EXECUTE');"));
+        const {packageArcadeProbe} = await import(pathToFileURL(join(probe, 'package.mjs')));
+        const output = join(outputDirectory, 'preloaded-compiler-must-not-publish.tar.gz');
+        const before = (await readdir(outputDirectory)).sort();
+        await assert.rejects(packageArcadeProbe({input: join(probe, 'game.ts'), output}),
+            /NEW_COMPILER_REVISION_MUST_EXECUTE/);
+        await assert.rejects(lstat(output), {code: 'ENOENT'});
+        assert.deepEqual((await readdir(outputDirectory)).sort(), before);
+    `;
+    run(process.execPath, ['--input-type=module', '-e', script, probe, work]);
+});
+
+test('the packaging worker does not use a caller\'s cached CommonJS TypeScript parser', async () => {
+    const script = `
+        import assert from 'node:assert/strict';
+        import {createRequire} from 'node:module';
+        import {join} from 'node:path';
+        import {pathToFileURL} from 'node:url';
+        const [root, input, output, expectedDigest] = process.argv.slice(1);
+        const requireGui = createRequire(join(root, 'packages/scratch-gui/package.json'));
+        const parserPath = requireGui.resolve('typescript');
+        const parser = requireGui(parserPath);
+        requireGui.cache[parserPath].exports = {...parser, createSourceFile () {
+            throw new Error('CALLER_CACHED_PARSER_MUST_NOT_EXECUTE');
+        }};
+        const {packageArcadeProbe} = await import(pathToFileURL(
+            join(root, 'scripts/probes/arcade-linux-aot/package.mjs')));
+        const result = await packageArcadeProbe({input, output});
+        assert.equal(result.sha256, expectedDigest);
+    `;
+    const output = join(work, 'isolated parser.tar.gz');
+    run(process.execPath, ['--input-type=module', '-e', script, root, fixture, output, built.sha256]);
+    assert.deepEqual(await readFile(output), originalBytes);
+    await verifyArcadePackageDirectory(await extract(output, 'isolated parser extraction'));
+});
