@@ -2,7 +2,7 @@
 
 - Owner: native application integration continuation.
 - Branch and integration: `feat/native-app-contracts`, PR #2759.
-- Base: `cbe497a6a7fc6d244552f3f53eadbf1fccbed5d2`.
+- Base: `cbe497a0c7605f51e37e127f119b59d8a9517d7c`.
 - Status: CLAIMED — assembling the final combined qualification candidate.
 - Scope: carry the existing source/build contracts, authored Arcade Linux provider, filesystem/ELF verification, Arcade simulator preparation and exact board supplier adoption through one selected hosted qualification and guarded landing. This coordinates the existing named implementation lanes; it does not claim their next semantic extensions.
 - Landing coordination: following `docs/CI-ON-DEMAND.md` sections 3 and 5, keep further code changes on topic branches while this integration is qualifying. In particular retain new Arcade/native-app and supplier-pin changes for the next batch, so they do not restart this batch's tests. Documentation and independent claim records can continue. This coordination hold ends automatically when PR #2759 merges or closes.
