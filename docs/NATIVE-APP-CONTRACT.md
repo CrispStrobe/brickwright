@@ -208,5 +208,7 @@ node --test test/native-app-source.test.mjs test/native-app-contract.test.mjs \
 ```
 
 These four files also belong to the default PR source suite. They establish
-the contract and inspection behavior. The next provider milestone is the
-NA-02 Linux graphical AOT probe and its backend ownership decision.
+the contract and inspection behavior. The separately landed
+[NA-02 Linux probe](ARCADE-LINUX-AOT-PROBE.md) supplies a bounded graphical
+compiler experiment. Connecting it to these shared contracts and qualifying
+the admitted compiler/runtime profile are the next provider steps.

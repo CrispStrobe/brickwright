@@ -113,3 +113,35 @@ test('direct Pseudocode export refuses unreadable code, hardware source and miss
     await assert.rejects(() => buildPseudocodeGameSource('STAGE:\n  WHEN flag clicked:\n    say "Hello"', live),
         /Stage · missing sound “Chime”/);
 });
+
+test('direct Pseudocode export registers authored artwork and preserves its SVG bytes in both packages', async () => {
+    // The caller imports no registering door and never calls registerVectorArt.
+    // Reading the artwork data only supplies independent expected asset bytes.
+    const {buildPseudocodeGameSource} = await import('../overlay/scratch-gui/src/lib/pseudocode-game-source.js');
+    const {getVectorArt} = await import('../overlay/scratch-gui/src/lib/sb3-creator-vector-art.js');
+    const code = [
+        'STAGE:', '  BACKDROP intro art skyline-swoop/intro', '  WHEN flag clicked:', '    switch backdrop to intro',
+        'SPRITE Bird:', '  SHAPE art skyline-swoop/bird', '  COSTUME charged art skyline-swoop/bird-charged',
+        '  WHEN flag clicked:', '    switch costume to charged', '    show', ''
+    ].join('\n');
+    const archive = await buildPseudocodeGameSource(code, {project: structuredClone(project), files: {}});
+    const stage = archive.project.targets.find(target => target.isStage);
+    const bird = archive.project.targets.find(target => target.name === 'Bird');
+    const expected = [
+        [stage.costumes.find(costume => costume.name === 'intro'), 'skyline-swoop/intro'],
+        [bird.costumes[0], 'skyline-swoop/bird'],
+        [bird.costumes.find(costume => costume.name === 'charged'), 'skyline-swoop/bird-charged']
+    ];
+    const decode = bytes => new TextDecoder().decode(bytes);
+    for (const [costume, name] of expected) {
+        assert.ok(costume, `${name}: missing authored costume`);
+        assert.equal(decode(archive.files[costume.md5ext]), getVectorArt(name), `${name}: changed source SVG`);
+    }
+    for (const target of ['web', 'pygame']) {
+        const game = await exportGame(archive, {target});
+        assert.ok(game.ok, JSON.stringify(game.reasons));
+        for (const [costume, name] of expected) {
+            assert.equal(decode(game.files[`assets/${costume.md5ext}`]), getVectorArt(name), `${target}: ${name}`);
+        }
+    }
+});

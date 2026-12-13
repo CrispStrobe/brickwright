@@ -16,9 +16,12 @@ locks, output/dependency/source-map receipts and actual binary format/CPU checks
 The CLI exposes `app snapshot`, `app describe`, `app inspect` and `app verify`.
 Focused source, receipt, artifact and CLI tests run in the default PR source suite.
 
-The existing Code export adapters remain separate consumers. Complete source
-profile admission, native compilation, the SDL host and graphical/device
-qualification remain open. No new platform cell is qualified by this contract.
+The existing Code export adapters remain separate consumers. A separate
+[bounded Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md) has also landed;
+its observed frame/input/audio behavior does not close general Arcade support.
+Connecting that probe to these contracts, production source-profile admission,
+portable SDL lifecycle and platform qualification remain open. No new platform
+cell is qualified by the contract itself.
 
 ## Goal and architectural decision
 
@@ -241,6 +244,12 @@ artifact presented as AOT are rejected with actionable diagnostics.
 ### NA-02 — Select Arcade lowering and SDL reuse with a vertical probe
 
 **P0 · Brickwright Arcade integration + compiler/runtime suppliers · depends on NA-00/01.**
+
+**Landed probe slice:** the [Linux Arcade AOT probe](ARCADE-LINUX-AOT-PROBE.md)
+records actual SDL/ELF execution for one strictly admitted source subset and
+PXT frame/input comparison. It has a separate owner and receipt; the PXT VM
+reference failed with `NO_BASE_HEX`, and general lowering, the shared source/build
+contract integration and the complete task acceptance remain open.
 
 - [ ] Reproduce the pinned PXT Thumb/firmware and VM/SDL paths with one game.
   Inventory TypeScript SDK code, native shims, assets, fibers, GC and licenses;
