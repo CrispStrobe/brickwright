@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {setImmediate} from 'node:timers/promises';
 import test from 'node:test';
+import {mountArcadeControls} from '../overlay/scratch-gui/static/crispbasic-sdl/arcade-controller.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/static/crispbasic-sdl/compiled-viewer.mjs', import.meta.url),
     'utf8');
 const loadViewer = new Function('document', 'window', 'createSDLStream', 'loadDisplayRuntime',
-    'createCompiledWasmSession', 'GRAPHICS_OPERATIONS', source.replace(/^import .*;$/gm, '')
+    'createCompiledWasmSession', 'GRAPHICS_OPERATIONS', 'mountArcadeControls', source.replace(/^import .*;$/gm, '')
         .replace('export function mountCompiledSdl', 'return function mountCompiledSdl'));
 
 const deferred = () => {
@@ -27,20 +28,33 @@ function mountViewer (t, options = {}) {
     const states = [];
     const errors = [];
     const finishes = [];
+    class Element extends EventTarget {
+        constructor (node) { super(); this.node = node; }
+        children = [];
+        style = {};
+        classList = new Set();
+        append (child) { this.children.push(child); }
+        getContext () {}
+        focus () {}
+        setAttribute (name, value) { this[name] = value; }
+        remove () { marks.push(['remove', this.node]); }
+    }
     const document = {
-        createElement: node => ({node, style: {}, getContext () {}, focus () {}, setAttribute () {},
-            remove () { marks.push(['remove', node]); }}),
+        createElement: node => new Element(node),
         body: {append: (...elements) => nodes.push(...elements)}
     };
     const settings = {onReady: () => states.push('ready'), onStatus: message => states.push(message),
         onFinish: message => finishes.push(message), onError: message => errors.push(message),
-        ...options.callbacks};
+        arcade: options.arcade, ...options.callbacks};
     const mount = loadViewer(document, new EventTarget(), options.createSDLStream || (async () => streamFixture()),
         options.loadDisplayRuntime || (async () => ({})),
-        options.createWorker || (() => ({run: async () => success, dispose: async () => {}})), {POINT: 1});
+        options.createWorker || (() => ({run: async () => success, dispose: async () => {}})), {POINT: 1}, mountArcadeControls);
     const viewer = mount(new Uint8Array(), settings);
     t.after(() => viewer.dispose());
-    return {viewer, start: nodes[0], marks, states, errors, finishes};
+    return {viewer, start: nodes[0], marks, states, errors, finishes, click: (...labels) => {
+        const buttons = nodes[2].children.flatMap(cluster => cluster.children);
+        for (const label of labels) buttons.find(button => button['aria-label'] === label).dispatchEvent(new Event('click'));
+    }};
 }
 
 test('the compiled SDL Start handler is ready when the viewer announces readiness', async t => {
@@ -118,4 +132,49 @@ test('a compiled SDL execution error disposes both the worker and the graphics s
     app.viewer.dispose();
     assert.equal(streamDisposes, 1);
     assert.deepEqual(app.marks, [['remove', 'button'], ['remove', 'canvas']]);
+});
+
+test('compiled Arcade routes rapid taps through one renderer input queue', async t => {
+    const running = deferred();
+    const completion = deferred();
+    const keys = [];
+    let blocked = true;
+    const app = mountViewer(t, {
+        arcade: true,
+        loadDisplayRuntime: async () => ({createModule: async () => ({_crisp_sdl_write_key (value) {
+            if (blocked) return 0;
+            keys.push(value);
+            return 1;
+        }})}),
+        createSDLStream: async ({createModule}) => { await createModule({}); return streamFixture(); },
+        createWorker: () => ({run () { running.resolve(); return completion.promise; }, dispose: async () => {}})
+    });
+    try {
+        await setImmediate();
+        const started = app.start.onclick();
+        await running.promise;
+        app.click('Left', 'A', 'B');
+        assert.deepEqual(keys, []);
+        blocked = false;
+        for (let i = 0; i < 10 && keys.length < 3; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.deepEqual(keys, [136, 32, 122]);
+        completion.resolve(success);
+        await started;
+        app.click('Right');
+        assert.deepEqual(keys, [136, 32, 122]);
+    } finally { completion.resolve(success); }
+});
+
+test('finishing and then disposing compiled Arcade removes the input controls once', async t => {
+    const app = mountViewer(t, {
+        arcade: true,
+        loadDisplayRuntime: async () => ({createModule: async () => ({_crisp_sdl_write_key: () => 1})}),
+        createSDLStream: async ({createModule}) => { await createModule({}); return streamFixture(); }
+    });
+    await setImmediate();
+    await app.start.onclick();
+    app.viewer.dispose();
+    assert.equal(app.marks.filter(([action, tag]) => action === 'remove' && tag === 'div').length, 1);
 });
