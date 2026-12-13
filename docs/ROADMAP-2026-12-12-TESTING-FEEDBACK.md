@@ -165,6 +165,12 @@ checks the import session before booting. Chromium clipboard input drove
 the real BBC BASIC guest to print 42, and the saved-disk test reopened
 the image and ran a program from it.
 
+Local Spectrum and OpenSE media preserve the selected ROM banks, tape and
+snapshot formats, and validated bytes throughout one launch. Hosted OpenSE
+ROM transfers stop if they exceed 16 KiB. Emulator tests exercised 48K and
+128K tape loads, both snapshot formats, and keyboard input to the pinned
+OpenSE BASIC ROM.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it
