@@ -11,7 +11,7 @@ const browser = await chromium.launch({
     headless: true
 });
 try {
-    const page = await browser.newPage({viewport: {width: 1600, height: 980}, serviceWorkers: 'block'});
+    const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
@@ -59,7 +59,7 @@ try {
     await input.press('Enter');
     await serial.filter({hasText: /RESULT=\s*8/}).waitFor();
     const press = async (label, marker, column) => {
-        const button = serial.getByRole('button', {name: label, exact: true});
+        const button = serial.getByRole('button', {name: `micro:bit button ${label}`, exact: true});
         await button.hover();
         await page.mouse.down();
         try {
