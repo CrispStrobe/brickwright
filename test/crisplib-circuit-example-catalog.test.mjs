@@ -69,7 +69,8 @@ test('the Circuit gallery serves five native ROMs and artwork for each wired W65
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d']) {
+    for (const prefix of ['crisplib-via-spi-sensors', 'crisplib-via-l293d',
+        'crisplib-via-gpio-peripherals', 'crisplib-via-keypad']) {
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         assert.equal(rows.length, languages.size);

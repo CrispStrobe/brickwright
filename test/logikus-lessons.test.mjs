@@ -81,13 +81,16 @@ const lessonHandler = () => {
     const source = gui.slice(start, end + '\n        };'.length);
     const events = [];
     const tabs = [];
+    const signals = [];
     const handler = runInNewContext(`${source}\nopenLessonProject`, {
-        window: {dispatchEvent: event => events.push({type: event.type,
-            detail: JSON.parse(JSON.stringify(event.detail))})},
+        window: {dispatchEvent: event => {
+            events.push({type: event.type, detail: JSON.parse(JSON.stringify(event.detail))});
+            signals.push(event.detail.signal);
+        }},
         CustomEvent: class { constructor (type, options) { this.type = type; this.detail = options.detail; } },
         props: {onActivateTab: index => tabs.push(index)}
     });
-    return {handler, events, tabs};
+    return {handler, events, tabs, signals};
 };
 
 test('each Logikus lesson opens the intended preset without activating an editor or loading gallery content', () => {
@@ -241,4 +244,28 @@ test('disconnecting the two taught lamp leads avoids every unsafe permission but
         assert.match(useful[locale].action, /L1/);
         assert.match(useful[locale].hint, /10000/);
     }
+});
+
+test('GUI forwards the per-open lesson ID to both routes and passes the circuit cancellation signal', () => {
+    const {handler, events, signals} = lessonHandler();
+    const controller = new AbortController();
+    const detail = {id: 'same-lesson', exampleId: 'approved-example', loadMode: 'circuit-only',
+        journeyId: 'lesson:same-lesson:3', signal: controller.signal};
+    let claimed = false;
+    handler({detail, preventDefault () { claimed = true; }});
+    assert.equal(claimed, true);
+    assert.equal(events[0].detail.id, 'lesson:same-lesson:3');
+    assert.equal(signals[0], controller.signal);
+    handler({detail: {...detail, loadMode: 'logikus', presetId: 'lamp', journeyId: 'lesson:same-lesson:4'}});
+    assert.equal(events[1].detail.journeyId, 'lesson:same-lesson:4');
+});
+
+test('GUI ignores an already retired lesson request before switching editor or loading anything', () => {
+    const {handler, events, tabs} = lessonHandler();
+    const controller = new AbortController();
+    controller.abort();
+    handler({detail: {id: 'retired-lesson', exampleId: 'old-example', loadMode: 'circuit-only',
+        signal: controller.signal}});
+    assert.deepEqual(tabs, []);
+    assert.deepEqual(events, []);
 });

@@ -130,8 +130,8 @@ action saves one frame in an existing output directory.
 
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
 uses two named sprites and changes their order through destruction and
-recreation. The probe accepts up to eight named `SpriteKind.Player`
-sprites with literal images of up to 16 × 16 pixels. Live sprites draw in
+recreation. The probe accepts up to eight named sprites of kind
+`Player`, `Enemy`, `Food`, or `Projectile` with literal images of up to 16 × 16 pixels. Live sprites draw in
 creation order. Zero pixels show what is underneath, and odd image
 dimensions retain Arcade's half-pixel center when the sprite starts at
 its default position.
@@ -154,7 +154,61 @@ A native stress replay replaces a sprite 24 times and checks that every
 replacement leaves exactly two live sprites and that the first and last
 replacement draw the same pixels.
 
-Suspending callbacks with `pause`, adding timers at runtime, generalized
-object ownership and collision handling remain separate work. Full Arcade
-SDK coverage, a shared application host and installable platform packages
-remain roadmap work.
+## Sprite image changes and overlap
+
+The [collision fixture](../scripts/probes/arcade-linux-aot/collision-game.ts)
+uses `setImage` with literal images and the Boolean query
+`sprite.overlapsWith(otherSprite)`. Replacing a literal image preserves
+the sprite's top-left position and drawing order. The new image can have
+different dimensions within the 16 × 16 limit. The overlap query first
+compares opaque bounds at full coordinate precision and then checks image
+pixels using the truncated relative offset, as pinned MakeCode Arcade does.
+
+The overlap query compares two live named sprites. A sprite compared with
+itself, an entirely transparent sprite, or a destroyed sprite gives false.
+The query uses game coordinates, including when both sprites lie beyond the
+visible screen.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-collision collision
+```
+
+The check compares nine SDL frames with pinned PXT, including the Boolean
+result rendered as an indicator. The sequence exercises overlapping
+bounding boxes with disjoint opaque pixels, resizing, half-pixel
+separation, an empty image, and overlap outside the visible screen. It
+also verifies that an image update cannot bring a destroyed sprite back.
+
+## Sprite overlap events
+
+The [overlap fixture](../scripts/probes/arcade-linux-aot/overlap-game.ts)
+uses a top-level `sprites.onOverlap(kindA, kindB, handler)` registration.
+Choose two distinct built-in kinds and declare one named sprite of each.
+The handler's two sprite arguments follow the registered kind order.
+The callback runs while the pair remains in contact. It can update
+values and modify or destroy the named sprites. It completes without
+suspension, plays no tone, and cannot replace a binding or call another
+procedure. A button or periodic callback can recreate a sprite with its
+declared kind.
+
+The host detects contact, runs periodic callbacks, draws the frame, and
+then dispatches the pending overlap callback. Its visible effects appear
+on the following frame. The receipt records the sprite state after the
+callback and the pixels drawn just before it. If an interval destroys
+or replaces either participant before dispatch, the queued callback is
+discarded. A new contact is checked on the next frame.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-events events
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-phase phase
+```
+
+The events fixture compares nine frames through repeated contact, removal
+and recreation. The [phase fixture](../scripts/probes/arcade-linux-aot/overlap-phase-game.ts)
+compares three frames when an interval replaces the overlapping sprite
+before dispatch. Both fixtures check sprite positions and exact pixels
+against pinned PXT.
+
+Multiple overlap registrations, tile physics, transformed images,
+suspending callbacks with `pause`, adding timers at runtime, generalized
+object ownership and installable platform packages remain roadmap work.

@@ -1,5 +1,8 @@
 const normalizeSearchText = value => String(value || '')
-    .toLocaleLowerCase()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/ß/g, 'ss')
     .replace(/[\s_-]+/g, ' ')
     .trim();
 
@@ -14,7 +17,7 @@ const lessonMatchesQuery = (item, copy, query) => {
         ...item.domains,
         ...item.languages
     ].map(normalizeSearchText).join(' ');
-    return searchable.includes(normalizedQuery);
+    return normalizedQuery.split(' ').every(term => searchable.includes(term));
 };
 
 export {lessonMatchesQuery, normalizeSearchText};

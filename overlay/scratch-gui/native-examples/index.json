@@ -4553,5 +4553,179 @@
       "introDE": "crisplib-stc89-keypad/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 Shift registers, seven-segment digit and TMP36 · ACK EM BASIC",
+      "de": "CrispLib 65C02 Schieberegister, Siebensegmentanzeige und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-peripherals/circuit.json",
+      "rom": "crisplib-via-gpio-peripherals/ack-basic.bin",
+      "intro": "crisplib-via-gpio-peripherals/intro.md",
+      "introDE": "crisplib-via-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 Shift registers, seven-segment digit and TMP36 · CrispBASIC",
+      "de": "CrispLib 65C02 Schieberegister, Siebensegmentanzeige und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-peripherals/circuit.json",
+      "rom": "crisplib-via-gpio-peripherals/crispbasic.bin",
+      "intro": "crisplib-via-gpio-peripherals/intro.md",
+      "introDE": "crisplib-via-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib 65C02 Shift registers, seven-segment digit and TMP36 · CrispLogo",
+      "de": "CrispLib 65C02 Schieberegister, Siebensegmentanzeige und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-peripherals/circuit.json",
+      "rom": "crisplib-via-gpio-peripherals/logo.bin",
+      "intro": "crisplib-via-gpio-peripherals/intro.md",
+      "introDE": "crisplib-via-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 Shift registers, seven-segment digit and TMP36 · Cowgol",
+      "de": "CrispLib 65C02 Schieberegister, Siebensegmentanzeige und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-peripherals/circuit.json",
+      "rom": "crisplib-via-gpio-peripherals/cowgol.bin",
+      "intro": "crisplib-via-gpio-peripherals/intro.md",
+      "introDE": "crisplib-via-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-gpio-peripherals-pascal",
+    "title": {
+      "en": "CrispLib 65C02 Shift registers, seven-segment digit and TMP36 · ACK Pascal",
+      "de": "CrispLib 65C02 Schieberegister, Siebensegmentanzeige und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-gpio-peripherals/circuit.json",
+      "rom": "crisplib-via-gpio-peripherals/pascal.bin",
+      "intro": "crisplib-via-gpio-peripherals/intro.md",
+      "introDE": "crisplib-via-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-keypad-ack-basic",
+    "title": {
+      "en": "CrispLib 65C02 4×4 keypad · ACK EM BASIC",
+      "de": "CrispLib 65C02 4×4-Tastenfeld · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-keypad/circuit.json",
+      "rom": "crisplib-via-keypad/ack-basic.bin",
+      "intro": "crisplib-via-keypad/intro.md",
+      "introDE": "crisplib-via-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
+  },
+  {
+    "id": "crisplib-via-keypad-crispbasic",
+    "title": {
+      "en": "CrispLib 65C02 4×4 keypad · CrispBASIC",
+      "de": "CrispLib 65C02 4×4-Tastenfeld · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-keypad/circuit.json",
+      "rom": "crisplib-via-keypad/crispbasic.bin",
+      "intro": "crisplib-via-keypad/intro.md",
+      "introDE": "crisplib-via-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-keypad-logo",
+    "title": {
+      "en": "CrispLib 65C02 4×4 keypad · CrispLogo",
+      "de": "CrispLib 65C02 4×4-Tastenfeld · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-keypad/circuit.json",
+      "rom": "crisplib-via-keypad/logo.bin",
+      "intro": "crisplib-via-keypad/intro.md",
+      "introDE": "crisplib-via-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-keypad-cowgol",
+    "title": {
+      "en": "CrispLib 65C02 4×4 keypad · Cowgol",
+      "de": "CrispLib 65C02 4×4-Tastenfeld · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-keypad/circuit.json",
+      "rom": "crisplib-via-keypad/cowgol.bin",
+      "intro": "crisplib-via-keypad/intro.md",
+      "introDE": "crisplib-via-keypad/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-keypad-pascal",
+    "title": {
+      "en": "CrispLib 65C02 4×4 keypad · ACK Pascal",
+      "de": "CrispLib 65C02 4×4-Tastenfeld · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-keypad/circuit.json",
+      "rom": "crisplib-via-keypad/pascal.bin",
+      "intro": "crisplib-via-keypad/intro.md",
+      "introDE": "crisplib-via-keypad/intro.de.md"
+    },
+    "kind": "circuit",
+    "machinePreset": "ack-eater65c02"
   }
 ]

@@ -29,15 +29,31 @@ const fixtures = {
     lifetime: {
         filename: 'lifetime-game.ts',
         commands: ['left', 'right', 'a', 'a', 'right']
+    },
+    collision: {
+        filename: 'collision-game.ts',
+        commands: ['right', 'a', 'right', 'a', 'right', 'left', 'left', 'right'],
+        colors: ['ff2121', 'fff609', 'ff2121', 'fff609', 'ff2121', 'fff609', 'fff609', 'ff2121', 'ff2121']
+    },
+    events: {
+        filename: 'overlap-game.ts',
+        commands: ['right', 'wait=50', 'wait=50', 'left', 'a', 'right', 'wait=50', 'wait=50']
+    },
+    phase: {
+        filename: 'overlap-phase-game.ts',
+        commands: ['wait=20', 'wait=20']
     }
 };
 const [destination, fixture = 'movement'] = process.argv.slice(2);
 assert.ok(destination && process.argv.length <= 4 && Object.hasOwn(fixtures, fixture),
-    'Pass a new output directory and optionally the values, timed or lifetime fixture.');
+    'Pass a new output directory and optionally the values, timed, lifetime, collision, events or phase fixture.');
 const withValues = fixture === 'values';
 const timed = fixture === 'timed';
 const lifetime = fixture === 'lifetime';
-const {filename, commands, expected} = fixtures[fixture];
+const collision = fixture === 'collision';
+const events = fixture === 'events';
+const phase = fixture === 'phase';
+const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
 const header = run('readelf', ['-h', elfPath]);
@@ -60,6 +76,30 @@ if (lifetime) {
     const newBack = [0, 29.5, 59.5, 3, 3];
     assert.deepEqual(native.map(positions),
         [[back, front], [back], [back, newFront], [newFront, newBack], [], [newFront]]);
+    assert.ok(native.every(frame => frame.tones === 0));
+} else if (collision) {
+    const player = [0, 30, 60, 3, 3], obstacle = [1, 30, 60, 3, 3];
+    const expanded = [1, 30.5, 59.5, 4, 2], indicator = [2, 12, 12, 2, 2];
+    const shifted = [1, 31, 60, 4, 3], shiftedBar = [1, 31, 59.5, 4, 2];
+    const offscreenPlayer = [0, -10, 60, 3, 3], offscreenObstacle = [1, -9, 59.5, 4, 2];
+    assert.deepEqual(native.map(positions), [
+        [player, obstacle, indicator], [player, expanded, indicator], [player, shifted, indicator],
+        [player, shiftedBar, indicator], [player, shiftedBar, indicator], [player, shiftedBar, indicator],
+        [offscreenPlayer, offscreenObstacle, indicator], [offscreenPlayer, indicator], [offscreenPlayer, indicator]
+    ]);
+    assert.ok(native.every(frame => frame.tones === 0));
+} else if (events) {
+    const hero = [0, 22, 60, 4, 4], enemy = [1, 30, 60, 4, 4], indicator = [2, 8, 8, 2, 2];
+    const hitHero = [0, 30, 61, 4, 4], retreat = [0, 22, 61, 4, 4];
+    assert.deepEqual(native.map(positions), [
+        [hero, enemy, indicator], [hitHero, enemy, indicator], [hitHero, indicator], [hitHero, indicator],
+        [retreat, indicator], [hero, indicator, enemy], [hitHero, indicator, enemy], [hitHero, indicator],
+        [hitHero, indicator]
+    ]);
+    assert.ok(native.every(frame => frame.tones === 0));
+} else if (phase) {
+    const hero = [0, 30, 60, 4, 4], separated = [0, 22, 60, 4, 4], enemy = [1, 30, 60, 4, 4];
+    assert.deepEqual(native.map(positions), [[hero, enemy], [separated, enemy], [separated, enemy]]);
     assert.ok(native.every(frame => frame.tones === 0));
 } else {
     assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
@@ -95,7 +135,7 @@ if (lifetime) {
         assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
         assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
     }
-} else {
+} else if (!collision && !events && !phase) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -138,11 +178,18 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const anchors = timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (timed) {
+const fps = events || phase ? 100 : 20;
+const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
+    phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
+if (events) {
+    for (const [k, button] of [[10, 'right'], [40, 'left'], [55, 'A'], [80, 'right']]) {
+        edges.set(k, {button, down: true});
+        edges.set(k + 1, {button, down: false});
+    }
+} else if (timed) {
     edges.set(6, {button: 'right', down: true});
     edges.set(7, {button: 'right', down: false});
-} else {
+} else if (!phase) {
     for (const [index, name] of commands.entries()) {
         const button = name === 'a' ? 'A' : name;
         const start = 1 + index * 4;
@@ -153,9 +200,10 @@ if (timed) {
 }
 let simulation;
 await recordOriginal(source, [{name: 'linux-probe', edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
-    {seconds: (anchors.at(-1) + 2) / 20, fps: 20, files: input}, (_name, result) => { simulation = result; });
+    {seconds: (anchors.at(-1) + 2) / fps, fps, files: input}, (_name, result) => { simulation = result; });
 assert.equal(simulation.status, 'ok', JSON.stringify(simulation).slice(0, 1000));
 const frames = [];
+const colorAt = (rgb, x, y) => rgb.subarray((y * 160 + x) * 3, (y * 160 + x) * 3 + 3).toString('hex');
 for (const [index, sampleIndex] of anchors.entries()) {
     const sample = simulation.samples[sampleIndex];
     const officialSprites = sample.sprites.map(({x, y, image}) =>
@@ -168,15 +216,26 @@ for (const [index, sampleIndex] of anchors.entries()) {
         Buffer.from(reference.palette[parseInt(pixel, 16)], 'hex')));
     const actual = await readFile(join(work, `frame-${index}.rgb`));
     if (lifetime) {
-        const colorAt = (x, y) => actual.subarray((y * 160 + x) * 3, (y * 160 + x) * 3 + 3).toString('hex');
-        const colors = [['ff2121', '78dc52'], ['78dc52', '78dc52'], ['87f2ff', '78dc52'],
+        const layerColors = [['ff2121', '78dc52'], ['78dc52', '78dc52'], ['87f2ff', '78dc52'],
             ['fff609', 'fff609'], ['003fad', '003fad'], ['87f2ff', '003fad']];
-        assert.deepEqual([colorAt(28, 58), colorAt(29, 58)], colors[index]);
+        assert.deepEqual([colorAt(actual, 28, 58), colorAt(actual, 29, 58)], layerColors[index]);
+    }
+    if (collision) {
+        assert.equal(colorAt(actual, 11, 11), colors[index], `Collision indicator in frame ${index}`);
+    }
+    if (events) {
+        const indicator = ['87f2ff', '87f2ff', '87f2ff', 'ff8135', 'ff8135', '87f2ff', '87f2ff', '87f2ff', 'ff8135'];
+        const contact = ['ff2121', 'ff2121', 'fff609', '78dc52', '003fad', 'ff2121', 'ff2121', 'fff609', '78dc52'];
+        assert.deepEqual([colorAt(actual, 7, 7), colorAt(actual, 29, 59)], [indicator[index], contact[index]]);
+    }
+    if (phase) {
+        const color = ['fff609', 'fff609', '87f2ff'][index];
+        assert.equal(colorAt(actual, 29, 59), color, `Queued contact in phase frame ${index}`);
     }
     const nativeHash = sha256(actual);
     const referenceHash = sha256(rgb);
     assert.equal(nativeHash, referenceHash, `Arcade frame ${index} pixels differ.`);
-    frames.push({...native[index], pxtMs: sample.t, rgbSha256: nativeHash, pxtRgbSha256: referenceHash});
+    frames.push({...native[index], ...(collision && {indicatorColor: colors[index]}), pxtMs: sample.t, rgbSha256: nativeHash, pxtRgbSha256: referenceHash});
 }
 const pxtTarget = JSON.parse(await readFile(join(STATIC, 'arcade', 'target.json'), 'utf8'));
 const receipt = {
@@ -193,4 +252,7 @@ const receipt = {
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
-console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${lifetime ? 'sprite lifetime' : timed ? 'periodic callbacks' : 'a 440 Hz tone'}.`);
+const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'periodic callbacks',
+    lifetime: 'sprite lifetime', collision: 'sprite overlap and image changes', events: 'sprite overlap events',
+    phase: 'sprite replacement during a queued overlap'};
+console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);

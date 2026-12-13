@@ -4028,6 +4028,76 @@
       "artwork": "c693c14b4d5b9ba7df5040a4049d67b30c06fccacd6601eef41581b910963b2a.svg",
       "bytes": 14158
     },
+    "crisplib-via-gpio-peripherals-ack-basic": {
+      "source": "crisplib-via-gpio-peripherals/circuit.json",
+      "input": "62dee0087d261823eaed9e617740baffe17d37f8956e191ce8061f43b5defc52",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e69231c5ed37d8163c38b022d4d52f195f722c213821cda265c0b77b072bfa7d.svg",
+      "bytes": 87052
+    },
+    "crisplib-via-gpio-peripherals-cowgol": {
+      "source": "crisplib-via-gpio-peripherals/circuit.json",
+      "input": "62dee0087d261823eaed9e617740baffe17d37f8956e191ce8061f43b5defc52",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e69231c5ed37d8163c38b022d4d52f195f722c213821cda265c0b77b072bfa7d.svg",
+      "bytes": 87052
+    },
+    "crisplib-via-gpio-peripherals-crispbasic": {
+      "source": "crisplib-via-gpio-peripherals/circuit.json",
+      "input": "62dee0087d261823eaed9e617740baffe17d37f8956e191ce8061f43b5defc52",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e69231c5ed37d8163c38b022d4d52f195f722c213821cda265c0b77b072bfa7d.svg",
+      "bytes": 87052
+    },
+    "crisplib-via-gpio-peripherals-logo": {
+      "source": "crisplib-via-gpio-peripherals/circuit.json",
+      "input": "62dee0087d261823eaed9e617740baffe17d37f8956e191ce8061f43b5defc52",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e69231c5ed37d8163c38b022d4d52f195f722c213821cda265c0b77b072bfa7d.svg",
+      "bytes": 87052
+    },
+    "crisplib-via-gpio-peripherals-pascal": {
+      "source": "crisplib-via-gpio-peripherals/circuit.json",
+      "input": "62dee0087d261823eaed9e617740baffe17d37f8956e191ce8061f43b5defc52",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "e69231c5ed37d8163c38b022d4d52f195f722c213821cda265c0b77b072bfa7d.svg",
+      "bytes": 87052
+    },
+    "crisplib-via-keypad-ack-basic": {
+      "source": "crisplib-via-keypad/circuit.json",
+      "input": "6601bf72428d430ba71542b90c853be4b740a648bfe36e4bf617c36df46eb838",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "ac639a3d381ecab280fc329a3a6175f81c60c1e4d62c63cf6c048325da5a714d.svg",
+      "bytes": 66613
+    },
+    "crisplib-via-keypad-cowgol": {
+      "source": "crisplib-via-keypad/circuit.json",
+      "input": "6601bf72428d430ba71542b90c853be4b740a648bfe36e4bf617c36df46eb838",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "ac639a3d381ecab280fc329a3a6175f81c60c1e4d62c63cf6c048325da5a714d.svg",
+      "bytes": 66613
+    },
+    "crisplib-via-keypad-crispbasic": {
+      "source": "crisplib-via-keypad/circuit.json",
+      "input": "6601bf72428d430ba71542b90c853be4b740a648bfe36e4bf617c36df46eb838",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "ac639a3d381ecab280fc329a3a6175f81c60c1e4d62c63cf6c048325da5a714d.svg",
+      "bytes": 66613
+    },
+    "crisplib-via-keypad-logo": {
+      "source": "crisplib-via-keypad/circuit.json",
+      "input": "6601bf72428d430ba71542b90c853be4b740a648bfe36e4bf617c36df46eb838",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "ac639a3d381ecab280fc329a3a6175f81c60c1e4d62c63cf6c048325da5a714d.svg",
+      "bytes": 66613
+    },
+    "crisplib-via-keypad-pascal": {
+      "source": "crisplib-via-keypad/circuit.json",
+      "input": "6601bf72428d430ba71542b90c853be4b740a648bfe36e4bf617c36df46eb838",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "ac639a3d381ecab280fc329a3a6175f81c60c1e4d62c63cf6c048325da5a714d.svg",
+      "bytes": 66613
+    },
     "crisplib-via-l293d-ack-basic": {
       "source": "crisplib-via-l293d/circuit.json",
       "input": "2c6f810bb4e1f3099c55d6909bfa6daefa5ed9c711e49dd0de79139891205230",

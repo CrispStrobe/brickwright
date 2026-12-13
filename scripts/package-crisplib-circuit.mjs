@@ -79,15 +79,16 @@ if (sdkPath) {
             .map(name => `c/core/${name}`)
     ]);
     const platforms = Object.fromEntries(await Promise.all(Object.entries({
-        stm32f030: ['build-stm32f030-circuit', 'stm32f030/main.c', 'stm32f030/flash.ld'],
-        rp2040: ['build-pico-circuit', 'pico-i2c/CMakeLists.txt', 'pico-i2c/main.c', 'pico-i2c/lcd-stdio.c'],
-        'microbit-v2': ['build-microbit-v2-circuit', 'microbit-v2/startup.c', 'microbit-v2/sensor-main.c',
+        stm32f030: [['build-stm32f030-circuit.sh'], 'stm32f030/main.c', 'stm32f030/flash.ld'],
+        rp2040: [['build-pico-circuit.sh'], 'pico-i2c/CMakeLists.txt', 'pico-i2c/main.c', 'pico-i2c/lcd-stdio.c'],
+        'microbit-v2': [['build-microbit-v2-circuit.sh'], 'microbit-v2/startup.c', 'microbit-v2/sensor-main.c',
             'microbit-v2/sensor-console.h', 'microbit-v2/flash.ld'],
-        atmega328p: ['build-atmega328p-circuit', 'atmega328p/main.c'],
-        w65c22: ['build-w65c22-l293d', 'via-main.c', 'via-llvm-mos-console.c'],
-        'z80-latch': ['build-z80-l293d', 'z80-spi/cpm-example-stack.s']
-    }).map(async ([port, [script, ...examples]]) => [port, await readFiles([
-        `tools/${script}.sh`, ...examples.map(name => `examples/circuit/${name}`),
+        atmega328p: [['build-atmega328p-circuit.sh'], 'atmega328p/main.c'],
+        w65c22: [['build-w65c22-l293d.sh', 'build-w65c22-gpio-peripherals.sh'], 'via-main.c', 'via-llvm-mos-console.c'],
+        stc89: [['build-stc89-circuit.sh', 'prepare-stc89-basic-c.py']],
+        'z80-latch': [['build-z80-l293d.sh', 'build-z80-circuit.sh'], 'z80-spi/cpm-example-stack.s']
+    }).map(async ([port, [toolPaths, ...examples]]) => [port, await readFiles([
+        ...toolPaths.map(name => `tools/${name}`), ...examples.map(name => `examples/circuit/${name}`),
         ...await sourcesIn(`c/ports/${port}`),
         ...(port === 'rp2040' ? ['c/core/lcd_circuit.c'] : [])
     ])])));

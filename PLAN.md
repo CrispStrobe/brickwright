@@ -35,6 +35,14 @@ desktop cells and mobile/web hosts independently. CrispBASIC supplier work
 can proceed in parallel. Generated source projects are useful intermediate
 exports; NA-10 completes only when it returns the requested runnable package.
 
+The [experimental Linux package command](docs/LINUX-AOT-PACKAGING.md) now
+delivers a relocatable x86-64 ELF archive for the admitted Arcade TypeScript
+subset, with source/runtime hashes and declared system SDL2 dependencies.
+Its focused qualification executes the extracted binary without the original
+build tree or development tools on PATH. The general authored-source/Blocks
+export, qualified platform floor, desktop integration and other OS/CPU cells
+remain open under NA-05/10.
+
 ## 386DX on a breadboard and functional PC
 
 The [wired 386DX milestones](docs/TARGET-EMULATOR-PERFORMANCE.md#wired-386dx-breadboard)

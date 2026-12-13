@@ -1,0 +1,88 @@
+name: Linux Arcade AOT package
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - '.github/workflows/arcade-linux-package.yml'
+      - 'scripts/probes/arcade-linux-aot/**'
+      - 'test/native-app-package/**'
+      - 'test/arcade-linux-aot-probe.test.mjs'
+      - 'packages/scratch-gui/package-lock.json'
+      - 'LICENSE'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/arcade-linux-package.yml'
+      - 'scripts/probes/arcade-linux-aot/**'
+      - 'test/native-app-package/**'
+      - 'test/arcade-linux-aot-probe.test.mjs'
+      - 'packages/scratch-gui/package-lock.json'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arcade-linux-package-${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && format('label-{0}', github.event.label.name) || 'code' }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux-x86_64:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.event.action != 'labeled' ||
+        contains(fromJSON('["ci:arcade", "ci:compiler", "ci:full"]'), github.event.label.name)) &&
+       (contains(github.event.pull_request.labels.*.name, 'ci:arcade') ||
+        contains(github.event.pull_request.labels.*.name, 'ci:compiler') ||
+        contains(github.event.pull_request.labels.*.name, 'ci:full')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install Linux compilation and SDL headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential binutils pkg-config libsdl2-dev
+      - name: Install the exact TypeScript package from the existing GUI lock
+        env:
+          NATIVE_AOT_TOOLS: ${{ runner.temp }}/native-aot-tools
+        run: |
+          node --input-type=module <<'NODE'
+          import {mkdir, readFile, writeFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          const lock = JSON.parse(await readFile('packages/scratch-gui/package-lock.json', 'utf8'));
+          const entry = lock.packages['node_modules/typescript'];
+          if (!entry?.version || !entry.integrity || !entry.resolved) throw new Error('Missing locked TypeScript package.');
+          const directory = process.env.NATIVE_AOT_TOOLS;
+          const dependencies = {typescript: entry.version};
+          const packageEntry = {...entry};
+          delete packageEntry.dev;
+          await mkdir(directory, {recursive: true});
+          await writeFile(join(directory, 'package.json'), JSON.stringify({private: true, dependencies}));
+          await writeFile(join(directory, 'package-lock.json'), JSON.stringify({lockfileVersion: 3,
+            requires: true, packages: {'': {dependencies}, 'node_modules/typescript': packageEntry}}));
+          NODE
+          npm ci --prefix "$NATIVE_AOT_TOOLS" --ignore-scripts --no-audit --no-fund
+      - name: Compile, relocate and exercise the delivered packages
+        env:
+          NODE_PATH: ${{ runner.temp }}/native-aot-tools/node_modules
+          BW_NATIVE_PACKAGE_ARTIFACTS: native-package-evidence
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap test/arcade-linux-aot-probe.test.mjs \
+            test/native-app-package/linux-package.test.mjs | tee "$RUNNER_TEMP/native-package.tap"
+          ! grep -E '# (SKIP|TODO)' "$RUNNER_TEMP/native-package.tap"
+      - name: Publish the tested binary package and execution receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: arcade-linux-x86_64-${{ github.sha }}
+          path: native-package-evidence/
+          if-no-files-found: error
+          retention-days: 30

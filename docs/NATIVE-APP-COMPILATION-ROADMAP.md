@@ -327,6 +327,19 @@ portable application host.
 
 **P1 · desktop build/package integration · depends on NA-01/03/04.**
 
+**Experimental Linux delivery slice:** the
+[Linux AOT package command](LINUX-AOT-PACKAGING.md) returns an actual
+relocatable x86-64 ELF archive for the admitted Arcade TypeScript probe.
+It includes exact source, generated C, runtime sources, file checksums and
+the observed system-library dependency closure. Independent qualification
+extracts and executes original and edited game archives without the build
+tree or development tools on PATH, checking full frames, input and queued
+sound. SDL2 and platform libraries remain declared system dependencies.
+The package builder keeps execution `not-run`; the qualification publishes
+its own archive-bound observations. This is a bounded NA-05a delivery slice;
+its general Blocks/pseudocode source contract, OS floor, desktop entry,
+saved data, physical display/audio providers and additional CPUs remain open.
+
 - [ ] **NA-05a, Linux:** package a relocatable ELF app with its declared
   libraries/resources and desktop entry, pin libc/OS floor, qualify x86-64
   then AArch64 and the advertised display/audio providers.

@@ -20,13 +20,21 @@ enum { MAX_SPRITES = 8 };
 
 static struct arcade_sprite {
     int width, height;
+    int ink_left, ink_top, ink_right, ink_bottom;
     // Twice the pixel center, so images with odd dimensions retain half pixels.
     int64_t x2, y2;
     const unsigned char *pixels;
+    uint64_t generation;
     bool alive;
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
 static unsigned draw_order[MAX_SPRITES], draw_count;
+static uint64_t sprite_generation;
+static struct {
+    unsigned first, second;
+    uint64_t first_generation, second_generation;
+    bool queued;
+} overlap_event;
 static int background = 15;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
@@ -47,10 +55,12 @@ void game_sprite(unsigned slot, int width, int height, const unsigned char *pixe
         fail("Create Arcade sprite");
     }
     sprites[slot] = (struct arcade_sprite){
-        .width = width, .height = height, .pixels = pixels, .alive = true,
-        .x2 = 2 * ((WIDTH - width) / 2) + width,
-        .y2 = 2 * ((HEIGHT - height) / 2) + height
+        .alive = true,
+        .generation = ++sprite_generation,
+        .x2 = 2 * ((WIDTH - width) / 2),
+        .y2 = 2 * ((HEIGHT - height) / 2)
     };
+    game_image(slot, width, height, pixels);
     draw_order[draw_count++] = slot;
 }
 
@@ -61,6 +71,82 @@ void game_destroy(unsigned slot) {
     while (draw_order[index] != slot) index++;
     draw_count--;
     memmove(&draw_order[index], &draw_order[index + 1], (draw_count - index) * sizeof(*draw_order));
+}
+
+void game_image(unsigned slot, int width, int height, const unsigned char *pixels) {
+    struct arcade_sprite *sprite = &sprites[slot];
+    // Changing the image keeps the top-left fixed, as MakeCode does.
+    sprite->x2 += width - sprite->width;
+    sprite->y2 += height - sprite->height;
+    sprite->width = width;
+    sprite->height = height;
+    sprite->pixels = pixels;
+    sprite->ink_left = width;
+    sprite->ink_top = height;
+    sprite->ink_right = -1;
+    sprite->ink_bottom = -1;
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            if (!pixels[y * width + x]) continue;
+            if (x < sprite->ink_left) sprite->ink_left = x;
+            if (x > sprite->ink_right) sprite->ink_right = x;
+            if (y < sprite->ink_top) sprite->ink_top = y;
+            if (y > sprite->ink_bottom) sprite->ink_bottom = y;
+        }
+    }
+}
+
+bool game_overlaps(unsigned first, unsigned second) {
+    const struct arcade_sprite *a = &sprites[first], *b = &sprites[second];
+    if (first == second || !a->alive || !b->alive || a->ink_right < 0 || b->ink_right < 0) return false;
+
+    const int64_t dx2 = (a->x2 - a->width) - (b->x2 - b->width);
+    const int64_t dy2 = (a->y2 - a->height) - (b->y2 - b->height);
+    // PXT first intersects opaque hitboxes in fixed-point coordinates.
+    if (dx2 + 2 * a->ink_left > 2 * b->ink_right || dx2 + 2 * a->ink_right < 2 * b->ink_left ||
+        dy2 + 2 * a->ink_top > 2 * b->ink_bottom || dy2 + 2 * a->ink_bottom < 2 * b->ink_top) return false;
+
+    // Its image overlap operation then truncates the relative offset toward zero.
+    const int dx = (int)(dx2 / 2), dy = (int)(dy2 / 2);
+    for (int y = a->ink_top; y <= a->ink_bottom; y++) {
+        const int by = y + dy;
+        if (by < b->ink_top || by > b->ink_bottom) continue;
+        for (int x = a->ink_left; x <= a->ink_right; x++) {
+            const int bx = x + dx;
+            if (bx >= b->ink_left && bx <= b->ink_right &&
+                a->pixels[y * a->width + x] && b->pixels[by * b->width + bx]) return true;
+        }
+    }
+    return false;
+}
+
+static bool event_pair_overlaps(unsigned first, unsigned second) {
+    if (!sprites[first].alive || !sprites[second].alive) return false;
+    // PXT calls overlapsWith on the most recently created sprite in the pair.
+    for (unsigned index = draw_count; index > 0; index--) {
+        const unsigned slot = draw_order[index - 1];
+        if (slot == first) return game_overlaps(first, second);
+        if (slot == second) return game_overlaps(second, first);
+    }
+    return false;
+}
+
+void game_observe_overlap(unsigned first, unsigned second) {
+    overlap_event.queued = event_pair_overlaps(first, second);
+    if (!overlap_event.queued) return;
+    overlap_event.first = first;
+    overlap_event.second = second;
+    overlap_event.first_generation = sprites[first].generation;
+    overlap_event.second_generation = sprites[second].generation;
+}
+
+bool game_overlap_ready(void) {
+    if (!overlap_event.queued) return false;
+    overlap_event.queued = false;
+    const struct arcade_sprite *first = &sprites[overlap_event.first];
+    const struct arcade_sprite *second = &sprites[overlap_event.second];
+    return first->alive && second->alive && first->generation == overlap_event.first_generation &&
+        second->generation == overlap_event.second_generation;
 }
 
 void game_position(unsigned slot, int x, int y) {
@@ -130,6 +216,14 @@ static void draw(SDL_Renderer *renderer) {
     }
 }
 
+static void update(SDL_Renderer *renderer, uint64_t millis) {
+    arcade_observe_overlap();
+    arcade_tick(millis);
+    draw(renderer);
+    // PXT queues overlap effects after the frame. The next draw presents them.
+    arcade_overlap();
+}
+
 static bool dispatch(void) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -156,8 +250,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
         if (SDL_PushEvent(&edge) != 1) fail("Queue probe key release");
     }
     if (!dispatch()) fail("Probe window closed");
-    arcade_tick(millis);
-    draw(renderer);
+    update(renderer, millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
     if (SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB24, rgb, WIDTH * 3) < 0) fail("Read Arcade frame");
     char path[4096];
@@ -231,8 +324,7 @@ int main(int argc, char **argv) {
     } else {
         const uint64_t start = SDL_GetTicks64();
         while (dispatch()) {
-            arcade_tick(SDL_GetTicks64() - start);
-            draw(renderer);
+            update(renderer, SDL_GetTicks64() - start);
             SDL_RenderPresent(renderer);
             SDL_Delay(16);
         }

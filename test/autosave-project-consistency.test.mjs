@@ -197,7 +197,7 @@ test('negative control: bypassing only loader coordination produces a mixed auto
         unpackLms, setActiveLms, clearActiveLms, runProjectOperation: (_vm, operation) => operation()};
     const uncoordinated = new Function(...Object.keys(dependencies),
         `const announce = detail => ${scopeAfter(source, 'const announce = detail => {')};
-         return async (vm, input, filename) => ${scopeAfter(source, 'const loadProjectFile = async (vm, input, filename) => {')};`)
+         return async (vm, input, filename, options) => ${scopeAfter(source, 'const loadProjectFile = async (vm, input, filename, options) => {')};`)
         (...Object.values(dependencies));
     const incoming = await archive('new');
     f.holdSave = deferred();
@@ -484,7 +484,7 @@ for (const step of ['restorePicoFlashProject', 'applyArtwork', 'clearActiveLms',
         if (step === 'setActiveLms') dependencies.unpackLms = async bytes => ({scratch: bytes});
         const load = new Function(...Object.keys(dependencies),
             `const announce = detail => ${scopeAfter(source, 'const announce = detail => {')};
-             return async (vm, input, filename) => ${scopeAfter(source, 'const loadProjectFile = async (vm, input, filename) => {')};`)
+             return async (vm, input, filename, options) => ${scopeAfter(source, 'const loadProjectFile = async (vm, input, filename, options) => {')};`)
             (...Object.values(dependencies));
         f.setChanged(true);
         f.holdLoad = deferred();
@@ -615,4 +615,29 @@ test('retention keeps the chosen version available to retry when the loader fail
     await f.autosave.restoreVersion(1);
     assert.equal(f.current.targets[0].variables.marker[1], 'old');
     assert.equal((await f.autosave.listVersions()).length, 1, 'retention is reapplied after success');
+});
+
+test('a project guard runs inside the VM queue and can refuse before touching Scratch or sidecars', async t => {
+    const f = await fixture(t);
+    const incoming = await archive('new');
+    const blocked = deferred();
+    const earlier = runProjectOperation(f.vm, () => blocked.promise);
+    let current = true;
+    const calls = [];
+    const wanted = loadProjectFile(f.vm, incoming, 'new.sb3', {beforeCommit () {
+        calls.push(f.current.targets[0].variables.marker[1]);
+        if (!current) throw new DOMException('retired', 'AbortError');
+    }});
+    const rejected = assert.rejects(wanted, {name: 'AbortError'});
+    await Promise.resolve();
+    assert.deepEqual(calls, []);
+    current = false;
+    blocked.resolve();
+    await earlier;
+    await rejected;
+    assert.deepEqual(calls, ['old']);
+    assert.equal(f.loadCalls, 0);
+    assert.equal(JSON.parse(f.storage.getItem('bw-circuit-autosave')).parts[0].id, 'old');
+    await f.load(incoming);
+    assert.equal(f.current.targets[0].variables.marker[1], 'new', 'refusing the guarded load leaves the queue usable');
 });

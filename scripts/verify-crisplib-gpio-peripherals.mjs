@@ -10,9 +10,10 @@ import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {createZ80Adapter} from 'bw-board/z80-adapter.js';
-import {CPM64K} from 'bw-board/z80-machine.js';
-import {extractZ80Machine} from 'bw-board/z80-extract.js';
-import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
+import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
+import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
+import {extract6502Machine} from 'bw-board/m6502-extract.js';
+import {crispBasicZ80MachineConfig} from '../overlay/scratch-gui/src/lib/crisplib-basic-firmware.js';
 import {createEmu8051Adapter} from 'bw-board/emu8051-adapter.js';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js';
@@ -24,13 +25,15 @@ import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 const [profile, path, scenario = 'gpio-peripherals'] = process.argv.slice(2);
 const stc89 = profile === 'stc89';
 const z80 = profile === 'z80';
-const retro = stc89 || z80;
+const viaPreset = {eater: EATER6502, gpascal: GPASCAL}[profile];
+const via = Boolean(viaPreset);
+const retro = stc89 || z80 || via;
 const microbit = profile === 'microbit-v2';
 const stm32 = profile === 'stm32f030' || profile === 'stm32g030';
 assert.ok(path && (retro || microbit || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
     (scenario === 'gpio-peripherals' || ((retro || stm32) && scenario === 'keypad') ||
         (stc89 && ['shift-registers', 'tmp36'].includes(scenario))),
-    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|stm32f030|stm32g030|microbit-v2|stc89|z80 FIRMWARE [keypad|shift-registers|tmp36]');
+    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|stm32f030|stm32g030|microbit-v2|stc89|z80|eater|gpascal FIRMWARE [keypad|shift-registers|tmp36]');
 const pico = profile === 'pico';
 const f030 = profile === 'stm32f030';
 const logic = scenario !== 'keypad';
@@ -42,6 +45,7 @@ const image = retro || stm32 ? {image: new Uint8Array(firmware)} :
     microbit ? labwiredFirmwareImage({text: firmware.toString('utf8')}, 'microbit_v2') :
     pico ? parseUF2(firmware) : {image: parseIntelHex(firmware.toString('utf8'))};
 if (z80) assert.ok(firmware.length > 0 && firmware.length <= 0xff00);
+if (via) assert.equal(firmware.length, 32768);
 if (stc89) parseIntelHex(firmware.toString('utf8'), 8192);
 if (pico) assert.equal(image.base, FLASH_BASE);
 if (stm32) {
@@ -49,15 +53,15 @@ if (stm32) {
     assert.ok(firmware.length <= (f030 ? 16384 : 32768));
 }
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
-const fixtureName = retro ? 'crisplib-' + profile + '-' + scenario + '/circuit.json' : microbit ? 'crisplib-microbit-v2-gpio-peripherals/circuit.json' : stm32 ? `crisplib-${f030 ? 'stm32' : profile}-${scenario}/circuit.json` :
+const fixtureName = retro ? 'crisplib-' + (via ? 'via' : profile) + '-' + scenario + '/circuit.json' : microbit ? 'crisplib-microbit-v2-gpio-peripherals/circuit.json' : stm32 ? `crisplib-${f030 ? 'stm32' : profile}-${scenario}/circuit.json` :
     pico ? 'crisplib-pico-gpio-peripherals/circuit.json' : `crisplib-avr-gpio-peripherals/${profile}.json`;
 const fixture = JSON.parse(await readFile(new URL(fixtureName, root), 'utf8'));
-const controller = stc89 ? 'mcu' : z80 ? 'latch' : microbit ? 'mcu' : stm32 ? 'stm32' : pico ? 'pico' : 'avr';
-const pinFor = number => stc89 ? 'p1.' + number : z80 ? 'q' + number : stm32 ? 'pa' + number : pico ? 'gp' + number :
+const controller = via ? 'via1' : stc89 ? 'mcu' : z80 ? 'latch' : microbit ? 'mcu' : stm32 ? 'stm32' : pico ? 'pico' : 'avr';
+const pinFor = number => via ? 'pb' + number : stc89 ? 'p1.' + number : z80 ? 'q' + number : stm32 ? 'pa' + number : pico ? 'gp' + number :
     number >= 14 ? 'a' + (number - 14) : 'd' + number;
-const load = microbit ? 'p8' : pinFor(retro || stm32 ? 5 : 10);
-const serial = z80 ? 'buffer.1a3' : microbit ? 'p2' : pinFor(stc89 || stm32 ? 7 : 18);
-const clock = microbit ? 'p13' : pinFor(z80 ? 0 : stc89 || stm32 ? 2 : 7);
+const load = microbit ? 'p8' : pinFor(via ? 6 : retro || stm32 ? 5 : 10);
+const serial = z80 ? 'buffer.1a3' : microbit ? 'p2' : pinFor(via || stc89 || stm32 ? 7 : 18);
+const clock = microbit ? 'p13' : pinFor(via || z80 ? 0 : stc89 || stm32 ? 2 : 7);
 const referenceVolts = pico || stm32 || microbit ? 3.3 : 5;
 const warmCodes = referenceVolts === 3.3 ? [232, 233] : [153];
 const coldCode = referenceVolts === 3.3 ? 124 : 82;
@@ -69,28 +73,39 @@ registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 let z80Config;
 if (z80) {
-    const extracted = extractMachine(fixture, {extractZ80Machine});
-    assert.ok(extracted.ok, extracted.reasons.join('; '));
-    assert.deepEqual(extracted.ports, [
+    z80Config = await crispBasicZ80MachineConfig({id: `z80-${scenario}`}, fixture);
+    assert.ok(z80Config, 'The fixture needs 64 KiB of RAM and the CrispLib port map');
+    assert.deepEqual(z80Config.ports, [
         {kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}
     ]);
-    assert.deepEqual(extracted.regions, [
+    assert.deepEqual(z80Config.regions, [
         {kind: 'ram', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}
     ]);
-    z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
 }
+
+let viaConfig;
+if (via) {
+    const {ok, reasons, chips, regions} = extract6502Machine(fixture);
+    assert.ok(ok, reasons.join('; '));
+    assert.deepEqual(chips.find(chip => chip.kind === 'via'), {kind: 'via', name: 'via1', at: 0x6000, span: 0x2000});
+    assert.deepEqual(regions, [{kind: 'ram', start: 0, end: 0x3fff}, {kind: 'rom', start: 0x8000, end: 0xffff}]);
+    // Match the gallery's VIA serial preset for ACK, and its extracted map for Eater.
+    viaConfig = profile === 'gpascal' ? viaPreset : {...viaPreset, chips, regions};
+}
+
+const ground = {part: via ? 'gnd1' : 'GND', terminal: 'gnd'};
 
 async function replay({badInput = false, badMiso = false, shortKey = false, changeInputs = true} = {}) {
     const data = structuredClone(fixture);
     if (badInput) {
         const jumper = data.wires.find(({to}) => to.part === 'inputShift' && to.terminal === 'h');
-        jumper.from = {part: 'GND', terminal: 'gnd'};
+        jumper.from = ground;
     }
     if (badMiso) {
         const miso = data.wires.find(({from, to}) => [from, to]
             .some(end => end.part === 'adc' && end.terminal === 'dout'));
         const side = miso.from.part === 'adc' ? 'from' : 'to';
-        miso[side] = {part: 'GND', terminal: 'gnd'};
+        miso[side] = ground;
     }
     if (shortKey) {
         data.parts.push({id: 'shortKey', kind: 'resistor', x: 700, y: 200, terminals: ['a', 'b'],
@@ -108,11 +123,11 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     const core8051 = stc89 ? await create8051() : null;
     const adapter = labwired?.adapter ?? (stc89 ? createEmu8051Adapter(core8051, {
         fosc: 22118400, part: 'stc89c52rc', mode: 'poll', ports: [1]
-    }) : z80 ? createZ80Adapter({config: z80Config, cpm: {com: image.image}}) : stm32 ? (f030 ? createStm32F0Adapter : createStm32G0Adapter)({program: image.image}) :
+    }) : via ? createM6502Adapter({config: viaConfig, rom: firmware}) : z80 ? createZ80Adapter({config: z80Config, cpm: {com: image.image}}) : stm32 ? (f030 ? createStm32F0Adapter : createStm32G0Adapter)({program: image.image}) :
         pico ? createRp2040jsAdapter() :
         createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: image.image}));
     if (pico) adapter.bootFromFlash(image.image);
-    const rowPins = z80 ? [4, 5, 6, 7] : stm32 || stc89 ? [0, 1, 2, 3] : [2, 3, 4, 5];
+    const rowPins = via || z80 ? [4, 5, 6, 7] : stm32 || stc89 ? [0, 1, 2, 3] : [2, 3, 4, 5];
     const rows = new Set(keypad ? rowPins.map(pinFor) : []);
     const wired = new Set(data.wires.flatMap(({from, to}) => [from, to])
         .filter(end => end.part?.toLowerCase() === controller).map(end => end.terminal.toLowerCase()));
@@ -175,8 +190,11 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
             if (hasShift && latch !== lastLatch) {
                 lastLatch = latch;
                 let lit = 0;
-                for (let bit = 0; bit < 8; bit++)
-                    if (-board.branchCurrent('led' + bit, 'anode') > 0.0005) lit |= 1 << bit;
+                for (let bit = 0; bit < 8; bit++) {
+                    const current = via ? Math.abs(board.branchCurrent('r' + bit, 'a')) :
+                        -board.branchCurrent('led' + bit, 'anode');
+                    if (current > 0.0005) lit |= 1 << bit;
+                }
                 patterns.push([latch, lit]);
                 patternTimes.push(Number(board.getTime()) / 1e6);
             }
@@ -211,7 +229,7 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     }
     const step = microbit ? 2 : 1;
     try {
-        for (let ms = 0; ms < (pico || retro ? 1400 : 450); ms += step) {
+        for (let ms = 0; ms < (via ? 3500 : pico || retro ? 1400 : 450); ms += step) {
             if (labwired) labwired.target.runFor(step * 1_000_000);
             else if (stc89) adapter.runNs(step * 1_000_000);
             else adapter.advanceNs(step * 1_000_000);

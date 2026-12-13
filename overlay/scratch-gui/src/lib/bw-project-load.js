@@ -27,9 +27,10 @@ const announce = detail => {
  * @param {object} vm the scratch-vm instance
  * @param {ArrayBuffer} input the file's bytes
  * @param {string} [filename] the file's name; `.lms` selects the MINDSTORMS unwrapping
+ * @param {Function} [options.beforeCommit] caller guard invoked inside the VM queue, before any project state changes
  * @returns {Promise<void>} resolves once every tab has been told its storage changed
  */
-const loadProjectFile = async (vm, input, filename) => {
+const loadProjectFile = async (vm, input, filename, options) => {
     return runProjectOperation(vm, async () => {
         let rawFile = input;
         let lms = null;
@@ -44,6 +45,7 @@ const loadProjectFile = async (vm, input, filename) => {
             const reason = inspection.reason || inspection.report?.action;
             throw new Error(`Brickwright project state ${inspection.outcome}: ${reason}`);
         }
+        options?.beforeCommit?.();
         const bundle = applyBrickwrightInspection(inspection);
         if (bundle.outcome === 'storage-failed') {
             throw new Error(`Brickwright project state storage failed: ${bundle.reason}`);
