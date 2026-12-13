@@ -2,6 +2,10 @@
 // Copyright (c) 2026 CrispStrobe
 import test from 'node:test';import assert from 'node:assert/strict';import{readFileSync}from'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {queueRobotLabExample, takeRobotLabExample, robotExampleIsCurrent}
+    from '../overlay/scratch-gui/src/lib/robot-lab-events.js';
+const requestHost = body => new Function('takeRobotLabExample', 'robotExampleIsCurrent',
+    `return class {${body}};`)(takeRobotLabExample, robotExampleIsCurrent);
 const source=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx',import.meta.url),'utf8');
 const method=source.slice(source.indexOf('    async openShipped ('),source.indexOf('    /** The gallery uses'));
 const galleryStart = source.indexOf('    async openGalleryExample (');
@@ -478,7 +482,7 @@ for (const outcome of ['compile failed', 'model changed', 'VM changed', 'downloa
         const requestBody = source.slice(requestStart, source.indexOf('\n    /**', requestStart));
         const loaderStart = source.indexOf('    async loadRcxExample (');
         const loaderBody = source.slice(loaderStart, source.indexOf('\n    /**', loaderStart));
-        const request = new Function(`return class {${requestBody}};`)();
+        const request = requestHost(requestBody);
         const loader = new Function('window', 'CustomEvent', `return ({${loaderBody}}).loadRcxExample;`)(
             {dispatchEvent() {}}, class {});
         let compile;
@@ -1063,17 +1067,19 @@ test('a shipped Robot Lab model cannot import its program into a replacement VM'
 });
 
 const requestedExampleStart = source.indexOf('    openRequestedCodeExample =');
-const RequestedExampleHost = new Function(`return class {
-    ${source.slice(requestedExampleStart, source.indexOf('\n    /**', requestedExampleStart))}
-};`)();
+const RequestedExampleHost = requestHost(source.slice(requestedExampleStart, source.indexOf('\n    /**', requestedExampleStart)));
 const guiSource = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-const guiStart = guiSource.indexOf('        const onOpen = event => {\n            const {example, source}');
+const guiStart = guiSource.indexOf('        const onOpen = event => {\n            const detail');
 const guiListener = guiSource.slice(guiStart, guiSource.indexOf('        window.addEventListener(ROBOT_LAB_OPEN_EVENT, onOpen)', guiStart));
-const makeGuiListener = new Function('props', 'setRobotLabWanted', 'robotLabIndex', `${guiListener} return onOpen;`);
+const guiListeners = new Function('props', 'setRobotLabWanted', 'robotLabIndex',
+    'queueRobotLabExample', 'takeRobotLabExample', `const runtime = props.vm?.runtime; ${guiListener} return {onOpen, onError};`);
+const makeGuiListeners = (...args) => guiListeners(...args, queueRobotLabExample, takeRobotLabExample);
+const makeGuiListener = (...args) => makeGuiListeners(...args).onOpen;
 
 for (const paneFirst of [true, false]) {
     test(`a mounted Robot Lab consumes each example once with the ${paneFirst ? 'pane' : 'GUI'} listener first`, async () => {
-        const vm = {runtime: {bwRobotLabCodeExample: {example: 'obsolete'}}};
+        const vm = {runtime: {}};
+        queueRobotLabExample(vm.runtime, {example: 'obsolete'});
         const events = new EventTarget();
         const opened = [];
         const activated = [];
@@ -1302,7 +1308,7 @@ test('opening a Code example leaves a gallery opened during its download visible
     const opening = gate();
     const requestStart = source.indexOf('    openRequestedCodeExample =');
     const requestBody = source.slice(requestStart, source.indexOf('\n    /**', requestStart));
-    const RequestHost = new Function(`return class {${requestBody}};`)();
+    const RequestHost = requestHost(requestBody);
     const p = Object.assign(new RequestHost(), base, {api: {}, props: {...base.props, vm: {runtime: {}}}});
     const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
         () => download.promise, entry => entry.file);
@@ -1590,4 +1596,225 @@ test('a rejected thumbnail cache restore falls back to the draw queue without fo
     pane.thumbQueue.add('beam.dat');
     draw.call(pane);
     assert.equal(updates, 1);
+});
+
+for (const paneFirst of [true, false]) {
+    test(`an acknowledged Robot Lab open stays on Code with the ${paneFirst ? 'pane' : 'GUI'} listener first`, async () => {
+        const vm = {runtime: {}};
+        const host = new EventTarget();
+        const loaded = gate();
+        const result = gate();
+        const activated = [];
+        const wanted = [];
+        let opens = 0;
+        const pane = Object.assign(new RequestedExampleHost(), {
+            api: {}, props: {vm},
+            async openGalleryExample(key, includeProgram, request, {handoff}) {
+                opens++;
+                this.shippedRequest = request;
+                assert.equal(key, 'driving-base.ldr');
+                assert.equal(includeProgram, true);
+                assert.equal(handoff.isCurrent(), true);
+                return loaded.promise;
+            }
+        });
+        const gui = makeGuiListener({vm, onActivateTab: tab => activated.push(tab)}, value => wanted.push(value), 5);
+        for (const listener of paneFirst ? [pane.openRequestedCodeExample, gui] : [gui, pane.openRequestedCodeExample]) {
+            host.addEventListener('bw-open-robot-lab', listener);
+        }
+        const event = new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {
+            example: 'driving-base.ldr', onResult: result.resolve
+        }});
+        assert.equal(host.dispatchEvent(event), false);
+        assert.equal(opens, 1);
+        assert.equal(vm.runtime.bwRobotLabCodeExample, undefined);
+        assert.deepEqual(wanted, [true]);
+        assert.deepEqual(activated, []);
+        loaded.resolve(true);
+        assert.deepEqual(await result.promise, {ok: true});
+        assert.deepEqual(activated, []);
+    });
+}
+
+test('a cold Robot Lab cancels the superseded queued request and claims the latest one after restoration', async () => {
+    const vm = {runtime: {}};
+    const out = [];
+    const gui = makeGuiListener({vm, onActivateTab: () => assert.fail('activated before receipt')}, () => {}, 5);
+    for (const example of ['old.ldr', 'latest.ldr']) {
+        const event = new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {
+            example, onResult: reply => out.push([example, reply])
+        }});
+        gui(event);
+        assert.equal(event.defaultPrevented, true);
+    }
+    const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm}, startingExampleHost: true,
+        async openGalleryExample(key, includeProgram, request) {
+            assert.equal(key, 'latest.ldr');
+            assert.equal(includeProgram, true);
+            this.shippedRequest = request;
+            return true;
+        }});
+    await pane.openRequestedCodeExample();
+    assert.deepEqual(out, [['old.ldr', {ok: false, cancelled: true}]]);
+    pane.startingExampleHost = false;
+    await pane.openRequestedCodeExample();
+    assert.deepEqual(out, [['old.ldr', {ok: false, cancelled: true}], ['latest.ldr', {ok: true}]]);
+});
+
+test('closing the Code picker removes a cold Robot Lab request from the project', () => {
+    const vm = {runtime: {}};
+    const out = [];
+    const controller = new AbortController();
+    const gui = makeGuiListener({vm}, () => {}, 5);
+    gui(new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {
+        example: 'driving-base.ldr', signal: controller.signal, onResult: reply => out.push(reply)
+    }}));
+    controller.abort();
+    assert.equal(vm.runtime.bwRobotLabCodeExample, undefined);
+    assert.deepEqual(out, [{ok: false, cancelled: true}]);
+});
+
+for (const failure of ['GUI chunk', 'simulation import']) {
+    test(`a cold Robot Lab reports a failed ${failure} to Code`, async () => {
+        const vm = {runtime: {}};
+        const result = gate();
+        const gui = makeGuiListeners({vm}, () => {}, 5);
+        const reason = `Unavailable ${failure}`;
+        gui.onOpen(new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {
+            example: 'driving-base.ldr', onResult: result.resolve
+        }}));
+        if (failure === 'GUI chunk') gui.onError({detail: {name: 'Robots', message: reason}});
+        else {
+            const pane = Object.assign(new RequestedExampleHost(), {props: {vm}, exampleHostError: reason});
+            await pane.openRequestedCodeExample();
+        }
+        assert.deepEqual(await result.promise, {ok: false, error: reason});
+        assert.equal(vm.runtime.bwRobotLabCodeExample, undefined);
+    });
+}
+
+for (const cancelledBy of ['Code', 'a replacement scene']) {
+    test(`cancellation by ${cancelledBy} settles a running handoff once while the old load drains`, async () => {
+        const controller = new AbortController();
+        const loading = gate();
+        const replies = [];
+        const pane = Object.assign(new RequestedExampleHost(), {api: {}, props: {vm: {runtime: {}}},
+            openGalleryExample(_key, _program, request) {
+                this.shippedRequest = request;
+                return loading.promise;
+            },
+            setState: () => assert.fail('cancelled request reported an error')});
+        const opening = pane.openRequestedCodeExample({detail: {
+            example: 'driving-base.ldr', signal: controller.signal, onResult: reply => replies.push(reply)
+        }});
+        (cancelledBy === 'Code' ? controller : pane.shippedRequest).abort();
+        assert.deepEqual(replies, [{ok: false, cancelled: true}]);
+        loading.reject(new Error('Late failure'));
+        await opening;
+        assert.equal(replies.length, 1);
+    });
+}
+
+for (const outcome of ['cancelled during preparation', 'scene refused']) {
+    test(`Code handoff preserves the active scene when the candidate is ${outcome}`, async () => {
+        const openText = paneMethod('async openText (', '\n    /**');
+        const preparing = gate();
+        const catalogue = gate();
+        const signal = new AbortController();
+        const session = {};
+        const pane = {
+            shippedRequest: signal, session, state: {status: 'ready', route: 'scratch'},
+            rememberMeasurementHistory () {},
+            measurementModels: new Map(),
+            clearReplay: () => assert.fail('replaced the old replay'),
+            teardown: () => assert.fail('disposed the active scene'),
+            setState: applyState, t: (_key, {error}) => error,
+            lib: {
+                catalogFor () { preparing.resolve(); return catalogue.promise; },
+                prepareModel () {
+                    assert.equal(outcome, 'scene refused');
+                    return {mechanism: null, issues: [{message: 'Invalid model'}]};
+                },
+                SimSession: {fromText: () => assert.fail('refused scene reached the physics worker')}
+            }
+        };
+        const opening = openText.call(pane, 'replacement', 'replacement.ldr', 'replacement.ldr', {
+            shippedRequest: signal, handoff: {isCurrent: () => !signal.signal.aborted}
+        });
+        await preparing.promise;
+        assert.equal(pane.state.status, 'ready');
+        if (outcome === 'cancelled during preparation') signal.abort();
+        catalogue.resolve();
+        assert.equal(Boolean(await opening), false);
+        assert.equal(pane.session, session);
+        assert.equal(pane.state.status, 'ready');
+        if (outcome === 'scene refused') assert.equal(pane.state.message, 'Invalid model');
+    });
+}
+
+for (const canSend of [true, false]) {
+    test(`a Code gallery RCX load ${canSend ? 'publishes source after download' : 'leaves the draft alone on download failure'}`, async () => {
+        const loadRcxExample = paneMethod('async loadRcxExample (', '\n    /**', {
+            window: {dispatchEvent: () => assert.fail('source published before RCX download')}, CustomEvent: class {}
+        });
+        const order = [];
+        const pane = {
+            lib: {selectRcxTarget: () => order.push('target')},
+            props: {vm: {runtime: {
+                async nqcCompile () { order.push('compile'); return {ok: true, bytes: Uint8Array.of(1)}; },
+                async rcxDownload () { order.push('download'); return {ok: canSend, log: 'Download failed'}; }
+            }}},
+            setState: ({message}) => order.push(message),
+            t: (_key, {error}) => error
+        };
+        assert.equal(await loadRcxExample.call(pane, 'task main() {}', () => true, async () => {
+            order.push('source');
+            return true;
+        }), canSend);
+        assert.deepEqual(order, ['compile', 'target', 'download', canSend ? 'source' : 'Download failed']);
+    });
+}
+
+test('a queued Code example prepares the Robot Lab tab without switching away from Code', () => {
+    const tab = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/robot-lab-tab.jsx', import.meta.url), 'utf8');
+    const constructor = scopeAfter(tab, '    constructor (props)');
+    const onOpen = scopeAfter(tab, '    onOpen (event)');
+    const take = scopeAfter(tab, '    take ()');
+    const events = [];
+    const Tab = new Function('Component', 'robotExampleIsCurrent', 'window', `return class extends Component {
+        constructor (props) ${constructor}
+        onOpen (event) ${onOpen}
+        take () ${take}
+        onRelease () {}
+    };`)(class {
+        constructor (props) { this.props = props; }
+        setState (change) { Object.assign(this.state, change); }
+    }, robotExampleIsCurrent, {dispatchEvent: event => events.push(event)});
+    const vm = {runtime: {}};
+    const detail = {example: 'driving-base.ldr', onResult () {}};
+    queueRobotLabExample(vm.runtime, detail);
+    const cold = new Tab({vm, isVisible: false, tabIndex: 5});
+    assert.equal(cold.state.opened, true);
+    const warm = new Tab({vm: {runtime: {}}, isVisible: false, tabIndex: 5});
+    warm.onOpen({detail: {...detail, isCurrent: () => false}});
+    assert.equal(warm.state.opened, false);
+    warm.onOpen({detail});
+    assert.equal(warm.state.opened, true);
+    assert.deepEqual(events, []);
+    warm.onOpen({});
+    assert.equal(events.at(-1).detail.index, 5);
+});
+
+test('Code recipes choose their shipped Blocks route instead of inheriting a previous firmware session', async () => {
+    const {p} = make();
+    p.state.route = 'firmware';
+    p.openGalleryExample = paneMethod('async openGalleryExample (', '    closeExamples ()', {modelKey: entry => entry.file});
+    p.openShipped = async (_key, {route, handoff}) => {
+        assert.equal(route, 'scratch');
+        assert.equal(handoff.isCurrent(), true);
+        return true;
+    };
+    assert.equal(await p.openGalleryExample('example.ldr', true, new AbortController(), {
+        closeGallery: false, handoff: {isCurrent: () => true}
+    }), true);
 });

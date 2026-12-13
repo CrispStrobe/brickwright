@@ -1,5 +1,6 @@
 import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE, machineScreenFace, placeClear,
     placeMachineScreen} from '../../lib/controller-machine-faces.js';
+import {ROBOT_LAB_EVENTS, queueRobotLabExample, takeRobotLabExample} from '../../lib/robot-lab-events.js';
 import {createDisplayStore} from '../../lib/screen-session.js';
 import {createKim1PascalWorksheet, prepareKim1WorksheetTerminal} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
@@ -178,11 +179,11 @@ const FPGA_BUILT = process.env.BW_ENABLE_FPGA;
 const robotLabTabIndex = showFpgaTab => (showFpgaTab ? 6 : 5);
 // The tab component itself loads when the Robot Lab is first wanted (shown, or asked for by
 // the SPIKE arena's "Open in Robot Lab"), not with the first load: eager, it pushed the 8086
-// benchmark's P17 initial JavaScript over its budget (PR #1097). 'bw-open-robot-lab' is
-// ROBOT_LAB_EVENTS.open (lib/robot-lab-events.js), spelled out so that module stays lazy too.
+// benchmark's P17 initial JavaScript over its budget (PR #1097). The event and queue
+// helpers are small and do not load the simulation.
 const RobotLabTab = React.lazy(() =>
     import(/* webpackChunkName: "bw-robotlab-tab" */ '../tw-pseudocode/robot-lab-tab.jsx'));
-const ROBOT_LAB_OPEN_EVENT = 'bw-open-robot-lab';
+const ROBOT_LAB_OPEN_EVENT = ROBOT_LAB_EVENTS.open;
 // A persistent element that holds one surface (CAD, Robot Lab) while it moves
 // between its tab and the right pane.
 const createSurfaceHost = name => {
@@ -385,14 +386,28 @@ const GUIComponent = props => {
     }, [showCad, props.activeTabIndex, props.onActivateTab, cadTabIndex, robotLabIndex]);
     if (!robotLabWanted && !fpgaLayoutChanging && props.activeTabIndex === robotLabIndex) setRobotLabWanted(true);
     React.useEffect(() => {
+        const runtime = props.vm?.runtime;
         const onOpen = event => {
-            const {example, source} = event.detail || {};
-            if (example && !event.defaultPrevented && props.vm?.runtime) props.vm.runtime.bwRobotLabCodeExample = {example, source};
+            const detail = event.detail;
+            if (detail?.example && !event.defaultPrevented) {
+                if (detail.onResult) event.preventDefault();
+                if (!queueRobotLabExample(runtime, detail)) return;
+            }
             setRobotLabWanted(true);
-            if (props.onActivateTab) props.onActivateTab(robotLabIndex);
+            if (!detail?.onResult) props.onActivateTab?.(robotLabIndex);
+        };
+        const onError = event => {
+            if (event.detail?.name === 'Robots') {
+                takeRobotLabExample(runtime)?.onResult?.({ok: false, error: event.detail.message});
+            }
         };
         window.addEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
-        return () => window.removeEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
+        window.addEventListener('bw-editor-error', onError);
+        return () => {
+            window.removeEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
+            window.removeEventListener('bw-editor-error', onError);
+            takeRobotLabExample(runtime)?.onResult?.({ok: false, cancelled: true});
+        };
     }, [props.onActivateTab, props.vm, robotLabIndex]);
     const chooseStarter = React.useCallback(journey => {
         setStarterBusy(true);

@@ -9,6 +9,7 @@
   "code-ide-session.test.mjs",
   "connection-modal-attribution.test.mjs",
   "cp1-controller-widget.test.mjs",
+  "crisplib-circuit-package.test.mjs",
   "gearmotor-slug-closeout.test.mjs",
   "i8086-absent-hardware.test.mjs",
   "i8086-pseudocode-examples.test.mjs",
@@ -56,5 +57,6 @@
   "code-example-route-regressions.test.mjs",
   "code-example-selection-handoff.test.mjs",
   "code-example-target-routing.test.mjs",
+  "robot-lab-example-preparation.test.mjs",
   "circuit-machine-switch.test.mjs"
 ]

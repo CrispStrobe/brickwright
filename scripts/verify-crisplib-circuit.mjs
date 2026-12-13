@@ -269,7 +269,12 @@ if (process.env.CRISPLIB_CHECK_API_DOCS && process.env.CRISPLIB_SDK_DIR) {
                 assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
                 assert.equal(result.released, true);
                 assert.doesNotMatch(result.text, /FAILED|ERROR/);
-                if (device === 'hd44780') assert.equal(result.display.row1, 'CRISP');
+                if (device === 'hd44780') assert.deepEqual(result.display, {row1: 'CRISP', row2: 'OK', on: true});
+                if (device === 'motor') {
+                    assert.ok(result.maxVelocity > 1, JSON.stringify(result));
+                    assert.equal(result.safeDirection, true);
+                    assert.equal(result.elapsedMs, 250);
+                }
             });
         }
     }

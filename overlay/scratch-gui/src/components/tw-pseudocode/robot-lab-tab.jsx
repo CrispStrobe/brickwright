@@ -26,7 +26,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {pickLocale, browserLocale} from '../../lib/bw-i18n.js';
-import {ROBOT_LAB_EVENTS} from '../../lib/robot-lab-events.js';
+import {ROBOT_LAB_EVENTS, robotExampleIsCurrent} from '../../lib/robot-lab-events.js';
 
 const SimLabPane = React.lazy(() => import(/* webpackChunkName: "bw-robot-lab" */ './sim-lab-pane.jsx'));
 
@@ -47,7 +47,7 @@ class RobotLabTab extends React.Component {
     constructor (props) {
         super(props);
         // opened: shown at least once (the pane then stays mounted); released: the arena has the hub.
-        this.state = {opened: Boolean(props.isVisible), released: false};
+        this.state = {opened: Boolean(props.isVisible || props.vm?.runtime?.bwRobotLabCodeExample), released: false};
         this.onOpen = this.onOpen.bind(this);
         this.onRelease = this.onRelease.bind(this);
     }
@@ -72,9 +72,12 @@ class RobotLabTab extends React.Component {
     }
 
     /** "Open in Robot Lab" (the arena) or any other surface: show this tab, which takes the hub. */
-    onOpen () {
+    onOpen (event) {
+        if (event.detail?.example && !robotExampleIsCurrent(event.detail)) return;
         this.take();
-        window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {index: this.props.tabIndex}}));
+        if (!event.detail?.onResult) {
+            window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {index: this.props.tabIndex}}));
+        }
     }
 
     onRelease () {

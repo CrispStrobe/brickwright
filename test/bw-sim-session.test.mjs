@@ -128,3 +128,20 @@ test('cold Axis Plotter closure resolves every primitive directly without specul
     assert.ok(asked.includes('static/ldraw/ldraw-lock.json'));
     for (const part of model.parts) assert.ok(flattenPart(part.part, closure.read).files.length);
 });
+
+test('a prepared Robot Lab example builds a working scene with its linked mat', async () => {
+    const text = await shippedModel();
+    const prepared = prepareModel(text, CATALOG, {mat: 'wall'});
+    assert.ok(prepared.mechanism);
+    const {session, model, runModel} = await SimSession.fromText(text, {
+        hubState: new VirtualSpikeHubState(), catalog: CATALOG, mat: 'wall', prepared
+    });
+    try {
+        assert.equal(model, prepared.model);
+        assert.equal(runModel, prepared.runModel);
+        assert.equal(session.mat, 'wall');
+        assert.ok(session.viewSnapshot().bodies.length);
+    } finally {
+        session.dispose();
+    }
+});
