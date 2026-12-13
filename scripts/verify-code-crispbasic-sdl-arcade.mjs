@@ -10,6 +10,7 @@ try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1600, height: 980}, serviceWorkers: 'block'});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete','1'));
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     assert.equal(await page.evaluate(() => crossOriginIsolated), true);
@@ -21,6 +22,8 @@ try {
     const picker = page.getByTestId('bw-code-examples-picker');
     await picker.getByRole('button', {name: 'Move a pixel with the Arcade controls', exact: true}).click();
     await picker.waitFor({state: 'hidden'});
+    const runOptions = page.getByTestId('bw-code-primary-run-options');
+    assert.equal(await runOptions.inputValue(), 'bw-basic-run-sdl-arcade');
     // Start near both boundaries to verify wrapping with one press at each edge.
     await typeIntoEditor(page, [
         'VDU 23,22,160;120;8,8,16,128',
@@ -38,7 +41,7 @@ try {
         'UNTIL FALSE'
     ].join('\n'));
     const action = page.getByTestId('bw-basic-run-sdl-arcade');
-    await page.getByTestId('bw-code-primary-run-options').selectOption('bw-basic-run-sdl-arcade');
+    await runOptions.selectOption('bw-basic-run-sdl-arcade');
     await action.click();
     const outer = page.frameLocator('[data-testid="bw-controller-code-display"]');
     const nested = outer.frameLocator('iframe[title="CrispBASIC SDL display"]');
