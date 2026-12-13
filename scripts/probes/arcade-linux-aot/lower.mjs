@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createRequire} from 'node:module';
 import {arcadeValues} from './lower-values.mjs';
+import {lowerArcadeTilemap, paletteIndex} from './lower-tilemap.mjs';
 
 const requireGui = createRequire(new URL('../../../packages/scratch-gui/package.json', import.meta.url));
 const ts = requireGui('typescript');
@@ -61,26 +62,32 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     let overlap;
     const overlapAliases = new Map();
     const globals = new Map();
+    const tilemaps = new Map();
+    const mapDefinitions = [];
     const functions = new Map();
-    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
+    const reserved = new Set(['scene', 'sprites', 'controller', 'music', 'game', 'img', 'hex', 'tiles', 'TileScale', 'SpriteKind', 'SpriteFlag', 'ControllerButtonEvent', 'BackgroundAlignment']);
     const values = arcadeValues(ts, file, refuse, reserved, spriteOverlap);
     const located = (node, statement) => `#line ${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1} ${JSON.stringify(filename)}\n${statement}`;
     const integerExpression = (node, scope) => values.requireType(node, values.expression(node, scope), 'number');
     const sprites = new Map();
-    const imageCall = (image, runtime, slot, suffix = []) => {
+    const literalImage = (image, maxWidth, maxHeight) => {
         if (!ts.isTaggedTemplateExpression(image) || name(image.tag) !== 'img' ||
             !ts.isNoSubstitutionTemplateLiteral(image.template)) {
             refuse(image, 'Expected a literal Arcade img image.');
         }
         const rows = image.template.text.trim().split(/\r?\n/).map(row => row.replace(/\s/g, ''));
         const width = rows[0].length;
-        const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
-        const [maxWidth, maxHeight] = backdrop ? [160, 120] : [16, 16];
         if (!width || width > maxWidth || rows.length > maxHeight ||
             rows.some(row => row.length !== width || !/^[.0-9a-f]+$/i.test(row))) {
             refuse(image, `Expected a rectangular Arcade image up to ${maxWidth} × ${maxHeight} pixels.`);
         }
-        const pixelValues = row => Array.from(row, pixel => pixel === '.' ? 0 : parseInt(pixel, 16)).join(', ');
+        return rows;
+    };
+    const imageCall = (image, runtime, slot, suffix = []) => {
+        const backdrop = runtime === 'game_backdrop' || runtime === 'game_parallax';
+        const rows = literalImage(image, backdrop ? 160 : 16, backdrop ? 120 : 16);
+        const width = rows[0].length;
+        const pixelValues = row => Array.from(row, paletteIndex).join(', ');
         const pixels = backdrop ? '\n    ' + rows.map(pixelValues).join(',\n    ') + '\n' : pixelValues(rows.join(''));
         const args = slot === undefined ? [width, rows.length] : [slot, width, rows.length];
         return body([`static const unsigned char pixels[] = {${pixels}};`,
@@ -118,8 +125,32 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         if (target?.member !== 'z') return null;
         return `game_z(${target.slot}, ${integerExpression(operation.right, scope)});`;
     };
+    const createTilemap = form => {
+        if (mapDefinitions.length === 8) refuse(form, 'This probe supports up to eight literal tilemaps.');
+        const map = lowerArcadeTilemap(ts, form, mapDefinitions.length, {name, call, refuse, literalImage});
+        mapDefinitions.push(map);
+        return map;
+    };
     const visualCall = (form, scope) => {
         const api = name(form.expression);
+        if (api === 'tiles.setCurrentTilemap' || api === 'tiles.setTilemap') {
+            const [map] = call(form, 1);
+            if (map.kind === ts.SyntaxKind.NullKeyword) return 'game_set_tilemap(0);';
+            const reference = ts.isIdentifier(map) ? tilemaps.get(map.text) : createTilemap(map);
+            if (!reference) refuse(map, 'Expected a declared Arcade tilemap.');
+            reference.used = true;
+            return `game_set_tilemap(&${reference.symbol});`;
+        }
+        if (api === 'tiles.placeOnTile') {
+            const [sprite, location] = call(form, 2);
+            const slot = ts.isIdentifier(sprite) ? spriteSlot(sprite.text) : undefined;
+            if (slot === undefined) refuse(sprite, 'Expected a named Arcade sprite to place on a tile.');
+            if (!ts.isCallExpression(location) || name(location.expression) !== 'tiles.getTileLocation') {
+                refuse(location, 'Expected tiles.getTileLocation with a column and row.');
+            }
+            const [column, row] = call(location, 2);
+            return `game_place_on_tile(${slot}, ${integerExpression(column, scope)}, ${integerExpression(row, scope)});`;
+        }
         if (api === 'scene.setBackgroundColor') {
             const [color] = call(form, 1);
             return `game_background(${integer(color, 0, 15)});`;
@@ -177,6 +208,19 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         }
         if (ts.isVariableStatement(statement)) {
             const [declaration] = statement.declarationList.declarations;
+            const initializer = declaration.initializer;
+            if (initializer && ts.isCallExpression(initializer) && name(initializer.expression) === 'tiles.createTilemap') {
+                if (statement.modifiers || !(statement.declarationList.flags & ts.NodeFlags.Const) ||
+                    statement.declarationList.declarations.length !== 1 || !ts.isIdentifier(declaration.name) ||
+                    (declaration.type && name(declaration.type) !== 'tiles.TileMapData') ||
+                    reserved.has(declaration.name.text) || globals.has(declaration.name.text)) {
+                    refuse(statement, 'Declare each named tilemap in its own const statement.');
+                }
+                const mapName = declaration.name.text;
+                tilemaps.set(mapName, createTilemap(initializer));
+                reserved.add(mapName);
+                continue;
+            }
             const initializesSprite = declaration.initializer && ts.isCallExpression(declaration.initializer) &&
                 name(declaration.initializer.expression) === 'sprites.create';
             if (!initializesSprite) {
@@ -370,7 +414,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
         observeOverlap = [`game_observe_overlap(${slots.join(', ')});`];
         event = [`if (game_overlap_ready()) ${body(effects)}`];
     }
-    return ['#include "host.h"\n#include "values.h"', ...declared, ...procedures, functionCode('arcade_start', start),
+    return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
+        ...declared, ...procedures, functionCode('arcade_start', start),
         `void arcade_tick(uint64_t millis) ${body(ticks.length ? ticks : ['(void)millis;'])}`,
         functionCode('arcade_observe_overlap', observeOverlap), functionCode('arcade_overlap', event), ...pressed
     ].join('\n\n') + '\n';

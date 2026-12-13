@@ -15,6 +15,19 @@ enum arcade_alignment {
     ARCADE_ALIGN_LEFT, ARCADE_ALIGN_RIGHT, ARCADE_ALIGN_TOP, ARCADE_ALIGN_BOTTOM, ARCADE_ALIGN_CENTER
 };
 
+struct arcade_tile_image {
+    int width, height;
+    const unsigned char *pixels;
+};
+
+struct arcade_tilemap {
+    int width, height, size;
+    const unsigned char *cells;
+    const struct arcade_tile_image *images;
+};
+
+void game_set_tilemap(const struct arcade_tilemap *map);
+void game_place_on_tile(unsigned slot, int32_t column, int32_t row);
 void game_camera_at(int32_t x, int32_t y);
 void game_camera_follow(int slot);
 void game_parallax(int width, int height, const unsigned char *pixels, int32_t distance,
