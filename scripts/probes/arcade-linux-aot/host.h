@@ -47,6 +47,7 @@ bool game_overlap_ready(void);
 void game_position(unsigned slot, int x, int y);
 void game_move(unsigned slot, int dx, int dy);
 void game_tone(int hz, int milliseconds);
+uint64_t game_runtime_ms(void);
 
 void arcade_start(void);
 void arcade_tick(uint64_t millis);

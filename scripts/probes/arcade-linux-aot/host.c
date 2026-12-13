@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = 48000 };
+enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = 48000, FRAME_PERIOD_MS = 20 };
 
 static const uint32_t palette[] = {
     0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
@@ -59,6 +59,7 @@ static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
+static uint64_t frame_millis;
 
 static void fail(const char *action) {
     fprintf(stderr, "%s: %s\n", action, SDL_GetError());
@@ -528,7 +529,12 @@ static void draw(SDL_Renderer *renderer) {
     if (draw_map) draw_tilemap(renderer);
 }
 
+uint64_t game_runtime_ms(void) {
+    return frame_millis;
+}
+
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    frame_millis = millis;
     if (tilemap) {
         for (unsigned index = 0; index < draw_count; index++) {
             struct arcade_sprite *sprite = &sprites[creation_order[index]];
@@ -683,9 +689,11 @@ int main(int argc, char **argv) {
     } else {
         const uint64_t start = SDL_GetTicks64();
         while (dispatch()) {
-            update(renderer, SDL_GetTicks64() - start);
+            const uint64_t frame_start = SDL_GetTicks64();
+            update(renderer, frame_start - start);
             SDL_RenderPresent(renderer);
-            SDL_Delay(16);
+            const uint64_t spent = SDL_GetTicks64() - frame_start;
+            SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);
         }
     }
 

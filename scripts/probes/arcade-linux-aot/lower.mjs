@@ -58,6 +58,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     const start = [];
     const handlers = new Map();
     const intervals = [];
+    const updates = [];
     let layerCount = 0;
     let overlap, wallHandler, wallLocation;
     const callbackSprites = new Map();
@@ -121,6 +122,10 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             return null;
         }
         const api = name(form.expression);
+        if (api === 'game.runtime') {
+            call(form, 0);
+            return {type: 'number', code: 'arcade_checked_number(game_runtime_ms(), __FILE__, __LINE__)'};
+        }
         const button = api.endsWith('.isPressed') ? BUTTONS.get(api.slice(0, -'.isPressed'.length)) : undefined;
         if (button) {
             call(form, 0);
@@ -293,6 +298,11 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             if (!edge) refuse(alignment, 'Expected an Arcade background alignment.');
             start.push(located(statement, imageCall(image, 'game_parallax', undefined, [amount, edge])));
             layerCount++;
+        } else if (api === 'game.onUpdate') {
+            const [callback] = call(form, 1);
+            if (updates.length === 8) refuse(form, 'This probe supports up to eight frame callbacks.');
+            if (!syncCallback(callback)) refuse(callback, 'Expected a synchronous, parameterless frame callback.');
+            updates.push(callback.body);
         } else if (api === 'game.onUpdateInterval') {
             const [period, callback] = call(form, 2);
             if (intervals.length === 8) refuse(form, 'This probe supports up to eight periodic callbacks.');
@@ -418,6 +428,8 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
             ...statements(block, new Map(globals), true)
         ])}`];
     });
+    const updateCalls = updates.map(block => body(statements(block, new Map(globals), true)));
+    const frame = [...(ticks.length ? ticks : ['(void)millis;']), ...updateCalls];
     const controllerHandlers = [...BUTTONS.values()].flatMap(button => [button, button + '_released'])
         .map(event => functionCode('arcade_' + event,
             handlers.has(event) ? statements(handlers.get(event), new Map(globals), true, true) : []));
@@ -467,7 +479,7 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
     }
     return ['#include "host.h"\n#include "values.h"', ...mapDefinitions.filter(map => map.used).flatMap(map => map.declarations),
         ...declared, ...procedures, functionCode('arcade_start', start),
-        `void arcade_tick(uint64_t millis) ${body(ticks.length ? ticks : ['(void)millis;'])}`,
+        `void arcade_tick(uint64_t millis) ${body(frame)}`,
         functionCode('arcade_observe_overlap', observeOverlap), functionCode('arcade_overlap', event),
         `void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row) ${body(wall)}`, ...controllerHandlers
     ].join('\n\n') + '\n';

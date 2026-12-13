@@ -337,3 +337,19 @@ test('controller events retain their edge and held-state queries in generated C'
     assert.throws(() => lowerArcadeProbe(controllerSource.replace('controller.up.isPressed()', 'controller.up.isPressed(1)'),
         'controller-game.ts'), /controller-game\.ts:\d+:\d+ Expected an Arcade call with 0 argument/);
 });
+
+test('Arcade intervals precede frame callbacks and frame callbacks keep registration order', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/frame-update-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'frame-update-game.ts');
+    const tick = result.split('void arcade_tick(uint64_t millis)')[1].split('void arcade_observe_overlap')[0];
+    assert.match(tick, /next_interval_0[\s\S]*?game_move\(0,[^;]*, 0\);[\s\S]*?game_move\(0, 0, 1\);/);
+    assert.match(tick, /arcade_checked_number\(game_runtime_ms\(\), __FILE__, __LINE__\)/);
+    assert.match(result.split('void arcade_tick')[0], /game_runtime_ms\(\)/);
+    const tooMany = 'game.onUpdate(function () {})\n'.repeat(9);
+    assert.throws(() => lowerArcadeProbe(tooMany, 'frame-update-game.ts'),
+        /frame-update-game\.ts:9:1 This probe supports up to eight frame callbacks/);
+    assert.throws(() => lowerArcadeProbe('game.onUpdate((elapsed) => {})', 'frame-update-game.ts'),
+        /frame-update-game\.ts:1:15 Expected a synchronous, parameterless frame callback/);
+    assert.throws(() => lowerArcadeProbe('let time = game.runtime(1)', 'frame-update-game.ts'),
+        /frame-update-game\.ts:1:12 Expected an Arcade call with 0 argument/);
+});

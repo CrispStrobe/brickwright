@@ -132,6 +132,26 @@ uses SDL's monotonic clock. For deterministic runs, `--probe DIR wait=150
 right wait=200` advances the clock and sends input through SDL events. Each
 action saves one frame in an existing output directory.
 
+### Per-frame callbacks and the scene clock
+
+The [frame update fixture](../scripts/probes/arcade-linux-aot/frame-update-game.ts)
+uses two synchronous `game.onUpdate` callbacks and a periodic callback.
+Periodic callbacks run first. Frame callbacks then run in registration order,
+before camera update and rendering. `game.runtime()` reads the scene's
+latest frame time, starting at zero. The SDL loop targets one frame per
+20 ms and runs each callback once when a frame is late.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-frame-updates updates
+```
+
+The verifier samples between the pinned simulator's frame edges and checks
+sprite poses and all 160 × 120 pixels. A separate five-second delay in the
+Linux replay checks that missed frames and intervals do not fire in a burst.
+The probe accepts up to eight synchronous, parameterless frame callbacks
+registered at startup.
+
+
 ## Sprite lifetime and layering
 
 The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)

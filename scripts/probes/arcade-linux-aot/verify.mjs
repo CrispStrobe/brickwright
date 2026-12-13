@@ -55,6 +55,12 @@ const fixtures = {
         filename: 'tilemap-game.ts',
         commands: ['right', 'left', 'a', 'a', 'a']
     },
+    updates: {
+        filename: 'frame-update-game.ts',
+        commands: Array(7).fill('wait=20'),
+        expected: [[36, 61, 0], [37, 62, 0], [41, 63, 0], [42, 66, 0],
+            [46, 69, 0], [47, 72, 0], [51, 75, 0], [52, 78, 0]]
+    },
     controller: {
         filename: 'controller-game.ts',
         commands: ['+up', '+b', 'wait=50', '-b', '-up', 'down', 'a', 'left', 'right', 'b'],
@@ -80,6 +86,7 @@ const camera = fixture === 'camera';
 const tilemap = fixture === 'tilemap';
 const walls = fixture === 'walls';
 const controller = fixture === 'controller';
+const updates = fixture === 'updates';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -192,6 +199,11 @@ if (lifetime) {
         assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
         assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
     }
+} else if (updates) {
+    const delayedDir = join(work, 'late-updates');
+    await mkdir(delayedDir);
+    const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
+    assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
 } else if (controller) {
     const duplicateDir = join(work, 'duplicate-input');
     await mkdir(duplicateDir);
@@ -245,10 +257,13 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = events || phase ? 100 : 20;
+const fps = updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (events) {
+if (updates) {
+    // The pinned simulator starts at t=0. Sample between its 20 ms frames.
+    anchors.push(...commands.map((_, index) => 2 * (index + 1)));
+} else if (events) {
     for (const [k, button] of [[10, 'right'], [40, 'left'], [55, 'A'], [80, 'right']]) {
         edges.set(k, {button, down: true});
         edges.set(k + 1, {button, down: false});
@@ -359,5 +374,6 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags',
     camera: 'camera follow, parallax and screen-relative sprites',
     tilemap: 'tilemaps, sprite placement and camera bounds',
-    walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords'};
+    walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
+    updates: 'frame callbacks and the scene clock'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);
