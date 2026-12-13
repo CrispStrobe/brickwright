@@ -102,6 +102,19 @@ The export menu shows the firmware recipes that match the board in the
 open circuit. An export without an open circuit includes the tested
 reference schematic for the selected recipe.
 
+STC89 recipes cover the button and LED, L293D motor, shift registers
+and digit, TMP36, and keypad. They build Intel HEX with SDCC and check
+the STC89C52RC's 8 KiB flash limit. Z80 recipes cover the L293D, combined shift/ADC
+fixture, and keypad. They build CP/M COM files with ACK. The Circuit
+loader verifies 64 KiB of wired RAM and the latch at port 0x40. The
+shift/ADC and keypad recipes also require an input buffer at port 0x41.
+
+Edited programs for all eight STC89 and Z80 recipes built from their
+extracted ZIPs and passed the result importer. The five shift/ADC and
+keypad fixtures replayed the edited programs in the wired simulator,
+including live input changes and injected faults. The five default
+fixture builds reproduced all 25 gallery images byte for byte.
+
 The result picker belongs to the project and draft that opened it. A
 result returned after switching projects is discarded. Stopping an
 import during validation leaves the previously attached firmware and

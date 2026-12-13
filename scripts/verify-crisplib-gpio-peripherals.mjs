@@ -10,9 +10,7 @@ import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {createZ80Adapter} from 'bw-board/z80-adapter.js';
-import {CPM64K} from 'bw-board/z80-machine.js';
-import {extractZ80Machine} from 'bw-board/z80-extract.js';
-import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
+import {crispBasicZ80MachineConfig} from '../overlay/scratch-gui/src/lib/crisplib-basic-firmware.js';
 import {createEmu8051Adapter} from 'bw-board/emu8051-adapter.js';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js';
@@ -69,15 +67,14 @@ registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 let z80Config;
 if (z80) {
-    const extracted = extractMachine(fixture, {extractZ80Machine});
-    assert.ok(extracted.ok, extracted.reasons.join('; '));
-    assert.deepEqual(extracted.ports, [
+    z80Config = await crispBasicZ80MachineConfig({id: `z80-${scenario}`}, fixture);
+    assert.ok(z80Config, 'The fixture needs 64 KiB of RAM and the CrispLib port map');
+    assert.deepEqual(z80Config.ports, [
         {kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}
     ]);
-    assert.deepEqual(extracted.regions, [
+    assert.deepEqual(z80Config.regions, [
         {kind: 'ram', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}
     ]);
-    z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
 }
 
 async function replay({badInput = false, badMiso = false, shortKey = false, changeInputs = true} = {}) {

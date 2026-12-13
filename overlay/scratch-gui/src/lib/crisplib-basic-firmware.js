@@ -9,6 +9,7 @@ const deviceFor = profile => ({
     'microbit-v2': 'microbit',
     atmega328p: profile.id.startsWith('avr-nano-') ? 'arduino-nano' : 'arduino-uno',
     w65c22: 'w65c02',
+    stc89: 'stc89c52rc',
     'z80-latch': 'z80'
 })[profile.group];
 
@@ -107,8 +108,25 @@ const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Na
         fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
     })));
 
+const stc89Profiles = [
+    ['button-led', 'Button and LED', 'Taster und LED', 'gpio-motor'],
+    ['l293d', 'L293D motor', 'L293D-Motor', 'gpio-motor'],
+    ['shift-registers', 'Shift registers and seven-segment digit', 'Schieberegister und Siebensegmentanzeige'],
+    ['tmp36', 'TMP36 temperature', 'TMP36-Temperatur'],
+    ['keypad', '4×4 keypad', '4×4-Tastenfeld']
+].map(([scenario, label, labelDe, provider = scenario]) => ({
+    id: `stc89-${scenario}`, group: 'stc89', label: `STC89 · ${label}`, labelDe: `STC89 · ${labelDe}`,
+    fixture: `crisplib-stc89-${scenario}/circuit.json`, args: ['build', provider], extension: 'ihx'
+}));
+
+const z80Profiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
+    id: `z80-${scenario}`, group: 'z80-latch', builder: 'z80-circuit',
+    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('Z80/CP/M') : profileLabels('Z80/CP/M', scenario)),
+    fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
+}));
+
 export const crispBasicFirmwareProfiles = Object.freeze([
-    ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles,
+    ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles,
     {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
     {id: 'z80-l293d', ...profileLabels('Z80/CP/M', 'l293d'), group: 'z80-latch',
@@ -120,13 +138,32 @@ export function crispBasicFirmwareProfilesForCircuit(circuit) {
     return crispBasicFirmwareProfiles.filter(profile => matchesBoard(profile, circuit));
 }
 
+export async function crispBasicZ80MachineConfig(profile, circuit) {
+    const [{extractMachine}, {extractZ80Machine}, {CPM64K}] = await Promise.all([
+        import('bw-circuit-ui/model/machine-extract.js'), import('bw-board/z80-extract.js'),
+        import('bw-board/z80-machine.js')
+    ]);
+    const result = extractMachine(circuit, {extractZ80Machine});
+    if (!result.ok || !result.ports.some(port => port.kind === 'latch' && port.at === 0x40) ||
+        (profile.id !== 'z80-l293d' && !result.ports.some(port => port.kind === 'buffer' && port.at === 0x41)))
+        return null;
+    let end = 0;
+    for (const region of [...result.regions].sort((a, b) => a.start - b.start)) {
+        if (region.kind !== 'ram' || region.start !== end) return null;
+        end = region.end + 1;
+    }
+    return end === 0x10000 ? {...CPM64K, regions: result.regions, ports: result.ports} : null;
+}
+
 const builders = {
     stm32f030: ['build-stm32f030-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     rp2040: ['build-pico-circuit.sh', 'Arm GNU Toolchain, CMake, Ninja, and picotool on PATH. Set PICO_SDK_PATH to your Pico SDK.'],
     'microbit-v2': ['build-microbit-v2-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     atmega328p: ['build-atmega328p-circuit.sh', 'avr-gcc and avr-objcopy on PATH.'],
     w65c22: ['build-w65c22-l293d.sh', 'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable.'],
-    'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.']
+    stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. The firmware uses a 22.1184 MHz oscillator.'],
+    'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.'],
+    'z80-circuit': ['build-z80-circuit.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its staged installation. Use the reference port map with the latch at 0x40 and the input buffer at 0x41.']
 };
 
 function sdkFiles(sdk, group, builder) {
@@ -156,7 +193,8 @@ function sdkFiles(sdk, group, builder) {
     if ([...directories].some(name => names.has(name))) {
         throw new Error('The installed CrispLib firmware package contains invalid or conflicting files.');
     }
-    return files;
+    return Object.fromEntries(Object.entries(files).filter(([name]) =>
+        !name.startsWith('tools/build-') || name === `tools/${builder}`));
 }
 
 export async function exportCrispBasicCircuit ({source, profileId, fetchAsset = globalThis.fetch, baseURL, signal, authoredCircuit}) {
@@ -176,7 +214,7 @@ export async function exportCrispBasicCircuit ({source, profileId, fetchAsset = 
         load('static/ack-circuit/basic-firmware.json'), load(`examples/${profile.fixture}`), import('jszip')
     ]);
     signal?.throwIfAborted();
-    const [builder, tools] = builders[profile.group];
+    const [builder, tools] = builders[profile.builder || profile.group];
     const files = sdkFiles(sdk, profile.group, builder);
     const zip = new JSZip();
     const date = new Date('2000-01-01T00:00:00Z');
@@ -254,6 +292,12 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
     }
     if (!bytes.length || result.imageHash !== await digest(bytes))
         throw new Error('The firmware image is empty or its checksum does not match.');
+    if (profile.extension === 'ihx') {
+        const {validate8051Hex} = await import('./bw-asm/stc-image.js');
+        const text = new TextDecoder().decode(bytes);
+        validate8051Hex(text, 8192);
+        return {profile, device: result.board, text};
+    }
     if (profile.extension === 'hex') {
         const text = new TextDecoder().decode(bytes);
         const records = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);

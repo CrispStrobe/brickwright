@@ -72,7 +72,7 @@ import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAva
     MICROBIT_TFT_RUN_ACTION, MICROBIT_TFT_WIRED_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
-import {crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
+import {crispBasicZ80MachineConfig, crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit, readCrispBasicFirmwareResult}
     from '../../lib/crisplib-basic-firmware.js';
 
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled} from '../../lib/bw-asm/editor-profiles.js';
@@ -6546,7 +6546,8 @@ class PseudocodeImporter extends React.Component {
             const retro = profile.group === 'z80-latch' || profile.group === 'w65c22';
             if (profile.group === 'rp2040' || retro) {
                 const z80 = profile.group === 'z80-latch';
-                const config = retro && await this.blinkCircuitConfig(z80 ? 'z80' : '6502', model);
+                const config = z80 ? await crispBasicZ80MachineConfig(profile, model) :
+                    retro && await this.blinkCircuitConfig('6502', model);
                 if (!current()) return;
                 if (retro && !config) throw new Error('The circuit does not provide the memory and I/O map required by this firmware.');
                 const detail = {
@@ -6559,6 +6560,11 @@ class PseudocodeImporter extends React.Component {
                 window.__bwPendingMedia = {type: 'media', detail};
                 window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
                 this.setState({status});
+            } else if (profile.group === 'stc89') {
+                this.deliverAssembly({format: 'firmware', kind: 'emulator', target: device,
+                    keepCircuitView: true, startPaused: true,
+                    firmware: {name, device, text, fCpu: 22118400, wiredBoard: board,
+                        wiredCircuitCurrent: matchesCircuit}}, null, status);
             } else {
                 const avr = profile.group === 'atmega328p';
                 const microbit = profile.group === 'microbit-v2';
