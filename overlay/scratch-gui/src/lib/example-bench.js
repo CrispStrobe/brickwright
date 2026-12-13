@@ -1,4 +1,5 @@
 import {recordDiagnostic} from './bw-diagnostic-log.js';
+import {resolveCodeTarget} from './code-source-document-record.js';
 
 export const normalizeDeviceId = id => String(id || '').trim().toLowerCase().replace(/_/g, '-');
 
@@ -12,8 +13,10 @@ export const isAtmega328pCircuitFirmware = example =>
 // one of them must not be rejected for lacking a circuit.json file.
 export const SIMULATOR_ONLY_DEVICES = new Set(['microbit', 'calliopemini']);
 
+const benchDevice = id => resolveCodeTarget(normalizeDeviceId(id));
+
 const forDevice = (entries, device) => Object.entries(entries || {})
-    .find(([id]) => normalizeDeviceId(id) === device)?.[1];
+    .find(([id]) => benchDevice(id) === device)?.[1];
 
 /** Catalog drawings can carry a comment-only program file for their notes. */
 export const isDrawingOnlyExample = example => example?.kind === 'circuit' && Boolean(example.files?.circuit) &&
@@ -24,11 +27,11 @@ export const isDrawingOnlyExample = example => example?.kind === 'circuit' && Bo
 export const circuitGalleryExample = example => {
     if (!example) return null;
     if (example.files?.cardiac) return example;
-    const authored = normalizeDeviceId(example.authored || example.device) || null;
+    const authored = benchDevice(example.authored || example.device) || null;
     const circuit = example.files?.circuit || forDevice(example.benches, authored);
     if (!circuit) return null;
     const avrFirmware = isAtmega328pCircuitFirmware(example);
-    const devices = [...new Set([authored, ...(example.devices || [])].map(normalizeDeviceId).filter(Boolean))]
+    const devices = [...new Set([authored, ...(example.devices || [])].map(benchDevice).filter(Boolean))]
         .filter(device => device === authored || (forDevice(example.benches, device) &&
             (example.files?.program || (avrFirmware && ATMEGA328P_FIRMWARE_BOARDS.has(device)))));
     return {
@@ -47,8 +50,8 @@ export const circuitGalleryExample = example => {
  * project, so a missing generated bench is an explicit refusal.
  */
 export const resolveExampleBench = (example, targetDevice, authoredDevice, override) => {
-    const target = normalizeDeviceId(targetDevice);
-    const authored = normalizeDeviceId(authoredDevice || example?.authored || example?.device);
+    const target = benchDevice(targetDevice);
+    const authored = benchDevice(authoredDevice || example?.authored || example?.device);
     const authoredPath = example?.files?.circuit || forDevice(example?.benches, authored || target);
     const retargeted = Boolean(target && authored && target !== authored);
     if (!retargeted) return {path: authoredPath || null, retargeted: false};

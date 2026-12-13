@@ -83,3 +83,11 @@ test('shipped drawing-only lessons carry circuit notes and keep executable sourc
     }
     assert.equal(isDrawingOnlyExample(index.find(row => row.id === 'eater6502-bench')), false);
 });
+
+test('legacy x86 aliases resolve the declared bench and its refusal without changing the route', () => {
+    const example = {authored: '8088', benches: {'8086': 'authored.json', 'RISC-V': 'other.json'}};
+    assert.deepEqual(resolveExampleBench(example, 'i8086'), {path: 'authored.json', retargeted: false});
+    assert.deepEqual(resolveExampleBench(example, 'riscv32'), {path: 'other.json', retargeted: true});
+    assert.deepEqual(resolveExampleBench({...example, transformRefused: {rv32: 'No portable pins'}}, 'riscv32'),
+        {path: null, retargeted: true, error: 'No portable pins'});
+});

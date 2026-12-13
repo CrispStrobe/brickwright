@@ -8,12 +8,12 @@ import {GPASCAL_ACTION} from './bw-machines/gpascal.js';
 import {ACK_PASCAL_C89_PROVIDER, ackInAppRoutes, ackAvailableRoutes, ackActionPrefix} from './bw-lang/ack.js';
 import {CODE_DOCUMENT_VERSION, CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION, DOS_SOURCE_LANGUAGES, isDosSourceLanguage,
     CODE_DOCUMENT_LANGUAGES, validateCodeDocumentRecord, own, isRecord, fail, requireLanguage, requireOptions, requireJson, copy,
-    pascalId, crcProvider, normalizeTarget, checkedJson, validateCodeDocumentShape} from './code-source-document-record.js';
+    pascalId, crcProvider, normalizeTarget, resolveCodeTarget, checkedJson, validateCodeDocumentShape} from './code-source-document-record.js';
 
 // The record shape lives in code-source-document-record.js, so reading a project does not
 // load the ACK routes used below. This module still exports the same names.
 export {CODE_DOCUMENT_VERSION, CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION, DOS_SOURCE_LANGUAGES, isDosSourceLanguage,
-    CODE_DOCUMENT_LANGUAGES, validateCodeDocumentRecord};
+    CODE_DOCUMENT_LANGUAGES, validateCodeDocumentRecord, resolveCodeTarget};
 
 export const PASCAL_P5_ACTION = 'bw-pascal-p5-run';
 
@@ -183,18 +183,9 @@ export const retainPascalExampleDrafts = (document, previous) => {
 
 // Mirror the DEVICE names accepted by the Pseudocode parser. Resolve them for
 // routing while accepting older saved documents that contain the alias itself.
-const deviceAliases = new Map([
-    ['uno', 'arduino-uno'], ['nano', 'arduino-nano'], ['mega', 'arduino-mega'],
-    ['8086', 'i8086'], ['8088', 'i8086'], ['i8088', 'i8086'],
-    ['riscv', 'riscv32'], ['risc-v', 'riscv32'], ['rv32', 'riscv32'],
-    ['circuitplayground', 'cpx'], ['adafruit', 'cpx'], ['circuit_playground_express', 'cpx']
-]);
-
-export const resolveCodeTarget = target => deviceAliases.get(target) ?? target;
-
 export const codeTargetFromSource = (lang, source) => {
     if (lang !== 'pseudocode' || typeof source !== 'string') return null;
-    const match = /^DEVICE\s+([\w-]+)/im.exec(source);
+    const match = /^[ \t]*DEVICE[ \t]+([\w-]+)(?=[ \t:\r\n]|$)/im.exec(source);
     return match ? resolveCodeTarget(match[1].toLowerCase()) : null;
 };
 

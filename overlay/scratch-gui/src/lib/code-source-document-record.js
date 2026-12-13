@@ -8,6 +8,15 @@
 // re-exports the public names, so callers keep importing from there.
 import {ACK_PASCAL_C89_PROVIDER, ACK_SOURCE_LANGUAGE_IDS} from './bw-lang/ack-ids.js';
 
+const deviceAliases = new Map([
+    ['uno', 'arduino-uno'], ['nano', 'arduino-nano'], ['mega', 'arduino-mega'],
+    ['8086', 'i8086'], ['8088', 'i8086'], ['i8088', 'i8086'],
+    ['riscv', 'riscv32'], ['risc-v', 'riscv32'], ['rv32', 'riscv32'],
+    ['circuitplayground', 'cpx'], ['adafruit', 'cpx'], ['circuit_playground_express', 'cpx']
+]);
+
+export const resolveCodeTarget = target => deviceAliases.get(target) ?? target;
+
 export const CODE_DOCUMENT_VERSION = 1;
 export const CODE_DOCUMENT_MAX_BYTES = 512 * 1024;
 export const OWNED_CONSOLE_EXECUTION = 'owned-console-v1';
