@@ -59,6 +59,25 @@ async function withConsole(testBody) {
     }
 }
 
+test('a running monitor renders its Remove action alongside the fullscreen control',
+    async () => withConsole(async MachineConsole => {
+        let removed = 0;
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineConsole, {
+                widget, isFullScreen: true, onToggleFullScreen () {},
+                headerActions: React.createElement('button', {onClick: () => { removed++; }}, 'Remove')
+            }));
+        });
+        const header = renderer.root.findByType('header');
+        const remove = header.findAllByType('button').find(button => button.props.children === 'Remove');
+        assert.ok(remove);
+        assert.equal(header.findByProps({'data-testid': 'bw-machine-fullscreen'}).props.title, 'Exit full screen');
+        remove.props.onClick();
+        assert.equal(removed, 1);
+        await act(async () => renderer.unmount());
+    }));
+
 test('Widgets console forwards ordered PS/2 movement and button transitions, releasing lost capture and blur',
     async () => withConsole(async MachineConsole => {
         const received = [];

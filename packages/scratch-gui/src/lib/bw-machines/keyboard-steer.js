@@ -114,13 +114,20 @@ function defaultCancel(handle) {
 export function createKeyboardSteer(opts = {}) {
     const panel = opts.panel;
     const declaration = opts.widget;
-    const name = declaration?.name || opts.widgetName;
+    const requestedName = declaration?.name || opts.widgetName;
+    const type = declaration?.type || 'keyboard';
     const keyIn = opts.keyIn;
-    const existing = name ? panel?.getWidget(name) : null;
-    const created = !existing && name && declaration && typeof keyIn === 'function'
-        ? panel?.addWidget(name, declaration.type || 'keyboard', declaration.config || {}, declaration.layout || {})
-        : null;
-    const widget = existing || created;
+    let widget = requestedName ? panel?.getWidget(requestedName) : null;
+    let ownsWidget = false;
+    if (declaration && widget?.type !== type) {
+        widget = null;
+        if (panel && requestedName && typeof keyIn === 'function' && (type === 'keyboard' || type === 'keypad')) {
+            let name = requestedName;
+            for (let suffix = 2; panel.getWidget(name); suffix++) name = `${requestedName} (${suffix})`;
+            widget = panel.addWidget(name, type, declaration.config || {}, declaration.layout || {});
+            ownsWidget = opts.transient || name !== requestedName;
+        }
+    }
     const isKeyboard = widget?.type === 'keyboard';
     const isKeypad = widget?.type === 'keypad';
     const attached = () => widget && panel.getWidget(widget.name) === widget;
@@ -145,11 +152,13 @@ export function createKeyboardSteer(opts = {}) {
             while (pending.length && activeGeneration === generation) {
                 try { if (keyIn(pending[0]) === false) break; }
                 catch { break; } // the runner can be temporarily unavailable during a reset
-                pending.shift();
                 sent++;
+                if (activeGeneration !== generation) break;
+                pending.shift();
             }
         } finally {
             draining = false;
+            if (!running) panel?.removeListener(onWidgetInput);
             keysSent += sent;
         }
         return sent;
@@ -200,22 +209,33 @@ export function createKeyboardSteer(opts = {}) {
         });
     }
 
+    const clearWidgetInput = () => {
+        if (!isKeyboard || !attached()) return;
+        while (panel.hasKeyboardInput(widget.name)) panel.readKeyboardKey(widget.name);
+    };
+
     return {
+        get widget() { return (isKeyboard || isKeypad) && attached() ? widget : null; },
         get running() { return running; },
         get keysSent() { return keysSent; },
         tick,
-        start() {
+        start({discardQueued = false} = {}) {
             if (running || (!isKeyboard && !isKeypad) || !attached() || typeof keyIn !== 'function') return;
+            if (discardQueued) clearWidgetInput();
             running = true;
             panel.addListener(onWidgetInput);
             ensureLoop();
         },
         stop() {
+            if (running) clearWidgetInput();
             running = false;
             generation++;
+            pending.length = 0;
             if (handle != null) { cancel(handle); handle = null; }
-            panel.removeListener(onWidgetInput);
-            if (opts.transient && created && attached()) panel.removeWidget(widget.name);
+            // The panel iterates its listeners live. If keyIn restarts the
+            // steerer, keep this registration in place until the dispatch ends.
+            if (!draining) panel?.removeListener(onWidgetInput);
+            if (ownsWidget && attached()) panel.removeWidget(widget.name);
         }
     };
 }

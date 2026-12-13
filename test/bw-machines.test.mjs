@@ -446,6 +446,47 @@ test('DOSBox imgmount imports an AT disk with its explicit CHS and free BIOS', (
     assert.equal(validateMachineConfig(cfg).ok, true);
 });
 
+test('imported DOSBox programs echo quoted arguments on the real 8086 and 386 DOS benches', async () => {
+    const [{createI8086DosBench}, {createI80386DosBench}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/i80386-dos-bench.js')
+    ]);
+    // Read the command tail at PSP:80h and print it using DOS INT 21h.
+    const program = Uint8Array.of(
+        0x31, 0xc9, 0x8a, 0x0e, 0x80, 0x00, 0xbe, 0x81, 0x00,
+        0xac, 0x88, 0xc2, 0xb4, 0x02, 0xcd, 0x21, 0xe2, 0xf7,
+        0xb8, 0x00, 0x4c, 0xcd, 0x21
+    );
+    const args = '/q "two words#here"';
+    for (const [cpu, createBench] of [['8086', createI8086DosBench], ['386', createI80386DosBench]]) {
+        const config = fromDosboxConf(`[cpu]\ncputype=${cpu}\n[autoexec]\n@call "PRINT.COM" ${args} ; comment`);
+        const boot = async detail => {
+            assert.equal(detail.slotId, 'com');
+            assert.equal(detail.kind, cpu === '386' ? 'i80386' : 'i8086');
+            if (cpu === '386') assert.equal(detail.machinePreset, 'dos-service');
+            let output = '';
+            const bench = await createBench({
+                format: detail.slotId, bytes: detail.bytes, variant: detail.dosVariant,
+                args: detail.dosArgs, onChar: char => { output += char; }
+            });
+            for (let steps = 0; steps < 1000 && !bench.terminated; steps++) bench.step();
+            assert.equal(bench.terminated, true, cpu);
+            assert.equal(bench.exitCode, 0, cpu);
+            assert.equal(output.trim(), args, cpu);
+            assert.ok(bench.target.video().rgba.length, cpu);
+        };
+        const result = await runMachineConfig(config, {
+            awaitBoot: true,
+            fetcher: ({url}) => {
+                assert.equal(url, 'PRINT.COM');
+                return {bytes: program};
+            },
+            dispatch: detail => { void boot(detail).then(() => detail.bootCompletion.resolve(), detail.bootCompletion.reject); }
+        });
+        assert.equal(result.mode, 'functional');
+    }
+});
+
 test('activate: an inline machineConfig passes straight through to createDebugRunner', async () => {
     const {fetcher} = stubFetcher();
     const cfg = newMachineConfig({
@@ -1136,11 +1177,12 @@ test('activation batch: a stale scheduled callback cannot drain a restarted keyb
         panel.pushKeyboardKey('keys', 98);
         steer.stop();
         steer.start();
+        panel.pushKeyboardKey('keys', 99);
         callbacks.shift()();
         assert.deepEqual(sent, []);
         assert.equal(callbacks.length, 1);
         callbacks.shift()();
-        assert.deepEqual(sent, [0x30, 0xb0]);
+        assert.deepEqual(sent, [0x2e, 0xae]);
         assert.equal(callbacks.length, 0);
     } finally { steer.stop(); }
 });
@@ -1208,10 +1250,11 @@ test('activation batch: the XT ROM echoes Controller keys to actual CGA memory',
     for (let i = 0; i < 3000; i++) machine.step();
 
     const panel = new ControllerPanel();
-    panel.addWidget('keys', 'keyboard');
+    const savedButton = panel.addWidget('keys', 'button');
+    const savedKeypad = panel.addWidget('keys (2)', 'keypad');
     const sched = manualScheduler();
     const steer = createKeyboardSteer({
-        panel, widgetName: 'keys', schedule: sched.schedule, cancel: sched.cancel,
+        panel, widget: {name: 'keys', type: 'keyboard'}, schedule: sched.schedule, cancel: sched.cancel,
         keyIn (scan) {
             const accepted = machine.keyIn(scan);
             // Give the guest IRQ handler time to acknowledge the hardware latch.
@@ -1221,13 +1264,19 @@ test('activation batch: the XT ROM echoes Controller keys to actual CGA memory',
     });
     steer.start();
     try {
+        const keys = panel.getWidget('keys (3)');
+        assert.equal(keys?.type, 'keyboard');
+        assert.equal(steer.widget, keys);
         assert.equal(sched.scheduled, false);
-        for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey('keys', key);
+        for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey(keys.name, key);
         sched.flush();
         assert.equal(steer.keysSent, 4);
         assert.equal(String.fromCharCode(machine._read(0xb8000), machine._read(0xb8002)), 'hi');
         assert.equal(sched.scheduled, false);
     } finally { steer.stop(); }
+    assert.equal(panel.getWidget('keys'), savedButton);
+    assert.equal(panel.getWidget('keys (2)'), savedKeypad);
+    assert.equal(panel.getWidget('keys (3)'), null);
 });
 
 test('a busy guest keyboard retains the rest of a shifted key and the following input', () => {
@@ -1326,6 +1375,30 @@ test('a declared or pre-existing machine keyboard stays on the Controller after 
     assert.ok(panel.getWidget('Declared keyboard'));
 });
 
+test('a guest keypad with a colliding name does not bind to an existing keyboard', () => {
+    const panel = new ControllerPanel();
+    const savedKeyboard = panel.addWidget('input', 'keyboard');
+    const sent = [];
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({panel, widget: {
+        name: 'input', type: 'keypad', config: {rows: 1, cols: 1, labels: ['7']}
+    }, keyIn: code => sent.push(code), schedule: sched.schedule, cancel: sched.cancel});
+
+    steer.start();
+    try {
+        const keypad = panel.getWidget('input (2)');
+        assert.equal(keypad?.type, 'keypad');
+        assert.equal(steer.widget, keypad);
+        panel.pushKeyboardKey('input', 97);
+        assert.equal(sched.scheduled, false);
+        panel.setKeypadInput('input (2)', 0);
+        assert.deepEqual(sent, [0x08, 0x88]);
+    } finally { steer.stop(); }
+    assert.equal(panel.getWidget('input'), savedKeyboard);
+    assert.equal(panel.readKeyboardKey('input'), 97);
+    assert.equal(panel.getWidget('input (2)'), null);
+});
+
 test('a manifest keypad sends the guest each press as XT scancodes', async () => {
     const {fetcher} = stubFetcher();
     const config = elksConfig();
@@ -1393,4 +1466,80 @@ test('published 65C02 frames need a writable counter outside the framebuffer', a
     await assert.rejects(runMachineConfig(cfg, {fetcher, dispatch () {}}), /Invalid 65C02 framebuffer publication address/);
     cfg.provenance.program.framebuffer = {...framebuffer, publishAt: 0x4000};
     await assert.rejects(runMachineConfig(cfg, {fetcher, dispatch () {}}), /publication address must be in RAM/);
+});
+
+test('starting a guest with a saved Controller keyboard discards keys typed while stopped', () => {
+    const panel = new ControllerPanel();
+    const keyboard = panel.addWidget('keys', 'keyboard');
+    panel.pushKeyboardKey('keys', 65);
+    const sent = [];
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn: code => sent.push(code),
+        schedule: sched.schedule, cancel: sched.cancel});
+    steer.start({discardQueued: true});
+    try {
+        assert.equal(steer.widget, keyboard);
+        assert.equal(sched.scheduled, false);
+        assert.equal(panel.hasKeyboardInput('keys'), false);
+        panel.pushKeyboardKey('keys', 98);
+        sched.flush();
+        assert.deepEqual(sent, [0x30, 0xb0]);
+    } finally { steer.stop(); }
+});
+
+test('Stop discards the rest of a partially accepted chord and unread bytes from that keyboard', () => {
+    const panel = new ControllerPanel();
+    const keyboard = panel.addWidget('keys', 'keyboard');
+    const other = panel.addWidget('other', 'keyboard');
+    const sched = manualScheduler();
+    const sent = [];
+    let blocked = true;
+    const steer = createKeyboardSteer({panel, widgetName: 'keys',
+        keyIn(code) {
+            if (blocked && sent.length) return false;
+            sent.push(code);
+            return true;
+        }, schedule: sched.schedule, cancel: sched.cancel
+    });
+    steer.start();
+    panel.pushKeyboardKey('keys', 65);
+    panel.pushKeyboardKey('keys', 66);
+    panel.pushKeyboardKey('other', 67);
+    sched.flush();
+    assert.deepEqual(sent, [0x2a]);
+    steer.stop();
+    assert.equal(sched.scheduled, false);
+    assert.equal(panel.getWidget('keys'), keyboard);
+    assert.equal(panel.getWidget('other'), other);
+    assert.equal(panel.readKeyboardKey('other'), 67);
+    assert.equal(panel.hasKeyboardInput('keys'), false);
+    blocked = false;
+    steer.start();
+    try {
+        panel.pushKeyboardKey('keys', 100);
+        sched.flush();
+        assert.deepEqual(sent, [0x2a, 0x20, 0xa0]);
+    } finally { steer.stop(); }
+});
+
+test('restarting a Controller keypad from inside scan delivery keeps the next guest’s first key', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('pad', 'keypad', {rows: 1, cols: 2, labels: ['A', 'b']});
+    const sched = manualScheduler();
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'pad', keyIn(code) {
+        sent.push(code);
+        if (sent.length === 1) {
+            steer.stop();
+            steer.start();
+            panel.setKeypadInput('pad', 1);
+        }
+        return true;
+    }, schedule: sched.schedule, cancel: sched.cancel});
+    steer.start();
+    try {
+        panel.setKeypadInput('pad', 0);
+        sched.flush();
+        assert.deepEqual(sent, [0x2a, 0x30, 0xb0]);
+    } finally { steer.stop(); }
 });

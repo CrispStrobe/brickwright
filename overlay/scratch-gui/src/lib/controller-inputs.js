@@ -5,11 +5,19 @@ import {subscribeProjectStop} from './project-stop.js';
 /** Physical button inputs share ownership, so releasing a mouse does not release
  * a key still held on the keyboard. Program writes use the existing panel API.
  */
-export function releaseMomentaryButtons(panel, name) {
+const dpadDirections = ['up', 'down', 'left', 'right'];
+
+export function releaseMomentaryControls(panel, name) {
     for (const widget of panel.getWidgets()) {
         if (name !== undefined && widget.name !== name) continue;
         if (widget.type === 'button' && !widget.config.toggle && widget.state.pressed) {
             panel.setButtonInput(widget.name, false);
+        } else if (widget.type === 'dpad') {
+            for (const direction of dpadDirections) {
+                if (widget.state[direction]) panel.setDpadInput(widget.name, direction, false);
+            }
+        } else if (widget.type === 'joystick' && (widget.state.x || widget.state.y)) {
+            panel.setJoystickInput(widget.name, 0, 0);
         }
     }
 }
@@ -18,7 +26,7 @@ export function releaseMomentaryButtons(panel, name) {
 export function connectControllerBoard(panel, board, runtime) {
     let binding = null;
     let disposed = false;
-    const stop = () => releaseMomentaryButtons(panel);
+    const stop = () => releaseMomentaryControls(panel);
     const detach = () => {
         if (!binding) return;
         stop();
@@ -49,7 +57,7 @@ export function connectControllerBoard(panel, board, runtime) {
 }
 
 export function clearControllerPanel(panel) {
-    releaseMomentaryButtons(panel);
+    releaseMomentaryControls(panel);
     // A replacement must re-enter Play so the existing view rebinds/synchronizes
     // the restored controls, even if the previous layout was already in Play.
     panel.setMode('edit');
@@ -116,7 +124,7 @@ export function retireExampleController(runtime, example) {
     let removed = false;
     for (const [name, widget] of added) {
         if (panel.getWidget(name) !== widget) continue;
-        releaseMomentaryButtons(panel, name);
+        releaseMomentaryControls(panel, name);
         panel.removeWidget(name);
         removed = true;
     }
@@ -143,6 +151,7 @@ export function serializeControllerPanel(panel) {
 }
 
 const normalizedKey = value => String(value || '').toLowerCase();
+const keyIdentity = event => event.code && event.code !== 'Unidentified' ? event.code : normalizedKey(event.key);
 const isTyping = target => !!target?.closest?.(
     'input:not([type="range"]), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], .cm-editor, .CodeMirror'
 );
@@ -151,28 +160,64 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     document: doc = globalThis.document} = {}) {
     const held = new Map();
     const keyboard = new Map();
+    const joystickPointers = new Map();
     let disposed = false;
 
-    const press = (name, source) => {
+    const startJoystick = (widget, pointerId) => {
+        if (disposed || panel.mode !== 'play' || doc?.hidden || widget.type !== 'joystick' ||
+            panel.getWidget(widget.name) !== widget || joystickPointers.has(widget)) return false;
+        joystickPointers.set(widget, pointerId);
+        return true;
+    };
+    const isJoystickHeld = widget => joystickPointers.has(widget);
+    const moveJoystick = (widget, pointerId, x, y) => {
+        if (panel.mode === 'play' && joystickPointers.get(widget) === pointerId &&
+            panel.getWidget(widget.name) === widget) panel.setJoystickInput(widget.name, x, y);
+    };
+    const releaseJoystick = (widget, pointerId) => {
+        if (pointerId !== undefined && joystickPointers.get(widget) !== pointerId) return;
+        if (joystickPointers.delete(widget) && panel.getWidget(widget.name) === widget) {
+            panel.setJoystickInput(widget.name, 0, 0);
+        }
+    };
+
+    const press = (name, source, direction = null) => {
         const widget = panel.getWidget(name);
-        if (disposed || panel.mode !== 'play' || widget?.type !== 'button' || widget.config.inputDisabled) return;
+        if (disposed || panel.mode !== 'play' ||
+            (direction === null ? widget?.type !== 'button' || widget.config.inputDisabled :
+                widget?.type !== 'dpad' || !dpadDirections.includes(direction))) return;
         let sources = held.get(name);
-        if (!sources) { sources = new Set(); held.set(name, sources); }
+        if (!sources) { sources = new Map(); held.set(name, sources); }
         if (sources.has(source)) return;
-        sources.add(source);
-        if (sources.size === 1) panel.setButtonInput(name, true);
+        const alreadyHeld = [...sources.values()].includes(direction);
+        sources.set(source, direction);
+        if (alreadyHeld) return;
+        if (direction === null) panel.setButtonInput(name, true);
+        else panel.setDpadInput(name, direction, true);
     };
     const release = (name, source) => {
         const sources = held.get(name);
-        if (!sources || (source !== undefined && !sources.delete(source))) return;
-        if (source === undefined) sources.clear();
-        if (sources.size) return;
-        held.delete(name);
+        if (!sources) return;
+        if (source === undefined) {
+            held.delete(name);
+            releaseMomentaryControls(panel, name);
+            return;
+        }
+        if (!sources.has(source)) return;
+        const direction = sources.get(source);
+        sources.delete(source);
+        if (!sources.size) held.delete(name);
+        if ([...sources.values()].includes(direction)) return;
         const widget = panel.getWidget(name);
-        if (widget?.type === 'button' && !widget.config.toggle && widget.state.pressed) panel.setButtonInput(name, false);
+        if (direction === null && widget?.type === 'button' && !widget.config.toggle && widget.state.pressed) {
+            panel.setButtonInput(name, false);
+        } else if (widget?.type === 'dpad' && widget.state[direction]) {
+            panel.setDpadInput(name, direction, false);
+        }
     };
     const releaseAll = () => {
         for (const name of [...held.keys()]) release(name);
+        for (const widget of joystickPointers.keys()) releaseJoystick(widget);
         keyboard.clear();
     };
     const keyDown = event => {
@@ -181,19 +226,21 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
         if (event.target?.closest?.('input[type="range"]') &&
             /^(Arrow|Home$|End$|PageUp$|PageDown$| $)/.test(event.key)) return;
         const key = normalizedKey(event.key);
-        if (!key || keyboard.has(key)) return;
+        const identity = keyIdentity(event);
+        if (!key || keyboard.has(identity)) return;
         const names = panel.getWidgets().filter(w => w.type === 'button' && !w.config.inputDisabled && w.config.key &&
             normalizedKey(w.config.key) === key).map(w => w.name);
         if (!names.length) return;
-        keyboard.set(key, names);
-        for (const name of names) press(name, `key:${key}`);
+        keyboard.set(identity, names);
+        for (const name of names) press(name, `key:${identity}`);
         event.preventDefault();
     };
     const keyUp = event => {
-        const key = normalizedKey(event.key), names = keyboard.get(key);
+        const identity = keyIdentity(event);
+        const names = keyboard.get(identity);
         if (!names) return;
-        for (const name of names) release(name, `key:${key}`);
-        keyboard.delete(key);
+        for (const name of names) release(name, `key:${identity}`);
+        keyboard.delete(identity);
         event.preventDefault();
     };
     const visibility = () => { if (doc.hidden) releaseAll(); };
@@ -207,12 +254,18 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     const changed = (kind, detail) => {
         if (panel.mode !== 'play') releaseAll();
         if (kind === 'remove') {
+            for (const widget of joystickPointers.keys()) {
+                if (widget.name === detail.name) releaseJoystick(widget);
+            }
             held.delete(detail.name);
             forgetKeyAssignments(detail.name);
         }
-        if (kind === 'rename' && held.delete(detail.oldName)) {
-            releaseMomentaryButtons(panel, detail.newName);
-            forgetKeyAssignments(detail.oldName);
+        if (kind === 'rename') {
+            releaseJoystick(panel.getWidget(detail.newName));
+            if (held.delete(detail.oldName)) {
+                releaseMomentaryControls(panel, detail.newName);
+                forgetKeyAssignments(detail.oldName);
+            }
         }
         if (kind === 'config' && panel.getWidget(detail.name)?.config.inputDisabled) {
             release(detail.name);
@@ -224,7 +277,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
     host?.addEventListener('blur', releaseAll);
     doc?.addEventListener('visibilitychange', visibility);
     panel.addListener(changed);
-    return {press, release, releaseAll, dispose() {
+    return {press, release, releaseAll, startJoystick, isJoystickHeld, moveJoystick, releaseJoystick, dispose() {
         if (disposed) return;
         releaseAll();
         disposed = true;

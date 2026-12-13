@@ -6,6 +6,7 @@ import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 import {createCodeDebugAdapter} from '../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js';
 import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
+import {PYBADGE_UART_SIM} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
 const panel = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
@@ -18,11 +19,11 @@ test('machine mirror preserves default focus and permits a live background widge
     assert.ok(anchor >= 0 && start > anchor && end > start, 'actual machine mirror start exists');
     const calls = [];
     const widget = {name: 'display', type: 'simplevga'};
-    const mirror = {widget, start() { calls.push('start'); }};
     const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
     class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     const activateCodeTab = () => calls.push('Code');
     const captures = [];
+    const attachments = [];
     // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
     // CrispBASIC Code display); recording its argument is all a setter does in this scope.
     // setScreenSession unbinds a CPC/C64 screen face; the machine screen is laid out
@@ -32,11 +33,15 @@ test('machine mirror preserves default focus and permits a live background widge
         'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay', 'setScreenSession', 'machineScreenFace',
         'placeMachineScreen',
         `let mirror; ${gui.slice(start, end)} return start;`);
-    const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
+    const run = factory(() => calls.push('stop'), ({videoFn}) => {
+        assert.equal(videoFn(), 'frame');
+        return {widget, start() { calls.push('start'); }};
+    },
         {setMode(mode) { calls.push(['mode', mode]); }}, state => {
             assert.equal(state.widget, widget);
             calls.push(['console', state.widget.name]);
             captures.push(state.captureDisk);
+            attachments.push(state);
         }, win, Event, activateCodeTab,
         value => calls.push(['code-display', value]), value => calls.push(['screen-session', value]),
         payload => payload.face || null, (_panel, placedWidget) => placed.push(placedWidget));
@@ -51,6 +56,10 @@ test('machine mirror preserves default focus and permits a live background widge
     assert.deepEqual(calls, ['stop', ['code-display', null], ['screen-session', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
     assert.deepEqual(captures, [null, captureDisk]);
+    attachments[0].detach();
+    assert.equal(calls.at(-1)?.[0], 'mode', 'closing an old monitor does not stop the replacement');
+    attachments[1].detach();
+    assert.equal(calls.at(-1), 'stop');
 });
 
 test('the interactive Controller console stays on its renamed display', () => {
@@ -75,9 +84,10 @@ test('microbit mirror keeps debugger visible while other LabWired defaults remai
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), panel);
     const body = scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {');
     const calls = [];
-    const Panel = new Function('window', `return class { mirrorRunnerDisplay (runner, keyboardSet) ${body} };`)({
+    const Panel = new Function('window', 'PYBADGE_UART_SIM',
+        `return class { mirrorRunnerDisplay (runner, keyboardSet) ${body} };`)({
         bwMirrorMachineVideo: payload => calls.push(payload)
-    });
+    }, PYBADGE_UART_SIM);
     const p = new Panel();
     const runner = {video: () => ({width: 5, height: 5})};
     p.state = {kind: 'labwired', labwiredChip: 'board:microbit-v2'};
@@ -90,6 +100,11 @@ test('microbit mirror keeps debugger visible while other LabWired defaults remai
     p.state.labwiredChip = 'firmware:esp32-4848s040-merged-flash';
     p.mirrorRunnerDisplay({...runner, esp32S040PartId: 'panel-a'});
     assert.equal(calls.length, 2, 'a placed S040 retains its circuit face');
+    p.state.labwiredChip = PYBADGE_UART_SIM;
+    p.mirrorRunnerDisplay(runner);
+    assert.equal(calls[2].focusController, false);
+    assert.equal(calls[2].transient, true);
+    assert.equal(calls[2].widget.name, 'PyBadge TFT');
 });
 
 function firmwareFocusFixture (firstStart = null) {
@@ -132,7 +147,7 @@ function firmwareFocusFixture (firstStart = null) {
     const greenFlag = scopeAfter(panel, 'async onGreenFlag () {').replace(
         /await import\([\s\S]*?debug-runner\.js'\)/, 'await loadPolicy()');
     const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', 'codeIdeSessionFor',
-        'createCodeDebugAdapter', `return class {
+        'createCodeDebugAdapter', 'PYBADGE_UART_SIM', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(panel, '_ownsCodeMedia (detail) {')}
         _onAsmRomReady(e) ${scopeAfter(panel, '_onAsmRomReady (e) {')}
         async _runSketch(detail) ${scopeAfter(panel, '_runSketch (detail) {')}
@@ -146,7 +161,7 @@ function firmwareFocusFixture (firstStart = null) {
         mirrorRunnerDisplay(runner, keyboardSet) ${scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {')}
     }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner,
         async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}),
-        codeIdeSessionFor, createCodeDebugAdapter);
+        codeIdeSessionFor, createCodeDebugAdapter, PYBADGE_UART_SIM);
     const open = () => {
         const host = new Panel();
         host.props = {vm: {runtime: {}}};

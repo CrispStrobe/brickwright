@@ -78,6 +78,10 @@ A saved Controller VGA widget clears the departing machine's picture on Stop
 or machine switch. The widget keeps its layout and preserves a newer picture
 from another producer. A VPS guest check switched between the shipped 8086 CGA
 and VGA graphics ROMs on one saved monitor.
+Mirrored Controller monitors can now be removed from Play or Edit. Removing
+one detaches only its mirror, exits fullscreen when active, and leaves the
+layout change in the undo history. CPC and C64 screen faces use their own
+session lifecycle.
 
 **B4 — The Code profile selector must not offer a route that cannot run.**
 The profile list is static; only profiles that need a source target are hidden.
@@ -100,6 +104,18 @@ micro:bit BASIC asks for a wired circuit with a single supported controller.
 Done when: each pair either has a Controller screen and input path, or is not
 offered, and the audit is a checked-in table (`docs/generated/…`) whose test
 walks every pair.
+
+A saved widget occupying the guest keyboard or screen name no longer blocks
+input or overlaps the fallback display. Controller places the actual fallback
+widgets clear of the saved layout and removes them on shutdown. The shipped
+XT keyboard ROM echoes keys from a fallback widget into CGA memory.
+
+The Machines importer now recognizes DOSBox A-drive images and explicit boot
+drives, selects the AT for hard disks with automatic CPU settings, and picks
+the 386 DOS services route for standalone executables. It follows guest drive
+and directory changes, drops unmounted media and unsupported optical mounts,
+and forwards the command tail. Hosted Media Lab paths resolve against the
+manifest origin and legacy floppy checksums are verified on launch.
 
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.

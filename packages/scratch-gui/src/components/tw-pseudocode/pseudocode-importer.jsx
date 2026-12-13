@@ -6431,7 +6431,9 @@ class PseudocodeImporter extends React.Component {
             this._codeRunRoute === route && this.state.lang === 'basic' && this.activeCode() === source &&
             vm.runtime?.circuitModel === model && JSON.stringify(model?.toJSON?.()) === circuitSnapshot;
         const id = await this.chooseCodeTarget(german ? 'CrispLib-Firmwareprofil wählen' : 'Choose a CrispLib firmware profile',
-            crispBasicFirmwareProfiles.map(({id: profileId, label}) => ({id: profileId, label})));
+            crispBasicFirmwareProfiles.map(({id: profileId, label, labelDe}) => ({
+                id: profileId, label: german ? labelDe : label
+            })));
         if (!id || !editorCurrent() || this.state.busy || this.state.running || this.state.basicResetting) return;
         const controller = new AbortController();
         const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource: editorCurrent,

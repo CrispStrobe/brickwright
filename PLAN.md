@@ -358,8 +358,8 @@ and its exact board route have passed their supplier replay.
 
 **Scope.** Reconcile pending Circuit work with the current main branches and
 resolve conflicts in the open CrispLib PRs. Publish supplier changes before
-adopting their revisions in Brickwright. Defer workflow-triggering
-publication until the CrispASR CI hold clears.
+adopting their revisions in Brickwright. Run the affected checks locally
+and group release changes into one hosted build.
 
 The local round-trip build used bw-board `1732efc66d`, bw-circuit-ui
 `723da73243`, and the CrispBASIC CLI `13dd4f8c`. Publish the supplier
@@ -371,6 +371,31 @@ replay needs the Circuit UI package with the LCD2004 face.
 - [ ] Review the relevant open PRs and reconcile them with current main. Preserve concurrent changes, remove superseded duplicate work from the review set, and rerun qualification on the actual merge candidates.
 - [ ] Merge the qualified changes to GitHub remote main in dependency order. Verify Brickwright's app, compiler, provider, and firmware pins resolve to the published commits and that the package inventory agrees with those versions.
 - [ ] Open the public CrispLib README on main and follow every Circuit peripheral link. Check that the device APIs, coverage, examples, and build guide match the published sources. From a clean checkout of the published Brickwright revision, verify the packaged gallery and redo the offline firmware round trip and the five-language hosted regressions. Record the merged revisions and results.
+
+#### Finish hosted Circuit gallery qualification
+
+**Scope.** The previous hosted build reached the browser gates and reported
+failures. The wired micro:bit V2 mixed-bus examples have separate simulator
+receipts. [Hosted build](https://github.com/CrispStrobe/brickwright/actions/runs/49027466263) ·
+[Wired replay and firmware hashes](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#native-microbit-v2-spi-and-i²c-peripherals)
+
+**Definition of done**
+
+- [ ] Complete the full ESP32-S3 flash and ESP32-S040 display and touch
+  checks on the pinned browser engine. Record the retained fixture and
+  browser engine identities and the hashes of the assets Chrome loaded.
+  The source checkout and application build must match for hosted evidence.
+- [x] Refresh the CI step census from completed runs for the three new
+  workflows. [Recorded observations](docs/generated/ci-step-census.json)
+- [ ] Pass the wait census by replacing unconditional sleeps with observable
+  conditions. The published LLVM navigation check passed a local Chromium
+  replay, and its GitHub job still needs a successful published transfer.
+  [Local LLVM result](docs/LLVM-WASM-ROADMAP.md#published-navigation-replay) ·
+  [GitHub download failure](https://github.com/CrispStrobe/brickwright/actions/runs/49083618738)
+- [ ] Run one combined release build, confirm the served app revision,
+  and open all five mixed-bus Circuit cards on that deployment. Each card
+  loads its schematic and native firmware, reports `BUS OK`, and updates the
+  MAX7219 matrix and SSD1306 display.
 
 ### Baseline and integration order
 

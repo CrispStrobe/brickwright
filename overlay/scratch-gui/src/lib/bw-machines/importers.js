@@ -31,7 +31,60 @@ const XT_VARIANTS = new Map([
 
 function firstDosArgument(command) {
     const match = /^(?:"([^"]+)"|'([^']+)'|((?!["'])\S+))(?=\s|$)/.exec(command);
-    return match && (match[1] || match[2] || match[3]);
+    return match && {value: match[1] || match[2] || match[3], rest: command.slice(match[0].length).trimStart()};
+}
+
+const diskSlot = {a: 'floppy', c: 'hdd', 0: 'floppy', 2: 'hdd'};
+
+function diskGeometry(options) {
+    const sizes = [...options.matchAll(/(?:^|\s)-size(?=\s|=|$)/ig)];
+    if (!sizes.length) return null;
+    const value = options.slice(sizes[0].index + sizes[0][0].length).trim();
+    const size = value.match(/^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?=\s+-|$)/);
+    if (sizes.length !== 1 || !size) {
+        throw new Error('DOSBox imgmount -size requires bytes,sectors,heads,cylinders');
+    }
+    if (Number(size[1]) !== 512) {
+        throw new Error('DOSBox imgmount -size supports only 512-byte sectors');
+    }
+    return {sectors: Number(size[2]), heads: Number(size[3]), cylinders: Number(size[4])};
+}
+
+function dosboxBoot(args, slots) {
+    let drive = null;
+    let image = null;
+    while (args) {
+        const token = firstDosArgument(args);
+        if (!token) throw new Error('DOSBox boot contains an invalid image path');
+        args = token.rest;
+        if (token.value.toLowerCase() === '-l') {
+            const target = firstDosArgument(args);
+            if (drive || !target || !/^[ac]$/i.test(target.value)) {
+                throw new Error('DOSBox boot supports drive A or C');
+            }
+            drive = target.value.toLowerCase();
+            args = target.rest;
+        } else {
+            if (token.value.startsWith('-')) throw new Error(`DOSBox boot option ${token.value} is unsupported`);
+            if (image) throw new Error('DOSBox boot supports one floppy image');
+            image = token.value;
+        }
+    }
+    if (image && slots.floppy?.url !== image) slots.floppy = {url: image, sha256: null, geometry: null};
+    drive ??= 'a';
+    const slot = diskSlot[drive];
+    if (!slots[slot]) throw new Error(`DOSBox boot drive ${drive.toUpperCase()} has no supported image mount`);
+    return slot;
+}
+
+function dosPath(cwd, path) {
+    const relative = path.replace(/\\/g, '/');
+    const parts = cwd && !relative.startsWith('/') ? cwd.split('/') : [];
+    for (const part of relative.split('/')) {
+        if (part === '..') parts.pop();
+        else if (part && part !== '.') parts.push(part);
+    }
+    return parts.join('/');
 }
 
 // Filenames in autoexec commands may contain comment markers inside quotes.
@@ -61,7 +114,6 @@ export function fromDosboxConf(text, opts = {}) {
     if (typeof text !== 'string') throw new Error('fromDosboxConf expects the conf text');
 
     let section = null;
-    const mounts = new Map();           // drive letter -> host dir
     const autoexec = [];
     let machineKey = null, cycles = null, cputype = null, core = null;
 
@@ -85,48 +137,63 @@ export function fromDosboxConf(text, opts = {}) {
     // Resolve `mount c <dir>` and the first program the autoexec launches. Host
     // directory mounts are recorded as provenance only — no host command runs
     // (design §6; run-dos likewise refuses host-directory mounts).
-    let program = null, programDrive = null, activeDrive = 'c';
-    let diskImage = null, diskGeometry = null;
+    const mounts = new Map();           // drive letter -> host dir
+    const directories = new Map();      // drive letter -> guest current directory
+    const slots = {};
+    let program = null, programArgs = null, programDrive = null, activeDrive = 'c', bootSlot = null;
     for (const cmd of autoexec) {
-        const img = cmd.match(/^imgmount\s+(?:c|2)\s+(?:"([^"]+)"|'([^']+)'|(\S+))(.*)$/i);
+        const unmount = /^(imgmount|mount)\s+-u\s+([a-z02])\s*$/i.exec(cmd);
+        if (unmount) {
+            const drive = unmount[2].toLowerCase();
+            if (unmount[1].toLowerCase() === 'imgmount') delete slots[diskSlot[drive]];
+            else mounts.delete(drive);
+            directories.delete(drive);
+            continue;
+        }
+        const img = /^imgmount\s+([ac02])\s+(.+)$/i.exec(cmd);
         if (img) {
-            diskImage = img[1] || img[2] || img[3];
-            // Geometry belongs to this mount, never a previous image. Parse
-            // only the options: a quoted filename may itself contain -size.
-            diskGeometry = null;
-            const options = img[4].trim();
-            const sizes = [...options.matchAll(/(?:^|\s)-size(?=\s|=|$)/ig)];
-            if (sizes.length) {
-                const value = options.slice(sizes[0].index + sizes[0][0].length).trim();
-                const size = value.match(/^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?=\s+-|$)/);
-                if (sizes.length !== 1 || !size) {
-                    throw new Error('DOSBox imgmount -size requires bytes,sectors,heads,cylinders');
-                }
-                if (Number(size[1]) !== 512) {
-                    throw new Error('DOSBox imgmount -size supports only 512-byte sectors');
-                }
-                diskGeometry = {sectors: Number(size[2]), heads: Number(size[3]),
-                    cylinders: Number(size[4])};
-            }
+            const source = firstDosArgument(img[2]);
+            if (!source) continue;
+            const slot = diskSlot[img[1].toLowerCase()];
+            const type = /(?:^|\s)-t\s+(\S+)/i.exec(source.rest)?.[1]?.toLowerCase();
+            const fileSystem = /(?:^|\s)-fs\s+(\S+)/i.exec(source.rest)?.[1]?.toLowerCase();
+            if ((type && type !== slot) || fileSystem === 'iso' || (!type && /\.(?:iso|cue)$/i.test(source.value))) continue;
+            slots[slot] = {url: source.value, sha256: null, geometry: diskGeometry(source.rest)};
             continue;
         }
         const mount = /^mount\s+([a-z])\s+/i.exec(cmd);
         if (mount) {
             const directory = firstDosArgument(cmd.slice(mount[0].length));
-            if (directory) mounts.set(mount[1].toLowerCase(), directory);
+            if (directory) mounts.set(mount[1].toLowerCase(), directory.value);
             continue;
+        }
+        const boot = /^boot\s+(.+)$/i.exec(cmd);
+        if (boot) {
+            bootSlot = dosboxBoot(boot[1], slots);
+            break;
         }
         const drive = /^([a-z]):$/i.exec(cmd);
         if (drive) {
             activeDrive = drive[1].toLowerCase();
             continue;
         }
+        const cd = /^(?:cd|chdir)\s+(.+)$/i.exec(cmd);
+        if (cd) {
+            const directory = firstDosArgument(cd[1]);
+            const path = directory && /^(?:([a-z]):)?(.*)$/i.exec(directory.value);
+            if (path?.[2]) {
+                const letter = path[1]?.toLowerCase() || activeDrive;
+                directories.set(letter, dosPath(directories.get(letter), path[2]));
+            }
+            continue;
+        }
         if (!program) {
             const argument = firstDosArgument(cmd.replace(/^call\s+/i, ''));
-            const executable = argument && /^(?:([a-z]):[\\/]?)?([^:<>"|?*]+\.(?:com|exe))$/i.exec(argument);
+            const executable = argument && /^(?:([a-z]):)?([^:<>"|?*]+\.(?:com|exe))$/i.exec(argument.value);
             if (executable) {
                 programDrive = executable[1]?.toLowerCase() || activeDrive;
-                program = executable[2].replace(/\\/g, '/');
+                program = dosPath(directories.get(programDrive), executable[2]);
+                programArgs = argument.rest;
             }
         }
     }
@@ -134,13 +201,12 @@ export function fromDosboxConf(text, opts = {}) {
     // XT-class CPU variants share the 8086 boot path. Later CPUs use the AT.
     const variant = XT_VARIANTS.get(cputype?.split(/[_-]/, 1)[0]);
     const is386 = /^(?:(?:80)?[34]86|pentium)/.test(cputype || '') ||
-        (!variant && /386|486|pentium/.test(core || ''));
+        (!variant && (Boolean(slots.hdd) || /386|486|pentium/.test(core || '')));
     const machine = is386 ? 'i80386' : 'i8086';
     const preset = machineKey && XT_MACHINE_RE.test(machineKey) ? 'xt' : 'at';
 
     // The launched program becomes the boot slot: .exe → exe, .com → com.
-    const slots = {};
-    if (diskImage) slots.hdd = {url: diskImage, sha256: null, geometry: diskGeometry};
+    const direct386 = is386 && program && !slots.hdd && !slots.floppy;
     if (program) {
         const isExe = /\.exe$/i.test(program);
         slots[isExe ? 'exe' : 'com'] = {url: program, sha256: null, geometry: null};
@@ -151,18 +217,21 @@ export function fromDosboxConf(text, opts = {}) {
         executionMode: 'functional',
         machine,
         ...(is386 ? {
-            bios: {kind: 'bochs-lgpl'},
+            ...(direct386 ? {machineConfig: 'dos-service'} : {bios: {kind: 'bochs-lgpl'}}),
             video: {kind: 'vga', optionRom: 'seavgabios-lgpl'},
             widgets: [{name: 'AT VGA', type: 'simplevga', source: 'video',
                 config: {width: 640, height: 480}}],
         } : {}),
         cpu: {variant: is386 ? '80386' : variant || '8086'},
         slots,
+        bootOrder: bootSlot ? [bootSlot] : undefined,
         provenance: {
             source: 'dosbox-conf',
+            ...(programArgs ? {program: {args: programArgs}} : {}),
             dosbox: {
                 machine: machineKey, preset, cycles, cputype: cputype || null, core: core || null,
-                mounts: Object.fromEntries(mounts), programDrive
+                mounts: Object.fromEntries(mounts), programDrive,
+                ...(bootSlot && {bootSlot})
             }
         }
     });
@@ -194,11 +263,12 @@ export function fromMediaManifest(manifest, opts = {}) {
         throw new Error('fromMediaManifest expects a parsed manifest object');
     }
     const base = opts.baseUrl ? String(opts.baseUrl).replace(/\/$/, '') + '/' : '';
-    // Root-relative and absolute references already select their own location.
+    // A hosted manifest resolves paths on its origin. Pasted manifests can
+    // still use application-root paths when they have no hosted base.
     const resolveUrl = url => {
         if (typeof url !== 'string' || !url.trim()) return null;
-        if (!base || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(url)) return url;
-        return /^https?:\/\//i.test(base) ? new URL(url, base).href : base + url;
+        if (!base || /^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
+        return /^https?:\/\//i.test(base) ? new URL(url, base).href : (url.startsWith('/') ? url : base + url);
     };
     const resolveReference = ref => {
         if (!ref || typeof ref !== 'object' || Array.isArray(ref)) return {url: resolveUrl(ref)};
@@ -211,6 +281,9 @@ export function fromMediaManifest(manifest, opts = {}) {
     const floppyBlock = manifest.floppy;
     if (floppyBlock && typeof floppyBlock === 'object' && slots.floppy) {
         if (floppyBlock.geometry) slots.floppy.geometry = {...floppyBlock.geometry};
+        if (slots.floppy.sha256 == null && typeof floppyBlock.sha256 === 'string') {
+            slots.floppy.sha256 = floppyBlock.sha256;
+        }
     }
     const quirks = [...new Set([
         ...(Array.isArray(manifest.quirks) ? manifest.quirks : []),

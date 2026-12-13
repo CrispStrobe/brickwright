@@ -877,11 +877,12 @@ const GUIComponent = props => {
                 : (typeof p.name === 'string' ? {name: p.name, type: 'keyboard'} : null);
             if (!keyIn || !widget) return;
             stopKbd();
-            const created = !controllerPanel.getWidget?.(widget.name);
+            const existing = controllerPanel.getWidget?.(widget.name);
             steer = createKeyboardSteer({panel: controllerPanel, widget, keyIn, transient: p.transient});
-            steer.start();
+            // The saved keyboard can have input left over from an earlier guest or typed while stopped.
+            steer.start({discardQueued: true});
             // A new keyboard sits clear of the machine screen and the other widgets.
-            if (created) placeClear(controllerPanel, controllerPanel.getWidget?.(widget.name));
+            if (steer.widget !== existing) placeClear(controllerPanel, steer.widget);
         };
         const start = payload => {
             const p = payload || {};
@@ -897,16 +898,18 @@ const GUIComponent = props => {
             stop();                                 // replace any prior machine mirror
             setCodeDisplay(null);
             setScreenSession(null);
-            const created = !controllerPanel.getWidget?.(widget.name);
+            const existing = controllerPanel.getWidget?.(widget.name);
             mirror = createMachineVideoMirror({panel: controllerPanel, videoFn, widget, transient: p.transient});
             mirror.start();
             const face = machineScreenFace(p);
             // The screen is a screen face among the other widgets, not a panel
             // takeover: a screen the mirror created goes into the screen slot.
-            if (created && !(widget.layout && Number.isFinite(widget.layout.y))) {
+            if (mirror.widget !== existing && !(widget.layout && Number.isFinite(widget.layout.y))) {
                 placeMachineScreen(controllerPanel, mirror.widget);
             }
+            const mountedMirror = mirror;
             setMachineConsole({widget: mirror.widget, face, keyboardSet: p.keyboardSet,
+                detach: () => { if (mirror === mountedMirror) stop(); },
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryButtons, serializeControllerPanel}
+import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls, serializeControllerPanel}
     from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {createMachineVideoMirror} from '../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
     import.meta.url), 'utf8');
@@ -19,10 +20,10 @@ class Component {
 const noop = () => {};
 const View = new Function(
     'React', 'notifyUndoState', 'registerUndoSurface', 'codeDebugSlotRef', 'serializeControllerPanel',
-    'clearControllerPanel', 'createWidgetButtonInputs', 'releaseMomentaryButtons',
+    'clearControllerPanel', 'createWidgetButtonInputs', 'releaseMomentaryControls',
     methods + '\n}\nreturn ControllerPanelView;'
 )({Component}, noop, () => noop, noop, serializeControllerPanel,
-    clearControllerPanel, createWidgetButtonInputs, releaseMomentaryButtons);
+    clearControllerPanel, createWidgetButtonInputs, releaseMomentaryControls);
 
 function fixture(t) {
     const panel = new ControllerPanel();
@@ -110,6 +111,49 @@ test('closing an unchanged inspector, editing unchanged config and removing a st
     assert.equal(view._undoStack.length, 0);
 });
 
+for (const mode of ['play', 'edit']) {
+    test(`removing an active monitor in ${mode} detaches that screen and keeps undo history`, t => {
+        const {panel, widget, view, saves} = fixture(t);
+        const monitor = panel.addWidget('PC screen', 'simplevga', {}, {x: 25, y: 80});
+        panel.setMode(mode);
+        let detached = 0;
+        let exited = 0;
+        const frames = new Set();
+        const mirror = createMachineVideoMirror({panel, name: monitor.name, videoFn: () => null,
+            schedule: callback => { frames.add(callback); return callback; },
+            cancel: callback => frames.delete(callback)});
+        mirror.start();
+        assert.equal(frames.size, 1);
+        view.props = {...view.props, machineConsole: {widget: monitor, detach: () => {
+            detached++;
+            mirror.stop();
+        }},
+            isFullScreen: mode === 'play', onExitFullScreen: () => { exited++; }};
+        view._removeWidget(monitor.name, monitor);
+        assert.equal(panel.getWidget('PC screen'), null);
+        assert.equal(panel.getWidget('first'), widget);
+        assert.equal(detached, 1);
+        assert.equal(mirror.running, false);
+        assert.equal(frames.size, 0);
+        assert.equal(exited, mode === 'play' ? 1 : 0);
+        assert.equal(saves.length, 1);
+        view._undo();
+        assert.equal(panel.getWidget('PC screen').layout.y, 80);
+        assert.equal(detached, 1);
+    });
+}
+
+test('a late remove action cannot delete a replacement monitor with the same name', t => {
+    const {panel, view, saves} = fixture(t);
+    const old = panel.addWidget('PC screen', 'simplevga');
+    panel.removeWidget(old.name);
+    const replacement = panel.addWidget('PC screen', 'simplevga');
+    view.props = {...view.props, machineConsole: {widget: replacement, detach: assert.fail}};
+    view._removeWidget(old.name, old);
+    assert.equal(panel.getWidget(old.name), replacement);
+    assert.equal(saves.length, 0);
+});
+
 test('asset loads follow the renamed widget, but stale requests and replacement widgets are ignored', async t => {
     const {panel, runtime, widget, view, saves} = fixture(t);
     const loads = [];
@@ -156,4 +200,101 @@ test('panel and runtime replacement roll back in-flight edits, detach observers 
     assert.equal(view.state.revision, revision);
     next.addWidget('new-panel-only', 'button');
     assert.equal(view.state.revision, revision + 1);
+});
+
+const momentaryControlEvents = new Function(source.slice(source.indexOf('function momentaryControlEvents('),
+    source.indexOf('function WidgetButton(')) + '\nreturn momentaryControlEvents;')();
+
+test('D-pad pointer cancel, lost capture, and focused Space release only their own holds', t => {
+    const {panel, view} = fixture(t);
+    const pad = panel.addWidget('pad', 'dpad');
+    panel.setMode('play');
+    const right = momentaryControlEvents('pad', view._buttonInputs, 'right');
+    const up = momentaryControlEvents('pad', view._buttonInputs, 'up');
+    const captured = [];
+    const pointer = pointerId => ({pointerId, button: 0, stopPropagation() {},
+        currentTarget: {setPointerCapture: id => captured.push(id), hasPointerCapture: () => true}});
+    const space = {key: ' ', preventDefault() {}};
+    right.onPointerDown(pointer(11));
+    right.onPointerDown(pointer(12));
+    up.onPointerDown(pointer(13));
+    right.onKeyDown(space);
+    assert.deepEqual(captured, [11, 12, 13]);
+    right.onPointerLeave(pointer(11));
+    assert.equal(pad.state.right, true);
+    right.onPointerCancel(pointer(11));
+    right.onLostPointerCapture(pointer(12));
+    assert.deepEqual(pad.state, {up: true, down: false, left: false, right: true});
+    right.onBlur();
+    assert.equal(pad.state.right, false);
+    up.onPointerUp(pointer(13));
+    assert.equal(panel.isPressed('pad'), false);
+});
+
+test('stale D-pad releases after Stop and replacement leave the new hold intact', t => {
+    const {panel, runtime, view} = fixture(t);
+    panel.addWidget('pad', 'dpad');
+    panel.setMode('play');
+    const left = momentaryControlEvents('pad', view._buttonInputs, 'left');
+    const pointer = pointerId => ({pointerId, button: 0, stopPropagation() {}, currentTarget: {}});
+    left.onPointerDown(pointer(1));
+    runtime.emit('PROJECT_STOP_ALL');
+    assert.equal(panel.isPressed('pad'), false);
+    view._removeWidget('pad');
+    panel.addWidget('pad', 'dpad');
+    left.onPointerDown(pointer(2));
+    left.onLostPointerCapture(pointer(1));
+    assert.equal(panel.isPressed('pad'), true);
+    left.onPointerUp(pointer(2));
+    assert.equal(panel.isPressed('pad'), false);
+});
+
+const joystickStart = source.indexOf('class JoystickWidget');
+const joystickMethods = source.slice(joystickStart, source.indexOf('    render() {', joystickStart));
+const Joystick = new Function('React', 'KNOB_RADIUS', joystickMethods + '\n}\nreturn JoystickWidget;')({
+    Component, createRef: () => ({current: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}})
+}, 10);
+const joystickPointer = (pointerId, clientX, captures, button = 0) => ({
+    pointerId, clientX, clientY: 50, button, preventDefault() {},
+    currentTarget: {setPointerCapture: id => captures.push(id)}
+});
+
+test('analog joystick captures one pointer and centers only when that pointer ends', t => {
+    const {panel, view} = fixture(t);
+    const widget = panel.addWidget('stick', 'joystick');
+    panel.setMode('play');
+    const joystick = new Joystick({widget, mode: 'play', inputs: view._buttonInputs});
+    const captures = [];
+    joystick._onPointerDown(joystickPointer(4, 70, captures, 2));
+    joystick._onPointerDown(joystickPointer(1, 60, captures));
+    joystick._onPointerDown(joystickPointer(2, 60, captures));
+    joystick._onPointerMove(joystickPointer(2, 80, captures));
+    joystick._onPointerUp(joystickPointer(2, 80, captures));
+    assert.equal(widget.state.x, 25);
+    joystick._onPointerMove(joystickPointer(1, 70, captures));
+    assert.equal(widget.state.x, 50);
+    joystick._onPointerUp(joystickPointer(1, 70, captures));
+    joystick._onPointerUp(joystickPointer(1, 70, captures));
+    assert.deepEqual(captures, [1]);
+    assert.equal(widget.state.x, 0);
+    assert.equal(view._buttonInputs.isJoystickHeld(widget), false);
+});
+
+test('analog joystick releases on Stop and widget unmount while ignoring old pointer movements', t => {
+    const {panel, runtime, view} = fixture(t);
+    const widget = panel.addWidget('stick', 'joystick');
+    panel.setMode('play');
+    const joystick = new Joystick({widget, mode: 'play', inputs: view._buttonInputs});
+    const captures = [];
+    joystick._onPointerDown(joystickPointer(1, 70, captures));
+    assert.equal(widget.state.x, 50);
+    runtime.emit('PROJECT_STOP_ALL');
+    joystick._onPointerMove(joystickPointer(1, 80, captures));
+    assert.equal(widget.state.x, 0);
+    joystick._onPointerDown(joystickPointer(2, 90, captures));
+    joystick._onPointerUp(joystickPointer(1, 80, captures));
+    assert.equal(widget.state.x, 100);
+    joystick.componentWillUnmount();
+    assert.equal(widget.state.x, 0);
+    assert.equal(view._buttonInputs.isJoystickHeld(widget), false);
 });

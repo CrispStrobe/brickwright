@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T12:02:46.709Z",
+  "generatedAt": "2026-12-13T07:56:21.939Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2763,6 +2763,342 @@
       "workflow": "toolchain-gated-tests.yml",
       "branch": "ci/toolchain-gated-tests",
       "sha": "f4b5ca61b"
+    },
+    {
+      "run": 48956475579,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "fc30740e7"
+    },
+    {
+      "run": 48950931637,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "133444454"
+    },
+    {
+      "run": 48947770540,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "integrate/all-dec11",
+      "sha": "a171b1501"
+    },
+    {
+      "run": 48795421664,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/electron-live-z80",
+      "sha": "4bede270a"
+    },
+    {
+      "run": 48773338969,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "0a980df63"
+    },
+    {
+      "run": 48769436020,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "3057836fd"
+    },
+    {
+      "run": 48766988527,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "32470843a"
+    },
+    {
+      "run": 48758843981,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/electron-basic-ii-mode1",
+      "sha": "2044c11d9"
+    },
+    {
+      "run": 48758556002,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "68cd5cd45"
+    },
+    {
+      "run": 48756847990,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "fcb01991a"
+    },
+    {
+      "run": 48755271014,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "31e3139e7"
+    },
+    {
+      "run": 48749366516,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/electron-basic-ii-extended",
+      "sha": "d71c2a482"
+    },
+    {
+      "run": 48747070735,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "840fcba50"
+    },
+    {
+      "run": 48741686018,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "0858d039b"
+    },
+    {
+      "run": 48728765382,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "70e93eda4"
+    },
+    {
+      "run": 48728537781,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "2e841328d"
+    },
+    {
+      "run": 48726906535,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "bd872e83e"
+    },
+    {
+      "run": 48720941383,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/electron-cassette-tours",
+      "sha": "5c560de5b"
+    },
+    {
+      "run": 48719669217,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/electron-cassette-tours",
+      "sha": "8aa7310aa"
+    },
+    {
+      "run": 48665797331,
+      "workflow": "electron-basic-ii.yml",
+      "branch": "feat/electron-cassette-tours",
+      "sha": "fad6affc2"
+    },
+    {
+      "run": 48986825672,
+      "workflow": "electron-controller.yml",
+      "branch": "perf/code-importer-split",
+      "sha": "e94388e81"
+    },
+    {
+      "run": 48968530125,
+      "workflow": "electron-controller.yml",
+      "branch": "release/crisplib-circuit",
+      "sha": "6984c62b3"
+    },
+    {
+      "run": 48956475547,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "fc30740e7"
+    },
+    {
+      "run": 48954639888,
+      "workflow": "electron-controller.yml",
+      "branch": "release/crisplib-circuit",
+      "sha": "371ef7466"
+    },
+    {
+      "run": 48950931632,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "133444454"
+    },
+    {
+      "run": 48947770558,
+      "workflow": "electron-controller.yml",
+      "branch": "integrate/all-dec11",
+      "sha": "a171b1501"
+    },
+    {
+      "run": 48795421658,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/electron-live-z80",
+      "sha": "4bede270a"
+    },
+    {
+      "run": 48773339142,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "0a980df63"
+    },
+    {
+      "run": 48769436065,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "3057836fd"
+    },
+    {
+      "run": 48766988284,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "32470843a"
+    },
+    {
+      "run": 48758556019,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "68cd5cd45"
+    },
+    {
+      "run": 48756848075,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "fcb01991a"
+    },
+    {
+      "run": 48755270913,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "31e3139e7"
+    },
+    {
+      "run": 48747070823,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "840fcba50"
+    },
+    {
+      "run": 48741686026,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/shared-gallery-learner-tapes",
+      "sha": "0858d039b"
+    },
+    {
+      "run": 48740669541,
+      "workflow": "electron-controller.yml",
+      "branch": "feat/electron-learner-transfer",
+      "sha": "42e146094"
+    },
+    {
+      "run": 49083618738,
+      "workflow": "llvm-consumer.yml",
+      "branch": "main",
+      "sha": "979f68d65"
+    },
+    {
+      "run": 49083180059,
+      "workflow": "llvm-consumer.yml",
+      "branch": "main",
+      "sha": "d082445fc"
+    },
+    {
+      "run": 49082918754,
+      "workflow": "llvm-consumer.yml",
+      "branch": "main",
+      "sha": "e8ce06bab"
+    },
+    {
+      "run": 48970072689,
+      "workflow": "llvm-consumer.yml",
+      "branch": "llvm13/consumer-navigation-05",
+      "sha": "de93b36a3"
+    },
+    {
+      "run": 48956475524,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "fc30740e7"
+    },
+    {
+      "run": 48950931631,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "133444454"
+    },
+    {
+      "run": 48948666083,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "7e187ce68"
+    },
+    {
+      "run": 48947770587,
+      "workflow": "llvm-consumer.yml",
+      "branch": "integrate/all-dec11",
+      "sha": "a171b1501"
+    },
+    {
+      "run": 48939993913,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-mos-eater",
+      "sha": "077e77bd2"
+    },
+    {
+      "run": 48938270659,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "11edfb955"
+    },
+    {
+      "run": 48935791369,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-source-navigation",
+      "sha": "0e2adf93e"
+    },
+    {
+      "run": 48935568645,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "5d7ef581b"
+    },
+    {
+      "run": 48935306005,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-main-integration",
+      "sha": "f597acc32"
+    },
+    {
+      "run": 48873962147,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-v040-consumer",
+      "sha": "4bfa69da3"
+    },
+    {
+      "run": 48866324979,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-rv32-debug",
+      "sha": "cab1d045c"
+    },
+    {
+      "run": 48866314048,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-cxx20-console",
+      "sha": "075a5b09c"
+    },
+    {
+      "run": 48861781580,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-rv32-debug",
+      "sha": "9dc5f5df9"
+    },
+    {
+      "run": 48860163068,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-cxx20-console",
+      "sha": "d903c553d"
+    },
+    {
+      "run": 48848358478,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-v030-code-services",
+      "sha": "fbde00e54"
+    },
+    {
+      "run": 48844670671,
+      "workflow": "llvm-consumer.yml",
+      "branch": "feat/llvm-v030-code-services",
+      "sha": "5b68ef686"
     }
   ],
   "workflowsInTree": [
@@ -2783,12 +3119,15 @@
     "debugger.yml",
     "deploy-daily.yml",
     "deploy-watchdog.yml",
+    "electron-basic-ii.yml",
+    "electron-controller.yml",
     "i80386-freedos-circuits-direct-actual.yml",
     "i80386-hdd-gui-actual.yml",
     "i80386-native-font-selection.yml",
     "i8086-execution.yml",
     "kim1-app.yml",
     "kim1-prepare.yml",
+    "llvm-consumer.yml",
     "machine-route-qualification.yml",
     "macos-test-app.yml",
     "makecode-arcade-bases.yml",
@@ -11282,12 +11621,326 @@
       },
       "sourceSha": "b9c1ca829",
       "sourceBranch": "ci/toolchain-gated-tests"
+    },
+    "electron-basic-ii.yml": {
+      "runs": 20,
+      "stepsInFile": [
+        "Check the storage inventory, branches and bilingual listings without ROM images",
+        "Reproduce the exported source files in a fresh directory"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Check the storage inventory, branches and bilingual listings without ROM images": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "listings"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Reproduce the exported source files in a fresh directory": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "listings"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "listings": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "fc30740e7"
+    },
+    "electron-controller.yml": {
+      "runs": 16,
+      "stepsInFile": [
+        "Check out the pinned SDK installer",
+        "Install the validated Emscripten toolchain",
+        "Relink each edition and compare every module byte",
+        "Verify source, worker journeys and Electron memory inventory",
+        "Play all 38 compiled editions in the real SDL Controller"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Run npm ci --ignore-scripts --no-audit --no-fund": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "controller"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run npx playwright install --with-deps chromium": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "controller"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify source, worker journeys and Electron memory inventory": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "controller"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Play all 38 compiled editions in the real SDL Controller": {
+          "existed": 15,
+          "ran": 14,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "controller"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Check out the pinned SDK installer": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "catalogue"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the validated Emscripten toolchain": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "catalogue"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Relink each edition and compare every module byte": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "catalogue"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Play all 36 compiled editions in the real SDL Controller": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "controller"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "controller": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "catalogue": {
+          "existed": 16,
+          "ran": 16,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "e94388e81"
+    },
+    "llvm-consumer.yml": {
+      "runs": 20,
+      "stepsInFile": [
+        "Read the existing dependency pins",
+        "Read the validated vendor pins",
+        "Check the mirrors and run focused Code tests",
+        "Verify published v0.5.0 navigation offline in a fresh tab",
+        "Verify the release before extracting it",
+        "Exercise the installed Worker, C++20 runtimes, Clang services and STM32 breakpoints",
+        "Verify the independent MOS release and boot its offline Worker output"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Read the existing dependency pins": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 3,
+          "ranMain": 3,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Read the validated vendor pins": {
+          "existed": 4,
+          "ran": 4,
+          "existedMain": 3,
+          "ranMain": 3,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check the mirrors and run focused Code tests": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 3,
+          "ranMain": 3,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify published v0.5.0 navigation offline in a fresh tab": {
+          "existed": 4,
+          "ran": 1,
+          "existedMain": 3,
+          "ranMain": 1,
+          "skippedInFailedRuns": 2,
+          "skippedInGreenRuns": 1,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": "inputs.published_navigation",
+          "class": "sometimes",
+          "why": "clause — inputs.published_navigation"
+        },
+        "Verify the release before extracting it": {
+          "existed": 20,
+          "ran": 15,
+          "existedMain": 3,
+          "ranMain": 0,
+          "skippedInFailedRuns": 5,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Exercise the installed Worker, C++20 runtimes, Clang services and STM32 breakpoints": {
+          "existed": 14,
+          "ran": 9,
+          "existedMain": 3,
+          "ranMain": 0,
+          "skippedInFailedRuns": 5,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Verify the independent MOS release and boot its offline Worker output": {
+          "existed": 8,
+          "ran": 5,
+          "existedMain": 3,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Exercise the verified Worker, IndexedDB, completion and STM32 breakpoints": {
+          "existed": 6,
+          "ran": 6,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "chromium"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "chromium": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 3,
+          "ranMain": 3,
+          "class": "always"
+        }
+      },
+      "sourceSha": "979f68d65"
     }
   },
   "lastRefresh": {
-    "workflow": "toolchain-gated-tests.yml",
-    "at": "2026-12-09T12:02:46.709Z",
-    "sourceSha": "b9c1ca829"
+    "workflow": "llvm-consumer.yml",
+    "at": "2026-12-13T07:56:21.939Z",
+    "sourceSha": "979f68d65"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {

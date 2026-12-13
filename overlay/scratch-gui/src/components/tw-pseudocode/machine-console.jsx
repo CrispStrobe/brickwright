@@ -26,7 +26,7 @@ const exportHelp = makeT({
  * machine's frame. The panel owns frame storage; this face only paints it and
  * sends live input to the active machine runner. */
 export default function MachineConsole({widget, title, displayAspect, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy,
-    captureDisk, cpmDrive, captureSpectrumSnapshot, isFullScreen, onToggleFullScreen, locale}) {
+    captureDisk, cpmDrive, captureSpectrumSnapshot, isFullScreen, onToggleFullScreen, headerActions, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
     const diskInput = React.useRef(null);
@@ -216,7 +216,9 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                     if (cpmDrive) return saveDiskImage('cpm-drive-a.img', cpmDrive.capture(), isCurrent);
                     const bytes = captureDisk ? await captureDisk() : captureFloppy();
                     await saveDiskImage(captureDisk ? widget.config.diskImageFileName : 'freedos-session.img', bytes, isCurrent);
-                }))} exportBusy={exportBusy} />
+                }))} exportBusy={exportBusy}>
+                {headerActions}
+            </MachineScreenHeader>
             {cpmDrive && <input hidden ref={diskInput} type="file" accept=".img,.dsk,application/octet-stream"
                 aria-label={exportHelp(locale, 'openCpm')} onChange={event => {
                     const file = event.currentTarget.files?.[0];

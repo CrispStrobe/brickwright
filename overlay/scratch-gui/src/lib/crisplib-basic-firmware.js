@@ -41,38 +41,51 @@ const result = {...build, sourceHash: digest(readFileSync('program.bas')),
 writeFileSync('build/crispbasic-result.json', JSON.stringify(result) + '\\n');
 `;
 }
-const scenarios = {
-    l293d: 'L293D motor',
-    lcd20: 'HD44780 20×4 LCD',
-    'oled-text': 'SSD1306 OLED',
-    'sh1106-text': 'SH1106 OLED',
-    tcs34725: 'TCS34725 color sensor'
+const scenarioNames = {
+    en: {
+        l293d: 'L293D motor',
+        lcd20: 'HD44780 20×4 LCD',
+        'oled-text': 'SSD1306 OLED',
+        'sh1106-text': 'SH1106 OLED',
+        tcs34725: 'TCS34725 color sensor'
+    },
+    de: {
+        l293d: 'L293D-Motor',
+        lcd20: 'HD44780 20×4 LCD',
+        'oled-text': 'SSD1306 OLED',
+        'sh1106-text': 'SH1106 OLED',
+        tcs34725: 'TCS34725-Farbsensor'
+    }
 };
+const profileLabels = (board, scenario, boardDe = board) => ({
+    label: `${board} · ${scenarioNames.en[scenario]}`,
+    labelDe: `${boardDe} · ${scenarioNames.de[scenario]}`
+});
 
 const stm32Profiles = [
     ['stm32f030', 'STM32F030', 'stm32'],
     ['stm32g030', 'STM32G030', 'stm32g030']
-].flatMap(([board, label, fixture]) => Object.entries(scenarios).map(([scenario, part]) => ({
-    id: `${board}-${scenario}`, label: `${label} · ${part}`, group: 'stm32f030',
+].flatMap(([board, name, fixture]) => Object.keys(scenarioNames.en).map(scenario => ({
+    id: `${board}-${scenario}`, ...profileLabels(name, scenario), group: 'stm32f030',
     fixture: `crisplib-${fixture}-${scenario}/circuit.json`,
     args: [scenario, 'build', board], extension: 'bin'
 })));
 
 const picoProfiles = ['l293d', 'lcd20'].map(scenario => ({
-    id: `pico-${scenario}`, label: `Pico RP2040 · ${scenarios[scenario]}`, group: 'rp2040',
+    id: `pico-${scenario}`, ...profileLabels('Pico RP2040', scenario), group: 'rp2040',
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
 }));
 
-const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano']].map(([board, label]) => ({
-    id: `avr-${board}-l293d`, label: `${label} · ${scenarios.l293d}`, group: 'atmega328p',
+const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']].map(([board, name, nameDe]) => ({
+    id: `avr-${board}-l293d`, ...profileLabels(name, 'l293d', nameDe), group: 'atmega328p',
     fixture: `crisplib-avr-l293d/${board}.json`, args: ['build', 'l293d'], extension: 'hex'
 }));
 
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...avrProfiles,
-    {id: 'via-l293d', label: 'Eater 6502 with W65C22 · L293D motor', group: 'w65c22',
+    {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
-    {id: 'z80-l293d', label: 'Z80/CP/M · L293D motor', group: 'z80-latch',
+    {id: 'z80-l293d', ...profileLabels('Z80/CP/M', 'l293d'), group: 'z80-latch',
         fixture: 'crisplib-z80-l293d/circuit.json', args: ['build'], extension: 'com'}
 ]);
 

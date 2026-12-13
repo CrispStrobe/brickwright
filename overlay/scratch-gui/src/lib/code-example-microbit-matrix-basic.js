@@ -22,4 +22,18 @@ REPEAT
   Cell=(Cell+Direction+25) MOD 25
 UNTIL FALSE
 `
+}, {
+    id: 'basic-microbit-v2-matrix-serial',
+    title: {en: 'Choose an LED from the serial console', de: 'Eine LED über die serielle Konsole wählen'},
+    description: {en: 'Enter 0 to 24 in Controller to move the lit dot.',
+        de: 'Gib im Controller 0 bis 24 ein, um den leuchtenden Punkt zu bewegen.'},
+    language: 'basic', machine: 'microbit', profile: MICROBIT_BASIC_SOURCE_PROFILE, kind: 'simulator',
+    source: `PROCmatrixPlot(4,4,15)
+INPUT "Enter an LED number (0 to 24) " Cell
+IF Cell<0 OR Cell>24 THEN PRINT "Choose 0 to 24.":END
+PROCmatrixClear
+PROCmatrixPlot(Cell MOD 5, Cell DIV 5,15)
+PRINT "LED=";Cell
+END
+`
 }];
