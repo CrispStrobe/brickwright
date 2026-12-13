@@ -34,7 +34,7 @@ const loopback = host => ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hos
  * @returns {() => void} the removal
  */
 export const registerVirtualHttp = endpoint => {
-    if (!endpoint || !Number.isInteger(endpoint.port) || typeof endpoint.handle !== 'function') {
+    if (!endpoint || !Number.isInteger(endpoint.port) || endpoint.port < 1 || endpoint.port > 65535 || typeof endpoint.handle !== 'function') {
         throw new TypeError('a virtual HTTP endpoint needs a port and handle()');
     }
     if (endpoint.matches !== undefined && typeof endpoint.matches !== 'function') {
@@ -58,64 +58,92 @@ const httpEntryFor = value => {
 
 export const httpEndpointFor = value => httpEntryFor(value)?.endpoint || null;
 
-const headersOf = headers => {
-    if (!headers) return {};
-    if (typeof headers.forEach === 'function' && !Array.isArray(headers)) {
-        const out = {};
-        headers.forEach((v, k) => { out[k.toLowerCase()] = v; });
-        return out;
+const readBody = async (request, signal) => {
+    if (!request.body) return null;
+    const reader = request.body.getReader();
+    const cancel = () => { reader.cancel(signal.reason).catch(() => {}); };
+    const decoder = new TextDecoder();
+    const chunks = [];
+    signal.addEventListener('abort', cancel, {once: true});
+    try {
+        signal.throwIfAborted();
+        for (;;) {
+            const {done, value} = await reader.read();
+            signal.throwIfAborted();
+            if (done) break;
+            chunks.push(decoder.decode(value, {stream: true}));
+        }
+        chunks.push(decoder.decode());
+        return chunks.join('');
+    } finally {
+        signal.removeEventListener('abort', cancel);
+        reader.releaseLock();
     }
-    return Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)]));
 };
 
-const bodyText = body => {
-    if (body === undefined || body === null) return null;
-    if (typeof body === 'string') return body;
-    if (body instanceof Uint8Array || body instanceof ArrayBuffer) return new TextDecoder().decode(body);
-    return String(body);
+const toResponse = (reply, method) => {
+    const status = reply?.status ?? 200;
+    const headers = new Headers(reply?.headers);
+    const json = reply?.json !== undefined;
+    if (json && !headers.has('content-type')) headers.set('content-type', 'application/json');
+    const withoutBody = method === 'HEAD' || [204, 205, 304].includes(status);
+    const content = withoutBody ? null : json ? JSON.stringify(reply.json) : reply?.body ?? null;
+    return new Response(content, {status, headers, statusText: reply?.statusText});
 };
 
 /** Wraps host.fetch. Returns a restore. */
 export const installVirtualFetch = ({host = typeof window === 'undefined' ? globalThis : window} = {}) => {
-    return acquireFetch(host, 'fetch', (before, active) => {
-        const wrapped = async function fetch (input, init = {}) {
-            const href = typeof input === 'string' || input instanceof URL ? String(input) : input && input.url;
+    return acquireFetch(host, 'fetch', (before, active, onRelease) => {
+        const pending = new Set();
+        onRelease(() => { for (const cancel of [...pending]) cancel(); });
+        const wrapped = async function fetch (...args) {
+            const [input, init] = args;
+            const href = typeof input === 'string' || input instanceof URL ? String(input) : input?.url;
             const entry = active() ? httpEntryFor(href) : null;
             if (!entry) {
                 if (typeof before !== 'function') throw new TypeError('fetch failed');
-                return before.call(host, input, init);
+                return before.apply(host, args);
             }
-            const endpoint = entry.endpoint;
-            const signal = init && init.signal;
-            if (signal && signal.aborted) throw abortError();
-            const url = new URL(href);
-            const body = bodyText(init && init.body);
-            const request = {
-                method: String((init && init.method) || 'GET').toUpperCase(),
-                url, path: url.pathname, query: url.searchParams, headers: headersOf(init && init.headers), body,
-                json: () => (body ? JSON.parse(body) : null)
-            };
-            let cancel;
-            const closed = new Promise((resolve, reject) => { cancel = () => reject(abortError()); });
+            if (!entry.active || !active()) throw abortError();
+            const incoming = new Request(input, init);
+            incoming.signal.throwIfAborted();
+            const controller = new AbortController();
+            const {signal} = controller;
+            const cancel = () => controller.abort(abortError());
+            const onInputAbort = () => controller.abort(incoming.signal.reason);
+            let stopWaiting;
+            const stopped = new Promise((resolve, reject) => {
+                stopWaiting = () => reject(signal.reason);
+            });
+            signal.addEventListener('abort', stopWaiting, {once: true});
+            incoming.signal.addEventListener('abort', onInputAbort, {once: true});
             entry.pending.add(cancel);
-            if (signal) signal.addEventListener('abort', cancel, {once: true});
-            let reply;
+            pending.add(cancel);
             try {
-                const answer = Promise.resolve().then(() => {
-                    if (!entry.active || signal?.aborted) throw abortError();
-                    return endpoint.handle(request);
+                const answer = Promise.resolve().then(async () => {
+                    if (!entry.active || !active()) throw abortError();
+                    signal.throwIfAborted();
+                    const body = typeof init?.body === 'string' ? init.body : incoming.body ? await readBody(incoming, signal) : null;
+                    if (!entry.active || !active()) throw abortError();
+                    signal.throwIfAborted();
+                    const url = new URL(incoming.url);
+                    return entry.endpoint.handle({
+                        method: incoming.method, url, path: url.pathname, query: url.searchParams,
+                        headers: Object.fromEntries(incoming.headers), body, signal,
+                        json: () => (body ? JSON.parse(body) : null)
+                    });
                 });
-                reply = await Promise.race([answer, closed]);
-                if (!entry.active || signal?.aborted) throw abortError();
+                const reply = await Promise.race([answer, stopped]);
+                const response = toResponse(reply, incoming.method);
+                signal.throwIfAborted();
+                if (!entry.active || !active()) throw abortError();
+                return response;
             } finally {
                 entry.pending.delete(cancel);
-                if (signal) signal.removeEventListener('abort', cancel);
+                pending.delete(cancel);
+                signal.removeEventListener('abort', stopWaiting);
+                incoming.signal.removeEventListener('abort', onInputAbort);
             }
-            const status = (reply && reply.status) || 200;
-            if (reply && reply.json !== undefined) {
-                return new Response(JSON.stringify(reply.json), {status, headers: {'content-type': 'application/json'}});
-            }
-            return new Response(reply && reply.body !== undefined ? reply.body : null, {status});
         };
         wrapped.__brickwrightVirtualHttp = true;
         return wrapped;
