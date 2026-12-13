@@ -125,8 +125,15 @@ const z80Profiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
     fixture: `crisplib-z80-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'com'
 }));
 
+const viaProfiles = ['gpio-peripherals', 'keypad'].map(scenario => ({
+    id: `via-${scenario}`, group: 'w65c22', builder: 'w65c22-gpio-peripherals',
+    ...(scenario === 'gpio-peripherals' ? shiftAdcLabels('65C02 with W65C22') :
+        profileLabels('65C02 with W65C22', scenario, '65C02 mit W65C22')),
+    fixture: `crisplib-via-${scenario}/circuit.json`, args: ['build', scenario], extension: 'rom'
+}));
+
 export const crispBasicFirmwareProfiles = Object.freeze([
-    ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles,
+    ...stm32Profiles, ...picoProfiles, ...avrProfiles, ...microbitProfiles, ...stc89Profiles, ...z80Profiles, ...viaProfiles,
     {id: 'via-l293d', ...profileLabels('Eater 6502 with W65C22', 'l293d', 'Eater 6502 mit W65C22'), group: 'w65c22',
         fixture: 'crisplib-via-l293d/circuit.json', args: ['build'], extension: 'rom'},
     {id: 'z80-l293d', ...profileLabels('Z80/CP/M', 'l293d'), group: 'z80-latch',
@@ -161,6 +168,8 @@ const builders = {
     'microbit-v2': ['build-microbit-v2-circuit.sh', 'Arm GNU Toolchain with newlib-nano on PATH.'],
     atmega328p: ['build-atmega328p-circuit.sh', 'avr-gcc and avr-objcopy on PATH.'],
     w65c22: ['build-w65c22-l293d.sh', 'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable.'],
+    'w65c22-gpio-peripherals': ['build-w65c22-gpio-peripherals.sh',
+        'Set MOS_EATER_CLANG to your LLVM-MOS mos-eater-clang executable. Use the reference W65C22 and ROM map.'],
     stc89: ['build-stc89-circuit.sh', 'SDCC and Python 3 on PATH. The firmware uses a 22.1184 MHz oscillator.'],
     'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.'],
     'z80-circuit': ['build-z80-circuit.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its staged installation. Use the reference port map with the latch at 0x40 and the input buffer at 0x41.']

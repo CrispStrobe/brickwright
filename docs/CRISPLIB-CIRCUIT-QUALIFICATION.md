@@ -1879,3 +1879,21 @@ with `shift-registers`, `tmp36`, or `keypad` for STC89 and
 `gpio-peripherals` or `keypad` for Z80.
 [STC89 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-gpio-peripherals.md) ·
 [Z80 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-gpio-peripherals.md)
+
+## 65C02/W65C22 shift registers, digit, TMP36, and keypad
+
+In **Circuit → Examples**, search for **CrispLib 65C02**. The two
+fixtures each have cards for ACK EM BASIC, CrispBASIC, CrispLogo,
+Cowgol, and ACK Pascal. They use a 1 MHz W65C02 and the same wired
+VIA address decode. The shift-register fixture drives an seven-segment
+common-cathode digit and its decimal point. The keypad fixture
+uses VIA direction changes to release rows and external column pull-ups.
+
+The verifier cold-boots each ROM twice, replays the gallery defaults,
+and injects an incorrect shift input, grounded ADC MISO, or a second
+closed key as applicable. The ten ROMs account for 45 runs. The verifier
+checks segment current, the 165 bit
+order, ADC codes and reference voltage, and keypad row release.
+The edited CrispBASIC exports also built from their exported ZIPs,
+passed result import, and ran on the original wired fixtures.
+[Pin maps, named APIs, source, and replay commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-gpio-peripherals.md)

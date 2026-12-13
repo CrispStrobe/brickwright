@@ -77,8 +77,9 @@ for (const stage of ['catalog', 'designer']) {
 for (const outcome of ['ready', 'superseded', 'failed']) {
     test(`opening a native gallery ROM waits for the designer when ${outcome}`, async () => {
         const native = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
-        const example = JSON.parse(readFileSync(new URL('index.json', native)))
-            .find(row => row.id === 'crisplib-via-spi-sensors-crispbasic');
+        const id = outcome === 'ready' ? 'crisplib-via-gpio-peripherals-ack-basic' :
+            'crisplib-via-spi-sensors-crispbasic';
+        const example = JSON.parse(readFileSync(new URL('index.json', native))).find(row => row.id === id);
         const image = Uint8Array.from(readFileSync(new URL(example.files.rom, native)));
         const ready = Promise.withResolvers();
         const waiting = Promise.withResolvers();
@@ -119,6 +120,7 @@ for (const outcome of ['ready', 'superseded', 'failed']) {
             assert.equal(romRequests.length, 1);
             assert.equal(host._wiredExample.data, host.state.circuitData);
             assert.equal(host._wiredExample.media.kind, 'eater6502');
+            assert.equal(host._wiredExample.media.machinePreset, 'ack-eater65c02');
             assert.deepEqual(host._wiredExample.media.bytes, image);
             assert.equal(host._wiredExample.media.startPaused, true);
         } else {

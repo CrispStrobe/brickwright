@@ -2919,6 +2919,8 @@ class CircuitTab extends React.Component {
                     if (slotId === 'com' && !wiredBoot) throw new Error('The wired CP/M circuit could not be opened.');
                     const media = {slotId, bytes, kind: exampleMachine,
                         profile: wiredBlink ? 'blink' : null, name: romPath.split('/').pop(),
+                        ...(exampleMachine === 'eater6502' && ex.machinePreset === 'ack-eater65c02' ?
+                            {machinePreset: ex.machinePreset} : {}),
                         ...(startPaused ? {startPaused} : {}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
                     if (wiredBoot) wiredMedia = media;

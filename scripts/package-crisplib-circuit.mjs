@@ -84,7 +84,7 @@ if (sdkPath) {
         'microbit-v2': [['build-microbit-v2-circuit.sh'], 'microbit-v2/startup.c', 'microbit-v2/sensor-main.c',
             'microbit-v2/sensor-console.h', 'microbit-v2/flash.ld'],
         atmega328p: [['build-atmega328p-circuit.sh'], 'atmega328p/main.c'],
-        w65c22: [['build-w65c22-l293d.sh'], 'via-main.c', 'via-llvm-mos-console.c'],
+        w65c22: [['build-w65c22-l293d.sh', 'build-w65c22-gpio-peripherals.sh'], 'via-main.c', 'via-llvm-mos-console.c'],
         stc89: [['build-stc89-circuit.sh', 'prepare-stc89-basic-c.py']],
         'z80-latch': [['build-z80-l293d.sh', 'build-z80-circuit.sh'], 'z80-spi/cpm-example-stack.s']
     }).map(async ([port, [toolPaths, ...examples]]) => [port, await readFiles([

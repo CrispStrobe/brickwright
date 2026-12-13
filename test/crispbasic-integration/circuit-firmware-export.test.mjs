@@ -136,6 +136,7 @@ test('the export chooser offers board-matched recipes and keeps reference-only e
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
         ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad'].map(scenario => `stc89-${scenario}`));
     assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-l293d']);
+    assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-l293d']);
     assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
     assert.deepEqual(options([{kind: 'resistor'}]), []);
     assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);
