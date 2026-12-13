@@ -6,10 +6,16 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/download-blo
 
 test('an explicit Arcade file export downloads directly in a browser that supports sharing', async () => {
     const calls = [];
-    const link = {click () { calls.push(['download', this.download, this.href]); }};
-    const document = {createElement: () => link, body: {appendChild () {}, removeChild () {}}};
+    const link = {
+        click () { calls.push(['download', this.download, this.href]); },
+        remove () { calls.push(['remove']); }
+    };
+    const document = {createElement: () => link, body: {appendChild () {}}};
     const navigator = {canShare: () => true, async share () { calls.push(['share']); }};
-    const window = {URL: {createObjectURL: () => 'blob:example', revokeObjectURL () {}}, setTimeout (fn) { fn(); }};
+    const window = {
+        URL: {createObjectURL: () => 'blob:example', revokeObjectURL: url => calls.push(['revoke', url])},
+        setTimeout (fn) { fn(); }
+    };
     const Anchor = function () {};
     Anchor.prototype.download = '';
     const download = new Function('document', 'navigator', 'window', 'HTMLAnchorElement',
@@ -17,7 +23,7 @@ test('an explicit Arcade file export downloads directly in a browser that suppor
     const file = new Blob(['Arcade source'], {type: 'application/octet-stream'});
 
     await download('rift-rally.mkcd', file, {allowBrowserShare: false});
-    assert.deepEqual(calls, [['download', 'rift-rally.mkcd', 'blob:example']]);
+    assert.deepEqual(calls, [['download', 'rift-rally.mkcd', 'blob:example'], ['remove'], ['revoke', 'blob:example']]);
     await download('project.sb3', file);
     assert.deepEqual(calls.at(-1), ['share']);
 });

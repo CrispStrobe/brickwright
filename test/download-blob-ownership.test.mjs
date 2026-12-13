@@ -126,3 +126,136 @@ test('legacy fallback reports a blocked download window', async t => {
     globals(t, {window: {open: () => null}, navigator: {}, HTMLAnchorElement: class {}});
     await assert.rejects(downloadBlob(name, file), /blocked the download window/);
 });
+
+function anchorBrowser (t, {failAt, onSetup, share, canShare} = {}) {
+    const links = new Set();
+    const urls = new Set();
+    const timers = [];
+    let clicks = 0;
+    const failure = new Error('injected ' + failAt);
+    const check = phase => { if (phase === failAt) throw failure; };
+    class Anchor {
+        click () { check('click'); clicks++; }
+        remove () { links.delete(this); }
+    }
+    Anchor.prototype.download = '';
+    const anchor = new Anchor();
+    const body = {
+        appendChild (link) {
+            check('append');
+            links.add(link);
+            onSetup?.();
+        },
+        removeChild (link) {
+            if (!links.delete(link)) throw new Error('link already detached');
+        }
+    };
+    globals(t, {window: {
+        URL: {
+            createObjectURL () { check('url'); urls.add('blob:file'); return 'blob:file'; },
+            revokeObjectURL (url) { urls.delete(url); }
+        },
+        setTimeout (work) { check('schedule'); timers.push(work); }
+    }, navigator: {share, canShare}, HTMLAnchorElement: Anchor, document: {body, createElement: () => anchor}});
+    return {anchor, links, urls, timers, clicks: () => clicks, failure};
+}
+
+for (const failAt of ['url', 'append', 'click', 'schedule']) {
+    test(`a browser ${failAt} failure releases temporary links and URLs`, async t => {
+        const {links, urls, failure} = anchorBrowser(t, {failAt});
+        await assert.rejects(async () => downloadBlob(name, file), failure);
+        assert.equal(links.size, 0);
+        assert.equal(urls.size, 0);
+    });
+}
+
+test('removing the download link early does not prevent revoking its URL', t => {
+    const {anchor, urls, timers} = anchorBrowser(t);
+    downloadBlob(name, file);
+    anchor.remove();
+    assert.equal(urls.size, 1, 'keep the object URL alive during the Safari handoff');
+    timers[0]();
+    assert.equal(urls.size, 0);
+});
+
+test('a session retired during link setup cannot click the download link', t => {
+    let current = true;
+    const {clicks, links, urls} = anchorBrowser(t, {onSetup: () => { current = false; }});
+    downloadBlob(name, file, {isCurrent: () => current});
+    assert.equal(clicks(), 0);
+    assert.equal(links.size, 0);
+    assert.equal(urls.size, 0);
+});
+
+test('a session retired during share capability detection does not open the share sheet', async t => {
+    let current = true;
+    let shares = 0;
+    anchorBrowser(t, {
+        canShare: () => { current = false; return true; },
+        share: async () => { shares++; }
+    });
+    await downloadBlob(name, file, {isCurrent: () => current});
+    assert.equal(shares, 0);
+});
+
+for (const method of ['canShare', 'share']) {
+    test(`a synchronous browser ${method} failure falls back to one download`, async t => {
+        const {clicks} = anchorBrowser(t, {
+            share: async () => {}, [method]: () => { throw new Error('share unsupported'); }
+        });
+        await downloadBlob(name, file);
+        assert.equal(clicks(), 1);
+    });
+}
+
+test('cancelling the browser share sheet leaves no fallback download', async t => {
+    const {clicks} = anchorBrowser(t, {share: async () => {
+        throw new DOMException('User cancelled', 'AbortError');
+    }});
+    await downloadBlob(name, file);
+    assert.equal(clicks(), 0);
+});
+
+test('closing a legacy download popup stops the completed read from navigating it', async t => {
+    let finishRead;
+    let assigned = false;
+    const popup = {closed: false, location: {set href (_) { assigned = true; }}};
+    globals(t, {window: {open: () => popup}, navigator: {}, HTMLAnchorElement: class {}, FileReader: class {
+        readAsDataURL () {
+            finishRead = () => { this.result = 'data:application/octet-stream;base64,Qn8='; this.onloadend(); };
+        }
+    }});
+    const saving = downloadBlob(name, file);
+    popup.closed = true;
+    finishRead();
+    await saving;
+    assert.equal(assigned, false);
+});
+
+test('a failed legacy popup navigation rejects and closes the popup', async t => {
+    let finishRead;
+    let closed = false;
+    const failure = new Error('popup navigation refused');
+    const popup = {close: () => { closed = true; }, location: {set href (_) { throw failure; }}};
+    globals(t, {window: {open: () => popup}, navigator: {}, HTMLAnchorElement: class {}, FileReader: class {
+        readAsDataURL () {
+            finishRead = () => { this.result = 'data:application/octet-stream;base64,Qn8='; this.onloadend(); };
+        }
+    }});
+    const saving = downloadBlob(name, file);
+    assert.doesNotThrow(finishRead);
+    await assert.rejects(saving, failure);
+    assert.equal(closed, true);
+});
+
+test('native mobile sharing keeps the exported content type', async t => {
+    const mime = 'text/plain';
+    const invoke = async (command, args) => {
+        if (command === 'is_mobile') return true;
+        if (command === 'write_temp_project') return '/cache/guest-result.txt';
+        assert.equal(command, 'plugin:share|share_file');
+        assert.equal(args.mime, mime);
+    };
+    globals(t, {window: {__TAURI__: {core: {invoke}}}});
+    await downloadBlob('guest-result.txt', new Blob(['output'], {type: mime}));
+});
