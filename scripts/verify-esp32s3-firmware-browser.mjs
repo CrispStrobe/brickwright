@@ -29,6 +29,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {basename, dirname, extname, join, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {LABWIRED_CATALOG_PIN} from 'bw-board/labwired-catalog.js';
 import {ESP32S3_FLASH_BOOT_ROMS, ESP32S3_FLASH_BOOT_ROM_SOURCE} from 'bw-board/labwired-firmware-boot.js';
 import {captureFirmwareBrowserSource, fetchFirmwareBrowserProducer, verifyFirmwareBrowserBuild,
     verifyFirmwareBrowserSourceUnchanged} from './lib/firmware-browser-build.mjs';
@@ -366,7 +367,7 @@ try {
     const rawManifest = await readFile(manifestFile);
     const manifest = JSON.parse(rawManifest.toString('utf8'));
     report.fixtureSourceIdentity = admitEsp32S3FirmwareIdentity({manifest,
-        romSource: ESP32S3_FLASH_BOOT_ROM_SOURCE,
+        romSource: ESP32S3_FLASH_BOOT_ROM_SOURCE, fixtureCatalogPin: LABWIRED_CATALOG_PIN,
         engineSyncSource: await readFile(join(root, 'scripts/sync-labwired-wasm.mjs'), 'utf8')});
     check('retained firmware and ROM provenance agrees independently of the pinned engine release', true,
         report.fixtureSourceIdentity);

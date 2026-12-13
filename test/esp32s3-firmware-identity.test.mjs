@@ -12,28 +12,27 @@ const synchronizer = engine => `const PIN = '${engine.sourceCommit}';\n` +
 const fixture = (engine = currentEngine) => ({
     manifest: {schema: 1, sourceRepository: retainedSource.repository, sourceCommit: retainedSource.commit,
         engine: {...engine}},
-    romSource: {...retainedSource}, engineSyncSource: synchronizer(engine)
+    romSource: {...retainedSource}, fixtureCatalogPin: engine.sourceCommit, engineSyncSource: synchronizer(engine)
 });
 
 test('the retained firmware and current engine may share the same admitted source', () => {
     assert.deepEqual(admitEsp32S3FirmwareIdentity(fixture()),
-        {retainedSource, engine: currentEngine});
+        {retainedSource, fixtureEngine: currentEngine, engine: currentEngine});
 });
 
 test('a newer pinned engine may run unchanged retained firmware and ROMs', () => {
-    const f = fixture(nextEngine);
+    const f = fixture();
+    f.engineSyncSource = synchronizer(nextEngine);
     const before = structuredClone(f);
-    assert.deepEqual(admitEsp32S3FirmwareIdentity(f), {retainedSource, engine: nextEngine});
+    assert.deepEqual(admitEsp32S3FirmwareIdentity(f), {retainedSource, fixtureEngine: currentEngine, engine: nextEngine});
     assert.deepEqual(f, before, 'admission must not relabel retained provenance or mutate engine pins');
-    assert.notEqual(f.manifest.sourceCommit, f.manifest.engine.sourceCommit);
+    assert.equal(f.manifest.sourceCommit, f.manifest.engine.sourceCommit);
 });
 
 test('changing only the fixture engine cannot authorize a browser engine upgrade', () => {
-    const f = fixture(nextEngine);
-    f.engineSyncSource = synchronizer(currentEngine);
-    assert.throws(() => admitEsp32S3FirmwareIdentity(f), /Fixture engine sourceCommit differs/);
-    f.engineSyncSource = synchronizer({...nextEngine, releaseTag: currentEngine.releaseTag});
-    assert.throws(() => admitEsp32S3FirmwareIdentity(f), /Fixture engine releaseTag differs/);
+    const f = fixture();
+    f.manifest.engine = nextEngine;
+    assert.throws(() => admitEsp32S3FirmwareIdentity(f), /Fixture engine differs from the supplier catalog/);
 });
 
 test('wrong or missing retained firmware and ROM identities are refused independently', () => {
@@ -54,18 +53,18 @@ test('wrong or missing retained firmware and ROM identities are refused independ
     assert.throws(() => admitEsp32S3FirmwareIdentity(wrongSchema), /schema 1/);
 });
 
-test('each executing-engine identity is required and must match the synchronizer', () => {
-    for (const [name, wrong] of [['sourceCommit', '3'.repeat(40)],
-        ['releaseRepository', 'Other/engine'], ['releaseTag', 'unadmitted-release']]) {
-        for (const value of [wrong, undefined, '']) {
-            const f = fixture(nextEngine);
+test('the supplier engine needs a source, release repository and release tag', () => {
+    for (const [name, wrong, message] of [
+        ['sourceCommit', '3'.repeat(40), /supplier catalog/],
+        ['releaseRepository', 'no-owner', /release repository/],
+        ['releaseTag', ' ', /release tag/]
+    ]) {
+        for (const value of [wrong, undefined]) {
+            const f = fixture();
             f.manifest.engine[name] = value;
-            assert.throws(() => admitEsp32S3FirmwareIdentity(f),
-                new RegExp(`Fixture engine ${name} differs`));
+            assert.throws(() => admitEsp32S3FirmwareIdentity(f), message);
         }
     }
-    const f = fixture(nextEngine); delete f.manifest.engine;
-    assert.throws(() => admitEsp32S3FirmwareIdentity(f), /Fixture engine sourceCommit differs/);
 });
 
 test('missing, ambiguous and malformed synchronizer declarations cannot admit a release', () => {
@@ -92,7 +91,7 @@ test('the checked-in browser synchronizer can supply the admitted engine identit
     const field = name => engineSyncSource.match(new RegExp(`^const ${name} = '([^']+)';$`, 'm'))?.[1];
     const engine = {sourceCommit: field('PIN'), releaseRepository: field('REPO'), releaseTag: field('TAG')};
     const f = {...fixture(engine), engineSyncSource};
-    assert.deepEqual(admitEsp32S3FirmwareIdentity(f), {retainedSource, engine});
-    f.manifest.engine.releaseRepository = 'Wrong/producer';
-    assert.throws(() => admitEsp32S3FirmwareIdentity(f), /Fixture engine releaseRepository differs/);
+    assert.deepEqual(admitEsp32S3FirmwareIdentity(f), {retainedSource, fixtureEngine: engine, engine});
+    f.manifest.engine.releaseRepository = 'missing-owner';
+    assert.throws(() => admitEsp32S3FirmwareIdentity(f), /release repository/);
 });
