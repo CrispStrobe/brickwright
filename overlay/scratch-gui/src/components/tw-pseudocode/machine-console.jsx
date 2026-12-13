@@ -12,16 +12,27 @@ import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
     en: {paste: 'Paste plain ASCII text into the screen.', pasteAscii: 'Paste plain ASCII text for this machine.',
-        pasteBlocked: 'The machine could not accept all the pasted text.', openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        pasteBlocked: 'The machine could not accept all the pasted text.',
+        keyBlocked: 'The machine could not accept that keystroke.', openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
         snapshot: 'Save snapshot',
         saveMinix: 'Run shutdown -h now and wait for the boot monitor. Save image creates a disk you can open from the MINIX native C entry in Machines.',
         missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
     de: {paste: 'Füge ASCII-Text auf dem Bildschirm ein.', pasteAscii: 'Füge für diesen Rechner reinen ASCII-Text ein.',
-        pasteBlocked: 'Der Rechner konnte nicht den gesamten eingefügten Text annehmen.', openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+        pasteBlocked: 'Der Rechner konnte nicht den gesamten eingefügten Text annehmen.',
+        keyBlocked: 'Der Rechner konnte den Tastendruck nicht annehmen.', openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
         saveMinix: 'Führe shutdown -h now aus und warte auf den Boot-Monitor. Das gespeicherte Abbild lässt sich unter Maschinen beim nativen MINIX-C-Compiler öffnen.',
         snapshot: 'Snapshot speichern',
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
+
+function serialInputError (send, data, locale, refused) {
+    try {
+        if (send(data) !== false) return '';
+    } catch {
+        // A guest may go away while its screen still has focus.
+    }
+    return exportHelp(locale, refused);
+}
 
 /** The screen face of a mirrored machine (Spectrum, PC benches, CP/M TMS9918,
  * LabWired displays) in the Widgets pane: the screen-face chrome around the
@@ -137,7 +148,8 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 if (!encoded || encoded.length !== 1 || encoded[0] > 0x7f) return;
                 e.preventDefault();
                 e.stopPropagation();
-                serialIn(e.key === 'Backspace' ? 0x08 : encoded[0]);
+                const byte = e.key === 'Backspace' ? 0x08 : encoded[0];
+                setSerialError(serialInputError(serialIn, byte, locale, 'keyBlocked'));
                 return;
             }
             if (down && e.repeat && !(keyboardSet === 'spectrum' ? spectrumHeld : held).current.has(e.code)) return;
@@ -171,7 +183,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
             window.removeEventListener('keyup', up, true);
             releaseKeys();
         };
-    }, [keyIn, serialIn, keyboardSet]);
+    }, [keyIn, serialIn, keyboardSet, locale]);
     const pasteSerial = e => {
         if (e.defaultPrevented || document.visibilityState === 'hidden' ||
             e.target !== root.current || document.activeElement !== root.current) return;
@@ -183,11 +195,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
             setSerialError(exportHelp(locale, 'pasteAscii'));
             return;
         }
-        try {
-            setSerialError(serialIn(text.replace(/\r?\n/g, '\r')) === false ? exportHelp(locale, 'pasteBlocked') : '');
-        } catch {
-            setSerialError(exportHelp(locale, 'pasteBlocked'));
-        }
+        setSerialError(serialInputError(serialIn, text.replace(/\r?\n/g, '\r'), locale, 'pasteBlocked'));
     };
     const pointerMove = e => {
         if (!mouseIn || document.visibilityState === 'hidden' ||

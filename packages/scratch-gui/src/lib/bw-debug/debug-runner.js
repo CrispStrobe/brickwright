@@ -978,6 +978,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     let terminalOutput = null;
     /** Per-frame boot-progress hook for the Linux lesson, or null. */
     let terminalFrame = null;
+    let cpmConsoleInput = null;
     let disposeTerminal = null;
     /**
      * Set by destroy(). A runner destroyed while its start() is still awaiting
@@ -1758,6 +1759,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         delete runner.captureFloppy;
         delete runner.cpmDrive;
         delete runner.captureXv6Filesystem;
+        cpmConsoleInput?.clear();
+        cpmConsoleInput = null;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
         const selectedTargetKind = selectDebugTargetKind(device, targetKind);
@@ -3889,10 +3892,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     : z80Source.createZ80SourceMachine)(target));
         }
         if (isCpmSystem && bootMedia.machinePreset === 'CPM64K_TMS9918') {
-            const acia = result.adapter.machine.chips.acia1;
+            const acia = result.adapter.machine?.chips?.acia1;
             const input = createCpmConsoleInput(acia, runner.sendSerial);
-            runner.sendSerial = guardGuestInput(input.send);
-            terminalFrame = input.flush;
+            cpmConsoleInput = input;
+            const current = () => cpmConsoleInput === input && status.phase !== 'idle';
+            runner.sendSerial = guardGuestInput(data => current() && input.send(data));
+            terminalFrame = () => { if (current()) input.flush(); };
         }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
             const drive = {
@@ -5535,6 +5540,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             xtKeyboard?.clear();
             pcSerialInput?.clear();
             espSerialInput?.clear();
+            cpmConsoleInput?.clear();
             serialTail = '';
             publishBasicSerial(false);
             cancelCp2Recording();
@@ -6838,6 +6844,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             runner.firmwareVdu?.reset();
             disposeTerminal?.();
             disposeTerminal = null;
+            cpmConsoleInput?.clear();
+            cpmConsoleInput = null;
             terminalFrame = null;
             if (!preserveRuntime) {
                 clearValueResolver(readBlockValues);

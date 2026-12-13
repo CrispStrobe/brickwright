@@ -15,7 +15,6 @@ const start = source.indexOf('export default function MachineConsole(');
 const end = source.lastIndexOf('\n    return (\n');
 assert.ok(start >= 0 && end > start, 'component body and JSX boundary exist');
 const helpSource = source.slice(source.indexOf('const exportHelp ='), source.indexOf('export default function'));
-const exportHelp = new Function('makeT', helpSource + '\nreturn exportHelp;')(makeT);
 const leaveHandler = /onPointerLeave=\{(\w+)\}/.exec(source)[1];
 const pasteHandler = /onPaste=\{serialIn \? (\w+) : undefined\}/.exec(source)?.[1] || 'undefined';
 const componentBody = source.slice(start, end).replace('export default ', '') +
@@ -60,12 +59,13 @@ function harness(props, canvas = null) {
     };
     React.useLayoutEffect = React.useEffect;
     const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
-        'spectrumKeyboardEvent', 'keyToBytes', 'exportHelp', `${componentBody}; return MachineConsole;`)(
+        'spectrumKeyboardEvent', 'keyToBytes', 'makeT', `${helpSource}
+${componentBody}; return MachineConsole;`)(
         React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
             constructor(data, width, height) {
                 if (width <= 0 || height <= 0 || data.length !== width * height * 4) throw new RangeError('Bad frame');
             }
-        }, spectrumKeyboardEvent, keyToBytes, exportHelp);
+        }, spectrumKeyboardEvent, keyToBytes, makeT);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -491,5 +491,25 @@ test('serial clipboard handling ignores a blank or another focused control', () 
         assert.equal(ui.paste('other control', {target: {}}), false);
         document.activeElement = {};
         assert.equal(ui.paste('unfocused'), false);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a refused serial keystroke explains the failure and the next accepted key clears it', () => {
+    const sent = [];
+    const ui = harness({serialIn: byte => { sent.push(byte); return sent.length !== 1; }});
+    try {
+        assert.equal(ui.key('KeyC', true, {key: 'c', ctrlKey: true}), true);
+        assert.match(ui.stateUpdates.at(-1), /could not accept that keystroke/);
+        assert.equal(ui.key('Escape', true, {key: 'Escape'}), true);
+        assert.equal(ui.stateUpdates.at(-1), '');
+        assert.deepEqual(sent, [0x03, 0x1b]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a retired serial route throwing on a key does not escape the screen handler', () => {
+    const ui = harness({locale: 'de', serialIn: () => { throw new Error('retired'); }});
+    try {
+        assert.equal(ui.key('KeyA', true, {key: 'a'}), true);
+        assert.match(ui.stateUpdates.at(-1), /Tastendruck nicht annehmen/);
     } finally { ui.unmount(); ui.restore(); }
 });

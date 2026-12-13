@@ -11,6 +11,7 @@ import {readFileSync} from 'node:fs';
 import {CPM_DISK_SIZE, createCpmSystem, SYS_LEN} from 'bw-board/cpm-system.js';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {CPM64K, Z80Machine} from 'bw-board/z80-machine.js';
+import {MC6850} from 'bw-board/mc6850.js';
 
 import {
     lessonMachines, lessonT, LESSON_STRINGS
@@ -20,6 +21,9 @@ import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activat
 import {runCpmCom, runCpmForth, runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
+import {createCpmConsoleInput} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-console-input.js';
+import {READY_GATED_INPUT_LIMIT} from '../overlay/scratch-gui/src/lib/bw-debug/ready-gated-input.js';
+import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {readCpmDriveImage, reopenCpmDrive} from '../overlay/scratch-gui/src/lib/bw-machines/cpm-drive-image.js';
 
 const cpmRow = (loc = 'en') => lessonMachines(loc).find(r => r.config.id === 'lesson-cpm-z80');
@@ -345,8 +349,7 @@ test('a VDP CP/M drive saved by the guest reopens and runs a file from its resto
     assert.match(Buffer.from(vdp.vram.subarray(vdp.nameBase, vdp.nameBase + 960)).toString('ascii'), /RESTORED DISK/);
 });
 
-test('BBC BASIC receives consecutive pasted program lines through the paced CP/M VDP console', async () => {
-    const {createCpmConsoleInput} = await import('../overlay/scratch-gui/src/lib/bw-debug/cpm-console-input.js');
+test('BBC BASIC receives consecutive pasted program lines through the paced CP/M VDP console', () => {
     const config = {...CPM64K, ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
     const bios = shippedRom('cpm-bios-vdp.bin');
     const system = createCpmSystem({ccpBdos: shippedRom('cpm22-64k.bin'), bios,
@@ -366,8 +369,101 @@ test('BBC BASIC receives consecutive pasted program lines through the paced CP/M
     };
     assert.equal(input.send('BBCBASIC\r'), true);
     wait(() => /BBC BASIC[\s\S]*>/i.test(screen()), 'BBC BASIC prompt');
-    assert.equal(input.send('10 PRINT 6*7\r20 END\rRUN\r'), true);
+    assert.equal(input.send('10 PRINT 6*7\r\n20 END\nRUN\r'), true);
     wait(() => /42/.test(screen()), 'result of the pasted listing');
     assert.match(screen(), />20 END/);
     assert.match(screen(), />RUN/);
+});
+
+function cpmKeyboard(limit) {
+    const acia = new MC6850();
+    const input = createCpmConsoleInput(acia, byte => acia.rxPush(byte), limit);
+    const drain = () => {
+        const bytes = [];
+        while (acia.rdrf) {
+            assert.equal(acia.overrun, false);
+            bytes.push(acia.read(1));
+            input.flush();
+        }
+        return bytes;
+    };
+    return {acia, drain, input};
+}
+
+for (const [label, interrupt, byte] of [
+    ['Ctrl+C', 0x03, 0x03], ['Escape', 0x1b, 0x1b],
+    ['text Ctrl+C', '\x03', 0x03], ['text Escape', '\x1b', 0x1b]
+]) {
+    test(`CP/M ${label} cancels a full paste without overwriting the ACIA byte`, () => {
+        const {drain, input} = cpmKeyboard(4);
+        assert.equal(input.send('A'), true);
+        assert.equal(input.send('BCDE'), true);
+        assert.equal(input.send(interrupt), true);
+        assert.deepEqual(drain(), [0x41, byte]);
+    });
+}
+
+test('repeated CP/M interruptions replace the pending interrupt', () => {
+    const {drain, input} = cpmKeyboard(1);
+    assert.equal(input.send('A'), true);
+    assert.equal(input.send(0x03), true);
+    assert.equal(input.send(0x1b), true);
+    assert.deepEqual(drain(), [0x41, 0x1b]);
+});
+
+test('unsupported CP/M input and non-ASCII text cannot leak bytes into the guest', () => {
+    const {drain, input} = cpmKeyboard();
+    const unsupported = {toString() { assert.fail('User objects must not be coerced'); }};
+    for (const data of [NaN, Infinity, -1, 256, 1.5, null, undefined, [65], true, unsupported, 'Aé', 'A🚀', 'A\ud800']) {
+        assert.equal(input.send(data), false);
+    }
+    assert.equal(input.send(255), true, 'explicit raw bytes still work');
+    assert.equal(input.send(0), true);
+    assert.deepEqual(drain(), [255, 0]);
+});
+
+test('CP/M counts normalized bytes and refuses overflowing writes whole', () => {
+    const {drain, input} = cpmKeyboard(4);
+    assert.equal(input.send('A'), true);
+    assert.equal(input.send('B\r\n\n'), true);
+    assert.equal(input.send('XY'), false);
+    assert.equal(input.send('\r\n'), true);
+    assert.deepEqual(drain(), [0x41, 0x42, 0x0d, 0x0d, 0x0d]);
+});
+
+test('CP/M input refuses a VDP machine without a usable ACIA', () => {
+    const input = createCpmConsoleInput(undefined, () => assert.fail('No UART accepts the byte'));
+    assert.equal(input.send('DIR\r'), false);
+    assert.equal(input.send(0x03), false);
+    assert.equal(input.flush(), 0);
+});
+
+test('CP/M Stop drops pending input and an idle or destroyed runner refuses retained screen callbacks', async t => {
+    t.mock.method(globalThis, 'fetch', async url => new Response(shippedRom(new URL(url).pathname.split('/').at(-1))));
+    const document = globalThis.document;
+    globalThis.document = {baseURI: 'http://localhost/'};
+    const runner = createDebugRunner({targetKind: 'z80',
+        bootMedia: {profile: 'cpm-system', machinePreset: 'CPM64K_TMS9918'}});
+    try {
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        const send = runner.sendSerial;
+        const fullPaste = 'X'.repeat(READY_GATED_INPUT_LIMIT);
+        assert.equal(send('X'), true, 'deliver the first byte to the ACIA');
+        assert.equal(send(fullPaste), true);
+        assert.equal(send('X'), false, 'the pending queue is full');
+        await runner.start({paused: true});
+        assert.equal(send('X'), false, 'resuming a paused machine preserves its input');
+        runner.stop();
+        assert.equal(runner.state().phase, 'idle');
+        assert.equal(send('OLD'), false);
+        await runner.start({paused: true});
+        assert.equal(send(fullPaste), true, 'the old paste released all its queue capacity');
+        runner.destroy();
+        assert.equal(send('OLD'), false);
+    } finally {
+        runner.destroy();
+        if (document === undefined) delete globalThis.document;
+        else globalThis.document = document;
+    }
 });
