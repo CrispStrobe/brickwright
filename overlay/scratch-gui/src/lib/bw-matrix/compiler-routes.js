@@ -8,6 +8,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
 import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
     compiledBoardBasicCanRun, CRISPBASIC_SDL_ARCADE_ROUTE, pybadgeBasicSimulatorProfile, pybadgeTftSimulatorProfile} from './code-languages.js';
 import {crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
+import {CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_EXPORTS} from '../crispbasic-wasm-build.js';
 import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
 import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
@@ -128,6 +129,11 @@ export const compilerMatrix = Object.freeze([
         execution: 'Run on a 160 × 120 Controller display with D-pad and A/B input',
         available: environment => codeLanguageRoutes('basic', null, environment)
             .some(route => route.id === CRISPBASIC_SDL_ARCADE_ROUTE.id && route.available)},
+    ...[...CRISPBASIC_WASM_RUNS, ...CRISPBASIC_WASM_EXPORTS].map(route => ({
+        ...route, machine: 'Scratch stage / In-app',
+        available: environment => codeLanguageRoutes('basic', null, environment)
+            .some(row => row.id === route.id && row.available)
+    })),
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
         available: ({remoteImages}) => remoteImages, requirement: 'PicoBB machine image'},
     ...basicProfilesFor(null).filter(profile => profile.ackTarget).map(profile => ({
