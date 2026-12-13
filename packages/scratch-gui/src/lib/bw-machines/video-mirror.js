@@ -85,6 +85,7 @@ export function createMachineVideoMirror(opts = {}) {
     let handle = null;
     let generation = 0;
     let lastFrame = null;
+    let paintedPixels = null;
     let frames = 0;
 
     function tick() {
@@ -109,6 +110,9 @@ export function createMachineVideoMirror(opts = {}) {
         try { panel.setVgaFrame(widget?.name ?? name, output); } catch { return false; }
         if (activeGeneration === generation) {
             lastFrame = numbered ? {number, signal, width, height, source} : null;
+            // ControllerPanel copies the image on every write. Its buffer
+            // identifies the picture even when the guest has no frame counter.
+            paintedPixels = widget?.state.rgba ?? null;
         }
         frames += 1;
         return true;
@@ -157,11 +161,15 @@ export function createMachineVideoMirror(opts = {}) {
             generation++;
             if (handle != null) { cancel(handle); handle = null; }
             lastFrame = null;
+            const clearPicture = paintedPixels && attached() && widget.state.rgba === paintedPixels;
+            paintedPixels = null;
             if (ownsWidget) {
                 const nameToRemove = attached() ? widget.name : null;
                 widget = null;
                 ownsWidget = false;
                 if (nameToRemove) panel.removeWidget(nameToRemove);
+            } else if (clearPicture) {
+                panel.setVgaFrame(widget.name, {signal: false});
             }
         }
     };
