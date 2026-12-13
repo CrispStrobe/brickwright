@@ -243,6 +243,12 @@ and sends SPI display commands from the firmware. **PyBadge · Serial** keeps
 the board console and GPIO without attaching the display controller. **Scan the 5 × 5 LED matrix** uses the simulated micro:bit GPIO
 multiplexer. A reverses the scan and B reduces the brightness.
 
+Each simulated graphics route has twelve BASIC lessons. For PyBadge, choose
+**PyBadge · TFT and serial** to draw frames, crosshairs, bars, pixels and
+animations with the simulated ST7735R. For micro:bit V2, the matrix lessons
+cover brightness, moving patterns, buttons and serial input. The catalog
+keeps both sets on their board-specific SDK profiles and Run actions.
+
 Native simulator probes verified PyBadge TFT colour and edge coverage, plus
 the micro:bit matrix scan, brightness, clear, buttons and two-way serial.
 The pinned LabWired engine wakes the Arduino legacy UART driver when input

@@ -4,7 +4,8 @@ import {PYBADGE_BASIC_RUN_ACTION, PYBADGE_TFT_RUN_ACTION} from './bw-debug/pybad
 const lesson = (id, en, de, source, runProfile = PYBADGE_BASIC_RUN_ACTION) => ({
     id: `basic-pybadge-${id}`, title: {en, de}, source: source.trim() + '\n',
     language: 'basic', machine: 'pybadge', profile: 'source:pybadge',
-    runProfile
+    runProfile,
+    ...(runProfile === PYBADGE_TFT_RUN_ACTION && {kind: 'simulator', collection: 'PyBadge TFT'})
 });
 
 export default [
@@ -109,6 +110,151 @@ DRAW 1279,0
 GCOL 0,2
 RECTANGLE FILL 100,400,200,100
 PRINT "TFT READY"
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-frame', 'Frame the four edges of the TFT', 'Die vier TFT-Ränder einrahmen', `
+MODE 1
+GCOL 0,1
+MOVE 0,0
+DRAW 1279,0
+DRAW 1279,1023
+DRAW 0,1023
+DRAW 0,0
+PRINT "FRAME READY"
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-crosshair', 'Draw a crosshair on the TFT', 'Ein Fadenkreuz auf dem TFT zeichnen', `
+MODE 1
+GCOL 0,3
+MOVE 100,512
+DRAW 1179,512
+MOVE 640,100
+DRAW 640,923
+GCOL 0,2
+RECTANGLE FILL 610,482,60,60
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-checkerboard', 'Draw a two-colour checkerboard', 'Ein zweifarbiges Schachbrett zeichnen', `
+MODE 1
+FOR Row%=0 TO 3
+  FOR Col%=0 TO 5
+    GCOL 0,1+(Row%+Col%) MOD 2
+    RECTANGLE FILL 160+Col%*160,192+Row%*160,150,150
+  NEXT Col%
+NEXT Row%
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-bars', 'Plot three readings as TFT bars', 'Drei Messwerte als TFT-Balken zeichnen', `
+MODE 1
+DIM Height%(2)
+Height%(0)=200
+Height%(1)=420
+Height%(2)=650
+GCOL 0,3
+MOVE 100,120
+DRAW 1180,120
+FOR I%=0 TO 2
+  GCOL 0,1+I% MOD 2
+  RECTANGLE FILL 200+I%*320,130,220,Height%(I%)
+NEXT I%
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-stairs', 'Draw a staircase on the TFT', 'Eine Treppe auf dem TFT zeichnen', `
+MODE 1
+GCOL 0,2
+MOVE 120,120
+FOR I%=1 TO 5
+  DRAW 120+I%*200,120+(I%-1)*140
+  DRAW 120+I%*200,120+I%*140
+NEXT I%
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-target', 'Draw three nested target frames', 'Drei ineinanderliegende Zielrahmen zeichnen', `
+MODE 1
+FOR I%=0 TO 2
+  Low%=100+I%*120
+  HighX%=1279-Low%
+  HighY%=1023-Low%
+  GCOL 0,I%+1
+  MOVE Low%,Low%
+  DRAW HighX%,Low%
+  DRAW HighX%,HighY%
+  DRAW Low%,HighY%
+  DRAW Low%,Low%
+NEXT I%
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-diagonals', 'Join opposite TFT corners', 'Gegenüberliegende TFT-Ecken verbinden', `
+MODE 1
+GCOL 0,1
+MOVE 0,0
+DRAW 1279,1023
+GCOL 0,2
+MOVE 0,1023
+DRAW 1279,0
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-pixel-grid', 'Plot a grid of individual TFT pixels', 'Ein Raster einzelner TFT-Pixel zeichnen', `
+MODE 1
+FOR Row%=0 TO 5
+  FOR Col%=0 TO 7
+    GCOL 0,1+(Row%+Col%) MOD 2
+    PLOT 69,80+Col%*160,80+Row%*160
+  NEXT Col%
+NEXT Row%
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-progress', 'Animate a TFT progress bar', 'Einen TFT-Fortschrittsbalken animieren', `
+MODE 1
+GCOL 0,3
+MOVE 100,400
+DRAW 1180,400
+DRAW 1180,600
+DRAW 100,600
+DRAW 100,400
+GCOL 0,2
+FOR I%=0 TO 7
+  RECTANGLE FILL 140+I%*125,430,105,140
+  PROCdelay(150)
+NEXT I%
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-bounce', 'Bounce a square between two marks', 'Ein Quadrat zwischen zwei Marken bewegen', `
+MODE 1
+GCOL 0,3
+MOVE 140,280
+DRAW 140,740
+MOVE 1140,280
+DRAW 1140,740
+X%=180
+Direction%=1
+FOR Frame%=0 TO 20
+  GCOL 0,1
+  RECTANGLE FILL X%,470,120,100
+  PROCdelay(90)
+  GCOL 0,0
+  RECTANGLE FILL X%,470,120,100
+  X%=X%+Direction%*80
+  IF X%=980 OR X%=180 THEN Direction%=-Direction%
+NEXT Frame%
+GCOL 0,1
+RECTANGLE FILL X%,470,120,100
+END
+`, PYBADGE_TFT_RUN_ACTION),
+    lesson('tft-button', 'Switch the TFT indicator with D5', 'Die TFT-Anzeige mit D5 umschalten', `
+MODE 1
+PROCpinMode(5,"input-pullup")
+PRINT "Hold D5 to change the indicator."
+Previous%=-1
+FOR I%=1 TO 60
+  Pressed%=1-FNdigitalRead(5)
+  IF Pressed%<>Previous% THEN
+    GCOL 0,1+Pressed%
+    RECTANGLE FILL 390,312,500,400
+    Previous%=Pressed%
+  ENDIF
+  PROCdelay(100)
+NEXT I%
 END
 `, PYBADGE_TFT_RUN_ACTION),
     lesson('bar', 'Draw a text bar chart over USB serial', 'Ein Textbalkendiagramm über USB-Serial ausgeben', `
