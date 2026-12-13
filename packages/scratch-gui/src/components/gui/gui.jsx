@@ -77,6 +77,7 @@ import Box from '../box/box.jsx';
 import MenuBar from '../menu-bar/menu-bar.jsx';
 import ChromeToggle from './chrome-toggle.jsx';
 import StarterJourneys from './starter-journeys.jsx';
+import {requestExampleHandoff} from '../../lib/example-bench.js';
 // The lessons panel carries seven wave catalogs (232 KiB raw, 74 KiB compressed)
 // and is closed on every first paint; it arrives when someone opens it.
 const MachineCodeEditor = React.lazy(() =>
@@ -226,6 +227,7 @@ const GUIComponent = props => {
     }, []);
     const showCad = process.env.BW_ENABLE_CAD && cadEnabled;
     const [starterBusy, setStarterBusy] = React.useState(false);
+    const starterRequest = React.useRef(null);
     const [starterError, setStarterError] = React.useState('');
     const [lessonsOpen, setLessonsOpen] = React.useState(false);
     const [activeLessonId, setActiveLessonId] = React.useState(null);
@@ -281,7 +283,17 @@ const GUIComponent = props => {
     const academyRequestHandled = React.useCallback(requestId => {
         setAcademyRequest(current => current?.requestId === requestId ? null : current);
     }, []);
+    const retireStarter = React.useCallback(() => {
+        const request = starterRequest.current;
+        starterRequest.current = null;
+        request?.controller.abort();
+    }, []);
+    React.useLayoutEffect(() => {
+        setStarterBusy(false);
+        return retireStarter;
+    }, [props.vm, retireStarter]);
     const closeStarter = React.useCallback(() => {
+        retireStarter();
         try {
             localStorage.setItem(STARTER_COMPLETE_KEY, '1');
         } catch { /* private mode */ }
@@ -289,6 +301,29 @@ const GUIComponent = props => {
         setStarterOpen(false);
         setStarterBusy(false);
         setStarterError('');
+    }, [retireStarter]);
+    const finishStarter = React.useCallback((request, detail) => {
+        if (starterRequest.current !== request || request.controller.signal.aborted) return;
+        starterRequest.current = null;
+        const {id} = request.journey;
+        setStarterBusy(false);
+        if (!detail.ok) {
+            recordStarterEvent(detail.cancelled ? 'cancelled' : 'failed', id);
+            setStarterError(detail.cancelled ? 'cancelled' : (detail.error || 'failed'));
+            return;
+        }
+        try {
+            localStorage.setItem(STARTER_COMPLETE_KEY, '1');
+        } catch { /* private mode */ }
+        recordStarterEvent('opened', id);
+        setStarterOpen(false);
+        setStarterError('');
+        const lesson = lessonCatalog.lessons.find(item => item.journeyId === id);
+        if (lesson) {
+            setActiveLessonId(lesson.id);
+            setLessonInitialEvent('starter-loaded');
+            setLessonsOpen(true);
+        }
     }, []);
     React.useEffect(() => {
         try {
@@ -297,8 +332,8 @@ const GUIComponent = props => {
             setStarterOpen(true);
         }
         const open = () => {
+            if (starterRequest.current) return;
             recordStarterEvent('reopened');
-            setStarterBusy(false);
             setStarterError('');
             setStarterOpen(true);
         };
@@ -306,27 +341,13 @@ const GUIComponent = props => {
             const detail = event.detail || {};
             if (String(detail.journeyId || '').startsWith('lesson:')) {
                 window.dispatchEvent(new CustomEvent('bw-lesson-project-result', {detail}));
-                return;
             }
-            setStarterBusy(false);
-            if (detail.ok) {
-                try {
-                    localStorage.setItem(STARTER_COMPLETE_KEY, '1');
-                } catch { /* private mode */ }
-                recordStarterEvent('opened', detail.journeyId);
-                setStarterOpen(false);
-                setStarterError('');
-                const lesson = lessonCatalog.lessons.find(item => item.journeyId === detail.journeyId);
-                if (lesson) {
-                    setActiveLessonId(lesson.id);
-                    setLessonInitialEvent('starter-loaded');
-                    setLessonsOpen(true);
-                }
-            } else {
-                recordStarterEvent(detail.cancelled ? 'cancelled' : 'failed', detail.journeyId);
-                setStarterError(detail.cancelled ? 'cancelled' :
-                    (detail.error || 'The starter project could not be opened.'));
-            }
+        };
+        const editorError = event => {
+            const request = starterRequest.current;
+            if (!request?.journey.exampleId || event.detail?.name !== 'Circuit') return;
+            finishStarter(request, {ok: false, error: event.detail.message});
+            request.controller.abort();
         };
         const openLessons = () => {
             setActiveLessonId(null);
@@ -336,12 +357,14 @@ const GUIComponent = props => {
         window.addEventListener('bw-open-getting-started', open);
         window.addEventListener('bw-starter-result', result);
         window.addEventListener('bw-open-lessons', openLessons);
+        window.addEventListener('bw-editor-error', editorError);
         return () => {
             window.removeEventListener('bw-open-getting-started', open);
             window.removeEventListener('bw-starter-result', result);
             window.removeEventListener('bw-open-lessons', openLessons);
+            window.removeEventListener('bw-editor-error', editorError);
         };
-    }, []);
+    }, [finishStarter]);
     // Other surfaces can open a fixed tab by index or request the Code editor,
     // whose position depends on the active layout.
     React.useEffect(() => {
@@ -409,37 +432,60 @@ const GUIComponent = props => {
             takeRobotLabExample(runtime)?.onResult?.({ok: false, cancelled: true});
         };
     }, [props.onActivateTab, props.vm, robotLabIndex]);
-    const chooseStarter = React.useCallback(journey => {
+    const openCadJourney = React.useCallback(async (id, options) => {
+        if (!process.env.BW_ENABLE_CAD) return {ok: false};
+        try {
+            const {openCadRobotProject} = await import(/* webpackChunkName: "cad-robot-projects" */
+                '../../lib/bw-cad-robot-projects.js');
+            if (!await openCadRobotProject(props.vm, id, props.intl.locale, options)) {
+                return {ok: false, cancelled: true};
+            }
+            if (!options.signal?.aborted && options.isCurrent?.() !== false) {
+                setCadPreference(true);
+                setCadWanted(true);
+                props.onActivateTab(cadTabIndex);
+            }
+            return {ok: true};
+        } catch (error) {
+            return {ok: false, error: error?.message || String(error)};
+        }
+    }, [props.onActivateTab, props.vm, props.intl.locale, cadTabIndex]);
+    const chooseStarter = React.useCallback(async journey => {
+        if (starterRequest.current) return;
+        const request = {journey, controller: new AbortController()};
+        starterRequest.current = request;
         setStarterBusy(true);
         setStarterError('');
-        // Cards that open a surface rather than an example answer through the same
-        // result event as the circuit tab does for examples.
-        const report = detail => window.dispatchEvent(new CustomEvent('bw-starter-result',
-            {detail: {journeyId: journey.id, ...detail}}));
-        if (journey.action === 'robot-lab') {
-            setRobotLabWanted(true);
-            props.onActivateTab(robotLabIndex);
-            report({ok: true});
-            return;
+        const {signal} = request.controller;
+        let result;
+        try {
+            if (journey.action === 'robot-lab') {
+                setRobotLabWanted(true);
+                props.onActivateTab(robotLabIndex);
+                result = {ok: true};
+            } else if (journey.action === 'cad-robot') {
+                result = await openCadJourney(journey.projectId, {signal});
+            } else {
+                result = await requestExampleHandoff(window, 'bw-start-journey', {
+                    exampleId: journey.exampleId, mode: journey.mode, signal
+                }, 'onResult', '');
+                if (result.ok && starterRequest.current === request) props.onActivateTab(journey.editorTab);
+            }
+        } catch (error) {
+            result = {ok: false, error: error?.message || String(error)};
         }
-        if (process.env.BW_ENABLE_CAD && journey.action === 'cad-robot') {
-            setCadPreference(true);
-            setCadWanted(true);
-            props.onActivateTab(cadTabIndex);
-            import(/* webpackChunkName: "cad-robot-projects" */ '../../lib/bw-cad-robot-projects.js')
-                .then(({openCadRobotProject}) => openCadRobotProject(props.vm, journey.projectId, props.intl.locale))
-                .then(opened => report(opened ? {ok: true} : {cancelled: true}),
-                    error => report({error: (error && error.message) || String(error)}));
-            return;
-        }
-        props.onActivateTab(journey.editorTab);
-        window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: journey}));
-    }, [props.onActivateTab, props.vm, props.intl, robotLabIndex, cadTabIndex]);
+        finishStarter(request, result);
+    }, [finishStarter, openCadJourney, props.onActivateTab, robotLabIndex]);
     React.useEffect(() => {
-        const open = event => chooseStarter({id: event.detail.id, projectId: event.detail.id, action: 'cad-robot'});
+        const open = event => {
+            const {id, signal, isCurrent, onCommit, onResult} = event.detail || {};
+            if (!id) return;
+            event.preventDefault?.();
+            openCadJourney(id, {signal, isCurrent, onCommit}).then(result => onResult?.(result));
+        };
         window.addEventListener('bw-open-cad-code-example', open);
         return () => window.removeEventListener('bw-open-cad-code-example', open);
-    }, [chooseStarter]);
+    }, [openCadJourney]);
     React.useEffect(() => {
         const openLessonProject = event => {
             const lesson = event.detail || {};

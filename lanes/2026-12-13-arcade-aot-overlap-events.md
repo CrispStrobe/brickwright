@@ -1,7 +1,7 @@
 # Qualify sprite overlap events in the Linux Arcade AOT probe
 
 - Owner: Codex.
-- Worktree: /mnt/volume1/brickwright-microbit-uart-integration.
+- Worktree: isolated checkout.
 - Base: 842ca533.
 - Status: Active.
 - Scope: NA-03c one bounded `sprites.onOverlap` registration for distinct built-in kinds and synchronous handlers in the Linux Arcade AOT probe. Owns probe source, docs and focused tests. Excludes product wiring, general fiber scheduling, arbitrary sprite graphs and tile physics.

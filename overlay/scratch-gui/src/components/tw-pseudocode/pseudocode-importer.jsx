@@ -8059,7 +8059,7 @@ class PseudocodeImporter extends React.Component {
         // briefly away again while the new board attaches (its first
         // board-ready has no trainer part yet). Those changes are the
         // selection's own; once the bench is in, an edit still disowns it.
-        if (request.trainerBench === 'loading' ||
+        if (request.loadingCadProject || request.trainerBench === 'loading' ||
             (request.trainerBench === 'loaded' && state.buffers === request.buffers)) return true;
         if (request.trainerMachine && state.buffers === request.buffers) {
             const route = this._codeRunRoute;

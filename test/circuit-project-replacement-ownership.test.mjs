@@ -119,7 +119,7 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
         unpackLms, setActiveLms, clearActiveLms, window: browser, CustomEvent};
     const load = new Function(...Object.keys(dependencies),
         `const announce = detail => ${scopeAfter(loader, 'const announce = detail => {')};
-         return async (vm, input, filename) => ${scopeAfter(loader, 'const loadProjectFile = async (vm, input, filename) => {')};`)
+         return async (vm, input, filename, options) => ${scopeAfter(loader, 'const loadProjectFile = async (vm, input, filename, options) => {')};`)
         (...Object.values(dependencies));
     const f = {storage, model, runtime, host, vm, browser, onVmLoad: async () => {},
         load: (bytes = scout) => load(vm, bytes, 'scout-encoder.sb3'),

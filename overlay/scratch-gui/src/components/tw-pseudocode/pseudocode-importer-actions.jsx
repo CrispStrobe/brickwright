@@ -7056,8 +7056,19 @@ ${document.code}` : document.code;
                 return loaded;
             }
             if (example.origin === 'cad') {
-                window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
-                return true;
+                try {
+                    const outcome = await requestExampleHandoff(window, 'bw-open-cad-code-example', {
+                        id: example.id, signal, isCurrent, onCommit: () => { request.loadingCadProject = true; }
+                    }, 'onResult', 'The CAD robot project loader is unavailable.');
+                    if (outcome.error && isCurrent()) throw new Error(outcome.error);
+                    return outcome.ok;
+                } finally {
+                    if (request.loadingCadProject) {
+                        request.loadingCadProject = false;
+                        request.buffers = this.state.buffers;
+                        request.route = this._codeRunRoute;
+                    }
+                }
             }
             if (example.origin === 'robots') {
                 request.robotLab = true;

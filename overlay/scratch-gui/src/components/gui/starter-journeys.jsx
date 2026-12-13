@@ -13,7 +13,8 @@ const COPY = {
         close: 'Not now',
         closeLabel: 'Close getting started',
         loading: 'Opening starter…',
-        cancelled: 'Your project was not changed.',
+        cancelled: 'Opening the starter was cancelled.',
+        failed: 'The starter project could not be opened.',
         trademarks: 'LEGO®, SPIKE™ and Technic™ are trademarks of the LEGO Group, which does not ' +
             'sponsor, authorize or endorse Brickwright.'
     },
@@ -26,7 +27,8 @@ const COPY = {
         close: 'Nicht jetzt',
         closeLabel: 'Erste Schritte schließen',
         loading: 'Startprojekt wird geöffnet…',
-        cancelled: 'Dein Projekt wurde nicht verändert.',
+        cancelled: 'Das Öffnen des Startprojekts wurde abgebrochen.',
+        failed: 'Das Startprojekt konnte nicht geöffnet werden.',
         trademarks: 'LEGO®, SPIKE™ und Technic™ sind Marken der LEGO Gruppe, die Brickwright weder ' +
             'unterstützt noch autorisiert oder empfiehlt.'
     }
@@ -80,37 +82,52 @@ const StarterJourneys = ({busy, cadAvailable, error, locale, onChoose, onClose})
     const lang = localeKey(locale);
     const text = COPY[lang];
 
-    React.useEffect(() => {
+    const previousControl = React.useRef(null);
+    const focusable = () => Array.from(dialogRef.current?.querySelectorAll('button:not([disabled])') || []);
+    const focus = node => node?.focus({preventScroll: true});
+    React.useLayoutEffect(() => {
         const dialog = dialogRef.current;
-        if (!dialog) return () => {};
-        const focusable = () => Array.from(dialog.querySelectorAll(
-            'button:not([disabled]), [href], input:not([disabled]), ' +
-            'select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        ));
-        const first = focusable()[0];
-        if (first) first.focus();
-        const handleKey = event => {
-            if (event.key === 'Escape' && !busy) {
-                event.preventDefault();
-                onClose();
-                return;
-            }
-            if (event.key !== 'Tab') return;
-            const items = focusable();
-            if (!items.length) return;
-            const firstItem = items[0];
-            const lastItem = items[items.length - 1];
-            if (event.shiftKey && document.activeElement === firstItem) {
-                event.preventDefault();
-                lastItem.focus();
-            } else if (!event.shiftKey && document.activeElement === lastItem) {
-                event.preventDefault();
-                firstItem.focus();
+        if (!dialog) return undefined;
+        const document = dialog.ownerDocument;
+        const opener = document.activeElement;
+        return () => {
+            const active = document.activeElement;
+            if (opener?.isConnected && !opener.disabled && (active === document.body || dialog.contains(active))) {
+                focus(opener);
             }
         };
-        dialog.addEventListener('keydown', handleKey);
-        return () => dialog.removeEventListener('keydown', handleKey);
-    }, [busy, onClose]);
+    }, []);
+    React.useLayoutEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const controls = focusable();
+        if (controls.includes(dialog.ownerDocument.activeElement)) return;
+        const previous = previousControl.current;
+        focus(controls.includes(previous) ? previous : controls[0] || dialog);
+    }, [busy, cadAvailable]);
+
+    const handleKey = event => {
+        if (event.defaultPrevented || event.isComposing || event.nativeEvent?.isComposing ||
+            event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!busy && !event.repeat) onClose();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const dialog = dialogRef.current;
+        const controls = focusable();
+        const active = dialog.ownerDocument.activeElement;
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (!controls.length || !controls.includes(active) ||
+            (event.shiftKey ? active === first : active === last)) {
+            event.preventDefault();
+            focus((event.shiftKey ? last : first) || dialog);
+        }
+    };
+    const status = busy ? text.loading : (['cancelled', 'failed'].includes(error) ? text[error] : error);
 
     return (
         <div
@@ -124,6 +141,11 @@ const StarterJourneys = ({busy, cadAvailable, error, locale, onChoose, onClose})
                 className={styles.dialog}
                 ref={dialogRef}
                 role="dialog"
+                tabIndex={-1}
+                onFocus={event => {
+                    if (event.target !== dialogRef.current) previousControl.current = event.target;
+                }}
+                onKeyDown={handleKey}
                 data-testid="bw-starter-dialog"
             >
                 <button
@@ -140,7 +162,7 @@ const StarterJourneys = ({busy, cadAvailable, error, locale, onChoose, onClose})
                 >{text.heading}</h1>
                 <p className={styles.promise}>{text.intro}</p>
                 <p id="bw-starter-detail" className={styles.detail}>{text.detail}</p>
-                <div className={styles.cards}>
+                <div className={styles.cards} aria-busy={Boolean(busy)}>
                     {availableJourneys({cadAvailable}).map(journey => (
                         <JourneyCard
                             busy={busy}
@@ -151,10 +173,7 @@ const StarterJourneys = ({busy, cadAvailable, error, locale, onChoose, onClose})
                         />
                     ))}
                 </div>
-                <div
-                    aria-live="polite"
-                    className={styles.footer}
-                >
+                <div className={styles.footer}>
                     <button
                         className={styles.later}
                         disabled={busy}
@@ -163,8 +182,8 @@ const StarterJourneys = ({busy, cadAvailable, error, locale, onChoose, onClose})
                     >
                         {text.close}
                     </button>
-                    <span className={error ? styles.error : styles.progress}>
-                        {busy ? text.loading : (error === 'cancelled' ? text.cancelled : error)}
+                    <span role="status" className={error && error !== 'cancelled' ? styles.error : styles.progress}>
+                        {status}
                     </span>
                 </div>
                 <p className={styles.trademarks}>{text.trademarks}</p>

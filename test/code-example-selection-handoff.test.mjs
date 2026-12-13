@@ -1163,3 +1163,31 @@ for (const outcome of ['success', 'failure', 'cancelled', 'missing loader']) {
         if (outcome !== 'success') assert.equal(editor.state.buffers, previous);
     });
 }
+
+test('the CAD Code picker waits for a successful project open and keeps the picker on cancellation', async () => {
+    const browser = new EventTarget();
+    const cad = {id: 'rover', origin: 'cad', language: 'pseudocode', title: 'Rover'};
+    let handoff;
+    browser.addEventListener('bw-open-cad-code-example', event => { event.preventDefault(); handoff = event.detail; });
+    const {editor} = fixture({window: browser, CustomEvent: globalThis.CustomEvent});
+    let settled = false;
+    const work = editor.chooseCodeExample(cad, null, null, true).then(result => { settled = true; return result; });
+    await Promise.resolve();
+    assert.equal(settled, false);
+    assert.equal(handoff.id, 'rover');
+    handoff.onResult({ok: false, cancelled: true});
+    assert.equal(await work, false);
+    const retry = editor.chooseCodeExample(cad, null, null, true);
+    await Promise.resolve();
+    handoff.onCommit();
+    editor.setState({buffers: {pseudocode: 'new CAD project'}});
+    assert.equal(handoff.isCurrent(), true);
+    handoff.onResult({ok: true});
+    assert.equal(await retry, true);
+});
+
+test('the CAD Code picker rejects a missing CAD loader as an actionable failure', async () => {
+    const {editor} = fixture({window: new EventTarget(), CustomEvent: globalThis.CustomEvent});
+    await assert.rejects(editor.chooseCodeExample({id: 'rover', origin: 'cad', language: 'pseudocode'},
+        null, null, true), /CAD robot project loader is unavailable/);
+});
