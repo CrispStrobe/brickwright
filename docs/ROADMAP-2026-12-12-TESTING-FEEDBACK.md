@@ -147,6 +147,13 @@ launch releases its open response. A live HTTP check booted gzip-compressed
 AT and VGA ROMs to 386 VGA POST and confirmed early connection closure for
 an oversized response.
 
+The CP/M VDP Controller accepts pasted ASCII source. Serial input is
+paced so BBC BASIC finishes processing each carriage return before the
+next line arrives. CP/M disk reopen owns the validated file bytes and
+checks the import session before booting. Chromium clipboard input drove
+the real BBC BASIC guest to print 42, and the saved-disk test reopened
+the image and ran a program from it.
+
 **B6 — Z80 assembly for the Amstrad CPC 6128.**
 The CPC device offers an offline Z80 ASM profile alongside its BASIC profiles.
 The bundled Cowasm worker assembles the listing at `ORG &8000`. Code runs it

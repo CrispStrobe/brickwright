@@ -11,11 +11,13 @@ import {spectrumKeyboardEvent} from '../../lib/bw-machines/spectrum-keyboard.js'
 import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
-    en: {openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+    en: {paste: 'Paste plain ASCII text into the screen.', pasteAscii: 'Paste plain ASCII text for this machine.',
+        pasteBlocked: 'The machine could not accept all the pasted text.', openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
         snapshot: 'Save snapshot',
         saveMinix: 'Run shutdown -h now and wait for the boot monitor. Save image creates a disk you can open from the MINIX native C entry in Machines.',
         missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
-    de: {openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+    de: {paste: 'Füge ASCII-Text auf dem Bildschirm ein.', pasteAscii: 'Füge für diesen Rechner reinen ASCII-Text ein.',
+        pasteBlocked: 'Der Rechner konnte nicht den gesamten eingefügten Text annehmen.', openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
         saveMinix: 'Führe shutdown -h now aus und warte auf den Boot-Monitor. Das gespeicherte Abbild lässt sich unter Maschinen beim nativen MINIX-C-Compiler öffnen.',
         snapshot: 'Snapshot speichern',
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
@@ -39,6 +41,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     const pointerOwner = React.useRef(null);
     const capture = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
+    const [serialError, setSerialError] = React.useState('');
     const {runExport, exportBusy, exportError} = useMachineExport(captureSpectrumSnapshot || captureDisk || cpmDrive || captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
@@ -50,7 +53,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         ? declaredOutput.toUpperCase() : null;
     const diskHelp = captureDisk ? exportHelp(locale, 'saveMinix') : cpmDrive ? exportHelp(locale, 'cpm') :
         captureFloppy && exportHelp(locale, 'save');
-    const help = [keyboardHelp, spectrumHelp, diskHelp].filter(Boolean).join(' ');
+    const help = [keyboardHelp, serialIn && exportHelp(locale, 'paste'), spectrumHelp, diskHelp].filter(Boolean).join(' ');
     const {width, height} = widget.config;
     const {rgba, signal, frame} = widget.state;
     const pixels = Array.isArray(rgba) || (ArrayBuffer.isView(rgba) && rgba.BYTES_PER_ELEMENT === 1) ?
@@ -119,6 +122,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
         };
     }, [keyIn, mouseIn, keyboardSet]);
     React.useLayoutEffect(() => () => releasePointer(), [mouseIn]);
+    React.useLayoutEffect(() => setSerialError(''), [serialIn]);
     React.useLayoutEffect(() => {
         if (!keyIn && !serialIn) return undefined;
         // Scratch's global keyboard listener can stop propagation before React's
@@ -128,7 +132,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
             if (!root.current || document.activeElement !== root.current) return;
             if (down && (e.defaultPrevented || document.visibilityState === 'hidden')) return;
             if (serialIn) {
-                if (!down || e.key === 'Tab') return;
+                if (!down || e.key === 'Tab' || (e.ctrlKey && !e.altKey && /^v$/i.test(e.key))) return;
                 const encoded = keyToBytes(e);
                 if (!encoded || encoded.length !== 1 || encoded[0] > 0x7f) return;
                 e.preventDefault();
@@ -168,6 +172,23 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
             releaseKeys();
         };
     }, [keyIn, serialIn, keyboardSet]);
+    const pasteSerial = e => {
+        if (e.defaultPrevented || document.visibilityState === 'hidden' ||
+            e.target !== root.current || document.activeElement !== root.current) return;
+        const text = e.clipboardData?.getData('text/plain');
+        if (!text) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (/[^\x20-\x7e\r\n\t]/.test(text)) {
+            setSerialError(exportHelp(locale, 'pasteAscii'));
+            return;
+        }
+        try {
+            setSerialError(serialIn(text.replace(/\r?\n/g, '\r')) === false ? exportHelp(locale, 'pasteBlocked') : '');
+        } catch {
+            setSerialError(exportHelp(locale, 'pasteBlocked'));
+        }
+    };
     const pointerMove = e => {
         if (!mouseIn || document.visibilityState === 'hidden' ||
             (pointerOwner.current != null && e.pointerId !== pointerOwner.current)) return;
@@ -224,6 +245,7 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
     };
     return (
         <div ref={root} data-testid="bw-machine-console" tabIndex={0}
+            onPaste={serialIn ? pasteSerial : undefined}
             onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); release(); }}
             style={{flex: '1 1 0', width: '100%', height: '100%', minHeight: 0, background: '#000',
                 display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none',
@@ -258,9 +280,10 @@ export default function MachineConsole({widget, title, displayAspect, keyIn, ser
                 aria-label={exportHelp(locale, 'openCpm')} onChange={event => {
                     const file = event.currentTarget.files?.[0];
                     event.currentTarget.value = '';
-                    if (file) runExport(isCurrent => cpmDrive.open(file, isCurrent));
+                    if (file) runExport((isCurrent, signal) => cpmDrive.open(file, isCurrent, signal));
                 }} />}
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
+            {serialIn && serialError && <div role="status" style={{padding: '4px 8px', color: '#f5bc63'}}>{serialError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
                 onPointerLeave={pointerLeave} onPointerCancel={endPointer} onLostPointerCapture={endPointer}
                 onContextMenu={e => { if (mouseIn) e.preventDefault(); }}

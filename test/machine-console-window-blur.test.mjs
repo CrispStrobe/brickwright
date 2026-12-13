@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {keyToBytes} from '../overlay/scratch-gui/src/lib/bw-debug/terminal-keys.js';
+import {makeT} from '../overlay/scratch-gui/src/lib/bw-i18n.js';
 import {pcSet1Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancodes.js';
 import {spectrumKeyboardEvent} from '../overlay/scratch-gui/src/lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../overlay/scratch-gui/src/lib/bw-machines/ps2-pointer.js';
@@ -12,9 +14,12 @@ const source = readFileSync(new URL(
 const start = source.indexOf('export default function MachineConsole(');
 const end = source.lastIndexOf('\n    return (\n');
 assert.ok(start >= 0 && end > start, 'component body and JSX boundary exist');
+const helpSource = source.slice(source.indexOf('const exportHelp ='), source.indexOf('export default function'));
+const exportHelp = new Function('makeT', helpSource + '\nreturn exportHelp;')(makeT);
 const leaveHandler = /onPointerLeave=\{(\w+)\}/.exec(source)[1];
+const pasteHandler = /onPaste=\{serialIn \? (\w+) : undefined\}/.exec(source)?.[1] || 'undefined';
 const componentBody = source.slice(start, end).replace('export default ', '') +
-    `\nreturn {pointerDown, pointerMove, pointerUp, pointerLeave: ${leaveHandler}, release};\n}`;
+    `\nreturn {pointerDown, pointerMove, pointerUp, pointerLeave: ${leaveHandler}, paste: ${pasteHandler}, release};\n}`;
 
 function harness(props, canvas = null) {
     const previous = {window: globalThis.window, document: globalThis.document};
@@ -35,12 +40,13 @@ function harness(props, canvas = null) {
     };
     const refs = [], effects = [];
     let refIndex, effectIndex, pending, handlers;
+    const stateUpdates = [];
     const React = {
         useRef(value) {
             const index = refIndex++;
             return refs[index] ||= {current: index === 0 ? root : index === 1 ? canvas : value};
         },
-        useState: value => [value, () => {}],
+        useState: value => [value, next => { stateUpdates.push(next); }],
         useEffect(fn, deps) {
             const index = effectIndex++;
             const old = effects[index];
@@ -54,12 +60,12 @@ function harness(props, canvas = null) {
     };
     React.useLayoutEffect = React.useEffect;
     const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
-        'spectrumKeyboardEvent', `${componentBody}; return MachineConsole;`)(
+        'spectrumKeyboardEvent', 'keyToBytes', 'exportHelp', `${componentBody}; return MachineConsole;`)(
         React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {
             constructor(data, width, height) {
                 if (width <= 0 || height <= 0 || data.length !== width * height * 4) throw new RangeError('Bad frame');
             }
-        }, spectrumKeyboardEvent);
+        }, spectrumKeyboardEvent, keyToBytes, exportHelp);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -74,7 +80,13 @@ function harness(props, canvas = null) {
         for (const listener of listeners.get(name) || []) listener(event);
     };
     return {
-        listeners, render, dispatch,
+        listeners, render, dispatch, stateUpdates,
+        paste(text, options = {}) {
+            let prevented = false;
+            handlers.paste?.({target: root, clipboardData: {getData: () => text},
+                preventDefault() { prevented = true; }, stopPropagation() {}, ...options});
+            return prevented;
+        },
         key(code, down = true, options = {}) {
             let prevented = false;
             dispatch(down ? 'keydown' : 'keyup', {
@@ -432,3 +444,52 @@ for (const [label, invalid] of [
         } finally { ui.unmount(); ui.restore(); }
     });
 }
+
+test('Ctrl+V opens the host paste route without injecting a CP/M control byte', () => {
+    const sent = [];
+    const ui = harness({serialIn: data => sent.push(data)});
+    try {
+        assert.equal(ui.key('KeyV', true, {key: 'v', ctrlKey: true}), false);
+        assert.equal(ui.key('KeyC', true, {key: 'c', ctrlKey: true}), true);
+        assert.deepEqual(sent, [3]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('pasting serial source preserves order and sends one carriage return per line', () => {
+    const sent = [];
+    const ui = harness({serialIn: data => sent.push(data)});
+    try {
+        assert.equal(ui.paste('10 PRINT 42\r\n20 END\nRUN\r'), true);
+        assert.deepEqual(sent, ['10 PRINT 42\r20 END\rRUN\r']);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('a non-ASCII paste sends no partial command and explains the refusal', () => {
+    const ui = harness({serialIn: () => assert.fail('No partial command')});
+    try {
+        assert.equal(ui.paste('PRINT "café"\n'), true);
+        assert.match(ui.stateUpdates.at(-1), /plain ASCII/);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('serial paste reports a refused write and clears the feedback on the next accepted paste', () => {
+    const sent = [];
+    const ui = harness({serialIn: data => { sent.push(data); return sent.length !== 1; }});
+    try {
+        assert.equal(ui.paste('PRINT 42'), true);
+        assert.match(ui.stateUpdates.at(-1), /could not accept/);
+        assert.equal(ui.paste('PRINT 43'), true);
+        assert.equal(ui.stateUpdates.at(-1), '');
+        assert.deepEqual(sent, ['PRINT 42', 'PRINT 43']);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('serial clipboard handling ignores a blank or another focused control', () => {
+    const ui = harness({serialIn: () => assert.fail('Only focused nonempty pastes belong to the guest')});
+    try {
+        assert.equal(ui.paste(''), false);
+        assert.equal(ui.paste('other control', {target: {}}), false);
+        document.activeElement = {};
+        assert.equal(ui.paste('unfocused'), false);
+    } finally { ui.unmount(); ui.restore(); }
+});
