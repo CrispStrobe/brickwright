@@ -384,3 +384,21 @@ test('literal Arcade tile edits use matching image bytes and typed, inline locat
     assert.throws(() => lowerArcadeProbe(wallSource.replace('hits += 1', 'tiles.setWallAt(location, false)'),
         'wall-game.ts'), /wall-game\.ts:\d+:\d+ Edit tiles outside the synchronous wall callback/);
 });
+
+test('named Arcade images resolve in tilemaps, edits, sprites and backdrops', async () => {
+    const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/named-images-game.ts', import.meta.url), 'utf8');
+    const result = lowerArcadeProbe(source, 'named-images-game.ts');
+    assert.match(result, /game_backdrop\(1, 1, pixels\)/);
+    assert.match(result, /game_sprite\(0, 4, 4, pixels\)/);
+    assert.match(result, /game_image\(1, 2, 2, pixels\)/);
+    assert.match(result, /game_set_tile\(value_\d+, 1, &arcade_tile_\d+\)/);
+    assert.throws(() => lowerArcadeProbe(source.replace('const heroImage', 'let heroImage'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:1 Declare each Arcade image as a const literal/);
+    assert.throws(() => lowerArcadeProbe(source.replace('myTiles.closedGate]', 'myTiles.missing]'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:\d+ Unknown Arcade image asset “myTiles.missing”/);
+    assert.throws(() => lowerArcadeProbe(source.replace('export const empty', 'const empty'), 'named-images-game.ts'),
+        /named-images-game\.ts:\d+:5 Declare each namespace member as an exported const/);
+    assert.throws(() => lowerArcadeProbe(source.replace('sprites.create(heroImage', 'sprites.create(myTiles.wide')
+        .replace('namespace myTiles {', 'namespace myTiles {\n    export const wide = img`22222222222222222`'),
+    'named-images-game.ts'), /named-images-game\.ts:\d+:\d+ Expected a rectangular Arcade image up to 16 × 16/);
+});

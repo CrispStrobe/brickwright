@@ -60,6 +60,11 @@ const fixtures = {
         commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
         colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
     },
+    namedImages: {
+        filename: 'named-images-game.ts',
+        commands: ['right', 'a', 'right', 'b', 'up', 'b', 'left', 'down'],
+        colors: ['e5cdc4', 'e5cdc4', '78dc52', '78dc52', '003fad', 'ff8135', '78dc52', '91463d', 'fff609']
+    },
     coordinates: {
         filename: 'coordinate-game.ts',
         commands: ['right', 'a', 'left', 'right', 'b', 'down']
@@ -97,7 +102,8 @@ const walls = fixture === 'walls';
 const controller = fixture === 'controller';
 const updates = fixture === 'updates';
 const coordinates = fixture === 'coordinates';
-const tileEdits = fixture === 'tileEdits';
+const namedImages = fixture === 'namedImages';
+const tileEdits = fixture === 'tileEdits' || namedImages;
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -274,7 +280,7 @@ if (withValues) {
 }
 
 let tileCapacity;
-if (tileEdits) {
+if (fixture === 'tileEdits') {
     const header = 'tiles.setCurrentTilemap(tiles.createTilemap(hex`020001000000`, img`..`, [img`..`], TileScale.Four))';
     const writes = Array.from({length: 256}, (_, index) =>
         `tiles.setTileAt(tiles.getTileLocation(0, 0), img\`${index.toString(16).padStart(3, '0')}\`)`);
@@ -394,6 +400,7 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (namedImages) assert.equal(colorAt(actual, 0, 0), 'ff93c4', `Named backdrop in frame ${index}`);
     if (tileEdits) {
         const tiles = ['ff2121', 'ff2121', '78dc52', '78dc52', '003fad', '003fad', '78dc52', '78dc52', '000000'];
         assert.equal(colorAt(actual, 27, 8), tiles[index], `Edited tile pixel in frame ${index}`);
@@ -433,5 +440,6 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
     updates: 'frame callbacks and the scene clock',
     coordinates: 'computed positions, dimensions and fractional sprite centers',
+    namedImages: 'constant images in a namespace, sprites, backdrops and live tiles',
     tileEdits: 'tile image and wall edits, queries and per-map persistence'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);
