@@ -126,6 +126,35 @@ uses SDL's monotonic clock. For deterministic runs, `--probe DIR wait=150
 right wait=200` advances the clock and sends input through SDL events. Each
 action saves one frame in an existing output directory.
 
-Suspending callbacks with `pause`, adding timers at runtime, and general
-sprite lifetime remain separate work. Full Arcade SDK coverage, a shared
-application host and installable platform packages remain roadmap work.
+## Sprite lifetime and layering
+
+The [lifetime fixture](../scripts/probes/arcade-linux-aot/lifetime-game.ts)
+uses two named sprites and changes their order through destruction and
+recreation. The probe accepts up to eight named `SpriteKind.Player`
+sprites with literal images of up to 16 × 16 pixels. Live sprites draw in
+creation order. Zero pixels show what is underneath, and odd image
+dimensions retain Arcade's half-pixel center when the sprite starts at
+its default position.
+
+`destroy()` removes the sprite from the frame, including after a repeated
+call. To reuse a binding, follow its `destroy()` immediately with an
+assignment from `sprites.create(...)` in the same block. The replacement
+draws as a new sprite. This keeps storage bounded during indefinite
+restarts. Sprite aliases, destruction effects and collision handlers
+remain outside the probe.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-lifetime lifetime
+```
+
+The check compares six complete SDL frames, ordered sprite poses and
+image dimensions with pinned PXT. It also checks two exact color samples
+per frame, including the empty scene after both sprites are destroyed.
+A native stress replay replaces a sprite 24 times and checks that every
+replacement leaves exactly two live sprites and that the first and last
+replacement draw the same pixels.
+
+Suspending callbacks with `pause`, adding timers at runtime, generalized
+object ownership and collision handling remain separate work. Full Arcade
+SDK coverage, a shared application host and installable platform packages
+remain roadmap work.

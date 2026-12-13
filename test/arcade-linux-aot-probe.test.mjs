@@ -9,12 +9,12 @@ const source = await readFile(new URL('../scripts/probes/arcade-linux-aot/game.t
 test('the Arcade probe lowers the authored image, position, movement and tone to C', () => {
     const c = lowerArcadeProbe(source);
     assert.match(c, /pixels\[\] = \{0, 2, 2, 0, 2, 5, 5, 2,/);
-    assert.match(c, /game_position\(30, 60\)/);
-    assert.match(c, /arcade_right\(void\) \{[\s\S]*?game_move\(8, 0\);/);
-    assert.match(c, /arcade_left\(void\) \{[\s\S]*?game_move\(-8, 0\);/);
-    assert.match(c, /arcade_a\(void\) \{[\s\S]*?game_move\(0, -8\);[\s\S]*?game_tone\(440, 80\);/);
+    assert.match(c, /game_position\(0, 30, 60\)/);
+    assert.match(c, /arcade_right\(void\) \{[\s\S]*?game_move\(0, 8, 0\);/);
+    assert.match(c, /arcade_left\(void\) \{[\s\S]*?game_move\(0, -8, 0\);/);
+    assert.match(c, /arcade_a\(void\) \{[\s\S]*?game_move\(0, 0, -8\);[\s\S]*?game_tone\(440, 80\);/);
     const changed = lowerArcadeProbe(source.replace('cursor.x += 8', 'cursor.x += 13').replace('440, 80', '660, 45'));
-    assert.match(changed, /game_move\(13, 0\)/);
+    assert.match(changed, /game_move\(0, 13, 0\)/);
     assert.match(changed, /game_tone\(660, 45\)/);
     assert.equal(lowerArcadeProbe(source), c);
 });
@@ -36,7 +36,7 @@ test('integer and Boolean state, scoped values and typed procedures lower with a
     assert.match(c, /static bool value_2;/);
     assert.match(c, /void arcade_procedure_0\(int32_t value_3, bool value_4\)/);
     assert.match(c, /#line 16 "values-game.ts"\s+int32_t value_5 = arcade_checked_number\(\(int64_t\)\(value_3\) \* \(value_0\)/);
-    assert.match(c, /if \(value_4\) \{[\s\S]*?game_move\(0, value_5\);[\s\S]*?else \{[\s\S]*?game_move\(value_5, 0\);/);
+    assert.match(c, /if \(value_4\) \{[\s\S]*?game_move\(0, 0, value_5\);[\s\S]*?else \{[\s\S]*?game_move\(0, value_5, 0\);/);
     assert.match(c, /arcade_procedure_0\(2, false\)/);
     assert.match(c, /arcade_checked_number\(\(int64_t\)\(value_1\) \+ \(1\), __FILE__, __LINE__\)/);
     assert.equal(lowerArcadeProbe(valuesSource, 'values-game.ts'), c);
@@ -91,4 +91,36 @@ test('the Arcade probe bounds the number of registered periodic callbacks', () =
     const more = 'game.onUpdateInterval(2, function () {})\n';
     assert.doesNotThrow(() => lowerArcadeProbe(timedSource + more.repeat(6)));
     assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(7)), /up to eight periodic callbacks/);
+});
+
+const lifetimeSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/lifetime-game.ts', import.meta.url), 'utf8');
+
+test('Arcade sprite lifecycle lowers to independent slots with positioned operations', () => {
+    const emitted = lowerArcadeProbe(lifetimeSource, 'lifetime-game.ts');
+    assert.match(emitted, /game_sprite\(0, 4, 4, pixels\);/);
+    assert.match(emitted, /game_sprite\(1, 4, 4, pixels\);/);
+    assert.match(emitted, /#line 26 "lifetime-game\.ts"\s+game_destroy\(1\);\s+#line 27 "lifetime-game\.ts"[\s\S]*?game_sprite\(1, 3, 3, pixels\);/);
+    assert.match(emitted, /game_move\(0, -50, 0\);/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['replacement without destruction', 'front.destroy()\n    front =', 'front =', /immediately after destroying it/],
+    ['destroying a different sprite', 'front.destroy()\n    front =', 'back.destroy()\n    front =', /immediately after destroying it/],
+    ['an intervening statement', 'front.destroy()\n    front =', 'front.destroy()\n    back.x += 1\n    front =', /immediately after destroying it/],
+    ['a destruction effect', 'front.destroy()', 'front.destroy(effects.fire, 300)', /call with 0 argument/],
+    ['an undeclared operation', 'front.x += 3', 'front.setImage(img`7`)', /outside the value subset/],
+    ['an alias', 'front.setPosition(30, 60)\n})', 'let alias = front\n})', /outside this scope/]
+]) {
+    test(`the sprite profile refuses ${label} at an authored position`, () => {
+        assert.ok(lifetimeSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(lifetimeSource.replace(before, after), 'lifetime.ts'),
+            error => /^lifetime\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('the Arcade probe bounds the number of named sprite slots', () => {
+    const extra = index => `\nlet more${index} = sprites.create(img\`7\`, SpriteKind.Player)`;
+    const eight = lifetimeSource + Array.from({length: 6}, (_, i) => extra(i)).join('');
+    assert.match(lowerArcadeProbe(eight), /game_sprite\(7, 1, 1, pixels\);/);
+    assert.throws(() => lowerArcadeProbe(eight + extra(6)), /up to eight named sprites/);
 });

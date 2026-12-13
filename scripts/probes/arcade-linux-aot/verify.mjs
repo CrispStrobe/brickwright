@@ -25,13 +25,18 @@ const fixtures = {
         filename: 'timed-game.ts',
         commands: ['wait=150', 'wait=150', 'right', 'wait=200', 'wait=200', 'wait=200'],
         expected: [[33, 59, 0], [33, 59, 0], [36, 59, 0], [44, 59, 0], [47, 56, 0], [50, 56, 0], [53, 51, 0]]
+    },
+    lifetime: {
+        filename: 'lifetime-game.ts',
+        commands: ['left', 'right', 'a', 'a', 'right']
     }
 };
 const [destination, fixture = 'movement'] = process.argv.slice(2);
 assert.ok(destination && process.argv.length <= 4 && Object.hasOwn(fixtures, fixture),
-    'Pass a new output directory and optionally the values or timed fixture.');
+    'Pass a new output directory and optionally the values, timed or lifetime fixture.');
 const withValues = fixture === 'values';
 const timed = fixture === 'timed';
+const lifetime = fixture === 'lifetime';
 const {filename, commands, expected} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -47,10 +52,34 @@ const probe = (directory, args) => run(elfPath, ['--probe', directory, ...args],
     env: headlessEnv, timeout: 20000
 }).trim().split('\n').map(line => JSON.parse(line));
 const native = probe(work, commands);
-assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
+const positions = frame => frame.sprites.map(({slot, x, y, width, height}) => [slot, x, y, width, height]);
+if (lifetime) {
+    const back = [0, 30, 60, 4, 4];
+    const front = [1, 30, 60, 4, 4];
+    const newFront = [1, 30, 60, 3, 3];
+    const newBack = [0, 29.5, 59.5, 3, 3];
+    assert.deepEqual(native.map(positions),
+        [[back, front], [back], [back, newFront], [newFront, newBack], [], [newFront]]);
+    assert.ok(native.every(frame => frame.tones === 0));
+} else {
+    assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
+}
 
 let timingBoundary;
-if (timed) {
+let lifetimeBoundary;
+if (lifetime) {
+    const reuseDir = join(work, 'slot-reuse');
+    await mkdir(reuseDir);
+    const count = 24;
+    const repeated = probe(reuseDir, Array(count).fill('right'));
+    assert.equal(repeated.length, count + 1);
+    assert.ok(repeated.slice(1).every(frame => frame.sprites.length === 2 &&
+        frame.sprites[0].slot === 0 && frame.sprites[1].slot === 1 && frame.sprites[1].width === 3));
+    const first = await readFile(join(reuseDir, 'frame-1.rgb'));
+    const last = await readFile(join(reuseDir, `frame-${count}.rgb`));
+    assert.deepEqual(last, first);
+    lifetimeBoundary = {replacements: count, remainingSprites: 2, rgbSha256: sha256(last)};
+} else if (timed) {
     assert.deepEqual(native.map(frame => frame.ms), [0, 150, 300, 300, 500, 700, 900]);
     const delayedDir = join(work, 'late-frame');
     await mkdir(delayedDir);
@@ -129,13 +158,21 @@ assert.equal(simulation.status, 'ok', JSON.stringify(simulation).slice(0, 1000))
 const frames = [];
 for (const [index, sampleIndex] of anchors.entries()) {
     const sample = simulation.samples[sampleIndex];
-    const sprite = sample.sprites[0];
-    assert.deepEqual([sprite.x, sprite.y], [native[index].x, native[index].y], `Arcade frame ${index} at PXT ${sample.t} ms`);
+    const officialSprites = sample.sprites.map(({x, y, image}) =>
+        [x, y, ...image.split(':')[0].split('x').map(Number)]);
+    assert.deepEqual(positions(native[index]).map(([, ...pose]) => pose), officialSprites,
+        `Arcade sprite poses for frame ${index} at PXT ${sample.t} ms`);
     const reference = simulation.frames[sample.frame];
     assert.equal(reference.pix.length, 160 * 120);
     const rgb = Buffer.concat(Array.from(reference.pix, pixel =>
         Buffer.from(reference.palette[parseInt(pixel, 16)], 'hex')));
     const actual = await readFile(join(work, `frame-${index}.rgb`));
+    if (lifetime) {
+        const colorAt = (x, y) => actual.subarray((y * 160 + x) * 3, (y * 160 + x) * 3 + 3).toString('hex');
+        const colors = [['ff2121', '78dc52'], ['78dc52', '78dc52'], ['87f2ff', '78dc52'],
+            ['fff609', 'fff609'], ['003fad', '003fad'], ['87f2ff', '003fad']];
+        assert.deepEqual([colorAt(28, 58), colorAt(29, 58)], colors[index]);
+    }
     const nativeHash = sha256(actual);
     const referenceHash = sha256(rgb);
     assert.equal(nativeHash, referenceHash, `Arcade frame ${index} pixels differ.`);
@@ -152,7 +189,8 @@ const receipt = {
     pxtVersions: pxtTarget.versions,
     ...(arithmeticBoundary && {arithmeticBoundary}),
     ...(timingBoundary && {timingBoundary}),
+    ...(lifetimeBoundary && {lifetimeBoundary}),
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
-console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${timed ? 'periodic callbacks' : 'a 440 Hz tone'}.`);
+console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${lifetime ? 'sprite lifetime' : timed ? 'periodic callbacks' : 'a 440 Hz tone'}.`);
