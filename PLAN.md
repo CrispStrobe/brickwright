@@ -383,10 +383,12 @@ receipts. [Hosted build](https://github.com/CrispStrobe/brickwright/actions/runs
 
 **Definition of done**
 
-- [ ] Complete the full ESP32-S3 flash and ESP32-S040 display and touch
-  checks on the pinned browser engine. Record the retained fixture and
-  browser engine identities and the hashes of the assets Chrome loaded.
-  The source checkout and application build must match for hosted evidence.
+- [x] Complete the local ESP32-S3 flash and ESP32-S040 display and touch
+  replays on the pinned LabWired engine. Record the retained fixture and
+  executing engine identities and the hashes Chrome observed.
+  [Local browser evidence](docs/ESP32-S3-4848S040-PLAN.md#local-browser-replay-on-labwired-71be0f25)
+- [ ] Repeat both firmware replays with the hosted build's provenance
+  manifest and pinned Chromium in the combined release run.
 - [x] Refresh the CI step census from completed runs for the three new
   workflows. [Recorded observations](docs/generated/ci-step-census.json)
 - [x] Pass the wait census by replacing unconditional sleeps with observable
