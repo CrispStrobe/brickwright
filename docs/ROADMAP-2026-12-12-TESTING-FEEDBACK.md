@@ -132,6 +132,12 @@ archives and dependencies, including CWSDPMI, DJGPP and CuteMouse. A cancelled
 file read or checksum keeps the original cancellation reason. The shared local
 reader gives ZIP extraction the same owned bytes that passed verification.
 
+Saved-machine backups now use the same ID order in memory and IndexedDB.
+An invalid numeric field or binary object in configuration metadata is
+rejected before it can silently change during JSON serialization. Chromium
+verified that an invalid import leaves the existing backup intact after
+reloading the app page.
+
 Machine preflight now rejects invalid modes, memory maps, ROM addresses and
 byte counts before launch. The boot selector ignores companion files and
 checks the declared sizes of downloaded and guest-mounted media. Hosted AT
