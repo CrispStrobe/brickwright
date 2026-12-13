@@ -2,39 +2,55 @@
 import React from 'react';
 
 function MatrixButton ({label, name, setButton, title}) {
-    const key = (event, pressed) => {
+    const button = React.useRef(null);
+    const held = React.useRef(new Set());
+    const setHeld = (source, pressed) => {
+        const before = held.current.size > 0;
+        if (pressed) held.current.add(source);
+        else held.current.delete(source);
+        const after = held.current.size > 0;
+        if (before !== after) setButton(name, after);
+    };
+    React.useEffect(() => {
+        const host = button.current?.ownerDocument?.defaultView || globalThis.window;
+        const release = () => {
+            if (!held.current.size) return;
+            held.current.clear();
+            setButton(name, false);
+        };
+        host?.addEventListener('blur', release);
+        return () => {
+            host?.removeEventListener('blur', release);
+            release();
+        };
+    }, [name, setButton]);
+    const keySource = key => `key-${key}`;
+    const pointerSource = event => `pointer-${event.pointerId}`;
+    const releasePointer = event => setHeld(pointerSource(event), false);
+    const keyboard = (event, pressed) => {
         if (event.key !== ' ' && event.key !== 'Enter') return;
         event.preventDefault();
-        setButton(name, pressed);
+        if (!pressed || !event.repeat) setHeld(keySource(event.key), pressed);
     };
-    return <button type="button" aria-label={title} title={title}
+    return <button ref={button} type="button" aria-label={title} title={title}
         onPointerDown={event => {
-            if (event.button !== 0 || !event.isPrimary) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setButton(name, true);
+            if (event.button !== 0) return;
+            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* not an active pointer */ }
+            setHeld(pointerSource(event), true);
         }}
-        onLostPointerCapture={() => setButton(name, false)}
-        onKeyDown={event => key(event, true)}
-        onKeyUp={event => key(event, false)}
-        onBlur={() => setButton(name, false)}>{label}</button>;
+        onPointerUp={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
+        onKeyDown={event => keyboard(event, true)}
+        onKeyUp={event => keyboard(event, false)}
+        onBlur={() => {
+            setHeld(keySource(' '), false);
+            setHeld(keySource('Enter'), false);
+        }}>{label}</button>;
 }
 
 // Read the hardware frame the engine publishes. The simulator owns the
 // multiplexing and brightness, and the terminal only presents its pixels.
 export default function MicrobitMatrix ({readFrame, setButton, locale}) {
     const canvas = React.useRef(null);
-    React.useEffect(() => {
-        if (!setButton) return undefined;
-        const release = () => {
-            setButton('button_a', false);
-            setButton('button_b', false);
-        };
-        window.addEventListener('blur', release);
-        return () => {
-            window.removeEventListener('blur', release);
-            release();
-        };
-    }, [setButton]);
     React.useEffect(() => {
         const context = canvas.current.getContext('2d');
         if (!context) return undefined;

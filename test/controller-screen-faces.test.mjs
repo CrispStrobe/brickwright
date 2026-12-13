@@ -339,6 +339,43 @@ test('a replaced micro:bit matrix clears the old LEDs before the new firmware dr
     assert.equal(clock.pending, 0);
 });
 
+test('micro:bit buttons support simultaneous touches and release only their own inputs', async t => {
+    const MicrobitMatrix = await loadComponent(['microbit-matrix.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    let view;
+    t.after(() => { if (view) act(() => view.unmount()); });
+    fakeFrames(t);
+    const host = new EventTarget();
+    const calls = [];
+    act(() => {
+        view = create(React.createElement(MicrobitMatrix, {
+            readFrame: () => null, setButton: (name, down) => calls.push([name, down])
+        }), {createNodeMock: element => element.type === 'button' ? {ownerDocument: {defaultView: host}} :
+            {getContext: () => ({clearRect () {}})}});
+    });
+    const [a, b] = view.root.findAllByType('button').map(node => node.props);
+    const touch = (pointerId, isPrimary) => ({button: 0, pointerId, isPrimary, currentTarget: {setPointerCapture () {}}});
+    a.onPointerDown(touch(1, true));
+    b.onPointerDown(touch(2, false));
+    assert.deepEqual(calls, [['button_a', true], ['button_b', true]], 'both A and B register during a two-finger press');
+    const space = {key: ' ', preventDefault () {}};
+    a.onKeyDown(space);
+    a.onKeyDown({...space, repeat: true});
+    a.onBlur();
+    assert.equal(calls.length, 2, 'moving keyboard focus does not release a touch');
+    b.onPointerCancel(touch(2, false));
+    assert.deepEqual(calls.at(-1), ['button_b', false]);
+    host.dispatchEvent(new Event('blur'));
+    assert.deepEqual(calls.at(-1), ['button_a', false]);
+    a.onPointerUp(touch(1, true));
+    a.onLostPointerCapture(touch(1, true));
+    assert.equal(calls.length, 4);
+    b.onKeyDown(space);
+    b.onKeyUp(space);
+    assert.deepEqual(calls.slice(-2), [['button_b', true], ['button_b', false]]);
+});
+
 test('switching or attaching a trainer detaches the previous Controller surfaces and input', () => {
     const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
     const start = gui.indexOf('        const onMachineChange = () => {');

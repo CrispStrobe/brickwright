@@ -75,7 +75,7 @@ test('the face drives the joystick from the pad and the arrow keys, and chords m
     assert.deepEqual(sticks.slice(1), [[2, 4], [2, 20], [2, 16]]);
     assert.deepEqual(keys, [['a', true]]);
     // The pad holds while pressed.
-    const pointer = {preventDefault () {}, currentTarget: {}, pointerId: 1};
+    const pointer = {button: 0, preventDefault () {}, currentTarget: {}, pointerId: 1};
     button('bw-joystick-down').props.onPointerDown(pointer);
     button('bw-joystick-down').props.onPointerUp(pointer);
     assert.deepEqual(sticks.slice(-2), [[2, 18], [2, 16]]);
@@ -111,12 +111,12 @@ test('a face without a joystick has no joystick controls; the CPC has no port sw
     act(() => renderer.unmount());
 });
 
-async function keyboardFixture (t) {
+async function keyboardFixture (t, host = new EventTarget()) {
     const {default: ScreenFace} = await loadScreenFace(t);
     const {create, act} = require('react-test-renderer');
     const React = require('react');
     const keys = [], sticks = [];
-    const faceNode = {focus () {}, contains: () => false};
+    const faceNode = {focus () {}, contains: () => false, ownerDocument: {defaultView: host}};
     let props = {
         title: 'C64', mode: 'play', inputOwner: {},
         onKey: (key, down) => keys.push([key, down]),
@@ -137,6 +137,7 @@ async function keyboardFixture (t) {
             act(() => renderer.update(React.createElement(ScreenFace, props)));
         },
         toggle () { act(() => button('bw-joystick-toggle').props.onClick()); },
+        pad (direction) { return button(`bw-joystick-${direction}`).props; },
         key (key, code, down, extra = {}) {
             const handler = down ? 'onKeyDown' : 'onKeyUp';
             button('bw-screen-face').props[handler]({key, nativeEvent: {code}, target: faceNode, preventDefault () {}, ...extra});
@@ -191,4 +192,47 @@ test('replacing the input owner releases to the old machine despite a new callba
     face.key('q', 'KeyQ', true);
     face.key('q', 'KeyQ', false, {target: {}});
     assert.deepEqual(replacement, [['q', true], ['q', false]]);
+});
+
+test('window blur releases held keys and the joystick while the screen keeps element focus', async t => {
+    const host = new EventTarget();
+    const face = await keyboardFixture(t, host);
+    face.toggle();
+    face.key('q', 'KeyQ', true);
+    face.key('ArrowRight', 'ArrowRight', true);
+    face.pad('fire').onPointerDown({button: 0, pointerId: 2, currentTarget: {}, preventDefault () {}});
+    assert.deepEqual(face.sticks.at(-1), [2, 24]);
+    host.dispatchEvent(new Event('blur'));
+    assert.deepEqual(face.keys, [['q', true], ['q', false]]);
+    assert.deepEqual(face.sticks.at(-1), [2, 0]);
+    face.key('q', 'KeyQ', false);
+    face.key('ArrowRight', 'ArrowRight', false);
+    face.pad('fire').onPointerUp({pointerId: 2});
+    assert.deepEqual(face.keys, [['q', true], ['q', false]], 'late releases do not send another key-up');
+    face.key('q', 'KeyQ', true);
+    assert.deepEqual(face.keys.at(-1), ['q', true], 'refocusing works without changing the element');
+});
+
+test('joystick pad buttons accept keyboard activation and keep pointer holds independent', async t => {
+    const face = await keyboardFixture(t);
+    face.toggle();
+    const fire = face.pad('fire');
+    const pointer = (pointerId, button = 0) => ({pointerId, button, currentTarget: {}, preventDefault () {}});
+    const space = {key: ' ', preventDefault () {}};
+    fire.onPointerDown(pointer(1, 2));
+    assert.deepEqual(face.sticks, [[2, 0]], 'a right click does not trigger fire');
+    fire.onKeyDown(space);
+    const count = face.sticks.length;
+    fire.onKeyDown({...space, repeat: true});
+    assert.equal(face.sticks.length, count);
+    fire.onPointerDown(pointer(2));
+    fire.onPointerDown(pointer(3));
+    fire.onBlur();
+    fire.onPointerCancel(pointer(2));
+    assert.deepEqual(face.sticks.at(-1), [2, 16], 'the remaining touch still holds fire');
+    fire.onLostPointerCapture(pointer(3));
+    assert.deepEqual(face.sticks.at(-1), [2, 0]);
+    fire.onKeyDown({key: 'Enter', preventDefault () {}});
+    fire.onKeyUp({key: 'Enter', preventDefault () {}});
+    assert.deepEqual(face.sticks.slice(-2), [[2, 16], [2, 0]]);
 });
