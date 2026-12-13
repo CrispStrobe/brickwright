@@ -224,6 +224,7 @@ production Machines media handoff and debug runner from the CLI.
 ```sh
 node scripts/verify-8bit-machines.mjs
 node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
+node scripts/verify-8bit-machines.mjs 6502-steamboat-original 6502-steamboat-extra-bw
 ```
 
 - CP/M Workbench lists the mounted files, reads its guide, and runs both
@@ -233,6 +234,9 @@ node scripts/verify-8bit-machines.mjs cpm-bbc-vdp 6502-bbc-video
 - CP/M zForth runs the edited Code worksheet and leaves it readable on drive A.
 - The virtual Z80 MC6850 echoes two complete serial lines.
 - The 6502 BBC-style video lesson draws in all seven modes after keyboard input.
+- Both Steamboat catalog variants download the pinned ROM and companion SD
+  image, then produce three distinct 100 × 64 frames through the functional
+  6502 runner. The checks verify the video widget and the VSYNC NMI declaration.
 - The 6502 Microsoft BASIC lesson gets through both startup prompts and
   evaluates an expression sent over the ACIA.
 
