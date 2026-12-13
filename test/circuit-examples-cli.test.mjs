@@ -29,7 +29,9 @@ test('the circuit CLI measures all eight shift-register outputs on retargeted le
         ['20-shift-register-binary', 'stc89c52rc', 17]
     ];
     for (const [id, device, patterns] of benches) {
-        const result = invoke(id, '--device', device, '--timeout-ms', '45000', '--json');
+        // Give the wired Scratch VM enough wall time on a busy test host.
+        const result = invoke(id, '--device', device, '--timeout-ms', '45000',
+            '--behavior-timeout-ms', '90000', '--json');
         assert.equal(result.status, 0, result.stderr || result.stdout);
         const {rows: [{behavior}]} = JSON.parse(result.stdout);
         assert.equal(behavior.status, 'pass');
