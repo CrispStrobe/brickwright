@@ -72,6 +72,18 @@ hardware-timer-only option for these admitted guests while preserving the
 observed timer and results. The general DOS path still needs its live wiring
 and interrupt-vector checks.
 
+The candidate was measured in headless Chromium on the pinned board. Each
+row is a single before-and-after pair that excludes media downloads.
+
+| Change under test | Sieve | TOPBENCH | Whetstone |
+|---|---:|---:|---:|
+| Yield to the event loop by message and limit progress snapshots | 3.77 → 1.62 s | 5.08 → 3.04 s | 60.87 → 32.48 s |
+| Select the configured hardware timer after adopting the scheduler change | Raw workload | 3.12 → 2.52 s | 30.46 → 19.12 s |
+
+The scheduler run matched all final results and accepted a Stop click.
+The timer run also matched the I/O sequence, charged board cycles, BIOS
+timer ticks and final PIC state. The pairs used separate baselines.
+
 See the [benchmark CLI](MACHINE-ROUTE-QUALIFICATION.md#browser-free-native-386-benchmarks)
 and [upstream 386 performance work](https://github.com/CrispStrobe/bw-board/blob/95d102ff301261c4e9ea559484f46585b528aad5/docs/I80386-10X-PERFORMANCE.md).
 
