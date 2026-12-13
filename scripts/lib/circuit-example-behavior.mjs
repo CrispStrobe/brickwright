@@ -252,6 +252,17 @@ async function checkShiftRegister (bench, circuit, examples) {
     const periodMs = chaser ? 100 : 250;
     const sampleMs = chaser ? 25 : 5;
     const toleranceMs = 50;
+    const {board} = circuit;
+    const readLatch = () => board.readPin('SR_595.rclk') || board.readPin('SR_595.latch');
+    let previousLatch = chaser ? 0 : readLatch();
+    let latchedFirstByte = chaser;
+    const observeLatch = ({type}) => {
+        if (type !== 'pin') return;
+        const latch = readLatch();
+        latchedFirstByte = !previousLatch && Boolean(latch);
+        previousLatch = latch;
+        if (latchedFirstByte) board.offChange(observeLatch);
+    };
     let vm;
     try {
         const runtime = await startProgram(bench, circuit, examples, value => { vm = value; });
@@ -260,10 +271,14 @@ async function checkShiftRegister (bench, circuit, examples) {
         vm.runtime.updateCurrentMSecs();
         vm.runtime.ioDevices.clock.resetProjectTimer();
         const changes = [];
+        // The counter's first byte is zero, the same state as the unlatched
+        // outputs at startup. Its dwell begins when the program latches it.
+        if (!chaser) board.onChange(observeLatch);
         // Allow for the frame in which Scratch schedules each wait.
         const deadline = sequence.length * (periodMs + toleranceMs);
         for (; now <= deadline && changes.length < sequence.length; now += sampleMs) {
             await runtime.stepFrames(vm, 1, sampleMs);
+            if (!latchedFirstByte) continue;
             // This resistive load settles at the pin edge. Sample current with
             // the VM clock controlling the program's waits.
             const mask = ledIds.reduce((value, id, bit) => {
@@ -302,6 +317,7 @@ async function checkShiftRegister (bench, circuit, examples) {
         ];
         return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
     } finally {
+        if (!latchedFirstByte) board.offChange(observeLatch);
         vm?.stopAll();
         vm?.quit();
     }
