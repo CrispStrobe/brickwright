@@ -378,9 +378,12 @@ class MenuBar extends React.Component {
     handleOpenFileMenu () {
         this.props.onClickFile();
         if (!this.state.nativeDocuments) return;
-        recentNativeProjects()
-            .then(recentProjects => this._mounted && this.setState({recentProjects}))
-            .catch(() => this._mounted && this.setState({recentProjects: []}));
+        const request = {};
+        this.recentProjectsRequest = request;
+        const update = recentProjects => {
+            if (this._mounted && request === this.recentProjectsRequest) this.setState({recentProjects});
+        };
+        recentNativeProjects().then(update, () => update([]));
     }
     handleNativeOpen (path) {
         this.props.onRequestCloseFile();

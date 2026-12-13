@@ -3,6 +3,7 @@ import loadProjectFile from './bw-project-load';
 import {setProjectTitle} from '../reducers/project-title';
 import {setProjectUnchanged} from '../reducers/project-changed';
 import {nativeMessage} from './native-dialog';
+import {subscribeUndoState} from './global-undo.js';
 
 // Questions and messages (and why `window.confirm` cannot be used in the app): native-dialog.js.
 export {nativeMessage};
@@ -31,7 +32,10 @@ export const nativeDocumentsAvailable = () => {
     const invoke = nativeInvoke();
     if (!invoke) return Promise.resolve(false);
     if (!documentsAvailable) {
-        documentsAvailable = Promise.resolve(invoke('is_mobile')).then(mobile => !mobile, () => false);
+        documentsAvailable = Promise.resolve().then(() => invoke('is_mobile')).then(mobile => !mobile, () => {
+            documentsAvailable = null;
+            return false;
+        });
     }
     return documentsAvailable;
 };
@@ -47,73 +51,139 @@ const waitForVm = (tries = 100) => new Promise((resolve, reject) => {
     check(tries);
 });
 
-let nativeLoading = false;
-const trackedVms = new WeakSet();
-/**
- * Any load that is not a native open (New, an example, a lesson, an importer, the web file
- * input) replaces the project, so Save must stop pointing at the file opened before it.
- * Wrapping `vm.loadProject` covers every such path, including ones added later.
- * @param {object} vm the scratch-vm instance
- * @returns {object} the same vm
- */
-const trackDocumentReplacement = vm => {
-    if (trackedVms.has(vm)) return vm;
-    trackedVms.add(vm);
-    const load = vm.loadProject.bind(vm);
-    vm.loadProject = (...args) => {
-        const native = nativeLoading;
-        return load(...args).then(result => {
-            const invoke = nativeInvoke();
-            if (!native && invoke) {
-                Promise.resolve(invoke('clear_project_document')).catch(error => {
-                    // eslint-disable-next-line no-console
-                    console.warn('[brickwright] could not unlink the previous project file', error);
-                });
-            }
-            return result;
-        });
-    };
-    return vm;
+const trackedVms = new WeakMap();
+let linkChanges = Promise.resolve();
+let openQueue = Promise.resolve();
+let latestTicket = 0;
+const pendingTickets = new Set();
+
+const changeDocumentLink = work => {
+    const next = linkChanges.then(work);
+    linkChanges = next.catch(() => {});
+    return next;
 };
 
-let lastOpen = null;
-/**
- * Load a project the native side read (Open dialog, Recent Projects, file association) and,
- * once the VM accepted it, make it the document Save writes back to.
- * @param {{name: string, bytes: Array<number>, path: string}} payload from fileio.rs
- * @returns {Promise<boolean>} whether the project was loaded
- */
-export const loadNativeProject = async payload => {
-    const invoke = nativeInvoke();
-    if (!invoke || !payload || !payload.bytes) return false;
-    // The same association can arrive as the event and as the pending project.
-    const signature = `${payload.path}:${payload.bytes.length}`;
-    if (lastOpen && lastOpen.signature === signature && Date.now() - lastOpen.at < 1000) return false;
-    const store = guiStore();
-    if (store && store.getState().scratchGui.projectChanged &&
-        !(await nativeMessage(REPLACE_WARNING, true))) {
-        await invoke('discard_open_project');
-        return false;
-    }
-    lastOpen = {signature, at: Date.now()};
-    const vm = trackDocumentReplacement(await waitForVm());
-    nativeLoading = true;
+const editorState = () => guiStore()?.getState().scratchGui;
+const stageOf = vm => vm.runtime?.getTargetForStage?.();
+
+const unlinkDocument = (tracking, invoke) => changeDocumentLink(async () => {
+    if (!invoke) return;
     try {
-        await loadProjectFile(vm, new Uint8Array(payload.bytes).buffer, payload.name);
+        tracking.documentRevision = await invoke('clear_project_document');
     } catch (error) {
-        await Promise.resolve(invoke('discard_open_project')).catch(() => {});
-        throw error;
-    } finally {
-        nativeLoading = false;
+        tracking.documentRevision = null;
+        // eslint-disable-next-line no-console
+        console.warn('[brickwright] could not unlink the previous project file', error);
     }
-    await invoke('activate_project_document', {path: payload.path});
-    if (store) {
-        if (payload.name) {
-            store.dispatch(setProjectTitle(payload.name.replace(PROJECT_EXTENSION, '').substring(0, 100)));
+});
+
+const trackDocumentReplacement = vm => {
+    if (trackedVms.has(vm)) return trackedVms.get(vm);
+    const rawLoad = vm.loadProject.bind(vm);
+    const tracking = {revision: 0, replacement: 0, loading: 0, documentRevision: null};
+    const changed = () => { tracking.revision++; };
+    vm.runtime?.on?.('PROJECT_CHANGED', changed);
+    subscribeUndoState(changed);
+    tracking.load = async (...args) => {
+        tracking.loading++;
+        try {
+            const result = await rawLoad(...args);
+            tracking.replacement++;
+            const accepted = {result, replacement: tracking.replacement, revision: tracking.revision};
+            await unlinkDocument(tracking, nativeInvoke());
+            return accepted;
+        } finally {
+            tracking.loading--;
         }
-        store.dispatch(setProjectUnchanged());
+    };
+    vm.loadProject = async (...args) => (await tracking.load(...args)).result;
+    trackedVms.set(vm, tracking);
+    return tracking;
+};
+
+/** Keep a saved snapshot associated with the project that produced it. */
+export const captureNativeSave = vm => {
+    const tracking = trackDocumentReplacement(vm);
+    const stage = stageOf(vm);
+    const {revision, replacement, documentRevision} = tracking;
+    const {projectTitle, projectChanged} = editorState() || {};
+    const isCurrent = () => !tracking.loading && tracking.replacement === replacement && stageOf(vm) === stage &&
+        (!editorState()?.vm || editorState().vm === vm);
+    return {
+        isCurrent,
+        isUnchanged: () => isCurrent() && tracking.revision === revision &&
+            editorState()?.projectTitle === projectTitle && editorState()?.projectChanged === projectChanged,
+        documentRevision,
+        markLinked: nextRevision => {
+            if (isCurrent() && tracking.documentRevision === documentRevision) tracking.documentRevision = nextRevision;
+        }
+    };
+};
+
+/**
+ * Native file associations can arrive on the event stream and in the cold
+ * launch slot. A unique ticket identifies that exact read, including retries
+ * and files that happen to have the same size.
+ */
+export const loadNativeProject = payload => {
+    const invoke = nativeInvoke();
+    const ticket = payload?.ticket;
+    if (!invoke || !Number.isSafeInteger(ticket) || ticket <= 0 || !payload.bytes) return Promise.resolve(false);
+    if (pendingTickets.has(ticket)) return Promise.resolve(false);
+    if (ticket <= latestTicket) {
+        if (ticket < latestTicket) Promise.resolve().then(() => invoke('discard_open_project', {ticket})).catch(() => {});
+        return Promise.resolve(false);
     }
-    return true;
+    latestTicket = ticket;
+    pendingTickets.add(ticket);
+    const pending = openQueue.then(async () => {
+        let linked = false;
+        try {
+            if (ticket !== latestTicket) return false;
+            const vm = await waitForVm();
+            if (ticket !== latestTicket) return false;
+            const guard = captureNativeSave(vm);
+            const tracking = trackDocumentReplacement(vm);
+            if (editorState()?.projectChanged && !await nativeMessage(REPLACE_WARNING, true)) return false;
+            if (ticket !== latestTicket) return false;
+            let accepted;
+            await loadProjectFile(vm, new Uint8Array(payload.bytes).buffer, payload.name, {
+                beforeCommit: () => {
+                    if (ticket !== latestTicket) throw new DOMException('A newer project was requested.', 'AbortError');
+                    if (!guard.isUnchanged()) {
+                        throw new Error('The current project changed while the file was opening. Try opening it again.');
+                    }
+                },
+                loadScratch: async bytes => {
+                    accepted = await tracking.load(bytes);
+                    return accepted.result;
+                },
+                afterCommit: () => changeDocumentLink(async () => {
+                    if (tracking.loading || tracking.replacement !== accepted.replacement || editorState()?.vm !== vm) return;
+                    const titleAtActivation = editorState()?.projectTitle;
+                    tracking.documentRevision = await invoke('activate_project_document', {path: payload.path, ticket});
+                    linked = true;
+                    if (tracking.loading || tracking.replacement !== accepted.replacement || editorState()?.vm !== vm) return;
+                    const store = guiStore();
+                    const titleIsCurrent = editorState()?.projectTitle === titleAtActivation;
+                    const unchanged = titleIsCurrent && tracking.revision === accepted.revision;
+                    if (payload.name && titleIsCurrent) {
+                        store?.dispatch(setProjectTitle(payload.name.replace(PROJECT_EXTENSION, '').substring(0, 100)));
+                    }
+                    if (unchanged) store?.dispatch(setProjectUnchanged());
+                })
+            });
+            return linked;
+        } catch (error) {
+            if (ticket !== latestTicket && error?.name === 'AbortError') return false;
+            throw error;
+        } finally {
+            if (!linked) await Promise.resolve().then(() => invoke('discard_open_project', {ticket})).catch(() => {});
+            pendingTickets.delete(ticket);
+        }
+    });
+    openQueue = pending.catch(() => {});
+    return pending;
 };
 
 /**
@@ -123,6 +193,7 @@ export const loadNativeProject = async payload => {
  */
 export const openNativeProject = async path => {
     const invoke = nativeInvoke();
+    if (!invoke) return false;
     const payload = path ?
         await invoke('open_recent_project', {path}) :
         await invoke('open_project_document');
@@ -132,29 +203,36 @@ export const openNativeProject = async path => {
 /**
  * @returns {Promise<Array<{name: string, path: string}>>} newest first, existing files only
  */
-export const recentNativeProjects = () => nativeInvoke()('recent_projects');
+export const recentNativeProjects = async () => (await nativeInvoke()?.('recent_projects')) || [];
 
 /**
  * Save the project as a native document.
  * @param {string} filename suggested name, `.sb3`
  * @param {Blob} content the project archive
- * @param {'save'|'saveAs'} mode `save` writes back to the open document when there is one
+ * @param {'save'|'saveAs'|'copy'} mode `save` writes back to the open document when there is one
  * @returns {Promise<{saved: boolean, name: ?string}>} `name` is the file actually written
  */
-export const saveNativeProject = async (filename, content, mode) => {
+export const saveNativeProject = async (filename, content, mode, guard) => {
     const invoke = nativeInvoke();
+    if (!invoke) throw new Error('Native project saving is unavailable');
+    if (guard?.isCurrent() === false) return {saved: false};
     const bytes = Array.from(new Uint8Array(await content.arrayBuffer()));
-    const result = await invoke('save_project_document', {filename, bytes, mode});
-    if (!result.conflict) return result;
-    // The file changed on disk since it was opened here (another device, another app).
-    // Never overwrite it: save this version under a new name, which becomes the document.
-    await nativeMessage(`"${result.name}" was changed outside Brickwright since you opened it. ` +
-        'Choose where to save your version as a separate file, so both are kept.');
-    return invoke('save_project_document', {
-        filename: filename.replace(/\.sb3$/i, ' (my copy).sb3'),
-        bytes,
-        mode: 'saveAs'
+    if (guard?.isCurrent() === false) return {saved: false};
+    const expectedRevision = guard?.documentRevision ?? null;
+    let result = await invoke('save_project_document', {
+        filename, bytes, expectedRevision, mode: mode === 'save' && expectedRevision === null ? 'saveAs' : mode
     });
+    if (result.conflict) {
+        if (guard?.isCurrent() === false) return {saved: false};
+        await nativeMessage(`"${result.name}" was changed outside Brickwright since you opened it. ` +
+            'Choose where to save your version as a separate file, so both are kept.');
+        if (guard?.isCurrent() === false) return {saved: false};
+        result = await invoke('save_project_document', {
+            filename: filename.replace(/\.sb3$/i, ' (my copy).sb3'), bytes, expectedRevision, mode: 'saveAs'
+        });
+    }
+    if (result.saved && mode !== 'copy') guard?.markLinked?.(result.revision);
+    return result;
 };
 
 /**
@@ -280,21 +358,19 @@ export default function initTauriBridge () {
 
     if (!tauri.event || typeof tauri.event.listen !== 'function') return;
 
-    tauri.event.listen('load-project', event => {
-        loadNativeProject(event.payload).catch(e => {
-            // eslint-disable-next-line no-console
-            console.error('[brickwright] load-project failed', e);
-            nativeMessage(`Could not open the project: ${e.message || e}`);
-        });
-    });
-    // A cold launch read its file before this listener existed.
-    Promise.resolve().then(() => tauri.core.invoke('pending_project'))
+    const reportOpenError = error => {
+        // eslint-disable-next-line no-console
+        console.error('[brickwright] load-project failed', error);
+        nativeMessage(`Could not open the project: ${error.message || error}`);
+    };
+    // Finish subscribing before looking in the cold-launch slot. Both
+    // deliveries use the same ticket when they carry the same read.
+    Promise.resolve().then(() => tauri.event.listen('load-project', event => {
+        loadNativeProject(event.payload).catch(reportOpenError);
+    })).catch(reportOpenError)
+        .then(() => tauri.core.invoke('pending_project'))
         .then(payload => payload && loadNativeProject(payload))
-        .catch(e => {
-            // eslint-disable-next-line no-console
-            console.error('[brickwright] pending project failed', e);
-            nativeMessage(`Could not open the project: ${e.message || e}`);
-        });
+        .catch(reportOpenError);
     waitForVm().then(trackDocumentReplacement)
         .catch(e => {
             // eslint-disable-next-line no-console
