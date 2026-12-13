@@ -234,6 +234,10 @@ Twelve lessons use this action. Both matrices show the isolation requirement,
 and the Code Run menu and Examples list offer the Arcade route when the
 preview supports it. The regular SDL profile still offers the VDU canvas on
 a preview without isolation.
+Use `scripts/verify-code-crispbasic-sdl-arcade.mjs` with isolated and
+ordinary preview URLs to check selection, fallback and controls. Use
+`scripts/verify-code-crispbasic-sdl-arcade-examples.mjs` with the isolated
+preview URL to run the new lessons through the gallery.
 
 PyBadge and micro:bit V2 run compiled BASIC firmware in their board simulators.
 The serial widget can show the same firmware output as a VDU display. The
