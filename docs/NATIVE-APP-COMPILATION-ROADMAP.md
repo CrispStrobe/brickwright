@@ -6,6 +6,20 @@ not mark a new compiler, runtime or platform as implemented. It extends the
 and the [LLVM roadmap](LLVM-WASM-ROADMAP.md) without replacing their recorded
 qualification or pending work.
 
+### First contract delivery — 13 December 2026
+
+The [application source and build contract](NATIVE-APP-CONTRACT.md) now
+implements a bounded NA-00/01 foundation and the preparatory NA-10 CLI path:
+immutable Blocks/authored snapshots, source/asset-bound projection validation,
+aggregate structural refusals, versioned descriptors, provider/toolchain/SDK
+locks, output/dependency/source-map receipts and actual binary format/CPU checks.
+The CLI exposes `app snapshot`, `app describe`, `app inspect` and `app verify`.
+Focused source, receipt, artifact and CLI tests run in the default PR source suite.
+
+The existing Code export adapters remain separate consumers. Complete source
+profile admission, native compilation, the SDL host and graphical/device
+qualification remain open. No new platform cell is qualified by this contract.
+
 ## Goal and architectural decision
 
 Export a supported Blocks or pseudocode project as an application whose user
@@ -205,6 +219,13 @@ locations without destroying the editable project.
 
 **P0 · Brickwright export/build integration · depends on NA-00.**
 
+**Implemented contract slice:** `bw-app` now provides the shared v1 producer
+and consumer validators and a CLI receipt verifier. It distinguishes execution
+kinds and stages; binds source, assets, target, required operations, dependency
+inventory and exact compiler/runtime/SDK locks; and checks supplied artifacts
+and source maps. See [the contract](NATIVE-APP-CONTRACT.md). Connecting an
+actual admitted compiler/runtime profile remains the parent completion gate.
+
 - [ ] Define a descriptor for source/profile, entry points, required runtime
   operations, assets, target, app identity and build settings.
 - [ ] Name native AOT, Wasm AOT, JS/Python package, interpreter and explicit
@@ -384,6 +405,11 @@ correctly labeled and cannot satisfy an AOT acceptance check.
 ### NA-10 — Connect editor and CLI exports to actual build providers
 
 **P1 · Brickwright editor/CLI/build integration · depends on NA-00/01 and one working platform backend.**
+
+The CLI input/descriptor/receipt boundary is implemented as `brickwright app`.
+It exposes no successful build command until a working provider returns the
+requested artifact. Editor provider controls, progress and cancellation remain
+part of this task; the existing standalone export actions keep their own scope.
 
 - [ ] Expose target/profile, actual capability, required build provider and
   package result through the existing export UI/CLI. Preserve authored source

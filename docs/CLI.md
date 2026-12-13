@@ -26,6 +26,7 @@ readers as the app. Its `compile` and `transpile` subcommands are aliases for
 | Import or export a LEGO MINDSTORMS archive | `brickwright mindstorms import project.lms --out project.sb3`, `brickwright mindstorms export project.sb3 --template original.lms --out revised.lms` |
 | Compile offline with ACK | `brickwright ack build hello.c --target msdos86 --out hello.com` |
 | Compile portable-integer BASIC offline | `brickwright crispbasic build program.bas --target msdos86 --out program.com` |
+| Snapshot application source and verify build receipts | `brickwright app snapshot`, `app describe`, `app inspect`, `app verify` ([contracts and examples](NATIVE-APP-CONTRACT.md)) |
 | Run a DOS or CP/M program | `brickwright machine run-program program.com --target msdos86` (use `cpm` for Z80 CP/M) |
 | Use an existing repository CLI | `brickwright toolchain ...`, `brickwright machine ...`, `brickwright fpga ...`, `brickwright makecode ...` |
 

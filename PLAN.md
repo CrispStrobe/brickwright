@@ -5,7 +5,11 @@
 The [native application compilation roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP.md)
 scopes actual compiled app exports for macOS, Windows, Linux, Android, iOS and
 web, with graphics, input, audio, resources and saved data. All NA tasks are
-open. Existing MCU firmware, JS/Python packages and interpreter bundles retain
+open at the parent level. The [first source/build contract](docs/NATIVE-APP-CONTRACT.md)
+implements the NA-00/01 snapshot and receipt foundation and the preparatory
+NA-10 CLI validation path, with default PR source checks. Native lowering,
+the SDL host and platform qualification remain open. Existing MCU firmware,
+JS/Python packages and interpreter bundles retain
 their own support claims; none alone closes this new application goal.
 
 | Tasks | Scoped delivery |

@@ -31,6 +31,7 @@ const help = `Brickwright CLI
   brickwright cowgol em-build PROGRAM.cow|.cowgol --cowgol-dir DIRECTORY --out FILE [--target em22|cpm|pc86|msdos86|stc89c52rc|em44|linux386]
                         [--native-ack FILE]
   brickwright crispbasic build PROGRAM.bas --target em44|em22|pc86|msdos86|cpm --out FILE
+  brickwright app snapshot|describe|inspect|verify ...
   brickwright read PROGRAM.bas --crispbasic [--out PORTABLE.bw]
   brickwright spike probe [--port USB_DEVICE]
   brickwright spike run PROGRAM.bw [--port USB_DEVICE]
@@ -141,8 +142,12 @@ const runScript = (script, rest) => {
     else process.exitCode = result.status ?? 1;
 };
 
-if (!args.length || (args.includes('--help') && !['ack', 'circuit', 'cowgol', 'crispbasic'].includes(args[0])) || args[0] === 'help') {
+if (!args.length || (args.includes('--help') && !['ack', 'app', 'circuit', 'cowgol', 'crispbasic'].includes(args[0])) || args[0] === 'help') {
     console.log(help);
+} else if (args[0] === 'app') {
+    // Contract inspection preserves marked BASIC/source documents; it does not
+    // execute the delegated hardware routes guarded below.
+    runScript('scripts/native-app.mjs', args.slice(1));
 } else if (['toolchain', 'machine', 'fpga', 'makecode', 'circuit', 'cowgol', 'ack', 'crispbasic'].includes(args[0])) {
     const scripts = {toolchain: 'scripts/bw-toolchain.mjs', machine: 'scripts/machine-manager.mjs',
         fpga: 'scripts/bw-fpga.mjs', makecode: 'scripts/makecode.mjs', circuit: 'scripts/circuit-examples.mjs',
