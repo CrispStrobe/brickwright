@@ -89,7 +89,7 @@ button handlers. The supported arithmetic is signed 32-bit integer addition,
 subtraction, multiplication and negation. Overflow stops the executable and
 identifies the authored file and line. Comparisons and short-circuit Boolean
 expressions can select a branch. Procedures return no value and can only be
-called from button handlers. Division, fractional numbers, and calls between
+called from button or periodic callbacks. Division, fractional numbers, and calls between
 procedures are outside this subset.
 
 ```sh
@@ -103,7 +103,29 @@ the distance of subsequent horizontal moves. The receipt includes the
 SAMD51 UF2 format checks and verifies that a second ELF stops at the
 authored addition when the counter starts at the integer maximum.
 
-The next slice is timed updates and actor lifetime. Compare input timing,
-sprite creation and destruction, palette indices and frame order against
-PXT. Full Arcade SDK coverage, a shared application host and installable
-platform packages remain separate roadmap work.
+## Periodic updates
+
+The [timed fixture](../scripts/probes/arcade-linux-aot/timed-game.ts)
+uses two `game.onUpdateInterval` callbacks and one button callback.
+The probe accepts up to eight intervals, with integer literal periods from
+1 through 60,000 milliseconds. Callbacks take no parameters and run
+synchronously. When multiple intervals are due on the same frame they
+run in registration order. Each fires on the first update and then at
+most once per frame. A late frame schedules the next update from the
+current time and skips missed firings, as pinned PXT does.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-timed timed
+```
+
+The check compares seven complete SDL frames against pinned PXT, including
+the movement caused by a Right press between periodic updates. A separate
+native replay advances the clock by five seconds in one frame, then checks
+both deadlines and confirms input still responds. The ordinary SDL loop
+uses SDL's monotonic clock. For deterministic runs, `--probe DIR wait=150
+right wait=200` advances the clock and sends input through SDL events. Each
+action saves one frame in an existing output directory.
+
+Suspending callbacks with `pause`, adding timers at runtime, and general
+sprite lifetime remain separate work. Full Arcade SDK coverage, a shared
+application host and installable platform packages remain roadmap work.
