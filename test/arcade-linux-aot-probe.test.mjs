@@ -50,8 +50,8 @@ for (const [label, before, after, diagnostic] of [
     ['mutated const', 'moves += 1', 'step += 1', /“step” is a const value/],
     ['mixed comparison', 'moves === 0', 'moves === true', /Expected an Arcade number value/],
     ['unsupported division', 'multiplier * step', 'multiplier / step', /supported integer or Boolean expression/],
-    ['unbraced branch', 'if (boosted) {\n        moveBy(-2, false)\n    }', 'if (boosted) moveBy(-2, false)', /Use braces/],
-    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /requires a declared procedure in a button handler/],
+    ['unbraced branch', 'if (boosted) {\n        moveBy(-2, false)\n    }', 'if (boosted) moveBy(-2, false);', /Use braces/],
+    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Procedure calls are available only in button handlers/],
     ['shadowed global', 'let distance = multiplier * step', 'let moves = multiplier * step', /“moves” is already in scope/]
 ]) {
     test(`the value profile refuses ${label} at an authored position`, () => {

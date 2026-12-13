@@ -145,13 +145,14 @@ export function lowerArcadeProbe (source, filename = 'game.ts') {
                     return located(statement, `game_tone(${integer(pitch, 100, 4000)}, ${integer(duration, 1, 200)});`);
                 }
                 const procedure = functions.get(api);
-                if (procedure && handler) {
+                if (procedure) {
+                    if (!handler) refuse(operation, 'Procedure calls are available only in button handlers.');
                     const args = call(operation, procedure.parameters.length).map((argument, position) =>
                         values.requireType(argument, values.expression(argument, scope), procedure.parameters[position].type));
                     return located(statement, `${procedure.symbol}(${args.join(', ')});`);
                 }
             }
-            refuse(operation, 'A callback can move the sprite and end with one literal tone. Other calls require a declared procedure in a button handler.');
+            refuse(operation, 'A callback can move the sprite and end with one literal tone. This Arcade operation is outside the value subset.');
         });
     }
 
