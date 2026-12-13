@@ -39,7 +39,7 @@ export function arcadeValues (ts, file, refuse, reserved, arcadeExpression) {
     function expression (node, scope) {
         if (ts.isParenthesizedExpression(node)) return expression(node.expression, scope);
         if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node)) {
-            const result = arcadeExpression(node);
+            const result = arcadeExpression(node, scope);
             if (result) return result;
         }
         if (ts.isIdentifier(node)) {
