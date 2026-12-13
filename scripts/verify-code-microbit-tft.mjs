@@ -39,7 +39,8 @@ try {
         assert.equal(response.ok(), true, await response.text());
         assert.equal((await response.json()).target, 'microbit-v2-tft');
     };
-    await page.getByTestId('bw-code-primary-run-options').selectOption('bw-basic-run-microbit-tft');
+    await page.waitForFunction(() =>
+        document.querySelector('[data-testid="bw-code-primary-run-options"]')?.value === 'bw-basic-run-microbit-tft');
     await run(() => page.getByTestId('bw-basic-run-microbit-tft').click());
     await serial.filter({hasText: 'TFT READY'}).waitFor({timeout: 120_000});
     await page.waitForFunction(() => {
