@@ -177,6 +177,16 @@ with its own evidence; a parent remains open until all required slices close.
 
 **P0 · Brickwright source/export integration + sb3-creator · no prerequisites.**
 
+The current Blocks slice is available through **Blocks to web game** and
+**Blocks to Python + pygame game**. Each export records the serialized project
+graph and digests of the saved archive entries in `export-report.json`.
+Both exporters take the same saved input. Applying an editor listing with
+**To blocks** changes that input. Draft edits in Code stay editable until
+applied. Unsupported blocks and missing assets refuse the export with their
+target and block or asset reference. Project switches and edits during export
+cancel the pending download.
+
+
 - [ ] Snapshot authored language/text/revision/runtime or current Blocks and
   assets; bind every derived representation and build to that snapshot.
 - [ ] Define admitted source profiles for Scratch-style projects, Arcade and
