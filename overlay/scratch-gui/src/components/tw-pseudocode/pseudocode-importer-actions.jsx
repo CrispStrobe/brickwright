@@ -3253,11 +3253,16 @@ ${pseudo}`;
                 this.setState({output: result.lines.join('\n')});
             } else {
                 const lines = [];
-                result = await usb.runSpikeUsbDirect(source, {signal: build.signal, onLine: line => {
-                    if (!current()) return;
-                    lines.push(line);
-                    this.setState({output: lines.join('\n')});
-                }});
+                result = await usb.runSpikeUsbDirect(source, {
+                    signal: build.signal,
+                    choosePort: choices => promptAsync(
+                        `${this.L.usbSerialChoosePort}\n${choices.map((name, i) => `${i + 1}. ${name}`).join('\n')}`, ''),
+                    onLine: line => {
+                        if (!current()) return;
+                        lines.push(line);
+                        this.setState({output: lines.join('\n')});
+                    }
+                });
                 if (!current()) return;
             }
             const ports = Object.entries(result.ports).map(([port, type]) =>
@@ -3302,19 +3307,21 @@ ${pseudo}`;
                 /* webpackChunkName: "pico-repl" */ '../../lib/pico-tauri-transport.js');
             if (!build.current()) return;
             if (tauri.available()) {
-                const ports = await tauri.listPorts();
+                const ports = await tauri.listPorts(0x2e8a);
                 if (!build.current()) return;
                 if (!ports.length) {
                     const inBootsel = await tauri.bootselVolume().catch(() => false);
                     status = inBootsel ? this.L.deployPicoBootsel : this.L.deployPicoNoPort;
                     return;
                 }
-                const path = ports.find(p => /usbmodem|ttyACM/i.test(p)) || ports[0];
+                const path = ports.length === 1 ? ports[0] : await tauri.selectPort(ports, choices =>
+                    promptAsync(`${this.L.usbSerialChoosePort}\n${choices.map((name, i) => `${i + 1}. ${name}`).join('\n')}`, ''));
+                if (!path || !build.current()) return;
                 const {createPicoRepl} = await import(
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
                 if (!build.current()) return;
                 await this.writeFirmwareWhenAvailable(build, async () => {
-                    const transport = await tauri.openTransport(path, undefined, {signal: build.signal});
+                    const transport = await tauri.openTransport(path, undefined, {signal: build.signal, usbVendorId: 0x2e8a});
                     if (await this.writePicoProgram(build, transport, createPicoRepl, py)) status = this.L.deployPicoDone;
                 });
             } else if (typeof navigator !== 'undefined' && navigator.serial) {

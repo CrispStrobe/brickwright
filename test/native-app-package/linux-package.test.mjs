@@ -220,7 +220,9 @@ test('a concurrent publisher cannot replace the first completed archive', async 
         packageArcadeProbe({input: fixture, output}),
         packageArcadeProbe({input: fixture, output})
     ]);
-    assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1);
+    assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1,
+        attempts.map(result => result.status === 'fulfilled' ? 'published' :
+            `refused: ${result.reason.message}`).join('\n'));
     const refusal = attempts.find(result => result.status === 'rejected');
     assert.match(refusal.reason.message, /exist|overwrite/i);
     assert.deepEqual(await readFile(output), originalBytes);

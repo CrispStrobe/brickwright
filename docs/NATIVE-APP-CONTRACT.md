@@ -7,7 +7,8 @@ modules are available to later editor adapters.
 
 The explicit [experimental Linux Arcade provider](NATIVE-APP-LINUX-PROVIDER.md)
 connects `app build` to a runnable ELF directory for its admitted authored
-document subset. The other commands perform contract validation. A valid
+document subset. After relocation, `app desktop` can create an external Linux
+launcher for the verified application. A valid
 descriptor requests a profile; it does not by itself qualify that profile or
 declare its compiler available. The broader compiler, host and platform work
 remains in the [application roadmap](NATIVE-APP-COMPILATION-ROADMAP.md).
@@ -139,6 +140,14 @@ file is re-read and hashed. Missing, changed, truncated and wrong-architecture
 files produce diagnostics. Receipt paths cannot escape `--root`, including
 through a symlink. The CLI limits these reads to 256 MiB in total.
 
+An ELF classified as an executable must declare an entry within file-backed
+executable load data. An unmapped entry, removed segment execute flags or an
+entry in a zero-filled memory tail fails with `artifact-entry`, even if the
+output and receipt hashes have been recomputed. Virtual addresses are checked
+exactly for ELF32/64, including ARM32 Thumb-state encoding. Shared libraries
+need no process entry, and relocatable objects remain unlinked artifacts.
+This structural check does not establish OS or dependency compatibility.
+
 Wasm AOT permits an explicitly declared JavaScript `host` output for browser
 bootstrap and platform services. Its `program` output remains compiled Wasm.
 Build-only interpreter tools may generate code without becoming a shipped
@@ -161,6 +170,14 @@ present that program as AOT. Inspecting machine code cannot prove that the
 code is not an interpreter, so supplier qualification is still necessary.
 
 The command reports checked file names and all validation diagnostics as JSON.
+On POSIX hosts it also checks owner-execute permission for Linux ELF and
+macOS/iOS Mach-O `program` outputs. Removing that permission fails verification
+even when the bytes and SHA-256 are unchanged. The `executablePermissions`
+array records each checked path, observed mode and result. Windows hosts report
+`unsupported-host` for these Unix permissions while retaining byte validation.
+Android shared libraries, resources and browser outputs do not require this
+execute bit. This metadata check does not establish that a program can launch
+with the recipient's libraries, filesystem mount options or device services.
 It checks the listed files, not a complete scan of unlisted package contents.
 A packaged ZIP/APK/AAB/IPA claim requires a returned package-role file in
 addition to the linked program and packaging evidence. Package installability

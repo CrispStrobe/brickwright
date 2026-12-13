@@ -21,6 +21,7 @@ on:
       - 'scripts/sync-makecode-runtime.mjs'
       - 'overlay/scratch-gui/src/lib/bw-makecode/pxt-runtime.js'
       - 'test/makecode-arcade-controls.test.mjs'
+      - 'test/makecode-runtime-selection.test.mjs'
       - '.github/workflows/arcade-controls.yml'
   workflow_dispatch:
   pull_request:
@@ -44,6 +45,7 @@ on:
       - 'scripts/sync-makecode-runtime.mjs'
       - 'overlay/scratch-gui/src/lib/bw-makecode/pxt-runtime.js'
       - 'test/makecode-arcade-controls.test.mjs'
+      - 'test/makecode-runtime-selection.test.mjs'
       - '.github/workflows/arcade-controls.yml'
 # PR runs: a new push cancels the PR's superseded run. Every other event
 # (main push, dispatch) gets its own run_id group, so it is never cancelled and
@@ -65,7 +67,7 @@ jobs:
         with:
           node-version: 22
       - name: Layout and ledger contracts
-        run: node --test test/makecode-arcade-controls.test.mjs test/target-checkpoint-ledger.test.mjs test/ci-workflow-inputs.test.mjs
+        run: node --test test/makecode-arcade-controls.test.mjs test/makecode-runtime-selection.test.mjs test/target-checkpoint-ledger.test.mjs test/ci-workflow-inputs.test.mjs
       # pxt-node admits the actual integrated GUI libraries and the canonical
       # installed VM model. Prepare that normal package scope before syncing
       # runtime assets; a partial packages/ directory is not an installation.
@@ -79,8 +81,12 @@ jobs:
         run: cd packages/scratch-gui && npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
       - name: Apply the canonical VM overlay and model exports
         run: node scripts/apply-vm-overlay.mjs
-      - name: Sync pinned MakeCode runtimes
-        run: node scripts/sync-makecode-runtime.mjs
+      # This proof compiles simulator JavaScript and exercises browser input.
+      # It needs the pinned Arcade compiler/simulator, not MCU firmware bases.
+      - name: Sync pinned Arcade simulator runtime
+        run: node scripts/sync-makecode-runtime.mjs --target arcade --simulator-only
+      - name: Verify pinned Arcade simulator assets offline
+        run: node scripts/sync-makecode-runtime.mjs --target arcade --simulator-only --check
       - name: Install isolated browser tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/arcade-tools" --ignore-scripts --no-audit --no-fund playwright@1.62.1

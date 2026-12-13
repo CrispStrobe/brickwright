@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {findCircuitGalleryExample, setCircuitGalleryMode, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
+import {openNativeCrispLibExample, setCircuitGalleryMode, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
 
 const [url, ...options] = process.argv.slice(2);
 assert.ok(url, 'Usage: node scripts/verify-crisplib-microbit-v2-gallery.mjs APP_URL [--snapshots|--i2c-peripherals|--spi-sensors] [CONSUMER ...]');
@@ -30,17 +30,7 @@ try {
         for (const [part, label] of lessons) {
             const id = `crisplib-microbit-v2-${part}-${language}`;
             const name = `CrispLib micro:bit V2 ${label} · ${consumers[language]}`;
-            const card = await findCircuitGalleryExample(page, id, name);
-            const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
-            await artwork.scrollIntoViewIfNeeded();
-            await page.waitForFunction(example => {
-                const img = document.querySelector(`[data-example-id="${example}"] [data-example-artwork]`);
-                return img?.complete && img.naturalWidth > 0;
-            }, id);
-            await card.click();
-            const dialog = page.getByRole('dialog');
-            const ok = dialog.getByRole('button', {name: 'OK', exact: true});
-            if (await ok.count()) await ok.click();
+            await openNativeCrispLibExample(page, id, 'microbit');
             await page.waitForFunction(({language, part}) => {
                 const pending = window.__bwPendingMedia;
                 const firmware = pending?.detail?.firmware;

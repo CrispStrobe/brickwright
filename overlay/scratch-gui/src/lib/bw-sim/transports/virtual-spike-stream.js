@@ -12,7 +12,8 @@
 // `send` (base64), its `didReceiveMessage` (base64) become bytes out. So a hub reached over the bridge
 // is the same simulated hub, speaking the same text, as over Scratch Link BT.
 
-import {VirtualSpikeClassicSocket, encodeBase64, decodeBase64} from '../../virtual-hub/spike-classic-scratch-link.js';
+import {CLASSIC_MESSAGE_MAX_BYTES, VirtualSpikeClassicSocket, encodeBase64, decodeBase64} from '../../virtual-hub/spike-classic-scratch-link.js';
+import {copyStreamBytes} from './virtual-stream-bytes.js';
 
 export const SPIKE_STREAM_PERIPHERAL_ID = 'brickwright-virtual-spike-stream';
 
@@ -29,33 +30,78 @@ export const spikeStreamPeripheral = hubState => {
         id: SPIKE_STREAM_PERIPHERAL_ID,
         name: 'Virtual SPIKE Prime (2.x REPL stream)',
         available: () => Boolean(getHub()),
+        identity: getHub,
         open: link => {
-            const socket = new VirtualSpikeClassicSocket(CLASSIC_URL, {hubState: getHub()});
-            let ready = false;
-            let id = 1;
+            const hub = getHub();
+            const disconnected = () => new DOMException('The virtual SPIKE stream is closed.', 'NetworkError');
+            if (!hub) throw disconnected();
+            const socket = new VirtualSpikeClassicSocket(CLASSIC_URL, {hubState: hub});
+            const connectId = 1;
+            let id = connectId + 1;
+            let isReady = false;
+            let closed = false;
+            let admit, reject;
+            const ready = new Promise((resolve, refuse) => { admit = resolve; reject = refuse; });
+            ready.catch(() => {});
+            let queuedBytes = 0;
             const waiting = [];
-            const call = (method, params) => socket.send(JSON.stringify({jsonrpc: '2.0', id: id++, method, params}));
-            const forward = bytes => call('send', {message: encodeBase64(bytes), encoding: 'base64'});
-            socket.onmessage = event => {
-                let message;
-                try { message = JSON.parse(event.data); } catch { return; }
-                if (message.method === 'didReceiveMessage' && message.params) link.send(decodeBase64(message.params.message));
+            const call = (requestId, method, params) => socket.send(JSON.stringify({jsonrpc: '2.0', id: requestId, method, params}));
+            const forward = bytes => call(id++, 'send', {message: encodeBase64(bytes), encoding: 'base64'});
+            const close = (error, notify) => {
+                if (closed) return;
+                closed = true;
+                reject(error || disconnected());
+                waiting.length = 0;
+                queuedBytes = 0;
+                socket.onclose = null;
+                try { socket.close(); }
+                finally { if (notify) link.close(error); }
             };
-            socket.onclose = () => link.close();
+            socket.onmessage = event => {
+                if (closed) return;
+                if (getHub() !== hub) {
+                    close(disconnected(), true);
+                    return;
+                }
+                const message = JSON.parse(event.data);
+                if (message.error) {
+                    close(new DOMException(message.error.message, 'NetworkError'), true);
+                    return;
+                }
+                if (message.id === connectId) {
+                    isReady = true;
+                    for (const bytes of waiting.splice(0)) {
+                        if (closed) break;
+                        forward(bytes);
+                    }
+                    queuedBytes = 0;
+                    if (!closed) admit();
+                } else if (isReady && message.method === 'didReceiveMessage') {
+                    link.send(decodeBase64(message.params.message));
+                }
+            };
+            socket.onclose = () => close(disconnected(), true);
             socket.onopen = () => {
-                call('connect', {peripheralId: 'brickwright-virtual-spike-classic'});
-                ready = true;
-                for (const bytes of waiting.splice(0)) forward(bytes);
+                if (getHub() === hub) call(connectId, 'connect', {peripheralId: 'brickwright-virtual-spike-classic'});
+                else close(disconnected(), true);
             };
             return {
-                receive: bytes => {
-                    if (ready && socket.readyState === 1) forward(bytes);
-                    else waiting.push(bytes);
+                ready,
+                receive: value => {
+                    if (closed || getHub() !== hub) throw disconnected();
+                    const bytes = copyStreamBytes(value);
+                    if (isReady) forward(bytes);
+                    else if (bytes.length) {
+                        if (queuedBytes + bytes.length > CLASSIC_MESSAGE_MAX_BYTES || waiting.length >= 1024) {
+                            const error = new RangeError('The virtual SPIKE stream opening buffer is full.');
+                            close(error, true);
+                            throw error;
+                        }
+                        queuedBytes += bytes.length;
+                        waiting.push(bytes);
+                    }
                 },
-                close: () => {
-                    socket.onclose = null;
-                    if (socket.readyState !== 3) socket.close();
-                }
+                close: () => close(null, false)
             };
         }
     });

@@ -35,7 +35,7 @@
 // reply that overtook the result would be dropped, as it never is on the real link.
 
 import {CLASSIC_MESSAGE_MAX_BYTES, isClassicScratchLink, encodeBase64, decodeBase64, addClassicSocketClaim,
-    installVirtualClassicScratchLink} from './spike-classic-scratch-link.js';
+    installVirtualClassicScratchLink, parseClassicRequest, deferClassicReply} from './spike-classic-scratch-link.js';
 
 export {CLASSIC_MESSAGE_MAX_BYTES, isClassicScratchLink, encodeBase64, decodeBase64, addClassicSocketClaim,
     installVirtualClassicScratchLink};
@@ -52,33 +52,41 @@ export const registerVirtualClassicPeripheral = peripheral => {
     if (!peripheral || typeof peripheral.id !== 'string' || !peripheral.id) throw new TypeError('a virtual peripheral needs an id');
     if (typeof peripheral.open !== 'function') throw new TypeError(`virtual peripheral ${peripheral.id} needs open(link)`);
     if (peripherals.has(peripheral.id)) throw new Error(`virtual peripheral ${peripheral.id} is registered twice`);
-    peripherals.set(peripheral.id, peripheral);
-    return () => { if (peripherals.get(peripheral.id) === peripheral) peripherals.delete(peripheral.id); };
+    const entry = {peripheral, sockets: new Set()};
+    peripherals.set(peripheral.id, entry);
+    return () => unregister(peripheral.id, entry);
+};
+
+const unregister = (id, entry) => {
+    if (peripherals.get(id) !== entry) return;
+    peripherals.delete(id);
+    const errors = [];
+    for (const socket of [...entry.sockets]) {
+        try { socket.close(); } catch (error) { errors.push(error); }
+    }
+    if (errors.length) throw new AggregateError(errors, `Could not retire virtual peripheral ${id}`);
 };
 
 const isAvailable = p => (typeof p.available === 'function' ? Boolean(p.available()) : true);
 
 /** The registered peripherals a discover would find now. */
-export const availableClassicPeripherals = () => [...peripherals.values()].filter(isAvailable);
+export const availableClassicPeripherals = () => [...peripherals.values()].map(entry => entry.peripheral).filter(isAvailable);
 
 /** Tests: forget every registration. */
-export const clearVirtualClassicPeripheralsForTest = () => peripherals.clear();
-
-const classMatches = (peripheral, params) => ['majorDeviceClass', 'minorDeviceClass'].every(key =>
-    params[key] === undefined || peripheral[key] === undefined || Number(params[key]) === Number(peripheral[key]));
-
-/** Runs fn on a later macrotask (the browser's own timer: replies are transport, not program time). */
-const later = fn => {
-    const timer = (typeof window !== 'undefined' && window.setTimeout) ? window.setTimeout.bind(window) : setTimeout;
-    timer(fn, 0);
+export const clearVirtualClassicPeripheralsForTest = () => {
+    for (const [id, entry] of [...peripherals]) unregister(id, entry);
 };
+
+const classicClassFields = ['majorDeviceClass', 'minorDeviceClass'];
+const classMatches = (peripheral, params) => classicClassFields.every(key =>
+    params[key] === undefined || peripheral[key] === undefined || Number(params[key]) === Number(peripheral[key]));
 
 /**
  * A WebSocket-shaped Scratch Link BT socket served by the registry. `peripherals` (default: the
  * registry's available ones at each discover) is what a discover announces.
  */
 export class VirtualClassicSocket {
-    constructor (url, {peripherals: fixed = null} = {}) {
+    constructor (url, {peripherals: fixed = null, peripheralId = null} = {}) {
         this.url = String(url);
         this.readyState = 0;
         this.onopen = null;
@@ -87,9 +95,9 @@ export class VirtualClassicSocket {
         this.onmessage = null;
         this._listeners = {};
         this._fixed = fixed;
-        this._known = new Map();
-        this.peripheral = null;
-        this.session = null;
+        this._peripheralId = peripheralId;
+        this._known = null;
+        this._connection = null;
         queueMicrotask(() => {
             if (this.readyState !== 0) return;
             this.readyState = 1;
@@ -119,82 +127,164 @@ export class VirtualClassicSocket {
         if (Object.prototype.hasOwnProperty.call(request, 'id')) this._json({jsonrpc: '2.0', id: request.id, result});
     }
 
-    _error (request, message) {
+    _error (request, message, code = -32000) {
         if (Object.prototype.hasOwnProperty.call(request, 'id')) {
-            this._json({jsonrpc: '2.0', id: request.id, error: {code: -32000, message}});
+            this._json({jsonrpc: '2.0', id: request.id, error: {code, message}});
         }
     }
 
     _candidates () {
-        return this._fixed ? this._fixed.filter(isAvailable) : availableClassicPeripherals();
+        const entries = this._fixed ? this._fixed.map(peripheral => ({peripheral})) : [...peripherals.values()];
+        return entries
+            .filter(({peripheral}) => (!this._peripheralId || peripheral.id === this._peripheralId) && isAvailable(peripheral))
+            .map(entry => ({
+                peripheral: entry.peripheral,
+                entry: this._fixed ? null : entry,
+                identity: entry.peripheral.identity?.()
+            }));
     }
+
+    _available (offer) {
+        const {peripheral, entry, identity} = offer;
+        return (entry ? peripherals.get(peripheral.id) === entry : this._fixed?.includes(peripheral)) &&
+            isAvailable(peripheral) && peripheral.identity?.() === identity;
+    }
+
+    get peripheral () { return this._connection?.offer.peripheral || null; }
+    get session () { return this._connection?.session || null; }
 
     send (frame) {
         if (this.readyState !== 1) throw new Error('virtual Scratch Link socket is not open');
-        let request;
+        const request = parseClassicRequest(frame);
+        if (!request) return;
         try {
-            request = JSON.parse(String(frame));
-        } catch (_) {
-            return;
-        }
-        const {method, params = {}} = request;
-        if (method === 'discover') {
-            this._result(request);
-            const found = this._candidates().filter(p => classMatches(p, params));
-            queueMicrotask(() => {
-                for (const p of found) {
-                    this._known.set(p.id, p);
-                    this._json({jsonrpc: '2.0', method: 'didDiscoverPeripheral',
-                        params: {peripheralId: p.id, name: p.name, rssi: -30}});
-                }
-            });
-        } else if (method === 'connect') {
-            const p = this._known.get(params.peripheralId) || this._candidates().find(c => c.id === params.peripheralId);
-            if (!p || !isAvailable(p)) {
-                this._error(request, `no virtual peripheral ${params.peripheralId}`);
-                return;
+            const {method, params = {}} = request;
+            if (!params || typeof params !== 'object' || Array.isArray(params)) {
+                return this._error(request, 'virtual Classic params must be an object', -32602);
             }
-            if (this.session) this._closeSession();
-            this.peripheral = p;
-            this.session = p.open({
-                send: bytes => later(() => this._json({jsonrpc: '2.0', method: 'didReceiveMessage',
-                    params: {message: encodeBase64(bytes), encoding: 'base64'}})),
-                close: () => this.close()
-            });
-            this._result(request);
-        } else if (method === 'send') {
-            if (!this.session) {
-                this._error(request, 'not connected');
-                return;
+            switch (method) {
+            case 'discover': return this._discover(request, params);
+            case 'connect': return this._connect(request, params.peripheralId);
+            case 'send': return this._sendBytes(request, params);
+            case 'ping': return this._result(request, 42);
+            case 'getVersion': return this._result(request, {protocol: '1.3'});
+            default: return this._error(request, `Unknown virtual Classic method ${method}`, -32601);
             }
-            if (params.encoding !== 'base64' || typeof params.message !== 'string') {
-                this._error(request, 'virtual Classic transport requires base64 bytes');
-                return;
-            }
-            const bytes = decodeBase64(params.message);
-            this._result(request);
-            this.session.receive(bytes);
-        } else if (method === 'ping') {
-            this._result(request, 42);
-        } else {
-            this._result(request);
+        } catch (error) {
+            this._error(request, error?.message || String(error));
         }
     }
 
+    _discover (request, params) {
+        const known = new Map(this._candidates().filter(offer => classMatches(offer.peripheral, params))
+            .map(offer => [offer.peripheral.id, offer]));
+        this._known = known;
+        this._result(request);
+        queueMicrotask(() => {
+            for (const [id, offer] of known) {
+                if (this.readyState !== 1 || this._known !== known) return;
+                if (this._available(offer)) {
+                    this._json({jsonrpc: '2.0', method: 'didDiscoverPeripheral',
+                        params: {peripheralId: id, name: offer.peripheral.name, rssi: -30}});
+                }
+            }
+        });
+    }
+
+    _connect (request, id) {
+        const offer = this._known ? this._known.get(id) : this._candidates().find(candidate => candidate.peripheral.id === id);
+        if (!offer || !this._available(offer)) return this._error(request, `no virtual peripheral ${id}`);
+        const current = this._connection;
+        if (current && !current.session) return this._error(request, 'a virtual Classic connection is already opening');
+        if (current?.offer.peripheral === offer.peripheral && current.offer.entry === offer.entry &&
+            current.offer.identity === offer.identity) return this._result(request);
+        const occupied = () => [...(offer.entry?.sockets || [])].some(socket =>
+            socket !== this && socket._connection?.offer.identity === offer.identity);
+        if (occupied()) return this._error(request, 'the virtual peripheral is already connected');
+        this._closeSession();
+        if (this.readyState !== 1 || !this._available(offer)) return this._error(request, `no virtual peripheral ${id}`);
+        if (occupied() || this._connection) return this._error(request, 'the virtual peripheral is already connected');
+        const connection = {offer, session: null, replies: null};
+        this._connection = connection;
+        offer.entry?.sockets.add(this);
+        let session;
+        try {
+            session = offer.peripheral.open({
+                send: bytes => {
+                    if (this._connection !== connection || this.readyState !== 1) return;
+                    const message = encodeBase64(bytes);
+                    if (connection.replies) connection.replies.push(message);
+                    else this._replyBytes(connection, message);
+                },
+                close: () => { if (this._connection === connection) this.close(); }
+            });
+            if (this._connection !== connection || !this._available(offer)) throw new Error(`no virtual peripheral ${id}`);
+            if (typeof session?.receive !== 'function') throw new TypeError('a virtual Classic session needs receive(bytes)');
+            connection.session = session;
+        } catch (error) {
+            if (this._connection === connection) this._closeSession();
+            session?.close?.();
+            throw error;
+        }
+        this._result(request);
+    }
+
+    _sendBytes (request, params) {
+        const connection = this._connection;
+        if (!connection?.session) return this._error(request, 'not connected');
+        if (!this._available(connection.offer)) {
+            this._closeSession();
+            return this._error(request, 'the virtual peripheral is no longer available');
+        }
+        if (params.encoding !== 'base64' || typeof params.message !== 'string') {
+            return this._error(request, 'virtual Classic transport requires base64 bytes');
+        }
+        const bytes = decodeBase64(params.message);
+        const replies = [];
+        const previous = connection.replies;
+        connection.replies = replies;
+        try { connection.session.receive(bytes); }
+        finally { connection.replies = previous; }
+        if (this._connection !== connection) return;
+        for (const reply of replies) this._replyBytes(connection, reply);
+        this._result(request);
+    }
+
+    _replyBytes (connection, message) {
+        deferClassicReply(() => {
+            if (this._connection !== connection || !this._available(connection.offer)) return;
+            this._json({jsonrpc: '2.0', method: 'didReceiveMessage', params: {message, encoding: 'base64'}});
+        });
+    }
+
     _closeSession () {
-        const session = this.session;
-        this.session = null;
-        this.peripheral = null;
-        if (session && typeof session.close === 'function') session.close();
+        const connection = this._connection;
+        this._connection = null;
+        connection?.offer.entry?.sockets.delete(this);
+        connection?.session?.close?.();
     }
 
     close () {
         if (this.readyState === 3) return;
         this.readyState = 3;
-        this._closeSession();
-        this._emit('close', {code: 1000, wasClean: true});
+        this._known = null;
+        try { this._closeSession(); }
+        finally { this._emit('close', {code: 1000, wasClean: true}); }
     }
+
 }
+
+/** Keep an explicit Robot Lab connection scoped to its brick for both Scratch Link endpoints. */
+export const withClassicPeripheral = async (host, peripheralId, connect) => {
+    const remove = addClassicSocketClaim((url, socketHost) => socketHost === host ?
+        new VirtualClassicSocket(url, {peripheralId}) : null, true);
+    try {
+        installVirtualClassicScratchLink({host});
+        return await connect();
+    } finally {
+        remove();
+    }
+};
 
 /** The registry's own claim: a VirtualClassicSocket while any registered peripheral is available. */
 const registryClaim = url => (availableClassicPeripherals().length ? new VirtualClassicSocket(url) : null);

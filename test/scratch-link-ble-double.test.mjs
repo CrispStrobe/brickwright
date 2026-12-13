@@ -29,9 +29,12 @@ const SERVICE = '00001623-1212-efde-1623-785feabcd123';
 const CHAR = '00001624-1212-efde-1623-785feabcd123';
 
 class RealSocket { constructor (url) { this.url = url; this.real = true; } }
+window.WebSocket = RealSocket;
+install(window);
 
 const fakePeripheral = (hubState, {company = {0x0397: [0x00, 0x40]}} = {}) => {
     const p = {id: 'p', name: 'LEGO Move Hub', hubState, manufacturerData: company, written: [], subscribed: [],
+        connected: false, closeTransport: null,
         services: [{uuid: SERVICE, characteristics: [{uuid: CHAR}]}],
         connect () { this.connected = true; },
         disconnect () { this.connected = false; },
@@ -153,4 +156,137 @@ test('connectVirtualHub chooses by hubState, fails closed on another hub, and pu
         connect: () => globalThis.__brickwrightChooseVirtualBluetooth([{hubState: {}}])}), /not among the offered devices/);
     await assert.rejects(connectVirtualHub({connected: () => false}), /unavailable/);
     globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+});
+
+test('a virtual-only Scratch Link request cannot open a real socket with an empty registry', () => {
+    clearVirtualPeripheralsForTest();
+    globalThis.__brickwrightChooseVirtualBluetooth = Object.assign(() => null, {virtualOnly: true});
+    try {
+        assert.ok(new window.WebSocket('ws://127.0.0.1:20111/scratch/ble') instanceof VirtualScratchLinkBleSocket);
+    } finally {
+        globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+    }
+});
+
+test('Scratch Link checks service and manufacturer data in the same filter', async () => {
+    clearVirtualPeripheralsForTest();
+    const candidate = fakePeripheral({}); // correct LEGO manufacturer data, correct SERVICE
+    registerVirtualPeripheral(() => candidate);
+    globalThis.__brickwrightChooseVirtualBluetooth = entries => entries[0];
+    const c = client('ws://127.0.0.1:20111/scratch/ble');
+    try {
+        await c.opened;
+        await c.call('discover', {filters: [
+            {services: [SERVICE], manufacturerData: {0x0397: {dataPrefix: [0x00, 0x80]}}},
+            {services: [0x180f], manufacturerData: {0x0397: {dataPrefix: [0x00, 0x40]}}}
+        ]});
+        await tick();
+        assert.equal(c.inbox.filter(message => message.method === 'didDiscoverPeripheral').length, 0);
+    } finally {
+        c.ws.close();
+        globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+    }
+});
+
+test('Scratch Link does not treat an absent advertised byte as a zero', () => {
+    const peripheral = fakePeripheral({}, {company: {0x0397: [0]}});
+    assert.equal(manufacturerMatches(peripheral, {manufacturerData: {0x0397: {dataPrefix: [0, 0]}}}), false);
+});
+
+test('a new Scratch Link discovery retires the previous advertised selection ID', async () => {
+    clearVirtualPeripheralsForTest();
+    registerVirtualPeripheral(() => fakePeripheral({}));
+    globalThis.__brickwrightChooseVirtualBluetooth = entries => entries[0];
+    const c = client('ws://127.0.0.1:20111/scratch/ble');
+    try {
+        await c.opened;
+        const filters = [{services: [SERVICE]}];
+        await c.call('discover', {filters});
+        await tick();
+        const old = c.inbox.find(message => message.method === 'didDiscoverPeripheral').params.peripheralId;
+        await c.call('discover', {filters});
+        await tick();
+        const next = c.inbox.filter(message => message.method === 'didDiscoverPeripheral').at(-1).params.peripheralId;
+        assert.notEqual(old, next);
+        assert.match((await c.call('connect', {peripheralId: old})).error.message, /no peripheral/);
+        assert.equal((await c.call('connect', {peripheralId: next})).error, undefined);
+    } finally {
+        c.ws.close();
+        globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+    }
+});
+
+test('closing a Scratch Link socket while a chooser is pending prevents a late connection', async () => {
+    clearVirtualPeripheralsForTest();
+    const peripheral = fakePeripheral({});
+    registerVirtualPeripheral(() => peripheral);
+    const choosing = Promise.withResolvers(), selected = Promise.withResolvers();
+    globalThis.__brickwrightChooseVirtualBluetooth = entries => {
+        choosing.resolve();
+        return selected.promise.then(() => entries[0]);
+    };
+    const c = client('ws://127.0.0.1:20111/scratch/ble');
+    try {
+        await c.opened;
+        await c.call('discover', {filters: [{services: [SERVICE]}]});
+        await tick();
+        const id = c.inbox.find(message => message.method === 'didDiscoverPeripheral').params.peripheralId;
+        c.ws.send(JSON.stringify({jsonrpc: '2.0', id: 100, method: 'connect', params: {peripheralId: id}}));
+        await choosing.promise;
+        c.ws.close();
+        selected.resolve();
+        await tick();
+        assert.equal(peripheral.connected, false);
+        assert.equal(peripheral.closeTransport, null);
+    } finally {
+        c.ws.close();
+        globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+    }
+});
+
+test('a queued discovery does not create peripheral offers after its socket closes', async () => {
+    clearVirtualPeripheralsForTest();
+    let created = 0;
+    registerVirtualPeripheral(() => { created++; return fakePeripheral({}); });
+    globalThis.__brickwrightChooseVirtualBluetooth = entries => entries[0];
+    const c = client('ws://127.0.0.1:20111/scratch/ble');
+    try {
+        await c.opened;
+        c.ws.send(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'discover', params: {filters: [{services: [SERVICE]}]}}));
+        c.ws.close();
+        await tick();
+        assert.equal(created, 0);
+    } finally {
+        c.ws.close();
+        globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+    }
+});
+
+test('Scratch Link stops reads, writes and notifications when its hub leaves the scene', async () => {
+    clearVirtualPeripheralsForTest();
+    let inScene = true;
+    const peripheral = fakePeripheral({});
+    peripheral.isAvailable = () => inScene;
+    registerVirtualPeripheral(() => peripheral);
+    globalThis.__brickwrightChooseVirtualBluetooth = entries => entries[0];
+    const c = client('ws://127.0.0.1:20111/scratch/ble');
+    try {
+        await c.opened;
+        await c.call('discover', {filters: [{services: [SERVICE]}]});
+        await tick();
+        const id = c.inbox.find(message => message.method === 'didDiscoverPeripheral').params.peripheralId;
+        await c.call('connect', {peripheralId: id});
+        const params = {serviceId: SERVICE, characteristicId: CHAR};
+        await c.call('startNotifications', params);
+        const initial = c.inbox.length;
+        inScene = false;
+        peripheral.sink(CHAR, [7]);
+        assert.match((await c.call('read', params)).error.message, /not connected/);
+        assert.match((await c.call('write', {...params, message: 'Bw=='})).error.message, /not connected/);
+        assert.deepEqual(peripheral.written, []);
+        assert.equal(c.inbox.length, initial);
+    } finally {
+        c.ws.close();
+        globalThis.__brickwrightChooseVirtualBluetooth = undefined;
+    }
 });

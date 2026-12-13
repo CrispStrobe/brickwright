@@ -96,9 +96,8 @@ admission profile whose exact lowering and runtime files are hashed in the
 receipt. It does not claim that arbitrary Arcade APIs are implemented.
 Other required operations, entry points, libraries and build settings refuse.
 Optional operation names are requests, and only the operations listed in the
-returned receipt are supplied. App id, name and version are package metadata;
-desktop registration, custom executable names and window branding are separate
-work.
+returned receipt are supplied. The optional desktop launcher uses the application
+id and name. Custom executable names and window branding are separate work.
 
 The final JSON on standard output contains the result directory, provider,
 receipt digest, archive digest and stage states. Build progress is emitted as
@@ -139,6 +138,43 @@ extracted package's fixed inventory, file modes, source identity and ELF CPU,
 then verifies the actual staged files with the shared consumer before
 publication. The native program is a separately inspected `program` output;
 an archive alone cannot substitute for an executable.
+
+## Generate a Linux desktop entry
+
+Move the **complete result directory** to its final location first. On the
+destination Linux x86-64 machine, choose an existing output directory outside
+the result. For example, to inspect a launcher before adding it to a menu:
+
+```sh
+mkdir -p launchers
+node bin/bwlite.mjs app desktop my-arcade-app --out launchers
+desktop-file-validate launchers/org.example.arcade.desktop
+```
+
+To create the launcher directly in your personal applications menu, use the
+same command with `--out "${XDG_DATA_HOME:-$HOME/.local/share}/applications"`
+after creating that directory. No administrator access is needed. The command
+never overwrites an existing entry. To remove the launcher, remove only that
+generated file. If you move the app again, remove the old entry and regenerate
+it at the new location.
+
+The command checks the same source, descriptor, receipt, program bytes and
+permissions as `app verify`, then requires the Linux Arcade provider and its
+specific program path. The desktop entry launches the absolute path directly.
+The command does not run the application. The JSON response records the
+launcher path and SHA-256, the executable path and the original receipt digest.
+The launcher is local to this installation and is not part of the relocatable
+archive or its build receipt. Only launcher generation needs Brickwright;
+opening the entry later needs the executable and its system libraries.
+
+Use a dotted application id such as `org.example.arcade` with letter-led
+components and a nonempty single-line display name without outer whitespace.
+Unicode display names are supported. Following the freedesktop
+[file naming](https://specifications.freedesktop.org/desktop-entry/latest/file-naming.html)
+and [Exec](https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html)
+rules, this provider quotes the entire executable path. Spaces are supported.
+Choose a printable ASCII installation path without `=` or `%`; these
+restrictions do not apply to direct execution of the ELF.
 
 ## Source maps and build identities
 
@@ -181,6 +217,13 @@ node bin/bwlite.mjs app verify my-arcade-app/receipt.json \
   --root my-arcade-app
 ```
 
+On a POSIX host this command also checks that the ELF retains owner-execute
+permission. A copy with mode `0644` or `0645` fails with `app-artifact-mode`,
+even though its binary digest still matches. Restore the package's original
+`0755` mode or extract the transport archive again, then repeat verification.
+The JSON `executablePermissions` records this separate filesystem check;
+Windows hosts report it as `unsupported-host` and still validate file bytes.
+
 The receipt records `built`, `linked` and `packaged` as true. `executed` and
 `signed` stay false: the builder does not run arbitrary user applications.
 Hash verification is an integrity check, not an authenticity signature or
@@ -190,7 +233,8 @@ The [native provider test](../test/native-app-package/linux-provider.test.mjs)
 uses the public CLI, relocates the output into a path with spaces, removes the
 original source directory, and runs its ELF with an empty `PATH`. Independent
 full-frame pixels, controller events and PCM observations check original and
-edited source. It also covers stale/corrupt receipts, exact Unicode/CRLF
+edited source. It also covers permission-only executable corruption and repair,
+stale/corrupt receipts, exact Unicode/CRLF
 preservation, statement anchors, caller edits during a build, unsupported
 inputs, preserved destinations, competing publication and compiler-tree
 cancellation. Run it on the configured Linux build host:
@@ -199,10 +243,15 @@ cancellation. Run it on the configured Linux build host:
 node --test test/native-app-package/linux-provider.test.mjs
 ```
 
+The desktop entry tests require Python 3, libgio and desktop-file-utils on
+the test host. They validate the entry and ask GIO to start it, then check
+the actual process executable and arguments under Linux. These test tools
+are not packaged with the application.
+
 The selected [Linux Arcade AOT package workflow](../.github/workflows/arcade-linux-package.yml)
 runs these tests with the existing package and lowering checks. SDL dummy
 drivers exercise rendering, input and audio queues. Physical display/audio,
-saved data, desktop integration, an OS floor and additional CPUs remain open
+saved data, menu presentation, an OS floor and additional CPUs remain open
 under NA-05a. NA-10 also remains open for Blocks/pseudocode/BASIC adapters,
 ordinary editor documents and editor export controls.
 

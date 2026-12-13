@@ -5152,5 +5152,2370 @@
       "introDE": "crisplib-stc89-hd44780/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tcs34725-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 TCS34725 color sensor · ACK EM BASIC",
+      "de": "CrispLib STC89 TCS34725-Farbsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tcs34725/circuit.json",
+      "rom": "crisplib-stc89-tcs34725/ack-basic.ihx",
+      "intro": "crisplib-stc89-tcs34725/intro.md",
+      "introDE": "crisplib-stc89-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tcs34725-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 TCS34725 color sensor · CrispBASIC",
+      "de": "CrispLib STC89 TCS34725-Farbsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tcs34725/circuit.json",
+      "rom": "crisplib-stc89-tcs34725/crispbasic.ihx",
+      "intro": "crisplib-stc89-tcs34725/intro.md",
+      "introDE": "crisplib-stc89-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tcs34725-logo",
+    "title": {
+      "en": "CrispLib STC89 TCS34725 color sensor · CrispLogo",
+      "de": "CrispLib STC89 TCS34725-Farbsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tcs34725/circuit.json",
+      "rom": "crisplib-stc89-tcs34725/logo.ihx",
+      "intro": "crisplib-stc89-tcs34725/intro.md",
+      "introDE": "crisplib-stc89-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tcs34725-cowgol",
+    "title": {
+      "en": "CrispLib STC89 TCS34725 color sensor · Cowgol",
+      "de": "CrispLib STC89 TCS34725-Farbsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tcs34725/circuit.json",
+      "rom": "crisplib-stc89-tcs34725/cowgol.ihx",
+      "intro": "crisplib-stc89-tcs34725/intro.md",
+      "introDE": "crisplib-stc89-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-tcs34725-pascal",
+    "title": {
+      "en": "CrispLib STC89 TCS34725 color sensor · ACK Pascal",
+      "de": "CrispLib STC89 TCS34725-Farbsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-tcs34725/circuit.json",
+      "rom": "crisplib-stc89-tcs34725/pascal.ihx",
+      "intro": "crisplib-stc89-tcs34725/intro.md",
+      "introDE": "crisplib-stc89-tcs34725/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ina219-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 INA219 current monitor · ACK EM BASIC",
+      "de": "CrispLib STC89 INA219-Stromsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ina219/circuit.json",
+      "rom": "crisplib-stc89-ina219/ack-basic.ihx",
+      "intro": "crisplib-stc89-ina219/intro.md",
+      "introDE": "crisplib-stc89-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ina219-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 INA219 current monitor · CrispBASIC",
+      "de": "CrispLib STC89 INA219-Stromsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ina219/circuit.json",
+      "rom": "crisplib-stc89-ina219/crispbasic.ihx",
+      "intro": "crisplib-stc89-ina219/intro.md",
+      "introDE": "crisplib-stc89-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ina219-logo",
+    "title": {
+      "en": "CrispLib STC89 INA219 current monitor · CrispLogo",
+      "de": "CrispLib STC89 INA219-Stromsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ina219/circuit.json",
+      "rom": "crisplib-stc89-ina219/logo.ihx",
+      "intro": "crisplib-stc89-ina219/intro.md",
+      "introDE": "crisplib-stc89-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ina219-cowgol",
+    "title": {
+      "en": "CrispLib STC89 INA219 current monitor · Cowgol",
+      "de": "CrispLib STC89 INA219-Stromsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ina219/circuit.json",
+      "rom": "crisplib-stc89-ina219/cowgol.ihx",
+      "intro": "crisplib-stc89-ina219/intro.md",
+      "introDE": "crisplib-stc89-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ina219-pascal",
+    "title": {
+      "en": "CrispLib STC89 INA219 current monitor · ACK Pascal",
+      "de": "CrispLib STC89 INA219-Stromsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ina219/circuit.json",
+      "rom": "crisplib-stc89-ina219/pascal.ihx",
+      "intro": "crisplib-stc89-ina219/intro.md",
+      "introDE": "crisplib-stc89-ina219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mpu6050-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 MPU6050 motion sensor · ACK EM BASIC",
+      "de": "CrispLib STC89 MPU6050-Bewegungssensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mpu6050/circuit.json",
+      "rom": "crisplib-stc89-mpu6050/ack-basic.ihx",
+      "intro": "crisplib-stc89-mpu6050/intro.md",
+      "introDE": "crisplib-stc89-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mpu6050-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 MPU6050 motion sensor · CrispBASIC",
+      "de": "CrispLib STC89 MPU6050-Bewegungssensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mpu6050/circuit.json",
+      "rom": "crisplib-stc89-mpu6050/crispbasic.ihx",
+      "intro": "crisplib-stc89-mpu6050/intro.md",
+      "introDE": "crisplib-stc89-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mpu6050-logo",
+    "title": {
+      "en": "CrispLib STC89 MPU6050 motion sensor · CrispLogo",
+      "de": "CrispLib STC89 MPU6050-Bewegungssensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mpu6050/circuit.json",
+      "rom": "crisplib-stc89-mpu6050/logo.ihx",
+      "intro": "crisplib-stc89-mpu6050/intro.md",
+      "introDE": "crisplib-stc89-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mpu6050-cowgol",
+    "title": {
+      "en": "CrispLib STC89 MPU6050 motion sensor · Cowgol",
+      "de": "CrispLib STC89 MPU6050-Bewegungssensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mpu6050/circuit.json",
+      "rom": "crisplib-stc89-mpu6050/cowgol.ihx",
+      "intro": "crisplib-stc89-mpu6050/intro.md",
+      "introDE": "crisplib-stc89-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mpu6050-pascal",
+    "title": {
+      "en": "CrispLib STC89 MPU6050 motion sensor · ACK Pascal",
+      "de": "CrispLib STC89 MPU6050-Bewegungssensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mpu6050/circuit.json",
+      "rom": "crisplib-stc89-mpu6050/pascal.ihx",
+      "intro": "crisplib-stc89-mpu6050/intro.md",
+      "introDE": "crisplib-stc89-mpu6050/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-veml7700-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 VEML7700 light sensor · ACK EM BASIC",
+      "de": "CrispLib STC89 VEML7700-Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-veml7700/circuit.json",
+      "rom": "crisplib-stc89-veml7700/ack-basic.ihx",
+      "intro": "crisplib-stc89-veml7700/intro.md",
+      "introDE": "crisplib-stc89-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-veml7700-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 VEML7700 light sensor · CrispBASIC",
+      "de": "CrispLib STC89 VEML7700-Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-veml7700/circuit.json",
+      "rom": "crisplib-stc89-veml7700/crispbasic.ihx",
+      "intro": "crisplib-stc89-veml7700/intro.md",
+      "introDE": "crisplib-stc89-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-veml7700-logo",
+    "title": {
+      "en": "CrispLib STC89 VEML7700 light sensor · CrispLogo",
+      "de": "CrispLib STC89 VEML7700-Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-veml7700/circuit.json",
+      "rom": "crisplib-stc89-veml7700/logo.ihx",
+      "intro": "crisplib-stc89-veml7700/intro.md",
+      "introDE": "crisplib-stc89-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-veml7700-cowgol",
+    "title": {
+      "en": "CrispLib STC89 VEML7700 light sensor · Cowgol",
+      "de": "CrispLib STC89 VEML7700-Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-veml7700/circuit.json",
+      "rom": "crisplib-stc89-veml7700/cowgol.ihx",
+      "intro": "crisplib-stc89-veml7700/intro.md",
+      "introDE": "crisplib-stc89-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-veml7700-pascal",
+    "title": {
+      "en": "CrispLib STC89 VEML7700 light sensor · ACK Pascal",
+      "de": "CrispLib STC89 VEML7700-Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-veml7700/circuit.json",
+      "rom": "crisplib-stc89-veml7700/pascal.ihx",
+      "intro": "crisplib-stc89-veml7700/intro.md",
+      "introDE": "crisplib-stc89-veml7700/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sgp30-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 SGP30 gas sensor · ACK EM BASIC",
+      "de": "CrispLib STC89 SGP30-Gassensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sgp30/circuit.json",
+      "rom": "crisplib-stc89-sgp30/ack-basic.ihx",
+      "intro": "crisplib-stc89-sgp30/intro.md",
+      "introDE": "crisplib-stc89-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sgp30-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 SGP30 gas sensor · CrispBASIC",
+      "de": "CrispLib STC89 SGP30-Gassensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sgp30/circuit.json",
+      "rom": "crisplib-stc89-sgp30/crispbasic.ihx",
+      "intro": "crisplib-stc89-sgp30/intro.md",
+      "introDE": "crisplib-stc89-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sgp30-logo",
+    "title": {
+      "en": "CrispLib STC89 SGP30 gas sensor · CrispLogo",
+      "de": "CrispLib STC89 SGP30-Gassensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sgp30/circuit.json",
+      "rom": "crisplib-stc89-sgp30/logo.ihx",
+      "intro": "crisplib-stc89-sgp30/intro.md",
+      "introDE": "crisplib-stc89-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sgp30-cowgol",
+    "title": {
+      "en": "CrispLib STC89 SGP30 gas sensor · Cowgol",
+      "de": "CrispLib STC89 SGP30-Gassensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sgp30/circuit.json",
+      "rom": "crisplib-stc89-sgp30/cowgol.ihx",
+      "intro": "crisplib-stc89-sgp30/intro.md",
+      "introDE": "crisplib-stc89-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-sgp30-pascal",
+    "title": {
+      "en": "CrispLib STC89 SGP30 gas sensor · ACK Pascal",
+      "de": "CrispLib STC89 SGP30-Gassensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-sgp30/circuit.json",
+      "rom": "crisplib-stc89-sgp30/pascal.ihx",
+      "intro": "crisplib-stc89-sgp30/intro.md",
+      "introDE": "crisplib-stc89-sgp30/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-max7219-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 MAX7219 LED matrix · ACK EM BASIC",
+      "de": "CrispLib STC89 MAX7219 LED-Matrix · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-max7219/circuit.json",
+      "rom": "crisplib-stc89-max7219/ack-basic.ihx",
+      "intro": "crisplib-stc89-max7219/intro.md",
+      "introDE": "crisplib-stc89-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-max7219-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 MAX7219 LED matrix · CrispBASIC",
+      "de": "CrispLib STC89 MAX7219 LED-Matrix · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-max7219/circuit.json",
+      "rom": "crisplib-stc89-max7219/crispbasic.ihx",
+      "intro": "crisplib-stc89-max7219/intro.md",
+      "introDE": "crisplib-stc89-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-max7219-logo",
+    "title": {
+      "en": "CrispLib STC89 MAX7219 LED matrix · CrispLogo",
+      "de": "CrispLib STC89 MAX7219 LED-Matrix · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-max7219/circuit.json",
+      "rom": "crisplib-stc89-max7219/logo.ihx",
+      "intro": "crisplib-stc89-max7219/intro.md",
+      "introDE": "crisplib-stc89-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-max7219-cowgol",
+    "title": {
+      "en": "CrispLib STC89 MAX7219 LED matrix · Cowgol",
+      "de": "CrispLib STC89 MAX7219 LED-Matrix · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-max7219/circuit.json",
+      "rom": "crisplib-stc89-max7219/cowgol.ihx",
+      "intro": "crisplib-stc89-max7219/intro.md",
+      "introDE": "crisplib-stc89-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-max7219-pascal",
+    "title": {
+      "en": "CrispLib STC89 MAX7219 LED matrix · ACK Pascal",
+      "de": "CrispLib STC89 MAX7219 LED-Matrix · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-max7219/circuit.json",
+      "rom": "crisplib-stc89-max7219/pascal.ihx",
+      "intro": "crisplib-stc89-max7219/intro.md",
+      "introDE": "crisplib-stc89-max7219/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · ACK EM BASIC",
+      "de": "CrispLib STC89 MCP3008 ADC · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008/ack-basic.ihx",
+      "intro": "crisplib-stc89-mcp3008/intro.md",
+      "introDE": "crisplib-stc89-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · CrispBASIC",
+      "de": "CrispLib STC89 MCP3008 ADC · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008/crispbasic.ihx",
+      "intro": "crisplib-stc89-mcp3008/intro.md",
+      "introDE": "crisplib-stc89-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-logo",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · CrispLogo",
+      "de": "CrispLib STC89 MCP3008 ADC · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008/logo.ihx",
+      "intro": "crisplib-stc89-mcp3008/intro.md",
+      "introDE": "crisplib-stc89-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-cowgol",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · Cowgol",
+      "de": "CrispLib STC89 MCP3008 ADC · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008/cowgol.ihx",
+      "intro": "crisplib-stc89-mcp3008/intro.md",
+      "introDE": "crisplib-stc89-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-mcp3008-pascal",
+    "title": {
+      "en": "CrispLib STC89 MCP3008 ADC · ACK Pascal",
+      "de": "CrispLib STC89 MCP3008 ADC · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-mcp3008/circuit.json",
+      "rom": "crisplib-stc89-mcp3008/pascal.ihx",
+      "intro": "crisplib-stc89-mcp3008/intro.md",
+      "introDE": "crisplib-stc89-mcp3008/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-bh1750-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · ACK EM BASIC",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750/ack-basic.ihx",
+      "intro": "crisplib-stc89-bh1750/intro.md",
+      "introDE": "crisplib-stc89-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-bh1750-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · CrispBASIC",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750/crispbasic.ihx",
+      "intro": "crisplib-stc89-bh1750/intro.md",
+      "introDE": "crisplib-stc89-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-bh1750-logo",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · CrispLogo",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750/logo.ihx",
+      "intro": "crisplib-stc89-bh1750/intro.md",
+      "introDE": "crisplib-stc89-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-bh1750-cowgol",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · Cowgol",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750/cowgol.ihx",
+      "intro": "crisplib-stc89-bh1750/intro.md",
+      "introDE": "crisplib-stc89-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-bh1750-pascal",
+    "title": {
+      "en": "CrispLib STC89 BH1750 light sensor · ACK Pascal",
+      "de": "CrispLib STC89 BH1750 Lichtsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-bh1750/circuit.json",
+      "rom": "crisplib-stc89-bh1750/pascal.ihx",
+      "intro": "crisplib-stc89-bh1750/intro.md",
+      "introDE": "crisplib-stc89-bh1750/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-as5600-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · ACK EM BASIC",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600/ack-basic.ihx",
+      "intro": "crisplib-stc89-as5600/intro.md",
+      "introDE": "crisplib-stc89-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-as5600-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · CrispBASIC",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600/crispbasic.ihx",
+      "intro": "crisplib-stc89-as5600/intro.md",
+      "introDE": "crisplib-stc89-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-as5600-logo",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · CrispLogo",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600/logo.ihx",
+      "intro": "crisplib-stc89-as5600/intro.md",
+      "introDE": "crisplib-stc89-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-as5600-cowgol",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · Cowgol",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600/cowgol.ihx",
+      "intro": "crisplib-stc89-as5600/intro.md",
+      "introDE": "crisplib-stc89-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-as5600-pascal",
+    "title": {
+      "en": "CrispLib STC89 AS5600 angle sensor · ACK Pascal",
+      "de": "CrispLib STC89 AS5600 Winkelsensor · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-as5600/circuit.json",
+      "rom": "crisplib-stc89-as5600/pascal.ihx",
+      "intro": "crisplib-stc89-as5600/intro.md",
+      "introDE": "crisplib-stc89-as5600/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-ack-basic",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · ACK EM BASIC",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306/ack-basic.ihx",
+      "intro": "crisplib-stc89-ssd1306/intro.md",
+      "introDE": "crisplib-stc89-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-crispbasic",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · CrispBASIC",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306/crispbasic.ihx",
+      "intro": "crisplib-stc89-ssd1306/intro.md",
+      "introDE": "crisplib-stc89-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-logo",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · CrispLogo",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306/logo.ihx",
+      "intro": "crisplib-stc89-ssd1306/intro.md",
+      "introDE": "crisplib-stc89-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-cowgol",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · Cowgol",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306/cowgol.ihx",
+      "intro": "crisplib-stc89-ssd1306/intro.md",
+      "introDE": "crisplib-stc89-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-stc89-ssd1306-pascal",
+    "title": {
+      "en": "CrispLib STC89 SSD1306 OLED display · ACK Pascal",
+      "de": "CrispLib STC89 SSD1306 OLED-Anzeige · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stc89c52rc",
+    "files": {
+      "circuit": "crisplib-stc89-ssd1306/circuit.json",
+      "rom": "crisplib-stc89-ssd1306/pascal.ihx",
+      "intro": "crisplib-stc89-ssd1306/intro.md",
+      "introDE": "crisplib-stc89-ssd1306/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib AVR BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib AVR BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-bmp280/uno.json",
+      "rom": "crisplib-avr-bmp280/ack-basic.hex",
+      "intro": "crisplib-avr-bmp280/intro.md",
+      "introDE": "crisplib-avr-bmp280/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bmp280/uno.json",
+      "arduino-nano": "crisplib-avr-bmp280/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib AVR BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib AVR BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-bmp280/uno.json",
+      "rom": "crisplib-avr-bmp280/crispbasic.hex",
+      "intro": "crisplib-avr-bmp280/intro.md",
+      "introDE": "crisplib-avr-bmp280/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bmp280/uno.json",
+      "arduino-nano": "crisplib-avr-bmp280/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bmp280-logo",
+    "title": {
+      "en": "CrispLib AVR BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib AVR BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-bmp280/uno.json",
+      "rom": "crisplib-avr-bmp280/logo.hex",
+      "intro": "crisplib-avr-bmp280/intro.md",
+      "introDE": "crisplib-avr-bmp280/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bmp280/uno.json",
+      "arduino-nano": "crisplib-avr-bmp280/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib AVR BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib AVR BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-bmp280/uno.json",
+      "rom": "crisplib-avr-bmp280/cowgol.hex",
+      "intro": "crisplib-avr-bmp280/intro.md",
+      "introDE": "crisplib-avr-bmp280/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bmp280/uno.json",
+      "arduino-nano": "crisplib-avr-bmp280/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-bmp280-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib AVR BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-bmp280/uno.json",
+      "rom": "crisplib-avr-bmp280/ack-pascal.hex",
+      "intro": "crisplib-avr-bmp280/intro.md",
+      "introDE": "crisplib-avr-bmp280/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-bmp280/uno.json",
+      "arduino-nano": "crisplib-avr-bmp280/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-servo-ack-basic",
+    "title": {
+      "en": "CrispLib AVR RC servo · ACK EM BASIC",
+      "de": "CrispLib AVR RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-servo/uno.json",
+      "rom": "crisplib-avr-servo/ack-basic.hex",
+      "intro": "crisplib-avr-servo/intro.md",
+      "introDE": "crisplib-avr-servo/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-servo/uno.json",
+      "arduino-nano": "crisplib-avr-servo/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-servo-crispbasic",
+    "title": {
+      "en": "CrispLib AVR RC servo · CrispBASIC",
+      "de": "CrispLib AVR RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-servo/uno.json",
+      "rom": "crisplib-avr-servo/crispbasic.hex",
+      "intro": "crisplib-avr-servo/intro.md",
+      "introDE": "crisplib-avr-servo/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-servo/uno.json",
+      "arduino-nano": "crisplib-avr-servo/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-servo-logo",
+    "title": {
+      "en": "CrispLib AVR RC servo · CrispLogo",
+      "de": "CrispLib AVR RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-servo/uno.json",
+      "rom": "crisplib-avr-servo/logo.hex",
+      "intro": "crisplib-avr-servo/intro.md",
+      "introDE": "crisplib-avr-servo/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-servo/uno.json",
+      "arduino-nano": "crisplib-avr-servo/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-servo-cowgol",
+    "title": {
+      "en": "CrispLib AVR RC servo · Cowgol",
+      "de": "CrispLib AVR RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-servo/uno.json",
+      "rom": "crisplib-avr-servo/cowgol.hex",
+      "intro": "crisplib-avr-servo/intro.md",
+      "introDE": "crisplib-avr-servo/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-servo/uno.json",
+      "arduino-nano": "crisplib-avr-servo/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-servo-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR RC servo · ACK Pascal",
+      "de": "CrispLib AVR RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-servo/uno.json",
+      "rom": "crisplib-avr-servo/ack-pascal.hex",
+      "intro": "crisplib-avr-servo/intro.md",
+      "introDE": "crisplib-avr-servo/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-servo/uno.json",
+      "arduino-nano": "crisplib-avr-servo/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib AVR HD44780 20×4 text · ACK EM BASIC",
+      "de": "CrispLib AVR HD44780 20×4-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-lcd20/uno.json",
+      "rom": "crisplib-avr-lcd20/ack-basic.hex",
+      "intro": "crisplib-avr-lcd20/intro.md",
+      "introDE": "crisplib-avr-lcd20/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-lcd20/uno.json",
+      "arduino-nano": "crisplib-avr-lcd20/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib AVR HD44780 20×4 text · CrispBASIC",
+      "de": "CrispLib AVR HD44780 20×4-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-lcd20/uno.json",
+      "rom": "crisplib-avr-lcd20/crispbasic.hex",
+      "intro": "crisplib-avr-lcd20/intro.md",
+      "introDE": "crisplib-avr-lcd20/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-lcd20/uno.json",
+      "arduino-nano": "crisplib-avr-lcd20/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-lcd20-logo",
+    "title": {
+      "en": "CrispLib AVR HD44780 20×4 text · CrispLogo",
+      "de": "CrispLib AVR HD44780 20×4-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-lcd20/uno.json",
+      "rom": "crisplib-avr-lcd20/logo.hex",
+      "intro": "crisplib-avr-lcd20/intro.md",
+      "introDE": "crisplib-avr-lcd20/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-lcd20/uno.json",
+      "arduino-nano": "crisplib-avr-lcd20/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib AVR HD44780 20×4 text · Cowgol",
+      "de": "CrispLib AVR HD44780 20×4-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-lcd20/uno.json",
+      "rom": "crisplib-avr-lcd20/cowgol.hex",
+      "intro": "crisplib-avr-lcd20/intro.md",
+      "introDE": "crisplib-avr-lcd20/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-lcd20/uno.json",
+      "arduino-nano": "crisplib-avr-lcd20/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-lcd20-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR HD44780 20×4 text · ACK Pascal",
+      "de": "CrispLib AVR HD44780 20×4-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-lcd20/uno.json",
+      "rom": "crisplib-avr-lcd20/ack-pascal.hex",
+      "intro": "crisplib-avr-lcd20/intro.md",
+      "introDE": "crisplib-avr-lcd20/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-lcd20/uno.json",
+      "arduino-nano": "crisplib-avr-lcd20/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib AVR SSD1306 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-oled-text/uno.json",
+      "rom": "crisplib-avr-oled-text/ack-basic.hex",
+      "intro": "crisplib-avr-oled-text/intro.md",
+      "introDE": "crisplib-avr-oled-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-oled-text/uno.json",
+      "arduino-nano": "crisplib-avr-oled-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib AVR SSD1306 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-oled-text/uno.json",
+      "rom": "crisplib-avr-oled-text/crispbasic.hex",
+      "intro": "crisplib-avr-oled-text/intro.md",
+      "introDE": "crisplib-avr-oled-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-oled-text/uno.json",
+      "arduino-nano": "crisplib-avr-oled-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-oled-text-logo",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib AVR SSD1306 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-oled-text/uno.json",
+      "rom": "crisplib-avr-oled-text/logo.hex",
+      "intro": "crisplib-avr-oled-text/intro.md",
+      "introDE": "crisplib-avr-oled-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-oled-text/uno.json",
+      "arduino-nano": "crisplib-avr-oled-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED text · Cowgol",
+      "de": "CrispLib AVR SSD1306 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-oled-text/uno.json",
+      "rom": "crisplib-avr-oled-text/cowgol.hex",
+      "intro": "crisplib-avr-oled-text/intro.md",
+      "introDE": "crisplib-avr-oled-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-oled-text/uno.json",
+      "arduino-nano": "crisplib-avr-oled-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-oled-text-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib AVR SSD1306 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-oled-text/uno.json",
+      "rom": "crisplib-avr-oled-text/ack-pascal.hex",
+      "intro": "crisplib-avr-oled-text/intro.md",
+      "introDE": "crisplib-avr-oled-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-oled-text/uno.json",
+      "arduino-nano": "crisplib-avr-oled-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib AVR SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib AVR SH1106 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-sh1106-text/uno.json",
+      "rom": "crisplib-avr-sh1106-text/ack-basic.hex",
+      "intro": "crisplib-avr-sh1106-text/intro.md",
+      "introDE": "crisplib-avr-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sh1106-text/uno.json",
+      "arduino-nano": "crisplib-avr-sh1106-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib AVR SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib AVR SH1106 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-sh1106-text/uno.json",
+      "rom": "crisplib-avr-sh1106-text/crispbasic.hex",
+      "intro": "crisplib-avr-sh1106-text/intro.md",
+      "introDE": "crisplib-avr-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sh1106-text/uno.json",
+      "arduino-nano": "crisplib-avr-sh1106-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib AVR SH1106 OLED text · CrispLogo",
+      "de": "CrispLib AVR SH1106 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-sh1106-text/uno.json",
+      "rom": "crisplib-avr-sh1106-text/logo.hex",
+      "intro": "crisplib-avr-sh1106-text/intro.md",
+      "introDE": "crisplib-avr-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sh1106-text/uno.json",
+      "arduino-nano": "crisplib-avr-sh1106-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib AVR SH1106 OLED text · Cowgol",
+      "de": "CrispLib AVR SH1106 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-sh1106-text/uno.json",
+      "rom": "crisplib-avr-sh1106-text/cowgol.hex",
+      "intro": "crisplib-avr-sh1106-text/intro.md",
+      "introDE": "crisplib-avr-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sh1106-text/uno.json",
+      "arduino-nano": "crisplib-avr-sh1106-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-avr-sh1106-text-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib AVR SH1106 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-avr-sh1106-text/uno.json",
+      "rom": "crisplib-avr-sh1106-text/ack-pascal.hex",
+      "intro": "crisplib-avr-sh1106-text/intro.md",
+      "introDE": "crisplib-avr-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-sh1106-text/uno.json",
+      "arduino-nano": "crisplib-avr-sh1106-text/nano.json"
+    }
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-bmp280/intro.md",
+      "introDE": "crisplib-microbit-v2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-bmp280/intro.md",
+      "introDE": "crisplib-microbit-v2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280/logo.hex",
+      "intro": "crisplib-microbit-v2-bmp280/intro.md",
+      "introDE": "crisplib-microbit-v2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280/cowgol.hex",
+      "intro": "crisplib-microbit-v2-bmp280/intro.md",
+      "introDE": "crisplib-microbit-v2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-bmp280-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib micro:bit V2 BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-bmp280/circuit.json",
+      "rom": "crisplib-microbit-v2-bmp280/pascal.hex",
+      "intro": "crisplib-microbit-v2-bmp280/intro.md",
+      "introDE": "crisplib-microbit-v2-bmp280/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 RC-Servo · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-servo/intro.md",
+      "introDE": "crisplib-microbit-v2-servo/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · CrispBASIC",
+      "de": "CrispLib micro:bit V2 RC-Servo · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-servo/intro.md",
+      "introDE": "crisplib-microbit-v2-servo/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · CrispLogo",
+      "de": "CrispLib micro:bit V2 RC-Servo · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo/logo.hex",
+      "intro": "crisplib-microbit-v2-servo/intro.md",
+      "introDE": "crisplib-microbit-v2-servo/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · Cowgol",
+      "de": "CrispLib micro:bit V2 RC-Servo · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo/cowgol.hex",
+      "intro": "crisplib-microbit-v2-servo/intro.md",
+      "introDE": "crisplib-microbit-v2-servo/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-servo-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 RC servo · ACK Pascal",
+      "de": "CrispLib micro:bit V2 RC-Servo · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-servo/circuit.json",
+      "rom": "crisplib-microbit-v2-servo/pascal.hex",
+      "intro": "crisplib-microbit-v2-servo/intro.md",
+      "introDE": "crisplib-microbit-v2-servo/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-lcd20-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 20×4 text · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 HD44780 20×4-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
+      "rom": "crisplib-microbit-v2-lcd20/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-lcd20/intro.md",
+      "introDE": "crisplib-microbit-v2-lcd20/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-lcd20-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 20×4 text · CrispBASIC",
+      "de": "CrispLib micro:bit V2 HD44780 20×4-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
+      "rom": "crisplib-microbit-v2-lcd20/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-lcd20/intro.md",
+      "introDE": "crisplib-microbit-v2-lcd20/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-lcd20-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 20×4 text · CrispLogo",
+      "de": "CrispLib micro:bit V2 HD44780 20×4-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
+      "rom": "crisplib-microbit-v2-lcd20/logo.hex",
+      "intro": "crisplib-microbit-v2-lcd20/intro.md",
+      "introDE": "crisplib-microbit-v2-lcd20/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-lcd20-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 20×4 text · Cowgol",
+      "de": "CrispLib micro:bit V2 HD44780 20×4-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
+      "rom": "crisplib-microbit-v2-lcd20/cowgol.hex",
+      "intro": "crisplib-microbit-v2-lcd20/intro.md",
+      "introDE": "crisplib-microbit-v2-lcd20/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-lcd20-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 HD44780 20×4 text · ACK Pascal",
+      "de": "CrispLib micro:bit V2 HD44780 20×4-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-lcd20/circuit.json",
+      "rom": "crisplib-microbit-v2-lcd20/pascal.hex",
+      "intro": "crisplib-microbit-v2-lcd20/intro.md",
+      "introDE": "crisplib-microbit-v2-lcd20/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
+      "rom": "crisplib-microbit-v2-oled-text/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-oled-text/intro.md",
+      "introDE": "crisplib-microbit-v2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
+      "rom": "crisplib-microbit-v2-oled-text/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-oled-text/intro.md",
+      "introDE": "crisplib-microbit-v2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-oled-text-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
+      "rom": "crisplib-microbit-v2-oled-text/logo.hex",
+      "intro": "crisplib-microbit-v2-oled-text/intro.md",
+      "introDE": "crisplib-microbit-v2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED text · Cowgol",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
+      "rom": "crisplib-microbit-v2-oled-text/cowgol.hex",
+      "intro": "crisplib-microbit-v2-oled-text/intro.md",
+      "introDE": "crisplib-microbit-v2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-oled-text-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib micro:bit V2 SSD1306 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-oled-text/circuit.json",
+      "rom": "crisplib-microbit-v2-oled-text/pascal.hex",
+      "intro": "crisplib-microbit-v2-oled-text/intro.md",
+      "introDE": "crisplib-microbit-v2-oled-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib micro:bit V2 SH1106 OLED-Text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
+      "rom": "crisplib-microbit-v2-sh1106-text/ack-basic.hex",
+      "intro": "crisplib-microbit-v2-sh1106-text/intro.md",
+      "introDE": "crisplib-microbit-v2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib micro:bit V2 SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib micro:bit V2 SH1106 OLED-Text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
+      "rom": "crisplib-microbit-v2-sh1106-text/crispbasic.hex",
+      "intro": "crisplib-microbit-v2-sh1106-text/intro.md",
+      "introDE": "crisplib-microbit-v2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib micro:bit V2 SH1106 OLED text · CrispLogo",
+      "de": "CrispLib micro:bit V2 SH1106 OLED-Text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
+      "rom": "crisplib-microbit-v2-sh1106-text/logo.hex",
+      "intro": "crisplib-microbit-v2-sh1106-text/intro.md",
+      "introDE": "crisplib-microbit-v2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib micro:bit V2 SH1106 OLED text · Cowgol",
+      "de": "CrispLib micro:bit V2 SH1106 OLED-Text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
+      "rom": "crisplib-microbit-v2-sh1106-text/cowgol.hex",
+      "intro": "crisplib-microbit-v2-sh1106-text/intro.md",
+      "introDE": "crisplib-microbit-v2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-microbit-v2-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib micro:bit V2 SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib micro:bit V2 SH1106 OLED-Text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "microbit",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-microbit-v2-sh1106-text/circuit.json",
+      "rom": "crisplib-microbit-v2-sh1106-text/pascal.hex",
+      "intro": "crisplib-microbit-v2-sh1106-text/intro.md",
+      "introDE": "crisplib-microbit-v2-sh1106-text/intro.de.md"
+    },
+    "firmwareChip": "nrf52833",
+    "devices": [
+      "microbit"
+    ]
+  },
+  {
+    "id": "crisplib-stm32-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib STM32 BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib STM32 BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-bmp280/circuit.json",
+      "rom": "crisplib-stm32-bmp280/ack-basic.bin",
+      "intro": "crisplib-stm32-bmp280/intro.md",
+      "introDE": "crisplib-stm32-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib STM32 BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib STM32 BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-bmp280/circuit.json",
+      "rom": "crisplib-stm32-bmp280/crispbasic.bin",
+      "intro": "crisplib-stm32-bmp280/intro.md",
+      "introDE": "crisplib-stm32-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-bmp280-logo",
+    "title": {
+      "en": "CrispLib STM32 BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib STM32 BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-bmp280/circuit.json",
+      "rom": "crisplib-stm32-bmp280/logo.bin",
+      "intro": "crisplib-stm32-bmp280/intro.md",
+      "introDE": "crisplib-stm32-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib STM32 BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib STM32 BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-bmp280/circuit.json",
+      "rom": "crisplib-stm32-bmp280/cowgol.bin",
+      "intro": "crisplib-stm32-bmp280/intro.md",
+      "introDE": "crisplib-stm32-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32-bmp280-pascal",
+    "title": {
+      "en": "CrispLib STM32 BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib STM32 BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32f030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32-bmp280/circuit.json",
+      "rom": "crisplib-stm32-bmp280/pascal.bin",
+      "intro": "crisplib-stm32-bmp280/intro.md",
+      "introDE": "crisplib-stm32-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-bmp280-ack-basic",
+    "title": {
+      "en": "CrispLib STM32G030 BMP280 temperature and pressure · ACK EM BASIC",
+      "de": "CrispLib STM32G030 BMP280 Temperatur und Druck · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-bmp280/circuit.json",
+      "rom": "crisplib-stm32g030-bmp280/ack-basic.bin",
+      "intro": "crisplib-stm32g030-bmp280/intro.md",
+      "introDE": "crisplib-stm32g030-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-bmp280-crispbasic",
+    "title": {
+      "en": "CrispLib STM32G030 BMP280 temperature and pressure · CrispBASIC",
+      "de": "CrispLib STM32G030 BMP280 Temperatur und Druck · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-bmp280/circuit.json",
+      "rom": "crisplib-stm32g030-bmp280/crispbasic.bin",
+      "intro": "crisplib-stm32g030-bmp280/intro.md",
+      "introDE": "crisplib-stm32g030-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-bmp280-logo",
+    "title": {
+      "en": "CrispLib STM32G030 BMP280 temperature and pressure · CrispLogo",
+      "de": "CrispLib STM32G030 BMP280 Temperatur und Druck · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-bmp280/circuit.json",
+      "rom": "crisplib-stm32g030-bmp280/logo.bin",
+      "intro": "crisplib-stm32g030-bmp280/intro.md",
+      "introDE": "crisplib-stm32g030-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-bmp280-cowgol",
+    "title": {
+      "en": "CrispLib STM32G030 BMP280 temperature and pressure · Cowgol",
+      "de": "CrispLib STM32G030 BMP280 Temperatur und Druck · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-bmp280/circuit.json",
+      "rom": "crisplib-stm32g030-bmp280/cowgol.bin",
+      "intro": "crisplib-stm32g030-bmp280/intro.md",
+      "introDE": "crisplib-stm32g030-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-stm32g030-bmp280-pascal",
+    "title": {
+      "en": "CrispLib STM32G030 BMP280 temperature and pressure · ACK Pascal",
+      "de": "CrispLib STM32G030 BMP280 Temperatur und Druck · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "stm32g030",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-stm32g030-bmp280/circuit.json",
+      "rom": "crisplib-stm32g030-bmp280/pascal.bin",
+      "intro": "crisplib-stm32g030-bmp280/intro.md",
+      "introDE": "crisplib-stm32g030-bmp280/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-oled-text-ack-basic",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED text · ACK EM BASIC",
+      "de": "CrispLib Pico SSD1306 OLED text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-oled-text/circuit.json",
+      "rom": "crisplib-pico-oled-text/ack-basic.uf2",
+      "intro": "crisplib-pico-oled-text/intro.md",
+      "introDE": "crisplib-pico-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-oled-text-crispbasic",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED text · CrispBASIC",
+      "de": "CrispLib Pico SSD1306 OLED text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-oled-text/circuit.json",
+      "rom": "crisplib-pico-oled-text/crispbasic.uf2",
+      "intro": "crisplib-pico-oled-text/intro.md",
+      "introDE": "crisplib-pico-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-oled-text-logo",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED text · CrispLogo",
+      "de": "CrispLib Pico SSD1306 OLED text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-oled-text/circuit.json",
+      "rom": "crisplib-pico-oled-text/logo.uf2",
+      "intro": "crisplib-pico-oled-text/intro.md",
+      "introDE": "crisplib-pico-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-oled-text-cowgol",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED text · Cowgol",
+      "de": "CrispLib Pico SSD1306 OLED text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-oled-text/circuit.json",
+      "rom": "crisplib-pico-oled-text/cowgol.uf2",
+      "intro": "crisplib-pico-oled-text/intro.md",
+      "introDE": "crisplib-pico-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-oled-text-pascal",
+    "title": {
+      "en": "CrispLib Pico SSD1306 OLED text · ACK Pascal",
+      "de": "CrispLib Pico SSD1306 OLED text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-oled-text/circuit.json",
+      "rom": "crisplib-pico-oled-text/pascal.uf2",
+      "intro": "crisplib-pico-oled-text/intro.md",
+      "introDE": "crisplib-pico-oled-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-sh1106-text-ack-basic",
+    "title": {
+      "en": "CrispLib Pico SH1106 OLED text · ACK EM BASIC",
+      "de": "CrispLib Pico SH1106 OLED text · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-sh1106-text/circuit.json",
+      "rom": "crisplib-pico-sh1106-text/ack-basic.uf2",
+      "intro": "crisplib-pico-sh1106-text/intro.md",
+      "introDE": "crisplib-pico-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-sh1106-text-crispbasic",
+    "title": {
+      "en": "CrispLib Pico SH1106 OLED text · CrispBASIC",
+      "de": "CrispLib Pico SH1106 OLED text · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-sh1106-text/circuit.json",
+      "rom": "crisplib-pico-sh1106-text/crispbasic.uf2",
+      "intro": "crisplib-pico-sh1106-text/intro.md",
+      "introDE": "crisplib-pico-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-sh1106-text-logo",
+    "title": {
+      "en": "CrispLib Pico SH1106 OLED text · CrispLogo",
+      "de": "CrispLib Pico SH1106 OLED text · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-sh1106-text/circuit.json",
+      "rom": "crisplib-pico-sh1106-text/logo.uf2",
+      "intro": "crisplib-pico-sh1106-text/intro.md",
+      "introDE": "crisplib-pico-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-sh1106-text-cowgol",
+    "title": {
+      "en": "CrispLib Pico SH1106 OLED text · Cowgol",
+      "de": "CrispLib Pico SH1106 OLED text · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-sh1106-text/circuit.json",
+      "rom": "crisplib-pico-sh1106-text/cowgol.uf2",
+      "intro": "crisplib-pico-sh1106-text/intro.md",
+      "introDE": "crisplib-pico-sh1106-text/intro.de.md"
+    }
+  },
+  {
+    "id": "crisplib-pico-sh1106-text-pascal",
+    "title": {
+      "en": "CrispLib Pico SH1106 OLED text · ACK Pascal",
+      "de": "CrispLib Pico SH1106 OLED text · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "pico",
+    "kind": "circuit",
+    "files": {
+      "circuit": "crisplib-pico-sh1106-text/circuit.json",
+      "rom": "crisplib-pico-sh1106-text/pascal.uf2",
+      "intro": "crisplib-pico-sh1106-text/intro.md",
+      "introDE": "crisplib-pico-sh1106-text/intro.de.md"
+    }
   }
 ]

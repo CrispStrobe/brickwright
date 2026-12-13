@@ -182,7 +182,8 @@ function assertArcadeControlsPreparation(source) {
         'node scripts/integrate.mjs',
         'cd packages/scratch-gui && npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund',
         'node scripts/apply-vm-overlay.mjs',
-        'node scripts/sync-makecode-runtime.mjs',
+        'node scripts/sync-makecode-runtime.mjs --target arcade --simulator-only',
+        'node scripts/sync-makecode-runtime.mjs --target arcade --simulator-only --check',
         'node scripts/verify-arcade-controls.mjs'
     ];
     let previous = -1;
@@ -203,7 +204,9 @@ test('Arcade controls prepare the real integrated GUI and installed model before
         'npm ci --ignore-scripts --no-audit --no-fund',
         'npm run vendor', 'node scripts/integrate.mjs',
         'cd packages/scratch-gui && npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund',
-        'node scripts/apply-vm-overlay.mjs'
+        'node scripts/apply-vm-overlay.mjs',
+        'node scripts/sync-makecode-runtime.mjs --target arcade --simulator-only',
+        'node scripts/sync-makecode-runtime.mjs --target arcade --simulator-only --check'
     ]) assert.throws(() => assertArcadeControlsPreparation(source.replace(`        run: ${command}\n`, '')));
     const integrate = 'node scripts/integrate.mjs', apply = 'node scripts/apply-vm-overlay.mjs';
     assert.throws(() => assertArcadeControlsPreparation(source.replace(integrate, '__SWAP__').replace(apply, integrate).replace('__SWAP__', apply)));

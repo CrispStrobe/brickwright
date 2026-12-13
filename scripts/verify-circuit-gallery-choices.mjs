@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
-import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
+import {findCircuitGalleryExample, openNativeCrispLibExample} from './lib/circuit-gallery-example.mjs';
 
 const url = process.argv[2] || 'http://localhost:8617/';
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -31,7 +31,7 @@ try {
         ['crisplib-tcs34725', 'ACK EM BASIC', 'TCS34725 color sensor', 'pico', 'pi_pico'],
         ['crisplib-ina219', 'CrispLogo', 'INA219 shunt and bus voltage', 'microbit', 'microbit_breakout'],
         ['crisplib-mpu6050', 'Cowgol', 'MPU6050 motion sample', 'stm32f030', 'stm32f030'],
-        ['crisplib-veml7700', 'ACK Pascal', 'VEML7700 light sensor', 'stc89c52rc', 'mcu'],
+        ['crisplib-veml7700', 'ACK Pascal', 'VEML7700 light sensor', 'pico', 'pi_pico'],
         ['crisplib-sgp30', 'CrispBASIC', 'SGP30 raw gas readings', 'arduino-uno', 'arduino_uno'],
         ['crisplib-pwm-stop', 'CrispBASIC', 'LED PWM', 'arduino-nano', 'arduino_nano'],
         ['crisplib-hd44780', 'ACK EM BASIC', 'TEXT$="CRISP"', 'arduino-nano', 'arduino_nano'],
@@ -151,6 +151,21 @@ try {
     await codeCard.getByTestId('bw-catalog-item').click();
     assert.equal(await codeCard.getByTestId('bw-catalog-variant').count(), 5);
     await library.getByRole('button', {name: 'Close', exact: true}).click();
+
+    for (const [id, device, image, kind, expectedPart] of [
+        ['crisplib-stc89-tcs34725-cowgol', 'stc89c52rc', 'cowgol.ihx', 'emulator', 'color'],
+        ['crisplib-stm32-tcs34725-pascal', 'stm32f030', 'pascal.bin', 'stm32f0', 'color'],
+        ['crisplib-avr-l293d-logo', 'arduino-nano', 'logo.hex', 'avr8js', 'avr']
+    ]) {
+        await openNativeCrispLibExample(page, id, device);
+        await page.waitForFunction(({image, kind, device, expectedPart}) => {
+            const pending = window.__bwPendingMedia;
+            const firmware = pending?.detail?.firmware;
+            return pending?.attached && pending.detail.kind === kind && firmware?.name === image &&
+                firmware.device === device && firmware.wiredBoard === window.__board &&
+                window.__board.getParts().some(part => part.id === expectedPart);
+        }, {image, kind, device, expectedPart});
+    }
 
     const {default: index} = await import('../overlay/scratch-gui/examples/index.json', {with: {type: 'json'}});
     const ordinary = index.find(example => example.id === '79-a2-sampler');

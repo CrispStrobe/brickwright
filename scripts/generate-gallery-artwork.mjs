@@ -9,7 +9,6 @@ import {MODELS} from '../overlay/scratch-gui/src/lib/bw-sim/sim-session.js';
 import {EXPERIMENTAL_MODELS} from '../overlay/scratch-gui/src/lib/bw-sim/model/experimental-models.js';
 import {createRobotArtwork} from './lib/gallery-robot-artwork.mjs';
 import {createCircuitArtwork} from './lib/gallery-circuit-artwork.mjs';
-import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const {values: args} = parseArgs({options: {
@@ -57,6 +56,7 @@ if (args.editor === 'robots') {
     const data = JSON.parse(readFileSync(join(inputRoot, 'index.json')));
     candidates = (Array.isArray(data) ? data : data.examples).filter(example => example.files?.circuit)
         .map(example => ({key: example.id, file: example.files.circuit}));
+    const {crispLibCircuitExamples} = await import('../overlay/scratch-gui/src/lib/code-example-stage.js');
     const nativeRoot = join(staticSrc, 'native-examples');
     let native = [];
     try { native = JSON.parse(readFileSync(join(nativeRoot, 'index.json'))); }
@@ -77,6 +77,16 @@ if (args.editor === 'robots') {
     const circuit = await createCircuitArtwork(resolve(packageRoot), fingerprint);
     prepare = source => ({dependencies: new Map([['bw-circuit-ui', circuit.digest]]), render: () => circuit.render(source)});
 }
+const unique = new Map();
+for (const candidate of candidates) {
+    const {key, file, directory = inputRoot} = candidate;
+    const previous = unique.get(key);
+    if (previous && (previous.file !== file || (previous.directory ?? inputRoot) !== directory)) {
+        throw new Error(`Conflicting artwork sources for ${key}`);
+    }
+    unique.set(key, candidate);
+}
+candidates = [...unique.values()];
 const requested = new Set(args.only);
 const selected = requested.size ? candidates.filter(item => requested.has(item.key)) : candidates;
 for (const {key} of selected) requested.delete(key);
@@ -101,7 +111,7 @@ function currentFile(record) {
         const bytes = readFileSync(join(output, record.artwork));
         return bytes.length === record.bytes && `${hash(bytes)}.${ext}` === record.artwork;
     } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
+        if (error.code !== 'ENOENT' && error.code !== 'EISDIR') throw error;
         return false;
     }
 }
@@ -110,16 +120,17 @@ try {
     let previous = {schema: 1, robots: {}, circuits: {}};
     try { previous = JSON.parse(readFileSync(manifestPath)); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (previous.schema !== 1 || !previous.robots || !previous.circuits) throw new Error('Unsupported artwork manifest');
-    const entries = args.only ? {...previous[args.editor]} : {};
+    if (previous?.schema !== 1 || [previous.robots, previous.circuits].some(group =>
+        !group || typeof group !== 'object' || Array.isArray(group))) throw new Error('Unsupported artwork manifest');
+    const entries = Object.assign(Object.create(null), args.only ? previous[args.editor] : {});
     let generated = 0, reusable = 0, failed = 0;
     for (const {key, file, directory = inputRoot} of selected) {
+        const old = Object.hasOwn(previous[args.editor], key) ? previous[args.editor][key] : null;
         try {
             const source = readFileSync(sourcePath(directory, file), 'utf8');
             const {dependencies, render} = prepare(source);
             const input = fingerprint([['source', source], ...[...dependencies].sort(([a], [b]) => a.localeCompare(b))]);
-            const old = previous[args.editor][key];
-            if (old?.input === input && old.renderer === renderer && currentFile(old)) {
+            if (old?.source === file && old.input === input && old.renderer === renderer && currentFile(old)) {
                 entries[key] = old;
                 reusable++;
                 continue;
@@ -131,7 +142,13 @@ try {
             generated++;
             console.log(`generated ${key} → ${artwork}`);
         } catch (error) {
-            delete entries[key];
+            // Keep a verified cover attached to the same source if a later
+            // render cannot complete. Changed paths must refresh their binding.
+            if (old?.source === file && currentFile(old)) {
+                entries[key] = old;
+            } else {
+                delete entries[key];
+            }
             failed++;
             console.error(`failed ${key}: ${error.message}`);
         }
@@ -139,9 +156,9 @@ try {
     const next = {...previous, [args.editor]: Object.fromEntries(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)))};
     const text = JSON.stringify(next, null, 2) + '\n';
     if (text !== JSON.stringify(previous, null, 2) + '\n') writeAtomic(manifestPath, text);
-    const currentImages = new Set([...Object.values(next.robots), ...Object.values(next.circuits)].map(item => item.artwork));
+    const currentImages = new Set([...Object.values(next.robots), ...Object.values(next.circuits)].map(item => item?.artwork));
     for (const entry of [...Object.values(previous.robots), ...Object.values(previous.circuits)]) {
-        if (/^[a-f0-9]{64}\.(png|svg)$/.test(entry.artwork) && !currentImages.has(entry.artwork)) {
+        if (/^[a-f0-9]{64}\.(png|svg)$/.test(entry?.artwork) && !currentImages.has(entry.artwork)) {
             rmSync(join(output, entry.artwork), {force: true});
         }
     }

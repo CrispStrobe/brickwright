@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {mkdtemp, mkdir, readFile, writeFile, rm, symlink} from 'node:fs/promises';
+import {chmod, mkdtemp, mkdir, readFile, writeFile, rm, symlink} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -131,15 +131,41 @@ const wasm = Uint8Array.from([
     10, 6, 1, 4, 0, 65, 42, 11
 ]);
 
-async function buildFixture (directory, {stageEvidence = false} = {}) {
+// Small independent ELF structure for permission/role checks. Execution of
+// actual compiled user code is covered separately by the native provider suite.
+const nativeElf = shared => {
+    const bytes = new Uint8Array(121);
+    bytes.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1]);
+    const view = new DataView(bytes.buffer);
+    view.setUint16(16, shared ? 3 : 2, true);
+    view.setUint16(18, 62, true);
+    view.setUint32(20, 1, true);
+    view.setBigUint64(24, shared ? 0n : 0x400078n, true);
+    view.setBigUint64(32, 64n, true);
+    view.setUint16(52, 64, true);
+    view.setUint16(54, 56, true);
+    view.setUint16(56, 1, true);
+    view.setUint32(64, 1, true);
+    view.setUint32(68, 5, true);
+    view.setBigUint64(80, 0x400000n, true);
+    view.setBigUint64(96, BigInt(bytes.length), true);
+    view.setBigUint64(104, BigInt(bytes.length), true);
+    bytes[120] = 0xc3;
+    return bytes;
+};
+
+async function buildFixture (directory, {stageEvidence = false, nativeTarget} = {}) {
     const {snapshot} = await createApplicationSnapshot({kind: 'blocks', project: project()});
     const config = {app: {id: 'org.brickwright.contract-fixture', name: 'Contract fixture', version: '0.1.0'},
-        sourceProfile: {id: 'scratch-stage', version: 1}, execution: 'wasm-aot',
-        target: {os: 'web', arch: 'wasm32', format: 'wasm', packageFormat: 'directory'},
+        sourceProfile: {id: 'scratch-stage', version: 1}, execution: nativeTarget ? 'native-aot' : 'wasm-aot',
+        target: nativeTarget ? {os: nativeTarget, arch: 'x86_64', format: 'elf', packageFormat: 'directory'} :
+            {os: 'web', arch: 'wasm32', format: 'wasm', packageFormat: 'directory'},
         entryPoints: ['green-flag'], requiredOperations: ['stage.frame'], optionalOperations: [], settings: {}};
     const descriptor = await createApplicationDescriptor({...config, snapshot});
     const map = new TextEncoder().encode(JSON.stringify({version: 1, sourceSha256: snapshot.sourceSha256, mappings: []}));
-    const files = {'app.wasm': wasm, 'app.map.json': map};
+    const program = nativeTarget ? 'app.elf' : 'app.wasm';
+    const files = {[program]: nativeTarget ? nativeElf(nativeTarget === 'android') : wasm, 'app.map.json': map};
+    if (nativeTarget) files['binary-resource.elf'] = nativeElf(false);
     if (stageEvidence) {
         files['run.json'] = new TextEncoder().encode(JSON.stringify({fixture: 'return-42', observed: 42}));
         files['bootstrap.js'] = new TextEncoder().encode('// Browser host fixture; user logic is app.wasm.\n');
@@ -150,7 +176,8 @@ async function buildFixture (directory, {stageEvidence = false} = {}) {
             runtime: {id: 'fixture-host', version: '1', commit: 'b'.repeat(40)},
             sdk: {id: 'fixture-sdk', version: '1', sha256: 'c'.repeat(64)}
         }, hostAbi: 'fixture-v1', operations: ['stage.frame'],
-        outputs: [{path: 'app.wasm', role: 'program', execution: 'wasm-aot'},
+        outputs: [{path: program, role: 'program', execution: config.execution},
+            ...(nativeTarget ? [{path: 'binary-resource.elf', role: 'resource'}] : []),
             ...(stageEvidence ? [{path: 'bootstrap.js', role: 'host', execution: 'javascript'}] : [])],
         dependencies: stageEvidence ? [
             {id: 'external-fixture', version: '1', license: 'MIT', linkMode: 'runtime', system: true, sha256: 'd'.repeat(64)},
@@ -197,6 +224,50 @@ test('CLI describes and verifies actual bytes, then rejects changed output and s
     const wrongSource = invoke(...args);
     assert.equal(wrongSource.status, 2);
     assert.ok(wrongSource.json.diagnostics.some(item => /source|snapshot/i.test(item.code + item.message)));
+});
+
+test('CLI checks owner execute on POSIX program outputs without imposing it on ELF resources', async t => {
+    const directory = await scratch(t);
+    const fixture = await buildFixture(directory, {nativeTarget: 'linux'});
+    const program = path.join(fixture.app, 'app.elf');
+    const original = await readFile(program);
+    const args = ['verify', fixture.receiptPath, '--descriptor', fixture.descriptorPath,
+        '--snapshot', fixture.sourcePath, '--root', fixture.app];
+    if (process.platform === 'win32') {
+        const verified = invoke(...args);
+        assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+        assert.deepEqual(verified.json.executablePermissions, [
+            {path: 'app.elf', requirement: 'owner-execute', status: 'unsupported-host'}
+        ]);
+        return;
+    }
+    for (const mode of [0o644, 0o645]) {
+        await chmod(program, mode);
+        const refused = invoke(...args);
+        assert.equal(refused.status, 2, refused.stdout + refused.stderr);
+        assert.deepEqual(refused.json.diagnostics.map(item => [item.code, item.path]), [['app-artifact-mode', 'app.elf']]);
+        assert.deepEqual(refused.json.executablePermissions, [{path: 'app.elf', requirement: 'owner-execute',
+            status: 'checked', mode: mode.toString(8).padStart(4, '0'), passed: false}]);
+        assert.deepEqual(await readFile(program), original, 'Only filesystem permissions changed, not the receipt-bound bytes.');
+    }
+    await chmod(program, 0o755);
+    const repaired = invoke(...args);
+    assert.equal(repaired.status, 0, repaired.stdout + repaired.stderr);
+    assert.deepEqual(repaired.json.executablePermissions, [
+        {path: 'app.elf', requirement: 'owner-execute', status: 'checked', mode: '0755', passed: true}
+    ]);
+    assert.deepEqual(await readFile(program), original);
+});
+
+test('Android shared libraries retain byte verification without a POSIX executable permission requirement', async t => {
+    const directory = await scratch(t);
+    const fixture = await buildFixture(directory, {nativeTarget: 'android'});
+    await chmod(path.join(fixture.app, 'app.elf'), 0o644);
+    const verified = invoke('verify', fixture.receiptPath, '--descriptor', fixture.descriptorPath,
+        '--snapshot', fixture.sourcePath, '--root', fixture.app);
+    assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+    assert.deepEqual(verified.json.diagnostics, []);
+    assert.deepEqual(verified.json.executablePermissions, []);
 });
 
 test('receipt verification rejects symlinks escaping the package directory', async t => {

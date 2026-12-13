@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import test from 'node:test';
+import {galleryArtworkUrl} from '../overlay/scratch-gui/src/lib/gallery-artwork.js';
 import {EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels} from
     '../overlay/scratch-gui/src/lib/bw-sim/model/example-browser.js';
 
@@ -30,8 +31,7 @@ const Gallery = new Function(
     'React', 'PropTypes', 'useEffect', 'useLayoutEffect', 'useMemo', 'useRef', 'useState',
     'MODEL_LESSONS', 'EXPERIMENTAL_MODEL_DETAILS', 'EXAMPLE_TOPICS', 'filterModelExamples',
     'visibleExampleModels', 'galleryArtworkUrl', 'loadGalleryArtwork', code
-)(React, gui('prop-types'), useEffect, useLayoutEffect, useMemo, useRef, useState,
-    details, {}, EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels, () => undefined, async () => ({}));
+);
 
 async function gallery(t, extra = {}, browser = {}) {
     const owner = {handlers: new Map(), activeElement: null,
@@ -90,9 +90,12 @@ async function gallery(t, extra = {}, browser = {}) {
         });
     }
     const calls = [];
+    const GalleryComponent = Gallery(React, gui('prop-types'), useEffect, useLayoutEffect, useMemo, useRef, useState,
+        details, {}, EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels, galleryArtworkUrl,
+        browser.loadArtwork || (async () => ({})));
     const props = {models, locale: 'en', onClose: () => calls.push('close'), onLesson: () => {},
         ...extra};
-    const render = patch => React.createElement(Gallery, {...props, ...patch});
+    const render = patch => React.createElement(GalleryComponent, {...props, ...patch});
     let view;
     await act(async () => {
         view = create(render(), {createNodeMock(element) {
@@ -132,6 +135,7 @@ async function gallery(t, extra = {}, browser = {}) {
         search: text => act(() => view.root.findByProps({type: 'search'}).props.onChange({target: {value: text}})),
         alerts: () => view.root.findAllByProps({role: 'alert'}),
         cards: () => view.root.findAllByProps({'data-testid': 'bw-sim-example-card'}),
+        artwork: () => view.root.findAllByProps({'data-testid': 'bw-sim-example-artwork'}),
         update: patch => act(() => view.update(render(patch)))};
 }
 
@@ -334,4 +338,39 @@ test('an unchanged filter keeps the loaded gallery cards and scroll position', a
     view.search('');
     assert.equal(view.cards().length, 48);
     assert.equal(view.scroll.scrollTop, 600);
+});
+
+test('a session that has never shown the gallery waits to request its covers', async t => {
+    let calls = 0;
+    const view = await gallery(t, {hidden: true, onChoose: assert.fail}, {loadArtwork: async () => {
+        calls++;
+        return {};
+    }});
+    assert.equal(calls, 0);
+    await act(async () => { view.update({hidden: false}); });
+    assert.equal(calls, 1);
+});
+
+test('a failed gallery thumbnail is retried when the gallery is reopened', async t => {
+    const cover = `${'a'.repeat(64)}.png`;
+    const view = await gallery(t, {onChoose: assert.fail}, {loadArtwork: async () => ({'model-0.ldr': cover})});
+    assert.equal(view.artwork().length, 1);
+    act(() => view.artwork()[0].props.onError());
+    assert.equal(view.artwork().length, 0);
+    await act(async () => { view.update({hidden: true}); });
+    await act(async () => { view.update({hidden: false}); });
+    assert.equal(view.artwork().length, 1);
+});
+
+test('a late artwork reply for a hidden gallery cannot replace newer thumbnails', async t => {
+    const old = Promise.withResolvers();
+    const previous = `${'a'.repeat(64)}.png`, next = `${'b'.repeat(64)}.png`;
+    let calls = 0;
+    const view = await gallery(t, {onChoose: assert.fail}, {
+        loadArtwork: async () => ++calls === 1 ? old.promise : {'model-0.ldr': next}
+    });
+    await act(async () => { view.update({hidden: true}); });
+    await act(async () => { view.update({hidden: false}); });
+    await act(async () => { old.resolve({'model-0.ldr': previous}); await old.promise; });
+    assert.equal(view.artwork()[0].props.src, galleryArtworkUrl(next));
 });

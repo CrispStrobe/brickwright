@@ -74,12 +74,18 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     };
     useEffect(() => {
         mounted.current = true;
-        loadGalleryArtwork('robots').then(index => { if (mounted.current) setArtwork(index); });
         return () => {
             mounted.current = false;
             cancelOpening();
         };
     }, []);
+    useEffect(() => {
+        if (hidden) return;
+        let active = true;
+        setMissingArtwork(new Set());
+        loadGalleryArtwork('robots').then(index => { if (active) setArtwork(index); });
+        return () => { active = false; };
+    }, [hidden]);
     useLayoutEffect(() => {
         if (hidden && opening.current) {
             cancelOpening();
@@ -270,7 +276,9 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                         {visible.map(entry => {
                             const key = entry.id || entry.file;
                             const d = EXAMPLE_DETAILS[key];
-                            const title = entry.title[lang] || entry.title.en;
+                            const title = typeof entry.title === 'string' ? entry.title : entry.title?.[lang] || entry.title?.en || key;
+                            const description = typeof d.description === 'string' ?
+                                d.description : d.description?.[lang] || d.description?.en;
                             const artworkUrl = galleryArtworkUrl(artwork[entry.file]);
                             const program = Boolean(entry.example);
                             const openingThis = pending === key;
@@ -293,10 +301,10 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                                     {entry.experimental && !entry.simulationChecked && <strong data-testid="bw-sim-example-experimental" style={{fontSize: 12, color: '#92400e', marginBottom: 6}}>
                                         {lang === 'de' ? 'Experimentell · Bewegung ungeprüft' : 'Experimental · motion unchecked'}
                                     </strong>}
-                                    <span style={{fontSize: 12, color: '#6d28d9'}}>{EXAMPLE_TOPICS[d.topic][lang]}</span>
+                                    <span style={{fontSize: 12, color: '#6d28d9'}}>{EXAMPLE_TOPICS[d.topic]?.[lang]}</span>
                                     {d.mechanism && <span data-testid="bw-sim-example-mechanism" style={{fontSize: 12, marginTop: 4, fontWeight: 600}}>{d.mechanism[lang] || d.mechanism.en}</span>}
-                                    <p style={{fontSize: 13, lineHeight: 1.45, flex: 1}}>{d.description[lang]}</p>
-                                    <p style={{fontSize: 12, margin: '0 0 8px', color: '#475569'}}>{d.pieces} {entry.experimental ? (lang === 'de' ? 'Platzierungen' : 'placements') : T.pieces} · {d.motors} {T.motors} · {d.hubs.join(', ')}</p>
+                                    <p style={{fontSize: 13, lineHeight: 1.45, flex: 1}}>{description}</p>
+                                    <p style={{fontSize: 12, margin: '0 0 8px', color: '#475569'}}>{d.pieces} {entry.experimental ? (lang === 'de' ? 'Platzierungen' : 'placements') : T.pieces} · {d.motors} {T.motors} · {Array.isArray(d.hubs) ? d.hubs.join(', ') : d.hubs}</p>
                                     <small style={{color: '#475569', marginBottom: 10}}>{d.author} · {d.license}</small>
                                     <div style={{display: 'flex', flexWrap: 'wrap', gap: 6}}>
                                         <button type="button" style={button} disabled={Boolean(pending)} onClick={event => {

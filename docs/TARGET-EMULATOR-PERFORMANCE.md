@@ -193,6 +193,32 @@ faults. The interface must preserve that ordering.
 | W386-12 | Compile the wired region to WASM and compare architecture state, RAM, ordered transfers, wait periods and failure behavior with the clock-stepped reference. Measure throughput and Stop latency. |
 | W386-13–14 | Investigate Tiny386 as a replaceable instruction engine and ao486 as an independent RTL-based 486 target. Keep both evaluations outside the first wired 386DX proof. |
 
+### Memory lesson qualification and Machines integration
+
+The first memory lesson uses the Intel PGA-132 face, four SRAM banks,
+four EEPROMs and fixture blocks for reset, decode, bus control and POST.
+The same owned ROM halts at 135 bus phases and writes POST `0x5A` in
+both digital solvers. Swapping the first two POST data wires produces
+`0x59`. Cutting ROM D0 stops the first fetch at PGA H12.
+[bw-board implementation](https://github.com/CrispStrobe/bw-board/commit/417569fcb5dc3555befa85d7c4271bd300a2d145)
+
+The standalone Circuit Editor candidate opens the lesson at
+`/?lesson=386dx`. Run uses the 324 wires in the current document and shows
+the POST byte or the solver fault beside the canvas. A browser-free probe
+clicked Run in the production bundle, then reopened the document with
+ROM D0 disconnected and checked the visible fault.
+[Circuit Editor PR](https://github.com/CrispStrobe/bw-circuit-ui/pull/232)
+
+After both supplier revisions qualify for the Brickwright pins, add
+**Intel386 DX memory and POST** under **80386 → Wired circuit** in Machines.
+Open the generated circuit on the bench through the existing circuit-load
+path and give its Run and Stop to the wired editor runner. Verify from
+Machines that Run reaches `0x5A`, an edited wire changes or stops execution,
+and the functional 386 AT BIOS still launches through its own route.
+The memory lesson uses direct pin-to-pin wires. Board-hole connectivity,
+individual fixture components, and a wired DOS boot remain later milestones.
+[Board pin qualification](https://github.com/CrispStrobe/bw-board/actions/runs/49164469396)
+
 Use the same wired circuit model for **Clock-stepped** and **Wired,
 accelerated** modes. Clock-stepped resolves each modeled clock period and
 feeds the logic analyzer from the simulated nets. Accelerated mode can batch

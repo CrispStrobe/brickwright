@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Provider-neutral application inputs and receipts, with explicit experimental
 // builders. A build does not execute the returned user application.
-import {readFile, writeFile, rename, rm, readdir, stat, realpath} from 'node:fs/promises';
+import {link, open, readFile, writeFile, rename, rm, readdir, stat, realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
-import {createApplicationSnapshot, validateApplicationSnapshot} from '../overlay/scratch-gui/src/lib/bw-app/source.js';
+import {applicationSha256, createApplicationSnapshot, validateApplicationSnapshot} from '../overlay/scratch-gui/src/lib/bw-app/source.js';
 import {createApplicationDescriptor, validateApplicationDescriptor, validateBuildReceipt}
     from '../overlay/scratch-gui/src/lib/bw-app/contract.js';
 import {inspectApplicationArtifact} from '../overlay/scratch-gui/src/lib/bw-app/artifact.js';
@@ -17,6 +17,7 @@ const HELP = `Brickwright application contracts and builds
   brickwright app snapshot CODE-DOCUMENT.json --kind authored [--assets DIRECTORY] [--out SOURCE.json]
   brickwright app describe SOURCE.json --config PROFILE.json [--out DESCRIPTOR.json]
   brickwright app build SOURCE.json --descriptor DESCRIPTOR.json --provider arcade-linux-x86_64-experimental --out APP-DIRECTORY
+  brickwright app desktop APP-DIRECTORY --out EXISTING-LAUNCHER-DIRECTORY
   brickwright app inspect PROGRAM [--out INSPECTION.json]
   brickwright app verify RECEIPT.json --descriptor DESCRIPTOR.json --snapshot SOURCE.json --root APP-DIRECTORY
 
@@ -29,8 +30,12 @@ It returns a new application directory with an ELF, archive and bound receipts.
 Progress is JSON on stderr; the final result or refusal is JSON on stdout.
 The provider admits a bounded authored JavaScript/Arcade document, not Blocks,
 pseudocode or a general JavaScript application. It does not execute the result.
+Desktop verifies a delivered Linux Arcade app and writes a new .desktop file
+outside the app. Generate it after relocation; it points to the actual ELF.
 Verify checks source identities, provider declarations, artifact formats and
-bytes. It does not execute programs or independently qualify a provider's
+bytes. On POSIX hosts, Linux/macOS/iOS executable program files also need owner
+execute permission. Permission results explicitly identify unsupported hosts.
+Verify does not execute programs or independently qualify a provider's
 execution, signing or platform claims.
 `;
 const JSON_LIMIT = 8 * 1024 * 1024;
@@ -134,10 +139,11 @@ function parseArguments (argv) {
         snapshot: ['kind', 'assets', 'out'],
         describe: ['config', 'out'],
         build: ['descriptor', 'provider', 'out'],
+        desktop: ['out'],
         inspect: ['out'],
         verify: ['descriptor', 'snapshot', 'root']
     };
-    if (!Object.hasOwn(allowed, command || '')) throw problem('app-usage', 'Choose snapshot, describe, build, inspect or verify.');
+    if (!Object.hasOwn(allowed, command || '')) throw problem('app-usage', 'Choose snapshot, describe, build, desktop, inspect or verify.');
     const options = Object.create(null);
     const positional = [];
     for (let index = 0; index < rest.length; index++) {
@@ -177,6 +183,10 @@ async function receiptFiles (receipt, directory) {
     const root = await realpath(directory);
     const files = Object.create(null);
     const diagnostics = [];
+    const executablePermissions = [];
+    const executableFormat = {linux: 'elf', macos: 'mach-o', ios: 'mach-o'}[receipt?.target?.os];
+    const executablePaths = new Set(executableFormat && executableFormat === receipt.target.format &&
+        Array.isArray(receipt.outputs) ? receipt.outputs.filter(entry => entry?.role === 'program').map(entry => entry.path) : []);
     let total = 0;
     const entries = ['outputs', 'sourceMaps'].flatMap(key =>
         Array.isArray(receipt?.[key]) ? receipt[key] : []);
@@ -200,11 +210,70 @@ async function receiptFiles (receipt, directory) {
             const bytes = await boundedRead(filename, ARTIFACT_LIMIT - total);
             total += bytes.byteLength;
             files[name] = bytes;
+            if (executablePaths.has(name)) {
+                if (process.platform === 'win32') {
+                    executablePermissions.push({path: name, requirement: 'owner-execute', status: 'unsupported-host'});
+                } else {
+                    // The recipient normally owns a copied or extracted app.
+                    // Other/group execute alone cannot make that owner's file
+                    // runnable, so require S_IXUSR rather than any execute bit.
+                    const info = await stat(filename);
+                    const mode = (info.mode & 0o7777).toString(8).padStart(4, '0');
+                    const passed = Boolean(info.mode & 0o100);
+                    executablePermissions.push({path: name, requirement: 'owner-execute', status: 'checked', mode, passed});
+                    if (!passed) diagnostics.push({code: 'app-artifact-mode',
+                        message: `Executable program ${name} needs owner-execute permission; its mode is ${mode}.`, path: name});
+                }
+            }
         } catch (error) {
             diagnostics.push(...(error.diagnostics || [{code: 'app-artifact-read', message: error.message, path: name}]));
         }
     }
-    return {files, diagnostics};
+    return {files, diagnostics, executablePermissions};
+}
+
+async function checkDelivery (receiptPath, descriptorPath, snapshotPath, root) {
+    const [receipt, descriptor, snapshot] = await Promise.all([
+        readJson(receiptPath), readJson(descriptorPath), readJson(snapshotPath)
+    ]);
+    const diagnostics = await validateApplicationSnapshot(snapshot);
+    diagnostics.push(...await validateApplicationDescriptor(descriptor, {snapshot}));
+    const {files, diagnostics: fileIssues, executablePermissions} = await receiptFiles(receipt, root);
+    diagnostics.push(...fileIssues, ...await validateBuildReceipt(receipt, {descriptor, snapshot, files}));
+    return {receipt, descriptor, snapshot, diagnostics, files, executablePermissions};
+}
+
+async function desktopEntry (input, directory) {
+    if (!directory) throw problem('app-usage', 'desktop requires --out EXISTING-LAUNCHER-DIRECTORY.');
+    const [root, out] = await Promise.all([realpath(input), realpath(directory).catch(error => {
+        if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw error;
+        throw problem('app-desktop-output', 'Choose an existing directory outside the application.', directory);
+    })]);
+    if (contained(root, out) || !(await stat(out)).isDirectory()) {
+        throw problem('app-desktop-output', 'Choose an existing directory outside the application.', directory);
+    }
+    const records = await checkDelivery(path.join(root, 'receipt.json'), path.join(root, 'descriptor.json'),
+        path.join(root, 'source.json'), root);
+    if (records.diagnostics.length) throw refusal(records.diagnostics);
+    const {linuxArcadeDesktopEntry} = await import('./native-app-linux.mjs');
+    const {filename, program, contents} = await linuxArcadeDesktopEntry(root, records);
+    const output = path.join(out, filename);
+    const sha256 = await applicationSha256(contents);
+    // Publish a complete entry with no opportunity to overwrite an existing
+    // file (including a symlink) or an entry written by a concurrent caller.
+    const temporary = path.join(out, `.bw-app-${randomUUID()}.tmp`);
+    const handle = await open(temporary, 'wx', 0o600);
+    try {
+        try {
+            await handle.writeFile(contents);
+            await handle.chmod(0o644);
+        } finally { await handle.close(); }
+        await link(temporary, output);
+    } catch (error) {
+        if (error.code === 'EEXIST') throw problem('app-output-exists', 'A launcher already exists at this path.', output);
+        throw error;
+    } finally { await rm(temporary, {force: true}); }
+    return {ok: true, output, program, receiptSha256: records.receipt.receiptSha256, sha256};
 }
 
 export async function nativeAppCli (argv) {
@@ -264,21 +333,18 @@ export async function nativeAppCli (argv) {
                 process.removeListener('SIGINT', cancel);
                 process.removeListener('SIGTERM', cancel);
             }
+        } else if (command === 'desktop') {
+            process.stdout.write(JSON.stringify(await desktopEntry(input, options.out), null, 2) + '\n');
         } else if (command === 'inspect') {
             await emit(inspectApplicationArtifact(await boundedRead(input, ARTIFACT_LIMIT)), options.out, [input]);
         } else {
             if (!options.descriptor || !options.snapshot || !options.root) {
                 throw problem('app-usage', 'verify requires --descriptor, --snapshot and --root.');
             }
-            const [receipt, descriptor, snapshot] = await Promise.all([
-                readJson(input), readJson(options.descriptor), readJson(options.snapshot)
-            ]);
-            const diagnostics = await validateApplicationSnapshot(snapshot);
-            diagnostics.push(...await validateApplicationDescriptor(descriptor, {snapshot}));
-            const result = await receiptFiles(receipt, options.root);
-            diagnostics.push(...result.diagnostics, ...await validateBuildReceipt(receipt, {descriptor, snapshot, files: result.files}));
+            const result = await checkDelivery(input, options.descriptor, options.snapshot, options.root);
+            const {diagnostics} = result;
             process.stdout.write(JSON.stringify({ok: diagnostics.length === 0, diagnostics,
-                checkedFiles: Object.keys(result.files).sort()}, null, 2) + '\n');
+                checkedFiles: Object.keys(result.files).sort(), executablePermissions: result.executablePermissions}, null, 2) + '\n');
             return diagnostics.length ? 2 : 0;
         }
         return 0;

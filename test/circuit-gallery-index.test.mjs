@@ -107,3 +107,21 @@ test('a malformed Circuit Gallery index is reported and the next open retries it
         assert.equal(requests, 2);
     }
 });
+
+test('Circuit Gallery skips malformed and duplicate rows and retries a synchronous fetch failure', async () => {
+    const first = {id: 'blink', title: 'First'};
+    const second = {id: 'button', title: 'Second'};
+    let requests = 0;
+    const loadExamples = new Function('fetch', 'pt', `return async function () ${body}`)(() => {
+        if (++requests === 1) throw new Error('Fetcher unavailable');
+        return {ok: true, json: async () => [null, first, {id: 'blink'}, {id: 42}, {id: ''}, {id: 'bad', devices: {}}, second]};
+    }, (_locale, key, {message}) => `${key}: ${message}`);
+    const host = {props: {locale: 'en'}, state: {}, _markReactUpdate () {}, setState (update) {
+        Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
+    }};
+
+    assert.equal(await loadExamples.call(host), null);
+    assert.match(host.state.examplesError, /Fetcher unavailable/);
+    assert.deepEqual(await loadExamples.call(host), [first, second]);
+    assert.equal(host.state.examplesError, null);
+});

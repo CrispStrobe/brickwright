@@ -1,0 +1,245 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "stm32",
+      "kind": "stm32f030",
+      "x": 160,
+      "y": 180,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "pa0",
+        "pa1",
+        "pa2",
+        "pa3",
+        "pa4",
+        "pa5",
+        "pa6",
+        "vcc2",
+        "pa9"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 480,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 635,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "bmp",
+      "kind": "bmp280",
+      "x": 675,
+      "y": 230,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "csb",
+        "sdo"
+      ],
+      "params": {
+        "temperature": -12.5,
+        "pressure": 98760
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "stm32-pa0-pullScl-b",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "stm32-pa1-pullSda-b",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "GND-gnd-stm32-vss",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vss"
+      },
+      "color": "black"
+    },
+    {
+      "id": "VCC-vcc-stm32-vdd",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdd"
+      },
+      "color": "red"
+    },
+    {
+      "id": "VCC-vcc-bmp-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-bmp-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "stm32-pa0-bmp-scl",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa0"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "stm32-pa1-bmp-sda",
+      "from": {
+        "part": "stm32",
+        "terminal": "pa1"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "VCC-vcc-stm32-vdda",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "stm32",
+        "terminal": "vdda"
+      },
+      "color": "red"
+    },
+    {
+      "id": "VCC-vcc-bmp-csb",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "csb"
+      }
+    },
+    {
+      "id": "VCC-vcc-bmp-sdo",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "sdo"
+      }
+    }
+  ]
+}

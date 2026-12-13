@@ -1,0 +1,199 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 150,
+      "y": 240,
+      "terminals": [
+        "3v_l",
+        "gnd_l",
+        "p0",
+        "p1"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 480,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 635,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "oled",
+      "kind": "ssd1306",
+      "x": 660,
+      "y": 240,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "mcu-pa0-pullScl-b",
+      "from": {
+        "part": "mcu",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-pa1-pullSda-b",
+      "from": {
+        "part": "mcu",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "GND-gnd-mcu-vss",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      },
+      "color": "black"
+    },
+    {
+      "id": "VCC-vcc-mcu-vdd",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "3v_l"
+      },
+      "color": "red"
+    },
+    {
+      "id": "VCC-vcc-oled-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "GND-gnd-oled-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "mcu-pa0-oled-scl",
+      "from": {
+        "part": "mcu",
+        "terminal": "p0"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "mcu-pa1-oled-sda",
+      "from": {
+        "part": "mcu",
+        "terminal": "p1"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "sda"
+      },
+      "color": "green"
+    }
+  ]
+}

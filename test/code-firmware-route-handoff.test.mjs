@@ -234,9 +234,10 @@ test('an obsolete micro:bit debug compile cannot open the simulator; its replace
 function paneFixture () {
     const source = read('microbit-sim-pane');
     const methods = source.slice(source.indexOf('    _onCodeRunRouteChange ({detail})'), source.indexOf('    /**\n     * Wire conditional'));
+    const isSimDevice = source.slice(source.indexOf('const isSimDevice ='), source.indexOf('const simulatorDevice ='));
     const window = {};
     const Pane = new Function('window', 'SIM_URL', 'SIM_DEBUG_URL', 'readSensors', 'usesMicrobitSensors',
-        `return class {${methods}}`)(window, 'plain', 'trace', () => ({}), usesMicrobitSensors);
+        `${isSimDevice} return class {${methods}}`)(window, 'plain', 'trace', () => ({}), usesMicrobitSensors);
     const pane = new Pane();
     const posts = [];
     const frame = {postMessage: message => posts.push(message)};
@@ -245,8 +246,12 @@ function paneFixture () {
     Object.assign(pane, {
         props: {vm: {runtime: {bwCodeRunRoute: codeRoute}}},
         _iframeRef: {current: {contentWindow: frame}},
+        _device: 'microbit',
+        _simUrl: 'plain',
         _dbg: {stop () { stopped++; }, beginTrace () {}, feedSerial: () => assert.fail('stale serial output')},
         _wireConditions () {},
+        _releaseIdeDebug () {},
+        _registerIdeDebug () {},
         state: {simReady: false, simUrl: 'plain', frameId: 0},
         setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); }
     });
@@ -275,12 +280,12 @@ test('a micro:bit flash queued for a different simulator page waits for its own 
     f.pane.state.simReady = true;
     f.pane._handleFlash({code: script, codeRoute: f.codeRoute, trace: true, autostart: true});
     f.send('ready');
-    assert.deepEqual(f.posts, []);
+    assert.deepEqual(f.posts, [{kind: 'stop'}]);
     const newFrame = {postMessage: message => f.posts.push(message)};
     f.pane._iframeRef.current = {contentWindow: newFrame};
     f.send('ready', newFrame);
-    assert.equal(f.posts[0].kind, 'flash');
-    assert.equal(new TextDecoder().decode(f.posts[0].filesystem['main.py']), script);
+    assert.equal(f.posts[1].kind, 'flash');
+    assert.equal(new TextDecoder().decode(f.posts[1].filesystem['main.py']), script);
     assert.equal(f.pane._pendingCode, null);
 });
 

@@ -17,6 +17,7 @@
   "lego-spike-roundtrip.test.mjs",
   "linux-terminal-ui.test.mjs",
   "machine-route-qualification.test.mjs",
+  "makecode-runtime-selection.test.mjs",
   "microtronic-workbench-handoff.test.mjs",
   "no-tracked-package-examples.test.mjs",
   "optional-toolchain-cache-retention.test.mjs",

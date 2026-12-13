@@ -6,6 +6,7 @@ import {applicationSha256, canonicalApplicationJson, createApplicationSnapshot}
 import {ApplicationContractError, createApplicationDescriptor, createBuildReceipt,
     validateApplicationDescriptor, validateBuildReceipt}
     from '../overlay/scratch-gui/src/lib/bw-app/contract.js';
+import {elfFixture} from './fixtures/native-app/elf.mjs';
 
 const wasm = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0,
     1, 5, 1, 0x60, 0, 1, 0x7f, 3, 2, 1, 0, 7, 7, 1, 3, 102, 111, 111, 0, 0,
@@ -169,6 +170,46 @@ test('receipt fields cannot substitute for missing, altered or renamed artifact 
     const damaged = clone(receipt);
     damaged.hostAbi = 'different-host-v2';
     assert.ok(codes(await validateBuildReceipt(damaged, {descriptor, files})).includes('receipt-digest'));
+});
+
+test('native ELF program receipts refuse an unexecutable entry even after correct output and receipt rehashing', async () => {
+    const {snapshot} = await fixture();
+    const descriptor = await createApplicationDescriptor({snapshot, ...config(), execution: 'native-aot',
+        target: {os: 'linux', arch: 'x86_64', format: 'elf', packageFormat: 'directory'}});
+    const input = receiptInput(descriptor);
+    input.outputs = [{path: 'app.elf', role: 'program', execution: 'native-aot'}];
+    const files = {'app.elf': elfFixture(), 'app.map.json': '{}'};
+    const receipt = await createBuildReceipt(input, {files});
+    assert.deepEqual(await validateBuildReceipt(receipt, {descriptor, files}), []);
+    for (const damaged of [
+        elfFixture({segments: [{type: 1, flags: 4, address: 0x1000n, bytes: Uint8Array.of(0xc3)}]}),
+        elfFixture({entry: 0xfffn}),
+        elfFixture({entry: 0x1001n,
+            segments: [{type: 1, flags: 5, address: 0x1000n, memorySize: 8n, bytes: Uint8Array.of(0xc3)}]})
+    ]) {
+        const supplied = {...files, 'app.elf': damaged};
+        await rejected(createBuildReceipt(input, {files: supplied}), 'artifact-entry');
+        const rewritten = clone(receipt);
+        rewritten.outputs[0].bytes = damaged.length;
+        rewritten.outputs[0].sha256 = await applicationSha256(damaged);
+        await resign(rewritten, 'receiptSha256');
+        assert.deepEqual(codes(await validateBuildReceipt(rewritten, {descriptor, files: supplied})), ['artifact-entry']);
+    }
+    assert.deepEqual(await validateBuildReceipt(receipt, {descriptor, files}), [], 'Unchanged valid bytes still verify.');
+});
+
+test('Android shared-library receipts and bare ELF object inspection keep their distinct roles', async () => {
+    const {snapshot} = await fixture();
+    const descriptor = await createApplicationDescriptor({snapshot, ...config(), execution: 'native-aot',
+        target: {os: 'android', arch: 'aarch64', format: 'elf', packageFormat: 'apk'}});
+    const input = receiptInput(descriptor);
+    input.outputs = [{path: 'libapp.so', role: 'program', execution: 'native-aot'}];
+    const files = {'libapp.so': elfFixture({machine: 183, type: 3, entry: 0n,
+        segments: [{type: 1, flags: 4, address: 0x1000n, bytes: Uint8Array.of(0)}]}), 'app.map.json': '{}'};
+    const receipt = await createBuildReceipt(input, {files});
+    assert.deepEqual(await validateBuildReceipt(receipt, {descriptor, files}), []);
+    const object = elfFixture({machine: 183, type: 1, entry: 0n, segments: []});
+    await rejected(createBuildReceipt(input, {files: {...files, 'libapp.so': object}}), 'artifact-unlinked');
 });
 
 test('executed, packaged and signed claims need their own returned evidence', async () => {

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
+import {selectPort} from '../overlay/scratch-gui/src/lib/pico-tauri-transport.js';
 import {readPseudocodeImporterSource} from '../scripts/lib/pseudocode-importer-source.mjs';
 
 const source = readPseudocodeImporterSource();
@@ -52,7 +53,7 @@ function fixture ({lang, device = 'pico', code, state = {}, modules = {}, bindin
     editor.state = {lang, libraryTarget: device, buffers: {[lang]: code}, ...state};
     editor.activeCode = () => editor.state.buffers[editor.state.lang];
     editor.picoBasicHardwareText = key => key;
-    editor.L = {deployPicoDone: 'Deployed', deployPicoFail: String, flashCompiling: 'Compiling',
+    editor.L = {usbSerialChoosePort: 'Choose a USB device', deployPicoDone: 'Deployed', deployPicoFail: String, flashCompiling: 'Compiling',
         deployPicoUf2Done: 'UF2 saved', deployPicoUf2Fail: String, spikeUsbProbing: 'Probing',
         spikeUsbRunning: 'Running', spikeUsbFail: String, spikeUsbDone: String};
     editor.setState = update => {
@@ -339,3 +340,25 @@ for (const firmware of [false, true]) {
         assert.equal(editor.state.busy, false);
     });
 }
+
+test('the physical Pico route prompts for multiple Raspberry Pi USB ports and opens only the selection', async () => {
+    const calls = [];
+    const {editor} = fixture({lang: 'python', code: 'print(3)', state: {pythonRunProfile: 'pico-usb'},
+        bindings: {promptAsync: async label => {
+            assert.equal(label, 'Choose a USB device\n1. Pico 1\n2. Pico 2');
+            return '2';
+        }},
+        modules: {
+            'pico-tauri-transport.js': {available: () => true, selectPort,
+                listPorts: async vendor => { calls.push(['list', vendor]); return ['Pico 1', 'Pico 2']; },
+                openTransport: async (path, baud, {usbVendorId}) => {
+                    calls.push(['open', path, usbVendorId]);
+                    return {close: async () => calls.push(['close'])};
+                }},
+            'pico-repl.js': {createPicoRepl: () => ({deployMainPy: async source => calls.push(['deploy', source])})}
+        }});
+    await editor.deployToPico(editor.activeCode());
+    assert.deepEqual(calls, [
+        ['list', 0x2e8a], ['open', 'Pico 2', 0x2e8a], ['deploy', 'print(3)'], ['close']
+    ]);
+});

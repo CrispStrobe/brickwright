@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {findCircuitGalleryExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
+import {openNativeCrispLibExample, verifyCircuitGalleryMotorPhases} from './lib/circuit-gallery-example.mjs';
 
 const [url, ...requested] = process.argv.slice(2);
 assert.ok(url, 'Usage: node scripts/verify-crisplib-stc89-gallery.mjs APP_URL [CONSUMER ...]');
@@ -19,15 +19,7 @@ try {
         for (const [part, label] of [['button-led', 'button and LED'], ['l293d', 'L293D motor control']]) {
             const id = `crisplib-stc89-${part}-${language}`;
             const name = `CrispLib STC89 ${label} · ${consumers[language]}`;
-            const card = await findCircuitGalleryExample(page, id, name);
-            const artwork = page.locator(`[data-example-id="${id}"] [data-example-artwork]`);
-            await artwork.scrollIntoViewIfNeeded();
-            await page.waitForFunction(example => {
-                const img = document.querySelector(`[data-example-id="${example}"] [data-example-artwork]`);
-                return img?.complete && img.naturalWidth > 0;
-            }, id);
-            await card.click();
-            await page.getByRole('dialog').getByRole('button', {name: 'OK', exact: true}).click();
+            await openNativeCrispLibExample(page, id, 'stc89c52rc');
             await page.waitForFunction(({language, expected}) => {
                 const pending = window.__bwPendingMedia;
                 const firmware = pending?.detail?.firmware;

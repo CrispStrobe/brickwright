@@ -8,7 +8,8 @@
 enum arcade_sprite_flag {
     ARCADE_INVISIBLE = 1u << 0,
     ARCADE_GHOST_THROUGH_SPRITES = 1u << 1,
-    ARCADE_RELATIVE_TO_CAMERA = 1u << 2
+    ARCADE_RELATIVE_TO_CAMERA = 1u << 2,
+    ARCADE_GHOST_THROUGH_WALLS = 1u << 3
 };
 
 enum arcade_alignment {
@@ -24,6 +25,7 @@ struct arcade_tilemap {
     int width, height, size;
     const unsigned char *cells;
     const struct arcade_tile_image *images;
+    const unsigned char *walls;
 };
 
 void game_set_tilemap(const struct arcade_tilemap *map);
@@ -42,16 +44,38 @@ void game_image(unsigned slot, int width, int height, const unsigned char *pixel
 bool game_overlaps(unsigned first, unsigned second);
 void game_observe_overlap(unsigned first, unsigned second);
 bool game_overlap_ready(void);
-void game_position(unsigned slot, int x, int y);
-void game_move(unsigned slot, int dx, int dy);
+enum arcade_rounding { ARCADE_FLOOR, ARCADE_CEIL, ARCADE_ROUND };
+int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding);
+int32_t game_sprite_size(unsigned slot, bool horizontal);
+void game_position(unsigned slot, int32_t x, int32_t y);
+void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate);
+void game_move(unsigned slot, int64_t dx, int64_t dy);
 void game_tone(int hz, int milliseconds);
+uint64_t game_runtime_ms(void);
 
 void arcade_start(void);
 void arcade_tick(uint64_t millis);
 void arcade_observe_overlap(void);
 void arcade_overlap(void);
+void arcade_hit_wall(unsigned slot, int32_t wall_column, int32_t wall_row);
+enum arcade_button {
+    ARCADE_BUTTON_LEFT, ARCADE_BUTTON_RIGHT, ARCADE_BUTTON_A,
+    ARCADE_BUTTON_UP, ARCADE_BUTTON_DOWN, ARCADE_BUTTON_B, ARCADE_BUTTON_COUNT
+};
+
+bool game_button_pressed(enum arcade_button button);
+
 void arcade_left(void);
+void arcade_left_released(void);
 void arcade_right(void);
+void arcade_right_released(void);
 void arcade_a(void);
+void arcade_a_released(void);
+void arcade_up(void);
+void arcade_up_released(void);
+void arcade_down(void);
+void arcade_down_released(void);
+void arcade_b(void);
+void arcade_b_released(void);
 
 #endif

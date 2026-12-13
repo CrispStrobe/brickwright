@@ -58,18 +58,27 @@ export function inspectApplicationArtifact (input) {
         if (count === 0xffff) fail('artifact-header', 'Extended ELF program counts are not supported by this contract.');
         if (count && entrySize !== (bits === 64 ? 56 : 32)) fail('artifact-header', 'Invalid ELF program entry size.');
         need(phoff, count * entrySize, 'ELF program table');
+        const addressWord = offset => bits === 64 ? view.getBigUint64(offset, little) : BigInt(view.getUint32(offset, little));
+        const addressLimit = 1n << BigInt(bits);
+        // ARM32 encodes Thumb state in entry bit 0; it is not part of the address.
+        const entry = arch === 'arm32' ? addressWord(24) & ~1n : addressWord(24);
         let load = false;
         let executable = type === 2;
+        let executableEntry = false;
         for (let index = 0; index < count; index++) {
             const offset = phoff + index * entrySize;
             const segment = view.getUint32(offset, little);
             const fileOffset = bits === 64 ? number64(offset + 8, little, 'ELF segment offset') : view.getUint32(offset + 4, little);
             const fileSize = bits === 64 ? number64(offset + 32, little, 'ELF segment size') : view.getUint32(offset + 16, little);
-            const memorySize = bits === 64 ? number64(offset + 40, little, 'ELF memory size') : view.getUint32(offset + 20, little);
+            const memorySize = addressWord(offset + (bits === 64 ? 40 : 20));
             need(fileOffset, fileSize, 'ELF segment');
             if (segment === 1) {
-                if (memorySize < fileSize) fail('artifact-header', 'ELF load segment is smaller than its file data.');
+                const address = addressWord(offset + (bits === 64 ? 16 : 8));
+                const flags = view.getUint32(offset + (bits === 64 ? 4 : 24), little);
+                if (memorySize < BigInt(fileSize)) fail('artifact-header', 'ELF load segment is smaller than its file data.');
+                if (address + memorySize > addressLimit) fail('artifact-range', 'ELF load segment exceeds its address space.');
                 load ||= fileSize > 0;
+                executableEntry ||= Boolean(flags & 1) && entry >= address && entry - address < BigInt(fileSize);
             }
             if (segment === 3) executable = true; // PT_INTERP identifies a dynamically linked executable.
             if (segment === 2) { // A static PIE can have no PT_INTERP; DF_1_PIE records its role.
@@ -83,6 +92,12 @@ export function inspectApplicationArtifact (input) {
             }
         }
         if (type !== 1 && !load) fail('artifact-header', 'Linked ELF has no file-backed load segment.');
+        // Shared libraries need no process entry. For executable roles, require
+        // an entry in actual executable file data, not a zero-filled memory tail.
+        // This structural check does not establish OS or dependency compatibility.
+        if (type !== 1 && executable && !executableEntry) {
+            fail('artifact-entry', 'ELF executable entry is outside every file-backed executable load segment.');
+        }
         return result('elf', arch, type === 1 ? 'object' : executable ? 'executable' : 'shared-library', bits);
     }
 

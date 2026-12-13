@@ -57,7 +57,7 @@ jobs:
       - name: Install Linux compilation and SDL headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential binutils pkg-config libsdl2-dev
+          sudo apt-get install -y --no-install-recommends build-essential binutils pkg-config libsdl2-dev desktop-file-utils libglib2.0-bin python3
       - name: Install the exact TypeScript package from the existing GUI lock
         env:
           NATIVE_AOT_TOOLS: ${{ runner.temp }}/native-aot-tools

@@ -1,5 +1,35 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {circuitGalleryExample} from '../../overlay/scratch-gui/src/lib/example-bench.js';
+import {crispLibExampleGallery} from '../../overlay/scratch-gui/src/lib/crisplib-example-gallery.js';
+import {crispLibCircuitExamples} from '../../overlay/scratch-gui/src/lib/code-example-stage.js';
+
+let crispLibGallery;
+export async function openNativeCrispLibExample (page, entryId, device) {
+    crispLibGallery ??= readFile(new URL('../../overlay/scratch-gui/native-examples/index.json', import.meta.url), 'utf8')
+        .then(index => crispLibExampleGallery(JSON.parse(index).map(circuitGalleryExample).filter(Boolean),
+            crispLibCircuitExamples()));
+    const cards = await crispLibGallery;
+    const card = cards.find(item => item.variants?.some(variant => variant.nativeByDevice?.[device]?.id === entryId));
+    assert.ok(card, `Missing ${entryId} for ${device}`);
+    const variant = card.variants.find(item => item.nativeByDevice[device]?.id === entryId);
+    const title = await findCircuitGalleryExample(page, card.id, card.title.en);
+    const artwork = page.locator(`[data-example-id=${JSON.stringify(card.id)}]:visible [data-example-artwork]`);
+    await artwork.scrollIntoViewIfNeeded();
+    await page.waitForFunction(id => {
+        const image = document.querySelector(`[data-example-id=${JSON.stringify(id)}] [data-example-artwork]`);
+        return image?.complete && image.naturalWidth > 0;
+    }, card.id);
+    await title.click();
+    const dialog = page.getByRole('dialog', {name: `Open “${card.title.en}”?`});
+    if (card.devices.length > 1) await dialog.getByLabel('Chip', {exact: true}).selectOption(device);
+    else assert.equal(card.authored, device);
+    await dialog.getByLabel('Language').selectOption({label: variant.label});
+    await dialog.getByRole('button', {name: 'OK', exact: true}).click();
+}
+
 /** Find an exact example in the Circuit gallery, including compact toolbars. */
 export async function findCircuitGalleryExample(page, id, title) {
     await page.getByRole('tab', {name: 'Circuit', exact: true}).click();

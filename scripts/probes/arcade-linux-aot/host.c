@@ -9,14 +9,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = 48000 };
+enum { WIDTH = 160, HEIGHT = 120, AUDIO_RATE = 48000, FRAME_PERIOD_MS = 20 };
 
 static const uint32_t palette[] = {
     0x000000, 0xffffff, 0xff2121, 0xff93c4, 0xff8135, 0xfff609, 0x249ca3, 0x78dc52,
     0x003fad, 0x87f2ff, 0x8e2ec4, 0xa4839f, 0x5c406c, 0xe5cdc4, 0x91463d, 0x000000
 };
 
-enum { MAX_SPRITES = 8, MAX_LAYERS = 4, POSITION_LIMIT = 8388600, TILEMAP_Z = -1 };
+enum { MAX_SPRITES = 8, MAX_LAYERS = 4, POSITION_LIMIT = 8388600, TILEMAP_Z = -1, WALL_STEP = 4 };
 
 static struct arcade_sprite {
     int width, height;
@@ -27,7 +27,7 @@ static struct arcade_sprite {
     uint64_t generation;
     int32_t z;
     unsigned flags;
-    bool alive;
+    bool alive, clipping;
 } sprites[MAX_SPRITES];
 // Each live slot occurs once, ordered by when its current sprite was created.
 static unsigned creation_order[MAX_SPRITES], draw_count;
@@ -59,6 +59,7 @@ static int current_tile_size = 16;
 static SDL_AudioDeviceID audio;
 static unsigned tone_count, last_samples, last_crossings, last_peak;
 static int last_hz;
+static uint64_t frame_millis;
 
 static void fail(const char *action) {
     fprintf(stderr, "%s: %s\n", action, SDL_GetError());
@@ -263,22 +264,151 @@ bool game_overlap_ready(void) {
         first->generation == overlap_event.first_generation && second->generation == overlap_event.second_generation;
 }
 
-void game_position(unsigned slot, int x, int y) {
-    sprites[slot].x2 = 2 * (int64_t)x;
-    sprites[slot].y2 = 2 * (int64_t)y;
+struct wall_bounds {
+    int left, top, right, bottom;
+};
+
+static struct wall_bounds ink_bounds(const struct arcade_sprite *sprite) {
+    return (struct wall_bounds){sprite->ink_left, sprite->ink_top,
+        sprite->ink_right < 0 ? 0 : sprite->ink_right, sprite->ink_bottom < 0 ? 0 : sprite->ink_bottom};
 }
 
-void game_move(unsigned slot, int dx, int dy) {
+static bool outside_tilemap(const struct arcade_tilemap *map, int64_t column, int64_t row) {
+    return column < 0 || column >= map->width || row < 0 || row >= map->height;
+}
+
+static bool map_wall(const struct arcade_tilemap *map, int64_t column, int64_t row) {
+    return outside_tilemap(map, column, row) || (map->walls && map->walls[row * map->width + column]);
+}
+
+static bool is_on_wall(const struct arcade_sprite *sprite, const struct arcade_tilemap *map) {
+    const struct wall_bounds ink = ink_bounds(sprite);
+    const int64_t x = sprite->x2 - sprite->width, y = sprite->y2 - sprite->height;
+    const int span = 2 * map->size;
+    const int64_t end_x = floor_divide(x + 2 * ink.right, span), end_y = floor_divide(y + 2 * ink.bottom, span);
+    for (int64_t column = floor_divide(x + 2 * ink.left, span); column <= end_x; column++) {
+        for (int64_t row = floor_divide(y + 2 * ink.top, span); row <= end_y; row++) {
+            if (map_wall(map, column, row)) return true;
+        }
+    }
+    return false;
+}
+
+static int64_t round_wall_coordinate(int64_t twice) {
+    // PXT Fx.toInt rounds to the nearest pixel with half values toward positive infinity.
+    return floor_divide(twice + 1, 2);
+}
+
+static bool resolve_clipping(struct arcade_sprite *sprite, const struct arcade_tilemap *map) {
+    if (sprite->flags & ARCADE_GHOST_THROUGH_WALLS) return false;
+    const struct wall_bounds ink = ink_bounds(sprite);
+    const int64_t x = sprite->x2 - sprite->width, y = sprite->y2 - sprite->height;
+    const int64_t left = round_wall_coordinate(x) + ink.left, right = round_wall_coordinate(x) + ink.right;
+    const int64_t top = round_wall_coordinate(y) + ink.top, bottom = round_wall_coordinate(y) + ink.bottom;
+    const int size = map->size;
+    const int64_t amounts[] = {
+        (bottom + 1) % size, (floor_divide(top, size) + 1) * size - top,
+        (right + 1) % size, (floor_divide(left, size) + 1) * size - left
+    };
+    for (unsigned direction = 0; direction < 4; direction++) {
+        if (amounts[direction] > WALL_STEP) continue;
+        int64_t *center = direction < 2 ? &sprite->y2 : &sprite->x2;
+        const int64_t old = *center;
+        *center += direction % 2 ? 2 * amounts[direction] : -2 * amounts[direction];
+        if (!is_on_wall(sprite, map)) return true;
+        *center = old;
+    }
+    return false;
+}
+
+static bool blocks_on_wall(const struct arcade_sprite *sprite) {
+    return sprite->alive && !sprite->clipping &&
+        !(sprite->flags & (ARCADE_GHOST_THROUGH_WALLS | ARCADE_RELATIVE_TO_CAMERA));
+}
+
+static void collide_axis(unsigned slot, const struct arcade_tilemap *map, struct wall_bounds ink,
+        bool horizontal, bool forward, int64_t other_delta) {
     struct arcade_sprite *sprite = &sprites[slot];
-    sprite->x2 += 2 * (int64_t)dx;
-    sprite->y2 += 2 * (int64_t)dy;
-    // Arcade stores sprite centers in 24.8 fixed point. Refuse movements
-    // outside this probe's guarded coordinate range instead of wrapping.
+    const int64_t x = sprite->x2 - sprite->width, y = sprite->y2 - sprite->height;
+    const int near = horizontal ? ink.left : ink.top, far = horizontal ? ink.right : ink.bottom;
+    const int span = 2 * map->size;
+
+    // Arcade checks a one-pixel leading edge and rounds the sample by half a pixel.
+    const int64_t edge = (horizontal ? x : y) + 2 * (forward ? far + 1 : near - 1);
+    const int64_t axis_cell = floor_divide(edge + 1, span);
+    const int64_t cross_start = (horizontal ? y + 2 * ink.top : x + 2 * ink.left) - other_delta;
+    const int64_t cross_end = (horizontal ? y + 2 * ink.bottom : x + 2 * ink.right) - other_delta;
+    bool seen[256] = {false};
+    // A sprite is at most 16 pixels across and the smallest tile is 4 pixels.
+    struct wall_hit {int32_t column, row;} hits[6];
+    unsigned count = 0;
+    for (int64_t p = cross_start; p < cross_end + span; p += span) {
+        const int64_t cross_cell = floor_divide(smaller64(p, cross_end) + 1, span);
+        const int64_t column = horizontal ? axis_cell : cross_cell;
+        const int64_t row = horizontal ? cross_cell : axis_cell;
+        if (!map_wall(map, column, row)) continue;
+        const unsigned tile = outside_tilemap(map, column, row) ? 0 : map->cells[row * map->width + column];
+        if (seen[tile]) continue;
+        seen[tile] = true;
+        hits[count++] = (struct wall_hit){(int32_t)column, (int32_t)row};
+    }
+    if (!count) return;
+    const int64_t start = forward ? axis_cell * map->size - far - 1 : (axis_cell + 1) * map->size - near;
+    if (horizontal) sprite->x2 = 2 * start + sprite->width;
+    else sprite->y2 = 2 * start + sprite->height;
+    for (unsigned i = 0; i < count && blocks_on_wall(sprite); i++) {
+        arcade_hit_wall(slot, hits[i].column, hits[i].row);
+    }
+}
+
+static void move_sprite(unsigned slot, int64_t x2, int64_t y2) {
     const int64_t limit = 2 * (int64_t)POSITION_LIMIT;
-    if (sprite->x2 < -limit || sprite->x2 > limit || sprite->y2 < -limit || sprite->y2 > limit) {
+    if (x2 < -limit || x2 > limit || y2 < -limit || y2 > limit) {
         SDL_SetError("Arcade coordinate is outside the guarded fixed-point range");
         fail("Move Arcade sprite");
     }
+    struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t dx = x2 - sprite->x2, dy = y2 - sprite->y2;
+    sprite->x2 = x2;
+    sprite->y2 = y2;
+    const struct arcade_tilemap *map = tilemap;
+    if (!map) return;
+    if (llabs(round_wall_coordinate(dx)) > WALL_STEP || llabs(round_wall_coordinate(dy)) > WALL_STEP) {
+        // Direct jumps only try to resolve clipping at the destination.
+        sprite->clipping = is_on_wall(sprite, map) && !resolve_clipping(sprite, map);
+        return;
+    }
+    if (sprite->clipping && !is_on_wall(sprite, map)) sprite->clipping = false;
+    if (!blocks_on_wall(sprite)) return;
+    const struct wall_bounds ink = ink_bounds(sprite);
+    if (dx) collide_axis(slot, map, ink, true, dx > 0, dy);
+    if (dy && blocks_on_wall(sprite)) collide_axis(slot, map, ink, false, dy > 0, 0);
+}
+
+int32_t game_sprite_center(unsigned slot, bool horizontal, enum arcade_rounding rounding) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t twice = horizontal ? sprite->x2 : sprite->y2;
+    if (rounding == ARCADE_CEIL) return (int32_t)-floor_divide(-twice, 2);
+    return (int32_t)floor_divide(twice + (rounding == ARCADE_ROUND), 2);
+}
+
+int32_t game_sprite_size(unsigned slot, bool horizontal) {
+    return horizontal ? sprites[slot].width : sprites[slot].height;
+}
+
+void game_position(unsigned slot, int32_t x, int32_t y) {
+    move_sprite(slot, 2 * (int64_t)x, 2 * (int64_t)y);
+}
+
+void game_set_axis(unsigned slot, bool horizontal, int32_t coordinate) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    const int64_t center = 2 * (int64_t)coordinate;
+    move_sprite(slot, horizontal ? center : sprite->x2, horizontal ? sprite->y2 : center);
+}
+
+void game_move(unsigned slot, int64_t dx, int64_t dy) {
+    const struct arcade_sprite *sprite = &sprites[slot];
+    move_sprite(slot, sprite->x2 + 2 * dx, sprite->y2 + 2 * dy);
 }
 
 void game_tone(int hz, int milliseconds) {
@@ -415,7 +545,18 @@ static void draw(SDL_Renderer *renderer) {
     if (draw_map) draw_tilemap(renderer);
 }
 
+uint64_t game_runtime_ms(void) {
+    return frame_millis;
+}
+
 static void update(SDL_Renderer *renderer, uint64_t millis) {
+    frame_millis = millis;
+    if (tilemap) {
+        for (unsigned index = 0; index < draw_count; index++) {
+            struct arcade_sprite *sprite = &sprites[creation_order[index]];
+            if (sprite->clipping && !is_on_wall(sprite, tilemap)) sprite->clipping = false;
+        }
+    }
     arcade_observe_overlap();
     arcade_tick(millis);
     update_camera();
@@ -426,31 +567,54 @@ static void update(SDL_Renderer *renderer, uint64_t millis) {
     arcade_overlap();
 }
 
+static const struct controller_button {
+    const char *name;
+    SDL_Keycode key;
+    void (*pressed)(void);
+    void (*released)(void);
+} buttons[ARCADE_BUTTON_COUNT] = {
+    [ARCADE_BUTTON_LEFT] = {"left", SDLK_LEFT, arcade_left, arcade_left_released},
+    [ARCADE_BUTTON_RIGHT] = {"right", SDLK_RIGHT, arcade_right, arcade_right_released},
+    [ARCADE_BUTTON_A] = {"a", SDLK_SPACE, arcade_a, arcade_a_released},
+    [ARCADE_BUTTON_UP] = {"up", SDLK_UP, arcade_up, arcade_up_released},
+    [ARCADE_BUTTON_DOWN] = {"down", SDLK_DOWN, arcade_down, arcade_down_released},
+    [ARCADE_BUTTON_B] = {"b", SDLK_x, arcade_b, arcade_b_released}
+};
+static bool held[ARCADE_BUTTON_COUNT];
+
+bool game_button_pressed(enum arcade_button button) {
+    return held[button];
+}
+
 static bool dispatch(void) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) return false;
-        if (event.type == SDL_KEYDOWN && !event.key.repeat) {
-            switch (event.key.keysym.sym) {
-                case SDLK_ESCAPE: return false;
-                case SDLK_LEFT: arcade_left(); break;
-                case SDLK_RIGHT: arcade_right(); break;
-                case SDLK_SPACE: arcade_a(); break;
-                default: break;
-            }
+        if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+            memset(held, 0, sizeof(held));
+        }
+        if (event.type != SDL_KEYDOWN && event.type != SDL_KEYUP) continue;
+        const bool down = event.type == SDL_KEYDOWN;
+        if (down && event.key.keysym.sym == SDLK_ESCAPE) return false;
+        for (unsigned index = 0; index < ARCADE_BUTTON_COUNT; index++) {
+            const struct controller_button *button = &buttons[index];
+            if (event.key.keysym.sym != button->key || held[index] == down || event.key.repeat) continue;
+            held[index] = down;
+            if (down) button->pressed();
+            else button->released();
+            break;
         }
     }
     return true;
 }
 
-static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis, SDL_Keycode key) {
-    if (key != SDLK_UNKNOWN) {
-        SDL_Event edge = {.type = SDL_KEYDOWN};
-        edge.key.keysym.sym = key;
-        if (SDL_PushEvent(&edge) != 1) fail("Queue probe key press");
-        edge.type = SDL_KEYUP;
-        if (SDL_PushEvent(&edge) != 1) fail("Queue probe key release");
-    }
+static void queue_probe_key(SDL_Keycode key, bool down) {
+    SDL_Event edge = {.type = down ? SDL_KEYDOWN : SDL_KEYUP};
+    edge.key.keysym.sym = key;
+    if (SDL_PushEvent(&edge) != 1) fail("Queue probe key edge");
+}
+
+static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned frame, uint64_t millis) {
     if (!dispatch()) fail("Probe window closed");
     update(renderer, millis);
     unsigned char rgb[WIDTH * HEIGHT * 3];
@@ -483,7 +647,7 @@ static void probe_frame(SDL_Renderer *renderer, const char *directory, unsigned 
 int main(int argc, char **argv) {
     const bool probe = argc >= 3 && strcmp(argv[1], "--probe") == 0;
     if (argc != 1 && !probe) {
-        fprintf(stderr, "Usage: %s [--probe output-directory [left|right|a|wait=MILLISECONDS ...]]\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--probe output-directory [BUTTON|+BUTTON|-BUTTON|wait=MILLISECONDS ...]]\n", argv[0]);
         return EXIT_FAILURE;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) fail("Initialize SDL");
@@ -502,38 +666,50 @@ int main(int argc, char **argv) {
     arcade_start();
     if (probe) {
         uint64_t millis = 0;
-        probe_frame(renderer, argv[2], 0, millis, SDLK_UNKNOWN);
+        probe_frame(renderer, argv[2], 0, millis);
         const SDL_Keycode defaults[] = {SDLK_RIGHT, SDLK_SPACE, SDLK_LEFT};
         if (argc == 3) {
-            for (unsigned index = 0; index < 3; index++) probe_frame(renderer, argv[2], index + 1, millis, defaults[index]);
+            for (unsigned index = 0; index < 3; index++) {
+                queue_probe_key(defaults[index], true);
+                queue_probe_key(defaults[index], false);
+                probe_frame(renderer, argv[2], index + 1, millis);
+            }
         }
         for (int index = 3; index < argc; index++) {
-            const char *button = argv[index];
-            SDL_Keycode key = SDLK_UNKNOWN;
-            if (strcmp(button, "left") == 0) key = SDLK_LEFT;
-            else if (strcmp(button, "right") == 0) key = SDLK_RIGHT;
-            else if (strcmp(button, "a") == 0) key = SDLK_SPACE;
-            else if (strncmp(button, "wait=", 5) == 0) {
-                const char *wait = button + 5;
+            const char *command = argv[index];
+            if (strncmp(command, "wait=", 5) == 0) {
+                const char *wait = command + 5;
                 const size_t digits = strspn(wait, "0123456789");
                 const unsigned long duration = digits > 0 && digits <= 5 && !wait[digits] ? strtoul(wait, NULL, 10) : 0;
                 if (!duration || duration > 60000) {
-                    SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", button);
+                    SDL_SetError("Expected a wait of 1 to 60000 milliseconds; received %s", command);
                     fail("Read Arcade probe input");
                 }
                 millis += duration;
             } else {
-                SDL_SetError("Expected left, right, a or wait=MILLISECONDS; received %s", button);
-                fail("Read Arcade probe input");
+                const bool down = command[0] == '+';
+                const bool up = command[0] == '-';
+                const char *name = command + (down || up);
+                unsigned button = 0;
+                while (button < ARCADE_BUTTON_COUNT && strcmp(name, buttons[button].name) != 0) button++;
+                if (button == ARCADE_BUTTON_COUNT) {
+                    SDL_SetError("Expected an Arcade button or wait=MILLISECONDS; received %s", command);
+                    fail("Read Arcade probe input");
+                }
+                if (!up) queue_probe_key(buttons[button].key, true);
+                if (!down) queue_probe_key(buttons[button].key, false);
             }
-            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis, key);
+            probe_frame(renderer, argv[2], (unsigned)(index - 2), millis);
         }
+
     } else {
         const uint64_t start = SDL_GetTicks64();
         while (dispatch()) {
-            update(renderer, SDL_GetTicks64() - start);
+            const uint64_t frame_start = SDL_GetTicks64();
+            update(renderer, frame_start - start);
             SDL_RenderPresent(renderer);
-            SDL_Delay(16);
+            const uint64_t spent = SDL_GetTicks64() - frame_start;
+            SDL_Delay(spent < FRAME_PERIOD_MS ? (Uint32)(FRAME_PERIOD_MS - spent) : 1);
         }
     }
 

@@ -81,6 +81,44 @@ export async function validateLinuxArcadeRequest (snapshot, descriptor) {
     return issues;
 }
 
+/** Format an external launcher only after the CLI has verified all listed files. */
+export async function linuxArcadeDesktopEntry (root, {snapshot, descriptor, receipt, files}) {
+    if (process.platform !== 'linux' || process.arch !== 'x64') {
+        throw fail('app-desktop-host', 'Generate this launcher on the destination Linux x86-64 host.');
+    }
+    const issues = await validateLinuxArcadeRequest(snapshot, descriptor);
+    if (issues.length) throw new ApplicationContractError(issues);
+    const programs = receipt.outputs.filter(item => item.role === 'program');
+    const executable = 'arcade-app/arcade-probe';
+    if (!same(receipt.provider, LINUX_ARCADE_PROVIDER) || receipt.hostAbi !== LINUX_ARCADE_HOST_ABI ||
+        !receipt.stages.packaged || programs.length !== 1 || programs[0].path !== executable ||
+        !receipt.outputs.some(item => item.role === 'package' && item.path === 'application.tar.gz') ||
+        !payload.every(name => Object.hasOwn(files, `arcade-app/${name}`)) ||
+        !Buffer.from(snapshot.source.code).equals(files['arcade-app/source/game.ts'])) {
+        throw fail('app-desktop-provider', 'Use a complete application directory built by the Linux Arcade provider.');
+    }
+    const {id, name} = descriptor.app;
+    const filename = `${id}.desktop`;
+    if (!/^[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z][A-Za-z0-9-]*)+$/.test(id) || filename.length > 255 ||
+        !name.trim() || name !== name.trim() || /[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(name) ||
+        Buffer.from(name).toString() !== name) {
+        throw fail('app-desktop-identity', 'Use a dotted application ID and a nonempty, single-line display name without outer whitespace.', 'app');
+    }
+    const program = join(root, executable);
+    // The freedesktop Exec key is ASCII; executable paths cannot contain "=".
+    // Refuse percent field codes inside quoted arguments (undefined expansion).
+    if (/[^\x20-\x7e]|[=%]/.test(program) || await realpath(program) !== program) {
+        throw fail('app-desktop-path', 'Choose a real executable path using printable ASCII without % or =.', program);
+    }
+    // The desktop reader first decodes key-value escapes, then parses the
+    // quoted Exec argument. No shell, environment expansion or PATH lookup.
+    const escapeValue = value => value.replaceAll('\\', '\\\\');
+    const quoted = escapeValue(program.replace(/["\x60$\\]/g, character => '\\' + character));
+    const contents = ['[Desktop Entry]', 'Type=Application', `Name=${escapeValue(name)}`,
+        `Exec="${quoted}"`, 'Terminal=false', 'Categories=Game;', ''].join('\n');
+    return {filename, program, contents};
+}
+
 // Every build runs in a new process group. Abort/timeout also terminates the
 // builder's compiler and package worker, then waits for close before cleanup.
 function command (executable, args, {signal, timeout = 180000} = {}) {
@@ -161,8 +199,10 @@ Run ./arcade-app/arcade-probe on Linux x86-64 with the system SDL2 runtime.
 application.tar.gz is the same verified relocatable application payload. It can
 be extracted separately; retain this directory's JSON records when sharing the
 source revision and build evidence. Brickwright and development tools are not
-needed to run the ELF. App identity is recorded in descriptor.json; desktop
-registration, window branding and an OS-wide installation are not implemented.
+needed to run the ELF. After relocating this directory, you can generate a
+desktop entry with brickwright app desktop APP-DIRECTORY --out DIRECTORY.
+It points directly to this installed location; regenerate it after moving.
+Window branding and an OS-wide installation are not implemented.
 
 source.json preserves the authored JavaScript document, whose target is Arcade.
 The provider feeds its exact UTF-8 text to the bounded Arcade TypeScript parser;

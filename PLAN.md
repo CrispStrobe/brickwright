@@ -6,9 +6,10 @@ The [native application compilation roadmap](docs/NATIVE-APP-COMPILATION-ROADMAP
 scopes actual compiled app exports for macOS, Windows, Linux, Android, iOS and
 web, with graphics, input, audio, resources and saved data. All NA tasks are
 open at the parent level. The [first source/build contract](docs/NATIVE-APP-CONTRACT.md)
-implements the NA-00/01 snapshot and receipt foundation and the preparatory
-NA-10 CLI validation path, with default PR source checks. Native lowering,
-the SDL host and platform qualification remain open. Existing MCU firmware,
+implements the NA-00/01 snapshot and receipt foundation and the NA-10 CLI
+validation path, with default PR source checks. A bounded Linux provider is
+available below. Broader native lowering, SDL host integration and platform
+qualification remain open. Existing MCU firmware,
 JS/Python packages and interpreter bundles retain
 their own support claims; none alone closes this new application goal.
 
@@ -42,9 +43,11 @@ Its focused qualification executes the extracted binary without the original
 build tree or development tools on PATH. The [experimental NA-10 CLI
 provider](docs/NATIVE-APP-LINUX-PROVIDER.md) now connects an explicitly admitted
 authored JavaScript/Arcade snapshot to this builder through `brickwright app
-build`, with shared receipts, statement maps, progress and cancellation. The
-general Blocks/pseudocode/BASIC and editor export, qualified platform floor,
-desktop integration and other OS/CPU cells remain open under NA-05/10.
+build`, with shared receipts, statement maps, progress and cancellation.
+After relocation, `brickwright app desktop my-app --out launchers` checks
+the delivery and generates a Linux desktop entry for its installed path.
+The general Blocks/pseudocode/BASIC and editor export, qualified platform floor,
+desktop menu presentation and other OS/CPU cells remain open under NA-05/10.
 
 ## 386DX on a breadboard and functional PC
 

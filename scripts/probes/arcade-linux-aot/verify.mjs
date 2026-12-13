@@ -54,6 +54,26 @@ const fixtures = {
     tilemap: {
         filename: 'tilemap-game.ts',
         commands: ['right', 'left', 'a', 'a', 'a']
+    },
+    coordinates: {
+        filename: 'coordinate-game.ts',
+        commands: ['right', 'a', 'left', 'right', 'b', 'down']
+    },
+    updates: {
+        filename: 'frame-update-game.ts',
+        commands: Array(7).fill('wait=20'),
+        expected: [[36, 61, 0], [37, 62, 0], [41, 63, 0], [42, 66, 0],
+            [46, 69, 0], [47, 72, 0], [51, 75, 0], [52, 78, 0]]
+    },
+    controller: {
+        filename: 'controller-game.ts',
+        commands: ['+up', '+b', 'wait=50', '-b', '-up', 'down', 'a', 'left', 'right', 'b'],
+        expected: [[30, 60, 0], [30, 53, 0], [40, 53, 0], [40, 53, 0], [40, 55, 0],
+            [40, 58, 0], [40, 67, 0], [42, 67, 0], [38, 67, 0], [46, 67, 0], [51, 69, 0]]
+    },
+    walls: {
+        filename: 'wall-game.ts',
+        commands: ['right', 'right', 'a', 'right', 'right', 'a', 'a', 'left', 'a']
     }
 };
 const [destination, fixture = 'movement'] = process.argv.slice(2);
@@ -68,6 +88,10 @@ const phase = fixture === 'phase';
 const compositor = fixture === 'compositor';
 const camera = fixture === 'camera';
 const tilemap = fixture === 'tilemap';
+const walls = fixture === 'walls';
+const controller = fixture === 'controller';
+const updates = fixture === 'updates';
+const coordinates = fixture === 'coordinates';
 const {filename, commands, expected, colors} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
@@ -142,6 +166,17 @@ if (lifetime) {
     assert.deepEqual(native.map(positions), hero.map(([x, y]) => [under, above, [2, x, y, 4, 4], hud]));
     assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
         [[0, 0], [32, 24], [0, 0], [0, 0], [24, 28], [0, 0]]);
+} else if (coordinates) {
+    const hero = [[-14, -10, 4, 4], [-14.5, -9.5, 3, 5], [-14.5, 6, 3, 5],
+        [-17.5, 6, 3, 5], [-17.5, 6, 3, 5], [163, 135, 3, 5], [-12, -8, 3, 5]];
+    const marker = [[8, 9], [-15, -4], [-11, -4], [-11, -4], [-18, 11], [-18, 11], [-18, 11]];
+    assert.deepEqual(native.map(positions), hero.map((pose, index) => [[0, ...pose], [1, ...marker[index], 2, 2]]));
+    assert.deepEqual(native.map(({cameraX, cameraY}) => [cameraX, cameraY]),
+        [[-80, -60], [-80, -60], [-80, -60], [-80, -60], [-80, -60], [83, 75], [-80, -60]]);
+} else if (walls) {
+    const expectedHero = [[27,28],[30.5,28],[30.5,28],[30.5,28],[33.5,28],[36.5,28],
+        [27,36],[27,38.5],[46,38.5],[30,28]];
+    assert.deepEqual(native.map(positions), expectedHero.map(([x, y]) => [[0, x, y, 5, 5], [1, 12, 12, 2, 2]]));
 } else {
     assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
 }
@@ -176,7 +211,36 @@ if (lifetime) {
         assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
         assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
     }
-} else if (!collision && !events && !phase && !compositor && !camera && !tilemap) {
+} else if (updates) {
+    const delayedDir = join(work, 'late-updates');
+    await mkdir(delayedDir);
+    const delayed = probe(delayedDir, ['wait=5000', 'wait=20']);
+    assert.deepEqual(delayed.map(({ms, x, y}) => [ms, x, y]), [[0, 36, 61], [5000, 40, 64], [5020, 41, 67]]);
+} else if (controller) {
+    const duplicateDir = join(work, 'duplicate-input');
+    await mkdir(duplicateDir);
+    const duplicate = probe(duplicateDir, ['-up', '+up', '+up', 'wait=2000', '-up', '-up']);
+    assert.deepEqual(duplicate.map(({x, y}) => [x, y]),
+        [[30, 60], [30, 60], [30, 53], [30, 53], [30, 53], [30, 56], [30, 56]]);
+    const unknown = spawnSync(elfPath, ['--probe', duplicateDir, '+menu'],
+        {encoding: 'utf8', env: headlessEnv, timeout: 20000});
+    assert.equal(unknown.status, 1, unknown.error?.message || unknown.stderr);
+    assert.match(unknown.stderr, /Expected an Arcade button/);
+} else if (coordinates) {
+    for (const [label, statement] of [
+        ['absolute', 'hero.setPosition(2147483647, originY)'],
+        ['axis', 'hero.x = -2147483648'],
+        ['subtraction', 'hero.x -= -2147483648']
+    ]) {
+        const badSource = source.replace('hero.setPosition(originX, originY)', statement);
+        const invalid = await buildArcadeProbe(badSource, join(work, 'invalid-' + label), 'coordinate-' + label + '.ts');
+        const result = spawnSync(invalid.elfPath, ['--probe', invalid.work], {
+            encoding: 'utf8', env: headlessEnv, timeout: 20000
+        });
+        assert.equal(result.status, 1, result.error?.message || result.stderr);
+        assert.match(result.stderr, /Arcade coordinate is outside the guarded fixed-point range/);
+    }
+} else if (!collision && !events && !phase && !compositor && !camera && !tilemap && !walls) {
     const tone = native.find(frame => frame.tones === 1);
     assert.equal(tone.pitch, 440);
     assert.equal(tone.samples, 3840);
@@ -219,10 +283,13 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const fps = events || phase ? 100 : 20;
+const fps = updates || events || phase ? 100 : 20;
 const anchors = events ? [0, 11, 13, 15, 41, 56, 81, 83, 85] :
     phase ? [0, 1, 3] : timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
-if (events) {
+if (updates) {
+    // The pinned simulator starts at t=0. Sample between its 20 ms frames.
+    anchors.push(...commands.map((_, index) => 2 * (index + 1)));
+} else if (events) {
     for (const [k, button] of [[10, 'right'], [40, 'left'], [55, 'A'], [80, 'right']]) {
         edges.set(k, {button, down: true});
         edges.set(k + 1, {button, down: false});
@@ -232,11 +299,14 @@ if (events) {
     edges.set(7, {button: 'right', down: false});
 } else if (!phase) {
     for (const [index, name] of commands.entries()) {
-        const button = name === 'a' ? 'A' : name;
         const start = 1 + index * 4;
-        edges.set(start, {button, down: true});
-        edges.set(start + 1, {button, down: false});
         anchors.push(start + 2);
+        if (name.startsWith('wait=')) continue;
+        const down = name.startsWith('+'), up = name.startsWith('-');
+        const key = down || up ? name.slice(1) : name;
+        const button = key === 'a' || key === 'b' ? key.toUpperCase() : key;
+        if (!up) edges.set(start, {button, down: true});
+        if (!down) edges.set(start + 1, {button, down: false});
     }
 }
 let simulation;
@@ -300,6 +370,11 @@ for (const [index, sampleIndex] of anchors.entries()) {
             assert.deepEqual(colors, ['003fad', '78dc52', '87f2ff']);
         }
     }
+    if (walls) {
+        const colors = ['ff2121', '87f2ff', 'ff8135', 'ff8135', 'ff8135', 'ff8135',
+            'ff8135', 'fff609', 'fff609', 'fff609'];
+        assert.equal(colorAt(actual, 11, 11), colors[index], `Synchronous wall indicator in frame ${index}`);
+    }
     const nativeHash = sha256(actual);
     const referenceHash = sha256(rgb);
     assert.equal(nativeHash, referenceHash, `Arcade frame ${index} pixels differ.`);
@@ -324,5 +399,8 @@ const qualified = {movement: 'a 440 Hz tone', values: 'a 440 Hz tone', timed: 'p
     lifetime: 'sprite lifetime', collision: 'sprite overlap and image changes', events: 'sprite overlap events',
     phase: 'sprite replacement during a queued overlap', compositor: 'backdrops, layers and sprite flags',
     camera: 'camera follow, parallax and screen-relative sprites',
-    tilemap: 'tilemaps, sprite placement and camera bounds'};
+    tilemap: 'tilemaps, sprite placement and camera bounds',
+    walls: 'wall masks, movement and hit callbacks', controller: 'controller edges, holds and chords',
+    updates: 'frame callbacks and the scene clock',
+    coordinates: 'computed positions, dimensions and fractional sprite centers'};
 console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${qualified[fixture]}.`);

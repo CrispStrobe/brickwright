@@ -123,18 +123,23 @@ test('all rebuilt firmware profiles match their source and exact authored circui
 
 test('the export chooser offers board-matched recipes and keeps reference-only exports available', () => {
     const options = parts => crispBasicFirmwareProfilesForCircuit({parts}).map(profile => profile.id);
-    assert.deepEqual(options([{kind: 'arduino_uno'}]), ['avr-uno-l293d', 'avr-uno-gpio-peripherals']);
-    assert.deepEqual(options([{kind: 'arduino_nano'}]), ['avr-nano-l293d', 'avr-nano-gpio-peripherals']);
+    const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
+    for (const board of ['uno', 'nano']) {
+        assert.deepEqual(options([{kind: `arduino_${board}`}]),
+            ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => `avr-${board}-${scenario}`));
+    }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
-        ['microbit-v2-gpio-peripherals', 'microbit-v2-keypad']);
-    assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals']);
+        ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
+    assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals', 'pico-oled-text', 'pico-sh1106-text']);
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
-            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad']
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),
-        ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780']
+        ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad', 'pcf8574', 'mcp4725', 'at24c02', 'ds3231', 'hd44780',
+            'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30',
+            'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306']
             .map(scenario => `stc89-${scenario}`));
     assert.deepEqual(options([{kind: 'z80'}]), ['z80-gpio-peripherals', 'z80-keypad', 'z80-l293d']);
     assert.deepEqual(options([{kind: 'w65c02'}]), ['via-gpio-peripherals', 'via-keypad', 'via-l293d']);

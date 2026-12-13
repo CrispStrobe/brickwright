@@ -41,6 +41,12 @@ the ELF on Linux, open `arcade-probe` and use Left, Right and Space. Escape
 closes it. The normal SDL window also rendered and accepted X11 keyboard
 input under Xvfb.
 
+The Linux host maps the arrow keys to direction buttons, Space to A and X
+to B. Authored code can use one synchronous `Pressed` and one synchronous
+`Released` callback per button, and query `isPressed()` while a button is held.
+The probe accepts a named button for a tap and `+BUTTON` or `-BUTTON` for an
+individual edge.
+
 To compile an edited listing in the admitted subset, run:
 
 ```sh
@@ -125,6 +131,26 @@ both deadlines and confirms input still responds. The ordinary SDL loop
 uses SDL's monotonic clock. For deterministic runs, `--probe DIR wait=150
 right wait=200` advances the clock and sends input through SDL events. Each
 action saves one frame in an existing output directory.
+
+### Per-frame callbacks and the scene clock
+
+The [frame update fixture](../scripts/probes/arcade-linux-aot/frame-update-game.ts)
+uses two synchronous `game.onUpdate` callbacks and a periodic callback.
+Periodic callbacks run first. Frame callbacks then run in registration order,
+before camera update and rendering. `game.runtime()` reads the scene's
+latest frame time, starting at zero. The SDL loop targets one frame per
+20 ms and runs each callback once when a frame is late.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-frame-updates updates
+```
+
+The verifier samples between the pinned simulator's frame edges and checks
+sprite poses and all 160 × 120 pixels. A separate five-second delay in the
+Linux replay checks that missed frames and intervals do not fire in a burst.
+The probe accepts up to eight synchronous, parameterless frame callbacks
+registered at startup.
+
 
 ## Sprite lifetime and layering
 
@@ -271,7 +297,8 @@ uses `tiles.setCurrentTilemap` with literal `tiles.createTilemap` data.
 Declare reusable maps with `const` or construct a map in the call.
 The hexadecimal buffer begins with little-endian 16-bit width and height,
 then holds one tile index for each cell in row order. The wall-mask image
-must match the map dimensions and have all pixels clear. Up to eight maps
+matches the map dimensions and uses palette index 2 for solid walls.
+Palette index zero leaves a cell open. Up to eight maps
 can be declared. Each map can have up to 64 × 64 cells and 64 literal
 tile images. The four built-in tile sizes are 4, 8, 16, and 32 pixels.
 Tile images may be smaller than their cells.
@@ -296,6 +323,76 @@ the fixed HUD, and sprite ordering around the map layer. A four-frame
 boundary replay covers the smallest and largest tile sizes, tile zero
 outside the map edge, and manual camera repositioning after a map swap.
 
-Wall physics, tile events, editing map cells at runtime, project asset
-lookup, camera shake, multiple overlap registrations and installable
-platform packages remain roadmap work.
+## Computed sprite coordinates
+
+Use integer expressions with `sprite.setPosition(x, y)`, or change one axis
+with `=`, `+=` or `-=`. Positions are in world coordinates and may be
+outside the viewport. An axis assignment preserves the other axis, including
+its half-pixel position after an image resize. `sprite.width` and
+`sprite.height` read the current image dimensions.
+
+Use `Math.floor(sprite.x)`, `Math.ceil(sprite.x)` or `Math.round(sprite.x)`
+to use a center in the integer expression subset. The same operations work on
+Y. Direct center reads request fractional arithmetic and produce a positioned
+diagnostic. Movement checks the guarded fixed-point range before changing
+sprite state.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-coordinates coordinates
+```
+
+The [fixture](../scripts/probes/arcade-linux-aot/coordinate-game.ts) compares
+negative centers, resizing, single-axis motion and camera offsets at negative
+and off-screen world positions. The verifier also runs invalid absolute
+positions, axis assignments and a subtractive move with a signed-limit
+operand against the native coordinate guard.
+
+
+## Walls and hit callbacks
+
+The [wall fixture](../scripts/probes/arcade-linux-aot/wall-game.ts) moves a
+sprite with a transparent border into a wall. Movement uses the opaque
+bounds. As in pinned Arcade, authored moves that round to at most four
+pixels per axis check the leading edge for a wall. A larger position change
+checks and resolves clipping at its destination. It can cross walls
+between those positions. Map edges are solid.
+
+Set `SpriteFlag.GhostThroughWalls` to let a sprite pass walls. This flag
+is independent of sprite-to-sprite overlap. An optional top-level
+`scene.onHitWall` registration can observe a uniquely named sprite of a
+built-in kind. The synchronous callback receives the sprite and a location
+with integer `column` and `row` fields. The callback can update values and
+apply visual effects. Movement and map switches happen outside the
+callback. Touching several cells with the same tile index gives one hit
+for that tile index on the checked axis.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-walls walls
+```
+
+Ten frames compare blocked movement, hit colors, ghosting, and large jumps
+with pinned PXT. Another three frames check deduplication by tile index,
+callback order and the wall at the map edge.
+
+Velocity-driven physics, wall bounce and automatic destruction, tile
+overlap events, editing map cells at runtime, project asset lookup, camera
+shake, multiple registrations and installable platform packages remain
+roadmap work.
+
+
+## Controller edges and held state
+
+The [controller fixture](../scripts/probes/arcade-linux-aot/controller-game.ts)
+uses all six buttons. Up and B register release callbacks, and B moves the
+sprite a different distance when Up is held. The fixture checks released
+state from the B release handler. Idle time, a repeated down edge and an
+unmatched up edge leave the sprite in place.
+
+```sh
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot-controller controller
+```
+
+The verifier compares Linux SDL frames and sprite poses with pinned PXT and
+checks the expected positions from the authored handlers. Unsupported
+controller events, duplicate registrations and invalid replay buttons produce
+diagnostics. The standalone host clears held keyboard state on focus loss.

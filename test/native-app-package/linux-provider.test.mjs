@@ -6,7 +6,7 @@ import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {after, before, test} from 'node:test';
 import {mkdirSync, statSync} from 'node:fs';
-import {chmod, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
+import {chmod, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -29,7 +29,7 @@ const jsonFile = async (directory, name, value) => {
 };
 const document = code => ({version: 1, lang: 'javascript', selectedLang: 'javascript', code,
     revision: 7, runtime: 'javascript', target: 'arcade', generationOptions: {}, execution: null, projections: {}});
-const config = () => ({app: {id: 'org.brickwright.provider-test', name: 'Authored Arcade', version: '0.1.0'},
+const config = () => ({app: {id: 'org.brickwright.provider-test', name: 'Authored Arcade – Grüße', version: '0.1.0'},
     sourceProfile: {id: 'arcade', version: 1}, execution: 'native-aot',
     target: {os: 'linux', arch: 'x86_64', format: 'elf', packageFormat: 'directory'},
     entryPoints: ['start'], requiredOperations: ['arcade.probe-v1'], optionalOperations: [],
@@ -375,6 +375,145 @@ test('changed executable, archive, map and source identities cannot pass the pub
     } finally { await writeFile(sourcePath, sourceBytes); }
     const restored = verifyCli(delivered);
     assert.equal(restored.status, 0, restored.stdout + restored.stderr);
+});
+
+test('public verification detects lost executable permission without changing the compiled program or receipt', async () => {
+    const program = join(delivered, 'arcade-app/arcade-probe');
+    const before = {
+        program: sha256(await readFile(program)),
+        receipt: sha256(await readFile(join(delivered, 'receipt.json'))),
+        archive: sha256(await readFile(join(delivered, 'application.tar.gz')))
+    };
+    try {
+        for (const mode of [0o644, 0o645]) {
+            await chmod(program, mode);
+            const result = verifyCli(delivered);
+            assert.equal(result.status, 2, result.stdout + result.stderr);
+            assert.deepEqual(result.json.diagnostics.map(item => [item.code, item.path]), [
+                ['app-artifact-mode', 'arcade-app/arcade-probe']
+            ]);
+            assert.deepEqual(result.json.executablePermissions, [{path: 'arcade-app/arcade-probe',
+                requirement: 'owner-execute', status: 'checked', mode: mode.toString(8).padStart(4, '0'), passed: false}]);
+            assert.equal(sha256(await readFile(program)), before.program);
+        }
+    } finally { await chmod(program, 0o755); }
+    const repaired = verifyCli(delivered);
+    assert.equal(repaired.status, 0, repaired.stdout + repaired.stderr);
+    assert.deepEqual(repaired.json.executablePermissions, [{path: 'arcade-app/arcade-probe',
+        requirement: 'owner-execute', status: 'checked', mode: '0755', passed: true}]);
+    assert.equal(sha256(await readFile(program)), before.program);
+    assert.equal(sha256(await readFile(join(delivered, 'receipt.json'))), before.receipt);
+    assert.equal(sha256(await readFile(join(delivered, 'application.tar.gz'))), before.archive);
+    await replay(delivered, 'repaired executable permission observations',
+        [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]], 440, 3840);
+});
+
+function refuseDesktop (directory, output, code) {
+    const result = invoke('desktop', directory, '--out', output);
+    assert.equal(result.status, 2, result.stdout + result.stderr);
+    assert.equal(result.json.ok, false);
+    assert.ok(result.json.diagnostics.some(item => item.code === code), result.stdout);
+}
+
+test('desktop CLI launches the exact relocated ELF via GIO with quoted metacharacters and no extra arguments', async () => {
+    const relocated = join(work, 'Arcade "quoted" $cash `tick` back\\slash');
+    const output = join(work, 'desktop launchers');
+    await mkdir(output);
+    await cp(delivered, relocated, {recursive: true});
+    const program = join(relocated, 'arcade-app/arcade-probe');
+    const launcher = join(output, `${original.descriptor.app.id}.desktop`);
+    const originalFiles = await receiptFiles(receipt, relocated);
+    const receiptBytes = await readFile(join(relocated, 'receipt.json'));
+    const result = invoke('desktop', relocated, '--out', output);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const contents = await readFile(launcher, 'utf8');
+    assert.deepEqual(result.json, {ok: true, output: launcher, program,
+        receiptSha256: receipt.receiptSha256, sha256: sha256(contents)});
+    assert.deepEqual(await readdir(output), [`${original.descriptor.app.id}.desktop`]);
+    assert.match(contents, /^\[Desktop Entry\]\n/);
+    for (const line of ['Type=Application', `Name=${original.descriptor.app.name}`, 'Terminal=false', 'Categories=Game;']) {
+        assert.ok(contents.split('\n').includes(line), contents);
+    }
+    // Exec must directly name this file as one quoted argument. Validation
+    // and GIO's actual argv below catch incorrect key-value/argument escaping.
+    assert.match(contents, /^Exec="\/(?:[^"\\\n]|\\\\["$`]|\\\\\\\\)*"$/m);
+    execFileSync('desktop-file-validate', [launcher], {timeout: 5000});
+    const launch = execFileSync('python3', [join(root, 'test/native-app-package/desktop-launch.py'), launcher, program], {
+        cwd: output, encoding: 'utf8', timeout: 12000,
+        env: {PATH: process.env.PATH, SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy', LANG: 'C.UTF-8'}
+    });
+    assert.deepEqual(JSON.parse(launch), {name: original.descriptor.app.name, program, argc: 1});
+    assert.deepEqual(await receiptFiles(receipt, relocated), originalFiles, 'Launcher creation must not change application bytes.');
+    assert.deepEqual(await readFile(join(relocated, 'receipt.json')), receiptBytes);
+    assert.equal(verifyCli(relocated).status, 0);
+    await writeFile(launcher, 'existing launcher content');
+    refuseDesktop(relocated, output, 'app-output-exists');
+    assert.equal(await readFile(launcher, 'utf8'), 'existing launcher content');
+    assert.deepEqual(await readdir(output), [`${original.descriptor.app.id}.desktop`]);
+});
+
+test('desktop CLI refuses contained output, symlink aliases and unsupported executable paths without publishing', async () => {
+    const output = join(work, 'refused launchers');
+    const inside = join(delivered, 'arcade-app');
+    const alias = join(work, 'inside via alias');
+    await mkdir(output);
+    await symlink(inside, alias);
+    const before = await readdir(inside);
+    for (const directory of [delivered, inside, alias, join(work, 'missing directory'), join(delivered, 'receipt.json')]) {
+        refuseDesktop(delivered, directory, 'app-desktop-output');
+    }
+    assert.deepEqual(await readdir(inside), before);
+    await assert.rejects(lstat(join(delivered, `${original.descriptor.app.id}.desktop`)), {code: 'ENOENT'});
+    let moved = join(work, 'path fixture');
+    await cp(delivered, moved, {recursive: true});
+    for (const name of ['equals=sign', 'percent%f', 'line\nbreak', 'non-ASCII λ']) {
+        const candidate = join(work, name);
+        await rename(moved, candidate);
+        moved = candidate;
+        refuseDesktop(moved, output, 'app-desktop-path');
+    }
+    assert.deepEqual(await readdir(output), []);
+});
+
+test('desktop CLI refuses receipt or program damage and restored bytes without owner execute permission', async () => {
+    const directory = join(work, 'damaged application');
+    const output = join(work, 'damaged app launchers');
+    await cp(delivered, directory, {recursive: true});
+    await mkdir(output);
+    const program = join(directory, 'arcade-app/arcade-probe');
+    const bytes = await readFile(program);
+    const stale = clone(receipt);
+    stale.receiptSha256 = stale.receiptSha256 === '0'.repeat(64) ? '1'.repeat(64) : '0'.repeat(64);
+    await jsonFile(directory, 'receipt.json', stale);
+    refuseDesktop(directory, output, 'receipt-digest');
+    await jsonFile(directory, 'receipt.json', receipt);
+    const damaged = Buffer.from(bytes);
+    damaged[damaged.length - 1] ^= 1;
+    await writeFile(program, damaged);
+    refuseDesktop(directory, output, 'artifact-digest');
+    await writeFile(program, bytes);
+    await chmod(program, 0o644);
+    refuseDesktop(directory, output, 'app-artifact-mode');
+    assert.deepEqual(await readdir(output), []);
+    await chmod(program, 0o755);
+    const repaired = invoke('desktop', directory, '--out', output);
+    assert.equal(repaired.status, 0, repaired.stdout);
+    assert.equal(repaired.json.receiptSha256, receipt.receiptSha256);
+});
+
+test('desktop CLI rejects invalid launcher identities even when the compiled application and its receipt verify', async () => {
+    const output = join(work, 'invalid identity launchers');
+    await mkdir(output);
+    for (const [index, fields] of [{id: 'undotted'}, {name: 'Game\x7fLabel'}, {name: ' Game name '}].entries()) {
+        const app = {...config().app, ...fields};
+        const candidate = await request(source, {descriptorFields: {app}});
+        const directory = join(work, `identity-app-${index}`);
+        await buildLinuxArcadeApplication({...candidate, output: directory});
+        const verified = verifyCli(directory);
+        assert.equal(verified.status, 0, verified.stdout);
+        refuseDesktop(directory, output, 'app-desktop-identity');
+        assert.deepEqual(await readdir(output), []);
+    }
 });
 
 test('a pre-aborted build refuses without changing the filesystem', async () => {

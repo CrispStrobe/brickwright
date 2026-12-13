@@ -53,79 +53,135 @@ export function compileSpikeUsbLine (source, speeds, types) {
     throw new Error(`Unsupported SPIKE USB pseudocode: ${line}`);
 }
 
-const clean = output => output.split('\r\n').slice(1).join('\r\n').replace(/>>> $/, '').trim();
+const LEGO_USB_VENDOR = 0x0694;
+const MAX_REPL_REPLY_CHARS = 65_536;
+
+const waitForIo = (operation, deadline, signal, message) => {
+    let timer;
+    let onAbort;
+    const remaining = deadline - Date.now();
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    if (remaining <= 0) return Promise.reject(new Error(message));
+    return Promise.race([
+        new Promise((resolve, reject) => {
+            timer = setTimeout(() => reject(new Error(message)), remaining);
+            onAbort = () => reject(signal.reason);
+            signal?.addEventListener('abort', onAbort, {once: true});
+        }),
+        new Promise(resolve => {
+            signal?.throwIfAborted();
+            resolve(operation());
+        })
+    ]).finally(() => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+    });
+};
+
+const replyText = (output, code) => {
+    const lines = output.slice(0, -4).split(/\r?\n/);
+    if (lines[0] === code) lines.shift();
+    const text = lines.join('\n').trim();
+    if (text.includes('Traceback (most recent call last)')) throw new Error(text);
+    return text;
+};
 
 export class FriendlyRepl {
-    constructor (transport) {
+    constructor (transport, {signal, timeoutMs = 3000} = {}) {
         this.transport = transport;
         this.buffer = '';
+        this.probe = 0;
+        this.signal = signal;
+        this.timeoutMs = timeoutMs;
+        this.reading = null;
+        this.writing = null;
     }
 
-    async untilPrompt (timeoutMs = 3000) {
+    async untilPrompt (timeoutMs = this.timeoutMs, signal = this.signal) {
         const deadline = Date.now() + timeoutMs;
-        while (Date.now() < deadline) {
-            const index = this.buffer.indexOf('>>> ');
-            if (index >= 0) {
-                const result = this.buffer.slice(0, index + 4);
-                this.buffer = this.buffer.slice(index + 4);
+        for (;;) {
+            signal?.throwIfAborted();
+            const match = /^>>> /m.exec(this.buffer);
+            if (match) {
+                const end = match.index + match[0].length;
+                const result = this.buffer.slice(0, end);
+                this.buffer = this.buffer.slice(end);
                 return result;
             }
-            // A serial read may never settle. Bound the read itself as well as
-            // the loop so an unresponsive hub cannot leave the toolbar busy.
-            let timer;
-            try {
-                this.buffer += await Promise.race([
-                    this.transport.read(),
-                    new Promise((resolve, reject) => {
-                        timer = setTimeout(() => reject(new Error('SPIKE USB REPL timed out waiting for a reply')),
-                            Math.max(1, deadline - Date.now()));
-                    })
-                ]);
-            } finally {
-                clearTimeout(timer);
+            const chunk = await waitForIo(() => {
+                // A timed-out consumer does not start a second read or lose
+                // the bytes delivered by the first one.
+                if (!this.reading) {
+                    const reading = Promise.resolve(this.transport.read());
+                    this.reading = reading;
+                    reading.catch(() => { if (this.reading === reading) this.reading = null; });
+                }
+                return this.reading;
+            }, deadline, signal, 'SPIKE USB REPL timed out waiting for a reply');
+            this.reading = null;
+            this.buffer += chunk;
+            if (this.buffer.length > MAX_REPL_REPLY_CHARS) {
+                this.buffer = '';
+                throw new Error('SPIKE USB REPL reply exceeds 64 KiB');
             }
         }
-        throw new Error(`SPIKE USB REPL timed out: ${this.buffer.slice(-120)}`);
     }
 
-    async start () {
-        await this.transport.write('\x03\x02\r\n');
-        await this.untilPrompt();
-        // The hub can emit two friendly prompts after Ctrl-B. Synchronize
-        // against a response marker before the first real probe.
+    async write (text, signal) {
+        const deadline = Date.now() + this.timeoutMs;
+        const message = 'SPIKE USB REPL timed out writing to the hub';
+        if (this.writing) await waitForIo(() => this.writing, deadline, signal, message);
+        return waitForIo(() => {
+            const writing = Promise.resolve(this.transport.write(text));
+            this.writing = writing;
+            const clear = () => { if (this.writing === writing) this.writing = null; };
+            writing.then(clear, clear);
+            return writing;
+        }, deadline, signal, message);
+    }
+
+    async start (signal = this.signal) {
+        await this.write('\x03\x02\r\n', signal);
+        await this.untilPrompt(this.timeoutMs, signal);
+        const marker = `BW_USB_READY_${++this.probe}`;
+        const code = `print('${marker}')`;
+        await this.write(`${code}\r\n`, signal);
+        // Consume any extra prompts before the one containing this probe's
+        // reply. Sending the probe again would leave responses for the next command.
         for (let attempt = 0; attempt < 3; attempt++) {
-            if ((await this.command("print('BW_USB_READY')")).includes('BW_USB_READY')) return;
+            const output = await this.untilPrompt(this.timeoutMs, signal);
+            if (output.split(/\r?\n/).includes(marker)) return;
         }
         throw new Error('SPIKE USB REPL did not synchronize');
     }
 
-    async command (code, delay = 0) {
-        await this.transport.write(`${code}\r\n`);
-        const output = await this.untilPrompt(Math.max(3000, delay * 1000 + 2000));
-        if (output.includes('Traceback (most recent call last)')) throw new Error(clean(output));
-        return clean(output);
+    async command (code, delay = 0, signal = this.signal) {
+        await this.write(`${code}\r\n`, signal);
+        return replyText(await this.untilPrompt(Math.max(this.timeoutMs, delay ? delay * 1000 + 2000 : 0), signal), code);
     }
 }
 
-async function openDirect (signal) {
+async function openDirect (signal, choosePort) {
     const tauri = await import('./pico-tauri-transport.js');
     signal?.throwIfAborted();
     if (tauri.available()) {
-        const ports = await tauri.listPorts();
+        const ports = await tauri.listPorts(LEGO_USB_VENDOR);
         signal?.throwIfAborted();
-        const path = ports.find(p => /(?:cu\.usbmodem|ttyACM|ttyUSB|COM\d+)/i.test(p));
-        if (!path) throw new Error('No USB serial hub found on this computer');
-        return tauri.openTransport(path, undefined, {signal});
+        if (!ports.length) throw new Error('No LEGO USB serial hub found on this computer');
+        const path = await tauri.selectPort(ports, choosePort);
+        signal?.throwIfAborted();
+        if (!path) throw new DOMException('No USB hub selected.', 'NotFoundError');
+        return tauri.openTransport(path, undefined, {signal, usbVendorId: LEGO_USB_VENDOR});
     }
     if (typeof navigator !== 'undefined' && navigator.serial) {
-        const port = await navigator.serial.requestPort({filters: [{usbVendorId: 0x0694}]});
+        const port = await navigator.serial.requestPort({filters: [{usbVendorId: LEGO_USB_VENDOR}]});
         signal?.throwIfAborted();
         const {webSerialTransport} = await import('./pico-repl.js');
         signal?.throwIfAborted();
         await port.open({baudRate: 115200});
         try {
             signal?.throwIfAborted();
-            return webSerialTransport(port);
+            return webSerialTransport(port, {throwOnEof: true});
         } catch (error) {
             await port.close().catch(() => {});
             throw error;
@@ -134,21 +190,23 @@ async function openDirect (signal) {
     throw new Error('Direct USB needs the desktop app or a browser with Web Serial');
 }
 
-export async function runSpikeUsbDirect (source, {onLine = () => {}, signal} = {}) {
-    const transport = await openDirect(signal);
-    const repl = new FriendlyRepl(transport);
+export async function runSpikeUsbDirect (source, {onLine = () => {}, signal, choosePort, timeoutMs} = {}) {
+    const transport = await openDirect(signal, choosePort);
+    const repl = new FriendlyRepl(transport, {signal, timeoutMs});
     const types = {};
+    const driven = new Set();
+    let completed = false;
     try {
         signal?.throwIfAborted();
         await repl.start();
-        signal?.throwIfAborted();
         const version = await repl.command("import hub; print('FIRMWARE', hub.__version__)");
-        if (!version.includes('FIRMWARE ')) throw new Error('This USB port is not a LEGO MicroPython hub');
+        const firmware = /^FIRMWARE ([^\r\n]+)$/m.exec(version)?.[1];
+        if (!firmware) throw new Error('This USB port is not a LEGO MicroPython hub');
         for (const port of 'ABCDEF') {
-            signal?.throwIfAborted();
             const answer = await repl.command(`print('PORT ${port}', hub.port.${port}.info().get('type'))`);
-            const match = new RegExp(`PORT ${port} (\\d+|None)`).exec(answer);
-            types[port] = match && match[1] !== 'None' ? Number(match[1]) : null;
+            const match = new RegExp(`^PORT ${port} (\\d+|None)$`, 'm').exec(answer);
+            if (!match) throw new Error(`The LEGO hub did not report port ${port}`);
+            types[port] = match[1] === 'None' ? null : Number(match[1]);
         }
         signal?.throwIfAborted();
         const speeds = Object.fromEntries([... 'ABCDEF'].map(p => [p, 30]));
@@ -161,16 +219,29 @@ export async function runSpikeUsbDirect (source, {onLine = () => {}, signal} = {
         }
         for (const {line, index, command} of commands) {
             signal?.throwIfAborted();
+            const motorAction = /^(start|run|stop) motor ([A-F])\b/i.exec(line.trim());
+            const action = motorAction?.[1].toLowerCase();
+            const port = motorAction?.[2].toUpperCase();
+            if (action === 'start' || action === 'run') driven.add(port);
             await repl.command(...command);
             signal?.throwIfAborted();
+            if (action === 'stop' || action === 'run') driven.delete(port);
             onLine(`${index}: ${line.trim()}`);
         }
-        return {firmware: version.split('FIRMWARE ')[1], ports: types, lines: commands.map(c => c.line.trim())};
+        completed = true;
+        return {firmware, ports: types, lines: commands.map(c => c.line.trim())};
     } finally {
-        for (const port of 'ABCDEF') {
-            if (MOTOR_TYPES.has(types[port])) await repl.command(`hub.port.${port}.motor.float()`).catch(() => {});
+        let cleanupError;
+        if (!completed && driven.size) {
+            await repl.start(null).catch(error => { cleanupError = error; });
         }
-        await transport.close().catch(() => {});
+        for (const port of driven) {
+            await repl.command(`hub.port.${port}.motor.float()`, 0, null)
+                .catch(error => { cleanupError ||= error; });
+        }
+        await waitForIo(() => transport.close(), Date.now() + repl.timeoutMs, null, 'SPIKE USB port did not close')
+            .catch(error => { cleanupError ||= error; });
+        if (completed && cleanupError) throw cleanupError;
     }
 }
 
@@ -178,43 +249,52 @@ export async function runSpikeUsbDirect (source, {onLine = () => {}, signal} = {
 // up to 60 s on the hub, so an unanswered bridge fails instead of staying busy.
 export const SPIKE_USB_BRIDGE_TIMEOUT_MS = 120000;
 
+const bridgeResult = result => {
+    if (typeof result?.error === 'string' && result.error) throw new Error(result.error);
+    if (typeof result?.firmware !== 'string' || !result.firmware.trim() ||
+        !result.ports || typeof result.ports !== 'object' || Array.isArray(result.ports) ||
+        !Array.isArray(result.lines) || result.lines.some(line => typeof line !== 'string')) {
+        throw new Error('USB bridge returned an invalid run reply');
+    }
+    return result;
+};
+
 export async function runSpikeUsbBridge (source, url, token, {timeoutMs = SPIKE_USB_BRIDGE_TIMEOUT_MS, signal} = {}) {
     signal?.throwIfAborted();
-    if (!/^https?:\/\//i.test(url)) throw new Error('Enter a full bridge URL, for example http://mac.local:8765');
-    if (typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core) {
+    let endpoint;
+    try {
+        const base = new URL(url);
+        if (/^https?:$/.test(base.protocol)) endpoint = new URL('/run', base).href;
+    } catch { /* Report the same validation message for invalid addresses. */ }
+    if (!endpoint) throw new Error('Enter a full bridge URL, for example http://mac.local:8765');
+    if (new TextEncoder().encode(source).length > 65_536) throw new Error('SPIKE USB program exceeds 64 KiB');
+    if (typeof window !== 'undefined' && typeof window.__TAURI__?.core?.invoke === 'function') {
         const result = await window.__TAURI__.core.invoke('spike_usb_bridge_run', {url, token, source});
         signal?.throwIfAborted();
-        return result;
+        return bridgeResult(result);
     }
-    const endpoint = new URL('/run', url).href;
     const controller = new AbortController();
-    const abort = () => controller.abort(signal.reason);
-    signal?.addEventListener('abort', abort, {once: true});
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let response;
-    let result;
     try {
-        response = await fetch(endpoint, {
-            method: 'POST', headers: {'Content-Type': 'application/json', 'X-Brickwright-Token': token},
-            body: JSON.stringify({source}), signal: controller.signal
-        });
-        const text = await response.text();
+        const {ok, status, text} = await waitForIo(async () => {
+            const response = await fetch(endpoint, {
+                method: 'POST', headers: {'Content-Type': 'application/json', 'X-Brickwright-Token': token},
+                body: JSON.stringify({source}), signal: controller.signal
+            });
+            return {ok: response.ok, status: response.status, text: await response.text()};
+        }, Date.now() + timeoutMs, signal, `USB bridge did not answer within ${Math.round(timeoutMs / 1000)} s`);
+        let result;
         try {
             result = JSON.parse(text);
         } catch {
-            throw new Error(`USB bridge returned ${response.status} without a JSON reply`);
+            throw new Error(`USB bridge returned ${status} without a JSON reply`);
         }
+        if (!ok) {
+            const message = typeof result?.error === 'string' && result.error;
+            throw new Error(message || `USB bridge returned ${status}`);
+        }
+        return bridgeResult(result);
     } catch (error) {
-        signal?.throwIfAborted();
-        if (controller.signal.aborted) {
-            throw new Error(`USB bridge did not answer within ${Math.round(timeoutMs / 1000)} s`);
-        }
+        controller.abort(error);
         throw error;
-    } finally {
-        signal?.removeEventListener('abort', abort);
-        clearTimeout(timer);
     }
-    signal?.throwIfAborted();
-    if (!response.ok) throw new Error(result.error || `USB bridge returned ${response.status}`);
-    return result;
 }

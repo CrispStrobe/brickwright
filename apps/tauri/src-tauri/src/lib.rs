@@ -154,7 +154,7 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
 
     // Pico USB serial state — desktop only (the mobile pico commands are stubs).
     #[cfg(desktop)]
-    let builder = builder.manage(pico::PicoSerial(std::sync::Mutex::new(None)));
+    let builder = builder.manage(pico::PicoSerial::default());
     let builder = builder.manage(share_server::ShareServerState::default());
     #[cfg(feature = "peers")]
     let builder = builder.manage(peer::PeerState::default());
