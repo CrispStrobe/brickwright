@@ -239,6 +239,17 @@ ordinary preview URLs to check selection, fallback and controls. Use
 `scripts/verify-code-crispbasic-sdl-arcade-examples.mjs` with the isolated
 preview URL to run the new lessons through the gallery.
 
+With a configured CrispBASIC compiler and toolchain access, the same Stage
+profile offers **Build Wasm and run** and two Wasm download formats. The compiled
+WASI program draws in Controller through BBCSDL on an isolated preview and
+through the VDU canvas on an ordinary preview. **Build Wasm and run on Arduino
+Uno circuit** requires isolation and a drawing with one Arduino Uno. It drives
+the simulated circuit through the Brickwright I/O ABI. Use
+`scripts/verify-code-crispbasic-wasm-builder.mjs ISOLATED_URL ORDINARY_URL COMPILE_URL`
+to check actual pixels, artifact reuse, both downloads, the missing-circuit
+message and a wired LED transition. The compiled display still needs the Arcade
+control preset and a qualification run with keyboard, D-pad and A/B input.
+
 PyBadge and micro:bit V2 run compiled BASIC firmware in their board simulators.
 The serial widget can show the same firmware output as a VDU display. The
 isolated preview offers BBCSDL and a canvas preview. If BBCSDL fails to prepare,
