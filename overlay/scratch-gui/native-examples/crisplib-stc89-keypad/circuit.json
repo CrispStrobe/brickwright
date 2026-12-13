@@ -1,0 +1,153 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 38,
+      "y": 100,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 38,
+      "y": 250,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "keypad",
+      "kind": "keypad_4x4",
+      "x": 520,
+      "y": 158,
+      "terminals": [
+        "r0",
+        "r1",
+        "r2",
+        "r3",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "params": {
+        "pressed": 9
+      }
+    },
+    {
+      "id": "MCU",
+      "kind": "mcu",
+      "x": 260,
+      "y": 230,
+      "terminals": [
+        "P1.0",
+        "P1.1",
+        "P1.2",
+        "P1.3",
+        "P1.4",
+        "P1.5",
+        "P1.6",
+        "P1.7"
+      ],
+      "params": {
+        "device": "stc89c52rc"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.0"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r0"
+      }
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.1"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r1"
+      }
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.2"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r2"
+      }
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.3"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "r3"
+      }
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.4"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c0"
+      }
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.5"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c1"
+      }
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.6"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c2"
+      }
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "MCU",
+        "terminal": "P1.7"
+      },
+      "to": {
+        "part": "keypad",
+        "terminal": "c3"
+      }
+    }
+  ]
+}

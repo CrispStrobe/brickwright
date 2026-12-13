@@ -9,6 +9,11 @@ import {getDevice} from 'bw-board/devices.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
+import {createZ80Adapter} from 'bw-board/z80-adapter.js';
+import {CPM64K} from 'bw-board/z80-machine.js';
+import {extractZ80Machine} from 'bw-board/z80-extract.js';
+import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
+import {createEmu8051Adapter} from 'bw-board/emu8051-adapter.js';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {labwiredFirmwareImage} from '../overlay/scratch-gui/src/lib/bw-debug/labwired-firmware.js';
 import {createStm32F0Adapter, createStm32G0Adapter} from 'bw-board/stm32-adapter.js';
@@ -17,42 +22,63 @@ import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 
 const [profile, path, scenario = 'gpio-peripherals'] = process.argv.slice(2);
+const stc89 = profile === 'stc89';
+const z80 = profile === 'z80';
+const retro = stc89 || z80;
 const microbit = profile === 'microbit-v2';
 const stm32 = profile === 'stm32f030' || profile === 'stm32g030';
-assert.ok(path && (microbit || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
-    (scenario === 'gpio-peripherals' || (stm32 && scenario === 'keypad')),
-    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|stm32f030|stm32g030|microbit-v2 FIRMWARE [keypad]');
+assert.ok(path && (retro || microbit || stm32 || ['uno', 'nano', 'pico'].includes(profile)) &&
+    (scenario === 'gpio-peripherals' || ((retro || stm32) && scenario === 'keypad') ||
+        (stc89 && ['shift-registers', 'tmp36'].includes(scenario))),
+    'Usage: node scripts/verify-crisplib-gpio-peripherals.mjs uno|nano|pico|stm32f030|stm32g030|microbit-v2|stc89|z80 FIRMWARE [keypad|shift-registers|tmp36]');
 const pico = profile === 'pico';
 const f030 = profile === 'stm32f030';
 const logic = scenario !== 'keypad';
-const keypad = (!stm32 && !microbit) || !logic;
+const hasShift = logic && scenario !== 'tmp36';
+const hasAdc = logic && scenario !== 'shift-registers';
+const keypad = (!retro && !stm32 && !microbit) || !logic;
 const firmware = await readFile(path);
-const image = stm32 ? {image: new Uint8Array(firmware)} :
+const image = retro || stm32 ? {image: new Uint8Array(firmware)} :
     microbit ? labwiredFirmwareImage({text: firmware.toString('utf8')}, 'microbit_v2') :
     pico ? parseUF2(firmware) : {image: parseIntelHex(firmware.toString('utf8'))};
+if (z80) assert.ok(firmware.length > 0 && firmware.length <= 0xff00);
+if (stc89) parseIntelHex(firmware.toString('utf8'), 8192);
 if (pico) assert.equal(image.base, FLASH_BASE);
 if (stm32) {
     assert.equal(firmware.readUInt32LE(0), f030 ? 0x20001000 : 0x20002000);
     assert.ok(firmware.length <= (f030 ? 16384 : 32768));
 }
 const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
-const fixtureName = microbit ? 'crisplib-microbit-v2-gpio-peripherals/circuit.json' : stm32 ? `crisplib-${f030 ? 'stm32' : profile}-${scenario}/circuit.json` :
+const fixtureName = retro ? 'crisplib-' + profile + '-' + scenario + '/circuit.json' : microbit ? 'crisplib-microbit-v2-gpio-peripherals/circuit.json' : stm32 ? `crisplib-${f030 ? 'stm32' : profile}-${scenario}/circuit.json` :
     pico ? 'crisplib-pico-gpio-peripherals/circuit.json' : `crisplib-avr-gpio-peripherals/${profile}.json`;
 const fixture = JSON.parse(await readFile(new URL(fixtureName, root), 'utf8'));
-const controller = microbit ? 'mcu' : stm32 ? 'stm32' : pico ? 'pico' : 'avr';
-const pinFor = number => stm32 ? 'pa' + number : pico ? 'gp' + number :
+const controller = stc89 ? 'mcu' : z80 ? 'latch' : microbit ? 'mcu' : stm32 ? 'stm32' : pico ? 'pico' : 'avr';
+const pinFor = number => stc89 ? 'p1.' + number : z80 ? 'q' + number : stm32 ? 'pa' + number : pico ? 'gp' + number :
     number >= 14 ? 'a' + (number - 14) : 'd' + number;
-const load = microbit ? 'p8' : pinFor(stm32 ? 5 : 10);
-const serial = microbit ? 'p2' : pinFor(stm32 ? 7 : 18);
-const clock = microbit ? 'p13' : pinFor(stm32 ? 2 : 7);
+const load = microbit ? 'p8' : pinFor(retro || stm32 ? 5 : 10);
+const serial = z80 ? 'buffer.1a3' : microbit ? 'p2' : pinFor(stc89 || stm32 ? 7 : 18);
+const clock = microbit ? 'p13' : pinFor(z80 ? 0 : stc89 || stm32 ? 2 : 7);
 const referenceVolts = pico || stm32 || microbit ? 3.3 : 5;
 const warmCodes = referenceVolts === 3.3 ? [232, 233] : [153];
 const coldCode = referenceVolts === 3.3 ? 124 : 82;
 const labwiredRoot = new URL('../packages/scratch-gui/static/labwired/', import.meta.url);
 const wasm = microbit ? await import(new URL('labwired_wasm.js', labwiredRoot)) : null;
 if (wasm) wasm.initSync({module: await readFile(new URL('labwired_wasm_bg.wasm', labwiredRoot))});
+const create8051 = stc89 ? (await import('../packages/scratch-gui/static/emu8052/core.mjs')).default : null;
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+let z80Config;
+if (z80) {
+    const extracted = extractMachine(fixture, {extractZ80Machine});
+    assert.ok(extracted.ok, extracted.reasons.join('; '));
+    assert.deepEqual(extracted.ports, [
+        {kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}
+    ]);
+    assert.deepEqual(extracted.regions, [
+        {kind: 'ram', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}
+    ]);
+    z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
+}
 
 async function replay({badInput = false, badMiso = false, shortKey = false, changeInputs = true} = {}) {
     const data = structuredClone(fixture);
@@ -79,52 +105,74 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     const labwired = microbit ? await createDebugTarget('labwired', {
         wasm, board, firmware: image.image, firmwareAddress: image.address, chipKind: 'microbit_v2'
     }) : null;
-    const adapter = labwired?.adapter ?? (stm32 ? (f030 ? createStm32F0Adapter : createStm32G0Adapter)({program: image.image}) :
+    const core8051 = stc89 ? await create8051() : null;
+    const adapter = labwired?.adapter ?? (stc89 ? createEmu8051Adapter(core8051, {
+        fosc: 22118400, part: 'stc89c52rc', mode: 'poll', ports: [1]
+    }) : z80 ? createZ80Adapter({config: z80Config, cpm: {com: image.image}}) : stm32 ? (f030 ? createStm32F0Adapter : createStm32G0Adapter)({program: image.image}) :
         pico ? createRp2040jsAdapter() :
         createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: image.image}));
     if (pico) adapter.bootFromFlash(image.image);
-    const rows = new Set(keypad ? (stm32 ? [0, 1, 2, 3] : [2, 3, 4, 5]).map(pinFor) : []);
+    const rowPins = z80 ? [4, 5, 6, 7] : stm32 || stc89 ? [0, 1, 2, 3] : [2, 3, 4, 5];
+    const rows = new Set(keypad ? rowPins.map(pinFor) : []);
     const wired = new Set(data.wires.flatMap(({from, to}) => [from, to])
-        .filter(end => end.part === controller).map(end => end.terminal));
+        .filter(end => end.part?.toLowerCase() === controller).map(end => end.terminal.toLowerCase()));
     const patterns = [], patternTimes = [], sampledRows = [], adcCodes = [], volts = [], inputBits = [];
-    const modes = new Map();
+    const rowDrivers = new Set();
     let lastLatch = 0, lastSample = false, output = '', changed = false, loadHigh = false, clkHigh = false;
+    let loadWasLow = false;
     const localPin = pin => pin.toLowerCase().replace(controller + '.', '');
-    const qualifiedPin = pin => microbit ? localPin(pin) : controller + '.' + localPin(pin);
+    const qualifiedPin = pin => microbit || stc89 || pin.toLowerCase().startsWith('buffer.') ? localPin(pin) :
+        controller + '.' + localPin(pin);
     const read = pin => board.readPin(qualifiedPin(pin));
     const adcNet = terminal => board.nets.find(net => net.terminals.some(end => end.part === 'adc' && end.terminal === terminal))?.id;
     const ch0 = adcNet('ch0');
     const reference = adcNet('vref');
-    adapter.onSerial(byte => { output += String.fromCharCode(byte); });
+    const receive = byte => { output += String.fromCharCode(byte); };
+    const usesCallback = adapter.onSerial(receive);
+    const uartRing = stc89 && !usesCallback ? core8051._emu_serial_read_buf() : 0;
+    let uartCursor = 0;
+    function pollUart() {
+        if (!uartRing) return;
+        const end = core8051._emu_serial_read_idx();
+        while (uartCursor !== end) {
+            receive(core8051.HEAPU8[uartRing + uartCursor]);
+            uartCursor = (uartCursor + 1) % 18;
+        }
+    }
     board.setPower(true);
     const setBoardPin = board.setPin.bind(board);
     const circuitPins = {
         advanceTo: time => board.advanceTo(time),
         dueDeviceDeadline: time => board.dueDeviceDeadline(time),
-        readPin: read,
+        readPin: pin => stc89 && !wired.has(localPin(pin)) ? 1 : read(pin),
+        readAnalog: pin => board.readAnalog(pin),
         setPin(name, mode, high) {
             const pin = localPin(name);
             if (!wired.has(pin)) return;
             setBoardPin(qualifiedPin(pin), mode, high);
-            const previousMode = modes.get(pin);
-            modes.set(pin, mode);
-            if (logic && pin === load && mode === 'pushpull' && high && !loadHigh) {
+            if (hasShift && pin === load && !high) loadWasLow = true;
+            if (hasShift && pin === load && (mode === 'pushpull' || stc89) && high && !loadHigh && (!stc89 || loadWasLow)) {
                 loadHigh = true;
                 inputBits.push(read(serial));
             }
-            if (logic && pin === clock) {
+            if (hasShift && pin === clock) {
                 if (loadHigh && high && !clkHigh && inputBits.length < 8) inputBits.push(read(serial));
                 clkHigh = high;
             }
-            if (rows.has(pin) && mode === 'pushpull' && mode !== previousMode) {
-                assert.equal(high, false, 'A selected keypad row must pull low');
-                assert.equal(board.getPinStates().filter(state =>
-                    rows.has(localPin(state.pin)) && state.mode === 'pushpull').length, 1);
-                sampledRows.push(pin);
+            if (rows.has(pin)) {
+                if (!retro && mode === 'pushpull') assert.equal(high, false, 'A selected keypad row must pull low');
+                const selected = z80 ? high : stc89 ? !high : mode === 'pushpull';
+                if (selected) {
+                    if (!rowDrivers.has(pin)) sampledRows.push(pin);
+                    rowDrivers.add(pin);
+                    assert.equal(rowDrivers.size, 1, 'Only the selected row may drive');
+                } else {
+                    rowDrivers.delete(pin);
+                }
             }
             if (!logic) return;
-            const latch = board.getDeviceState('shift').latchReg;
-            if (latch !== lastLatch) {
+            const latch = hasShift && board.getDeviceState('shift').latchReg;
+            if (hasShift && latch !== lastLatch) {
                 lastLatch = latch;
                 let lit = 0;
                 for (let bit = 0; bit < 8; bit++)
@@ -132,6 +180,7 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
                 patterns.push([latch, lit]);
                 patternTimes.push(Number(board.getTime()) / 1e6);
             }
+            if (!hasAdc) return;
             const adc = board.getDeviceState('adc');
             if (!adc._haveCfg) lastSample = false;
             if (adc._haveCfg && adc._pos >= 2 && !lastSample) {
@@ -146,17 +195,32 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
         assert.ok(adapter.maxBatchCycles, 'The fixture needs bounded GPIO feedback');
         board.setPin = circuitPins.setPin;
         labwired.target.run();
-    } else adapter.attachBoard(circuitPins);
+    } else {
+        adapter.attachBoard(circuitPins);
+        if (stc89) {
+            const ptr = core8051._malloc(firmware.length + 1);
+            assert.ok(ptr);
+            try {
+                core8051.HEAPU8.set(firmware, ptr);
+                core8051.HEAPU8[ptr + firmware.length] = 0;
+                assert.equal(core8051._emu_load_hex(ptr, firmware.length), 0);
+            } finally {
+                core8051._free(ptr);
+            }
+        }
+    }
     const step = microbit ? 2 : 1;
     try {
-        for (let ms = 0; ms < (pico ? 900 : 450); ms += step) {
+        for (let ms = 0; ms < (pico || retro ? 1400 : 450); ms += step) {
             if (labwired) labwired.target.runFor(step * 1_000_000);
+            else if (stc89) adapter.runNs(step * 1_000_000);
             else adapter.advanceNs(step * 1_000_000);
-            board.advanceTo(adapter.timeNs());
+            if (stc89) pollUart();
+            else board.advanceTo(adapter.timeNs());
             // Change stimuli after the first conversion while the guest waits.
-            if ((logic ? adcCodes.length === 1 : sampledRows.length === 4) && !changed && changeInputs) {
+            if ((hasAdc ? adcCodes.length === 1 : keypad && sampledRows.length === 4) && !changed && changeInputs) {
                 if (keypad) board.setPartParam('keypad', 'pressed', -1);
-                if (logic) board.setTemperature(-10);
+                if (hasAdc) board.setTemperature(-10);
                 changed = true;
             }
             if (/^BUS[ -](?:OK|ERROR(?:[ -].*)?)\r?\n/m.test(output)) break;
@@ -168,7 +232,16 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     if (keypad && !badInput && !badMiso) {
         const rowStates = board.getPinStates().filter(state => rows.has(localPin(state.pin)));
         assert.equal(rowStates.length, 4);
-        assert.ok(rowStates.every(state => state.mode === 'input'));
+        assert.equal(rowDrivers.size, 0);
+        assert.ok(rowStates.every(state => z80 ? !state.driveHigh :
+            stc89 ? state.mode === 'quasi' && state.driveHigh : state.mode === 'input'), JSON.stringify(rowStates));
+        if (retro) {
+            for (let col = 0; col < 4; col++) {
+                const net = board.nets.find(item => item.terminals.some(end =>
+                    end.part === 'keypad' && end.terminal === 'c' + col));
+                assert.ok(board.nodeVoltage(net.id) > 4, 'Released column needs a pull-up');
+            }
+        }
     }
     if (shortKey) {
         assert.match(output, /^BUS[ -]ERROR/m, JSON.stringify(receipt));
@@ -181,7 +254,7 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
         assert.deepEqual(sampledRows, [...rows, ...rows]);
         return receipt;
     }
-    assert.deepEqual(inputBits, [badInput ? 0 : 1, 0, 1, 0, 0, 1, 0, 1]);
+    if (hasShift) assert.deepEqual(inputBits, [badInput ? 0 : 1, 0, 1, 0, 0, 1, 0, 1], JSON.stringify(receipt));
     if (badInput) {
         assert.match(output, /^BUS[ -]ERROR/m, JSON.stringify(receipt));
         assert.deepEqual(adcCodes, []);
@@ -190,20 +263,25 @@ async function replay({badInput = false, badMiso = false, shortKey = false, chan
     }
     if (badMiso) {
         assert.match(output, /^BUS[ -]ERROR/m, JSON.stringify(receipt));
-        assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
+        if (hasShift) assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
         assert.equal(adcCodes.length, 1);
         assert.ok(warmCodes.includes(adcCodes[0]));
         return receipt;
     }
     assert.match(output, /^BUS[ -]OK\r?\n/m, JSON.stringify(receipt));
-    assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
-    assert.ok(patternTimes[1] - patternTimes[0] >= 99 && patternTimes[2] - patternTimes[1] >= 99, JSON.stringify(receipt));
-    assert.equal(/^LIVE[ -]OK\r?\n/m.test(output), changeInputs);
+    if (hasShift) {
+        assert.deepEqual(patterns, [[165, 165], [119, 119], [0, 0]]);
+        const minimumDelay = z80 ? 95 : 99;
+        assert.ok(patternTimes[1] - patternTimes[0] >= minimumDelay && patternTimes[2] - patternTimes[1] >= minimumDelay,
+            JSON.stringify(receipt));
+    }
+    assert.equal(/^LIVE[ -]OK\r?\n/m.test(output), changeInputs && hasAdc, JSON.stringify(receipt));
     if (keypad) assert.deepEqual(sampledRows, [...rows, ...rows]);
+    if (!hasAdc) return receipt;
     assert.ok(warmCodes.includes(adcCodes[0]), JSON.stringify(receipt));
     assert.deepEqual(adcCodes, [adcCodes[0], changeInputs ? coldCode : adcCodes[0]]);
     for (const [v, wanted] of volts.map(([input, ref], i) => [[input, ref], [i && changeInputs ? 0.4 : 0.75, referenceVolts]]))
-        assert.ok(v.every((value, i) => Math.abs(value - wanted[i]) < 0.001), JSON.stringify(volts));
+        assert.ok(v.every((value, i) => Math.abs(value - wanted[i]) < (z80 ? 0.03 : 0.001)), JSON.stringify(volts));
     return receipt;
 }
 
@@ -211,6 +289,7 @@ const coldBoot = await replay();
 assert.deepEqual(await replay(), coldBoot);
 const gallery = await replay({changeInputs: false});
 console.log(JSON.stringify({profile, scenario, coldBoot, gallery,
-    ...(logic ? {wrongInput: await replay({badInput: true})} : {shortedKey: await replay({shortKey: true, changeInputs: false})}),
-    ...(logic && (pico || stm32 || microbit) ? {groundedMiso: await replay({badMiso: true, changeInputs: false})} : {})
+    ...(hasShift ? {wrongInput: await replay({badInput: true})} : {}),
+    ...(!logic ? {shortedKey: await replay({shortKey: true, changeInputs: false})} : {}),
+    ...(hasAdc && (pico || stm32 || microbit || retro) ? {groundedMiso: await replay({badMiso: true, changeInputs: false})} : {})
 }));

@@ -1841,3 +1841,26 @@ onto the matching circuits. Physical board tests are pending.
 [Shift and ADC replay](../scripts/verify-crisplib-gpio-peripherals.mjs) ·
 [Keypad replay](../scripts/verify-crisplib-microbit-keypad.mjs) ·
 [Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/microbit-v2-gpio-peripherals.md)
+
+## STC89 and Z80/CP/M shift registers, digit, TMP36, and keypad
+
+In **Circuit → Examples**, search for **CrispLib STC89** or **CrispLib
+Z80**. Open a card for ACK EM BASIC, CrispBASIC, CrispLogo, Cowgol, or ACK
+Pascal and switch to **Sim mode**. The cards include a schematic preview
+and firmware for the board shown. STC89 has three fixtures to fit its
+8 KiB flash. Z80 has a combined shift/ADC fixture and a separate keypad.
+
+The wired replay runs 15 STC89 Intel HEX files and ten Z80 CP/M binaries.
+Each image is cold-booted twice with live input changes and once with the
+gallery defaults. The other replays inject an incorrect shift input,
+grounded ADC MISO, or a shorted key, as applicable. That gives 60 STC89
+and 45 Z80 runs. The verifier checks register clock and latch sequencing,
+segment current, ADC codes and reference voltage, and keypad row release.
+The Z80 keypad uses four low-side switches with pulled-up columns. The
+STC89 uses quasi-bidirectional port pins.
+
+Run `node scripts/verify-crisplib-gpio-peripherals.mjs <stc89|z80> <firmware> <scenario>`
+with `shift-registers`, `tmp36`, or `keypad` for STC89 and
+`gpio-peripherals` or `keypad` for Z80.
+[STC89 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-gpio-peripherals.md) ·
+[Z80 wiring, APIs, source, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-gpio-peripherals.md)

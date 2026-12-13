@@ -121,12 +121,12 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
     }
 });
 
-test('the STC89 gallery packages five native images and artwork for both wired benches', async () => {
+test('the STC89 gallery packages five native images and artwork for each wired bench', async () => {
     const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const part of ['button-led', 'l293d']) {
+    for (const part of ['button-led', 'l293d', 'shift-registers', 'tmp36', 'keypad']) {
         const prefix = `crisplib-stc89-${part}`;
         const entries = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
@@ -183,7 +183,8 @@ test('the Circuit gallery packages five Z80 COM images and artwork for each wire
     const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
-    for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots', 'crisplib-z80-i2c-peripherals']) {
+    for (const prefix of ['crisplib-z80-spi-sensors', 'crisplib-z80-l293d', 'crisplib-z80-sensor-snapshots', 'crisplib-z80-i2c-peripherals',
+        'crisplib-z80-gpio-peripherals', 'crisplib-z80-keypad']) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
         assert.equal(rows.length, languages.size);
