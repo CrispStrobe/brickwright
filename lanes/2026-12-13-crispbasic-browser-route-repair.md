@@ -10,6 +10,7 @@
   removes the live PyBadge route declaration and requires the standalone
   render to fail explicitly. The harness resolves the real Wasm module and
   uses the production example target resolver. The default PicoBB browser
-  journey timed out during INTRO transfer. A diagnostic with a longer wait
-  reached the welcome screen, opened PIANO and played C4 through the guest.
-  The Web Audio amplitude assertion remained open.
+  journey timed out during INTRO transfer on the VPS. With a longer
+  diagnostic wait and audio sampled while the canvas renders, Chromium on
+  the exact board pin verified the PIANO pitch, audio, keyboard, tempo,
+  replay and ear-training sequence.
