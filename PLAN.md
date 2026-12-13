@@ -361,10 +361,12 @@ resolve conflicts in the open CrispLib PRs. Publish supplier changes before
 adopting their revisions in Brickwright. Run the affected checks locally
 and group release changes into one hosted build.
 
-The local round-trip build used bw-board `1732efc66d`, bw-circuit-ui
-`723da73243`, and the CrispBASIC CLI `13dd4f8c`. Publish the supplier
-changes before updating the app pins and lockfiles. The STM32 20×4
-replay needs the Circuit UI package with the LCD2004 face.
+The earlier browser round trip used bw-board `1732efc66d`,
+bw-circuit-ui `723da73243`, and the CrispBASIC CLI `13dd4f8c`.
+The refreshed package includes the current export inputs, and Circuit UI
+`cc1ff08` supplies the STM32 LCD2004 face. Offline Uno and STM32F030
+exports rebuilt and replayed on the pinned simulator.
+[December 13 build results](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#import-a-local-build-onto-the-same-circuit)
 
 **Definition of done**
 

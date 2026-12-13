@@ -111,9 +111,19 @@ STM32F030 LCD and TCS34725 programs used the same route. The LCD test
 checked all four visible rows and the sensor test checked the native
 program's successful red-channel result and released bus.
 
-The production replay used local bw-board `1732efc66d`, bw-circuit-ui
-`723da73243`, and the CrispBASIC CLI `13dd4f8c`. The current published
-Circuit UI pin lacks the 20×4 display face.
+The December 12 browser replay used local bw-board `1732efc66d`,
+bw-circuit-ui `723da73243`, and the CrispBASIC CLI `13dd4f8c`.
+Brickwright now pins Circuit UI `cc1ff08`, which includes the 20×4 LCD face.
+
+On December 13, the refreshed export bundle was built offline with
+CrispBASIC `f7c66b1a`, AVR GCC 7.3.0 and Arm GNU 13.2.1. The actual
+result files passed the import checks and yielded the original compiled
+bytes. Wired bw-board `8318abe` replayed these images.
+
+| Exported program | Simulator result | Firmware SHA-256 |
+| --- | --- | --- |
+| Uno L293D | The same HEX passed on Uno and classic Nano. Two boots per board produced forward, reverse, brake, and coast. A Timer 1 fault released EN after 3.64 ms and reported an error. | `6bfdddc6b14df6cf62b53c20e3dffef80aca1dc79867f168ca3fec3df6982dab` |
+| STM32F030 HD44780 20×4 | Both boots displayed the four expected rows in 235 I²C transactions. A rejected first character reported an error and released the bus. | `64b635f08e4d18e028e8276c751027b2e41723d46d8efb0b19f8fed92b9ce230` |
 
 Run the production browser probe against a loopback-only Brickwright
 build with the target source and local CrispBASIC executable.
