@@ -85,7 +85,8 @@ import {openLearnerBook, recordsActivity} from '/test-gui/lib/bw-basic/z80-work.
 import {prepareCompiledBasic, isCrispBasicConsoleRunProfile, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
-import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
+import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_BASIC_RUN_ACTION, PYBADGE_TFT_RUN_ACTION}
+    from '/test-gui/lib/bw-debug/pybadge-compile.js';
 import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION, calliopeBasicRunAvailable}
     from '/test-gui/lib/bw-debug/calliope-basic-firmware.js';
 import {KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable}
@@ -106,11 +107,13 @@ import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import ElectronFiles from '/test-gui/components/tw-pseudocode/electron-files.js';
 import VduTerminal from '/terminal.js';
 import {gwBasicProfile, codeProfileMachines, isSpectrumDevice, basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
-    retroCodeTarget, ACK_BASIC_PROFILE}
+    retroCodeTarget, compiledBoardBasicCanRun, COMPILED_BOARD_BASIC_RUN_ACTION, ACK_BASIC_PROFILE}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, retainPascalExampleDrafts, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
     from '/test-gui/lib/code-source-document.js';
+import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS}
+    from '/test-gui/lib/crispbasic-wasm-build.js';
 import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
 const process = {env: {BW_ENABLE_CAD: false}};
