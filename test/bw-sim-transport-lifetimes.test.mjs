@@ -452,3 +452,302 @@ test('BLE disposal during connect cannot install a new sink or report success af
     assert.equal(sinks, 0);
     assert.equal(bridge(request).status, 503);
 });
+
+test('virtual serial writes preserve exactly the byte range of a DataView or wider typed array', async t => {
+    const {port, writes} = serialFixture();
+    await port.open({baudRate: 9600});
+    t.after(() => port.close());
+    const writer = port.writable.getWriter();
+    const backing = Uint8Array.of(9, 1, 2, 3, 4, 8);
+    await writer.write(new DataView(backing.buffer, 1, 2));
+    await writer.write(new Uint16Array(backing.buffer, 2, 1));
+    assert.deepEqual(writes.map(item => item.bytes), [[1, 2], [2, 3]]);
+});
+
+test('serial write completion propagates an asynchronous peripheral failure', async t => {
+    const fault = new Error('device refused that packet');
+    const port = new VirtualSerialPort({open: () => ({receive: async () => { throw fault; }})});
+    await port.open({baudRate: 9600});
+    t.after(() => port.close());
+    await assert.rejects(port.writable.getWriter().write(Uint8Array.of(1)), error => error === fault);
+});
+
+test('an asynchronous serial write reports retirement even after the underlying receive settles', async t => {
+    const pending = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const port = new VirtualSerialPort({open: () => ({receive () { started.resolve(); return pending.promise; }})});
+    await port.open({baudRate: 9600});
+    t.after(() => port.close());
+    const result = assert.rejects(port.writable.getWriter().write(Uint8Array.of(1)), {name: 'NetworkError'});
+    await started.promise;
+    await port.dispose();
+    pending.resolve();
+    await result;
+});
+
+test('retiring a virtual serial port discards already queued bytes instead of returning them to an old reader', async t => {
+    timers(t);
+    const {port, links} = serialFixture();
+    await port.open({baudRate: 9600});
+    links[0].send(Uint8Array.of(8));
+    t.mock.timers.runAll();
+    const reader = port.readable.getReader();
+    await port.dispose();
+    assert.deepEqual(await reader.read(), {value: undefined, done: true});
+});
+
+test('a late reply after an identity change closes a waiting serial reader', async t => {
+    timers(t);
+    let identity = {};
+    let link;
+    const port = new VirtualSerialPort({identity: () => identity, open (connection) {
+        link = connection;
+        return {receive () {}};
+    }});
+    await port.open({baudRate: 9600});
+    const pending = port.readable.getReader().read();
+    identity = {};
+    link.send(Uint8Array.of(1));
+    t.mock.timers.runAll();
+    assert.deepEqual(await pending, {value: undefined, done: true});
+    assert.equal(port.session, null);
+});
+
+test('an invalid serial session is released before a later open', async () => {
+    let closes = 0;
+    const port = new VirtualSerialPort({open: () => ({close () { closes++; }})});
+    await assert.rejects(port.open({baudRate: 9600}), /needs receive/);
+    assert.equal(closes, 1);
+    assert.equal(port.session, null);
+});
+
+test('a replacement serial port waits for the previous same-ID async cleanup', async t => {
+    const release = Promise.withResolvers();
+    const retiring = Promise.withResolvers();
+    const first = {id: 'same', open: () => ({receive () {}, close () { retiring.resolve(); return release.promise; }})};
+    const next = {...peripheral(), id: 'same'};
+    let selected = first;
+    const serial = createVirtualSerial({peripherals: () => [selected], granted: true});
+    t.after(() => serial.dispose());
+    const [old] = await serial.getPorts();
+    await old.open({baudRate: 9600});
+    selected = next;
+    const polling = serial.getPorts();
+    await retiring.promise;
+    const secondPoll = serial.getPorts();
+    const pending = Symbol('pending');
+    assert.equal(await Promise.race([secondPoll, new Promise(resolve => setImmediate(() => resolve(pending)))]), pending);
+    release.resolve();
+    const [[a], [b]] = await Promise.all([polling, secondPoll]);
+    assert.notEqual(a, old);
+    assert.equal(a, b);
+});
+
+test('virtual serial accepts an asynchronous chooser but refuses a port that was not offered', async t => {
+    const p = {...peripheral(), id: 'assigned'};
+    const other = new VirtualSerialPort({...peripheral(), id: 'different'});
+    const serial = createVirtualSerial({peripherals: () => [p], choose: async offered => offered[0]});
+    const wrong = createVirtualSerial({peripherals: () => [p], choose: () => other});
+    t.after(async () => { await serial.dispose(); await wrong.dispose(); await other.dispose(); });
+    const port = await serial.requestPort();
+    assert.equal(port.peripheral, p);
+    assert.deepEqual(await serial.getPorts(), [port]);
+    await assert.rejects(wrong.requestPort(), {name: 'NotFoundError'});
+});
+
+test('a virtual serial chooser cannot authorise an offer after a replacement arrives', async t => {
+    const first = {...peripheral(), id: 'same'};
+    const next = {...peripheral(), id: 'same'};
+    let p = first;
+    const choice = Promise.withResolvers();
+    const showing = Promise.withResolvers();
+    const serial = createVirtualSerial({peripherals: () => [p], choose: async offered => {
+        showing.resolve();
+        await choice.promise;
+        return offered[0];
+    }});
+    t.after(() => serial.dispose());
+    const request = assert.rejects(serial.requestPort(), {name: 'NotFoundError'});
+    await showing.promise;
+    p = next;
+    choice.resolve();
+    await request;
+    assert.deepEqual(await serial.getPorts(), []);
+});
+
+test('a captured virtual serial facade never delegates a delayed open to the physical chooser', async () => {
+    const physical = {requestPort: () => assert.fail('physical chooser must not open'), getPorts: () => [1]};
+    const host = {serial: physical};
+    const release = installVirtualSerial({host});
+    const obsolete = host.serial;
+    await release();
+    assert.equal(host.serial, physical);
+    assert.deepEqual(await obsolete.getPorts(), []);
+    await assert.rejects(obsolete.requestPort(), {name: 'NotFoundError'});
+});
+
+test('a bridge constructed for one hub cannot open a replacement which appears before the open turn', t => {
+    timers(t);
+    const p = peripheral();
+    let identity = {};
+    p.identity = () => identity;
+    const socket = new VirtualBridgeSocket('ws://localhost:49801', {framing: 'binary', peripheral: p});
+    const errors = [];
+    socket.onerror = event => errors.push(event.error);
+    identity = {};
+    t.mock.timers.runAll();
+    assert.equal(socket.readyState, 3);
+    assert.equal(p.state.opens, 0);
+    assert.equal(errors[0].name, 'NetworkError');
+});
+
+test('a bridge waiting on queued data drops the old reply once its hub changes', t => {
+    timers(t);
+    const p = peripheral();
+    let identity = {};
+    p.identity = () => identity;
+    const socket = new VirtualBridgeSocket('ws://localhost:49802', {framing: 'binary', peripheral: p});
+    const replies = [];
+    socket.onmessage = event => replies.push(event.data);
+    t.mock.timers.runAll();
+    socket.send(Uint8Array.of(1));
+    identity = {};
+    t.mock.timers.runAll();
+    assert.deepEqual(replies, []);
+    assert.equal(socket.readyState, 3);
+    assert.equal(p.state.closes, 1);
+});
+
+test('virtual bridge rejects a missing session and releases an invalid session return', t => {
+    timers(t);
+    let closes = 0;
+    const socket = new VirtualBridgeSocket('ws://localhost:49803', {
+        framing: 'binary', peripheral: {open: () => ({close () { closes++; }})}
+    });
+    let error;
+    socket.onerror = event => { error = event.error; };
+    t.mock.timers.runAll();
+    assert.equal(socket.readyState, 3);
+    assert.equal(closes, 1);
+    assert.match(error.message, /needs receive/);
+});
+
+test('the bridge reports an async receive failure and does not send the next queued write', async t => {
+    timers(t);
+    const failed = Promise.withResolvers(), notified = Promise.withResolvers();
+    const writes = [];
+    const socket = new VirtualBridgeSocket('ws://localhost:49804', {
+        framing: 'binary', peripheral: {open: () => ({receive (bytes) {
+            writes.push([...bytes]);
+            return failed.promise;
+        }})}
+    });
+    socket.onerror = event => notified.resolve(event.error);
+    t.mock.timers.runAll();
+    socket.send(Uint8Array.of(1));
+    socket.send(Uint8Array.of(2));
+    const error = new Error('brick refused packet');
+    failed.reject(error);
+    assert.equal(await notified.promise, error);
+    await Promise.resolve();
+    assert.deepEqual(writes, [[1]]);
+    assert.equal(socket.readyState, 3);
+});
+
+test('Blob and binary bridge writes stay in order and queued typed arrays are snapshotted', async () => {
+    const opened = Promise.withResolvers(), delivered = Promise.withResolvers();
+    const writes = [];
+    const socket = new VirtualBridgeSocket('ws://localhost:49805', {
+        framing: 'binary', peripheral: {open: () => ({receive (bytes) {
+            writes.push([...bytes]);
+            if (writes.length === 2) delivered.resolve();
+        }})}
+    });
+    socket.onopen = opened.resolve;
+    await opened.promise;
+    socket.send(new Blob([Uint8Array.of(1, 2)]));
+    const next = Uint8Array.of(3, 4);
+    socket.send(next);
+    next[0] = 9;
+    await delivered.promise;
+    assert.deepEqual(writes, [[1, 2], [3, 4]]);
+    socket.close();
+});
+
+test('the text bridge emits a multibyte character only once its final byte is available', t => {
+    timers(t);
+    let link;
+    const socket = new VirtualBridgeSocket('ws://localhost:49806', {framing: 'text', peripheral: {
+        open (connection) { link = connection; return {receive () {}}; }
+    }});
+    const messages = [];
+    socket.onmessage = event => messages.push(event.data);
+    t.mock.timers.runAll();
+    const bytes = new TextEncoder().encode('ä');
+    link.send(new DataView(bytes.buffer, 0, 1));
+    t.mock.timers.runAll();
+    assert.deepEqual(messages, []);
+    link.send(new DataView(bytes.buffer, 1, 1));
+    t.mock.timers.runAll();
+    assert.deepEqual(messages, ['ä']);
+    socket.close();
+});
+
+test('bridge OPEN waits for the admitted peripheral session', async () => {
+    const waiting = Promise.withResolvers(), opened = Promise.withResolvers(), created = Promise.withResolvers();
+    const bridge = new VirtualBridgeSocket('ws://localhost:49807', {framing: 'text', peripheral: {
+        open () { created.resolve(); return {ready: waiting.promise, receive () {}}; }
+    }});
+    bridge.onopen = opened.resolve;
+    await created.promise;
+    assert.equal(bridge.readyState, 0);
+    waiting.resolve();
+    await opened.promise;
+    assert.equal(bridge.readyState, 1);
+    bridge.close();
+});
+
+test('rejecting the peripheral admission emits an error without a bridge open event', async () => {
+    const waiting = Promise.withResolvers(), created = Promise.withResolvers(), failed = Promise.withResolvers();
+    const bridge = new VirtualBridgeSocket('ws://localhost:49808', {framing: 'text', peripheral: {
+        open () { created.resolve(); return {ready: waiting.promise, receive () {}}; }
+    }});
+    bridge.onopen = () => assert.fail('a rejected session cannot open');
+    bridge.onerror = event => failed.resolve(event.error);
+    await created.promise;
+    waiting.reject(new Error('not admitted'));
+    assert.match((await failed.promise).message, /not admitted/);
+    assert.equal(bridge.readyState, 3);
+});
+
+test('closing a provisional bridge session prevents a late admission from reopening it', async () => {
+    let closes = 0;
+    const waiting = Promise.withResolvers(), created = Promise.withResolvers();
+    const bridge = new VirtualBridgeSocket('ws://localhost:49809', {framing: 'text', peripheral: {
+        open () { created.resolve(); return {ready: waiting.promise, receive () {}, close () { closes++; }}; }
+    }});
+    bridge.onopen = () => assert.fail('a closed session cannot reopen');
+    await created.promise;
+    bridge.close();
+    waiting.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(bridge.readyState, 3);
+    assert.equal(closes, 1);
+});
+
+test('serial disposal waits for all port closes even if the first close fails', async () => {
+    const slow = Promise.withResolvers();
+    const first = {id: 'bad', open: () => ({receive () {}, close: () => { throw new Error('device cleanup failed'); }})};
+    const second = {id: 'slow', open: () => ({receive () {}, close: () => slow.promise})};
+    const serial = createVirtualSerial({peripherals: () => [first, second], granted: true});
+    const ports = await serial.getPorts();
+    await Promise.all(ports.map(port => port.open({baudRate: 9600})));
+    const result = serial.dispose();
+    const checked = assert.rejects(result, /Virtual serial cleanup failed/);
+    const pending = Symbol('pending');
+    assert.equal(await Promise.race([
+        result.catch(() => 'rejected'), new Promise(resolve => setImmediate(() => resolve(pending)))
+    ]), pending);
+    slow.resolve();
+    await checked;
+});

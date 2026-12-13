@@ -74,7 +74,8 @@ if (sdkPath) {
         'LICENSE', 'bindings/circuit/basic-native.json', ...await sourcesIn('include/crisp'),
         ...['gpio.c', 'l293d_circuit.c', 'circuit_api.c', 'circuit_text.c', 'circuit_devices.c', 'i2c_gpio.c',
             'hd44780.c', 'pcf8574.c', 'i2c_peripherals.c', 'i2c_sensors.c', 'spi_peripherals.c',
-            'ssd1306_canvas.c', 'ssd1306_font.h', 'lcd-console.h', 'i2c-peripheral-circuit.h',
+            'ssd1306_canvas.c', 'ssd1306_circuit.c', 'ssd1306_font.h', 'lcd_circuit.c',
+            'lcd-console.h', 'oled-canvas-circuit.h', 'bmp280-circuit.h', 'i2c-peripheral-circuit.h',
             'i2c-snapshot-circuit.h', 'spi-sensor-circuit.h']
             .map(name => `c/core/${name}`)
     ]);
@@ -90,7 +91,6 @@ if (sdkPath) {
     }).map(async ([port, [toolPaths, ...examples]]) => [port, await readFiles([
         ...toolPaths.map(name => `tools/${name}`), ...examples.map(name => `examples/circuit/${name}`),
         ...await sourcesIn(`c/ports/${port}`),
-        ...(port === 'rp2040' ? ['c/core/lcd_circuit.c'] : []),
         ...(port === 'stc89' ? ['c/ports/stc89/i2c-transfer.S', 'c/ports/stc89/spi-transfer.S'] : [])
     ])])));
     const outputs = new Map([

@@ -1,0 +1,168 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 65,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 165,
+      "y": 225,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "mcu",
+      "kind": "microbit_breakout",
+      "x": 150,
+      "y": 240,
+      "terminals": [
+        "3v_l",
+        "gnd_l",
+        "p8"
+      ],
+      "params": {}
+    },
+    {
+      "id": "servo",
+      "kind": "servo",
+      "x": 460,
+      "y": 180,
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "params": {
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      }
+    },
+    {
+      "id": "signalPull",
+      "kind": "resistor",
+      "x": 330,
+      "y": 230,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "logic",
+      "kind": "battery",
+      "x": 100,
+      "y": 140,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 3.3
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "VCC-vcc-servo-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "GND-gnd-servo-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "mcu-p8-servo-signal",
+      "from": {
+        "part": "mcu",
+        "terminal": "p8"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "signal"
+      }
+    },
+    {
+      "id": "mcu-p8-signalPull-a",
+      "from": {
+        "part": "mcu",
+        "terminal": "p8"
+      },
+      "to": {
+        "part": "signalPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "signalPull-b-GND-gnd",
+      "from": {
+        "part": "signalPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-mcu-gnd_l",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "gnd_l"
+      }
+    },
+    {
+      "id": "logic-pos-mcu-3v_l",
+      "from": {
+        "part": "logic",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "mcu",
+        "terminal": "3v_l"
+      }
+    },
+    {
+      "id": "logic-neg-GND-gnd",
+      "from": {
+        "part": "logic",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    }
+  ]
+}

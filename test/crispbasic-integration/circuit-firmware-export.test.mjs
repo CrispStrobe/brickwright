@@ -123,14 +123,17 @@ test('all rebuilt firmware profiles match their source and exact authored circui
 
 test('the export chooser offers board-matched recipes and keeps reference-only exports available', () => {
     const options = parts => crispBasicFirmwareProfilesForCircuit({parts}).map(profile => profile.id);
-    assert.deepEqual(options([{kind: 'arduino_uno'}]), ['avr-uno-l293d', 'avr-uno-gpio-peripherals']);
-    assert.deepEqual(options([{kind: 'arduino_nano'}]), ['avr-nano-l293d', 'avr-nano-gpio-peripherals']);
+    const displaySensorServo = ['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'];
+    for (const board of ['uno', 'nano']) {
+        assert.deepEqual(options([{kind: `arduino_${board}`}]),
+            ['l293d', 'gpio-peripherals', ...displaySensorServo].map(scenario => `avr-${board}-${scenario}`));
+    }
     assert.deepEqual(options([{kind: 'microbit_breakout'}]),
-        ['microbit-v2-gpio-peripherals', 'microbit-v2-keypad']);
-    assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals']);
+        ['gpio-peripherals', 'keypad', ...displaySensorServo].map(scenario => `microbit-v2-${scenario}`));
+    assert.deepEqual(options([{kind: 'pi_pico'}]), ['pico-l293d', 'pico-lcd20', 'pico-gpio-peripherals', 'pico-oled-text', 'pico-sh1106-text']);
     for (const board of ['stm32f030', 'stm32g030']) {
         assert.deepEqual(options([{kind: 'mcu', params: {device: board}}]),
-            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad']
+            ['l293d', 'lcd20', 'oled-text', 'sh1106-text', 'tcs34725', 'gpio-peripherals', 'keypad', 'bmp280']
                 .map(scenario => `${board}-${scenario}`));
     }
     assert.deepEqual(options([{kind: 'mcu', params: {device: 'stc89c52rc'}}]),

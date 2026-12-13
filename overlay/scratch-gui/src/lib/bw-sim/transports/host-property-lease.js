@@ -8,7 +8,7 @@ export const createHostPropertyLeases = () => {
         if (!record || host[key] !== record.value) {
             const descriptor = Object.getOwnPropertyDescriptor(host, key);
             record = {descriptor, value: null, owners: 0};
-            record.value = create(host[key], () => record.owners > 0);
+            record.value = create(host[key], () => record.owners > 0, onRelease => { record.onRelease = onRelease; });
             Object.defineProperty(host, key, {value: record.value, configurable: true, writable: true,
                 enumerable: descriptor ? descriptor.enumerable : true});
             hosts.set(host, record);
@@ -21,9 +21,13 @@ export const createHostPropertyLeases = () => {
             record.owners--;
             if (record.owners !== 0) return;
             if (hosts.get(host) === record) hosts.delete(host);
-            if (host[key] !== record.value) return;
-            if (record.descriptor) Object.defineProperty(host, key, record.descriptor);
-            else delete host[key];
+            try { record.onRelease?.(); }
+            finally {
+                if (host[key] === record.value) {
+                    if (record.descriptor) Object.defineProperty(host, key, record.descriptor);
+                    else delete host[key];
+                }
+            }
         };
     };
 };

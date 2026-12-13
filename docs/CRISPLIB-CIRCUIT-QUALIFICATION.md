@@ -1975,3 +1975,30 @@ node scripts/verify-crisplib-stc89-spi-sensors.mjs mcp3008 overlay/scratch-gui/n
 ```
 
 [Pin maps, named device APIs, and source](https://github.com/CrispStrobe/CrispLib/blob/main/docs/stc89-spi-peripherals.md)
+
+## BMP280, servo and display cross-board replay
+
+Open **Circuit → Examples** and choose a device lesson, then a chip and
+language. Uno R3, classic Nano and micro:bit V2 have dedicated fixtures
+for BMP280, RC servo, HD44780 20×4, SSD1306 text and SH1106 text. The
+STM32F030 and STM32G030 add dedicated BMP280 fixtures. Pico adds dedicated
+SSD1306 and SH1106 text fixtures. Every new fixture has a schematic
+preview and firmware in all five CrispLib languages. Uno and Nano share
+the compiled AVR firmware and use separate wiring files. The 19
+CrispBASIC export profiles were tested by editing the program, building
+the exported archive, importing the result, and replaying the edited
+program on the same board.
+
+```sh
+node scripts/verify-crisplib-display-sensor-servo-matrix.mjs
+```
+
+Pass a board name such as `nano` or `microbit-v2` to run a subset. The
+matrix covers 95 board, device, and language routes and 350 wired
+simulator cases. It reads the gallery images and replays two cold boots
+per route. It checks all four LCD rows, all eight OLED pages and their
+command bytes, calibrated BMP280 readings, and servo pulse widths and
+timing. Fault cases cover address and page-data NACK, the BMP280 chip ID,
+an AVR timer stall, and a disconnected micro:bit servo signal.
+
+[Device APIs, wiring and build instructions](https://github.com/CrispStrobe/CrispLib/blob/main/docs/native-display-sensor-servo.md)

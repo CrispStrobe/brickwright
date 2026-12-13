@@ -95,7 +95,8 @@ test('the ATmega328P lessons offer the Uno and Nano circuits for the same HEX im
     const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
     const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
     const prefixes = ['crisplib-avr-l293d', 'crisplib-avr-spi-sensors',
-        'crisplib-avr-i2c-peripherals', 'crisplib-avr-sensor-snapshots', 'crisplib-avr-gpio-peripherals'];
+        'crisplib-avr-i2c-peripherals', 'crisplib-avr-sensor-snapshots', 'crisplib-avr-gpio-peripherals',
+        ...['lcd20', 'oled-text', 'sh1106-text', 'bmp280', 'servo'].map(name => `crisplib-avr-${name}`)];
     for (const prefix of prefixes) {
         const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
         const languages = new Set(['crispbasic', 'logo', 'cowgol', 'ack-basic', 'ack-pascal']);
@@ -333,6 +334,16 @@ test('CrispLib chip and language choices preserve each qualified native circuit 
     for (const example of native) assert.deepEqual(visited.get(example.id), new Set(example.targets), example.id);
 
     const cardsById = new Map(cards.map(card => [card.id, card]));
+    const displayBoards = ['arduino-uno', 'arduino-nano', 'microbit', 'pico', 'stm32f030', 'stm32g030'];
+    for (const [family, chips] of [
+        ['lcd20', displayBoards], ['oled-text', displayBoards], ['sh1106-text', displayBoards],
+        ['bmp280', displayBoards.filter(chip => chip !== 'pico')], ['servo', displayBoards.slice(0, 3)]
+    ]) {
+        const card = cardsById.get(`crisplib-${family}`);
+        for (const chip of chips) {
+            assert.ok(card.variants.every(variant => variant.nativeByDevice[chip]), `${card.id} / ${chip}`);
+        }
+    }
     const motor = cardsById.get('crisplib-motor');
     for (const chip of ['arduino-uno', 'arduino-nano', 'pico', 'microbit', 'stm32f030', 'stm32g030', 'stc89c52rc', 'z80', 'eater6502'])
         assert.ok(motor.targets.includes(chip), chip);
