@@ -68,28 +68,38 @@ async function createChip8Session (wasm, rom) {
 }
 
 export function startChip8Clock (session, draw, onError, clock = globalThis) {
+    let running = true;
     let previous;
     let elapsed = 0;
-    let request;
+    let request = null;
+    function stop () {
+        if (!running) return;
+        running = false;
+        if (request !== null) clock.cancelAnimationFrame(request);
+        request = null;
+        session.releaseKeys();
+    }
+
     function frame (time) {
+        if (!running) return;
+        request = null;
         try {
             elapsed = Math.min(elapsed + (previous === undefined ? tickMs : time - previous), 4 * tickMs);
             previous = time;
             if (elapsed >= tickMs) {
-                while (elapsed >= tickMs) {
+                while (running && elapsed >= tickMs) {
                     session.step();
                     elapsed -= tickMs;
                 }
-                draw(session.pixels());
+                if (running) draw(session.pixels());
             }
-            request = clock.requestAnimationFrame(frame);
+            if (running) request = clock.requestAnimationFrame(frame);
         } catch (error) {
+            if (!running) return;
+            stop();
             onError(error);
         }
     }
     request = clock.requestAnimationFrame(frame);
-    return () => {
-        clock.cancelAnimationFrame(request);
-        session.releaseKeys();
-    };
+    return stop;
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {chip8Height, chip8Width, loadChip8PulsePanel} from '../overlay/scratch-gui/src/lib/bw-machines/chip8.js';
+import {
+    chip8Height, chip8Width, loadChip8PulsePanel, startChip8Clock
+} from '../overlay/scratch-gui/src/lib/bw-machines/chip8.js';
 
 const session = await loadChip8PulsePanel(AbortSignal.timeout(30000));
 const frameAt = x => {
@@ -35,4 +37,22 @@ session.step();
 frameAt(8);
 session.step();
 frameAt(8);
-console.log('PASS CHIP-8: verified download, full frames, keypad tap, shared keyboard input and reset.');
+
+let scheduled;
+let draws = 0;
+const stop = startChip8Clock(session, () => { draws++; }, assert.fail, {
+    requestAnimationFrame (frame) { scheduled = frame; return frame; },
+    cancelAnimationFrame () { scheduled = null; }
+});
+scheduled(0);
+assert.equal(draws, 1);
+session.press('held when closed', 9);
+const lateFrame = scheduled;
+stop();
+lateFrame(17);
+assert.equal(draws, 1);
+assert.equal(scheduled, null);
+session.step();
+session.step();
+frameAt(8);
+console.log('PASS CHIP-8: verified download, full frames, keypad tap, shared keyboard input, reset and clock teardown.');
