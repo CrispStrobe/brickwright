@@ -95,7 +95,7 @@ const KEY_TITLES = Object.freeze({
 // Machine keys the browser keyboard cannot type, per screen face.
 export const SCREEN_FACE_KEYS = Object.freeze({
     cpc: Object.freeze([{label: 'ESC', key: 'Escape'}]),
-    c64: Object.freeze([{label: 'RUN/STOP', key: 'Escape'}, {label: 'RESTORE', key: 'Restore'},
+    c64: Object.freeze([{label: 'RUN/STOP', key: 'Escape'}, {label: 'RESTORE', key: 'Restore', aliases: ['PageUp']},
         {label: 'RUN/STOP+RESTORE', chord: ['Escape', 'Restore'], title: KEY_TITLES.en.restoreBreak,
             titleDe: KEY_TITLES.de.restoreBreak},
         {label: 'CLR/HOME', key: 'Home'}])

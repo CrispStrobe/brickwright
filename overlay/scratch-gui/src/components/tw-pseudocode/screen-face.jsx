@@ -121,7 +121,7 @@ export function JoystickPad ({state, german}) {
  * @param {{subscribe: Function}} [props.frames] RGBA frame channel
  * @param {(key: string, down: boolean) => void} [props.onKey] typing into the screen
  * @param {object} [props.inputOwner] stable identity when the keyboard can rebind without changing frames
- * @param {{label: string, key?: string, chord?: string[]}[]} [props.keys] machine keys row
+ * @param {{label: string, key?: string, aliases?: string[], chord?: string[]}[]} [props.keys] machine keys row
  *   (a chord presses its keys in order and releases them in reverse: RUN/STOP + RESTORE)
  * @param {{ports: number[], set: (port: number, mask: number) => void}} [props.joystick]
  *   a joystick: an on-screen pad, and while it is switched on the arrow keys and Space
@@ -192,14 +192,18 @@ export default function ScreenFace ({title, help, locale, mode = 'play', frames,
             joy.press(source, JOY_KEYS[name]);
         } else {
             const press = () => onKey(name, true);
-            down.current.set(identity, {repeat: press, release: () => onKey(name, false)});
+            const guestKey = keys?.find(item => item.aliases?.includes(name))?.key || name;
+            down.current.set(identity, {guestKey, repeat: press, release: () => onKey(name, false)});
             press();
         }
     };
     const tap = item => {
-        const chord = item.chord || [item.key];
-        for (const name of chord) onKey?.(name, true);
-        for (const name of [...chord].reverse()) onKey?.(name, false);
+        // A virtual chord only releases keys it pressed. A matching physical
+        // key (including an alias such as Page Up) still owns its own hold.
+        const held = new Set([...down.current.values()].map(input => input.guestKey));
+        const tapped = (item.chord || [item.key]).filter(name => !held.has(name));
+        for (const name of tapped) onKey?.(name, true);
+        for (const name of tapped.reverse()) onKey?.(name, false);
         face.current?.focus({preventScroll: true});
     };
     const showRow = play && (keys?.length || joy);

@@ -376,6 +376,55 @@ test('micro:bit buttons support simultaneous touches and release only their own 
     assert.deepEqual(calls.slice(-2), [['button_b', true], ['button_b', false]]);
 });
 
+test('CHIP-8 releases physical and keypad sources and accepts input on a replacement after a trap', async t => {
+    const Chip8Face = await loadComponent(['chip8-face.jsx'], t);
+    const {create, act} = require('react-test-renderer');
+    const React = require('react');
+    const clock = fakeFrames(t);
+    const host = new EventTarget();
+    const canvas = {getContext: () => ({createImageData: () => ({data: new Uint8ClampedArray(8192)}), putImageData () {}})};
+    const events = [];
+    let trapped = false;
+    const sessionFor = name => ({
+        press: (source, key) => events.push([name, 'press', source, key]),
+        release: source => events.push([name, 'release', source]),
+        releaseKeys: () => events.push([name, 'clear']),
+        pixels: () => new Uint8Array(2048),
+        step () { if (name === 'first' && trapped) throw new Error('Unsupported instruction'); }
+    });
+    let view;
+    act(() => {
+        view = create(React.createElement(Chip8Face, {session: sessionFor('first')}), {
+            createNodeMock: element => element.type === 'canvas' ? canvas : {ownerDocument: {defaultView: host}}
+        });
+    });
+    const face = () => view.root.findByProps({'data-testid': 'bw-chip8-face'}).props;
+    const key = (name, code) => ({key: name, code, preventDefault () {}});
+    face().onKeyDown(key('d', 'KeyD'));
+    face().onKeyUp(key('F13', 'KeyD'));
+    assert.deepEqual(events, [['first', 'press', 'key-KeyD', 9], ['first', 'release', 'key-KeyD']]);
+    face().onKeyDown(key('d', 'KeyD'));
+    host.dispatchEvent(new Event('blur'));
+    assert.deepEqual(events.at(-1), ['first', 'clear']);
+    const pad = view.root.findAllByType('button')[0].props;
+    const touch = {button: 0, pointerId: 7, currentTarget: {setPointerCapture () {}}};
+    pad.onPointerDown(touch);
+    pad.onPointerCancel(touch);
+    assert.deepEqual(events.slice(-2), [['first', 'press', 'pad-1-pointer-7', 1], ['first', 'release', 'pad-1-pointer-7']]);
+    trapped = true;
+    act(() => clock.flush());
+    assert.match(view.root.findByProps({role: 'alert'}).props.children, /Unsupported instruction/);
+    const afterTrap = events.length;
+    face().onKeyDown(key('d', 'KeyD'));
+    assert.equal(events.length, afterTrap);
+    act(() => view.update(React.createElement(Chip8Face, {session: sessionFor('second')})));
+    assert.equal(view.root.findAllByProps({role: 'alert'}).length, 0);
+    face().onKeyDown(key('d', 'KeyD'));
+    assert.deepEqual(events.at(-1), ['second', 'press', 'key-KeyD', 9]);
+    act(() => view.unmount());
+    assert.equal(clock.pending, 0);
+});
+
 test('switching or attaching a trainer detaches the previous Controller surfaces and input', () => {
     const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
     const start = gui.indexOf('        const onMachineChange = () => {');
