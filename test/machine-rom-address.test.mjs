@@ -39,11 +39,11 @@ test('omitted ROM placement keeps default boot behavior and canonical slot shape
     }
 });
 
-test('non-numeric ROM placement keeps the existing downstream number-only contract', async () => {
+test('a nonnumeric ROM placement is preserved for diagnosis and refused before reading the image', async () => {
     const normalized = normalizeMachineConfig(config({url: 'local.rom', romAt: '0xf0000'}));
-    assert.equal(Object.hasOwn(normalized.slots.rom, 'romAt'), false);
-    const activated = await activateConfig(normalized, {fetcher});
-    assert.equal(Object.hasOwn(activated.bootMedia, 'romAt'), false);
+    assert.equal(normalized.slots.rom.romAt, '0xf0000');
+    assert.match(validateMachineConfig(normalized).errors.join(' '), /ROM load address/);
+    await assert.rejects(activateConfig(normalized, {fetcher: assert.fail}), /ROM load address/);
 });
 
 test('machine configuration source and shipped mirror stay identical', () => {

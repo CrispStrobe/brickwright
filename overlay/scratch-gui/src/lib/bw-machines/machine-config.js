@@ -45,10 +45,34 @@ const DEFAULT_VARIANT = Object.freeze({
     riscv32: 'rv32imac', rp2040js: 'cortex-m0plus'
 });
 
-/** Preferred boot order when a config does not state one — a floppy is tried
- *  before a hard disk before a program before a bare ROM (matches the ELKS
- *  manifest's `["floppy","hdd"]`). Only slots that are actually present survive. */
-const BOOT_PRIORITY = Object.freeze(['floppy', 'hdd', 'com', 'exe', 'disk', 'rom', 'rom0', 'kernel', 'flash']);
+/** Slots that the matching debugger backend knows how to boot. */
+const XT_BOOT_SLOTS = ['floppy', 'com', 'exe', 'disk', 'rom'];
+const BOOT_SLOTS = {
+    cp1: ['rom'],
+    i8086: XT_BOOT_SLOTS, i8088: XT_BOOT_SLOTS, i80186: XT_BOOT_SLOTS, i80286: XT_BOOT_SLOTS,
+    i80386: ['floppy', 'hdd', 'hd', 'disk', 'rom', 'bios'],
+    z80: ['com', 'rom', 'cpmsys'],
+    zx48: ['rom'], zx128: ['rom0'],
+    eater6502: ['rom'], gpascal: ['rom'],
+    riscv32: ['kernel'], rp2040js: ['flash']
+};
+const AT_PRESET_BOOT_SLOTS = {
+    'dos-service': ['com', 'exe'],
+    'dos-boot': ['disk'],
+    'freedos-vga': ['floppy', 'hdd'],
+    'xv6-4m': ['hdd']
+};
+const ROM_ADDRESS_LIMIT = {
+    i8086: 0x100000, i8088: 0x100000, i80186: 0x100000,
+    z80: 0x10000, eater6502: 0x10000, gpascal: 0x10000
+};
+const BOOT_PRIORITY = ['floppy', 'hdd', 'hd', 'com', 'exe', 'disk', 'rom', 'rom0', 'kernel', 'flash'];
+
+function orderedSlots(slots, requested) {
+    const present = Object.keys(slots);
+    const preferred = Array.isArray(requested) ? requested.filter(id => present.includes(id)) : [];
+    return [...new Set([...preferred, ...BOOT_PRIORITY.filter(id => present.includes(id)), ...present])];
+}
 
 /** Common raw PC floppy sizes, shared by local selection and fetched boot media. */
 const RAW_FLOPPY_LAYOUTS = new Map([
@@ -70,7 +94,6 @@ const mediaUrl = ref => {
     if (typeof url === 'string' && url.trim()) return url;
     return typeof ref?.href === 'string' && ref.href.trim() ? ref.href : null;
 };
-const companionSlots = new Set(['vga-rom', 'initrd', 'snapshot', 'tape', 'filesystem', 'sd-image']);
 
 /** Controller widget types that can receive an RGBA framebuffer via setVgaFrame. */
 export const DISPLAY_WIDGET_TYPES = Object.freeze(['simplevga']);
@@ -159,16 +182,7 @@ export function normalizeMachineConfig(cfg) {
         if (!Object.hasOwn(slots, 'vga-rom') && isObj(c.video) && mediaUrl(c.video)) slots['vga-rom'] = normalizeSlot(c.video);
     }
 
-    // Boot order: keep a stated one (filtered to present slots), else derive it
-    // from BOOT_PRIORITY, else fall back to slot insertion order.
-    const present = Object.keys(slots);
-    let bootOrder;
-    if (Array.isArray(c.bootOrder) && c.bootOrder.length) {
-        bootOrder = c.bootOrder.filter(s => present.includes(s));
-    } else {
-        bootOrder = BOOT_PRIORITY.filter(s => present.includes(s));
-    }
-    for (const s of present) if (!bootOrder.includes(s)) bootOrder.push(s);
+    const bootOrder = orderedSlots(slots, c.bootOrder);
 
     const out = {
         id: isStr(c.id) ? c.id : null,
@@ -272,10 +286,17 @@ export function validateMachineConfig(cfg) {
         if (!isObj(cfg.cpu) || !isStr(cfg.cpu.variant)) {
             errors.push('a functional machine requires cpu.variant');
         }
-        if (!firstBootSlot(cfg)) {
+        const bootSlot = firstBootSlot(cfg);
+        if (!bootSlot) {
             errors.push('a functional machine requires a bootable slot with a url');
         }
-        if (cfg.machine === 'i80386' && !dos386 && !hasBiosSource(cfg)) {
+        const config = cfg.machineConfig;
+        if (['eater6502', 'gpascal'].includes(cfg.machine) && cfg.slots?.['sd-image'] &&
+            (bootSlot !== 'rom' || !Array.isArray(config?.regions) || !Array.isArray(config?.chips) ||
+                !config.chips.some(chip => chip?.kind === 'sdcard'))) {
+            errors.push('sd-image: a 65C02 ROM and an SD card in the machine map are required');
+        }
+        if (cfg.machine === 'i80386' && !dos386 && !hasBiosSource(cfg, bootSlot)) {
             errors.push('an i80386 machine requires a BIOS source ' +
                 '(a bios field or a bios slot; no 386 BIOS is vendored)');
         }
@@ -300,6 +321,8 @@ export function validateMachineConfig(cfg) {
             }
             if (ref?.romAt != null && (!Number.isInteger(ref.romAt) || ref.romAt < 0 || ref.romAt > 0xffffffff)) {
                 errors.push(`${name} ROM load address must be an unsigned 32-bit integer`);
+            } else if (id === 'rom' && ref?.romAt >= ROM_ADDRESS_LIMIT[cfg.machine]) {
+                errors.push(`${name} ROM load address is outside the ${cfg.machine} address space`);
             }
         }
     }
@@ -342,14 +365,16 @@ export function usesWiredCircuit(cfg) {
 
 export function firstBootSlot(cfg) {
     if (!isObj(cfg.slots)) return null;
-    const preferred = Array.isArray(cfg.bootOrder) ? cfg.bootOrder : [];
-    return [...preferred, ...Object.keys(cfg.slots)].find(id => typeof id === 'string' &&
-        Object.hasOwn(cfg.slots, id) && !companionSlots.has(id) &&
-        (id !== 'bios' || cfg.machine === 'i80386') && mediaUrl(cfg.slots[id])) ?? null;
+    if (!Object.hasOwn(BOOT_SLOTS, cfg.machine)) return null;
+    const preset = cfg.machineConfig;
+    const allowed = cfg.machine === 'i80386' && typeof preset === 'string' && Object.hasOwn(AT_PRESET_BOOT_SLOTS, preset)
+        ? AT_PRESET_BOOT_SLOTS[preset] : BOOT_SLOTS[cfg.machine];
+    return orderedSlots(cfg.slots, cfg.bootOrder).find(id => allowed.includes(id) && mediaUrl(cfg.slots[id])) ?? null;
 }
 
-function hasBiosSource(cfg) {
-    return Boolean(mediaUrl(cfg.slots?.bios) || (isObj(cfg.bios) && (mediaUrl(cfg.bios) || isStr(cfg.bios.kind))));
+function hasBiosSource(cfg, bootSlot) {
+    return bootSlot === 'rom' ||
+        Boolean(mediaUrl(cfg.slots?.bios) || (isObj(cfg.bios) && (mediaUrl(cfg.bios) || isStr(cfg.bios.kind))));
 }
 
 /**

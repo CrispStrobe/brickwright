@@ -37,6 +37,8 @@ import {createHash} from 'node:crypto';
 import {resolve, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createDebugTarget} from 'bw-board';
+import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {PCAT80386_EXPERIMENTAL_4M_HDD_FREEDOS_VGA} from 'bw-board/experimental/i80386-at-machine.js';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -137,4 +139,46 @@ test('the free-386 POSTs on the vendored LGPL firmware alone — no IBM AT ROM',
         if (savedAt !== undefined) process.env.AT_BIOS_ROM = savedAt;
         if (savedVga !== undefined) process.env.VGA_BIOS_ROM = savedVga;
     }
+});
+
+test('direct machine activation runs the manifest BIOS and option ROM without fetching fallback firmware', async t => {
+    const fetched = [];
+    const {debugRunnerOptions} = await activateConfig({
+        machine: 'i80386',
+        slots: {rom: 'at.bin', 'vga-rom': 'display.bin'}
+    }, {fetcher: ({url}) => {
+        fetched.push(url);
+        return {bytes: url === 'at.bin' ? BIOS : VGA};
+    }});
+    assert.deepEqual(fetched, ['at.bin', 'display.bin']);
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    globalThis.window = new EventTarget();
+    globalThis.document = {baseURI: 'https://brickwright.example/'};
+    t.after(() => {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    t.mock.method(globalThis, 'fetch', () => assert.fail('manifest firmware was replaced by a fallback download'));
+    const runner = createDebugRunner(debugRunnerOptions);
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const target = window.__benchTarget;
+    assert.deepEqual(target.readMem('mem', 0xf0000, BIOS.length), BIOS);
+    assert.deepEqual(target.readMem('mem', 0xc0000, VGA.length), VGA);
+    const visibleFrame = () => {
+        const frame = target.video();
+        return frame?.rgba?.some((value, index) => index % 4 !== 3 && value !== frame.rgba[index % 4]);
+    };
+    const resetPc = target.regs().pc;
+    target.run();
+    for (let frame = 0; frame < 20; frame++) {
+        target.runFor(2_000_000);
+        if (visibleFrame()) break;
+    }
+    assert.notEqual(target.regs().pc, resetPc);
+    assert.ok(visibleFrame(), 'the option ROM produced visible VGA pixels');
 });

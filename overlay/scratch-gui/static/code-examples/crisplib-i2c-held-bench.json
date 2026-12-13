@@ -856,7 +856,7 @@
       "color": "black"
     },
     {
-      "id": "w43",
+      "id": "lcd-routed-w43",
       "from": {
         "part": "expander",
         "terminal": "p1"
@@ -878,7 +878,7 @@
       }
     },
     {
-      "id": "w45",
+      "id": "lcd-routed-w45",
       "from": {
         "part": "expander",
         "terminal": "p3"
@@ -889,7 +889,7 @@
       }
     },
     {
-      "id": "w46",
+      "id": "lcd-routed-w46",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -900,7 +900,7 @@
       }
     },
     {
-      "id": "w47",
+      "id": "lcd-routed-w47",
       "from": {
         "part": "expander",
         "terminal": "p4"
@@ -911,7 +911,7 @@
       }
     },
     {
-      "id": "w48",
+      "id": "lcd-routed-w48",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -922,7 +922,7 @@
       }
     },
     {
-      "id": "w49",
+      "id": "lcd-routed-w49",
       "from": {
         "part": "expander",
         "terminal": "p5"
@@ -933,7 +933,7 @@
       }
     },
     {
-      "id": "w50",
+      "id": "lcd-routed-w50",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -944,7 +944,7 @@
       }
     },
     {
-      "id": "w51",
+      "id": "lcd-routed-w51",
       "from": {
         "part": "expander",
         "terminal": "p6"
@@ -955,7 +955,7 @@
       }
     },
     {
-      "id": "w52",
+      "id": "lcd-routed-w52",
       "from": {
         "part": "GND",
         "terminal": "gnd"
@@ -966,7 +966,7 @@
       }
     },
     {
-      "id": "w53",
+      "id": "lcd-routed-w53",
       "from": {
         "part": "expander",
         "terminal": "p7"
@@ -977,7 +977,7 @@
       }
     },
     {
-      "id": "w54",
+      "id": "lcd-routed-w54",
       "from": {
         "part": "GND",
         "terminal": "gnd"

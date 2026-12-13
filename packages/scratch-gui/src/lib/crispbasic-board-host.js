@@ -94,7 +94,9 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 }
             }
             message = 'Another controller changed a circuit pin; BASIC stopped';
-        } else if (!internal && event?.type === 'power') {
+        } else if (!internal && event?.type === 'power' && !board.powered) {
+            // The Designer can acknowledge Sim mode after the host powers the board.
+            // That repeated power-on leaves the powered run intact.
             interfered = true;
             externalPowerChange = true;
             message = 'Circuit power changed; BASIC stopped';

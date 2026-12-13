@@ -419,6 +419,9 @@ test('external power-off releases BASIC outputs without turning the circuit back
     const {host} = hostFor(board);
     host.pinMode(13, 'output');
     host.digitalWrite(13, 1);
+    board.setPower(true); // Designer acknowledges the host-powered Sim mode.
+    assert.equal(host.millis(), 0);
+    assert.ok(board.ledCurrents.get('LED') > 0);
     board.setPower(false);
     assert.throws(() => host.millis(), hasCode('unavailable'));
     host.dispose();

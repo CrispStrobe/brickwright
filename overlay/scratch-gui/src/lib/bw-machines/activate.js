@@ -209,6 +209,7 @@ export async function activateConfig(config, opts = {}) {
 
     // Functional: pick the boot slot (first present in bootOrder), fetch it,
     // and shape it as debug-runner's bootMedia.
+    const targetKind = TARGET_KIND[cfg.machine] || cfg.machine;
     const spectrumRoms = SPECTRUM_ROM_SLOTS[cfg.machine];
     if (spectrumRoms) {
         const missing = spectrumRoms.find(id => !cfg.slots[id]);
@@ -244,18 +245,19 @@ export async function activateConfig(config, opts = {}) {
         throw new Error('xv6 needs the functional 386 profile with a boot disk and a filesystem disk.');
     }
     const sdRef = TARGET_KIND[cfg.machine] === 'eater6502' && cfg.slots['sd-image'];
-    if (sdRef && (bootSlotId !== 'rom' || !Array.isArray(machineConfig?.regions) ||
-        !Array.isArray(machineConfig?.chips) || !machineConfig.chips.some(chip => chip?.kind === 'sdcard'))) {
-        throw new Error('sd-image: a 65C02 ROM and an SD card in the machine map are required');
-    }
-    const companions = spectrumRoms ? [...spectrumRoms.slice(1), 'tape', 'snapshot']
-        : [...new Set(['bios', 'vga-rom', 'initrd', 'snapshot',
-            ...(sdRef ? ['sd-image'] : []),
-            ...(cfg.machine === 'i80386' && machinePreset === 'freedos-vga' ? ['hdd', 'floppy'] : []),
-            ...(xv6 ? ['filesystem'] : []),
-            ...(cfg.machine === 'i80386' && bootSlotId === 'floppy' ? ['hdd'] : [])])];
-    const extraSlots = companions.filter(id => id !== bootSlotId && cfg.slots[id]);
     const dos386 = cfg.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(machinePreset);
+    const companions = [];
+    if (spectrumRoms) companions.push(...spectrumRoms.slice(1), 'tape', 'snapshot');
+    if (externalXtBios) companions.push('bios');
+    if (targetKind === 'riscv32') companions.push('initrd', 'snapshot');
+    if (cfg.machine === 'i80386' && !dos386) {
+        companions.push('bios', 'vga-rom');
+        if (xv6) companions.push('filesystem');
+        if (bootSlotId === 'floppy') companions.push('hdd');
+        if (machinePreset === 'freedos-vga' && bootSlotId === 'hdd') companions.push('floppy');
+    }
+    if (sdRef) companions.push('sd-image');
+    const extraSlots = companions.filter(id => id !== bootSlotId && cfg.slots[id]);
     const dosBoot = (TARGET_KIND[cfg.machine] === 'i8086' || dos386) && ['com', 'exe', 'disk'].includes(bootSlotId);
     const {cpmLaunch, cpmMount, dosMount} = cfg.provenance || {};
     const cpmEntries = bootSlotId === 'cpmsys' ? mountEntries(cpmMount, 'CP/M') : [];
@@ -287,6 +289,15 @@ export async function activateConfig(config, opts = {}) {
         name: cfg.title || bootSlotId,
         profile: SLOT_PROFILE[bootSlotId] || null
     };
+    if (machinePreset) bootMedia.machinePreset = machinePreset;
+    if (targetKind === 'riscv32') {
+        if (media.initrd) bootMedia.linuxInitrd = media.initrd.bytes;
+        if (media.snapshot) bootMedia.linuxSnapshot = media.snapshot.bytes;
+    }
+    if (externalXtBios) bootMedia.i8086Bios = media.bios.bytes;
+    if (cfg.machine === 'i80386' && extraSlots.length) {
+        bootMedia.i80386Media = Object.fromEntries(extraSlots.map(id => [id, media[id].bytes]));
+    }
     if (sdRef) {
         const {bytes} = media['sd-image'];
         bootMedia.sdImage = bytes;
@@ -333,7 +344,6 @@ export async function activateConfig(config, opts = {}) {
         const files = await resolveMounts(cpmEntries, 'CP/M', fetcher, signal, cpmFileName(bootMedia.name), bootMedia.bytes);
         bootMedia.cpmFiles = Object.fromEntries(files);
     }
-    if (dos386) bootMedia.machinePreset = machinePreset;
     if (TARGET_KIND[cfg.machine] === 'i8086' || dos386) bootMedia.x86Variant = cfg.cpu.variant;
     if (dosBoot) {
         bootMedia.dosVariant = cfg.cpu.variant;
@@ -357,7 +367,6 @@ export async function activateConfig(config, opts = {}) {
     }
     const warnings = [];
 
-    const targetKind = TARGET_KIND[cfg.machine] || cfg.machine;
     // The i80386 boot path IS wired into lite's debug-runner now (attachI80386:
     // the fully-free 386 on the vendored LGPL Bochs BIOS + VGABios, booting a
     // FreeDOS floppy or hard disk and mirroring VGA video into the Widgets

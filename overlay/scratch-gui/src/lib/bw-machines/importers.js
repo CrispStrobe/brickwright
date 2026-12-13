@@ -284,6 +284,7 @@ export function fromMediaManifest(manifest, opts = {}) {
     const floppyBlock = manifest.floppy;
     if (floppyBlock && typeof floppyBlock === 'object' && slots.floppy) {
         if (floppyBlock.geometry) slots.floppy.geometry = {...floppyBlock.geometry};
+        if (slots.floppy.bytes == null && floppyBlock.bytes != null) slots.floppy.bytes = floppyBlock.bytes;
         if (slots.floppy.sha256 == null && typeof floppyBlock.sha256 === 'string') {
             slots.floppy.sha256 = floppyBlock.sha256;
         }
@@ -298,7 +299,10 @@ export function fromMediaManifest(manifest, opts = {}) {
     const license = manifest.license ||
         (components.length ? components.map(c => c.license).filter(Boolean).join(' + ') : null);
 
-    const dosProgram = manifest.program?.kind === 'dos' && XT_DOS_MACHINES.has(manifest.machine);
+    const xtDos = XT_DOS_MACHINES.has(manifest.machine);
+    const dos386 = manifest.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(manifest.machineConfig);
+    const dosProgram = (xtDos || dos386) &&
+        (manifest.program?.kind === 'dos' || Boolean(slots.com || slots.exe || slots.disk));
     const mounts = Object.entries(manifest.mount || {});
     const cpmSystem = manifest.machine === 'z80' && Boolean(slots.cpmsys);
     const cpmProgram = !cpmSystem && manifest.program?.kind === 'cpm' && manifest.machine === 'z80' &&
@@ -317,7 +321,7 @@ export function fromMediaManifest(manifest, opts = {}) {
     const bootOrder = Array.isArray(manifest.bootOrder) && manifest.bootOrder.length
         ? manifest.bootOrder.map(slot => cpmProgram && slot === 'com' ? 'cpmsys' : slot)
         : ((cpmSystem || cpmProgram) ? ['cpmsys'] : undefined);
-    const programVariant = dosProgram && XT_VARIANTS.get(manifest.program.variant);
+    const programVariant = xtDos && manifest.program?.kind === 'dos' && XT_VARIANTS.get(manifest.program.variant);
     return newMachineConfig({
         title: manifest.title || manifest.machine || 'imported machine',
         executionMode: 'functional',

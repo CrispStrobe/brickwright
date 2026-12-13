@@ -37,6 +37,8 @@ test('CrispLib Circuit checks are discoverable as editable Code examples', async
         const path = new URL(`../overlay/scratch-gui/static/code-examples/${row.circuitPath}`, import.meta.url);
         const fixture = JSON.parse(await readFile(path, 'utf8'));
         assert.ok(fixture.parts.some(part => part.kind === 'arduino_uno'));
+        const wireIds = fixture.wires.map(wire => wire.id).filter(Boolean);
+        assert.equal(new Set(wireIds).size, wireIds.length, row.circuitPath);
         if (row.id.endsWith('-bus-held')) {
             assert.ok(!fixture.parts.some(part => part.id === 'sclR' || part.id === 'sdaR'));
         }
