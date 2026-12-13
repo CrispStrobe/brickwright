@@ -304,6 +304,31 @@ breakout labels P13 as SCK, P14 as MISO and P15 as MOSI. Define and document
 the CS, D/C and reset connections in the same board contract consumed by
 the firmware build and the example circuit.
 
+The prototype uses the nRF52833 SPIM2 peripheral. Its simulated 128×160
+ST7735R is write-only. The firmware and board model share the three control
+pins in
+[microbit-tft-board.js](../overlay/scratch-gui/src/lib/bw-debug/microbit-tft-board.js).
+
+| ST7735R signal | micro:bit V2 edge pad | nRF52833 GPIO |
+| --- | --- | --- |
+| SCK | P13 | P0.17 |
+| MOSI | P15 | P0.13 |
+| CS | P12 | P0.12 |
+| D/C | P16 | P1.02 |
+| RESET | P2 | P0.04 |
+
+The compile service enables `/compile/microbit-v2-tft` with
+`BW_ENABLE_MICROBIT_BASIC_TFT=1`. Build the editor with
+`BW_CRISPBASIC_MICROBIT_TFT_ENDPOINT` after pinning a LabWired release
+that samples GPIO chip select before scheduled SPIM EasyDMA transfers.
+The Code action is **micro:bit V2 · External TFT and serial**. The starter
+**Draw two colours on the external micro:bit TFT** draws a line and
+rectangle, lights the onboard matrix, accepts a number over serial and
+lights separate matrix LEDs in response to A and B. Use
+`scripts/verify-code-microbit-tft.mjs` to qualify the assembled web build
+and compiler endpoint headlessly. Circuit Editor attachment and physical
+hardware remain separate qualification items.
+
 - Couple the selected SPI instance to the ST7735R and expose its framebuffer
   through a named Controller widget. The onboard LED matrix retains its own
   display route.
