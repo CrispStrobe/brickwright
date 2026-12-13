@@ -1,9 +1,9 @@
 # Native graphical application compilation plan
 
 - Owner: native application compilation planning task.
-- Branch: `docs/native-graphical-app-roadmap-20261213`; isolated checkout.
+- Branch: `docs/native-graphical-app-plan-20261213`; isolated checkout.
 - Base: `9ed0d10ac9735265ee9e749e81957660536ae216`.
-- Status: CLAIMED; documentation only, authorized by the repository owner.
+- Status: DONE; documentation only, authorized by the repository owner.
 
 ## Scope
 
@@ -21,8 +21,17 @@ supplier pin, generated mirror, workflow or platform-qualification change.
 
 ## Qualification and landing
 
-Review the current source paths and ownership rules, independently review the
-scoped tasks, check Markdown links and whitespace, and verify that the Git diff
-contains only the named documentation. Follow the repository's docs-only
-`[skip ci]` policy. Merge this claim before the documentation update and close
-it in the update itself. Preserve all prior roadmap statuses and pending work.
+Claim merged in [#2752](https://github.com/CrispStrobe/brickwright/pull/2752)
+before the documentation update. The new roadmap records NA-00 through NA-11,
+existing PXT firmware/VM/SDL boundaries, authored-source ownership, all six
+platforms and the coordinated CrispBASIC CBAPP tasks. Existing plans link to
+it, and the owner's LGPL acceptance resolves the older pygame policy question.
+
+Source paths and ownership were audited and the architecture/task scope was
+independently reviewed without blockers. The review's source-retention and
+SDL-version clarifications and concrete replay/test anchors are incorporated.
+All 32 new local links resolve against the repository tree, task IDs are
+complete and ordered, and `git diff --check` passes. The diff contains only
+the seven claimed Markdown paths. Follow the docs-only `[skip ci]` policy;
+no compiler/runtime behavior, supplier pin, generated mirror, workflow or
+platform qualification changed. Existing pending gates remain open.
