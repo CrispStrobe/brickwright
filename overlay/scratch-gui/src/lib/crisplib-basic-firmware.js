@@ -13,8 +13,9 @@ const deviceFor = profile => ({
 
 function matchesBoard(profile, circuit) {
     const device = normalizeDeviceId(deviceFor(profile));
-    return circuit?.parts?.filter(part => normalizeDeviceId(
-        part.kind === 'mcu' ? part.params?.device : part.kind) === device).length === 1;
+    if (!Array.isArray(circuit?.parts)) return false;
+    return circuit.parts.filter(part => normalizeDeviceId(
+        part?.kind === 'mcu' ? part.params?.device : part?.kind) === device).length === 1;
 }
 
 function checkBoard(profile, circuit) {
@@ -109,9 +110,43 @@ const builders = {
     'z80-latch': ['build-z80-l293d.sh', 'Set ACK to your CP/M-capable ACK executable and ACKDIR to its installation if needed.']
 };
 
+function sdkFiles(sdk, group, builder) {
+    const incomplete = 'The installed CrispLib firmware package is incomplete. Rebuild Brickwright with the matching Circuit assets.';
+    const platform = sdk?.platforms?.[group];
+    const maps = [sdk?.common, platform];
+    if (sdk?.schemaVersion !== 1 || maps.some(map => !map || typeof map !== 'object' || Array.isArray(map))) {
+        throw new Error(incomplete);
+    }
+    const files = {...sdk.common, ...platform};
+    const required = ['LICENSE', 'bindings/circuit/basic-native.json', 'c/core/circuit_api.c',
+        'include/crisp/circuit_api.h', `tools/${builder}`];
+    if (required.some(name => typeof files[name] !== 'string' || !files[name].trim())) throw new Error(incomplete);
+    const names = new Set(['program.bas', 'reference-circuit.json', 'circuit.json', 'build-profile.json',
+        'pack-result.mjs', 'build.sh', 'readme.md']);
+    const directories = new Set(['build']);
+    for (const [name, content] of maps.flatMap(Object.entries)) {
+        const folded = name.toLowerCase();
+        const components = folded.split('/');
+        if (typeof content !== 'string' || names.has(folded) || /[\\:\x00-\x1f]/.test(name) ||
+            components.some(part => !part || part.endsWith('.') || part.endsWith(' '))) {
+            throw new Error('The installed CrispLib firmware package contains invalid or conflicting files.');
+        }
+        names.add(folded);
+        for (let count = 1; count < components.length; count++) directories.add(components.slice(0, count).join('/'));
+    }
+    if ([...directories].some(name => names.has(name))) {
+        throw new Error('The installed CrispLib firmware package contains invalid or conflicting files.');
+    }
+    return files;
+}
+
 export async function exportCrispBasicCircuit ({source, profileId, fetchAsset = globalThis.fetch, baseURL, signal, authoredCircuit}) {
     const profile = crispBasicFirmwareProfiles.find(item => item.id === profileId);
-    if (!profile || !source?.trim()) throw new Error('Choose a firmware profile and enter a CrispBASIC program.');
+    if (!profile || typeof source !== 'string' || !source.trim()) throw new Error('Choose a firmware profile and enter a CrispBASIC program.');
+    signal?.throwIfAborted();
+    const snapshot = authoredCircuit ? JSON.stringify(authoredCircuit, null, 2) : null;
+    const capturedCircuit = snapshot && JSON.parse(snapshot);
+    if (snapshot) checkBoard(profile, capturedCircuit);
     const base = baseURL || globalThis.document.baseURI;
     const load = async path => {
         const response = await fetchAsset(new URL(path, base), {signal});
@@ -121,23 +156,20 @@ export async function exportCrispBasicCircuit ({source, profileId, fetchAsset = 
     const [sdk, circuit, {default: JSZip}] = await Promise.all([
         load('static/ack-circuit/basic-firmware.json'), load(`examples/${profile.fixture}`), import('jszip')
     ]);
-    if (sdk.schemaVersion !== 1 || !sdk.common || !sdk.platforms?.[profile.group]) {
-        throw new Error('The installed CrispLib firmware package is incomplete. Rebuild Brickwright with the matching Circuit assets.');
-    }
-
-    if (authoredCircuit) checkBoard(profile, authoredCircuit);
+    signal?.throwIfAborted();
+    const [builder, tools] = builders[profile.group];
+    const files = sdkFiles(sdk, profile.group, builder);
     const zip = new JSZip();
     const date = new Date('2000-01-01T00:00:00Z');
     const add = (name, value) => zip.file(name, value, {date, createFolders: false});
-    for (const [name, content] of Object.entries({...sdk.common, ...sdk.platforms[profile.group]})) add(name, content);
-    const [builder, tools] = builders[profile.group];
+    for (const [name, content] of Object.entries(files)) add(name, content);
     add('program.bas', source);
     add('reference-circuit.json', JSON.stringify(circuit, null, 2) + '\n');
     const imagePath = `build/crispbasic.${profile.extension}`;
-    if (authoredCircuit) {
-        add('circuit.json', JSON.stringify(authoredCircuit, null, 2) + '\n');
+    if (snapshot) {
+        add('circuit.json', snapshot + '\n');
         add('build-profile.json', JSON.stringify({schemaVersion: 1, profileId, format: profile.extension,
-            board: deviceFor(profile), circuitHash: await digest(stableJson(authoredCircuit)),
+            board: deviceFor(profile), circuitHash: await digest(stableJson(capturedCircuit)),
             sdkHash: await digest(stableJson(sdk))}, null, 2) + '\n');
         add('pack-result.mjs', packScript(imagePath));
     }
@@ -145,12 +177,12 @@ export async function exportCrispBasicCircuit ({source, profileId, fetchAsset = 
 set -eu
 cd -- "$(dirname -- "$0")"
 CRISPBASIC_PROGRAM=program.bas sh tools/${builder} ${profile.args.join(' ')}
-${authoredCircuit ? 'node pack-result.mjs\n' : ''}`);
+${snapshot ? 'node pack-result.mjs\n' : ''}`);
     add('README.md', `# ${profile.label}
 
 This archive contains the CrispBASIC source exported by Brickwright. To change it, edit the Code Editor draft and export it again.
 
-You need CrispBASIC with the --crisplib-circuit-api option${authoredCircuit ? ' and Node.js' : ''}. Set CRISPBASIC to an absolute path to the executable if it is outside PATH.
+You need CrispBASIC with the --crisplib-circuit-api option${snapshot ? ' and Node.js' : ''}. Set CRISPBASIC to an absolute path to the executable if it is outside PATH.
 
 ${tools}
 
@@ -159,19 +191,24 @@ Run this command from the extracted folder.
     CRISPBASIC=crispbasic sh build.sh
 
 The native image is ${imagePath}. Keep the wiring and named function pin arguments in sync.
-${authoredCircuit ? 'Open the original Code Editor project and choose Load rebuilt CrispLib firmware… to load build/crispbasic-result.json. The file carries the board, source and circuit identity. The circuit.json file records the authored wiring.' :
+${snapshot ? 'Open the original Code Editor project and choose Load rebuilt CrispLib firmware… to load build/crispbasic-result.json. The file carries the board, source and circuit identity. The circuit.json file records the authored wiring.' :
         'Load the image on the corresponding board using Brickwright’s firmware controls.'}
 The reference-circuit.json file is the tested schematic for this recipe.
 
 The Code Editor's Run in Circuit action uses the hosted interpreter. This project builds a CPU firmware image with your local toolchain.
 `);
-    return {name: `crispbasic-${profile.id}.zip`, bytes: await zip.generateAsync({type: 'uint8array', compression: 'DEFLATE'})};
+    signal?.throwIfAborted();
+    const bytes = await zip.generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    signal?.throwIfAborted();
+    return {name: `crispbasic-${profile.id}.zip`, bytes};
 }
 
 
 export async function readCrispBasicFirmwareResult(file, {source, circuit, loadSdk}) {
     if (!file?.size) throw new Error('Choose a nonempty CrispLib firmware result file.');
     if (file.size > maxResultBytes) throw new Error('The CrispLib firmware result exceeds 8 MiB.');
+    const circuitJson = stableJson(circuit);
+    const snapshot = circuitJson && JSON.parse(circuitJson);
     const contents = await file.text();
     let result;
     try {
@@ -183,10 +220,10 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
     if (result?.schemaVersion !== 1 || !profile || result.format !== profile.extension ||
         result.board !== deviceFor(profile) || typeof result.image !== 'string')
         throw new Error('Choose a build/crispbasic-result.json file from a matching CrispLib firmware project.');
-    checkBoard(profile, circuit);
+    checkBoard(profile, snapshot);
     if (result.sourceHash !== await digest(source))
         throw new Error('The BASIC source changed since this firmware was built. Build the current source again.');
-    if (result.circuitHash !== await digest(stableJson(circuit)))
+    if (result.circuitHash !== await digest(circuitJson))
         throw new Error('The circuit changed since export. Export and build this circuit again.');
     if (result.sdkHash !== await digest(stableJson(await loadSdk())))
         throw new Error('This firmware project uses a different installed CrispLib provider. Export it again.');
@@ -219,16 +256,19 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
             view.getUint32(0, true) !== stack || !(reset & 1) || reset < start || reset >= start + bytes.length)
             throw new Error('The STM32 vector table or flash range does not match this board.');
     } else if (profile.extension === 'uf2') {
-        const {parseUF2, FLASH_BASE} = await import('bw-board/uf2.js');
+        const {FLASH_BASE} = await import('bw-board/uf2.js');
         if (bytes.length % 512 !== 0 || bytes.length > 4 * 1024 * 1024)
             throw new Error('Invalid Pico UF2 size.');
         const blockCount = bytes.length / 512;
         const seen = new Set();
+        const ranges = [];
         for (let offset = 0; offset < bytes.length; offset += 512) {
             const flags = view.getUint32(offset + 8, true);
             const address = view.getUint32(offset + 12, true);
             const size = view.getUint32(offset + 16, true);
             const index = view.getUint32(offset + 20, true);
+            if (view.getUint32(offset, true) !== 0x0a324655 || view.getUint32(offset + 4, true) !== 0x9e5d5157)
+                throw new Error('The Pico UF2 has invalid block magic.');
             if (view.getUint32(offset + 508, true) !== 0x0ab16f30 ||
                 view.getUint32(offset + 24, true) !== blockCount || index >= blockCount || seen.has(index))
                 throw new Error('The Pico UF2 has missing, duplicated, or incomplete blocks.');
@@ -237,8 +277,19 @@ export async function readCrispBasicFirmwareResult(file, {source, circuit, loadS
             if (address < FLASH_BASE || !size || size > 476 || address + size > FLASH_BASE + 2 * 1024 * 1024)
                 throw new Error('Pico UF2 block is outside flash.');
             seen.add(index);
+            ranges.push([address, address + size]);
         }
-        if (parseUF2(bytes).base !== FLASH_BASE) throw new Error('The Pico UF2 omits the flash boot block.');
+        if (ranges[0][0] !== FLASH_BASE) throw new Error('The Pico UF2 omits the flash boot block.');
+        ranges.sort((left, right) => left[0] - right[0]);
+        let previousEnd = FLASH_BASE;
+        let bootEnd = FLASH_BASE;
+        for (const [start, end] of ranges) {
+            if (start < previousEnd) throw new Error('The Pico UF2 has overlapping flash blocks.');
+            if (start === bootEnd) bootEnd = end;
+            previousEnd = end;
+        }
+        if (bootEnd < FLASH_BASE + 256 + 8)
+            throw new Error('The Pico UF2 omits the full flash boot block or reset vector.');
     } else if (profile.extension === 'rom') {
         const reset = bytes.length === 32768 ? view.getUint16(0x7ffc, true) : 0;
         if (reset < 0x8000 || reset === 0xffff) throw new Error('Expected a 32 KiB Eater ROM with a reset vector.');
