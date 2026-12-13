@@ -61,6 +61,7 @@ class LinuxTerminal extends React.Component {
         super(props);
         this.host = React.createRef();
         this.term = null;
+        this.Terminal = null;
         this.unsubscribe = null;
         this.resizeObserver = null;
         this.disposed = false;
@@ -74,18 +75,40 @@ class LinuxTerminal extends React.Component {
         ]).then(([xterm, css]) => {
             if (this.disposed) return;
             installCss(css.default || css);
-            this.open(xterm.Terminal);
+            this.replaceTerminal(xterm.Terminal);
         }).catch(error => {
             if (this.disposed) return;
-            this.closeTerminal();
-            this.setState({phase: 'error', error: String(error && error.message || error)});
+            this.reportTerminalError(error);
         });
     }
 
     shouldComponentUpdate (nextProps, nextState) {
         return nextState.phase !== this.state.phase || nextState.error !== this.state.error ||
             nextState.inputBlocked !== this.state.inputBlocked ||
-            nextProps.hint !== this.props.hint || nextProps.locale !== this.props.locale;
+            nextProps.terminal !== this.props.terminal || nextProps.hint !== this.props.hint ||
+            nextProps.locale !== this.props.locale;
+    }
+
+    componentDidUpdate (previous) {
+        if (previous.terminal !== this.props.terminal && this.Terminal) this.replaceTerminal(this.Terminal);
+    }
+
+    reportTerminalError (error) {
+        this.closeTerminal();
+        this.setState({phase: 'error', error: String(error?.message || error), inputBlocked: false});
+    }
+
+    replaceTerminal (Terminal) {
+        const host = this.host.current;
+        const focused = host?.contains?.(host.ownerDocument?.activeElement);
+        this.setState({phase: 'loading', error: null, inputBlocked: false});
+        try {
+            this.closeTerminal();
+            this.open(Terminal);
+            if (focused) this.term.focus();
+        } catch (error) {
+            this.reportTerminalError(error);
+        }
     }
 
     componentWillUnmount () {
@@ -96,15 +119,17 @@ class LinuxTerminal extends React.Component {
     closeTerminal () {
         const terminal = this.term;
         this.term = null;
-        if (this.unsubscribe) this.unsubscribe();
+        const unsubscribe = this.unsubscribe;
         this.unsubscribe = null;
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
-        terminal?.dispose();
+        try { unsubscribe?.(); }
+        finally { terminal?.dispose(); }
     }
 
     open (Terminal) {
         const {terminal} = this.props;
+        this.Terminal = Terminal;
         const term = new Terminal({
             cols: terminal.cols || 80,
             rows: terminal.rows || 24,
@@ -122,19 +147,21 @@ class LinuxTerminal extends React.Component {
             // the replay log. Suppress the duplicate CPR on the visible face.
             term.parser.registerCsiHandler({final: 'n'}, params => params.length === 1 && params[0] === 6);
         }
-        let replaying = true;
+        let subscribed = false;
+        let replayWrites = 0;
         const ready = () => {
-            if (this.term !== term) return;
-            replaying = false;
-            this.setState({phase: 'ready'});
+            if (this.term === term && subscribed && replayWrites === 0) this.setState({phase: 'ready'});
         };
         const send = bytes => {
-            if (this.term !== term || replaying) return;
+            if (this.term !== term || !subscribed || replayWrites) return;
             const blocked = terminal.send(bytes) === false;
             this.setState(({inputBlocked}) => blocked === inputBlocked ? null : {inputBlocked: blocked});
         };
         term.attachCustomKeyEventHandler(ev => {
-            const bytes = keyToBytes(ev, {applicationCursor: term.modes.applicationCursorKeysMode});
+            const bytes = keyToBytes(ev, {
+                applicationCursor: term.modes.applicationCursorKeysMode,
+                applicationKeypad: term.modes.applicationKeypadMode
+            });
             if (bytes === null) return true;              // xterm's own input path
             if (ev.type === 'keydown') {
                 ev.preventDefault();
@@ -149,14 +176,16 @@ class LinuxTerminal extends React.Component {
         // onBinary carries byte strings (mouse reports in X10 mode): one char, one byte.
         term.onBinary(data => send(Array.from(data, ch => ch.charCodeAt(0) & 0xff)));
         term.open(this.host.current);
-        let hasReplay = false;
         this.unsubscribe = terminal.subscribe((bytes, replay) => {
             if (this.term !== term) return;
             if (replay) {
                 // xterm can answer a query as it parses output. Historical
                 // queries redraw the screen without sending a second reply.
-                hasReplay = true;
-                term.write(bytes, ready);
+                replayWrites++;
+                term.write(bytes, () => {
+                    replayWrites--;
+                    ready();
+                });
             } else {
                 term.write(bytes);
             }
@@ -165,7 +194,8 @@ class LinuxTerminal extends React.Component {
         if (viewport && typeof ResizeObserver !== 'undefined') {
             this.resizeObserver = new ResizeObserver(([entry]) => {
                 if (this.term !== term) return;
-                const {width, height} = entry.contentRect;
+                const {width, height} = entry?.contentRect || {};
+                if (!(width > 0) || !(height > 0)) return;
                 const size = Math.max(10, Math.min(24, Math.floor(Math.min(
                     (width - 12) / (term.cols * 0.61),
                     (height - 12) / (term.rows * 1.25)
@@ -174,7 +204,8 @@ class LinuxTerminal extends React.Component {
             });
             this.resizeObserver.observe(viewport);
         }
-        if (!hasReplay) ready();
+        subscribed = true;
+        ready();
     }
 
     render () {

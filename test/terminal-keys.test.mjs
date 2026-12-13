@@ -495,3 +495,79 @@ test('continuous terminal input retains exact order while the consumed prefix is
     while (q.pending()) q.flush();
     assert.deepEqual(Uint8Array.from(sent), bytes);
 });
+
+test('the VT application keypad distinguishes physical digits, operators and keypad Enter', () => {
+    const keypad = {applicationKeypad: true};
+    for (const [digit, final] of Array.from('pqrstuvwxy').entries()) {
+        const code = `Numpad${digit}`;
+        assert.equal(hex(k(String(digit), {code}, keypad)), E(`\x1bO${final}`));
+        assert.deepEqual(k(String(digit), {code}), [0x30 + digit]);
+        assert.deepEqual(k(String(digit), {code: `Digit${digit}`}, keypad), [0x30 + digit]);
+    }
+    const operators = [
+        ['NumpadEnter', 'Enter', 'M'], ['NumpadMultiply', '*', 'j'], ['NumpadAdd', '+', 'k'],
+        ['NumpadComma', ',', 'l'], ['NumpadSubtract', '-', 'm'], ['NumpadDecimal', '.', 'n'],
+        ['NumpadDivide', '/', 'o'], ['NumpadEqual', '=', 'X']
+    ];
+    for (const [code, key, final] of operators) {
+        assert.equal(hex(k(key, {code}, keypad)), E(`\x1bO${final}`));
+    }
+    assert.equal(hex(k('ArrowUp', {code: 'Numpad8'}, keypad)), E('\x1bOx'));
+    assert.equal(hex(k('ArrowUp', {code: 'ArrowUp'}, keypad)), E('\x1b[A'));
+    assert.equal(hex(k('ArrowUp', {code: 'Numpad8', ctrlKey: true}, keypad)), E('\x1b[1;5A'));
+    assert.deepEqual(k('Enter', {code: 'Enter'}, keypad), [0x0d]);
+});
+
+test('clipboard shortcuts do not consume modified guest C and V keys with Alt', () => {
+    assert.equal(k('C', {ctrlKey: true, shiftKey: true}), null);
+    assert.deepEqual(k('C', {ctrlKey: true, shiftKey: true, altKey: true}), [0x1b, 0x03]);
+    assert.deepEqual(k('V', {ctrlKey: true, shiftKey: true, altKey: true}), [0x1b, 0x16]);
+});
+
+test('a live UART frame delivered from a replay callback reaches the new subscriber after replay', () => {
+    const output = createTerminalOutput();
+    output.push(0x41);
+    output.deliver();
+    const seen = [];
+    output.subscribe((bytes, replay) => {
+        seen.push([Buffer.from(bytes).toString(), replay]);
+        if (replay) {
+            output.push(0x42);
+            output.deliver();
+            assert.equal(seen.length, 1, 'live output waits for the replay callback');
+        }
+    });
+    assert.deepEqual(seen, [['A', true], ['B', false]]);
+});
+
+test('two terminal subscriptions using the same sink can unsubscribe independently', () => {
+    const output = createTerminalOutput();
+    const received = [];
+    const sink = bytes => received.push(...bytes);
+    const unsubscribe = output.subscribe(sink);
+    const second = output.subscribe(sink);
+    output.push(0x41);
+    output.deliver();
+    unsubscribe();
+    output.push(0x42);
+    output.deliver();
+    second();
+    output.push(0x43);
+    output.deliver();
+    assert.deepEqual(received, [0x41, 0x41, 0x42]);
+});
+
+test('a terminal sink fault still allows the other views to receive the frame', () => {
+    const output = createTerminalOutput();
+    const failure = new Error('terminal view failed');
+    const remove = output.subscribe(() => { throw failure; });
+    const received = [];
+    output.subscribe(bytes => received.push(...bytes));
+    output.push(0x41);
+    assert.throws(() => output.deliver(), error => error === failure);
+    remove();
+    output.push(0x42);
+    output.deliver();
+    assert.deepEqual(received, [0x41, 0x42]);
+    assert.deepEqual([...output.replayed()], [0x41, 0x42]);
+});

@@ -25,6 +25,7 @@
  *   Up Down Right Left           ESC [ A/B/C/D   (DECCKM set: ESC O A/B/C/D)
  *   Home End                     ESC [ H / ESC [ F  (DECCKM set: ESC O H/F)
  *   Insert Delete PgUp PgDn      ESC [ 2~ / 3~ / 5~ / 6~
+ *   numeric keypad in DECKPAM    ESC O p–y, with operator-specific final bytes
  *   F1–F4                        ESC O P/Q/R/S
  *   F5–F12                       ESC [ 15~ 17~ 18~ 19~ 20~ 21~ 23~ 24~
  *   modified cursor/edit keys    xterm's `ESC [ 1 ; m X` / `ESC [ n ; m ~`,
@@ -73,6 +74,12 @@ const CURSOR = {ArrowUp: 'A', ArrowDown: 'B', ArrowRight: 'C', ArrowLeft: 'D', H
 const TILDE = {Insert: 2, Delete: 3, PageUp: 5, PageDown: 6,
     F5: 15, F6: 17, F7: 18, F8: 19, F9: 20, F10: 21, F11: 23, F12: 24};
 const SS3_FKEYS = {F1: 'P', F2: 'Q', F3: 'R', F4: 'S'};
+const APPLICATION_KEYPAD = {
+    Numpad0: 'p', Numpad1: 'q', Numpad2: 'r', Numpad3: 's', Numpad4: 't',
+    Numpad5: 'u', Numpad6: 'v', Numpad7: 'w', Numpad8: 'x', Numpad9: 'y',
+    NumpadEnter: 'M', NumpadMultiply: 'j', NumpadAdd: 'k', NumpadComma: 'l',
+    NumpadSubtract: 'm', NumpadDecimal: 'n', NumpadDivide: 'o', NumpadEqual: 'X'
+};
 /** Ctrl + punctuation → C0 control. */
 const CTRL_PUNCT = {'@': 0x00, ' ': 0x00, '2': 0x00, '[': 0x1b, '3': 0x1b, '\\': 0x1c, '4': 0x1c,
     ']': 0x1d, '5': 0x1d, '^': 0x1e, '6': 0x1e, '_': 0x1f, '-': 0x1f, '7': 0x1f, '/': 0x1f,
@@ -91,8 +98,8 @@ const isPrintable = key => {
  * @param {{key: string, code?: string, ctrlKey?: boolean, altKey?: boolean,
  *          shiftKey?: boolean, metaKey?: boolean, isComposing?: boolean,
  *          keyCode?: number, getModifierState?: (key: string) => boolean}} ev a KeyboardEvent (or its shape)
- * @param {{applicationCursor?: boolean}} [mode] DECCKM, as the guest last set it
- *   (xterm.js: `terminal.modes.applicationCursorKeysMode`); `less`/`vi` turn it on
+ * @param {{applicationCursor?: boolean, applicationKeypad?: boolean}} [mode]
+ *   DECCKM and DECKPAM as last set by the guest
  * @returns {number[]|null}
  */
 export function keyToBytes (ev, mode = {}) {
@@ -106,10 +113,13 @@ export function keyToBytes (ev, mode = {}) {
     // AltGraph produces text even on keyboards that report it through Alt or Ctrl+Alt.
     if (isPrintable(key) && ev.getModifierState?.('AltGraph')) return textToBytes(key);
     // Ctrl-Shift-C / Ctrl-Shift-V are a terminal's copy and paste.
-    if (ctrl && shift && /^[cv]$/i.test(key)) return null;
+    if (ctrl && shift && !alt && /^[cv]$/i.test(key)) return null;
     const mods = (shift ? 1 : 0) + (alt ? 2 : 0) + (ctrl ? 4 : 0);
     const meta = bytes => (alt ? [ESC, ...bytes] : bytes);
 
+    if (!mods && mode.applicationKeypad && Object.hasOwn(APPLICATION_KEYPAD, ev.code)) {
+        return [...SS3, APPLICATION_KEYPAD[ev.code].charCodeAt(0)];
+    }
     if (Object.hasOwn(CURSOR, key)) {
         const final = CURSOR[key].charCodeAt(0);
         if (mods) return [...CSI, ...ascii(`1;${1 + mods}`), final];

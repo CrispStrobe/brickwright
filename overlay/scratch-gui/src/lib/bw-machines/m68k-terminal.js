@@ -45,12 +45,23 @@ export async function createM68kTerminal (rom, {signal, locale = 'en'} = {}) {
         worker.terminate();
     };
     const fail = message => {
+        if (!active) return;
         const error = new Error(message || 'The 68000 worker stopped.');
         dispose();
         if (rejectReady) rejectReady(error);
         else {
             for (const byte of new TextEncoder().encode('\r\n' + error.message + '\r\n')) output.push(byte);
             output.deliver();
+        }
+    };
+    const sendToWorker = (message, transfer = []) => {
+        if (!active) return false;
+        try {
+            worker.postMessage(message, transfer);
+            return true;
+        } catch (error) {
+            fail(error.message);
+            return false;
         }
     };
     const abort = () => {
@@ -89,17 +100,22 @@ export async function createM68kTerminal (rom, {signal, locale = 'en'} = {}) {
         title,
         help: german ? '68000-ROM mit Resetvektoren, RAM und serieller Ein- und Ausgabe.' :
             '68000 reset ROM, RAM, and serial input and output.',
-        start: () => { if (active) worker.postMessage({type: 'run'}); },
-        reset: () => { if (active) worker.postMessage({type: 'reset'}); },
+        start: () => sendToWorker({type: 'run'}),
+        reset: () => sendToWorker({type: 'reset'}),
         dispose,
         raw: {
             id: 'm68k-serial',
             subscribe: output.subscribe,
             send (input) {
-                if (!active || input.length + pendingInput > INPUT_LIMIT) return false;
-                const bytes = Uint8Array.from(input);
-                pendingInput += bytes.length;
-                worker.postMessage({type: 'input', bytes}, [bytes.buffer]);
+                if (!active || (!Array.isArray(input) && !(input instanceof Uint8Array)) ||
+                    input.length > INPUT_LIMIT - pendingInput) return false;
+                const chunk = Array.from(input);
+                if (chunk.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 0xff)) return false;
+                if (!chunk.length) return true;
+                const bytes = Uint8Array.from(chunk);
+                const length = bytes.length;
+                if (!sendToWorker({type: 'input', bytes}, [bytes.buffer])) return false;
+                pendingInput += length;
                 return true;
             }
         }

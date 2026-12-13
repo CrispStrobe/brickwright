@@ -57,22 +57,41 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
             }
             // A subscriber added during delivery already received this frame through replay.
             delivering = true;
+            const failures = [];
             try {
-                for (const sink of [...sinks]) {
-                    if (sinks.has(sink)) sink(chunk.slice(), false);
+                for (const subscription of [...sinks]) {
+                    if (!sinks.has(subscription)) continue;
+                    if (subscription.buffered) {
+                        subscription.buffered.push(chunk);
+                        continue;
+                    }
+                    try { subscription.sink(chunk.slice(), false); }
+                    catch (error) { failures.push(error); }
                 }
             } finally {
                 delivering = false;
             }
+            if (failures.length === 1) throw failures[0];
+            if (failures.length) throw new AggregateError(failures, 'Terminal output listeners failed');
             return chunk.length;
         },
 
         /** Subscribe; the sink first receives the replay log, then each frame. */
         subscribe (sink) {
             if (typeof sink !== 'function') throw new TypeError('subscribe needs a function');
-            if (logBytes) sink(replayed(), true);
-            sinks.add(sink);
-            return () => sinks.delete(sink);
+            const subscription = {sink, buffered: []};
+            sinks.add(subscription);
+            try {
+                if (logBytes) sink(replayed(), true);
+                // A live delivery triggered by the replay callback must follow
+                // the entire replay, even if no future frame calls deliver().
+                for (const chunk of subscription.buffered) sink(chunk.slice(), false);
+                subscription.buffered = null;
+            } catch (error) {
+                sinks.delete(subscription);
+                throw error;
+            }
+            return () => sinks.delete(subscription);
         },
 
         replayed
