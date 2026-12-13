@@ -2,11 +2,15 @@
 import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import JSZip from 'jszip';
-import {crispBasicFirmwareProfiles, exportCrispBasicCircuit, readCrispBasicFirmwareResult} from
+import {codeEditorMethod} from '../helpers/code-document-editor.mjs';
+import {readPseudocodeImporterSource} from '../../scripts/lib/pseudocode-importer-source.mjs';
+import {crispBasicFirmwareProfiles, crispBasicFirmwareProfilesForCircuit, exportCrispBasicCircuit,
+    readCrispBasicFirmwareResult} from
     '../../overlay/scratch-gui/src/lib/crisplib-basic-firmware.js';
 
 const overlay = new URL('../../overlay/scratch-gui/', import.meta.url);
@@ -53,6 +57,7 @@ test('all rebuilt firmware profiles match their source and exact authored circui
     for (const profile of crispBasicFirmwareProfiles) {
         const fixture = new URL(`native-examples/${profile.fixture}`, overlay);
         const circuit = JSON.parse(await readFile(fixture, 'utf8'));
+        assert.ok(crispBasicFirmwareProfilesForCircuit(circuit).includes(profile), profile.id);
         const archive = await exportCrispBasicCircuit({source, profileId: profile.id, authoredCircuit: circuit,
             baseURL: 'https://brickwright.test/', fetchAsset: async url =>
                 new Response(url.pathname.startsWith('/examples/') ? JSON.stringify(circuit) : JSON.stringify(sdk))});
@@ -77,5 +82,78 @@ test('all rebuilt firmware profiles match their source and exact authored circui
         await assert.rejects(readCrispBasicFirmwareResult(file(result), {...options, circuit: {...circuit, vcc: 1}}),
             /circuit changed/);
         await assert.rejects(readCrispBasicFirmwareResult(file({...result, imageHash: 'invalid'}), options), /checksum/);
+        const withImage = bytes => file({...result, image: bytes.toString('base64'),
+            imageHash: createHash('sha256').update(bytes).digest('hex')});
+        if (profile.id === 'avr-uno-l293d') {
+            await assert.rejects(readCrispBasicFirmwareResult(file({...result, board: 'arduino-nano'}), options),
+                /matching CrispLib firmware project/);
+            await assert.rejects(readCrispBasicFirmwareResult(file(result), {...options,
+                loadSdk: async () => ({...sdk, schemaVersion: 2})}), /different installed CrispLib provider/);
+            await assert.rejects(readCrispBasicFirmwareResult(new Blob(['{']), options), /valid JSON/);
+            await assert.rejects(readCrispBasicFirmwareResult(file({...result, image: '?'}), options), /image encoding/);
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(Buffer.from(':00000001FF\n')), options),
+                /Intel HEX firmware with flash data/);
+        }
+        if (profile.id === 'pico-lcd20') {
+            await assert.rejects(readCrispBasicFirmwareResult(withImage(image.subarray(0, -512)), options),
+                /missing, duplicated, or incomplete blocks/);
+        }
     }
+});
+
+
+test('the export chooser offers board-matched recipes and keeps reference-only exports available', () => {
+    const options = parts => crispBasicFirmwareProfilesForCircuit({parts}).map(profile => profile.id);
+    assert.deepEqual(options([{kind: 'arduino_uno'}]), ['avr-uno-l293d']);
+    assert.deepEqual(options([{kind: 'arduino_nano'}]), ['avr-nano-l293d']);
+    assert.equal(options([{kind: 'mcu', params: {device: 'stm32g030'}}]).length, 5);
+    assert.deepEqual(options([{kind: 'arduino_uno'}, {kind: 'arduino_uno'}]), []);
+    assert.deepEqual(options([{kind: 'resistor'}]), []);
+    assert.equal(crispBasicFirmwareProfilesForCircuit(undefined), crispBasicFirmwareProfiles);
+});
+
+test('the rebuilt firmware picker and pending read belong to the originating project', async () => {
+    const source = readPseudocodeImporterSource();
+    const methods = ['openCrispBasicFirmwarePicker () {', 'async loadCrispBasicFirmwareResult (event) {',
+        'cancelLibraryBuild () {', 'finishLibraryBuild (build, isCurrent) {']
+        .map(signature => codeEditorMethod(source, signature)).join('\n');
+    let readCount = 0;
+    let completeRead;
+    const Editor = new Function('readCrispBasicFirmwareResult', 'pickLocale', `return class { ${methods} }`)(
+        () => {
+            readCount++;
+            return new Promise(resolve => { completeRead = resolve; });
+        }, () => 'en'
+    );
+    let stage = {};
+    let pickCount = 0;
+    const board = {};
+    const circuitModel = {toJSON: () => ({parts: []})};
+    const editor = Object.assign(new Editor(), {
+        _codeRunRoute: {},
+        props: {vm: {runtime: {circuitBoard: board, circuitModel, getTargetForStage: () => stage}}},
+        state: {lang: 'basic', busy: false},
+        crisplibFirmwareInput: {click () { pickCount++; }},
+        activeCode: () => '10 PRINT "Test"',
+        setState (patch) { this.state = {...this.state, ...patch}; },
+        deliverAssembly () { assert.fail('A retired import must preserve the attached firmware'); }
+    });
+    const selection = () => ({target: {files: [new Blob(['{}'])], value: 'crispbasic-result.json'}});
+
+    editor.openCrispBasicFirmwarePicker();
+    assert.equal(pickCount, 1);
+    stage = {};
+    await editor.loadCrispBasicFirmwareResult(selection());
+    assert.equal(readCount, 0);
+    assert.equal(editor.state.busy, false);
+
+    editor.openCrispBasicFirmwarePicker();
+    const pending = editor.loadCrispBasicFirmwareResult(selection());
+    assert.equal(readCount, 1);
+    assert.equal(editor.state.busy, true);
+    editor.cancelLibraryBuild();
+    completeRead({profile: {group: 'atmega328p', extension: 'hex'}, device: 'arduino-uno', text: ''});
+    await pending;
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor._libraryBuild, null);
 });

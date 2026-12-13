@@ -97,7 +97,18 @@ Back in the same project, choose **Load rebuilt CrispLib firmware…** in
 the Code menu and select that result file. The editor checks the source,
 circuit, provider, board and image before handing the result to the native
 loader. Start Sim to run the loaded image. Repeat the export when you
-change the BASIC program or the wiring.
+change the BASIC program, wiring, board, or installed CrispLib provider.
+The export menu shows the firmware recipes that match the board in the
+open circuit. An export without an open circuit includes the tested
+reference schematic for the selected recipe.
+
+The result picker belongs to the project and draft that opened it. A
+result returned after switching projects is discarded. Stopping an
+import during validation leaves the previously attached firmware and
+circuit in place. Malformed JSON, invalid image encoding, and incomplete
+firmware files report their specific error before the image reaches the
+loader. Pico imports check the UF2 block count, block trailer, and any
+declared board family. [UF2 format specification](https://github.com/microsoft/uf2#file-format)
 
 The December 12 headless checks passed packing and importing existing
 images for all 16 profiles. Two actual exports using the Uno L293D recipe
@@ -133,6 +144,17 @@ bytes. Wired bw-board `8318abe` replayed these images.
 | --- | --- | --- |
 | Uno L293D | The same HEX passed on Uno and classic Nano. Two boots per board produced forward, reverse, brake, and coast. A Timer 1 fault released EN after 3.64 ms and reported an error. | `6bfdddc6b14df6cf62b53c20e3dffef80aca1dc79867f168ca3fec3df6982dab` |
 | STM32F030 HD44780 20×4 | Both boots displayed the four expected rows in 235 I²C transactions. A rejected first character reported an error and released the bus. | `64b635f08e4d18e028e8276c751027b2e41723d46d8efb0b19f8fed92b9ce230` |
+
+The updated picker passed five offline Chromium replays with bw-board
+`95d102ff` and bw-circuit-ui `fca18919`. The two Uno edits drove the L293D
+forward for 200.050 ms and 320.051 ms. The reopened project drove it for
+320.051 ms again. Chromium rejected both a malformed result and an image
+built from the old draft, and Stop cancelled a deliberately delayed
+provider read. The original board and attached firmware stayed in place.
+On STM32F030, the rebuilt LCD showed `BRICKLAB` with the other three rows
+preserved, and the rebuilt TCS34725 example confirmed 256 red-channel
+counts and released the I²C lines. The firmware, route handoff, and
+gallery catalog suite also passed 32 checks.
 
 Run the production browser probe against a loopback-only Brickwright
 build with the target source and local CrispBASIC executable.

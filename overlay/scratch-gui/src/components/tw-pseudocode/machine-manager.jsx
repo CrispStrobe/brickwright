@@ -1319,7 +1319,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                     }
                                                                 }
                                                                 const [floppy, archive, ...extras] = files;
-                                                                const code = item.readGuestCode && await item.readGuestCode(floppy, archive, ...extras);
+                                                                const code = item.readGuestCode && await item.readGuestCode(files, build.signal);
                                                                 build.signal.throwIfAborted();
                                                                 const {config, fetcher} = code
                                                                     ? await code.rebuild(code.text, build.signal)
