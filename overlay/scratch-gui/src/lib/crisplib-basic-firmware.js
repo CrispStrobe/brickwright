@@ -79,10 +79,15 @@ const picoProfiles = ['l293d', 'lcd20'].map(scenario => ({
     fixture: `crisplib-pico-${scenario}/circuit.json`, args: [scenario, 'build'], extension: 'uf2'
 }));
 
-const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']].map(([board, name, nameDe]) => ({
-    id: `avr-${board}-l293d`, ...profileLabels(name, 'l293d', nameDe), group: 'atmega328p',
-    fixture: `crisplib-avr-l293d/${board}.json`, args: ['build', 'l293d'], extension: 'hex'
-}));
+const avrProfiles = [['uno', 'Uno R3'], ['nano', 'Classic Nano', 'Klassischer Nano']]
+    .flatMap(([board, name, nameDe]) => ['l293d', 'gpio-peripherals'].map(scenario => ({
+        id: `avr-${board}-${scenario}`, group: 'atmega328p',
+        ...(scenario === 'l293d' ? profileLabels(name, scenario, nameDe) : {
+            label: `${name} · Shift registers, keypad and TMP36`,
+            labelDe: `${nameDe || name} · Schieberegister, Tastenfeld und TMP36`
+        }),
+        fixture: `crisplib-avr-${scenario}/${board}.json`, args: ['build', scenario], extension: 'hex'
+    })));
 
 export const crispBasicFirmwareProfiles = Object.freeze([
     ...stm32Profiles, ...picoProfiles, ...avrProfiles,

@@ -1760,3 +1760,20 @@ byte, checks hexadecimal segment patterns including blank, checks keypad
 release and row drive modes, and measures the temperature input and
 reference while the board changes temperature. Native firmware for these
 five parts is tracked in the [CrispLib roadmap](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#shift-registers-keypad-display-and-analog-temperature).
+
+## Native ATmega328P shift registers, keypad, display, and TMP36
+
+The five native language images were rebuilt against the same CrispLib
+provider, then booted on Uno R3 and classic Nano. The 40 instruction-level
+runs cover two identical cold boots with live input changes, one gallery run
+with the authored inputs, and one run with the high-order 74HC165 strap
+grounded for every board and language. The replay verifies the output latch
+and LED current, the 165 bit order, keypad row release, and the conversion
+from 747 mV to 400 mV as the simulator changes temperature.
+
+The five Circuit gallery entries include schematics and both board
+fixtures. Both board-matched CrispBASIC exports were built from their
+archives, imported using the firmware result validator, and replayed on
+the same benches.
+[Replay script](../scripts/verify-crisplib-avr-gpio-peripherals.mjs) ·
+[Pin map and build guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/atmega328p-gpio-peripherals.md)

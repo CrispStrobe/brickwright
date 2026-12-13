@@ -2341,6 +2341,41 @@
       "artwork": "9331ba573ea9a6dc942cfe014cd71a84db64c2cd8bb57722e49932cfa2464c06.svg",
       "bytes": 16165
     },
+    "crisplib-avr-gpio-peripherals-ack-basic": {
+      "source": "crisplib-avr-gpio-peripherals/uno.json",
+      "input": "847328268c8bf5aa449434619e6cf95894bf988e38336430fcf2f4b7c5d3c227",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c2a56a61e5c1bd14a8764823730ebd4c69baba6808fd3ef49e33304a8983990f.svg",
+      "bytes": 41262
+    },
+    "crisplib-avr-gpio-peripherals-ack-pascal": {
+      "source": "crisplib-avr-gpio-peripherals/uno.json",
+      "input": "847328268c8bf5aa449434619e6cf95894bf988e38336430fcf2f4b7c5d3c227",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c2a56a61e5c1bd14a8764823730ebd4c69baba6808fd3ef49e33304a8983990f.svg",
+      "bytes": 41262
+    },
+    "crisplib-avr-gpio-peripherals-cowgol": {
+      "source": "crisplib-avr-gpio-peripherals/uno.json",
+      "input": "847328268c8bf5aa449434619e6cf95894bf988e38336430fcf2f4b7c5d3c227",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c2a56a61e5c1bd14a8764823730ebd4c69baba6808fd3ef49e33304a8983990f.svg",
+      "bytes": 41262
+    },
+    "crisplib-avr-gpio-peripherals-crispbasic": {
+      "source": "crisplib-avr-gpio-peripherals/uno.json",
+      "input": "847328268c8bf5aa449434619e6cf95894bf988e38336430fcf2f4b7c5d3c227",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c2a56a61e5c1bd14a8764823730ebd4c69baba6808fd3ef49e33304a8983990f.svg",
+      "bytes": 41262
+    },
+    "crisplib-avr-gpio-peripherals-logo": {
+      "source": "crisplib-avr-gpio-peripherals/uno.json",
+      "input": "847328268c8bf5aa449434619e6cf95894bf988e38336430fcf2f4b7c5d3c227",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "c2a56a61e5c1bd14a8764823730ebd4c69baba6808fd3ef49e33304a8983990f.svg",
+      "bytes": 41262
+    },
     "crisplib-avr-i2c-peripherals-ack-basic": {
       "source": "crisplib-avr-i2c-peripherals/uno.json",
       "input": "7368c1f8521f9f12f2ab8ec7004de05a41d22ad88d589eae8e10cac00b4fb942",

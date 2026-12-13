@@ -260,6 +260,136 @@
     "kind": "circuit"
   },
   {
+    "id": "crisplib-avr-gpio-peripherals-crispbasic",
+    "title": {
+      "en": "CrispLib AVR shift registers, keypad and TMP36 · CrispBASIC",
+      "de": "CrispLib AVR Schieberegister, Tastenfeld und TMP36 · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-peripherals/uno.json",
+      "rom": "crisplib-avr-gpio-peripherals/crispbasic.hex",
+      "intro": "crisplib-avr-gpio-peripherals/intro.md",
+      "introDE": "crisplib-avr-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-peripherals-logo",
+    "title": {
+      "en": "CrispLib AVR shift registers, keypad and TMP36 · CrispLogo",
+      "de": "CrispLib AVR Schieberegister, Tastenfeld und TMP36 · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-peripherals/uno.json",
+      "rom": "crisplib-avr-gpio-peripherals/logo.hex",
+      "intro": "crisplib-avr-gpio-peripherals/intro.md",
+      "introDE": "crisplib-avr-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-peripherals-cowgol",
+    "title": {
+      "en": "CrispLib AVR shift registers, keypad and TMP36 · Cowgol",
+      "de": "CrispLib AVR Schieberegister, Tastenfeld und TMP36 · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-peripherals/uno.json",
+      "rom": "crisplib-avr-gpio-peripherals/cowgol.hex",
+      "intro": "crisplib-avr-gpio-peripherals/intro.md",
+      "introDE": "crisplib-avr-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-peripherals-ack-basic",
+    "title": {
+      "en": "CrispLib AVR shift registers, keypad and TMP36 · ACK EM BASIC",
+      "de": "CrispLib AVR Schieberegister, Tastenfeld und TMP36 · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-peripherals/uno.json",
+      "rom": "crisplib-avr-gpio-peripherals/ack-basic.hex",
+      "intro": "crisplib-avr-gpio-peripherals/intro.md",
+      "introDE": "crisplib-avr-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-avr-gpio-peripherals-ack-pascal",
+    "title": {
+      "en": "CrispLib AVR shift registers, keypad and TMP36 · ACK Pascal",
+      "de": "CrispLib AVR Schieberegister, Tastenfeld und TMP36 · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "arduino-uno",
+    "firmwareChip": "atmega328p",
+    "devices": [
+      "arduino-uno",
+      "arduino-nano"
+    ],
+    "benches": {
+      "arduino-uno": "crisplib-avr-gpio-peripherals/uno.json",
+      "arduino-nano": "crisplib-avr-gpio-peripherals/nano.json"
+    },
+    "files": {
+      "circuit": "crisplib-avr-gpio-peripherals/uno.json",
+      "rom": "crisplib-avr-gpio-peripherals/ack-pascal.hex",
+      "intro": "crisplib-avr-gpio-peripherals/intro.md",
+      "introDE": "crisplib-avr-gpio-peripherals/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
     "id": "crisplib-avr-i2c-peripherals-crispbasic",
     "title": {
       "en": "CrispLib AVR I²C peripherals · CrispBASIC",
