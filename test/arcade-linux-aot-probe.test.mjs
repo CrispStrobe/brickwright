@@ -51,7 +51,7 @@ for (const [label, before, after, diagnostic] of [
     ['mixed comparison', 'moves === 0', 'moves === true', /Expected an Arcade number value/],
     ['unsupported division', 'multiplier * step', 'multiplier / step', /supported integer or Boolean expression/],
     ['unbraced branch', 'if (boosted) {\n        moveBy(-2, false)\n    }', 'if (boosted) moveBy(-2, false);', /Use braces/],
-    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Procedure calls are available only in button handlers/],
+    ['procedural recursion', 'let distance = multiplier * step', 'moveBy(multiplier, alongY)', /Procedure calls are available only in button or periodic callbacks/],
     ['shadowed global', 'let distance = multiplier * step', 'let moves = multiplier * step', /“moves” is already in scope/]
 ]) {
     test(`the value profile refuses ${label} at an authored position`, () => {
@@ -60,3 +60,35 @@ for (const [label, before, after, diagnostic] of [
             error => /^edited\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
     });
 }
+
+const timedSource = await readFile(new URL('../scripts/probes/arcade-linux-aot/timed-game.ts', import.meta.url), 'utf8');
+
+test('Arcade periodic callbacks lower in source order with independent deadlines', () => {
+    const emitted = lowerArcadeProbe(timedSource, 'timed-game.ts');
+    assert.match(emitted, /arcade_tick\(uint64_t millis\)/);
+    assert.match(emitted, /if \(millis >= next_interval_0\) \{\s+next_interval_0 = millis \+ 200;[\s\S]*?arcade_procedure_0\(\);[\s\S]*?if \(millis >= next_interval_1\) \{\s+next_interval_1 = millis \+ 400;/);
+    assert.match(lowerArcadeProbe(timedSource.replace('200, function', '275, function')), /next_interval_0 = millis \+ 275;/);
+});
+
+for (const [label, before, after, diagnostic] of [
+    ['zero period', '200, function', '0, function', /Integer must be between 1 and 60000/],
+    ['period outside the supported range', '200, function', '60001, function', /Integer must be between 1 and 60000/],
+    ['computed period', '200, function', '100 + 100, function', /Expected an integer literal/],
+    ['async callback', '200, function', '200, async function', /synchronous, parameterless periodic callback/],
+    ['parameterized callback', '200, function ()', '200, function (count)', /synchronous, parameterless periodic callback/],
+    ['expression-bodied callback', '400, () => {\n    cursor.y += -pulses\n}', '400, () => movePulse()', /synchronous, parameterless periodic callback/],
+    ['wait inside periodic callback', '    cursor.y += -pulses', '    pause(100)', /outside the value subset/],
+    ['tone inside periodic callback', '    cursor.y += -pulses', '    music.playTone(440, 80)', /final statement of a button callback/]
+]) {
+    test(`the timing profile refuses ${label} at an authored position`, () => {
+        assert.ok(timedSource.includes(before));
+        assert.throws(() => lowerArcadeProbe(timedSource.replace(before, after), 'timed.ts'),
+            error => /^timed\.ts:\d+:\d+ /.test(error.message) && diagnostic.test(error.message));
+    });
+}
+
+test('the Arcade probe bounds the number of registered periodic callbacks', () => {
+    const more = 'game.onUpdateInterval(2, function () {})\n';
+    assert.doesNotThrow(() => lowerArcadeProbe(timedSource + more.repeat(6)));
+    assert.throws(() => lowerArcadeProbe(timedSource + more.repeat(7)), /up to eight periodic callbacks/);
+});

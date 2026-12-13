@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {compile, STATIC} from '../../lib/pxt-node.mjs';
 import {recordOriginal} from '../../lib/arcade-differential/pxt-side.mjs';
@@ -10,15 +10,29 @@ import {buildArcadeProbe, hostDirectory} from './build.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const run = (binary, args, options) => execFileSync(binary, args, {encoding: 'utf8', ...options});
+const fixtures = {
+    movement: {
+        filename: 'game.ts',
+        commands: ['right', 'a', 'left'],
+        expected: [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]]
+    },
+    values: {
+        filename: 'values-game.ts',
+        commands: ['left', 'right', 'a', 'right', 'left'],
+        expected: [[30, 60, 0], [22, 60, 0], [30, 60, 0], [30, 52, 1], [46, 52, 1], [30, 52, 1]]
+    },
+    timed: {
+        filename: 'timed-game.ts',
+        commands: ['wait=150', 'wait=150', 'right', 'wait=200', 'wait=200', 'wait=200'],
+        expected: [[33, 59, 0], [33, 59, 0], [36, 59, 0], [44, 59, 0], [47, 56, 0], [50, 56, 0], [53, 51, 0]]
+    }
+};
 const [destination, fixture = 'movement'] = process.argv.slice(2);
-assert.ok(destination && process.argv.length <= 4 && ['movement', 'values'].includes(fixture),
-    'Pass a new output directory and optionally the values fixture.');
+assert.ok(destination && process.argv.length <= 4 && Object.hasOwn(fixtures, fixture),
+    'Pass a new output directory and optionally the values or timed fixture.');
 const withValues = fixture === 'values';
-const filename = withValues ? 'values-game.ts' : 'game.ts';
-const buttons = withValues ? ['left', 'right', 'a', 'right', 'left'] : ['right', 'a', 'left'];
-const expected = withValues ?
-    [[30, 60, 0], [22, 60, 0], [30, 60, 0], [30, 52, 1], [46, 52, 1], [30, 52, 1]] :
-    [[30, 60, 0], [38, 60, 0], [38, 52, 1], [30, 52, 1]];
+const timed = fixture === 'timed';
+const {filename, commands, expected} = fixtures[fixture];
 const source = await readFile(join(hostDirectory, filename), 'utf8');
 const {c, elfPath, cc, work} = await buildArcadeProbe(source, destination, filename);
 const header = run('readelf', ['-h', elfPath]);
@@ -29,16 +43,37 @@ for (const name of ['start', 'left', 'right', 'a']) assert.match(symbols, new Re
 assert.doesNotMatch(run('readelf', ['-d', elfPath]), /NEEDED.*(?:libnode|libpython|libwebkit|libv8)/);
 
 const headlessEnv = {...process.env, SDL_VIDEODRIVER: 'dummy', SDL_AUDIODRIVER: 'dummy'};
-const native = run(elfPath, ['--probe', work, ...buttons], {
+const probe = (directory, args) => run(elfPath, ['--probe', directory, ...args], {
     env: headlessEnv, timeout: 20000
 }).trim().split('\n').map(line => JSON.parse(line));
+const native = probe(work, commands);
 assert.deepEqual(native.map(frame => [frame.x, frame.y, frame.tones]), expected);
-const tone = native.find(frame => frame.tones === 1);
-assert.equal(tone.pitch, 440);
-assert.equal(tone.samples, 3840);
-assert.equal(tone.queuedBytes, 7680);
-assert.ok(tone.crossings >= 35 && tone.crossings <= 36);
-assert.equal(tone.peak, 4096);
+
+let timingBoundary;
+if (timed) {
+    assert.deepEqual(native.map(frame => frame.ms), [0, 150, 300, 300, 500, 700, 900]);
+    const delayedDir = join(work, 'late-frame');
+    await mkdir(delayedDir);
+    const delayed = probe(delayedDir, ['wait=5000', 'wait=199', 'wait=1', 'wait=200', 'right']);
+    // One callback per eligible interval, even if a frame arrives seconds late.
+    timingBoundary = delayed.map(({ms, x, y}) => [ms, x, y]);
+    assert.deepEqual(timingBoundary, [[0, 33, 59], [5000, 36, 57], [5199, 36, 57],
+        [5200, 39, 57], [5400, 42, 53], [5400, 50, 53]]);
+    // Invalid time syntax cannot be interpreted as a keyboard action or partial wait.
+    for (const arg of ['wait=0', 'wait=60001', 'wait=+20', 'wait=12x']) {
+        const rejected = spawnSync(elfPath, ['--probe', delayedDir, arg],
+            {encoding: 'utf8', env: headlessEnv, timeout: 20000});
+        assert.equal(rejected.status, 1, rejected.error?.message || rejected.stderr);
+        assert.match(rejected.stderr, /Expected a wait of 1 to 60000 milliseconds/);
+    }
+} else {
+    const tone = native.find(frame => frame.tones === 1);
+    assert.equal(tone.pitch, 440);
+    assert.equal(tone.samples, 3840);
+    assert.equal(tone.queuedBytes, 7680);
+    assert.ok(tone.crossings >= 35 && tone.crossings <= 36);
+    assert.equal(tone.peak, 4096);
+}
 
 let arithmeticBoundary;
 if (withValues) {
@@ -74,13 +109,18 @@ for (let offset = 0; offset < uf2.length; offset += 512) {
 await writeFile(join(work, 'samd51.uf2'), uf2);
 
 const edges = new Map();
-const anchors = [0];
-for (const [index, name] of buttons.entries()) {
-    const button = name === 'a' ? 'A' : name;
-    const start = 1 + index * 4;
-    edges.set(start, {button, down: true});
-    edges.set(start + 1, {button, down: false});
-    anchors.push(start + 2);
+const anchors = timed ? [0, 2, 5, 6, 9, 13, 17] : [0];
+if (timed) {
+    edges.set(6, {button: 'right', down: true});
+    edges.set(7, {button: 'right', down: false});
+} else {
+    for (const [index, name] of commands.entries()) {
+        const button = name === 'a' ? 'A' : name;
+        const start = 1 + index * 4;
+        edges.set(start, {button, down: true});
+        edges.set(start + 1, {button, down: false});
+        anchors.push(start + 2);
+    }
 }
 let simulation;
 await recordOriginal(source, [{name: 'linux-probe', edgesAt: index => edges.has(index) ? [edges.get(index)] : []}],
@@ -90,7 +130,7 @@ const frames = [];
 for (const [index, sampleIndex] of anchors.entries()) {
     const sample = simulation.samples[sampleIndex];
     const sprite = sample.sprites[0];
-    assert.deepEqual([sprite.x, sprite.y], [native[index].x, native[index].y]);
+    assert.deepEqual([sprite.x, sprite.y], [native[index].x, native[index].y], `Arcade frame ${index} at PXT ${sample.t} ms`);
     const reference = simulation.frames[sample.frame];
     assert.equal(reference.pix.length, 160 * 120);
     const rgb = Buffer.concat(Array.from(reference.pix, pixel =>
@@ -99,7 +139,7 @@ for (const [index, sampleIndex] of anchors.entries()) {
     const nativeHash = sha256(actual);
     const referenceHash = sha256(rgb);
     assert.equal(nativeHash, referenceHash, `Arcade frame ${index} pixels differ.`);
-    frames.push({...native[index], rgbSha256: nativeHash, pxtRgbSha256: referenceHash});
+    frames.push({...native[index], pxtMs: sample.t, rgbSha256: nativeHash, pxtRgbSha256: referenceHash});
 }
 const pxtTarget = JSON.parse(await readFile(join(STATIC, 'arcade', 'target.json'), 'utf8'));
 const receipt = {
@@ -111,7 +151,8 @@ const receipt = {
     firmware: {variant: 'samd51', uf2Family: '0x55114460', bytes: uf2.length, sha256: sha256(uf2)},
     pxtVersions: pxtTarget.versions,
     ...(arithmeticBoundary && {arithmeticBoundary}),
+    ...(timingBoundary && {timingBoundary}),
     frames
 };
 await writeFile(join(work, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
-console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified a 440 Hz tone.`);
+console.log(`Matched all ${frames.length} 160 × 120 SDL frames against pinned PXT. Compiled ${uf2.length} bytes of SAMD51 UF2 and qualified ${timed ? 'periodic callbacks' : 'a 440 Hz tone'}.`);

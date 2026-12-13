@@ -538,16 +538,27 @@ function KeypadWidget({ widget, mode, panel }) {
 // lines each clipped/padded to `cols`. LCD = classic teal-on-dark; OLED =
 // white-on-black, denser. `data-shown` (rows joined by |) is the gate hook.
 
+function textDisplaySize(config, defaultRows, defaultCols) {
+    const positive = (value, fallback) => {
+        const size = Math.trunc(value);
+        return Number.isSafeInteger(size) && size > 0 ? size : fallback;
+    };
+    const rows = positive(config.rows, defaultRows);
+    const cols = positive(config.cols, defaultCols);
+    // Saved files can bypass the layout editor's positive size controls.
+    // Avoid allocating an unbounded text grid while restoring a widget.
+    return rows * cols <= 65536 ? [rows, cols] : [defaultRows, defaultCols];
+}
+
 function makeTextRows(text, rows, cols) {
-    const lines = String(text || '').split('\n');
+    const lines = String(text ?? '').split(/\r\n?|\n/, rows);
     const out = [];
     for (let r = 0; r < rows; r++) out.push((lines[r] || '').slice(0, cols).padEnd(cols, ' '));
     return out;
 }
 
 function LcdWidget({ widget }) {
-    const cols = (widget.config.cols | 0) || 8;
-    const rows = (widget.config.rows | 0) || 2;
+    const [rows, cols] = textDisplaySize(widget.config, 2, 8);
     const shown = makeTextRows(widget.state.text, rows, cols);
     return (
         <div data-testid={`bw-ctl-lcd-${widget.name}`} data-shown={shown.join('|')}
@@ -562,42 +573,61 @@ function LcdWidget({ widget }) {
     );
 }
 
-function OledWidget({ widget }) {
-    const cols = (widget.config.cols | 0) || 21;
-    const rows = (widget.config.rows | 0) || 4;
-    // PIXEL mode: a part binding mirrors the circuit SSD1306's actual
-    // GDDRAM (panel.setOledPixels). There is no text to show — the device
-    // draws through a pixel font — so the face becomes a canvas. Text mode
-    // below is unchanged for variable bindings.
-    const fb = widget.state.fb;
-    const fbW = widget.state.fbW || 128;
-    const fbH = widget.state.fbH || 64;
-    const canvasRef = React.useRef(null);
-    React.useEffect(() => {
-        if (!fb || !canvasRef.current) return;
-        const ctx = canvasRef.current.getContext('2d');
-        const img = ctx.createImageData(fbW, fbH);
-        for (let y = 0; y < fbH; y++) {
-            for (let x = 0; x < fbW; x++) {
-                // ssd1306 page layout: pages×width bytes, LSB at the top row.
-                const on = (fb[(y >> 3) * fbW + x] >> (y & 7)) & 1;
-                const o = (y * fbW + x) * 4;
-                img.data[o] = on ? 0xe0 : 0x08;
-                img.data[o + 1] = on ? 0xf2 : 0x0a;
-                img.data[o + 2] = on ? 0xfe : 0x14;
-                img.data[o + 3] = 255;
-            }
-        }
-        ctx.putImageData(img, 0, 0);
-    }, [fb, fbW, fbH]);
-    if (fb) {
-        return (
-            <canvas ref={canvasRef} width={fbW} height={fbH}
-                data-testid={`bw-ctl-oled-${widget.name}`} data-pixels="1"
-                style={{ width: '100%', display: 'block', imageRendering: 'pixelated',
-                    background: '#000', borderRadius: 6 }} />
-        );
+const OLED_WIDTH = 128;
+const OLED_HEIGHT = 64;
+
+function oledPageBytes(fb, width, height) {
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0 ||
+        !Number.isSafeInteger(width * height * 4)) return null;
+    const needed = width * Math.ceil(height / 8);
+    if (fb instanceof ArrayBuffer) return fb.byteLength === needed ? new Uint8Array(fb) : null;
+    if (Array.isArray(fb) || (ArrayBuffer.isView(fb) && fb.BYTES_PER_ELEMENT === 1)) {
+        return fb.length === needed ? fb : null;
     }
+    return null;
+}
+
+function OledPixels({widget}) {
+    const {fb, fbW = OLED_WIDTH, fbH = OLED_HEIGHT} = widget.state;
+    const pages = React.useMemo(() => oledPageBytes(fb, fbW, fbH), [fb, fbW, fbH]);
+    const canvas = React.useRef(null);
+    const drawing = React.useRef(null);
+    React.useEffect(() => {
+        if (!canvas.current) return;
+        drawing.current ??= createRgbaFramePainter(canvas.current);
+        if (!pages) {
+            drawing.current.clear();
+            return;
+        }
+        try {
+            const rgba = new Uint8ClampedArray(fbW * fbH * 4);
+            for (let y = 0; y < fbH; y++) {
+                for (let x = 0; x < fbW; x++) {
+                    // SSD1306 GDDRAM is grouped into vertical 8-pixel pages.
+                    const on = (pages[Math.floor(y / 8) * fbW + x] >> (y % 8)) & 1;
+                    const o = (y * fbW + x) * 4;
+                    rgba[o] = on ? 0xe0 : 0x08;
+                    rgba[o + 1] = on ? 0xf2 : 0x0a;
+                    rgba[o + 2] = on ? 0xfe : 0x14;
+                    rgba[o + 3] = 255;
+                }
+            }
+            drawing.current.paint(fbW, fbH, rgba);
+        } catch {
+            drawing.current.clear();
+        }
+    }, [pages, fbW, fbH]);
+    return (
+        <canvas ref={canvas} width={pages ? fbW : OLED_WIDTH} height={pages ? fbH : OLED_HEIGHT}
+            data-testid={`bw-ctl-oled-${widget.name}`} data-pixels={pages ? '1' : undefined}
+            style={{width: '100%', display: 'block', imageRendering: 'pixelated', background: '#000', borderRadius: 6}} />
+    );
+}
+
+function OledWidget({ widget }) {
+    // A part binding mirrors device GDDRAM. Variable bindings show text.
+    if (widget.state.fb && widget.binding?.target !== 'variable') return <OledPixels widget={widget} />;
+    const [rows, cols] = textDisplaySize(widget.config, 4, 21);
     const shown = makeTextRows(widget.state.text, rows, cols);
     return (
         <div data-testid={`bw-ctl-oled-${widget.name}`} data-shown={shown.join('|')}
@@ -624,19 +654,25 @@ function OledWidget({ widget }) {
  * reason: the end of a line is exactly the part being read.
  */
 function makeTerminalRows(text, rows, cols) {
-    const wrapped = [];
-    for (const line of String(text || '').split('\n')) {
-        if (line.length <= cols) { wrapped.push(line); continue; }
-        for (let i = 0; i < line.length; i += cols) wrapped.push(line.slice(i, i + cols));
+    const normalized = String(text ?? '').replace(/\r\n?/g, '\n');
+    const shown = [];
+    let end = normalized.length;
+    while (end >= 0 && shown.length < rows) {
+        const start = end === 0 ? 0 : normalized.lastIndexOf('\n', end - 1) + 1;
+        const lineRows = Math.max(1, Math.ceil((end - start) / cols));
+        const first = Math.max(0, lineRows - (rows - shown.length));
+        for (let row = lineRows - 1; row >= first; row--) {
+            const offset = start + row * cols;
+            shown.push(normalized.slice(offset, Math.min(end, offset + cols)).padEnd(cols, ' '));
+        }
+        end = start - 1;
     }
-    const out = wrapped.slice(-rows);
-    while (out.length < rows) out.push('');
-    return out.map(l => l.padEnd(cols, ' '));
+    while (shown.length < rows) shown.push(' '.repeat(cols));
+    return shown.reverse();
 }
 
 function TerminalWidget({ widget, text = widget.state.text }) {
-    const cols = (widget.config.cols | 0) || 40;
-    const rows = (widget.config.rows | 0) || 8;
+    const [rows, cols] = textDisplaySize(widget.config, 8, 40);
     const shown = makeTerminalRows(text, rows, cols);
     return (
         <div data-testid={`bw-ctl-terminal-${widget.name}`} data-shown={shown.join('|')}

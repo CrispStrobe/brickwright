@@ -142,7 +142,7 @@
       "cmakeOption": "LOGO_ENABLE_CIRCUIT=ON"
     },
     "crispbasic": {
-      "revision": "f7c66b1af6bb6cb851e6130f7e7c9dddd642d5d5",
+      "revision": "a0bc96da41df4d617cfd82eeaec6bb41b1680a47",
       "simulationAbi": 4,
       "toolchain": "Emscripten 3.1.64"
     },

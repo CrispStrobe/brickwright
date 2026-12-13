@@ -14,6 +14,8 @@ export function isRgbaFrame (width, height, pixels) {
 // leave the next complete frame free to repaint it.
 export function createRgbaFramePainter (canvas) {
     let image;
+    let imageWidth;
+    let imageHeight;
     const getContext = () => canvas.getContext('2d');
     const clear = () => {
         image = null;
@@ -31,9 +33,12 @@ export function createRgbaFramePainter (canvas) {
                         if (canvas.width !== width || canvas.height !== height) {
                             canvas.width = width;
                             canvas.height = height;
-                            image = null;
                         }
-                        image ??= drawing.createImageData(width, height);
+                        if (!image || imageWidth !== width || imageHeight !== height) {
+                            image = drawing.createImageData(width, height);
+                            imageWidth = width;
+                            imageHeight = height;
+                        }
                         image.data.set(pixels instanceof ArrayBuffer ? new Uint8Array(pixels) : pixels);
                         drawing.putImageData(image, 0, 0);
                         return true;
