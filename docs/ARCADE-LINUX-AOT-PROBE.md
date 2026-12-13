@@ -1,0 +1,90 @@
+# Linux Arcade AOT probe
+
+The [NA-02 roadmap](NATIVE-APP-COMPILATION-ROADMAP.md#na-02--select-arcade-lowering-and-sdl-reuse-with-a-vertical-probe)
+calls for one graphical Linux executable with compiled user logic. The
+[probe source](../scripts/probes/arcade-linux-aot/game.ts) uses one indexed
+sprite, three controller callbacks, pixel movement and a tone.
+
+| Verified output | Result |
+| --- | --- |
+| Linux x86-64 ELF | 18,320 bytes, generated C linked with SDL 2.30.0 using Ubuntu GCC 13.3.0 |
+| Pinned MakeCode Arcade simulator | PXT 13.2.1 and Arcade 4.2.1 ran the same TypeScript with the same button order |
+| SAMD51 firmware | PXT emitted a 517,120-byte UF2 in family `0x55114460`; the probe checks its numbered blocks |
+| Graphics and input | All four SDL RGB frames matched PXT byte for byte at 160 × 120. Positions were (30, 60), (38, 60), (38, 52) and (30, 52). |
+| Audio | A queued 3,840 non-silent PCM samples at 48 kHz through SDL. The probe checks the 440 Hz tone duration, amplitude, crossings and queue length. |
+
+SDL input went through its event queue. The original PXT simulator ran in
+headless Chromium. The test samples the two engines after each input has
+settled. It records exact pixel hashes and the generated program hash.
+The firmware artifact has compile and format evidence. Physical SAMD51
+execution and playback through speakers remain open.
+
+## Reproduce
+
+From an integrated Brickwright checkout with the pinned MakeCode assets,
+Node, a shared Chromium, a Linux C compiler, binutils and SDL2 development
+headers:
+
+```sh
+npm run integrate
+npm run sync:makecode
+node --test test/arcade-linux-aot-probe.test.mjs
+node scripts/probes/arcade-linux-aot/verify.mjs /tmp/brickwright-arcade-aot
+```
+
+The output path must be new. Use `BW_PXT_CLOCK_BROWSER_EXECUTABLE` for the
+shared Chromium and `BW_ARCADE_PROBE_SDL_PREFIX` for an extracted Ubuntu SDL2
+development package that matches the installed SDL2 library. Otherwise the
+probe obtains SDL flags from `pkg-config`. The output contains `game.c`,
+`arcade-probe`, `samd51.uf2`, four raw RGB frames and `receipt.json`. To try
+the ELF on Linux, open `arcade-probe` and use Left, Right and Space. Escape
+closes it. The normal SDL window also rendered and accepted X11 keyboard
+input under Xvfb.
+
+To compile an edited listing in the admitted subset, run:
+
+```sh
+node scripts/probes/arcade-linux-aot/build.mjs game.ts /tmp/my-arcade-aot
+```
+
+This command writes the C and Linux ELF from the supplied listing. Its build dependencies are Node, a C compiler and SDL2. Changing the movement from 8 to 13 pixels and
+the tone from 440 Hz for 80 ms to 660 Hz for 45 ms changed the result in
+the rebuilt ELF, using the same SDL host.
+
+## Backend decision
+
+Retain direct lowering as the first AOT implementation candidate and use
+PXT as the reference for Arcade behavior. The probe parses TypeScript
+syntax and admits a narrow set of calls. It emits ordinary C functions for
+startup and input callbacks. The SDL host receives drawing and audio calls
+from those functions. The checked ELF contains the compiled functions and
+links to SDL2. This slice uses integer coordinates, one literal image,
+one player sprite and pressed callbacks. A callback can move the sprite
+and finish with one tone. The host queues that tone asynchronously.
+Unknown operations fail at their source location.
+
+The pinned Arcade bundle already contains substantial SDK implementations.
+The `game` package has TypeScript scenes, sprite state, controller events
+and drawing order. The `device` package includes built-in image and sound
+resources. The `base` package contains scheduling, control and garbage
+collection code, and `screen`, `mixer` and `settings` mix TypeScript
+interfaces with C++ shims. SAMD51 supplies separate screen, mixer and
+board packages. Porting the full PXT typed-IR route would require keeping
+those packages, generated shims, resources, fiber semantics and memory
+management consistent. The pinned runtime sync retains the PXT core and
+Arcade MIT notices.
+
+The upstream bundle also contains `hw---vm/sdlmain.cpp`, the VM loader and
+scheduler in `core---vm`, and the separate Raspberry Pi Linux target. These
+are pinned source inputs. An explicit compile using `hw---vm` reported
+`NO_BASE_HEX` for that package set. The current evidence covers the
+browser simulator, SAMD51 firmware build and Brickwright's native SDL
+probe. The upstream desktop VM remains a separate compatibility path.
+
+The next lowering slice needs an admitted representation for values,
+sprite state and event timing, with maps from generated code to authored
+source. Compare that implementation against PXT for duration, input
+edges, actor lifetime, palette indices and frame order. Keep the low-level
+SDL input, display and audio interfaces shareable with other native routes.
+Full Arcade SDK coverage, a shared application host and installable
+platform packages remain separate roadmap work.
