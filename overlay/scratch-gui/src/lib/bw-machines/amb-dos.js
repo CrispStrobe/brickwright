@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {defaultImageFetcher} from './activate.js';
 import {createFreedosGuest, readFreedosGuestPackage} from './freedos-guest.js';
 
@@ -11,17 +12,22 @@ const reader = {
 };
 const starterBook = {
     url: 'static/roms/brickwright-manual.amb',
+    bytes: 796,
     sha256: 'ef26cb0d601ff390958f7496a4ff23d80e83b47cc97ed13c3a1c9eb92957109e'
 };
 
 const bookLimit = 64 * 1024;
-export async function readAmbBook (file) {
-    if (!file) return (await defaultImageFetcher(starterBook)).bytes;
-    if (file.size < 26 || file.size > bookLimit) throw new Error('Choose an AMB book up to 64 KiB.');
-    const bytes = new Uint8Array(await file.arrayBuffer());
+export async function readAmbBook (file, signal) {
+    signal?.throwIfAborted();
+    if (!file) return (await defaultImageFetcher(starterBook, {signal})).bytes;
+    const size = file.size;
+    if (!Number.isSafeInteger(size) || size < 26 || size > bookLimit) {
+        throw new Error('Choose an AMB book up to 64 KiB.');
+    }
+    const bytes = await readGuestFileBytes(file, size, 'selected AMB book', signal);
     const view = new DataView(bytes.buffer);
     const signature = new TextDecoder().decode(bytes.subarray(0, 4));
-    if (bytes.length !== file.size || signature !== 'AMB1') throw new Error('The book must use the AMB1 format.');
+    if (signature !== 'AMB1') throw new Error('The book must use the AMB1 format.');
     const count = view.getUint16(4, true);
     const dataAt = 6 + 20 * count;
     if (!count || dataAt > bytes.length) throw new Error('The AMB directory is incomplete.');
@@ -37,13 +43,14 @@ export async function readAmbBook (file) {
     return bytes;
 }
 
-export function createAmbMachine (floppy, signal, readerArchive, book) {
+export async function createAmbMachine (floppy, signal, readerArchive, book) {
+    const selectedBook = book ? await readAmbBook(book, signal) : null;
     return createFreedosGuest(floppy, {
         title: reader.title,
         machine: 'i8086',
         readFiles: async () => {
             const program = await readFreedosGuestPackage(readerArchive, reader, signal);
-            return [...program, {name: 'MANUAL.AMB', bytes: await readAmbBook(book)}];
+            return [...program, {name: 'MANUAL.AMB', bytes: selectedBook ?? await readAmbBook(null, signal)}];
         },
         startup: ['AMB MANUAL.AMB']
     }, signal);

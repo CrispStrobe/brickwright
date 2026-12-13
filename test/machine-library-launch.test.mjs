@@ -355,7 +355,7 @@ test('Berkeley Logo uses an XT with the 1.2 MB FreeDOS disk and publisher archiv
 
 test('Berkeley Logo opens editable 8086 source and validates it before preparing the guest', async () => {
     const item = libraryMedia.find(entry => entry.id === 'berkeley-logo-dos');
-    const code = item.readGuestCode(new Blob());
+    const code = item.readGuestCode([new Blob()]);
     assert.equal(code.language, 'logo');
     assert.equal(code.machine, 'i8086');
     assert.match(code.text, /to square :side[\s\S]+cs square 60 ht/);
@@ -700,7 +700,7 @@ test('TPASM publishes editable 6502 source for the DOS host and pins its input Z
     assert.equal(item.machine, 'i80386');
     assert.equal(item.license, 'GPL-2.0-only');
     assert.equal(item.freedosGuest, createTpasmMachine);
-    assert.equal(item.readGuestCode, readTpasmCode);
+    assert.equal(item.readGuestCode([]).text, readTpasmCode().text);
     assert.equal(item.guestPackage.localOnly, true);
     const program = await readTpasmCode();
     assert.equal(program.assembler, 'tpasm');
@@ -719,7 +719,7 @@ test('DOjS opens editable JavaScript for 386 DOS and requires both release archi
     const item = libraryMedia.find(entry => entry.id === 'dojs-dos');
     assert.equal(item.machine, 'i80386');
     assert.equal(item.freedosGuest, createDojsMachine);
-    assert.equal(item.readGuestCode, readDojsCode);
+    assert.equal(item.readGuestCode([]).text, readDojsCode().text);
     assert.equal(item.guestPackage.localOnly, true);
     assert.equal(item.guestFile.required, true);
     const program = readDojsCode();
@@ -736,7 +736,7 @@ test('SQLite uses the 386 DOS profile and makes the two runtime ZIPs required an
     const entry = libraryMedia.find(item => item.id === 'sqlite-dos');
     assert.equal(entry.machine, 'i80386');
     assert.equal(entry.freedosGuest, createSqliteMachine);
-    assert.equal(entry.readGuestCode, readSqliteCode);
+    assert.equal(entry.readGuestCode([]).text, readSqliteCode().text);
     assert.equal(entry.guestPackage.url, sqliteDownload);
     assert.equal(entry.guestPackage.localOnly, true);
     assert.deepEqual(entry.guestFiles.map(({testId, required}) => [testId, Boolean(required)]), [

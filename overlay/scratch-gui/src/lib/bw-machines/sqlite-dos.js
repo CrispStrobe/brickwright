@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {readGuestFileBytes} from './guest-file-bytes.js';
 import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
@@ -30,19 +31,17 @@ async function readDatabase (file, signal) {
     if (!Number.isSafeInteger(size) || size < 512 || size > 512 * 1024 || typeof file?.arrayBuffer !== 'function') {
         throw new Error(message);
     }
-    let buffer;
+    let bytes;
     try {
-        buffer = await file.arrayBuffer();
+        bytes = await readGuestFileBytes(file, size, 'selected SQLite database', signal);
     } catch (error) {
         signal?.throwIfAborted();
-        throw new Error('Could not read the selected SQLite database.', {cause: error});
-    }
-    signal?.throwIfAborted();
-    if (Object.prototype.toString.call(buffer) !== '[object ArrayBuffer]' || buffer.byteLength !== size) {
+        if (Object.hasOwn(error, 'cause')) {
+            throw new Error('Could not read the selected SQLite database.', {cause: error.cause});
+        }
         throw new Error(message);
     }
-    const bytes = new Uint8Array(buffer);
-    const pageSize = new DataView(buffer).getUint16(16);
+    const pageSize = new DataView(bytes.buffer).getUint16(16);
     const actualPageSize = pageSize === 1 ? 65536 : pageSize;
     if (!databaseSignature.every((byte, index) => byte === bytes[index]) ||
         actualPageSize < 512 || (actualPageSize & (actualPageSize - 1)) || bytes.length % actualPageSize ||
