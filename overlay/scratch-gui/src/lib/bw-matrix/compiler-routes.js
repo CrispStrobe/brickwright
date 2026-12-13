@@ -11,7 +11,7 @@ import {crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFIL
 import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
 import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
-import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
+import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_TFT_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 import {pascualTranslatorPath} from '../bw-lang/pascual-export.js';
@@ -167,6 +167,11 @@ export const compilerMatrix = Object.freeze([
         available: environment => codeLanguageRoutes('basic', 'microbit', environment)
             .some(route => route.id === MICROBIT_BASIC_RUN_ACTION && route.available),
         requirement: 'Configured PlatformIO SDK compiler, toolchain access and bundled LabWired'},
+    {id: MICROBIT_TFT_RUN_ACTION, label: 'micro:bit V2 · External TFT and serial', machine: 'micro:bit V2', device: 'microbit',
+        execution: 'Run nRF52833 firmware driving a simulated SPI TFT in Controller',
+        available: environment => codeLanguageRoutes('basic', 'microbit', environment)
+            .some(route => route.id === MICROBIT_TFT_RUN_ACTION && route.available),
+        requirement: 'Configured micro:bit TFT SDK compiler and a LabWired engine with scheduled SPI chip select'},
     ...[['zx48', 'ZX Spectrum 48K'], ['zx128', 'ZX Spectrum 128K']].map(([device, machine]) => ({
         label: basicProfileName(crispBasicSpectrumProfile(device)), machine, device,
         execution: 'Compile, run in Controller or download a 16 KiB ROM',

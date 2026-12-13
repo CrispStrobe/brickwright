@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
+import {microbitTftRunAvailable, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_TFT_RUN_ACTION} from './bw-debug/microbit-basic-firmware.js';
 
 const lesson = (id, en, de, source) => ({
     id: `basic-microbit-v2-matrix-${id}`, title: {en, de}, source: source.trim() + '\n',
@@ -150,3 +150,37 @@ NEXT Frame
 END
 `)
 ];
+
+export const microbitTftLessons = microbitTftRunAvailable('microbit') ? [{
+    id: 'basic-microbit-v2-external-tft',
+    title: {en: 'Draw two colours on the external micro:bit TFT', de: 'Zwei Farben auf dem externen micro:bit-TFT zeichnen'},
+    description: {en: 'Draw on the SPI screen, type a number in Controller, then press the onboard A and B buttons.',
+        de: 'Zeichne auf dem SPI-Display, gib im Controller eine Zahl ein und drücke dann die Tasten A und B.'},
+    language: 'basic', machine: 'microbit', profile: MICROBIT_BASIC_SOURCE_PROFILE,
+    kind: 'simulator', runProfile: MICROBIT_TFT_RUN_ACTION,
+    source: `MODE 1
+PROCmatrixPlot(4,4,15)
+GCOL 0,1
+MOVE 0,0
+DRAW 1279,0
+GCOL 0,2
+RECTANGLE FILL 100,400,200,100
+PRINT "TFT READY"
+INPUT "NUMBER? " N
+PRINT ;"RESULT=";N+1
+PROCpinMode(5,"input-pullup")
+PROCpinMode(11,"input-pullup")
+PRINT "PRESS A"
+REPEAT
+  PROCdelay(20)
+UNTIL FNdigitalRead(5)=0
+PROCmatrixPlot(0,0,15)
+PRINT "PRESS B"
+REPEAT
+  PROCdelay(20)
+UNTIL FNdigitalRead(11)=0
+PROCmatrixPlot(4,0,15)
+PRINT "B PRESSED"
+END
+`
+}] : [];

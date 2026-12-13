@@ -132,3 +132,26 @@ test('Code asks the micro:bit service for lines and falls back when an older ser
     assert.equal(basicFirmwareLineSites({file: 'x.bas', sites: [{start: 8, end: 10, line: 1}]},
         {flashStart: 0, flashEnd: 0x80000}), null);
 });
+
+test('the external TFT route is independently enabled and returns a distinct firmware receipt', async t => {
+    const origin = 'http://127.0.0.1:4197';
+    const sites = [{start: 8, end: 10, line: 1}];
+    const makeServer = async options => {
+        const server = createPybadgeCompilerServer({origins: [origin], ...options}).listen(0, '127.0.0.1');
+        await once(server, 'listening');
+        t.after(() => new Promise(resolve => server.close(resolve)));
+        return server;
+    };
+    const off = await makeServer({buildMicrobit: async () => valid});
+    const on = await makeServer({buildMicrobitTft: async ({source, lines}) => {
+        assert.equal(source, 'PRINT 42');
+        return lines ? {hex: valid, lines: sites} : valid;
+    }});
+    const url = server => `http://127.0.0.1:${server.address().port}/compile/microbit-v2-tft`;
+    const fetcher = (endpoint, request) => fetch(endpoint, {...request, headers: {...request.headers, origin}});
+    const signal = new AbortController().signal;
+    assert.deepEqual(await buildMicrobitBasicFirmware('PRINT 42', signal, {tft: true, lines: true, url: url(on), fetcher}),
+        {hex: valid, lines: sites});
+    await assert.rejects(buildMicrobitBasicFirmware('PRINT 42', signal, {url: url(on), fetcher}), /wrong firmware target/);
+    await assert.rejects(buildMicrobitBasicFirmware('PRINT 42', signal, {tft: true, url: url(off), fetcher}), /Unknown compiler route/);
+});
